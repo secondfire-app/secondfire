@@ -208,7 +208,9 @@
     "1F-DNi": "Il tuo piano richiede la tua AI. I crediti Rakazo vengono fatturati subito e il tuo piano attuale non verrà rinnovato.",
     "rV6Xf_": "Point and Ask richiede una chat privata. Per il controllo vocale, scegli Controllo Live dal menu di Rakazo.",
     "CobBBA": "Incolla questo codice segreto nell'estensione Rakazo Browser Sync in Chrome. Non viene caricato nulla finché non scegli i siti in Chrome. Le sessioni sincronizzate sono disponibili solo sui tuoi computer Rakazo personali.",
-    "X3_Pik": "Chiede solo prima degli acquisti e al primo utilizzo del tuo computer. Si applicano solo le regole di blocco."
+    "X3_Pik": "Chiede solo prima degli acquisti e al primo utilizzo del tuo computer. Si applicano solo le regole di blocco.",
+    "ajL17U": "I bot non potranno più usare gli accessi di questo vault. Ricorda di revocare il token nel tuo gestore di password.",
+    "QS4_Ex": "Incolla un token di sola lettura limitato a un singolo vault. I bot possono accedere con qualsiasi accesso presente in quel vault."
   },
   "ar": {},
   "de": {},

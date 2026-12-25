@@ -107,7 +107,9 @@ function parseArgs(argv, options) {
   for (const project of [opts.sourceProject, opts.targetProject])
     if (!PROJECT_NAME.test(project)) throw new Error(`Invalid Compose project name: "${project}"`);
   if (opts.sourceProject === opts.targetProject)
-    throw new Error("The source and target Compose projects must differ.");
+    throw new Error(
+      `The project is already called "${opts.targetProject}". These scripts and install-and-rollback.md only move an install from another name to it, and do not update one that already has it. To go forward again after a return, PREVIOUS stays the name from before the move.`,
+    );
   if (!opts.envFile) throw new Error("Pass --env-file <path>.");
   if (!opts.composeFiles.length) throw new Error("Pass the Compose files with -f <path>.");
   return opts;

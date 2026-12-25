@@ -6,7 +6,7 @@ import { runAsSystem } from "@rakazo/db";
 import { Hono } from "hono";
 import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 
-export const UNSUBSCRIBE_PATH = "/api/v1/email/unsubscribe";
+const UNSUBSCRIBE_PATH = "/api/v1/email/unsubscribe";
 
 function unsubscribeToken(secret: string, userId: string): string {
   return createHmac("sha256", secret).update(`marketing-unsubscribe:${userId}`).digest("base64url");

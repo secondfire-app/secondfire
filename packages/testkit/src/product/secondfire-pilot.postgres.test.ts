@@ -1792,7 +1792,8 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         {
           expect(request) {
             const wire = JSON.stringify(request.messages);
-            const toolsWire = JSON.stringify(request.tools);
+            // The index of the deferred tools sits in the system prompt.
+            const toolsWire = JSON.stringify([request.tools, request.messages]);
             expect(wire).toContain(internalSportelloNote);
             expect(wire).toContain(internalSportelloPadTitle);
             expect(wire).toContain(internalSportelloPadNotes);
@@ -1818,7 +1819,8 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         {
           expect(request) {
             const wire = JSON.stringify(request.messages);
-            const toolsWire = JSON.stringify(request.tools);
+            // The index of the deferred tools sits in the system prompt.
+            const toolsWire = JSON.stringify([request.tools, request.messages]);
             expect(wire).not.toContain(internalSportelloNote);
             expect(wire).not.toContain(internalSportelloPadTitle);
             expect(wire).not.toContain(internalSportelloPadNotes);

@@ -66,6 +66,8 @@ jobs:
             -c "CREATE ROLE pilot_owner LOGIN CREATEROLE CREATEDB NOSUPERUSER NOBYPASSRLS PASSWORD 'pilot'" \
             -c 'CREATE DATABASE pilot OWNER pilot_owner'
           echo "CI_POSTGRES_URL=postgres://pilot_owner:pilot@127.0.0.1:5432/pilot" >> "$GITHUB_ENV"
+          # The saved schema belongs to a superuser. This owner must run the migrations itself.
+          echo "CI_POSTGRES_SCHEMA_CACHE=" >> "$GITHUB_ENV"
       - run: >-
           pnpm test:integration --spec=/secondfire-pilot.postgres --spec=/secondfire-johnny.postgres
           --spec=/secondfire-memory-insiders --spec=/secondfire-restricted-previews

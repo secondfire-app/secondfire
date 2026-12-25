@@ -105,7 +105,6 @@ describe("a guest in a Space with organization memory connected", () => {
         timing: assemblyTiming(),
         records: {
           bot: { id: "bot" },
-          messages: [],
           messagingChannelRun: false,
           nonOwnerChatRun: false,
           ownerComputerRoutine: false,
@@ -127,6 +126,7 @@ describe("a guest in a Space with organization memory connected", () => {
         } as unknown as TurnInput[1]["connected"],
         thread: {
           compactedHistory: { history: [], usedLocalSummary: false },
+          messages: [],
           threadContext: { includeSemanticRecall: true },
         } as unknown as TurnInput[1]["thread"],
       },

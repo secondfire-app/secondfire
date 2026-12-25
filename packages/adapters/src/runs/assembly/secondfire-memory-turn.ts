@@ -6,6 +6,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { appliedModelRole, runAsSystem } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
 import { selectedOrganizationModelConnection } from "../../models/model-roles.js";
 import { parseModelSecret } from "../../models/model-secret.js";
 import type { ModelLocation } from "../../models/secondfire-model-location.js";
@@ -146,6 +147,8 @@ export async function startOrganizationMemoryModel(
 ) {
   if (!organizationMemoryProvider(parts.records.configuredMemory?.provider)) return;
   const model = await startTurnModel();
+  // The turn waits for this write much later; a failure until then must not go unobserved.
+  if (model) void bestEffort("record the turn model", model.recordModelWrite);
   return model
     ? { model, memoryTurn: await prepareOrganizationMemoryTurn(hold, { ...parts, model }) }
     : { model };

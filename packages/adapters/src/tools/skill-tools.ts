@@ -211,19 +211,46 @@ async function visibleSkillListQuery(prisma: Pick<PrismaClient, "space">, owner:
 async function listVisibleSkillRecords(
   prisma: PrismaClient,
   owner: SkillOwner,
-  where?: Awaited<ReturnType<typeof availableSkillsIn>>,
+  filter?: Awaited<ReturnType<typeof availableSkillsIn>>, // SECONDFIRE: guests
 ): Promise<Array<SkillRecord & { id: string }>> {
   const [rows, hidden] = await Promise.all([
     prisma.agentSkill.findMany({
-      where: where ?? (await agentSkillListIn(prisma, owner)), // SECONDFIRE: guests
+      where: await agentSkillListIn(prisma, owner, filter), // SECONDFIRE: guests
       orderBy: VISIBLE_SKILL_ORDER,
       // Reference files are read one at a time through skill_read, never with the catalog.
       omit: { files: true },
-      include: { install: { select: { source: true } } },
     }),
     hiddenBuiltinSkillNames(prisma, owner.userId),
   ]);
-  return mergeBuiltinSkills(builtinAgentSkillRecords(hidden), rows.map(toRecord));
+  const installIds = [
+    ...new Set(
+      rows
+        .filter((row) => !("install" in row && row.install !== undefined))
+        .map((row) => row.installId)
+        .filter((id): id is string => typeof id === "string" && id.length > 0),
+    ),
+  ];
+  const installsById =
+    installIds.length > 0
+      ? new Map(
+          (
+            await prisma.capabilityInstall.findMany({
+              where: { id: { in: installIds } },
+              select: { id: true, source: true },
+            })
+          ).map((row) => [row.id, { source: row.source }]),
+        )
+      : undefined;
+  const rowsWithInstall = rows.map((row) => ({
+    ...row,
+    install:
+      "install" in row && row.install !== undefined
+        ? (row as { install?: { source: string } | null }).install
+        : row.installId
+          ? (installsById?.get(row.installId) ?? null)
+          : null,
+  }));
+  return mergeBuiltinSkills(builtinAgentSkillRecords(hidden), rowsWithInstall.map(toRecord));
 }
 
 export async function listAgentSkillRecords(prisma: PrismaClient, owner: SkillOwner) {
@@ -248,7 +275,7 @@ export async function loadRunCatalog(prisma: PrismaClient, owner: SkillOwner) {
         updatedAt: true,
       },
     }),
-    listVisibleSkillRecords(prisma, owner), // SECONDFIRE: guests
+    listVisibleSkillRecords(prisma, owner, filters.skills),
   ]);
   return { storedConnections, agentSkills: uniqueSkills(records) };
 }

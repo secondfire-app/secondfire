@@ -96,6 +96,7 @@ export * from "./composer/composer-mention-picker.js";
 export * from "./composer/composer-mentions.js";
 export * from "./composer/composer-slash.js";
 export * from "./composer/group-mentions.js";
+export * from "./composer/outbox-coordinator.js";
 // SECONDFIRE: group-mentions
 export {
   finalSend,

@@ -10,8 +10,6 @@
   "apps/api/src/bots/secondfire-restricted-previews.postgres.test.ts": 1,
   "apps/api/src/calls/secondfire-voice-live-chat.test.ts": 4,
   "apps/api/src/calls/voice-secondfire.test.ts": 12,
-  "apps/api/src/cli/secondfire-migrations.test.ts": 8,
-  "apps/api/src/cli/secondfire-migrations.ts": 1,
   "apps/api/src/computers/secondfire-command-lab.test.ts": 5,
   "apps/api/src/computers/secondfire-command-preview.test.ts": 10,
   "apps/api/src/content/secondfire-reply-page.test.ts": 1,

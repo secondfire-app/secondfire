@@ -1,6 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { useListSearch, useStarterCreditRecovery } from "@rakazo/chat-ui/hooks";
+import { useListSearch } from "@rakazo/chat-ui/hooks";
 import { useCompatibleModelDiscovery } from "@rakazo/chat-ui/model-discovery";
 import { useModelConnectionFields } from "@rakazo/chat-ui/model-fields";
 import type { ModelApiProtocol, ModelHeaderRow } from "@rakazo/contracts";
@@ -19,6 +19,7 @@ import {
   compatibleConnectionReady,
   compatibleModelRows,
   compatibleModelSearchText,
+  compatibleServerUrlInput,
   connectionFormFields,
   connectionFormModelId,
   connectionModels,
@@ -51,6 +52,7 @@ import { ConnectionModelList } from "../../components/models/connection-model-li
 import { DisclosureRow } from "../../components/models/model-connection-fields";
 import { createModelsStyles } from "../../components/models/model-connection-styles";
 import { ModelSignInAction } from "../../components/models/model-sign-in-action";
+import { StarterCreditRecoveryButton } from "../../components/models/starter-credit-recovery-button";
 import { NativeActionButton } from "../../components/native/native-action-button";
 import { NativeSymbol } from "../../components/native/native-symbol";
 import {
@@ -69,7 +71,7 @@ import {
 } from "../../lib/models/model-connection-request";
 import { useConfirmModelDisconnect } from "../../lib/models/model-disconnect";
 import { alertSignInLeftOpen } from "../../lib/models/secondfire-sign-in-left-open"; // SECONDFIRE: chatgpt-app-access
-import { analyticsClient, reportStarterCreditRecovery } from "../../lib/native/analytics-surface";
+import { analyticsClient } from "../../lib/native/analytics-surface";
 import { native, useThemedStyles } from "../../lib/native/native";
 import { useScreenHeader } from "../../lib/navigation/screen-header";
 import { openProviderPage } from "../../lib/platform/open-url";
@@ -80,22 +82,6 @@ type ModelSelection = {
 };
 
 type FeedbackAnchor = "model" | "connection";
-
-function StarterCreditRecoveryButton() {
-  const { t } = useLingui();
-  const router = useRouter();
-  const clicked = useStarterCreditRecovery(analyticsClient().surface, reportStarterCreditRecovery);
-  return (
-    <NativeActionButton
-      label={t`Try with Rakazo credits`}
-      prominence="plain"
-      onPress={() => {
-        clicked();
-        router.dismissTo("/");
-      }}
-    />
-  );
-}
 
 /** Connects or manages one provider for the model list that opened it. */
 export default function ModelConnection() {
@@ -123,7 +109,8 @@ export default function ModelConnection() {
     request?.auth === "key" ? request.provider : null,
   );
   const [modelId, setModelId] = useState("");
-  const form = useModelConnectionFields();
+  const credential = credentials.find((entry) => entry.id === credentialId);
+  const form = useModelConnectionFields(credential);
   const {
     enabledModelIds,
     apiKey,
@@ -146,8 +133,6 @@ export default function ModelConnection() {
   const [pending, setPending] = useState<"connect" | "disconnect" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
-
-  const credential = credentials.find((entry) => entry.id === credentialId);
   const focused = useIsFocused();
   const isOpenAiCompatible = provider === OPENAI_COMPATIBLE_PROVIDER_ID;
   const endpointPresets = isOpenAiCompatible ? compatibleEndpointPresets(catalog) : [];
@@ -255,7 +240,6 @@ export default function ModelConnection() {
     pasteCode,
     setPasteCode,
     oauthPending,
-    pageOpen,
     cancelOAuth,
     leaveSignIn,
     openSignInPage,
@@ -385,9 +369,11 @@ export default function ModelConnection() {
         : null,
   });
 
-  function updateBaseUrl(nextBaseUrl: string) {
+  function updateBaseUrl(raw: string, protocol = apiProtocol) {
+    const nextBaseUrl = compatibleServerUrlInput(raw, baseUrl, protocol, credential?.baseUrl);
     form.setBaseUrl(nextBaseUrl);
     if (sameCompatibleModelEndpoint(baseUrl, nextBaseUrl)) return;
+    form.setSessionAffinity(undefined);
     // A typed key belongs to the endpoint it was entered for.
     if (baseUrl.trim()) form.setApiKey("");
     setHeaderRows(null);
@@ -403,6 +389,7 @@ export default function ModelConnection() {
   }
 
   function updateApiProtocol(nextProtocol: ModelApiProtocol) {
+    updateBaseUrl(baseUrl, nextProtocol);
     form.setApiProtocol(nextProtocol);
     resetOpenAiCompatibleProbe();
     clearFeedback();
@@ -457,6 +444,7 @@ export default function ModelConnection() {
         enabledModelIds,
         baseUrl,
         apiProtocol,
+        sessionAffinity: form.sessionAffinity,
         headerRows,
         thinkingLevel,
         accountId,
@@ -622,6 +610,11 @@ export default function ModelConnection() {
       hasPreset={Boolean(endpointPreset)}
       apiProtocol={apiProtocol}
       onChangeProtocol={updateApiProtocol}
+      sessionAffinity={form.sessionAffinity}
+      onChangeSessionAffinity={(next) => {
+        form.setSessionAffinity(next);
+        clearFeedback();
+      }}
       probeError={probeError}
       onRetryProbe={discoverModels}
       keyField={compatKeySection}
@@ -716,7 +709,7 @@ export default function ModelConnection() {
                   <Text style={styles.code}>{oauth.userCode}</Text>
                   <NativeActionButton
                     fill
-                    label={pageOpen ? t`Copy code` : t`Copy code and open`}
+                    label={t`Copy code and open`}
                     onPress={() => void openSignInPage(oauth)}
                     style={{ marginTop: 12 }}
                   />

@@ -40,12 +40,12 @@ import { requireSkillEditor } from "@rakazo/secondfire/data-levels"; // SECONDFI
 import { assertNotInOrganization } from "./mcp-servers.js";
 import { requireSkillInstallRemoval } from "./secondfire-skill-installs.js"; // SECONDFIRE: guests
 
-export type PluginInstallOAuthInspection = {
+type PluginInstallOAuthInspection = {
   oauthClientRequired: boolean;
   authorizationServer: string | null;
 };
 
-export type PluginInstallDeps = {
+type PluginInstallDeps = {
   prisma: PrismaClient;
   secrets: SecretStore;
   fetcher?: PluginRepoFetcher;

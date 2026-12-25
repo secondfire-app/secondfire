@@ -81,6 +81,7 @@ import {
   sendResult,
   sendRunClientNonce,
 } from "./send-receipt.js";
+import { loadActiveRunsForDispatch } from "./thread-active-runs.js";
 import type { ImageAdmissionRun } from "./thread-image-admission.js";
 import { assertThreadImageInput, sendAttachmentBlocks } from "./thread-image-admission.js";
 import type { ThreadTarget } from "./thread-target.js";
@@ -426,25 +427,7 @@ export async function sendThreadMessage(
           }
         }
         routineRuns = (await startRoutines?.(tx)) ?? [];
-        const activeRuns = await tx.run.findMany({
-          where: {
-            threadId: target.threadId,
-            botId: target.botId,
-            status: { in: [...ACTIVE_RUN_STATUSES] },
-          },
-          select: {
-            id: true,
-            taskId: true,
-            status: true,
-            trigger: true,
-            userId: true,
-            modelProvider: true,
-            modelId: true,
-            modelPinned: true,
-            thinkingLevel: true,
-            routine: { select: { inChat: true } },
-          },
-        });
+        const activeRuns = await loadActiveRunsForDispatch(tx, target.threadId, target.botId);
         // A message only for people wakes no turn, so the bot's open questions do not hold it.
         const questioned = wakeBot ? activeRuns : [];
         await assertQueuedSendSawQuestions(tx, target.threadId, input, questioned, actor); // SECONDFIRE: chat-send-queue

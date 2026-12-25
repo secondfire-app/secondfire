@@ -14,7 +14,7 @@ import {
   RUNTIME_ROLE,
   SINGLE_DATABASE_URL_WARNING,
 } from "@rakazo/db";
-import { stageSecondfireMigrations } from "./secondfire-migrations.js"; // SECONDFIRE: install
+import { stageSecondfireMigrations } from "@rakazo/secondfire/stage-migrations"; // SECONDFIRE: install
 
 loadRootEnv();
 await unwrapEnvFromKeyManager();

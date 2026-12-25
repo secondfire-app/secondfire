@@ -26,7 +26,7 @@ The check compares the commit with upstream using a diff without context. Each t
 
 The count skips lines that contain only a marker and includes code lines that have a marker at the end. For each line it uses the previous marker in the block, or the first marker of the block. If the marker is outside the block, it applies the same rule to markers within three lines. Exceptions use the feature named in the table. Git does not give a line count for binaries, and the split across features is an estimate by position.
 
-The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main, then to `0b4a29963467d5b8e20ee2cddcadd93013de9a08`, 17 commits after v0.36.0 on main, then to `bfa31c520199bfcf2710c256c0c466c31e5753b1`, 140 commits after v0.38.0 on main, then to `a5dc969b830e3d12cd52984c033cea19dd295067`, 50 commits after v0.39.0 on main, then to `0b9bd798cafa4cbb0518eb6912a9866a6a88e71b`, 54 commits after v0.39.0 on main, then to `970c41328162602f72729acc6d7e53fae9ce72d2`, 310 commits after v0.40.0 on main, and then to `2c5de938497ca522fbfbd3ccbfb531e0e117304c`, 157 commits later on main, which includes v0.41.0. Installation and service activation remain separate.
+The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main, then to `0b4a29963467d5b8e20ee2cddcadd93013de9a08`, 17 commits after v0.36.0 on main, then to `bfa31c520199bfcf2710c256c0c466c31e5753b1`, 140 commits after v0.38.0 on main, then to `a5dc969b830e3d12cd52984c033cea19dd295067`, 50 commits after v0.39.0 on main, then to `0b9bd798cafa4cbb0518eb6912a9866a6a88e71b`, 54 commits after v0.39.0 on main, then to `970c41328162602f72729acc6d7e53fae9ce72d2`, 310 commits after v0.40.0 on main, then to `2c5de938497ca522fbfbd3ccbfb531e0e117304c`, 157 commits later on main, which includes v0.41.0, and then to `5418a3699a07f7b81b922ad346dd4a614f0b2abe`, 121 commits later on main, which includes v0.42.0. Installation and service activation remain separate.
 
 ## Features
 
@@ -120,6 +120,7 @@ Outgoing arguments, incoming results and thrown Gmail server errors for the offi
 - `packages/adapters/src/mcp/secondfire-mail-screen-text.ts`
 - `packages/adapters/src/mcp/secondfire-mail-screen.test.ts`
 - `packages/adapters/src/mcp/secondfire-model-armor.ts`
+- `packages/adapters/src/triggers/secondfire-app-trigger-screen.ts`
 
 ### Upstream hooks
 
@@ -128,6 +129,7 @@ Outgoing arguments, incoming results and thrown Gmail server errors for the offi
 - `packages/adapters/src/mcp/remote-mcp.ts` screens Gmail outgoing arguments, incoming results and elicitation errors on `callRemoteMcpTool`.
 - `packages/adapters/src/integrations/installed-connectors.ts` passes the user actor for localized Gmail screening messages.
 - `packages/adapters/src/mcp/events/event-client.ts` screens Gmail MCP event poll arguments and event batches.
+- `packages/adapters/src/triggers/app-triggers.ts` screens an email before it starts a routine, from Gmail or Composio.
 - `packages/adapters/src/index.ts` exports startup config validation for API and worker.
 - `apps/api/src/env.ts` and `apps/worker/src/index.ts` validate Model Armor configuration at startup.
 - `.env.example`, `infra/compose/.env.images.example`, `infra/compose/docker-compose.yml`, `infra/compose/docker-compose.prod.yml`, `infra/compose/docker-compose.images.yml`, `infra/compose/docker-compose.standalone.yml`, and the pilot Compose overlay declare and forward the installation variables.
@@ -314,6 +316,7 @@ The official engine proposes opening a document in an enrolled test application.
 
 - `packages/adapters/src/runs/lifecycle/thread-stop.ts` — Stops a bot's Pilot work in one chat, for turning Pilot off.
 - `packages/adapters/src/runs/lifecycle/run-attempt.ts` — Marks a Pilot run as it starts.
+- `packages/adapters/src/runs/lifecycle/run-lifecycle.ts` — Leaves the start of a run that would begin with Pilot unwritten when it is claimed, until its mark is.
 - `packages/adapters/src/routines/routine-failure-pause.ts` and `packages/adapters/src/runs/lifecycle/run-lifecycle.ts` — A routine waiting for consent is not failing: it is never paused for it and notifies once.
 - `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Opens the computer only to a run that may use it, and offers `pilot_work`.
 - `packages/adapters/src/runs/tools/run-tools.ts` and `packages/adapters/src/runs/tools/run-tool-selection.ts` — Route `pilot_work` and offer it only where Pilot may work alone.
@@ -396,6 +399,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/adapters/src/runs/lifecycle/secondfire-proposal-notice.test.ts`
 - `apps/web/src/lib/platform/secondfire-proposal-notice.ts` — Target the same message in an active thread and a browser alert.
 - `apps/web/src/lib/platform/secondfire-proposal-notice.test.ts`
+- `packages/adapters/src/runs/tools/secondfire-freefall-card.ts`
 - `packages/adapters/src/runs/tools/secondfire-freefall-gate.ts`
 - `packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts` — Exercise approval replay and reject scoped clicks on changed, loading or unreadable pages.
 - `apps/api/src/computers/secondfire-command-preview.ts`
@@ -708,7 +712,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 
 **The copy in two parts.** `cutover-copy-ahead.mjs` copies the files while the site is open, as often as wanted, and never touches the phase of the record, so its result is never taken for a finished copy. `cutover-copy-volumes.mjs` then copies only the differences, with the site closed. `cutover-lib-volumes.mjs` plans both, and `cutover-volume-sync.pl` does the work in the helper container, in Perl because the image has no rsync. It lists in the volume `<project>-cutover` the files that it read and found equal on both sides, with inode and change time (ctime), and trusts a file later only when both are still the same. Volumes with a PostgreSQL cluster are always copied whole with the site closed; the copy ahead sets the database of an earlier attempt aside and empties its volume. All that runs with the site open has the same limits: one processor, low priority, one process, `--rest` and `--min-free-gb`. A volume with data is used again only when its name and the time it was made are in the record of the copy. `cutover-switch.mjs` compares a digest of names and ctimes instead of reading the previous volumes. The section “What the copy guarantees” of `install-and-rollback.md` says what this covers. Tests: `check-volume-sync.mjs` and `check-copy-ahead.mjs`.
 
-**The database in use.** `cutover-lib-database.mjs` takes the name from the `DATABASE_URL` of the api and worker containers, never from the `POSTGRES_DB` inside the PostgreSQL container, which keeps the value it was made with. `cutover-database.mjs` prints owner and name for the guide. The preflight and every script that starts the app or comes before the migration stop when the files would use another database for migrate, api or worker. `cutover-check-backup.mjs` restores a backup on trial and compares the rows of every table with the database in use. `cutover-lib-files.mjs` compares the attached files the database knows with those in the volume: the preflight stops while the site is open when they are missing, and says when some are in an external object store. `cutover-save-files.mjs` copies the volume and never calls that copy identical when the store holds attachments. `forgetComputers` stops when the table of Pilot's Stop is missing, unless its migration never ran there. Before going back without a stopped project, `cutover-rollback.mjs` stops every service first, so PostgreSQL is made again only with nobody on it. Tests: `node --test scripts/checks/secondfire-cutover-database.test.mjs`, `check-cutover.mjs`, and the full rehearsal, whose PostgreSQL container names an old database that is still there.
+**The database in use.** `cutover-lib-database.mjs` takes the name from the `DATABASE_URL` of the api and worker containers, never from the `POSTGRES_DB` inside the PostgreSQL container, which keeps the value it was made with. `cutover-database.mjs` prints owner and name for the guide. `cutover-previous-version.mjs` gives migrate the migrations of the version in use, compared with the version to install in `$NEW` and not with the folder of the scripts, and only when `$OLD` matches its image: same migrations, same commit when both are known, and the image that api and worker run while their containers are there, also under the new project name after a return. Until it does, every command of the guide that starts migrate, directly or through the api, refuses. The guide and its scripts are only for the move to the project name `secondfire`, not for ordinary updates. The preflight and every script that starts the app or comes before the migration stop when the files would use another database for migrate, api or worker. `cutover-check-backup.mjs` restores a backup on trial and compares the rows of every table with the database in use. `cutover-lib-files.mjs` compares the attached files the database knows with those in the volume: the preflight stops while the site is open when they are missing, and says when some are in an external object store. `cutover-save-files.mjs` copies the volume and never calls that copy identical when the store holds attachments. `forgetComputers` stops when the table of Pilot's Stop is missing, unless its migration never ran there. Before going back without a stopped project, `cutover-rollback.mjs` stops every service first, so PostgreSQL is made again only with nobody on it. Tests: `node --test scripts/checks/secondfire-cutover-database.test.mjs`, `check-cutover.mjs`, and the full rehearsal, whose PostgreSQL container names an old database that is still there.
 
 **Front door.** `infra/secondfire-app/` holds the Caddy that answers for `secondfire.app` and `doctorbed.secondfire.app`. On `secondfire.app` it serves the public site and passes only the app paths (`@app`, including the one OAuth return the owner approved, `/mcp/oauth/callback`, `/invite/*`, `/computer-screen/*`, and `/novnc/*`) to the stack's Caddy; on `doctorbed.secondfire.app` it passes the full app (including `/invite/*`) to the stack's Caddy with `Host`, `X-Forwarded-Host`, and `X-Forwarded-Proto` set and `Forwarded` stripped. It joins `secondfire_edge` and reaches the stack's Caddy as `stack-caddy`, a network alias that `apps/secondfire/docker-compose.stack-caddy.yml` adds, so recreate the stack's Caddy with that overlay before the front door. On the server, recreate it from that folder with `docker compose -p secondfire-app --env-file <environment file> up -d --force-recreate`, where the environment file sets `SECONDFIRE_SITE_DIR` to the public site folder. The cutover scripts read the folder from there too, and stop when it is missing or empty. `apps/secondfire/docker-compose.pilot.yml` sets the default Compose project name to `secondfire`; it does not change the optional `updater` sidecar.
 
@@ -718,8 +722,8 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 
 - `apps/api/src/auth/auth-capabilities.test.ts`
 - `apps/api/src/account/secondfire-onboarding.test-cases.ts`
-- `apps/api/src/cli/secondfire-migrations.test.ts`
-- `apps/api/src/cli/secondfire-migrations.ts`
+- `packages/secondfire/src/stage-migrations.test.ts`
+- `packages/secondfire/src/stage-migrations.ts`
 - `apps/secondfire/check-egress.mjs`
 - `apps/secondfire/deployment.sh`
 - `apps/secondfire/docker-compose.pilot.yml`
@@ -735,6 +739,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `scripts/checks/secondfire-docker-host.test.mjs`
 - `scripts/checks/secondfire-cutover-database.test.mjs`
 - `scripts/checks/secondfire-front-door.test.mjs`
+- `scripts/checks/secondfire-guide-shell.mjs`
 - `scripts/checks/secondfire-preset.test.mjs`
 - `scripts/checks/secondfire-oauth-callbacks.test.mjs` — Run `node --test scripts/checks/secondfire-oauth-callbacks.test.mjs` to check public OAuth routing.
 - `scripts/secondfire/check-cutover.mjs`
@@ -762,6 +767,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `scripts/secondfire/cutover-lib-volumes.mjs`
 - `scripts/secondfire/cutover-open.mjs`
 - `scripts/secondfire/cutover-preflight.mjs`
+- `scripts/secondfire/cutover-previous-version.mjs`
 - `scripts/secondfire/cutover-rollback.mjs`
 - `scripts/secondfire/cutover-save-files.mjs`
 - `scripts/secondfire/cutover-stop.mjs`
@@ -944,7 +950,7 @@ A text sent as the owner from their Mac (`send_mac_message`) needs the owner eve
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
 - `apps/api/src/bots/agent-import.ts` — Applies the computer choice on import and keeps the errors; checks secrets inside imported data.
 - `apps/api/src/meetings/meeting-routes.ts` — Checks the level before exporting a meeting transcript.
-- `packages/adapters/src/memory/conversation-memory.ts` — Excludes guests' turns and Reserved data from external memory and filters turn secrets.
+- `packages/adapters/src/memory/conversation-memory.ts` and `packages/adapters/src/memory/conversation-submission.ts` — Excludes guests' turns and Reserved data from external memory and filters turn secrets.
 - `packages/adapters/src/runs/assembly/run-assembly-history.ts` — Blocks automatic search in external memory during a Reserved turn.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; filters apps that are off and loads secrets to redact.
 - `packages/adapters/src/runs/assembly/run-runtime.ts` — Uses the protected runtime and scopes page and turn artifacts.
@@ -1132,7 +1138,7 @@ Run `pnpm exec vitest run apps/api/src/routes/secondfire-skill-access.test.ts` f
 - `packages/adapters/src/runs/tools/secondfire-history-grant.test.ts` — Checks that a guest cannot use my_chats.
 - `packages/db/src/history/history-retrieval.ts` — Requires an insider before my_chats search reads other chats.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; gives a guest turn no memory connection through `turnSemanticMemory`; filters apps that are off and loads secrets to redact.
-- `packages/adapters/src/tools/skill-tools.ts` — Filters personal skills from guest turns and tool reads. Routine repair keeps the upstream cross-space catalog. Checks the caller's role again at the skill tools' write entry points, `skill_manage` included, before any action. `packages/adapters/src/tools/skill-tools.test.ts` covers it.
+- `packages/adapters/src/tools/skill-tools.ts` — Filters personal skills from guest turns and tool reads. A turn hands over the filter it already read, so our rule adds no second read. Routine repair keeps the upstream cross-space catalog. Checks the caller's role again at the skill tools' write entry points, `skill_manage` included, before any action. `packages/adapters/src/tools/skill-tools.test.ts` covers it.
 - `packages/adapters/src/runs/tools/run-tool-selection.ts` and `packages/adapters/src/runs/tools/run-tools-messaging.ts` — Hide and refuse `emit_event` in a member's private chat.
 - `packages/adapters/src/memory/conversation-memory.ts` — Sends a guest's words to the memory service without their name.
 - `packages/contracts/src/account/me.ts` — Declares the optional capability in the account contract.
@@ -1171,6 +1177,7 @@ The company grants models to people and to agents and can block personal connect
 
 - `apps/api/src/spaces/caller-scoping.postgres.test.ts` — Makes its people members of their Spaces, because only members see a Space's bots and chats. `.github/workflows/secondfire-checks.yml` runs it on every pull request.
 - `apps/api/src/calls/voice-model-connection.ts` and `apps/api/src/calls/voice-models.ts` — Apply the company switch to the voice catalog and to saving a call model.
+- `packages/adapters/src/media/media-sources.ts`, `packages/adapters/src/media/media-model-choices.ts` and `packages/adapters/src/media/media-sources.test.ts` — Leave personal connections out of image and video generation when the company turned them off.
 - `packages/adapters/src/voice/voice-model-connection.ts` — Rechecks the switch before using a personal model connection for voice, including an existing subscription.
 - `apps/api/src/bots/bot-model-update.ts` — Honors the model and effort selection in the agent settings.
 - `apps/api/src/bots/model-pins.ts` — Checks a routine model with the same grant, level and effort rules as an agent.
@@ -1515,6 +1522,8 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 
 ### Upstream hooks
 
+- `apps/api/src/triggers/trigger-webhook.ts` and `packages/adapters/src/providers/credential/1password/provider.ts` — Name Secondfire when an app account needs a sign-in first, and in the activity log of 1Password.
+- `packages/auth/src/passkey.ts` — Names Secondfire in the passkey dialog of the browser or phone.
 - `packages/testkit/src/product/executor-lifecycle.test.ts` — Uses the title the scripted model writes in Secondfire.
 - `apps/desktop/native/point/ControlPanel.swift` — Names Secondfire, in English or Italian, when a bot asks to bring a Mac window to the front.
 - `apps/desktop/native/point/WindowActivity.swift`, `apps/desktop/native/point/WindowControl.swift` and `apps/desktop/native/point/main.swift` — Say in the same language that the bot has no name.
@@ -1699,7 +1708,7 @@ The consent request belongs to a member’s external agent credential for a spac
 - `apps/api/src/account/account-deletion.ts` — Erases linked people before local account teardown.
 - `apps/api/src/spaces/space-deletion.ts` — Checks the Arkbrain group deletion outcome before removing local content.
 - `packages/adapters/src/memory/conversation-memory.ts` — Retains private-room turns with the member's room credential.
-- `packages/adapters/src/runs/lifecycle/run-complete.ts` — Schedules retention for private member threads when supported.
+- `packages/adapters/src/memory/conversation-submission.ts` — Prepares the same turn for the immediate hand-off, also in a member's private chat.
 - `packages/adapters/src/runs/tools/run-tools-memory.ts` — Supplies stable call identity and displays semantic event write outcomes. Upstream now refuses hidden values before a provider write.
 - `packages/db/src/threads/events.ts` — Stages the cleared chat generation in the write transaction.
 
@@ -2601,8 +2610,10 @@ Until then the suites run only on pull requests that change the run itself. Loca
 
 ### Upstream hooks
 
-- `packages/testkit/src/cli/harness.ts` — Adds the reporter to the PostgreSQL run and reads its verdict.
+- `packages/testkit/src/cli/harness.ts` — Adds the reporter to the PostgreSQL run and reads its verdict. Applies our migrations with the upstream ones.
+- `.github/actions/start-postgres/action.yml` — Makes the saved test schema again when one of our migrations changes.
 - `packages/db/src/database/row-security.postgres.test.ts` — Compares only the upstream tables, policies and functions with the upstream lists. Marked `tests`.
+- `apps/api/src/threads/thread-send-db-budget.postgres.test.ts` — Counts our own reads apart, with a limit of their own. Marked `tests`.
 
 These upstream suites were written before our rules and now follow them, with the feature in each marker:
 
@@ -2643,6 +2654,13 @@ The list includes only upstream files that change. Brand images are new Secondfi
 | `scripts/checks/no-unreferenced-exports.baseline.json`                               | `guests`                | The generated JSON baseline drops the tool-name type used by the guest restrictions.                                                                  |
 | `scripts/checks/ratchets/ui/no-raw-timers-and-listeners-in-components.baseline.json` | `teach-fast-input`      | Removes the listener exception for the overlay after capture moved to a plain module.                                                                 |
 | `vitest.processes.json`                                                              | `tests`                 | JSON has no comments. It registers the product tests that start processes.                                                                            |
+| `apps/api/src/billing/byok-plan.postgres.test.ts`                                    | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
+| `apps/api/src/billing/byok-trial-owner.postgres.test.ts`                             | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
+| `apps/api/src/email/model-connection-email.postgres.test.ts`                         | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
+| `apps/api/src/voice/deployment-speech.postgres.test.ts`                              | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
+| `packages/db/src/billing/sandbox-allowance.postgres.test.ts`                         | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
+| `packages/db/src/speech/costs.postgres.test.ts`                                      | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
+| `apps/api/src/billing/billing.ts`                                                    | `tests`                 | Taken unchanged from upstream `6c0255a86a`, which fixes a plan test that is red at our merge point. Remove at the next upstream merge.                |
 
 ## `teach-fast-input` — Responsive computer teaching
 
@@ -2924,23 +2942,17 @@ Each organization and Space shows only its own bots and Spaces even when Unified
 - `packages/db/src/threads/unread-inbox-chats.postgres.test.ts` — Verifies the default `false` count before opting in to test cross-organization unread counts.
 - `apps/web/e2e/spaces/organizations.spec.ts` — Opts in to `unifiedInbox` and asserts two-way alignment between the organization rail and filter combobox.
 
-## `dependency-audit` — HTML, property lists and diagram dependencies
+## `dependency-audit` — Property list dependencies
 
-The lockfile updates es-toolkit within Mermaid's range. Cheerio, CSS selectors, Mac packaging and iOS tooling still require older major versions. Only the affected dependency ranges are overridden.
+Mac packaging and iOS tooling still require an older major version of plist. Upstream now holds the parse5, domutils and es-toolkit versions, with its own domutils patch, so ours is gone.
 
 **Activation.** Workspace installation. **Migrations.** None.
 
-**Tests.** `pnpm audit --audit-level high`, `pnpm exec vitest run keyless-http-web.test.ts page-browser-controls.test.ts mermaid.security.test.ts` and `node --test apps/*/check-desktop-package.test.mjs`.
-
-**Decision.** Keep domutils 4's feed and subset implementations. Re-export the node predicates that css-select 5 and 6 expect from their default adapter. Remove the patch when those consumers use the new adapter interface.
-
-### Secondfire files
-
-- `patches/domutils@4.1.0.patch`
+**Tests.** `pnpm audit --audit-level high` and `node --test apps/*/check-desktop-package.test.mjs`.
 
 ### Upstream hooks
 
-- `pnpm-workspace.yaml` — Limit the overrides for parse5, plist and domutils and register the compatibility patch.
+- `pnpm-workspace.yaml` — Limit the override for plist.
 - `pnpm-lock.yaml` — Regenerate the workspace dependency graph.
 
 ## `chatgpt-app-access` — ChatGPT plans through OpenAI's access for apps

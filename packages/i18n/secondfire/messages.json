@@ -4207,6 +4207,174 @@
       "message": "It downloads a file.",
       "context": "computer command preview",
       "translation": "Scarica un file."
+    },
+    "qoCDUu": {
+      "message": "{0, plural, one {{1} credit} other {{2} credits}}",
+      "translation": "{0, plural, one {{1} credito} other {{2} crediti}}"
+    },
+    "tLasAu": {
+      "message": "{0} computer details",
+      "translation": "Dettagli del computer {0}"
+    },
+    "slXyal": {
+      "message": "{0} extra",
+      "translation": "{0} extra"
+    },
+    "dleyVN": {
+      "message": "{0}: {1} tokens",
+      "translation": "{0}: {1} token"
+    },
+    "oLMSz0": {
+      "message": "{mediaLeftPercent}% left",
+      "translation": "{mediaLeftPercent}% rimasto"
+    },
+    "MELegV": {
+      "message": "{multiple}× AI usage",
+      "translation": "Uso AI {multiple}×"
+    },
+    "8HbjSN": {
+      "message": "2 months free",
+      "translation": "2 mesi gratis"
+    },
+    "PH9eds": {
+      "message": "Add extra credits",
+      "translation": "Aggiungi crediti extra"
+    },
+    "YViB4c": {
+      "message": "AI included. Bring your ChatGPT, Claude, or API key anytime for unlimited usage.",
+      "translation": "AI inclusa. Quando vuoi puoi collegare ChatGPT, Claude o una tua chiave API per un uso senza limiti."
+    },
+    "6w4qxU": {
+      "message": "Billed {0} yearly",
+      "translation": "{0} con addebito annuale"
+    },
+    "YmpqkK": {
+      "message": "Bring your ChatGPT, Claude, or API key",
+      "translation": "Collega ChatGPT, Claude o una tua chiave API"
+    },
+    "MzbU7G": {
+      "message": "Bring your ChatGPT, Claude, or API key (unlimited)",
+      "translation": "Collega ChatGPT, Claude o una tua chiave API (senza limiti)"
+    },
+    "feCRNv": {
+      "message": "Change email",
+      "translation": "Cambia email"
+    },
+    "7qxXKS": {
+      "message": "Choose {0}",
+      "translation": "Scegli {0}"
+    },
+    "bSBUEQ": {
+      "message": "Could not start email change",
+      "translation": "Impossibile avviare il cambio di email"
+    },
+    "j00-rK": {
+      "message": "Could not verify the return address",
+      "translation": "Impossibile verificare l'indirizzo di ritorno"
+    },
+    "sXyYxL": {
+      "message": "Email change is not enabled on this server",
+      "translation": "Il cambio di email non è attivo su questo server"
+    },
+    "hhJSH7": {
+      "message": "Enter a different email address",
+      "translation": "Inserisci un indirizzo email diverso"
+    },
+    "umpWZ5": {
+      "message": "Invitation accepted",
+      "translation": "Invito accettato"
+    },
+    "C6U-7S": {
+      "message": "Large computer",
+      "translation": "Computer grande"
+    },
+    "4uzxot": {
+      "message": "Not available on this address.",
+      "translation": "Non disponibile da questo indirizzo."
+    },
+    "7vKS-j": {
+      "message": "One-time purchase. Used after your monthly allowance and never expires.",
+      "translation": "Acquisto una tantum. Si usa dopo la quota mensile e non scade mai."
+    },
+    "_IyQsR": {
+      "message": "Open app",
+      "translation": "Apri l'app"
+    },
+    "_PPnWL": {
+      "message": "Paused at limit: {title}",
+      "translation": "In pausa per il limite: {title}"
+    },
+    "yuu9XJ": {
+      "message": "Rakazo Cloud",
+      "translation": "Secondfire Cloud"
+    },
+    "dlvQDt": {
+      "message": "Remove {removeLabel}",
+      "translation": "Rimuovi {removeLabel}"
+    },
+    "I3gHhj": {
+      "message": "Send verification link",
+      "translation": "Invia il link di verifica"
+    },
+    "lT5DR2": {
+      "message": "Sign in with the account that requested this email change.",
+      "translation": "Accedi con l'account che ha chiesto questo cambio di email."
+    },
+    "9WH5OM": {
+      "message": "Standard computer",
+      "translation": "Computer standard"
+    },
+    "L0OWVP": {
+      "message": "This email address is not available",
+      "translation": "Questo indirizzo email non è disponibile"
+    },
+    "3M46gp": {
+      "message": "This verification link expired. Request a new one.",
+      "translation": "Questo link di verifica è scaduto. Chiedine uno nuovo."
+    },
+    "89enCn": {
+      "message": "This verification link is no longer valid.",
+      "translation": "Questo link di verifica non è più valido."
+    },
+    "v1SY_l": {
+      "message": "Update rejected: invalid signature.",
+      "translation": "Aggiornamento rifiutato: firma non valida."
+    },
+    "lGnv5G": {
+      "message": "Upgrade your plan, add extra credits, or connect your own AI for unlimited usage.",
+      "translation": "Passa a un piano superiore, aggiungi crediti extra o collega la tua AI per un uso senza limiti."
+    },
+    "0B_vIy": {
+      "message": "Verification link sent",
+      "translation": "Link di verifica inviato"
+    },
+    "0An8I0": {
+      "message": "Verification link sent to {pendingEmail}. Your current email stays active until you confirm.",
+      "translation": "Link di verifica inviato a {pendingEmail}. L'email attuale resta attiva finché non confermi."
+    },
+    "mbyXYI": {
+      "message": "Wait for an administrator to enable your Space access, then open the app.",
+      "translation": "Attendi che un amministratore attivi il tuo accesso allo spazio, poi apri l'app."
+    },
+    "JyLH_b": {
+      "message": "Watching has stopped.",
+      "translation": "L'osservazione si è fermata."
+    },
+    "rF4o8y": {
+      "message": "XL computer",
+      "translation": "Computer XL"
+    },
+    "gcotAz": {
+      "message": "You joined {0}. Wait for an administrator to enable your Space access, then open the app.",
+      "translation": "Ora fai parte di {0}. Attendi che un amministratore attivi il tuo accesso allo spazio, poi apri l'app."
+    },
+    "ajL17U": {
+      "message": "Bots will no longer be able to use logins from this vault. Remember to revoke the token in your password manager.",
+      "translation": "I bot non potranno più usare gli accessi di questa cassaforte. Ricorda di revocare il token nel tuo gestore di password."
+    },
+    "QS4_Ex": {
+      "message": "Paste a read-only token scoped to a single vault. Bots can sign in with any login in that vault.",
+      "translation": "Incolla un token di sola lettura limitato a una sola cassaforte. I bot possono usare qualsiasi accesso salvato in quella cassaforte."
     }
   },
   "ja": {
