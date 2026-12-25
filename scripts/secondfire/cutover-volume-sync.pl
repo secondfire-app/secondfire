@@ -421,7 +421,6 @@ sub run {
         print {$out} "$_->[0]\0" for @$piece;
         close $out or stop("cannot write $file: $!");
         $begin->($piece, map { $_->[1] } values %running);
-        $awake = now() unless %running;
         my $child = fork // stop("cannot start a process: $!");
         if (!$child) {
             $SIG{INT} = $SIG{TERM} = 'DEFAULT';
@@ -660,7 +659,10 @@ if (%again) {
 timed(copy => sub { apply($needs, $work) });
 timed(sync => sub { flush('/dst') });
 # So that a later change of the copy cannot fall in the same tick as the copy itself.
-sleep $MARGIN + 1 if $live && @{ $work->{copy} };
+if ($live && @{ $work->{copy} }) {
+    sleep $MARGIN + 1;
+    $awake = now();
+}
 timed(scan => sub { scan('/dst', "$tmp/dst") });
 my %different;
 timed(check => sub { $different{ $_->[0] } = 1 for check_files(grep { $_->[3] } @{ $work->{copy} }) });

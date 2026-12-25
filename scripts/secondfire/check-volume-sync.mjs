@@ -407,7 +407,7 @@ const parts = {
   async "open-site"() {
     step("With the site open, every part of the copy ahead leaves the machine to the site");
     inVolume(from, `${FILES}\nmkdir many; for i in $(seq 1 1500); do echo $i > many/$i; done`);
-    const cluster = "mkdir global base; for i in $(seq 1 900); do echo $i > base/$i; done";
+    const cluster = "mkdir global base; head -c 12M /dev/urandom | split -a 4 -b 2000 - base/";
     inVolume(database.source, `${cluster}; echo new > global/pg_control`);
     inVolume(database.target, `${cluster}; echo migrated > global/pg_control`);
     const migrated = fingerprint(database.target);
@@ -424,8 +424,9 @@ const parts = {
       ["close", "empty", "ahead"].map((mode) => `${limits} ${mode}`),
     );
     for (const line of seen) assert.ok(/ rest=3\b/.test(line) && !/ jobs=/.test(line), line);
-    const rests = [...text.matchAll(/([\d.]+) s of it at rest/g)].map(([, time]) => Number(time));
-    assert.ok(rests.length === 2 && rests.every((time) => time > 0.3), text);
+    // It rests three times as long as it works, also on a disk where every piece is quick.
+    const [, all, rested] = /in ([\d.]+) s: names .* ([\d.]+) s of it at rest/.exec(text) ?? [];
+    assert.ok(Number(rested) > Number(all) / 3, text);
     const [{ volume }] = readRecord(opts).setAside;
     assert.equal(fingerprint(volume), migrated);
     assert.equal(inVolume(database.target, "find . -mindepth 1"), "");
