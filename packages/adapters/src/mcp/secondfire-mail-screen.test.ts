@@ -4,7 +4,6 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { performance } from "node:perf_hooks";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import {
@@ -29,6 +28,7 @@ import { liftMcpResultImages } from "./mcp-result-images.js";
 import { McpSession } from "./mcp-transport.js";
 import { callRemoteMcpTool } from "./remote-mcp.js";
 import { confirmSend } from "./secondfire-gmail-send.js";
+import { expectLinearGrowth } from "./secondfire-linear-growth.test-support.js";
 import {
   chunkScreenText,
   screenGmailEventBatch,
@@ -1855,29 +1855,12 @@ describe("Gmail Model Armor screening", () => {
           (_, i) => `<a title="item-${i}-unique">item-${i} body text here </a>`,
         ).join("");
 
-      const small = buildHtml(1_500);
-      const double = buildHtml(3_000);
-      // Warm up JIT once before measuring.
-      extractScreenDocument(buildHtml(200), DEFAULT_MAX_TOTAL_CHARS);
-
-      const measureMedian = (input: string) => {
-        const samples: number[] = [];
-        for (let i = 0; i < 3; i += 1) {
-          const t0 = performance.now();
-          const res = extractScreenDocument(input, DEFAULT_MAX_TOTAL_CHARS);
-          samples.push(performance.now() - t0);
-          expect(res.status).toBe("ok");
-        }
-        samples.sort((a, b) => a - b);
-        return samples[1]!;
-      };
-
-      const tSmall = measureMedian(small);
-      const tDouble = measureMedian(double);
-      // Doubling size should stay roughly linear (well under quadratic 4x; generous margin for CI).
-      if (tSmall >= 5) {
-        expect(tDouble / tSmall).toBeLessThan(3.2);
-      }
+      // The largest size stays just under the attribute cap.
+      await expectLinearGrowth("attributes", 4_800, (count) => {
+        const input = buildHtml(count);
+        return () =>
+          expect(extractScreenDocument(input, DEFAULT_MAX_TOTAL_CHARS).status).toBe("ok");
+      });
 
       // 20,000 attributes (~700 KB < 1 MB) must fail closed (never skipped) under a wide bound.
       const twentyK = Array.from(
@@ -2096,7 +2079,7 @@ describe("Gmail Model Armor screening", () => {
   });
 
   describe("final audit follow-ups (1-5)", () => {
-    it("1. processes adversarial inputs in linear time at sizes n and 2n through the full screening path", async () => {
+    it("1. processes adversarial inputs in linear time through the full screening path", async () => {
       enableScreening();
       const buildCases = (n: number): Array<[string, string]> => [
         ["spaceless_dots_percent", `${"a.".repeat(Math.floor(n / 2))} %41`],
@@ -2144,18 +2127,11 @@ describe("Gmail Model Armor screening", () => {
         }
       };
 
-      for (const [label, smallText] of buildCases(45_000)) {
-        const doubleText = buildCases(90_000).find(([k]) => k === label)![1];
-        const t0 = performance.now();
-        await expectLinearTime(() => runOnce(smallText));
-        const smallMs = performance.now() - t0;
-
-        const t1 = performance.now();
-        await expectLinearTime(() => runOnce(doubleText));
-        const doubleMs = performance.now() - t1;
-        if (smallMs >= 20) {
-          expect(doubleMs / smallMs, `${label}: 2n/n scaling`).toBeLessThan(3.2);
-        }
+      for (const [index, [label]] of buildCases(0).entries()) {
+        await expectLinearGrowth(label, 90_000, (size) => {
+          const text = buildCases(size)[index]![1];
+          return () => runOnce(text);
+        });
       }
     });
 
@@ -3440,10 +3416,10 @@ describe("Gmail Model Armor screening", () => {
       expect(JSON.stringify(filteredThread)).not.toContain("Looks normal.");
     });
 
-    it("4. enforces linear parseInlineStyle at n and 2n, enforces size cap before HTML analysis, and enforces the total screening deadline by aborting in-flight calls", async () => {
+    it("4. enforces linear parseInlineStyle, enforces size cap before HTML analysis, and enforces the total screening deadline by aborting in-flight calls", async () => {
       enableScreening();
 
-      // Linear scaling on semicolon-heavy inline styles at n=80,000 and 2n=160,000 (including repeated " ;").
+      // Linear scaling on semicolon-heavy inline styles up to 160,000 characters (including repeated " ;").
       for (const [label, build] of [
         ["style_semicolons", (n: number) => `<div style="${";".repeat(n)}">ciao</div>`],
         [
@@ -3451,24 +3427,13 @@ describe("Gmail Model Armor screening", () => {
           (n: number) => `<div style="${" ;".repeat(Math.floor(n / 2))}color:red">ciao</div>`,
         ],
       ] as const) {
-        const t0 = performance.now();
-        await expectLinearTime(async () => {
-          await screenGmailIncoming(GMAIL_ENDPOINT, "get_message", {
-            content: [{ type: "text", text: build(80_000) }],
-          });
+        await expectLinearGrowth(label, 160_000, (size) => {
+          const text = build(size);
+          return () =>
+            screenGmailIncoming(GMAIL_ENDPOINT, "get_message", {
+              content: [{ type: "text", text }],
+            });
         });
-        const smallMs = performance.now() - t0;
-
-        const t1 = performance.now();
-        await expectLinearTime(async () => {
-          await screenGmailIncoming(GMAIL_ENDPOINT, "get_message", {
-            content: [{ type: "text", text: build(160_000) }],
-          });
-        });
-        const doubleMs = performance.now() - t1;
-        if (smallMs >= 20) {
-          expect(doubleMs / smallMs, `${label}: 2n/n scaling`).toBeLessThan(3.2);
-        }
       }
       armorCalls.length = 0;
 
