@@ -239,7 +239,7 @@ Before the window, with the site open:
 
 ### Copy ahead, with the site open
 
-It copies the files while people and bots work, so that the closed site waits only for the differences. It only reads the volumes in use, uses at most one processor, and rests as long as it works. The same holds when it sets aside the database of an earlier attempt. It leaves the databases in use alone. With 420,000 files the first run took between 4 and 14 minutes on test machines. A slower disk needs longer.
+It copies the files while people and bots work, so that the closed site waits only for the differences. It only reads the volumes in use, uses at most one processor, and rests as long as it works. The same holds when it sets aside the database of an earlier attempt. It leaves the databases in use alone. With 420,000 files the first run took up to 18 minutes on test machines. A slower disk needs longer.
 
 Before it looks at the files, and after it copied them, it asks Linux to write to the disk all that still waits in memory, also of PostgreSQL when it is on the same disk. The site does not stop, but for a moment it can answer more slowly.
 
