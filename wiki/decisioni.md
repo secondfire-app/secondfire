@@ -10,6 +10,20 @@ updated_at: 2026-12-19T03:05:00Z
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole annotate il 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
 
+## 25/12/2026 — La wiki la pubblica il bot, ogni notte
+
+Open Knowledge è passato alla versione 1, che non salva e non invia più da sola le modifiche su GitHub. L'owner ha scelto «Pubblica tu ogni notte» (voce 682): dopo il controllo il bot fa un commit normale su `main` e lo invia, solo con file sotto `wiki/`. Supera la pubblicazione automatica decisa l'8/12. Tutto il resto passa sempre da una PR.
+
+## 25/12/2026 — Installazione della v0.41.0: tentata e annullata
+
+L'owner ha dato il sì alla v0.41.0 sul server di prova e poi ha chiesto di installarla subito, nella notte. L'installazione si è fermata: copiare tutti i file a sito chiuso durava troppo. Il sito è tornato alla v0.40.0 dopo 13 minuti (voce 681). Ora si preparano strumenti che copiano i file a sito acceso; per riprovare serve un sì nuovo ([lezioni](./lezioni.md)).
+
+Prima, sempre con il suo sì, il passaggio era riuscito su una copia dei dati, in una macchina temporanea poi cancellata. Era riuscito anche il cambio delle etichette nella memoria di Arkbrain, su una copia senza rete (voce 522).
+
+## 24/12/2026 — Messaggi e posta del Mac: una domanda per ogni chat
+
+Fra tre strade l'owner ha scelto «Una volta per ogni chat» (voce 653, PR 85). La prima volta che un bot vuole leggere messaggi o posta del Mac chiede il permesso; il sì vale solo in quella chat e per quel bot. Gli invii chiedono ogni volta. È nel codice, non ancora installato.
+
 ## 24/12/2026 — Pilot: il modello lo sceglie chi lo usa
 
 L'owner: «è l'utente a decidere quale modello usare». Secondfire è un programma open source che ognuno installa e a cui collega i propri abbonamenti; Pilot è solo la funzione che fa usare il computer in modo più veloce. Supera la scelta del 21/12 di un modello fisso.

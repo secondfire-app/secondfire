@@ -19,7 +19,7 @@ Dal 10/12 valgono due regole dell'owner per il codice ([decisioni](./decisioni.m
 - ogni funzione nostra sta in file e moduli nostri; nei file dell'originale solo agganci di poche righe, perché gli aggiornamenti restino facili;
 - nel codice tutto è in inglese (documenti, mappa, commenti, identificativi); l'italiano resta solo nei testi che legge l'utente (catalogo italiano, Guida).
 
-La mappa `docs/secondfire/MAP.md` elenca ogni funzione nostra, i file dell'originale che tocca e le prove. Il controllo `pnpm secondfire:check-map` (o `node scripts/secondfire/check-map.mjs`) verifica che ogni modifica nei file dell'originale sia segnata. Il 24/12 dice: 923 file dell'originale toccati, 3.993 segni, 27 eccezioni. Le traduzioni italiane nostre stanno in cataloghi nostri, uniti a quelli dell'originale al momento della costruzione: i cataloghi dell'originale restano identici a monte.
+La mappa `docs/secondfire/MAP.md` elenca ogni funzione nostra, i file dell'originale che tocca e le prove. Il controllo `pnpm secondfire:check-map` (o `node scripts/secondfire/check-map.mjs`) verifica che ogni modifica nei file dell'originale sia segnata. Il 25/12 dice: 1.025 file dell'originale toccati, 4.558 segni, 27 eccezioni. Le traduzioni italiane nostre stanno in cataloghi nostri, uniti a quelli dell'originale al momento della costruzione: i cataloghi dell'originale restano identici a monte.
 
 Dal 16/12 il nome definitivo del prodotto è Secondfire (decisione dell'owner in [decisioni](./decisioni.md); dal 15/12 era il provvisorio Pixel). Cambia solo ciò che vede l'utente: logo «Tagli netti» (fiamma a lati diritti con la S, bianco su blu #4F5BD5), avatar a fiamma in colori tenui al posto delle forme Morbide, Koala Manager come editore nelle email e nel sito, scrivania del computer del bot minimal con la selezione blu. Identificativi, tabelle, cartella dei dati e chiave del portachiavi dell'app per Mac erano rimasti come prima: sono cambiati nel codice il 23/12, con la [rinomina](#rinomina-in-secondfire). Il 19/12 l'owner ha approvato avatar nuovi (dodici forme originali, due occhi semplici, colori vivi). Non sono sul server: oggi resta l'avatar a fiamma. Entrano con la prossima installazione, dopo il controllo completo.
 
@@ -32,7 +32,7 @@ Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. 
 | `koala-nuovo/pilota` | Prima copia e gruppi del 7/12 | `40fdaef597` (8/12) |
 | `koala-nuovo/unione-1` | Unioni e giri fino ai pacchetti telefono | `78c3365f72` (8/12) |
 | `koala-nuovo/unione-2` | Unioni fino alla v0.33.0 e Guida; fermo dal 18/12 | `96a771ef35` (18/12, solo sul Mac) |
-| `secondfire/linea-attiva` | Dal 19/12 il ramo che va avanti, su GitHub: ogni lavoro entra con una PR riletta e con i controlli verdi | `6b4d20f054` (24/12: originale v0.40.0, rinomina, modelli personali automatici, Freefall 0.3.1). Sul server di prova c'è la versione della PR 67; il resto è solo nel codice. Aperte: PR 80 (originale v0.41.0), 82 e 83 (Pilot) |
+| `secondfire/linea-attiva` | Dal 19/12 il ramo che va avanti, su GitHub: ogni lavoro entra con una PR riletta e con i controlli verdi | `1f5e0ea112` (24/12 sera: originale v0.41.0, rinomina, prime tre parti di Pilot). Sul server di prova c'è la versione della PR 67; il resto è solo nel codice. Aperte: PR 96 (originale v0.42.0) e 97 (copia dei file a sito acceso) |
 
 I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I documenti stanno sul ramo, in inglese, nella cartella `docs/secondfire/`:
 
@@ -70,6 +70,8 @@ Dal 19/12 le unioni entrano con le PR sulla linea attiva:
 - altri 4 commit il 22/12 (PR 51, `e273f0ab10`), solo nel codice. Da sapere per le installazioni: se il database è occupato durante un aggiornamento con più istruzioni, l'aggiornamento non riprova da solo e va ripreso a mano.
 
 - v0.40.0 e 310 commit successivi il 23/12 (PR 67), sul server di prova dallo stesso giorno. Novità: elenchi dentro le pagine, risposte brevi per i bot nuovi, menzioni nelle chat condivise. Le nostre regole sopra: un ospite apre una pagina condivisa ma non vede i suoi elenchi; ogni invio Gmail chiede ancora una persona. Gli accessi di Chrome portati sul computer del bot restano spenti.
+- v0.41.0 e modifiche successive il 24/12 (157 commit, PR 80), solo nel codice. Novità: eventi fra bot, silenziare una persona, avviso a voce se qualcosa fallisce in chiamata, elenco dei passi nei lavori lunghi, avviso prima che scada l'accesso a un abbonamento. Le nostre regole sopra: da una chat privata o da un ospite non partono eventi verso lo spazio; Gmail e messaggi dal Mac chiedono sempre; ricerca di versioni nuove ed elenchi pubblici di plugin partono spenti. All'installazione i suoni di notifica si accendono per tutti e le app vanno reinstallate una volta.
+- v0.42.0 (121 commit, PR 96): aperta il 25/12, in correzione dopo la rilettura.
 
 Dal 22/12 v0.39.0 e i 54 commit successivi erano già sul server di prova. La v0.41.0, con 157 novità, è nella PR 80, aperta e non installata: avvii di chat più veloci, elenco dei passi nei lavori lunghi, avviso prima che scada l'accesso a un modello. Quando si installa, i suoni di notifica si accendono per tutti e i telefoni vogliono un'app nuova.
 
@@ -79,7 +81,9 @@ Per contare le novità si parte dal commit scritto in `docs/secondfire/UPSTREAM`
 
 Il 23/12 il codice è passato al nome Secondfire, in tappe: segni e mappa (PR 68), pacchetti, cartelle e file (PR 69), indirizzi delle pagine (PR 70), file dei computer dei bot (PR 71), nomi salvati nei dati (PR 72), database (PR 73), contenitori, rete e volumi (PR 75), app per Mac e telefoni (PR 76). È solo nel codice, non installata. Gli indirizzi e i nomi vecchi nei dati si leggono ancora, così ciò che esiste non si rompe.
 
-Per un'installazione che c'è già il passaggio si fa a sito chiuso, con gli script e la guida `docs/secondfire/install-and-rollback.md`. La prova generale (PR 79) gira su GitHub con dati inventati: installazione, due modi per tornare indietro e ripartenza, anche con uno script interrotto a metà. Ogni comando che cambia qualcosa controlla prima di parlare con il Docker giusto. Non sono ancora provati Arkbrain vero e i tempi su un server vero.
+Per un'installazione che c'è già il passaggio si fa a sito chiuso, con gli script e la guida `docs/secondfire/install-and-rollback.md`. La prova generale (PR 79) gira su GitHub con dati inventati: installazione, due modi per tornare indietro e ripartenza, anche con uno script interrotto a metà. Ogni comando che cambia qualcosa controlla prima di parlare con il Docker giusto. Il 24/12 il passaggio è riuscito anche su una copia dei dati, in una macchina temporanea isolata. Gli strumenti ora leggono il nome della banca dati da ciò che l'applicazione usa davvero e confrontano la copia con quella banca (PR 95).
+
+Il 25/12 l'installazione vera si è fermata per il tempo di copia dei file ed è tornata alla v0.40.0 ([lezioni](./lezioni.md)). La PR 97, in bozza, copia i file a sito acceso e lascia alla chiusura solo le differenze e la banca dati.
 
 L'app per Mac cambia nome interno e ha un canale di aggiornamento suo: va reinstallata a mano una volta. L'app iPhone tiene il suo nome interno.
 
@@ -100,7 +104,13 @@ Solo nel codice dal 24/12:
 - Freefall 0.3.1 (PR 81): chiede sempre prima di accedere, firmare o pagare. Un percorso che passa da una sezione con un nome da acquisto, come «Acquisti», si ferma lì;
 - «Consenti sempre» e il permesso di dieci minuti valgono solo per i pulsanti di un elenco chiuso di nomi che mostrano, cercano, filtrano o ordinano (PR 84). Tutti gli altri chiedono ogni volta, anche se il permesso era già dato.
 
-Il modello di Pilot lo sceglie chi usa il bot, abbonamenti compresi ([decisioni](./decisioni.md)). Il lavoro è in due PR aperte: il ponte che fa usare a Freefall il modello del bot senza dargli chiavi o accessi (PR 82) e l'interruttore con lo Stop su web, computer e telefono (PR 83). Un ospite non può accendere Pilot.
+Il modello di Pilot lo sceglie chi usa il bot, abbonamenti compresi ([decisioni](./decisioni.md)). Un ospite non può accendere Pilot. Dal 24/12 sono nel codice le prime tre parti del piano, tutte spente:
+
+- il ponte che fa usare a Freefall il modello del bot senza dargli chiavi o accessi (PR 82). I modelli che girano in un programma separato, come Claude Code, sono rifiutati;
+- l'interruttore bot per bot, il consenso al fornitore che riceve le immagini e lo Stop su web, computer e telefono (PR 83). Senza consenso Pilot si ferma e non manda niente;
+- il lavoro da solo sullo schermo del bot (PR 87). Un sì vale dieci minuti per i gesti normali sul sito scritto nella scheda. Invii, pagamenti, cancellazioni e accessi chiedono ogni volta; password, carte e file restano alla persona; nel dubbio chiede.
+
+Se un pulsante cambia nome dopo il sì, il clic non parte e il bot chiede di nuovo (PR 94). Restano casi rari da chiudere prima di usarlo su siti veri: fino ad allora solo dati inventati.
 
 ## Gmail e Google
 
@@ -121,6 +131,13 @@ Il catalogo dei modelli è aggiornato (PR 65). Chi collega un abbonamento Claude
 Dal 24/12, solo nel codice (PR 78), i modelli nuovi di Claude e Grok compaiono da soli per chi usa un abbonamento personale. Secondfire legge ogni 6 ore un elenco pubblico, aspetta 24 ore da quando esce e ne verifica firma e provenienza; non esegue codice scaricato e non usa mai la chiave dell'installazione. ChatGPT leggeva già da solo i modelli nuovi. Gemini non è ancora compreso.
 
 Nelle chiamate il bot dà una risposta sola, dopo aver controllato (PR 74, solo nel codice). Se ci mette tempo dice «Un attimo» e risponde a «ci sei?». Limite noto: con alcune voci dirette può ancora scappare una frase prima del controllo.
+
+Entrati il 24/12, solo nel codice:
+
+- chiamate a turni: dopo circa un secondo e mezzo il bot dice «Un attimo, guardo»; se la voce del servizio si guasta, continua quella del dispositivo. Sul telefono non si può ancora interrompere parlando (PR 91);
+- accesso ufficiale di OpenAI per gli abbonamenti ChatGPT, accanto a quello di prima e spento finché chi gestisce l'installazione non lo accende. Non crea immagini (PR 88);
+- messaggi e posta del Mac: il bot chiede una volta per ogni chat (PR 85);
+- dopo un riavvio il bot riceve l'elenco di ciò che aveva già fatto, per non ripetere un invio; il lavoro in coda di chi perde l'accesso si annulla; cancellando uno spazio si cancellano i suoi file (PR 89). Un bot in «Non chiedere mai» può ancora ripetere un'azione se ignora l'elenco.
 
 ## Separazione dall'originale
 
