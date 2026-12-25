@@ -4374,7 +4374,7 @@
     },
     "QS4_Ex": {
       "message": "Paste a read-only token scoped to a single vault. Bots can sign in with any login in that vault.",
-      "translation": "Incolla un token di sola lettura limitato a una sola cassaforte. I bot possono accedere con qualsiasi accesso presente in quella cassaforte."
+      "translation": "Incolla un token di sola lettura limitato a una sola cassaforte. I bot possono usare qualsiasi accesso salvato in quella cassaforte."
     }
   },
   "ja": {

@@ -4,13 +4,12 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
-
-const root = fileURLToPath(new URL("../../", import.meta.url));
+import { inventedInstall, root, shell } from "./secondfire-guide-shell.mjs";
 
 // Stands for Docker: it answers the questions about the host and writes down every command.
 const DOCKER = `#!/bin/sh
 echo "$*" >> "$FAKE_DIR/log"
+case "$*" in context*|info*) ;; *) [ -z "$FAKE_INSTALL" ] || exec "$FAKE_INSTALL" "$@" ;; esac
 case "$*" in
   "context show") echo "\${DOCKER_CONTEXT:-chosen}" ;;
   "context inspect"*) echo unix:///invented.sock ;;
@@ -102,15 +101,20 @@ test("an empty DOCKER_HOST counts as none", () => {
 });
 
 test("the shell of the guide keeps its Docker context", () => {
-  const guide = readFileSync(`${root}docs/secondfire/install-and-rollback.md`, "utf8");
-  const block = /^```bash shell\n([\s\S]*?)^```$/m.exec(guide)[1];
-  const values = "DOCKER_NAME PREVIOUS OLD_PRESET NEW_HOST OLD_HOST NEW_ENV OLD_ENV BACKUP"
-    .split(" ")
-    .map((name) => `${name}=invented-host\n`)
-    .join("");
-  const script = `set -euo pipefail\nNEW=.\nOLD=.\n${values}${block}\nsh -c 'echo "context: \${DOCKER_CONTEXT-none}"'`;
-  const context = (extra) => run("bash", ["-c", script], extra).stdout;
-  assert.match(context({}), /OK\ncontext: chosen\n/);
-  assert.match(context({ DOCKER_HOST: "" }), /OK\ncontext: chosen\n/);
-  assert.match(context({ DOCKER_HOST: "tcp://invented" }), /OK\ncontext: none\n/);
+  const install = mkdtempSync(path.join(tmpdir(), "docker-host-install-"));
+  try {
+    const { bin, old, env } = inventedInstall(install);
+    const values = "PREVIOUS OLD_PRESET NEW_HOST OLD_HOST NEW_ENV BACKUP"
+      .split(" ")
+      .map((name) => `${name}=invented-host\n`)
+      .join("");
+    const script = `set -euo pipefail\nDOCKER_NAME=invented-host\nNEW=.\nOLD='${old}'\nOLD_ENV='${env}'\n${values}${shell}\nsh -c 'echo "context: \${DOCKER_CONTEXT-none}"'`;
+    const context = (extra) =>
+      run("bash", ["-c", script], { FAKE_INSTALL: `${bin}/docker`, ...extra }).stdout;
+    assert.match(context({}), /OK\ncontext: chosen\n/);
+    assert.match(context({ DOCKER_HOST: "" }), /OK\ncontext: chosen\n/);
+    assert.match(context({ DOCKER_HOST: "tcp://invented" }), /OK\ncontext: none\n/);
+  } finally {
+    rmSync(install, { recursive: true });
+  }
 });

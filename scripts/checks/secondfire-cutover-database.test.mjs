@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { gitEnvironment } from "../git-environment.mjs";
 import {
   databaseName,
   databaseOfFiles,
   requireDatabase,
 } from "../secondfire/cutover-lib-database.mjs";
 import { judgeFiles, requireStore } from "../secondfire/cutover-lib-files.mjs";
+import { guide, inventedInstall, root, shell, writeCheckout } from "./secondfire-guide-shell.mjs";
 
 const PASSWORD = "invented-password";
 const address = (name, login = "rakazo_app") =>
@@ -112,67 +113,135 @@ test("files that would move the app to another store are refused", () => {
     );
 });
 
-const guide = readFileSync(
-  fileURLToPath(new URL("../../docs/secondfire/install-and-rollback.md", import.meta.url)),
-  "utf8",
-);
-
-test("the shell of the guide keeps the backups private and sees a failure inside a pipe", () => {
-  const [, shell] = /^```bash shell\n([\s\S]*?)^```$/m.exec(guide);
+const inFolder = (use) => {
   const folder = mkdtempSync(path.join(tmpdir(), "secondfire-guide-"));
   try {
-    const { status, stdout, stderr } = spawnSync(
-      "bash",
-      [
-        "-c",
-        `umask 022
-NEW=.
-OLD=.
-docker() { echo invented; }
-DOCKER_NAME=invented
-${shell}
-DB_OWNER=o DB_NAME=in_use
-dump old > "$1/before.dump"
+    return use(folder);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+};
+
+/** Runs the shell of the guide on an invented install, and then `script`. */
+function runShell({ install, ...values }, script, cwd = root) {
+  const all = {
+    DOCKER_NAME: "invented",
+    PREVIOUS: "project",
+    NEW: root,
+    OLD: install.old,
+    OLD_ENV: install.env,
+  };
+  const assignments = Object.entries({ ...all, ...values }).map(
+    ([key, value]) => `${key}='${value}'`,
+  );
+  return spawnSync("bash", ["-c", `${assignments.join("\n")}\n${shell}\n${script}`], {
+    cwd,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PATH: `${install.bin}:${process.env.PATH}`,
+      // What an earlier attempt left must not outlive a refusal.
+      RAKAZO_DEPLOYED_MIGRATIONS: "earlier",
+    },
+  });
+}
+
+test("the shell of the guide keeps the backups private and sees a failure inside a pipe", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder);
+    const { status, stdout, stderr } = runShell(
+      { install },
+      `DB_OWNER=o DB_NAME=in_use
+dump old > '${folder}/before.dump'
 false | sql old || echo "seen"`,
-        "bash",
-        folder,
-      ],
-      { encoding: "utf8" },
     );
     assert.equal(status, 0, stderr);
     assert.match(stdout, /^OK$[\s\S]*^seen$/m);
     assert.equal(statSync(path.join(folder, "before.dump")).mode & 0o777, 0o600);
-  } finally {
-    rmSync(folder, { recursive: true });
-  }
-});
+  }));
 
-test("migrate is told what the version in use applied, so nothing it reads is dropped", () => {
-  const [, shell] = /^```bash shell\n([\s\S]*?)^```$/m.exec(guide);
-  const run = (old) =>
-    spawnSync(
-      "bash",
-      [
-        "-c",
-        `NEW=. OLD=${old} DOCKER_NAME=invented
-docker() { echo invented; }
-${shell}
-sh -c 'echo "applied: $RAKAZO_DEPLOYED_MIGRATIONS"'`,
-      ],
-      { encoding: "utf8" },
-    ).stdout;
-  const folder = mkdtempSync(path.join(tmpdir(), "secondfire-guide-"));
-  try {
-    mkdirSync(path.join(folder, "packages/db/prisma/migrations/20260101000000_one"), {
-      recursive: true,
-    });
-    mkdirSync(path.join(folder, "packages/own/migrations/20260102000000_two"), { recursive: true });
-    assert.match(run(folder), /^OK\napplied: 20260101000000_one,20260102000000_two$/m);
-    assert.doesNotMatch(run("/nowhere"), /^OK$/m);
-  } finally {
-    rmSync(folder, { recursive: true });
-  }
-});
+/** What the person sees, and what migrate would get. The shell must live on in every case. */
+function prepare(values, cwd) {
+  const { status, stdout, stderr } = runShell(
+    values,
+    `sh -c 'echo "applied: \${RAKAZO_DEPLOYED_MIGRATIONS-none}"'`,
+    cwd,
+  );
+  assert.equal(status, 0, stderr);
+  return { stdout, stderr };
+}
+const APPLIED = /^OK\napplied: 0001_first,20260102000000_two,20260103000000_shared$/m;
+function refused(values, message) {
+  const { stdout, stderr } = prepare(values);
+  assert.equal(stdout, "applied: none\n");
+  assert.match(stderr, message);
+}
+
+test("migrate is told what the version in use applied, so nothing it reads is dropped", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder);
+    assert.match(prepare({ install }).stdout, APPLIED);
+    refused({ install, OLD: "/nowhere" }, /STOPPED: .*no folder "\/nowhere"/);
+    refused({ install, DOCKER_NAME: "another" }, /Docker of "invented", not of "another"/);
+  }));
+
+test("a relative folder is the one the person means", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder);
+    symlinkSync(root, path.join(folder, "new"));
+    assert.match(prepare({ install, NEW: "new", OLD: "old" }, folder).stdout, APPLIED);
+  }));
+
+test("OLD and NEW cannot be the same folder", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder);
+    refused({ install, OLD: root }, /OLD and NEW are the same folder/);
+    symlinkSync(root, path.join(folder, "same"));
+    refused({ install, OLD: path.join(folder, "same") }, /OLD and NEW are the same folder/);
+  }));
+
+test("a second copy of the new version does not pass for the one in use", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder);
+    // It has all that the version in use has, and a migration more.
+    const later = "packages/db/prisma/migrations/20260104000000_drop";
+    mkdirSync(path.join(install.old, later));
+    writeFileSync(path.join(install.old, later, "migration.sql"), "-- deferred\n");
+    refused({ install }, /not a whole copy .*of another version: 1 \(20260104000000_drop\)/);
+    // The environment file can be of the new version too: what runs says so, or its commit.
+    const running = inventedInstall(path.join(folder, "a"), { running: "sha256:other" });
+    refused({ install: running }, /project-api-1 does not run "invented\/app:previous"/);
+    const commit = spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).stdout;
+    const closed = inventedInstall(path.join(folder, "b"), { running: "", commit: commit.trim() });
+    refused({ install: closed }, /the image of the new version in NEW/);
+  }));
+
+test("a checkout that is not whole, or at another commit, is refused", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder, { commit: "a".repeat(40) });
+    for (const [kept, message] of [
+      ["packages/db/prisma/migrations", /missing: 1 \(20260102000000_two\); changed: 1 /],
+      ["packages/own/migrations", /missing: 1 \(0001_first\)\./],
+    ])
+      refused({ install, OLD: writeCheckout(path.join(folder, kept), [kept]) }, message);
+    const git = (...args) =>
+      spawnSync(
+        "git",
+        ["-C", install.old, "-c", "user.name=x", "-c", "user.email=x@example.com", ...args],
+        { env: gitEnvironment() },
+      );
+    git("init", "-q");
+    git("commit", "-q", "--allow-empty", "--no-gpg-sign", "--no-verify", "-m", "x");
+    refused({ install }, /OLD is at the commit [0-9a-f]{40}, but .* was built from a{40}/);
+  }));
+
+test("the shell can be prepared again when the site is closed and the containers are gone", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder, { running: "" });
+    const { stdout, stderr } = prepare({ install });
+    assert.match(stdout, APPLIED);
+    assert.match(stderr, /has no containers any more, so .* "invented\/app:previous"/);
+  }));
 
 test("the commands of the guide stop until the database was found", () => {
   const [functions] = /^find_database\(\)[\s\S]*?^dump\(\).*$/m.exec(guide);

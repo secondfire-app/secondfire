@@ -98,6 +98,10 @@ Then the names built from them. List **every** file from check 1, in the same or
 # A command that fails inside a pipe counts as failed, and only you can read the files made here.
 set -o pipefail
 umask 077
+# Full paths: the commands below run from another folder.
+for name in NEW OLD OLD_PRESET NEW_HOST OLD_HOST NEW_ENV OLD_ENV BACKUP; do
+  case "${!name:-/}" in /*) ;; *) printf -v "$name" '%s/%s' "$PWD" "${!name}" ;; esac
+done
 NEW_FILES=(
   -f "$NEW/infra/compose/docker-compose.prod.yml"
   -f "$NEW/apps/secondfire/docker-compose.pilot.yml"
@@ -145,16 +149,21 @@ find_database() {
 # sql old, sql new: runs the SQL it reads. dump old, dump new: writes a backup.
 sql() { "$1" exec -T postgres psql -X -v ON_ERROR_STOP=1 -U "${DB_OWNER:?run find_database}" -d "${DB_NAME:?run find_database}"; }
 dump() { "$1" exec -T postgres pg_dump -U "${DB_OWNER:?run find_database}" -d "${DB_NAME:?run find_database}" -Fc; }
+# Fills RAKAZO_DEPLOYED_MIGRATIONS with what the version in use today already applied. A migration
+# that removes something this version still reads waits for a later install, however many times
+# migrate runs: going back needs it.
+find_previous_version() {
+  local found
+  unset RAKAZO_DEPLOYED_MIGRATIONS
+  found=$(PREVIOUS_CHECKOUT="$OLD" node "$NEW/scripts/secondfire/cutover-previous-version.mjs" "${BACK[@]}") || return 1
+  export RAKAZO_DEPLOYED_MIGRATIONS="$(sed -n 's/^DEPLOYED_MIGRATIONS=//p' <<< "$found")"
+}
 cd "$NEW"
-# What the version in use today already applied. A migration that removes something this version
-# still reads waits for a later install, however many times migrate runs: going back needs it.
-RAKAZO_DEPLOYED_MIGRATIONS=$(ls "$OLD"/packages/db/prisma/migrations "$OLD"/packages/*/migrations | grep -E '^[0-9]{14}_' | paste -sd, -)
-export RAKAZO_DEPLOYED_MIGRATIONS
 # From here on, a switch of the Docker context in another terminal does not reach this one.
 [ -n "${DOCKER_HOST:-}" ] || export DOCKER_CONTEXT="$(docker context show)"
-# This must print OK. Anything else means that this shell reaches another Docker, or that $OLD is
-# not the checkout in use today: go no further.
-[ "$(docker info --format '{{.Name}}')" = "$DOCKER_NAME" ] && [ -n "$RAKAZO_DEPLOYED_MIGRATIONS" ] && echo OK
+# This must print OK. Otherwise go no further: it says whether this shell reaches another Docker, or
+# why $OLD is not the version in use today. Correct the value and run both blocks again.
+find_previous_version && echo OK
 ```
 
 Never start the previous project with `old up`: it would also start the services that are off, and can make PostgreSQL again. The scripts do it.
