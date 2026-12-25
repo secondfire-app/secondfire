@@ -2,6 +2,8 @@
 
 One ordered list to install stages 3, 4, 5 and 6 on a host, and two short lists to go back. Follow the steps in order. The commands with a name after `bash` are the ones `.github/workflows/secondfire-full-rehearsal.yml` runs, exactly as written, on an invented install. When a command prints `STOPPED`, or a check gives another result, stop there and read [If something stops](#if-something-stops).
 
+**Only for the move to the project name `secondfire`:** from 0.40.0, whose project has another name, to `1f5e0ea112` or a later version. An ordinary update of an install whose project is already called `secondfire` does not follow this guide, and its scripts refuse it. [Go forward again](#go-forward-again-after-that) is still part of the move.
+
 Rules that always apply:
 
 - Never print the environment files or the output of `docker compose config`: they hold secrets.
@@ -98,6 +100,10 @@ Then the names built from them. List **every** file from check 1, in the same or
 # A command that fails inside a pipe counts as failed, and only you can read the files made here.
 set -o pipefail
 umask 077
+# Full paths: the commands below run from another folder.
+for name in NEW OLD OLD_PRESET NEW_HOST OLD_HOST NEW_ENV OLD_ENV BACKUP; do
+  case "${!name:-/}" in /*) ;; *) printf -v "$name" '%s/%s' "$PWD" "${!name}" ;; esac
+done
 NEW_FILES=(
   -f "$NEW/infra/compose/docker-compose.prod.yml"
   -f "$NEW/apps/secondfire/docker-compose.pilot.yml"
@@ -145,11 +151,27 @@ find_database() {
 # sql old, sql new: runs the SQL it reads. dump old, dump new: writes a backup.
 sql() { "$1" exec -T postgres psql -X -v ON_ERROR_STOP=1 -U "${DB_OWNER:?run find_database}" -d "${DB_NAME:?run find_database}"; }
 dump() { "$1" exec -T postgres pg_dump -U "${DB_OWNER:?run find_database}" -d "${DB_NAME:?run find_database}" -Fc; }
+# Fills RAKAZO_DEPLOYED_MIGRATIONS with what the version in use today already applied. A migration
+# that removes something this version still reads waits for a later install, however many times
+# migrate runs: going back needs it.
+# Empty means not known: migrate then holds back every such migration, but without the variable it
+# would hold each one back only once.
+find_previous_version() {
+  local found
+  export RAKAZO_DEPLOYED_MIGRATIONS=
+  found=$(PREVIOUS_CHECKOUT="$OLD" node "$NEW/scripts/secondfire/cutover-previous-version.mjs" "${BACK[@]}") || return 1
+  RAKAZO_DEPLOYED_MIGRATIONS=$(sed -n 's/^DEPLOYED_MIGRATIONS=//p' <<< "$found")
+  [ -n "$RAKAZO_DEPLOYED_MIGRATIONS" ]
+}
+# Runs a command that starts migrate of the new version, or that stops the project just before. The
+# api needs migrate, so every start of the project runs it again. It refuses while the list is empty.
+with_migrate() { RAKAZO_DEPLOYED_MIGRATIONS="${RAKAZO_DEPLOYED_MIGRATIONS:?run find_previous_version}" "$@"; }
 cd "$NEW"
 # From here on, a switch of the Docker context in another terminal does not reach this one.
 [ -n "${DOCKER_HOST:-}" ] || export DOCKER_CONTEXT="$(docker context show)"
-# This must print OK. Anything else means that this shell reaches another Docker: go no further.
-[ "$(docker info --format '{{.Name}}')" = "$DOCKER_NAME" ] && echo OK
+# This must print OK. Otherwise go no further: it says whether this shell reaches another Docker, or
+# why $OLD is not the version in use today. Correct the value and run both blocks again.
+find_previous_version && echo OK
 ```
 
 Never start the previous project with `old up`: it would also start the services that are off, and can make PostgreSQL again. The scripts do it.
@@ -245,8 +267,8 @@ In the window:
 13. Start PostgreSQL, on purpose and with the site closed, and migrate.
 
     ```bash migrate
-    new up -d --no-build --pull never --wait postgres
-    new up --no-deps --no-build --pull never --exit-code-from migrate migrate
+    with_migrate new up -d --no-build --pull never --wait postgres
+    with_migrate new up --no-deps --no-build --pull never --exit-code-from migrate migrate
     ```
 14. Run the memory check of the new version. Every number must be `0`.
 
@@ -256,7 +278,7 @@ In the window:
 15. **Arkbrain.** Start the service. Then start the new project, still closed:
 
     ```bash switch
-    node scripts/secondfire/cutover-switch.mjs "${FORWARD[@]}" --apply
+    with_migrate node scripts/secondfire/cutover-switch.mjs "${FORWARD[@]}" --apply
     ```
 
     Every published port is now a random port on `127.0.0.1`, printed as `For tests only`. Optional profiles are off, because one of them could be a tunnel.
@@ -275,7 +297,7 @@ In the window:
 18. **Open the site.** This is the only step that publishes the real ports. After it, only [the second way back](#roll-back-after-reopening) is allowed.
 
     ```bash open
-    node scripts/secondfire/cutover-open.mjs "${FORWARD[@]}" --apply
+    with_migrate node scripts/secondfire/cutover-open.mjs "${FORWARD[@]}" --apply
     ```
 
     Check from outside, and start the jobs of check 4 with their new names. Run each backup once and check that it holds today's data. Then update the Johnny bridge scripts.
@@ -368,7 +390,7 @@ Use this when step 18 has run. People have written on the new project, so the pr
 
 ## Go forward again after that
 
-No copy is needed: it is an ordinary update of the project `secondfire`. Do not repeat steps 6 to 12 of [Install](#install), because their commands name the previous project. Use these.
+No copy is needed: it is an ordinary update of the project `secondfire`. Do not repeat steps 6 to 12 of [Install](#install), because their commands name the previous project. Use these. In a new shell, `PREVIOUS` stays the name from before the move, although the previous version now runs as `secondfire`: the shell checks it there.
 
 1. Tell people, have computer control sessions released, and start no new work. Read the database again, now with the files of the new version. Run the memory check. Every number must be `0`, and `GET /v1/admin/imports` on Arkbrain must list nothing.
 
@@ -392,20 +414,20 @@ No copy is needed: it is an ordinary update of the project `secondfire`. Do not 
 5. Stop the project, never with `-v`. Then migrate and run the memory check of the new version. Every number must be `0`.
 
    ```bash forward-migrate
-   new --profile '*' down
-   new up -d --no-build --pull never --wait postgres
-   new up --no-deps --no-build --pull never --exit-code-from migrate migrate
+   with_migrate new --profile '*' down
+   with_migrate new up -d --no-build --pull never --wait postgres
+   with_migrate new up --no-deps --no-build --pull never --exit-code-from migrate migrate
    sql new < scripts/secondfire/memory-preflight.sql
    ```
 6. Start Arkbrain. Start the new version, still closed. The mode is `after-reopen` here too: it starts the version you pass on the `secondfire` volumes.
 
    ```bash forward-start
-   node scripts/secondfire/cutover-rollback.mjs --mode after-reopen "${FORWARD[@]}" --apply
+   with_migrate node scripts/secondfire/cutover-rollback.mjs --mode after-reopen "${FORWARD[@]}" --apply
    ```
 7. Test as in step 17 of Install, then open.
 
    ```bash forward-open
-   node scripts/secondfire/cutover-open.mjs "${FORWARD[@]}" --apply
+   with_migrate node scripts/secondfire/cutover-open.mjs "${FORWARD[@]}" --apply
    ```
 
    Start the jobs. The environment file in use is `$NEW_ENV` again.
@@ -422,6 +444,7 @@ From here on there is no way back, so a person removes what was kept for it. No 
 ## If something stops
 
 - **`It did not finish`** or **`An earlier command did not finish`**: remove the cause, then repeat the command it names. When the connection to the host dropped, first check with `ps aux | grep 'docker compose'` that nothing of the interrupted command still runs. Before step 18, [Roll back before reopening](#roll-back-before-reopening) works too.
+- **`run find_previous_version`**: the shell does not know what the version in use applied, so migrate does not start. Run `find_previous_version`, correct the value that its message names, and go on only when both blocks of [Prepare the shell](#prepare-the-shell) end with `OK`.
 - **`This is the Docker of`** or **`Pass --expect-docker`**: the shell reaches another Docker. Look at `docker context show` and `DOCKER_HOST`. Change `DOCKER_NAME` only when you are sure that the name printed is this host.
 - **`Not running any more`** or **`was not started closed`**: something stopped after the test. Run the command it names, test again, then open.
 - **`are of another version`**: you passed the files of the version that was not tested. On the way back use `BACK`, going forward use `FORWARD`.

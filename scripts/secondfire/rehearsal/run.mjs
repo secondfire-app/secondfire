@@ -103,6 +103,7 @@ echo "$(declare -p DB_OWNER DB_NAME 2>/dev/null)" > '${dir}/found'`;
       code === 0 ? resolve(text) : reject(new Error(`"${name}" of the guide failed (${code})`)),
     );
   });
+  if (!/^OK$/m.test(output)) throw new Error("The shell of the guide did not print OK.");
   found = readFileSync(`${dir}/found`, "utf8");
   timings.push({ step: name, seconds: (Date.now() - started) / 1000, ...space() });
   if (block.includes("memory-preflight.sql") && !/^\s*0(\s*\|\s*0){4}\s*$/m.test(output))

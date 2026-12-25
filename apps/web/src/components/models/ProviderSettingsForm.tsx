@@ -48,6 +48,8 @@ function useFieldText() {
     High: t`High`,
     "Instance API key": t`Instance API key`,
     "Learn from conversations": t`Learn from conversations`,
+    "Use Sessions": t`Use Sessions`,
+    "Store chat messages for batched memory extraction.": t`Store chat messages for batched memory extraction.`,
     Low: t`Low`,
     "MCP endpoint": t`MCP endpoint`,
     Medium: t`Medium`,
@@ -113,29 +115,28 @@ function Segmented({
 
 function SwitchRow({
   label,
-  description, // SECONDFIRE: memory
+  description,
   checked,
   busy,
   onChange,
 }: {
   label: string;
-  description?: string; // SECONDFIRE: memory
+  description?: string;
   checked: boolean;
   busy: boolean;
   onChange: (checked: boolean) => void;
 }) {
   const id = useId();
-  // SECONDFIRE: memory
-  const describedBy = description ? `${id}-description` : undefined;
+  const descriptionId = `${id}-description`;
   return (
-    <>
-      <div className="mt-4 flex items-center gap-2">
+    <div className="mt-4">
+      <div className="flex items-center gap-2">
         <Switch
           id={id}
           size="sm"
           checked={checked}
           disabled={busy}
-          aria-describedby={describedBy}
+          aria-describedby={description ? descriptionId : undefined}
           onCheckedChange={onChange}
         />
         <Label htmlFor={id} className="text-body-sm font-normal">
@@ -143,11 +144,11 @@ function SwitchRow({
         </Label>
       </div>
       {description ? (
-        <p id={describedBy} className="mt-2 text-body-sm text-muted-foreground">
+        <p id={descriptionId} className="mt-1.5 text-body-sm text-muted-foreground">
           {description}
         </p>
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -257,7 +258,7 @@ export function ProviderSettingsForm({
         <SwitchRow
           key={field.key}
           label={text(field.label)}
-          description={field.description && text(field.description)} // SECONDFIRE: memory
+          description={field.description ? text(field.description) : undefined}
           checked={value === "true"}
           busy={busy}
           onChange={(checked) => change(field, String(checked))}

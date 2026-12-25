@@ -10,6 +10,7 @@ import {
   reportJsonColumnOnce,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { personalConnectionsEnabled } from "@rakazo/secondfire/model-grants"; // SECONDFIRE: model-grants
 import { z } from "zod";
 import { aiRecipient } from "../models/ai-consent.js";
 import { declinedAiRecipientKeys } from "../models/model-ai-recipient.js";
@@ -30,6 +31,7 @@ import {
   oauthCredentialAccountId,
   resolveModelAuth,
 } from "../runtime/pi/models/model-auth-resolution.js";
+import { createOpenAiCompatibleFetch } from "../runtime/pi/models/pi-openai-compatible-provider.js";
 import type { MediaKind } from "./media-models.js";
 
 /**
@@ -82,6 +84,7 @@ export interface RunMediaSources {
 export interface MediaSourceDeps {
   prisma: Pick<
     PrismaClient,
+    | "$queryRaw" // SECONDFIRE: model-grants
     | "userModelCredential"
     | "secret"
     | "spaceSettingOverride"
@@ -93,6 +96,7 @@ export interface MediaSourceDeps {
     Partial<Pick<SecretStore, "put" | "delete" | "isRemote">>;
   /** The deployment-wide provider, used when the owner has no connection that makes the media. */
   mediaGeneration?: MediaGenerationProvider;
+  mcpAllowPrivateEndpoint?: boolean;
 }
 
 type MediaScope = { userId: string; spaceId: string };
@@ -156,9 +160,10 @@ export const ROLE_KIND = { image: "images", video: "video" } as const satisfies 
 
 /** The owner's connections whose provider makes some media, newest first. */
 export async function mediaConnections(
-  prisma: Pick<PrismaClient, "userModelCredential">,
+  prisma: Pick<PrismaClient, "userModelCredential" | "$queryRaw">, // SECONDFIRE: model-grants
   scope: MediaScope,
 ) {
+  if (!(await personalConnectionsEnabled(prisma, scope))) return []; // SECONDFIRE: model-grants
   const connections = await prisma.userModelCredential.findMany({
     where: {
       ...personalModelIn(scope),
@@ -173,6 +178,11 @@ export async function mediaConnections(
   });
 }
 export type MediaConnection = Awaited<ReturnType<typeof mediaConnections>>[number];
+
+// A policy change can hide the chosen server. Keep that choice from routing pictures elsewhere.
+function isManualChoice(role: MediaModelRole, provider?: string) {
+  return provider && modelProviderDefinition(provider)?.media?.[ROLE_KIND[role]] === "manual";
+}
 
 /**
  * The connection and model a kind of media runs on: the member's choice while its connection
@@ -189,10 +199,14 @@ export function mediaChoice(
   if (isDisabledMediaChoice(chosen)) return mainModelMediaChoice(role, connections, main);
   const pinned = connections.find((item) => item.id === chosen?.credentialId);
   if (chosen && pinned?.media[kind]) return { connection: pinned, model: chosen.modelId };
+  if (isManualChoice(role, chosen?.provider)) return undefined;
   const fromMain = mainModelMediaChoice(role, connections, main);
   if (fromMain) return fromMain;
-  const newest = connections.find((item) => item.media[kind]);
-  return newest && { connection: newest, model: newest.media[kind]!.defaultModel.id };
+  for (const connection of connections) {
+    const list = connection.media[kind];
+    if (list && list !== "manual") return { connection, model: list.defaultModel.id };
+  }
+  return undefined;
 }
 
 /** Builds the connection's media provider from its stored key or OAuth token; undefined once it is gone. */
@@ -221,6 +235,18 @@ async function connectionProvider(
     // A secret that decrypts but does not parse is as unusable as a removed connection.
     getLogger().warn("media.connection_secret_unreadable", { "media.connection_id": connectionId });
     return undefined;
+  }
+  if (media.images === "manual") {
+    if (secret.kind !== "openai_compatible" || !models.imageModel) return undefined;
+    return media.create({
+      imageModel: models.imageModel,
+      apiKey: secret.apiKey ?? "",
+      baseUrl: secret.baseUrl,
+      gatewayFetch: createOpenAiCompatibleFetch(undefined, undefined, {
+        headers: secret.headers,
+        allowPrivate: deps.mcpAllowPrivateEndpoint,
+      }),
+    });
   }
   if (secret.kind === "api_key") {
     return media.create({
@@ -307,11 +333,9 @@ export async function resolveRunMediaSources(
     chosen: ModelRoleSettings["primary"],
   ): MediaSource | undefined => {
     const kind = ROLE_KIND[role];
-    const explicitlyRemoved = isDisabledMediaChoice(chosen);
+    const allowHosted = !isDisabledMediaChoice(chosen) && !isManualChoice(role, chosen?.provider);
     const fallback =
-      !explicitlyRemoved && hosted?.capabilities[kind]
-        ? { record: HOSTED, provider: hosted }
-        : undefined;
+      allowHosted && hosted?.capabilities[kind] ? { record: HOSTED, provider: hosted } : undefined;
     const choice = mediaChoice(role, connections, chosen, main);
     if (!choice) return fallback && (() => Promise.resolve(fallback));
     const { connection, model } = choice;
@@ -330,8 +354,6 @@ export async function resolveRunMediaSources(
       });
       const provider = await own;
       if (!provider) own = undefined;
-      // A connection removed or left unreadable since leaves the media to the deployment unless
-      // the member explicitly removed the media model.
       return provider
         ? { record: { kind: "connection", connectionId: connection.id, model }, provider }
         : fallback;

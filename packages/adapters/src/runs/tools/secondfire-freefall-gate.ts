@@ -1,6 +1,5 @@
 import type { BrowserActRequest, BrowserActResult, ComputerRef } from "@rakazo/adapter-kit";
-import type { FreefallPlan, MessageBlock } from "@rakazo/contracts";
-import { freefallPlanDetail, freefallPlanTitle } from "@rakazo/contracts";
+import type { FreefallPlan } from "@rakazo/contracts";
 import type { ActionApprovalResolved } from "@rakazo/core";
 import {
   containsSecret,
@@ -38,6 +37,7 @@ import type { EngineRequest } from "./freefall/secondfire-engine.js";
 import { executeEngine, stopped, trustedPlan } from "./freefall/secondfire-engine.js";
 import { CLICK_RENAMED } from "./freefall/secondfire-engine.prompt.js";
 import type { ToolCall } from "./run-tool-gate.js";
+import type { FreefallCard } from "./secondfire-freefall-card.js";
 import {
   freefallRedirectPending,
   recordIncomingFreefallRead,
@@ -90,13 +90,6 @@ function checkFreefallAction(
   return true;
 }
 
-export type FreefallCard = {
-  site?: string;
-  temporaryTarget?: string;
-  engine?: FreefallPlan;
-  /** When a card of a Pilot job stops being worth an answer. */
-  expiresAt?: number;
-};
 type FreefallGateResolution =
   | { active: false; matched?: true; site?: string; engine?: FreefallPlan; deadline?: number }
   | ({ active: true; allowAlways: boolean } & FreefallCard)
@@ -461,52 +454,6 @@ export function rememberBrowserElementLabels(
       labels.set(ref, refused.name);
   }
   ctx.state.pageElementLabels = labels;
-}
-
-/** Builds the chat ask block for a Freefall bot computer proposal without truncating detail. */
-export function buildFreefallProposalAskBlock(
-  effectId: string,
-  toolName: string,
-  args: Record<string, unknown>,
-  secrets: readonly string[],
-  elementLabels?: ReadonlyMap<string, string>,
-  allowAlways = false,
-  card?: FreefallCard,
-): Extract<MessageBlock, { kind: "ask" }> {
-  const described = describeFreefallAction(toolName, args, secrets, { elementLabels });
-  if (toolName === "browser_act" && card?.engine) {
-    const { login } = card.engine;
-    described.title = freefallPlanTitle(card.engine);
-    if (login) allowAlways = false;
-    described.detail = freefallPlanDetail(card.engine);
-    described.detailFormat = "text";
-  } else if (toolName === "browser_act" && card?.site) {
-    described.detail = card.site;
-    described.detailFormat = "text";
-  }
-  return {
-    kind: "ask",
-    approvalEffectId: effectId,
-    computerProposal: true,
-    ...(card?.engine ? { engineExpiresAt: card.engine.expiresAt } : {}),
-    ...(allowAlways && card?.temporaryTarget ? { temporaryTarget: card.temporaryTarget } : {}),
-    ...(card?.site ? { site: card.site } : {}),
-    text: described.title,
-    ...(described.detail
-      ? {
-          detail: described.detail,
-          detailFormat: described.detailFormat,
-        }
-      : {}),
-    status: "pending",
-    actions: [
-      { id: "allow", label: "Confirm" },
-      ...(allowAlways
-        ? [{ id: "always", label: card?.site ? "Always allow on this site" : "Always allow" }]
-        : []),
-      { id: "deny", label: "Stop" },
-    ],
-  };
 }
 
 function isExpiredFreefallResult(result: unknown): boolean {

@@ -1,4 +1,6 @@
-import type { SkippedTable } from "./transfer-tables.js";
+import type { TABLE_PLANS } from "./transfer-tables.js";
+
+type SkippedTable = Extract<(typeof TABLE_PLANS)[string], { skip: string }>;
 
 /**
  * Secondfire's own tables, which a transfer does not copy yet. Rows people would miss, and rows

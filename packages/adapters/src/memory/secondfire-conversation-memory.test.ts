@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { encodeRunCode } from "../secrets/bot-secrets.js";
 import { EncryptedSecretStore } from "../secrets/secrets.js";
 import { retainRunConversation } from "./conversation-memory.js";
+import { prepareConversationRetention } from "./conversation-submission.js";
 
 type RetainDeps = Parameters<typeof retainRunConversation>[0];
 
@@ -252,5 +253,30 @@ describe("retainRunConversation with Koala permissions", () => {
       }),
       expect.anything(),
     );
+  });
+});
+
+describe("prepareConversationRetention in a member's private chat", () => {
+  const prepare = (memberBotId: string, privateMemberScope: boolean) =>
+    prepareConversationRetention({
+      run: { trigger: "user", sourceMessageId: "m-1", botId: "bot-1", spaceId: "space-1" },
+      runId: "run-1",
+      thread: { botId: null, groupId: null, memberBotId, historyCompactionGeneration: 3 },
+      source: { messagingChannelRun: false },
+      memory: {
+        scope: "isolated",
+        semantic: {
+          connectionIdentity: "connection-1",
+          describe: () => ({ capabilities: { privateMemberScope } }),
+          retainConversation: vi.fn(),
+        },
+      },
+      deps: { prisma: { steeringMessage: { findMany: async () => [] } } },
+    } as unknown as Parameters<typeof prepareConversationRetention>[0]);
+
+  it("retains the turn only when memory keeps that member apart", async () => {
+    expect(await prepare("bot-1", true)).toBeDefined();
+    expect(await prepare("bot-1", false)).toBeUndefined();
+    expect(await prepare("bot-2", true)).toBeUndefined();
   });
 });

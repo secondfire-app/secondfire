@@ -169,22 +169,34 @@ export async function pilotClosedTo(
   return row ? (row.guest ? "guest" : "later") : null;
 }
 
+type StartingRun = Pick<Owner, "spaceId" | "botId"> & {
+  id: string;
+  delegatedFromRunId?: string | null;
+};
+
+/**
+ * Whether a run would begin as a Pilot run now. Its claim must not write its start then: only a run
+ * without one is marked, and Pilot going off stops only the marked and those without a start.
+ */
+export async function wouldBeginWithPilot(db: Reader, run: StartingRun) {
+  // What helps a Pilot run is one too, even where the installation stopped offering Pilot.
+  if (!isSecondfirePilot() && !run.delegatedFromRunId) return false;
+  const found = await db.$queryRaw<unknown[]>`
+    SELECT 1 FROM runs r WHERE r.id = ${run.id} AND ${startsWithPilot()}`;
+  return found.length > 0;
+}
+
 /**
  * Decides whether a run is a Pilot run as it starts, before it can use any tool. In order with
  * turning Pilot off, which stops every run marked before it and those that would be next.
  */
 export async function beginPilotRun(
   db: Reader & Pick<PrismaClient, "$transaction">,
-  run: Pick<Owner, "spaceId" | "botId"> & { id: string; delegatedFromRunId?: string | null },
+  run: StartingRun,
 ) {
-  const own = Prisma.sql`r.id = ${run.id}`;
-  // What helps a Pilot run is one too, even where the installation stopped offering Pilot.
-  if (!isSecondfirePilot() && !run.delegatedFromRunId) return;
-  const found = await db.$queryRaw<unknown[]>`
-    SELECT 1 FROM runs r WHERE ${own} AND ${startsWithPilot()}`;
-  if (!found.length) return;
+  if (!(await wouldBeginWithPilot(db, run))) return;
   await db.$transaction(async (tx) => {
-    if (await lockPilot(tx, run, "start")) await markPilotRuns(tx, own);
+    if (await lockPilot(tx, run, "start")) await markPilotRuns(tx, Prisma.sql`r.id = ${run.id}`);
   });
 }
 

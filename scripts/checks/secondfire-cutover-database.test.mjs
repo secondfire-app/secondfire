@@ -1,16 +1,33 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { gitEnvironment } from "../git-environment.mjs";
 import {
   databaseName,
   databaseOfFiles,
   requireDatabase,
 } from "../secondfire/cutover-lib-database.mjs";
 import { judgeFiles, requireStore } from "../secondfire/cutover-lib-files.mjs";
+import {
+  block,
+  guide,
+  IMAGE,
+  inventedInstall,
+  root,
+  shell,
+  writeCheckout,
+} from "./secondfire-guide-shell.mjs";
 
 const PASSWORD = "invented-password";
 const address = (name, login = "rakazo_app") =>
@@ -112,39 +129,202 @@ test("files that would move the app to another store are refused", () => {
     );
 });
 
-const guide = readFileSync(
-  fileURLToPath(new URL("../../docs/secondfire/install-and-rollback.md", import.meta.url)),
-  "utf8",
-);
-
-test("the shell of the guide keeps the backups private and sees a failure inside a pipe", () => {
-  const [, shell] = /^```bash shell\n([\s\S]*?)^```$/m.exec(guide);
+const inFolder = (use) => {
   const folder = mkdtempSync(path.join(tmpdir(), "secondfire-guide-"));
   try {
-    const { status, stdout, stderr } = spawnSync(
-      "bash",
-      [
-        "-c",
-        `umask 022
-NEW=.
-docker() { echo invented; }
-DOCKER_NAME=invented
-${shell}
-DB_OWNER=o DB_NAME=in_use
-dump old > "$1/before.dump"
+    return use(folder);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+};
+
+/**
+ * Runs the shell of the guide on an invented install, and then `script`. An interactive shell goes
+ * on with the next line after an error, as when a person pastes the block.
+ */
+function runShell({ install, ...values }, script, { cwd = root, interactive = false } = {}) {
+  const all = {
+    DOCKER_NAME: "invented",
+    PREVIOUS: "project",
+    NEW: root,
+    OLD: install.old,
+    OLD_ENV: install.env,
+  };
+  const assignments = Object.entries({ ...all, ...values }).map(
+    ([key, value]) => `${key}='${value}'`,
+  );
+  const text = `${assignments.join("\n")}\n${shell}\n${script}\n`;
+  return spawnSync("bash", interactive ? ["--norc", "--noprofile", "-i"] : ["-c", text], {
+    input: text,
+    cwd,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PATH: `${install.bin}:${process.env.PATH}`,
+      HISTFILE: "",
+      // What an earlier attempt left must not outlive a refusal.
+      RAKAZO_DEPLOYED_MIGRATIONS: "earlier",
+    },
+  });
+}
+
+test("the shell of the guide keeps the backups private and sees a failure inside a pipe", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder);
+    const { status, stdout, stderr } = runShell(
+      { install },
+      `DB_OWNER=o DB_NAME=in_use
+dump old > '${folder}/before.dump'
 false | sql old || echo "seen"`,
-        "bash",
-        folder,
-      ],
-      { encoding: "utf8" },
     );
     assert.equal(status, 0, stderr);
     assert.match(stdout, /^OK$[\s\S]*^seen$/m);
     assert.equal(statSync(path.join(folder, "before.dump")).mode & 0o777, 0o600);
-  } finally {
-    rmSync(folder, { recursive: true });
-  }
-});
+  }));
+
+/** What the person sees, and what migrate would get. The shell must live on in every case. */
+function prepare(values, cwd) {
+  const { status, stdout, stderr } = runShell(
+    values,
+    `sh -c 'echo "applied: \${RAKAZO_DEPLOYED_MIGRATIONS-none}"'`,
+    { cwd },
+  );
+  assert.equal(status, 0, stderr);
+  return { stdout, stderr };
+}
+const APPLIED = /^OK\napplied: 0001_first,20260102000000_two,20260103000000_shared$/m;
+function refused(values, message) {
+  const { stdout, stderr } = prepare(values);
+  assert.equal(stdout, "applied: \n");
+  assert.match(stderr, message);
+}
+
+test("migrate is told what the version in use applied, so nothing it reads is dropped", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder);
+    assert.match(prepare({ install }).stdout, APPLIED);
+    refused({ install, OLD: "/nowhere" }, /STOPPED: .*no folder "\/nowhere"/);
+    refused({ install, DOCKER_NAME: "another" }, /Docker of "invented", not of "another"/);
+  }));
+
+test("a relative folder is the one the person means", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder);
+    symlinkSync(root, path.join(folder, "new"));
+    assert.match(prepare({ install, NEW: "new", OLD: "old" }, folder).stdout, APPLIED);
+  }));
+
+const head = () =>
+  spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).stdout.trim();
+
+test("OLD and NEW cannot be the same folder", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder);
+    refused({ install, OLD: root }, /OLD and NEW are the same folder/);
+    symlinkSync(root, path.join(folder, "same"));
+    refused({ install, OLD: path.join(folder, "same") }, /OLD and NEW are the same folder/);
+  }));
+
+test("a second copy of the new version does not pass for the one in use", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder);
+    // It has all that the version in use has, and a migration more.
+    const later = "packages/db/prisma/migrations/20260104000000_drop";
+    mkdirSync(path.join(install.old, later));
+    writeFileSync(path.join(install.old, later, "migration.sql"), "-- deferred\n");
+    refused({ install }, /not a whole copy .*of another version: 1 \(20260104000000_drop\)/);
+    // The environment file can be of the new version too: what runs says so, or its commit.
+    const running = inventedInstall(path.join(folder, "a"), { running: "sha256:other" });
+    refused({ install: running }, /project-api-1 does not run "invented\/app:previous"/);
+    const closed = inventedInstall(path.join(folder, "b"), { running: "", commit: head() });
+    refused({ install: closed }, /the image of the new version in NEW/);
+  }));
+
+test("a checkout that is not whole, or at another commit, is refused", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder, { commit: "a".repeat(40) });
+    for (const [kept, message] of [
+      ["packages/db/prisma/migrations", /missing: 1 \(20260102000000_two\); changed: 1 /],
+      ["packages/own/migrations", /missing: 1 \(0001_first\)\./],
+    ])
+      refused({ install, OLD: writeCheckout(path.join(folder, kept), [kept]) }, message);
+    const git = (...args) =>
+      spawnSync(
+        "git",
+        ["-C", install.old, "-c", "user.name=x", "-c", "user.email=x@example.com", ...args],
+        { env: gitEnvironment() },
+      );
+    git("init", "-q");
+    git("commit", "-q", "--allow-empty", "--no-gpg-sign", "--no-verify", "-m", "x");
+    refused({ install }, /OLD is at the commit [0-9a-f]{40}, but .* was built from a{40}/);
+  }));
+
+test("the shell can be prepared again when the site is closed and the containers are gone", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder, { running: "" });
+    const { stdout, stderr } = prepare({ install });
+    assert.match(stdout, APPLIED);
+    assert.match(stderr, /has no containers any more, so .* "invented\/app:previous"/);
+    // The new version, already on the new project, changes nothing.
+    const target = { running: "", target: "sha256:new", targetCommit: head() };
+    const later = prepare({ install: inventedInstall(path.join(folder, "later"), target) });
+    assert.match(later.stdout, APPLIED);
+    assert.match(later.stderr, /has no containers any more/);
+  }));
+
+test("going forward again, the previous version is checked where it runs", () =>
+  inFolder((folder) => {
+    const install = (name, target) =>
+      inventedInstall(path.join(folder, name), { running: "", target });
+    const { stdout, stderr } = prepare({ install: install("same", IMAGE) });
+    assert.match(stdout, APPLIED);
+    assert.doesNotMatch(stderr, /has no containers any more/);
+    refused({ install: install("other", "sha256:other") }, /secondfire-api-1 does not run "/);
+  }));
+
+test("an install that already has the new name is told that this guide is not for it", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder, { running: "", target: IMAGE });
+    refused(
+      { install, PREVIOUS: "secondfire" },
+      /already called "secondfire"\. .* do not update one that already has it/,
+    );
+  }));
+
+test("an answer without a list is not OK", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder);
+    const scripts = path.join(folder, "silent/scripts/secondfire");
+    mkdirSync(scripts, { recursive: true });
+    writeFileSync(path.join(scripts, "cutover-previous-version.mjs"), "");
+    assert.equal(prepare({ install, NEW: path.join(folder, "silent") }).stdout, "applied: \n");
+  }));
+
+// The api needs migrate, so these all start it, some through a script.
+for (const name of [
+  "migrate",
+  "switch",
+  "open",
+  "forward-migrate",
+  "forward-start",
+  "forward-open",
+])
+  test(`"${name}" starts nothing while the version in use is not known`, () =>
+    inFolder((folder) => {
+      const started = (values, before = "") => {
+        const install = inventedInstall(path.join(folder, `${values.OLD ?? "right"}${before}`));
+        const { stdout } = runShell(
+          { install, ...values },
+          `${before}\nDB_OWNER=o DB_NAME=in_use\n${block(name)}\necho alive`,
+          { interactive: true },
+        );
+        assert.match(stdout, /^alive$/m);
+        return readFileSync(path.join(install.env, "../started"), "utf8");
+      };
+      assert.match(started({}), /^0001_first,\S+ (docker .* up .* migrate|node .*cutover-)/m);
+      assert.equal(started({ OLD: "/nowhere" }), "");
+      assert.equal(started({}, "unset RAKAZO_DEPLOYED_MIGRATIONS"), "");
+    }));
 
 test("the commands of the guide stop until the database was found", () => {
   const [functions] = /^find_database\(\)[\s\S]*?^dump\(\).*$/m.exec(guide);
