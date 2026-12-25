@@ -15,6 +15,7 @@ import { check, checkClosed, checkComputers, seed, write } from "./data.mjs";
 import {
   assignments,
   checkout,
+  containerOf,
   logs,
   minutes,
   portOf,
@@ -82,7 +83,7 @@ old stop -t 1 model-api`;
 function install(open) {
   const ports = open
     ? { door: DOOR_PORT, stack: STACK_PORT }
-    : { door: portOf("secondfire-app", 8080), stack: portOf(`${PROJECT}-caddy-1`, 5173) };
+    : { door: portOf("secondfire-app", 8080), stack: portOf(containerOf(PROJECT, "caddy"), 5173) };
   return { project: PROJECT, api: "/api/secondfire", tables: "secondfire", ...ports };
 }
 
@@ -94,7 +95,7 @@ const verify = (text, tag, { open }) =>
     const wanted = open ? expected : expected.filter((name) => name !== "worker");
     if (running.join() !== wanted.join())
       throw new Error(`Running: ${running.join(", ")}. Expected: ${wanted.join(", ")}`);
-    const used = docker(["inspect", "-f", "{{.Config.Image}}", `${PROJECT}-api-1`]);
+    const used = docker(["inspect", "-f", "{{.Config.Image}}", containerOf(PROJECT, "api")]);
     if (used !== `${image}:${tag}`) throw new Error(`The api runs ${used}`);
     if (!open) await checkClosed();
     await check(install(open), data);

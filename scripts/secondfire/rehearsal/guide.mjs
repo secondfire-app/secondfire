@@ -153,6 +153,13 @@ export const services = (project) =>
     .filter(Boolean)
     .sort();
 
+/** By label: Compose, killed while it makes a container again, leaves a name with letters before it. */
+export const containerOf = (project, service) =>
+  docker([
+    ...["ps", "-q", "--filter", `label=${PROJECT_LABEL}=${project}`],
+    ...["--filter", `label=com.docker.compose.service=${service}`],
+  ]);
+
 /** The port of this machine behind which a container answers. */
 export const portOf = (container, inside) =>
   Number(

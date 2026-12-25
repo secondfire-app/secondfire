@@ -11,6 +11,8 @@ The update works in place, on the same project, volumes and database. It copies 
 - The scripts only check until you add `--apply`. They print how long each part takes.
 - When something goes wrong before the test, `update-apply.mjs` goes back by itself and opens the site on the version from before. If it was killed, one command does it: [Go back](#go-back).
 
+In the rehearsals the site was closed for about two minutes, without your test and the wait for running work, and for less than one minute to go back.
+
 ## Until when you can go back
 
 | When | What going back does to the data |
@@ -169,6 +171,7 @@ After the site opened on an update without a way back, it refuses and leaves the
 - **`changed ... files from before`**: see [Why the files are not copied](#why-the-files-are-not-copied).
 - **`Not enough free space`**: free space on the disk that it names, never by removing a volume.
 - **`restore_trial" already exists`**: a check of a backup was interrupted. Remove it: `docker exec secondfire-postgres-1 dropdb -U <owner> restore_trial`.
+- **`No such container: secondfire-api-1`**, or another service: after an interruption Docker can leave letters before a name, as in `e3db5e1ffe99_secondfire-api-1`. The service works all the same. `docker ps` shows the name to use.
 - **`An earlier helper is still running`**: wait, or run the `docker rm -f` that it prints, then repeat.
 - **`do not all use the same store`**, **`Different databases`**, **`they would use`**, **`are off today`**, **`Missing on this host`**: as in [install-and-rollback.md](install-and-rollback.md#if-something-stops).
 
