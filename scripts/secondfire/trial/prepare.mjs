@@ -130,7 +130,10 @@ const step = async (text, work) => {
   return result;
 };
 
-const s = await readSettings();
+const s = await readSettings().catch((error) => {
+  console.error(error.message);
+  process.exit(1);
+});
 const { dir } = s;
 const checkout = path.resolve(import.meta.dirname, "../../..");
 const secret = (name, text) => writeFileSync(`${dir}/${name}`, text, { mode: 0o600, flag: "wx" });

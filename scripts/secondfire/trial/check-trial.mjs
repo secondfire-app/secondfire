@@ -124,7 +124,7 @@ try {
   assert.ok(second.volumes.appdata.newest > first.volumes.appdata.newest, "a program writes");
   const text = compare(first, second);
   assert.match(text, /started 1 times between the two photographs/);
-  assert.match(text, /INCREASED {2} public\.messages/);
+  assert.match(text, /INCREASED {2}public\.messages/);
   assert.match(text, /THE SAME {3}notes 0/);
 
   step("The note is queued only when asked, and only in this install");
