@@ -422,7 +422,8 @@ export default function Account() {
       href: "/shared-pages",
       icon: { ios: "doc.on.doc", android: "documents-outline" },
     },
-    ...enabledWorkspaceApps(me?.labs, { showCollections: true }).map(
+    // SECONDFIRE: guests
+    ...enabledWorkspaceApps(me?.labs, { showCollections: me?.collectionsEnabled !== false }).map(
       (app: WorkspaceAppDescriptor) => {
         const meta = WORKSPACE_APP_META[app.id as WorkspaceAppId];
         return {

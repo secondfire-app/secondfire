@@ -31,6 +31,7 @@ export const MeSchema = z.object({
   /** Deprecated: kept optional for older clients that predate Labs. */
   ticketBoardEnabled: z.boolean().default(false),
   phoneCallsEnabled: z.boolean().default(false),
+  collectionsEnabled: z.boolean().optional(), // SECONDFIRE: guests
   canCreateSkills: z.boolean().optional(), // SECONDFIRE: guests
   webAliasRestricted: z.boolean().optional(), // SECONDFIRE: web-alias-access
   /** Operator-configured menu links. Absent from older servers. */

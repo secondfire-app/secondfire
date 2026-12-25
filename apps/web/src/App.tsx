@@ -57,7 +57,7 @@ import { remoteImagesPreference } from "./lib/preferences/remote-images-preferen
 import { WebSecondfirePreferences } from "./lib/preferences/secondfire-preferences";
 import { QueryUserProvider, setQueryUser, useSpaceQueries } from "./lib/query/query";
 import { rpc } from "./lib/query/rpc";
-import { useWorkspaceApps } from "./lib/use-lab";
+import { useCollectionsEnabled, useWorkspaceApps } from "./lib/use-lab";
 import { IntegrationCallbackPage } from "./pages/integrations/IntegrationCallback";
 import { ShellPage } from "./pages/Shell";
 import { AppRailLayout } from "./pages/shell/app-rail";
@@ -209,21 +209,23 @@ export function App() {
 
 function WorkspaceAppRailLayout() {
   const { pathname } = useLocation();
+  const collectionsEnabled = useCollectionsEnabled(); // SECONDFIRE: guests
   const collectionsRail = collectionsRailPreference.use();
   const spaceQueries = useSpaceQueries();
   const collectionsQuery = useQuery({
     ...spaceQueries.collections.list.queryOptions({ input: {} }),
-    enabled: collectionsRail === "auto",
+    enabled: collectionsEnabled && collectionsRail === "auto", // SECONDFIRE: guests
   });
   const showCollectionsInRail =
     collectionsRail === "show" ||
     (collectionsRail === "auto" &&
       ((collectionsQuery.data?.length ?? 0) > 0 || pathname.startsWith("/app/collections")));
-  const workspaceApps = useWorkspaceApps(showCollectionsInRail);
+  const workspaceApps = useWorkspaceApps(collectionsEnabled && showCollectionsInRail); // SECONDFIRE: guests
   return <AppRailLayout apps={workspaceApps} />;
 }
 
 function SessionApp() {
+  const collectionsEnabled = useCollectionsEnabled(); // SECONDFIRE: guests
   const [searchParams] = useSearchParams();
   const next = signInNext(searchParams.get("next"));
   const session = authClient.useSession();
@@ -579,11 +581,22 @@ function SessionApp() {
                       <Route path="/app/calendar" element={<CalendarPage />} />
                     </Route>
                   ) : null}
-                  <Route path="/app/board" element={<Navigate to="/app/collections" replace />} />
-                  <Route element={<CallLayout />}>
-                    <Route path="/app/collections" element={<CollectionsPage />} />
-                    <Route path="/app/collections/:collectionId" element={<CollectionsPage />} />
-                  </Route>
+                  {/* SECONDFIRE: guests */}
+                  {collectionsEnabled ? (
+                    <>
+                      <Route
+                        path="/app/board"
+                        element={<Navigate to="/app/collections" replace />}
+                      />
+                      <Route element={<CallLayout />}>
+                        <Route path="/app/collections" element={<CollectionsPage />} />
+                        <Route
+                          path="/app/collections/:collectionId"
+                          element={<CollectionsPage />}
+                        />
+                      </Route>
+                    </>
+                  ) : null}
                 </Route>
                 <Route element={<CallLayout />}>
                   <Route path="/onboarding/:step?" element={<OnboardingPage />} />

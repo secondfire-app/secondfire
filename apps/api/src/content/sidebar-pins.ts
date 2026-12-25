@@ -3,6 +3,7 @@ import { PageIconColorSchema } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import { isUniqueViolation, signalPage, signalPageUsers } from "@rakazo/db";
+import { collectionsAllowed } from "../routes/secondfire-skill-access.js"; // SECONDFIRE: guests
 import { requireSpaceMembership } from "./space-membership.js";
 
 const POSITION_STEP = 1024;
@@ -111,7 +112,9 @@ export async function listSidebarPins(
   options?: { includeCollections?: boolean },
 ): Promise<SidebarPin[]> {
   await requireSpaceMembership(prisma, actor);
-  const includeCollections = options?.includeCollections ?? false;
+  // SECONDFIRE: guests
+  const includeCollections =
+    options?.includeCollections && (await collectionsAllowed(prisma, actor));
   const rows = await prisma.sidebarPin.findMany({
     where: {
       spaceId: actor.spaceId,
@@ -194,6 +197,8 @@ async function pinSidebarCollection(
   events?: ThreadEvents,
 ): Promise<SidebarPin> {
   await requireSpaceMembership(prisma, actor);
+  // SECONDFIRE: guests
+  if (!(await collectionsAllowed(prisma, actor))) throw new SidebarPinNotFoundError();
 
   const created = await prisma.$transaction(async (tx) => {
     // The lock makes concurrent pins of one collection wait, so the second finds the first's row.
@@ -303,14 +308,22 @@ export async function reorderSidebarPins(
   events?: ThreadEvents,
 ): Promise<SidebarPin[]> {
   await requireSpaceMembership(prisma, actor);
+  // SECONDFIRE: guests
+  const visible = (await collectionsAllowed(prisma, actor)) ? {} : { pageId: { not: null } };
   const uniqueIds = new Set(pinIds);
   if (uniqueIds.size !== pinIds.length) {
     throw new SidebarPinOrderError("Duplicate pin id in order");
   }
 
   const reordered = await prisma.$transaction(async (tx) => {
+    // SECONDFIRE: guests
     const existing = await tx.sidebarPin.findMany({
-      where: { spaceId: actor.spaceId, userId: actor.userId, id: { in: [...uniqueIds] } },
+      where: {
+        spaceId: actor.spaceId,
+        userId: actor.userId,
+        id: { in: [...uniqueIds] },
+        ...visible,
+      },
       select: { id: true },
     });
     if (existing.length !== pinIds.length) {
@@ -326,6 +339,7 @@ export async function reorderSidebarPins(
       where: {
         spaceId: actor.spaceId,
         userId: actor.userId,
+        ...visible, // SECONDFIRE: guests
         OR: [{ pageId: { not: null } }, { collectionId: { not: null } }],
       },
       select: pinSelect,

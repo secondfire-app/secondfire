@@ -613,11 +613,12 @@ function Home({
     [runCreateAction],
   );
 
+  const collectionsEnabled = me?.collectionsEnabled !== false; // SECONDFIRE: guests
   const collectionsQuery = useQuery(
-    { ...rpcQuery("collections/list", {}), enabled: hasSession && ready },
+    { ...rpcQuery("collections/list", {}), enabled: collectionsEnabled && hasSession && ready },
     queryClient,
   );
-  const hasCollections = (collectionsQuery.data?.length ?? 0) > 0;
+  const hasCollections = collectionsEnabled && (collectionsQuery.data?.length ?? 0) > 0;
   const workspaceApps = useMemo(
     () => enabledWorkspaceApps(me?.labs, { showCollections: hasCollections }),
     [me?.labs, hasCollections],

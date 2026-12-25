@@ -237,7 +237,7 @@ export async function gateToolCall(
           vettedReadFor(toolName),
         ),
       ));
-  // SECONDFIRE: command-lab — combine ordinary and scoped decisions below.
+  // SECONDFIRE: command-lab
   const resolvedRules = resolveActionApprovalForTools({
     tools: approvalToolNames.map((toolName) => ({
       name: toolName,

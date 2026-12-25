@@ -378,36 +378,39 @@ export function GeneralSettingsPanels({
             </ToggleGroup>
           }
         />
-        <SettingsRow
-          label={
-            <span id={collectionsRailLabelId}>
-              <Trans>Lists in sidebar</Trans>
-            </span>
-          }
-          control={
-            <ToggleGroup
-              aria-labelledby={collectionsRailLabelId}
-              data-testid="collections-rail-visibility-select"
-              value={[collectionsRail]}
-              onValueChange={([next]) => {
-                if (next) collectionsRailPreference.set(next as CollectionsRailVisibility);
-              }}
-              spacing={1}
-              variant="segmented"
-              className="grid min-w-0 grid-cols-3"
-            >
-              <ToggleGroupItem value="auto" data-testid="collections-rail-auto">
-                <Trans>Auto</Trans>
-              </ToggleGroupItem>
-              <ToggleGroupItem value="show" data-testid="collections-rail-show">
-                <Trans>Show</Trans>
-              </ToggleGroupItem>
-              <ToggleGroupItem value="hide" data-testid="collections-rail-hide">
-                <Trans>Hide</Trans>
-              </ToggleGroupItem>
-            </ToggleGroup>
-          }
-        />
+        {/* SECONDFIRE: guests */}
+        {me?.collectionsEnabled !== false && (
+          <SettingsRow
+            label={
+              <span id={collectionsRailLabelId}>
+                <Trans>Lists in sidebar</Trans>
+              </span>
+            }
+            control={
+              <ToggleGroup
+                aria-labelledby={collectionsRailLabelId}
+                data-testid="collections-rail-visibility-select"
+                value={[collectionsRail]}
+                onValueChange={([next]) => {
+                  if (next) collectionsRailPreference.set(next as CollectionsRailVisibility);
+                }}
+                spacing={1}
+                variant="segmented"
+                className="grid min-w-0 grid-cols-3"
+              >
+                <ToggleGroupItem value="auto" data-testid="collections-rail-auto">
+                  <Trans>Auto</Trans>
+                </ToggleGroupItem>
+                <ToggleGroupItem value="show" data-testid="collections-rail-show">
+                  <Trans>Show</Trans>
+                </ToggleGroupItem>
+                <ToggleGroupItem value="hide" data-testid="collections-rail-hide">
+                  <Trans>Hide</Trans>
+                </ToggleGroupItem>
+              </ToggleGroup>
+            }
+          />
+        )}
         <SettingsRow
           label={<Trans>Language</Trans>}
           control={<UiLocalePicker value={locale} onChange={chooseLocale} />}
