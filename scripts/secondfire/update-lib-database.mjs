@@ -62,14 +62,25 @@ SELECT json_build_array('table', name) FROM known WHERE relkind IN ('r', 'p') AN
 UNION ALL SELECT json_build_array('column', "table", attname, format_type(atttypid, atttypmod)) FROM fields
 UNION ALL SELECT json_build_array('required', "table", attname) FROM fields
   WHERE relkind IN ('r', 'p') AND attnotnull AND NOT atthasdef AND attidentity = ''
+UNION ALL SELECT json_build_array('empty', "table", attname) FROM fields
+  WHERE relkind IN ('r', 'p') AND NOT attnotnull AND NOT atthasdef AND attidentity = ''
 UNION ALL SELECT json_build_array('rule', k.name, pg_get_constraintdef(c.oid),
     (SELECT coalesce(json_agg(a.attname), '[]') FROM pg_attribute a
-      WHERE a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)))
+      WHERE a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)), c.contype,
+    -- What the rule says of a row whose writer does not know any of its columns.
+    CASE c.contype WHEN 'c' THEN 'SELECT coalesce((' || pg_get_expr(c.conbin, c.conrelid) || '), true) FROM (SELECT ' ||
+      (SELECT string_agg('(' || coalesce(pg_get_expr(d.adbin, d.adrelid), 'NULL') || ')::' ||
+          format_type(a.atttypid, a.atttypmod) || ' AS ' || quote_ident(a.attname), ', ')
+        FROM pg_attribute a LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+        WHERE a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey) AND a.attidentity = '') || ') AS written' END)
   FROM known k JOIN pg_constraint c ON c.conrelid = k.oid WHERE c.contype <> 'n'
 UNION ALL SELECT json_build_array('rule', k.name,
     'UNIQUE' || regexp_replace(pg_get_indexdef(i.indexrelid), '^.*? USING', ''),
-    (SELECT coalesce(json_agg(a.attname), '[]') FROM pg_attribute a
-      WHERE a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)))
+    -- With the columns inside an expression or a condition, which are not in indkey.
+    (SELECT coalesce(json_agg(DISTINCT a.attname), '[]') FROM pg_depend d JOIN pg_attribute a
+      ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid AND a.attnum > 0
+      WHERE d.classid = 'pg_class'::regclass AND d.objid = i.indexrelid AND d.refobjid = i.indrelid),
+    CASE WHEN i.indexprs IS NULL THEN 'u' ELSE 'expression' END)
   FROM known k JOIN pg_index i ON i.indrelid = k.oid
   WHERE i.indisunique AND NOT EXISTS (SELECT FROM pg_constraint WHERE conindid = i.indexrelid)
 UNION ALL SELECT json_build_array('value', t.typname, e.enumlabel) FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid
@@ -77,17 +88,27 @@ UNION ALL SELECT json_build_array('function', n.nspname || '.' || p.proname || '
     pg_get_function_identity_arguments(p.oid) || ') ' || coalesce(pg_get_function_result(p.oid), ''))
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
   WHERE n.nspname <> 'information_schema' AND n.nspname !~ '^pg_'
-    AND NOT EXISTS (SELECT FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')`;
+    AND NOT EXISTS (SELECT FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
+UNION ALL SELECT json_build_array('right', k.name, r.rolname, p) FROM known k
+  CROSS JOIN pg_roles r CROSS JOIN unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']) p
+  WHERE r.rolcanlogin AND NOT r.rolsuper AND has_table_privilege(r.oid, k.oid, p)`;
 
-/** What a version can see of a database: tables, columns, values, rules and functions. */
+/** What a version can see of a database: tables, columns, values, rules, functions and rights. */
 export function readShape(database) {
-  const shape = { tables: [], columns: {}, required: [], rules: [], names: [], queue: [] };
+  const shape = {
+    ...{ tables: [], columns: {}, required: [], empty: [], rules: [], names: [], queue: [] },
+    rights: [],
+  };
   for (const row of query(database, SHAPE)) {
-    const [kind, first, second, third] = JSON.parse(row);
+    const [kind, first, second, third, type, trial] = JSON.parse(row);
     if (kind === "table") shape.tables.push(first);
     else if (kind === "column") shape.columns[`${first}.${second}`] = third;
     else if (kind === "required") shape.required.push(`${first}.${second}`);
-    else if (kind === "rule") shape.rules.push({ table: first, text: second, columns: third });
+    else if (kind === "empty") shape.empty.push(`${first}.${second}`);
+    else if (kind === "rule")
+      shape.rules.push({ table: first, text: second, columns: third, type, trial });
+    else if (kind === "right")
+      shape.rights.push({ table: first, text: `${second} may not ${third} in ${first} any more` });
     else shape.names.push(kind === "value" ? `value ${second} of ${first}` : `function ${first}`);
   }
   // The job queue has migrations of its own, and refuses a database that took a breaking one.
@@ -96,9 +117,31 @@ export function readShape(database) {
   return shape;
 }
 
-/** Why a version that needs one shape cannot work with another one. Empty when it can. */
-export function losses(needs, now) {
-  const hasTable = new Set(Object.keys(needs.columns).map((name) => name.replace(/\.[^.]*$/, "")));
+/**
+ * Whether a new rule can never refuse what a version writes that does not know its columns. They
+ * then keep what they have in a row that exists, and get their default in a new one. When a rule
+ * also reads a column that this version writes, or is of another kind, nobody can say.
+ */
+function isHarmless({ table, text, columns, type, trial }, needs, now, accepts) {
+  const names = columns.map((column) => `${table}.${column}`);
+  if (!names.length || names.some((name) => name in needs.columns)) return false;
+  if (type === "c") return !text.includes("NOT VALID") && accepts(trial);
+  // An empty value points to nothing, and is not the same as another empty one.
+  return (
+    ["f", "u"].includes(type) &&
+    !text.includes("NULLS NOT DISTINCT") &&
+    names.every((name) => now.empty.includes(name))
+  );
+}
+
+/**
+ * Why a version that needs one shape cannot work with another one. Empty when it can. `accepts`
+ * tells whether a CHECK lets the defaults of its columns through.
+ */
+export function losses(needs, now, accepts = () => false) {
+  const tablesOf = ({ columns }) =>
+    new Set(Object.keys(columns).map((name) => name.replace(/\.[^.]*$/, "")));
+  const [hasTable, left] = [tablesOf(needs), tablesOf(now)];
   const rules = new Set(needs.rules.map(({ table, text }) => `${table} ${text}`));
   const gone = (before, after) => before.filter((name) => !after.includes(name));
   return [
@@ -114,20 +157,37 @@ export function losses(needs, now) {
       .map((name) => `${name} is now required`),
     ...now.rules
       .filter(
-        ({ table, text, columns }) =>
-          hasTable.has(table) &&
-          !rules.has(`${table} ${text}`) &&
-          columns.every((column) => `${table}.${column}` in needs.columns),
+        (rule) =>
+          hasTable.has(rule.table) &&
+          !rules.has(`${rule.table} ${rule.text}`) &&
+          !isHarmless(rule, needs, now, accepts),
       )
-      .map(({ table, text }) => `${table} has a new rule, ${text}`),
+      .map(
+        ({ table, text }) =>
+          `${table} has a new rule, which can refuse what the version in use writes: ${text}`,
+      ),
+    ...needs.rights
+      .filter(
+        ({ table, text }) => left.has(table) && !now.rights.some((right) => right.text === text),
+      )
+      .map(({ text }) => text),
     ...gone(now.queue, needs.queue).map((id) => `the job queue took its breaking migration ${id}`),
   ];
 }
 
+/** The answer of a CHECK. One that cannot be asked counts as no. */
+const accepts = (database) => (trial) => {
+  try {
+    return query(database, `BEGIN READ ONLY;\n${trial};\nROLLBACK;`)[0] === "t";
+  } catch {
+    return false;
+  }
+};
+
 /** Why the version that needs this shape cannot start on a database. Empty when it can. */
 export const judge = (database, needs) => [
   ...unfinished(database).map((name) => `the migration ${name} did not finish`),
-  ...losses(needs, readShape(database)),
+  ...losses(needs, readShape(database), accepts(database)),
 ];
 
 /** Count and digest of the rows of every table, over the columns of a shape that are still there. */
@@ -239,17 +299,16 @@ export function tryMigrations({ database, stacks, known, plan }) {
       return names.filter((name) => !done.includes(name));
     };
     // migrate holds back a migration that removes something the first time it sees it, whatever
-    // the list says. The second time counts, and every start of the site is one.
+    // the list says. The second time counts, and every start of the site is one: so it runs twice
+    // also when the first time did everything, or had nothing to do.
     const twice = (stack, names) => {
-      for (let i = 0; i < 2 && missing(names).length; i += 1) migrateTrial(stack, trial, known);
+      for (let i = 0; i < 2; i += 1) migrateTrial(stack, trial, known);
       if (missing(names).length)
         throw new Error(`migrate did not apply ${listed(missing(names))}. Ask for help.`);
     };
     // What the version in use needs is what its own migrations leave, also those that still wait.
-    twice(
-      stacks.inUse,
-      plan.runs.filter((name) => known.includes(name)),
-    );
+    const own = plan.runs.filter((name) => known.includes(name));
+    if (own.length) twice(stacks.inUse, own);
     const needs = readShape(trial);
     const before = contentsOf(trial, needs);
     measure("migrate", () => twice(stacks.next, plan.runs));
@@ -259,7 +318,7 @@ export function tryMigrations({ database, stacks, known, plan }) {
     const after = contentsOf(trial, needs, now);
     return {
       needs,
-      reasons: losses(needs, now),
+      reasons: losses(needs, now, accepts(trial)),
       changes: Object.keys(after).filter((table) => after[table] !== before[table]),
       seconds,
     };
