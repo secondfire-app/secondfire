@@ -255,19 +255,26 @@ export const hasColumn = (column) =>
 export const databases = () =>
   sql("SELECT datname FROM pg_database WHERE NOT datistemplate ORDER BY 1", "postgres").split("\n");
 
-/** The version whose containers run, and which real ports answer. */
+/**
+ * The version whose containers run, and which real ports answer. By label: Compose, killed while it
+ * makes a container again, leaves the new one with a name of its own.
+ */
 export function now() {
-  const rows = docker(["ps", "--format", "{{.Names}} {{.Image}} {{.Ports}}"])
+  const format =
+    '{{.Image}}\t{{.Ports}}\t{{.Label "com.docker.compose.project"}}\t{{.Label "com.docker.compose.service"}}';
+  const rows = docker(["ps", "--format", format])
     .split("\n")
-    .filter((row) => row.startsWith(id));
-  const running = rows.filter((row) => row.includes(` ${id}-app:`));
-  const versions = [...new Set(running.map((row) => row.split(" ")[1].split(":")[1]))];
+    .map((row) => row.split("\t"))
+    .filter(([, , owner]) => [project, `${id}-door`].includes(owner));
+  const running = rows.filter(([image]) => image.startsWith(`${id}-app:`));
+  const versions = [...new Set(running.map(([image]) => image.split(":")[1]))];
   const open = [port, port + 1].filter((number) =>
-    rows.some((row) => row.includes(`127.0.0.1:${number}->`)),
+    rows.some(([, ports]) => ports.includes(`127.0.0.1:${number}->`)),
   );
-  return { versions, open: open.length, services: running.length };
+  return { versions, open: open.length, services: running.map((row) => row[3]).sort() };
 }
 /** The site is open, with every service of one version, or closed, and then without the worker. */
 export function mustBe(version, open) {
-  assert.deepEqual(now(), { versions: [version], open: open ? 2 : 0, services: open ? 4 : 2 });
+  const services = open ? ["api", "caddy", "tunnel", "worker"] : ["api", "caddy"];
+  assert.deepEqual(now(), { versions: [version], open: open ? 2 : 0, services });
 }
