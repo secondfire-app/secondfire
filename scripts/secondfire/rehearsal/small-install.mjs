@@ -4,10 +4,10 @@
 // starts with one unique name, and cleanUp() removes them.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { expectDocker, fingerprint, readRecord } from "../cutover-lib.mjs";
+import { expectDocker, readRecord } from "../cutover-lib.mjs";
 
 // The rehearsal starts and removes containers, so it too says where. On a computer with more than
 // one Docker, pass the name of the right one in EXPECT_DOCKER.
@@ -235,7 +235,27 @@ export const inVolume = (volume, script) =>
     "-euc",
     script,
   ]);
-export const print = (volume) => fingerprint({ targetProject: id, helperImage }, volume).digest;
+/**
+ * Fingerprint of a volume, made without the scripts that it judges: type, mode, owner, time, name
+ * and link target of every entry, root included, and the SHA-256 of every file. Sockets are left
+ * out: they only exist while a program runs.
+ */
+export const fingerprint = (volume) =>
+  inVolume(
+    volume,
+    `{
+  find . ! -type s -printf '%y %m %U %G %T@ %p -> %l\\0' | LC_ALL=C sort -z
+  find . -type f -print0 | LC_ALL=C sort -z | xargs -0r sha256sum -z --
+} | sha256sum | cut -d' ' -f1`,
+  );
+/** An image whose tar says that all is well and leaves another content in the file "hard". */
+export function makeBadTar() {
+  docker(["create", "--name", badImage, helperImage]);
+  const tar = `#!/bin/bash\n: 2>/dev/null > /src/written\n/usr/bin/tar "$@" || exit\n[[ $* != *-x* ]] || { [ ! -e /dst/hard ] || echo HELLO > /dst/hard; }\n`;
+  chmodSync(file("tar", tar), 0o755);
+  docker(["cp", path.join(dir, "tar"), `${badImage}:/usr/local/bin/tar`]);
+  docker(["commit", badImage, badImage]);
+}
 export const createVolume = (project, key, ...options) =>
   docker([
     ...["volume", "create", "--label", `com.docker.compose.project=${project}`],

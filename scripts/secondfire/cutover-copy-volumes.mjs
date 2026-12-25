@@ -1,22 +1,24 @@
 #!/usr/bin/env node
-// Copies the previous project's volumes to the new project, and records the verified copy.
+// Finishes the copy of the previous project's volumes with the site closed, and records it.
 import {
   assertStopped,
   assertUnused,
-  copyAll,
   loadStack,
-  planCopy,
   readRecord,
   requireFinished,
   runScript,
   wentBack,
 } from "./cutover-lib.mjs";
+import { copyAll, measure, planCopy, readAhead } from "./cutover-lib-volumes.mjs";
 
 runScript({
-  about: `Copies every volume of the previous project to the new one and compares the result.
-Run it after cutover-stop.mjs. Without --apply it only checks and shows the plan. No volume is ever deleted.`,
-  options: { apply: false },
-  extraHelp: "\n  --apply                     Do it",
+  about: `Makes every volume of the new project identical to the one of the previous project. After
+cutover-copy-ahead.mjs only what changed since then is left. Run it after cutover-stop.mjs.
+Without --apply it only checks and shows the plan. No volume is ever deleted.`,
+  options: { apply: false, readAll: false },
+  extraHelp: `
+  --apply                     Do it
+  --read-all                  Read every file again on both sides, also those that did not change`,
   main(opts) {
     const source = loadStack(opts.composeFiles, opts.envFile, opts.sourceProject);
     const target = loadStack(opts.composeFiles, opts.envFile, opts.targetProject);
@@ -25,7 +27,8 @@ Run it after cutover-stop.mjs. Without --apply it only checks and shows the plan
     const record = readRecord(opts);
     if (!record || wentBack(record)) throw new Error("Run cutover-stop.mjs --apply first.");
     requireFinished(record, "copying", "starting");
-    const plan = planCopy(opts, source, target, record);
+    const ahead = readAhead(opts);
+    const plan = planCopy(opts, source, target, record, ahead);
     const volumes = plan.pairs.flatMap((pair) => [pair.source, pair.target]);
     if (plan.computers.length)
       throw new Error(
@@ -34,13 +37,13 @@ Run it after cutover-stop.mjs. Without --apply it only checks and shows the plan
     assertUnused(volumes);
 
     if (!opts.apply) {
-      for (const pair of plan.filled) console.log(`Would set aside ${pair.target}`);
+      measure(opts, plan, ahead);
+      for (const pair of plan.aside) console.log(`Would set aside ${pair.target}`);
       for (const pair of plan.pairs) console.log(`Would copy ${pair.source} to ${pair.target}`);
       console.log("Nothing was changed. Repeat with --apply.");
       return;
     }
-    const setAside = copyAll(opts, plan, record);
-    for (const { volume, of } of setAside) console.log(`Set aside: ${volume} (from ${of})`);
+    copyAll(opts, plan, record);
     console.log("All volumes copied and verified. The previous volumes were not changed.");
   },
 });

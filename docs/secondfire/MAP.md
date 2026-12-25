@@ -702,9 +702,11 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 
 **Migrations.** The pilot package includes the migrations listed under the other features. The install places them beside the upstream migrations through `RAKAZO_DB_PACKAGE_DIR`. See [CUTOVER.md](CUTOVER.md), [install-and-rollback.md](install-and-rollback.md), and [LOCAL-DATABASE.md](LOCAL-DATABASE.md).
 
-**Tests.** `pnpm exec vitest run apps/api/src/account/onboarding.test.ts apps/api/src/auth/auth-capabilities.test.ts apps/mobile/lib/auth/sign-in.test.tsx packages/adapters/src/server/messaging-startup.test.ts packages/secondfire/src/runtime.test.ts`, `node scripts/secondfire/check-compose-env.mjs`, and `node scripts/secondfire/check-cutover.mjs`, which `.github/workflows/secondfire-cutover.yml` runs when the cutover scripts change, together with `check-cutover-interruptions.mjs` (kills each script at every change it makes to Docker) and `check-front-door.mjs`. They start containers, so name the Docker they may use in `EXPECT_DOCKER`, and never run them on a server that runs the real site: `install-and-rollback.md` says what each one needs. `.github/workflows/secondfire-full-rehearsal.yml` follows the guide on an invented install with the real images of both versions: `scripts/secondfire/rehearsal/run.mjs` runs the named command blocks of `install-and-rollback.md` as they are written, so rename a block only together with it. Its comparison of rows fails on any changed value: a migration of the original product that turns a choice on for everybody is named in `TURNED_ON` of `scripts/secondfire/rehearsal/client.mjs`. It refuses to start where an install already exists. `node --test scripts/checks/secondfire-docker-host.test.mjs` checks these refusals without Docker.
+**Tests.** `pnpm exec vitest run apps/api/src/account/onboarding.test.ts apps/api/src/auth/auth-capabilities.test.ts apps/mobile/lib/auth/sign-in.test.tsx packages/adapters/src/server/messaging-startup.test.ts packages/secondfire/src/runtime.test.ts`, `node scripts/secondfire/check-compose-env.mjs`, and `node scripts/secondfire/check-cutover.mjs`, which `.github/workflows/secondfire-cutover.yml` runs when the cutover scripts change, together with `check-cutover-interruptions.mjs` (kills each script at every change it makes to Docker), `check-volume-sync.mjs` (tries to make the copy miss a difference), `check-copy-ahead.mjs` (measures the closed time on 424,000 invented files) and `check-front-door.mjs`. They start containers, so name the Docker they may use in `EXPECT_DOCKER`, and never run them on a server that runs the real site: `install-and-rollback.md` says what each one needs. `.github/workflows/secondfire-full-rehearsal.yml` follows the guide on an invented install with the real images of both versions: It does so twice, with images built from the pull request and with the ones that are ready for the server (`READY` in `previous-install.mjs`), whose commit is older than the scripts. `scripts/secondfire/rehearsal/run.mjs` runs the named command blocks of `install-and-rollback.md` as they are written, so rename a block only together with it. Its comparison of rows fails on any changed value: a migration of the original product that turns a choice on for everybody is named in `TURNED_ON` of `scripts/secondfire/rehearsal/client.mjs`. It refuses to start where an install already exists. `node --test scripts/checks/secondfire-docker-host.test.mjs` checks these refusals without Docker.
 
 **Moving to the new project name.** `cutover-stop.mjs` stops the previous project, sets a front door that was started by hand aside without removing it, and frees the fixed network addresses. `cutover-copy-volumes.mjs`, `cutover-switch.mjs` and `cutover-open.mjs` copy the volumes, start the new project closed, and open the site. `cutover-rollback.mjs` goes back without copying: before reopening on the previous volumes, after reopening on the new ones. Progress is recorded in the Docker volume `<project>-cutover`: each script writes that it began before its first change and that it finished only at its end, and the site opens only on what was started closed and finished. Every script prints which Docker it reaches; with `--apply` it needs `--expect-docker <name>` and stops on another one. After a closed start the scripts clear the container of every computer that Pilot's Stop turned off, because the app waits for that same container and the move removed it. Services that are off before the move stay off (`--keep-off`), and the preflight lists them. No script deletes a volume.
+
+**The copy in two parts.** `cutover-copy-ahead.mjs` copies the files while the site is open, as often as wanted, and never touches the phase of the record, so its result is never taken for a finished copy. `cutover-copy-volumes.mjs` then copies only the differences, with the site closed. `cutover-lib-volumes.mjs` plans both, and `cutover-volume-sync.pl` does the work in the helper container, in Perl because the image has no rsync. It lists in the volume `<project>-cutover` the files that it read and found equal on both sides, with inode and change time (ctime), and trusts a file later only when both are still the same. Volumes with a PostgreSQL cluster are always copied whole with the site closed; the copy ahead sets the database of an earlier attempt aside and empties its volume. `cutover-switch.mjs` compares a digest of names and ctimes instead of reading the previous volumes. The section “What the copy guarantees” of `install-and-rollback.md` says what this covers. Tests: `check-volume-sync.mjs` and `check-copy-ahead.mjs`.
 
 **The database in use.** `cutover-lib-database.mjs` takes the name from the `DATABASE_URL` of the api and worker containers, never from the `POSTGRES_DB` inside the PostgreSQL container, which keeps the value it was made with. `cutover-database.mjs` prints owner and name for the guide. The preflight and every script that starts the app or comes before the migration stop when the files would use another database for migrate, api or worker. `cutover-check-backup.mjs` restores a backup on trial and compares the rows of every table with the database in use. `cutover-lib-files.mjs` compares the attached files the database knows with those in the volume: the preflight stops while the site is open when they are missing, and says when some are in an external object store. `cutover-save-files.mjs` copies the volume and never calls that copy identical when the store holds attachments. `forgetComputers` stops when the table of Pilot's Stop is missing, unless its migration never ran there. Before going back without a stopped project, `cutover-rollback.mjs` stops every service first, so PostgreSQL is made again only with nobody on it. Tests: `node --test scripts/checks/secondfire-cutover-database.test.mjs`, `check-cutover.mjs`, and the full rehearsal, whose PostgreSQL container names an old database that is still there.
 
@@ -737,28 +739,34 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `scripts/checks/secondfire-oauth-callbacks.test.mjs` — Run `node --test scripts/checks/secondfire-oauth-callbacks.test.mjs` to check public OAuth routing.
 - `scripts/secondfire/check-cutover.mjs`
 - `scripts/secondfire/check-cutover-interruptions.mjs`
+- `scripts/secondfire/check-copy-ahead.mjs`
 - `scripts/secondfire/check-front-door.mjs`
 - `scripts/secondfire/check-memory-labels.mjs`
+- `scripts/secondfire/check-volume-sync.mjs`
 - `.github/workflows/secondfire-full-rehearsal.yml`
 - `scripts/secondfire/rehearsal/client.mjs`
 - `scripts/secondfire/rehearsal/data.mjs`
+- `scripts/secondfire/rehearsal/fill-volume.pl`
 - `scripts/secondfire/rehearsal/previous-install.mjs`
 - `scripts/secondfire/rehearsal/run.mjs`
 - `scripts/secondfire/rehearsal/small-install.mjs`
 - `.github/workflows/secondfire-cutover.yml`
 - `scripts/secondfire/cutover-check-backup.mjs`
+- `scripts/secondfire/cutover-copy-ahead.mjs`
 - `scripts/secondfire/cutover-copy-volumes.mjs`
 - `scripts/secondfire/cutover-database.mjs`
 - `scripts/secondfire/cutover-lib.mjs`
 - `scripts/secondfire/cutover-lib-database.mjs`
 - `scripts/secondfire/cutover-lib-door.mjs`
 - `scripts/secondfire/cutover-lib-files.mjs`
+- `scripts/secondfire/cutover-lib-volumes.mjs`
 - `scripts/secondfire/cutover-open.mjs`
 - `scripts/secondfire/cutover-preflight.mjs`
 - `scripts/secondfire/cutover-rollback.mjs`
 - `scripts/secondfire/cutover-save-files.mjs`
 - `scripts/secondfire/cutover-stop.mjs`
 - `scripts/secondfire/cutover-switch.mjs`
+- `scripts/secondfire/cutover-volume-sync.pl`
 - `packages/adapters/src/server/messaging-startup.test.ts`
 - `packages/core/src/deployment/secondfire-env.test.ts`
 - `packages/core/src/deployment/secondfire-env.ts`

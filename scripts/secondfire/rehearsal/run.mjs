@@ -5,6 +5,7 @@
 //
 //   node scripts/secondfire/rehearsal/run.mjs <before-reopening|after-reopening>
 //
+// NEXT_CHECKOUT is the checkout of the images to install, when they are older than these scripts.
 // Needs EXPECT_DOCKER, PREVIOUS_CHECKOUT, REHEARSAL_DIR, IMAGE, PREVIOUS_TAG and NEXT_TAG, and the images.
 import { spawn } from "node:child_process";
 import {
@@ -64,6 +65,8 @@ if (present.length)
   );
 const dir = setting("REHEARSAL_DIR");
 const checkout = path.resolve(import.meta.dirname, "../../..");
+/** The checkout of the images, which can be older than the scripts and the guide. */
+const next = env.NEXT_CHECKOUT || checkout;
 
 // The guide
 
@@ -256,7 +259,7 @@ const refuseLeftover = () =>
       "backup-of-leftover",
       `DB_NAME=${LEFTOVER}
 dump old > "$BACKUP/leftover.dump"
-if node scripts/secondfire/cutover-check-backup.mjs --of previous "\${BACK[@]}" --backup "$BACKUP/leftover.dump"; then
+if node "$TOOLS/scripts/secondfire/cutover-check-backup.mjs" --of previous "\${BACK[@]}" --backup "$BACKUP/leftover.dump"; then
   echo "The backup of the old database passed"; false
 fi
 DB_NAME=${DATABASE}\n`,
@@ -271,6 +274,10 @@ async function installClosed() {
   const postgres = postgresOf(PREVIOUS.project);
   await findDatabase("database");
   await guide("preflight");
+  await guide("copy-ahead");
+  await verify("The previous version after a copy ahead", PREVIOUS.project, "previous", {
+    open: true,
+  });
   await guide("memory-before");
   await prepareClosing(install(PREVIOUS.project, "previous", true));
   closing();
@@ -424,7 +431,13 @@ function logs() {
 try {
   if (!scenarios[scenario]) throw new Error(`Choose one of: ${Object.keys(scenarios).join(", ")}`);
   values = writeHost({
-    ...{ dir, checkout, previousCheckout: setting("PREVIOUS_CHECKOUT"), image: setting("IMAGE") },
+    ...{
+      dir,
+      checkout: next,
+      tools: checkout,
+      previousCheckout: setting("PREVIOUS_CHECKOUT"),
+      image: setting("IMAGE"),
+    },
     tags: { previous: setting("PREVIOUS_TAG"), next: setting("NEXT_TAG") },
     dockerName,
   });

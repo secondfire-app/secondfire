@@ -1,13 +1,11 @@
 #!/usr/bin/env node
 // Rehearses docs/secondfire/install-and-rollback.md with invented data, in the order of the
 // guide, together with the mistakes that must not lose anything. The interruptions are in
-// check-cutover-interruptions.mjs. Needs what rehearsal/small-install.mjs needs, and the local image
-// debian:bookworm-slim, which stands for an older --helper-image.
+// check-cutover-interruptions.mjs, and the copy of strange or changing files in
+// check-volume-sync.mjs. Needs what rehearsal/small-install.mjs needs.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync } from "node:fs";
 import path from "node:path";
-import { fingerprint } from "./cutover-lib.mjs";
 import { forgetComputers } from "./cutover-lib-database.mjs";
 import {
   after,
@@ -41,6 +39,7 @@ import {
   file,
   files,
   fillPrevious,
+  fingerprint,
   forward,
   helperImage,
   id,
@@ -48,6 +47,7 @@ import {
   isOpen,
   key,
   leftover,
+  makeBadTar,
   migrate,
   names,
   newData,
@@ -60,7 +60,6 @@ import {
   oldDoor,
   oldDoorState,
   previous,
-  print,
   projects,
   record,
   removeVolumes,
@@ -77,42 +76,6 @@ import {
 } from "./rehearsal/small-install.mjs";
 
 try {
-  step("The fingerprint sees every change that matters");
-  const sample = `${id}-sample`;
-  inVolume(sample, "mkdir d; echo one > $'a\\nb'; echo two > z; ln -s z link; mkfifo pipe");
-  let seen = print(sample);
-  for (const change of [
-    "printf 'TWO\\n' > z; touch -r d z", // Sorted after the name with a line break.
-    "chown 7 z",
-    "chown 7 d",
-    "chmod 700 d",
-    "chmod 700 .",
-    "rm pipe",
-    "ln -sfn d link",
-  ]) {
-    inVolume(sample, `touch -r . /tmp/t; ${change}; touch -r /tmp/t .`);
-    const now = print(sample);
-    assert.notEqual(now, seen, change);
-    seen = now;
-  }
-
-  // 3 GiB that take no room: %d in the awk of Debian 12 would count 2147483647 bytes.
-  inVolume(sample, "truncate -s 3G large; echo end >> large");
-  const { bytes } = fingerprint({ targetProject: id, helperImage }, sample);
-  assert.equal(
-    bytes,
-    Number(
-      inVolume(
-        sample,
-        "stat -c %s large z $'a\\nb' | paste -sd+ | xargs -I{} bash -c 'echo $(({}))'",
-      ),
-    ),
-  );
-  assert.ok(bytes > 3 * 1024 ** 3);
-  const older = { targetProject: id, helperImage: "debian:bookworm-slim" };
-  assert.deepEqual(fingerprint(older, sample), fingerprint({ ...older, helperImage }, sample));
-  removeVolumes(sample);
-
   step("The previous version is running");
   startPrevious();
   const handMade = oldDoorState();
@@ -126,6 +89,7 @@ try {
   step("Every script says which Docker it reaches, and stops on another one");
   for (const [script, args] of [
     ["stop", forward],
+    ["copy-ahead", forward],
     ["copy-volumes", forward],
     ["switch", forward],
     ["open", forward],
@@ -326,6 +290,40 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
   inVolume(oldData, "mv away artifacts");
   compose(before, previous, "start", "api", "worker");
 
+  step("A copy ahead, with the site open, is never a finished copy");
+  const volumes = () => docker(["volume", "ls", "-q"]).split("\n").sort();
+  const untouched = volumes();
+  const counted = run("copy-ahead", forward);
+  assert.match(counted, /\S+-old_appdata: \d+ files, 3\.1\d? MB; \d+ to copy, 0 to compare/);
+  assert.match(
+    counted,
+    /\S+-old_postgres: .* a database, always copied whole with the site closed/,
+  );
+  assert.match(counted, /Estimated time with the site closed, for the files only: \d/);
+  assert.match(counted, /Nothing was changed[\s\S]*Time: \d/);
+  assert.deepEqual(volumes(), untouched);
+  assert.match(plan, /Note: there is no finished copy ahead/);
+  assert.match(run("copy-ahead", [...forward, apply]), /It is not a finished copy/);
+  assert.equal(isOpen(), true);
+  assert.ok(exists(`${id}-bot`));
+  assert.equal(record(), undefined);
+  assert.equal(inVolume(newDatabase, "find . -mindepth 1"), "");
+  assert.equal(inVolume(newData, "cat homes/bot/*"), "hello");
+  assert.match(run("preflight", forward), /Last copy ahead: 2/);
+  run("copy-ahead", [...forward, "--rest", "often", apply], /--rest needs a number/);
+  run("copy-ahead", [...forward, "--min-free-gb", "999999", apply], /Not enough free space/);
+  for (const script of ["switch", "open"])
+    run(script, [...forward, apply], /There is no finished copy/);
+  run("rollback", [...afterReopen, apply], /never opened/);
+  // Nobody can start PostgreSQL there and find it taken for a copy.
+  inVolume(newDatabase, "echo unknown > file");
+  run(
+    "copy-ahead",
+    [...forward, apply],
+    /already hold data that no cutover put there: \S+_postgres/,
+  );
+  removeVolumes(newData, newDatabase, `${after}-cutover`);
+
   step("A change of mind before step 11: closed, then open again with the same front door");
   const started = (service) =>
     docker(["inspect", "-f", "{{.State.StartedAt}}", `${before}-${service}-1`]);
@@ -399,7 +397,7 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
   assert.equal(inVolume(newData, "cat file"), "unknown");
   removeVolumes(newData);
 
-  const originalDatabase = print(oldDatabase);
+  const originalDatabase = fingerprint(oldDatabase);
 
   step("Without --apply nothing changes");
   assert.match(run("copy-volumes", forward), /Would copy/);
@@ -412,10 +410,10 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
     ...["copy-volumes", [...forward, apply]],
     /No space left[\s\S]*did not finish.*repeat cutover-copy-volumes\.mjs --apply/,
   );
-  const originalData = print(oldData);
+  const originalData = fingerprint(oldData);
   const intact = () => {
-    assert.equal(print(oldDatabase), originalDatabase);
-    assert.equal(print(oldData), originalData);
+    assert.equal(fingerprint(oldDatabase), originalDatabase);
+    assert.equal(fingerprint(oldData), originalData);
   };
   run("switch", [...forward, apply], /did not finish/);
   run("rollback", [...afterReopen, apply], /never opened/);
@@ -428,12 +426,7 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
   docker(["rm", "-f", `${after}-cutover-helper`]);
 
   step("A copy that is not identical is refused, and the source cannot be written");
-  docker(["create", "--name", badImage, helperImage]);
-  const tar = `#!/bin/bash\n: 2>/dev/null > /src/written\ntar=/usr/bin/tar\n$tar "$@" || exit\n[[ $* != *-x* ]] || { [ ! -e /dst/hard ] || echo HELLO > /dst/hard; }\n`;
-  file("tar", tar);
-  spawnSync("chmod", ["755", path.join(dir, "tar")]);
-  docker(["cp", path.join(dir, "tar"), `${badImage}:/usr/local/bin/tar`]);
-  docker(["commit", badImage, badImage]);
+  makeBadTar();
   run("copy-volumes", [...forward, "--helper-image", badImage, apply], /is not identical/);
   intact();
   run("switch", [...forward, apply], /did not finish/);
@@ -441,7 +434,7 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
   step("Step 12: the copy succeeds");
   run("copy-volumes", [...forward, apply]);
   intact();
-  assert.equal(print(newData), originalData);
+  assert.equal(fingerprint(newData), originalData);
   assert.match(
     docker(["volume", "inspect", "-f", "{{json .Labels}}", newData]),
     new RegExp(`"com.docker.compose.project":"${after}","com.docker.compose.volume":"appdata"`),
@@ -456,7 +449,6 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
   inVolume(oldData, "echo late > late");
   run("switch", [...forward, apply], /changed after the copy/);
   run("copy-volumes", [...forward, apply]);
-  const lateData = print(oldData);
 
   step("A record that does not list every volume is refused");
   const complete = record();
@@ -540,28 +532,48 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
   assert.deepEqual(oldDoorState(), handMade);
   sql(before, "INSERT INTO before_notes (name) VALUES ('ivo')");
 
-  step("After it, the old copy cannot go live and nothing is copied back");
-  run("switch", [...forward, apply], /started again after the copy/);
-  run("stop", [...forward, apply]);
-  const written = print(oldDatabase);
-  run("switch", [...forward, apply], /no finished copy/);
-  run("rollback", [...afterReopen, apply], /never opened/);
-  assert.equal(print(oldDatabase), written);
-
-  step("Second attempt: the first one is set aside, then the site opens");
-  const firstAttempt = print(newDatabase);
+  step("Before the second attempt, the copy ahead sets the migrated database aside");
+  const firstAttempt = fingerprint(newDatabase);
   const taken = `${after}-aside-postgres-20000101000000`;
   inVolume(taken, "echo mine > file");
   const clock = "Date.prototype.toISOString = () => '2000-01-01T00:00:00.000Z'";
   run(
-    ...["copy-volumes", [...forward, apply], /already exists and was left alone/],
+    ...["copy-ahead", [...forward, apply], /already exists and was left alone/],
     ...["--import", `data:text/javascript,${encodeURIComponent(clock)}`],
   );
   assert.equal(inVolume(taken, "cat file"), "mine");
-  assert.equal(print(newDatabase), firstAttempt);
-  run("copy-volumes", [...forward, apply]);
-  const { setAside } = record();
-  assert.ok(setAside.some(({ volume }) => print(volume) === firstAttempt));
+  assert.equal(fingerprint(newDatabase), firstAttempt);
+  inVolume(newData, "echo tests > written-by-the-tests");
+  run("copy-ahead", [...forward, apply]);
+  assert.equal(isOpen(), true);
+  assert.equal(record().phase, "reopened");
+  assert.equal(inVolume(newDatabase, "find . -mindepth 1"), "");
+  const setAside = record().setAside.map(({ volume }) => [volume, fingerprint(volume)]);
+  assert.deepEqual(
+    setAside.map(([, digest]) => digest),
+    [firstAttempt],
+  );
+  // The site is open: a bot computer goes on after the copy ahead.
+  inVolume(oldData, "echo later > homes/bot/later; rm run");
+
+  step("After it, the old copy cannot go live and nothing is copied back");
+  run("switch", [...forward, apply], /started again after the copy/);
+  run("stop", [...forward, apply]);
+  const written = fingerprint(oldDatabase);
+  run("switch", [...forward, apply], /no finished copy/);
+  run("rollback", [...afterReopen, apply], /never opened/);
+  assert.equal(fingerprint(oldDatabase), written);
+
+  step("Second attempt: only the differences are left, then the site opens");
+  const last = run("copy-volumes", [...forward, apply]);
+  assert.match(
+    last,
+    /-new_appdata\.\.\.\nIdentical: .*\n {2}Copied 1, compared 0 more, removed 1,/,
+  );
+  const lastData = fingerprint(oldData);
+  assert.equal(fingerprint(newData), lastData);
+  assert.equal(fingerprint(newDatabase), fingerprint(oldDatabase));
+  assert.equal(record().setAside.length, 1);
   migrate();
   run("switch", [...forward, apply]);
   for (const file of [envNoSite, envEmptySite])
@@ -618,10 +630,10 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
   assert.equal(running(`label=com.docker.compose.project=${before}`), "");
 
   step("Every earlier copy is still there");
-  assert.equal(print(oldDatabase), written);
-  assert.equal(print(oldData), lateData);
+  assert.equal(fingerprint(oldDatabase), written);
+  assert.equal(fingerprint(oldData), lastData);
   assert.equal(inVolume(`${before}_by_hand`, "cat file"), "kept");
-  for (const { volume, digest } of setAside) assert.equal(print(volume), digest);
+  for (const [volume, digest] of setAside) assert.equal(fingerprint(volume), digest);
   assert.deepEqual(oldDoorState(`${id}-door-before-${after}`), aside);
 
   step("Once the owner removes the previous volumes, the ways of the new project still work");
