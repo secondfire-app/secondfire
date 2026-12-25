@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { visible } from "./secondfire-visible.js";
 
 /** Sites one job may reach, each with a yes of its own. */
 export const PILOT_SITES_MAX = 10;
@@ -81,7 +82,7 @@ const revision = z.string().regex(/^[a-z0-9]{1,16}-\d{1,9}$/);
 const DRAFT_MAX = 20_000;
 /** Something one press would send with it, as the page holds it. A secret one never has its value. */
 const PilotDraftFieldSchema = z.strictObject({
-  kind: z.enum(["text", "file", "choice", "secret", "hidden", "link"]),
+  kind: z.enum(["text", "file", "choice", "secret", "link"]),
   label: z.string().max(200),
   name: z.string().max(200).optional(),
   value: z.string().max(DRAFT_MAX),
@@ -90,15 +91,30 @@ const PilotDraftFieldSchema = z.strictObject({
   size: z.number().int().min(0).optional(),
   hash: digest.optional(),
 });
+/**
+ * One value beside the message. A code and the time have no value: only that they are there is told,
+ * since they change each time. `address`: where it goes. `left`: on the card, but the page leaves it out.
+ */
+const PilotAddSchema = z.strictObject({
+  name: z.string().max(200),
+  value: z.string().max(1000),
+  what: z.enum(["code", "time", "address", "left"]).optional(),
+  /** What a moment is on the bot's computer, where sites write it in another way. */
+  local: z.string().max(40).optional(),
+});
+export type PilotAdd = z.infer<typeof PilotAddSchema>;
 /** The message of a press, whole. The yes is for exactly this, and `seal` holds every word of it. */
 const PilotDraftSchema = z.strictObject({
   title: z.string().max(200),
-  fields: z.array(PilotDraftFieldSchema).min(1).max(40),
+  fields: z.array(PilotDraftFieldSchema).max(40),
+  /** What the page holds without showing it and would send as well. `quiet`: nothing a person needs first. */
+  unseen: z.array(PilotAddSchema.extend({ quiet: z.literal(true).optional() })).max(60),
   seal: digest,
 });
 type PilotDraft = z.infer<typeof PilotDraftSchema>;
 /** What the page would send beside the draft. Each one is read on a card of its own first. */
-const adds = z.array(z.string().min(1).max(300)).max(5);
+export const PILOT_ADDS_MAX = 20;
+const adds = z.array(PilotAddSchema).max(PILOT_ADDS_MAX);
 /** The sites a person said yes to for this job. Nothing of any other one is read or touched. */
 const sites = z.array(origin).min(1).max(PILOT_SITES_MAX);
 /** The computer's own time at the end of the step before: nobody may have touched it since. */
@@ -224,8 +240,13 @@ export const PilotPageReplySchema = z.union([
     done: z.enum(["done", "part", "held"]).optional(),
     /** The draft left the computer, once. */
     sent: z.literal(true).optional(),
-    /** What the page tried to send was not the draft: these are the parts nobody had read. */
-    differs: z.array(z.string()).max(6).optional(),
+    /** With `part`: the draft left and the site answered. Only what the page wanted to send next stayed. */
+    halfway: z.literal(true).optional(),
+    /** The draft left the computer, and the site answered that it does not take it. */
+    refused: z.literal(true).optional(),
+    /** What the page tried to send was not the draft: these are the parts nobody had read. None when it
+     * was not all of the draft, or could not be read: then nobody can be asked. */
+    differs: adds.optional(),
     /** Where what was held back was going, or the site in front. */
     site: z.string().max(200).optional(),
     /** Sites the page tried to tell something in passing: it was stopped, and nobody is asked. */
@@ -342,7 +363,13 @@ export const pilotCardTexts = {
   hidden: "The page hides which site it leads to.",
   downloads: "It downloads a file.",
   draft: "Only this can leave, once:",
+  address: "It goes to this address of the site:",
   adds: "The page also sends this without showing it:",
+  quiet: "Technical values it sends along:",
+  code: "A technical code",
+  time: "The time of the send",
+  left: "The page may leave this out",
+  local: "On the bot's computer that is:",
   doubt: "An earlier send on this site may already have gone out. Check before you confirm.",
   login: "Sign in with the saved login",
   password: "The password goes straight to the site. The bot does not see it.",
@@ -366,14 +393,13 @@ const pilotKeyNames: Partial<Record<z.infer<typeof PilotKey>, string>> = {
 
 /** One line of the card for each thing: words from a page can never look like another line. */
 const line = (value: string) =>
-  value
-    .trim()
+  visible(value.trim())
     .replace(/\r\n|[\r\n\u2028\u2029]/g, "↵")
     .replace(/\t/g, "⇥");
 
 /** Words of the page, whole. Every line has a sign before it, so none can pass for one of ours. */
 const quoted = (value: string, sign = "│") =>
-  value
+  visible(value)
     .replace(/\r\n?|[\u2028\u2029\u0085\v\f]/g, "\n")
     .replaceAll("\t", "⇥")
     .split("\n")
@@ -392,21 +418,37 @@ function draftField({ kind, value, said, size }: PilotDraft["fields"][number]) {
   }
 }
 
-/** The whole message, field by field, then what the page would send without showing it. */
+/** Values beside the message. What the server says of one has a sign of its own, `◦`. */
+const addLines = (more: PilotAdd[]) =>
+  more.flatMap(({ name, value, what, local }) => [
+    ...quoted(line(name) || "—", "▸"),
+    ...(value ? quoted(value) : []),
+    ...(what ? [`◦ ${pilotCardTexts[what]}`] : []),
+    ...(local ? [`◦ ${pilotCardTexts.local}`, ...quoted(local)] : []),
+  ]);
+
+/** The whole message, field by field, then where it goes and what goes with it without being shown. */
 function draftLines({ draft, adds: more = [] }: PilotStep) {
   if (!draft) return [];
-  const { title, fields } = draft;
-  const unseen = [
-    ...fields.filter(({ kind }) => kind === "hidden").map(({ value }) => value),
-    ...more,
+  const { title, fields, unseen } = draft;
+  const places = more.filter(({ what }) => what === "address");
+  const loud = [
+    ...unseen.filter(({ quiet }) => !quiet),
+    ...more.filter(({ what }) => what !== "address"),
   ];
+  const quiet = unseen.filter((one) => one.quiet);
   return [
     pilotCardTexts.draft,
     ...(title ? quoted(title, "▪") : []),
-    ...fields
-      .filter(({ kind }) => kind !== "hidden")
-      .flatMap((field) => [...quoted(line(field.label) || "—", "▸"), ...quoted(draftField(field))]),
-    ...(unseen.length ? [pilotCardTexts.adds, ...unseen.flatMap((value) => quoted(value))] : []),
+    ...fields.flatMap((field) => [
+      ...quoted(line(field.label) || "—", "▸"),
+      ...quoted(draftField(field)),
+    ]),
+    ...(places.length
+      ? [pilotCardTexts.address, ...places.flatMap(({ value }) => quoted(value))]
+      : []),
+    ...(loud.length ? [pilotCardTexts.adds, ...addLines(loud)] : []),
+    ...(quiet.length ? [pilotCardTexts.quiet, ...addLines(quiet)] : []),
   ];
 }
 

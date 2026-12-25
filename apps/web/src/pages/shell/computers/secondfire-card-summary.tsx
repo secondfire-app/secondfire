@@ -1,7 +1,29 @@
 import type { cardSummary, PilotSendSummary } from "@rakazo/i18n/secondfire-freefall-actions";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger, cn } from "@rakazo/ui-web";
+import { ChevronDown } from "lucide-react";
 import { SecondfireLoginSummary } from "./secondfire-login-summary";
 
 const WORDS = "whitespace-pre-wrap wrap-anywhere";
+
+function Rows({ rows, className }: { rows: PilotSendSummary["rows"]; className: string }) {
+  if (!rows.length) return null;
+  return (
+    <dl
+      className={cn("grid grid-cols-[fit-content(40%)_minmax(0,1fr)] gap-x-4 gap-y-1.5", className)}
+    >
+      {rows.map(({ label, value }, index) => (
+        <div key={index} className="contents">
+          <dt className="text-muted-foreground wrap-anywhere">
+            <bdi>{label}</bdi>
+          </dt>
+          <dd className={`font-medium ${WORDS}`}>
+            <bdi>{value || "—"}</bdi>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 /** What Pilot is about to send: to whom and what in rows, then the whole text, never cut. */
 function SendSummary({ send }: { send: PilotSendSummary }) {
@@ -21,20 +43,7 @@ function SendSummary({ send }: { send: PilotSendSummary }) {
           {note}
         </p>
       ))}
-      {send.rows.length ? (
-        <dl className="mt-3 grid grid-cols-[fit-content(40%)_minmax(0,1fr)] gap-x-4 gap-y-1.5">
-          {send.rows.map(({ label, value }, index) => (
-            <div key={index} className="contents">
-              <dt className="text-muted-foreground wrap-anywhere">
-                <bdi>{label}</bdi>
-              </dt>
-              <dd className={`font-medium ${WORDS}`}>
-                <bdi>{value || "—"}</bdi>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
+      <Rows rows={send.rows} className="mt-3" />
       {send.texts.map(({ label, value }, index) => (
         <section
           key={index}
@@ -49,13 +58,34 @@ function SendSummary({ send }: { send: PilotSendSummary }) {
           </div>
         </section>
       ))}
-      {send.adds ? (
+      {send.address ? (
         <section className="mt-3 border-t border-border pt-3 text-body-sm">
-          <div className="font-medium">{send.adds.title}</div>
-          <div dir="auto" className={`mt-1 ${WORDS}`}>
-            {send.adds.text}
+          <div className="text-muted-foreground">{send.address.title}</div>
+          <div className={WORDS}>
+            <bdi>{send.address.value}</bdi>
           </div>
         </section>
+      ) : null}
+      {send.adds ? (
+        <section className="mt-3 border-t border-border pt-3">
+          <div className="font-medium">{send.adds.title}</div>
+          <Rows rows={send.adds.rows} className="mt-1.5" />
+        </section>
+      ) : null}
+      {send.quiet ? (
+        <Collapsible className="mt-3 border-t border-border pt-1 text-body-sm">
+          <CollapsibleTrigger className="group flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 rounded-lg text-start text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {`${send.quiet.title} ${send.quiet.rows.length}`}
+            <ChevronDown
+              aria-hidden
+              size={15}
+              className="shrink-0 transition-transform duration-150 group-data-panel-open:rotate-180 motion-reduce:transition-none"
+            />
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <Rows rows={send.quiet.rows} className="pb-1" />
+          </CollapsibleContent>
+        </Collapsible>
       ) : null}
     </div>
   );

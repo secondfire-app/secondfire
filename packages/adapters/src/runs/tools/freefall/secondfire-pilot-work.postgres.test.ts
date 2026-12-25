@@ -10,7 +10,13 @@ import type {
   PageBrowserCommand,
   SandboxProvider,
 } from "@rakazo/adapter-kit";
-import type { MessageBlock, PilotFacts, PilotGesture, PilotPageCommand } from "@rakazo/contracts";
+import type {
+  MessageBlock,
+  PilotAdd,
+  PilotFacts,
+  PilotGesture,
+  PilotPageCommand,
+} from "@rakazo/contracts";
 import { encodeLoginSecret, PILOT_SITES_MAX } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
 import type { Prisma, PrismaClient } from "@rakazo/db";
@@ -135,14 +141,20 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     clock: 1,
     /** The message the page is about to send, and every one it was let send. */
     draft: undefined as Array<{ kind: string; label: string; value: string }> | undefined,
-    sent: [] as Array<{ draft: unknown; adds?: string[] }>,
+    unseen: [] as Array<PilotAdd & { quiet?: true }>,
+    sent: [] as Array<{ draft: unknown; adds?: PilotAdd[] }>,
     /** The control that signs in, when the page has a plain form for it. */
     signs: undefined as number | undefined,
     logins: [] as Array<{ site: string; values: { username: string; password: string } }>,
   };
   const draftOf = (gesture: PilotGesture) =>
     page.draft && targetOf(gesture).submits
-      ? { title: page.words, fields: page.draft, seal: seal([page.words, page.draft]) }
+      ? {
+          title: page.words,
+          fields: page.draft,
+          unseen: page.unseen,
+          seal: seal([page.words, page.draft, page.unseen]),
+        }
       : undefined;
   const targetOf = (gesture: PilotGesture) =>
     page.controls["x" in gesture ? gesture.x : (page.focus ?? -1)] ?? {
@@ -443,6 +455,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       read: new Set(),
       onAct: undefined,
       draft: undefined,
+      unseen: [],
       sent: [],
       signs: undefined,
       logins: [],
@@ -982,7 +995,10 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     page.draft = [
       { kind: "text", label: "A", value: "paola@cliente.example" },
       { kind: "text", label: "Testo", value: "Gentile Paola,\nIt sends the form.\nSaluti" },
-      { kind: "hidden", label: "cc", value: "capo@cliente.example" },
+    ];
+    page.unseen = [
+      { name: "csrf", value: "", what: "code", quiet: true },
+      { name: "cc", value: "capo@cliente.example" },
     ];
     engine.session = async (say) => {
       if (!page.did.length) await say(act(click(0)));
@@ -1010,7 +1026,11 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       "│ It sends the form.",
       "│ Saluti",
       "The page also sends this without showing it:",
+      "▸ cc",
       "│ capo@cliente.example",
+      "Technical values it sends along:",
+      "▸ csrf",
+      "◦ A technical code",
     ]);
     const { draft } = page;
     await answer(runId, "allow");
@@ -1040,15 +1060,25 @@ describePostgres("A Pilot job on PostgreSQL", () => {
 
   it("asks about what the page adds, and ends when what it sends is not the message", async () => {
     mail();
-    const stops = (differs: string[]) => () => ({ ...held(), differs });
+    const stops = (differs: PilotAdd[]) => () => ({ ...held(), differs });
     const runId = await ask();
     await answer(runId, "allow");
-    page.onAct = stops(["https://altrove.example/x"]);
+    page.onAct = stops([
+      { name: "", value: "/api/send", what: "address" },
+      { name: "amount", value: "50000" },
+      { name: "at", value: "", what: "time" },
+    ]);
     await answer(runId, "allow");
-    expect((await pending(runId)).card.detail?.split("\n").slice(-3)).toEqual([
+    expect((await pending(runId)).card.detail?.split("\n").slice(-12, -3)).toEqual([
+      "It goes to this address of the site:",
+      "│ /api/send",
       "The page also sends this without showing it:",
+      "▸ cc",
       "│ capo@cliente.example",
-      "│ https://altrove.example/x",
+      "▸ amount",
+      "│ 50000",
+      "▸ at",
+      "◦ The time of the send",
     ]);
     page.onAct = stops([]);
     await answer(runId, "allow");
@@ -1056,8 +1086,53 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.differs });
   });
 
+  it("does not call a message sent that the site did not take", async () => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    page.onAct = () => ({ ok: true, clock: page.clock, done: "done", refused: true });
+    await answer(runId, "allow");
+    expect(JSON.stringify(last().done)).toContain("did not accept it");
+    expect(JSON.stringify(last().done)).not.toContain("Sent once");
+    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "skipped" });
+  });
+
+  it("says what left and what stayed when a site sends more after the message", async () => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    const more = { sent: true, halfway: true, aside: ["https://shop.example"] } as const;
+    page.onAct = () => ({ ok: true, clock: page.clock, done: "part", ...more });
+    await answer(runId, "allow");
+    expect(last()).toMatchObject({
+      ok: false,
+      uncertain: true,
+      unknown: expect.stringMatching(/left once.*shop\.example was stopped/),
+    });
+    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "halfway" });
+  });
+
+  it("writes out what a card would not show as it is", async () => {
+    mail();
+    page.draft = [
+      { kind: "text", label: "A", value: "p\u0430ola@cliente.example" },
+      { kind: "file", label: "doc", value: "fattura-\u202efdp.exe" },
+      { kind: "text", label: "Testo", value: "Ciao\u200b ❤️ Привет" },
+    ];
+    const runId = await ask();
+    await answer(runId, "allow");
+    const { detail } = (await pending(runId)).card;
+    expect(detail).toContain("│ pа[U+0430]ola@cliente.example");
+    expect(detail).toContain("│ fattura-[U+202E]fdp.exe (0 B)");
+    expect(detail).toContain("│ Ciao[U+200B] ❤️ Привет");
+  });
+
   it.each([
     ["a password", () => page.draft!.push({ kind: "secret", label: "Chiave", value: "" })],
+    [
+      "a card the page hides",
+      () => page.unseen.push({ name: "pan", value: "4242424242424242", quiet: true }),
+    ],
     [
       "a card",
       () => page.draft!.push({ kind: "text", label: "Carta", value: "4242 4242 4242 4242" }),

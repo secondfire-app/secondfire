@@ -1526,6 +1526,41 @@
     "csWCFv": {
       "message": "Invalid password",
       "translation": "Invalid password"
+    },
+    "m6ih9b": {
+      "message": "It goes to this address of the site:",
+      "context": "computer command preview",
+      "translation": "It goes to this address of the site:"
+    },
+    "xQCETh": {
+      "message": "Technical values it sends along:",
+      "context": "computer command preview",
+      "translation": "Technical values it sends along:"
+    },
+    "xI5orv": {
+      "message": "The time of the send",
+      "context": "computer command preview",
+      "translation": "The time of the send"
+    },
+    "mdCKZg": {
+      "message": "The page may leave this out",
+      "context": "computer command preview",
+      "translation": "The page may leave this out"
+    },
+    "M02jDF": {
+      "message": "A technical code",
+      "context": "computer command preview",
+      "translation": "A technical code"
+    },
+    "Ynj-bz": {
+      "message": "On the bot's computer that is:",
+      "context": "computer command preview",
+      "translation": "On the bot's computer that is:"
+    },
+    "tNXgcm": {
+      "message": "Sent once. What the page sent next was stopped: outcome uncertain",
+      "context": "Pilot history",
+      "translation": "Sent once. What the page sent next was stopped: outcome uncertain"
     }
   },
   "es": {
@@ -4657,6 +4692,41 @@
     "csWCFv": {
       "message": "Invalid password",
       "translation": "Password non corretta."
+    },
+    "m6ih9b": {
+      "message": "It goes to this address of the site:",
+      "context": "computer command preview",
+      "translation": "Va a questo indirizzo del sito:"
+    },
+    "xQCETh": {
+      "message": "Technical values it sends along:",
+      "context": "computer command preview",
+      "translation": "Valori tecnici inviati insieme:"
+    },
+    "xI5orv": {
+      "message": "The time of the send",
+      "context": "computer command preview",
+      "translation": "L'ora dell'invio"
+    },
+    "mdCKZg": {
+      "message": "The page may leave this out",
+      "context": "computer command preview",
+      "translation": "La pagina può non inviarlo"
+    },
+    "M02jDF": {
+      "message": "A technical code",
+      "context": "computer command preview",
+      "translation": "Un codice tecnico"
+    },
+    "Ynj-bz": {
+      "message": "On the bot's computer that is:",
+      "context": "computer command preview",
+      "translation": "Sul computer del bot corrisponde a:"
+    },
+    "tNXgcm": {
+      "message": "Sent once. What the page sent next was stopped: outcome uncertain",
+      "context": "Pilot history",
+      "translation": "Inviato una volta. Quello che la pagina voleva inviare dopo è stato fermato: esito incerto"
     }
   },
   "ja": {

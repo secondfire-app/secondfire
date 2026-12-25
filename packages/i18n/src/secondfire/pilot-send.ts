@@ -6,6 +6,7 @@ import { pilotCardView } from "./pilot-card.js";
 const ROW_MAX = 120;
 
 type Field = { label: string; value: string };
+type Lines = { label: string; value: string[] };
 
 /**
  * The card of a send, taken apart: who and what in rows, then the whole text. Every line of the
@@ -30,27 +31,39 @@ export function pilotSendSummary(block?: { text: string; detail?: string }) {
     else if (card[at] !== wire.submits) notes.push(said[at]!);
   }
 
+  // A title of ours is written once, and every line of a page has a sign before it.
+  const says = (line: string) => said[card.indexOf(line)] ?? line;
   const page: string[] = [];
-  const fields: { label: string[]; value: string[] }[] = [];
-  const adds: string[] = [];
-  let unseen = false;
-  for (const line of card.slice(start + 1)) {
+  // The parts of a card, in the order the server writes them.
+  const parts = { draft: [] as Lines[], adds: [] as Lines[], quiet: [] as Lines[] };
+  const address: string[] = [];
+  let part: "draft" | "address" | "adds" | "quiet" = "draft";
+  for (let at = start + 1; at < card.length; at += 1) {
+    const line = card[at]!;
     const text = line.slice(2);
-    if (line === wire.adds && !unseen) unseen = true;
-    else if (unseen && line.startsWith("│ ")) adds.push(text);
-    else if (unseen) return;
-    else if (line.startsWith("▪ ") && !fields.length) page.push(text);
-    else if (line.startsWith("▸ ")) fields.push({ label: [text], value: [] });
-    else if (line.startsWith("│ ") && fields.length) fields.at(-1)!.value.push(text);
+    const into = part === "address" ? undefined : parts[part];
+    if (line === wire.address && part === "draft") part = "address";
+    else if (line === wire.adds && part !== "adds" && part !== "quiet") part = "adds";
+    else if (line === wire.quiet && part !== "quiet") part = "quiet";
+    else if (line.startsWith("▪ ") && part === "draft" && !parts.draft.length) page.push(text);
+    else if (line.startsWith("▸ ") && into) into.push({ label: text, value: [] });
+    else if (line.startsWith("│ ") && !into) address.push(text);
+    else if (line.startsWith("│ ") && into?.length) into.at(-1)!.value.push(text);
+    else if (line.startsWith("◦ ") && into?.length && part !== "draft")
+      into.at(-1)!.value.push(said[at]!.slice(2));
     else return;
   }
   const rows: Field[] = [];
   const texts: Field[] = [];
-  for (const { label, value } of fields) {
+  for (const { label, value } of parts.draft) {
     const long = value.length > 1 || value.join("").length > ROW_MAX;
-    (long ? texts : rows).push({ label: label.join(" "), value: value.join("\n") });
+    (long ? texts : rows).push({ label, value: value.join("\n") });
   }
-  if (!rows.length && !texts.length) return;
+  const under = (title: string, lines: Lines[]) =>
+    lines.length
+      ? { title, rows: lines.map(({ label, value }) => ({ label, value: value.join("\n") })) }
+      : undefined;
+  if (!rows.length && !texts.length && !parts.adds.length && !parts.quiet.length) return;
   if (delicate && !texts.length) notes.push(delicate);
 
   return {
@@ -65,15 +78,10 @@ export function pilotSendSummary(block?: { text: string; detail?: string }) {
     notes,
     rows,
     texts,
-    adds: adds.length
-      ? {
-          title: t({
-            message: "The page also sends this without showing it:",
-            context: "computer command preview",
-          }),
-          text: adds.join("\n"),
-        }
-      : undefined,
+    address: address.length ? { title: says(wire.address), value: address.join("\n") } : undefined,
+    adds: under(says(wire.adds), parts.adds),
+    /** Shown when the person asks for them: nothing in here changes what the message says. */
+    quiet: under(says(wire.quiet), parts.quiet),
     confirm: t({ message: "Send once", context: "computer command preview" }),
   };
 }

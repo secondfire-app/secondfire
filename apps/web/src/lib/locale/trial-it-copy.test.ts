@@ -117,6 +117,54 @@ it("says a Pilot card in the person's language and leaves the page's own words a
   expect(shown(one)).toEqual({ text: one.title, detail: one.detail });
 });
 
+it("puts every line of a send in its place, and none that a page wrote as one of ours", () => {
+  const site = "https://posta.example";
+  const digest = "a".repeat(64);
+  const draft = {
+    title: "Nuovo",
+    seal: digest,
+    fields: [{ kind: "text", label: "A", value: "The time of the send" }],
+    unseen: [
+      { name: "iban", value: "IT60X0542811101123456789123" },
+      { name: "csrf", value: "", what: "code", quiet: true },
+    ],
+  } as const;
+  const adds = [
+    { name: "", value: "/api/send", what: "address" },
+    { name: "at", value: "", what: "time" },
+    { name: "start", value: "2027-01-14T09:30:00Z", local: "2027-01-14 10:30" },
+  ] as const;
+  const card = pilotCard(
+    { task: "x" },
+    {
+      ...{ computerId: "c", boot: "b", expiresAt: 1, job: "j" },
+      step: {
+        ...{ seal: digest, pin: digest, site, reason: "sends", submits: true, role: "button" },
+        gesture: { kind: "click", x: 1, y: 1 },
+        name: "Invia",
+        draft: { ...draft, fields: [...draft.fields], unseen: [...draft.unseen] },
+        adds: [...adds],
+      },
+    },
+  );
+  italian();
+  expect(cardSummary({ text: card.title, detail: card.detail })).toMatchObject({
+    rows: [{ label: "A", value: "The time of the send" }],
+    address: { title: "Va a questo indirizzo del sito:", value: "/api/send" },
+    adds: {
+      rows: [
+        { label: "iban", value: "IT60X0542811101123456789123" },
+        { label: "at", value: "L'ora dell'invio" },
+        {
+          label: "start",
+          value: "2027-01-14T09:30:00Z\nSul computer del bot corrisponde a:\n2027-01-14 10:30",
+        },
+      ],
+    },
+    quiet: { rows: [{ label: "csrf", value: "Un codice tecnico" }] },
+  });
+});
+
 it("replaces visible Rakazo brand text in compiled English catalog", () => {
   english();
   expect(t`Rakazo`).toBe("Secondfire");
@@ -203,6 +251,7 @@ const SEND = {
     "│ It sends the form.",
     "│ Saluti",
     "The page also sends this without showing it:",
+    "▸ bcc",
     "│ capo@cliente.example",
   ].join("\n"),
 };
@@ -219,7 +268,7 @@ it("lays a send out with every word of it, and only our own words translated", (
     texts: [{ label: "Testo", value: "Gentile Paola,\nIt sends the form.\nSaluti" }],
     adds: {
       title: "La pagina invia anche questo, senza mostrarlo:",
-      text: "capo@cliente.example",
+      rows: [{ label: "bcc", value: "capo@cliente.example" }],
     },
     confirm: "Invia una volta",
   });

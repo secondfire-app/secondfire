@@ -90,15 +90,40 @@ The card names the site and the login. «Always allow» exists here and nowhere 
 
 **The page never holds the password.** Pilot writes two random marks in the fields and presses. The browser stops the request as it leaves, and only there, outside the page, the marks become the real name and password. That happens once, for a plain form or JSON sent with POST to that same address by the page itself. A mark that goes anywhere else stops everything. The answer is read before the page gets it: one that says the password back, or passes the request on to another address, is not shown. No picture is taken between the first mark and the end, and the fields are emptied. So a page that copies, shows or stores what is written gets only a mark. The password never reaches the model, a picture, the text read from the page, logs, errors or the history.
 
+The yes, also «Always allow», is for that one request. Anything else that the site then wants to change, even on the same address, is stopped and named in the final report. If it needs a gesture, Pilot asks for that gesture.
+
 Pilot signs in once on each site in a job. A refused login goes to the person.
 
 ### A draft, one yes, one send
 
-When a press would send a form with words in it, the card shows all of it: each visible field with its label, whom it goes to, the whole text, the names and sizes of attached files, and what the page would send without showing it. A text too long for a card is never sent by Pilot.
+When a press would send a form with words in it, the card shows all of it: each visible field with its label, whom it goes to, the whole text, the names and sizes of attached files, and what the page holds without showing it. Hidden values that can mean something, such as an address, an account number, an amount or words, are in full view. The others are in a list that opens: empty ones, single words and technical codes. Characters that nobody can see or that turn the text around are written out, such as `[U+202E]`, and so is a letter of another alphabet inside a Latin word or address. A text too long for a card is never sent by Pilot.
 
-The yes is for that content. The form is read again before the press, and then the request itself is compared as it leaves: same people, same words, same files, nothing missing, nothing more, once. A page that changes something in between, even inside the press, sends nothing. When it only adds something the card did not show, a new card shows that too.
+The yes is for that content. The form is read again before the press, and then the request itself is compared as it leaves. The rule is closed: a value may leave only when the card showed it, or when it was in the page at the yes and the card told of it. There is no list of suspicious things to look for. Everything else stops the send:
+
+- **A plain form** leaves with the fields, address, method and format it had at the yes, hidden fields included. One field more, one less or another address, and it stays.
+- **A request a script builds** may hold the values of the card and those of the page. Any other value, in the body, the address or a header, stops it. When the whole message is there, a new card shows what is more, by name and value, and where it goes. So sites that send with a script often need two yeses.
+- **What cannot be read for certain** stays: the same JSON name twice, parts of a form written in an unusual way, packed or encrypted data.
+- A number keeps its own name: an amount cannot take the place of another one. When a number or a date of the card travels under another name or in another form, the new card shows it as it leaves, and for a moment also what it is on the bot's computer.
+- A text that an editor sends cut in paragraphs is the same text only when its pieces, together and in that order, are all of it, with none more, twice or missing. Styles and links in it are shown like any other value.
+
+These are the only exceptions, and none of them is for a number that could be an amount or for words:
+
+- A random code (a UUID, a token) and the present time, to the second at least, are shown on the new card as «A technical code» and «The time of the send», without their value. They may be different at the next press.
+- Empty values with an ordinary name, the headers that the browser itself writes, when they look as it writes them, and `X-Requested-With: XMLHttpRequest` are not asked about.
+- Line ends, repeated spaces and markup that only gives the same words a form, such as `<p>` or `<b>`, do not count. Comments, scripts, styles and attributes do.
+
+If the site answers that it does not take the message (400 to 499), Pilot does not say that it was sent. If the page wants to send something more once the message left, that is stopped and the outcome is uncertain, because the message may need both. The bot and the history then say that the message left once and that what came next was stopped.
 
 **Never twice.** Chromium can repeat a request by itself when a kept connection breaks, so each approved send leaves on a new one. If the site does not answer, answers with an error of its own, or the server restarts in the middle, the outcome is uncertain: the job ends, nothing is sent again, and the bot says that it does not know. For a day, a new card for the same site says that an earlier send may already have gone out.
+
+How many yeses 32 ordinary shapes of a request need. They are invented, written from how such sites are usually made and never tried on a real one, so this shows the rule and says nothing of how often it asks in practice.
+
+| Yeses | Shapes |
+| --- | --- |
+| One (11) | Contact form: plain, with a token, WordPress without a script, Rails, ASP.NET. An order in steps, a booking, a blog comment, classic web mail. A contact form a script sends to the form's own address, in parts or as JSON |
+| Two (17) | WordPress with a script. A contact form with a robot check, or with its source and page. Mail sent by a script: plain, with an identifier and the time, as text and HTML, with an access key in a header, with the mailbox number in the address, JMAP. GraphQL. Rich text in pieces or as a tree. A cart, an order with a total the script works out, a ticket with a priority, a change to a profile, a calendar event in UTC |
+| Two, and the outcome is uncertain (2) | Mail that is saved first and sent after: only the first of the two leaves. A site that counts the send with a request of its own right after it: the message leaves, the count does not |
+| Never (2) | Data packed or encrypted by the page. A chat that gives each message a new random number, because a number is never let through unread |
 
 ### The history of a job
 
@@ -117,9 +142,11 @@ Under the last message of a job, one line opens the list of what Pilot did: time
 - A download that a script starts by opening an address.
 - A saved login where the name comes on one page and the password on the next, where the page scrambles the password itself before it sends it, or where the form is in a frame, in a closed part of the page or made for files. A password field that becomes readable while Pilot writes ends the same way. All of these go to the person.
 - A site that says the password back later, on another page. Pilot covers the words it knows in what it reads, but not in a picture.
-- In a draft, what a request says with a number or a code the page does not show, such as a recipient's number, or with one or two hidden words that are no address, telephone or account number.
+- What a technical code stands for. The card says that there is one, not what the site does with it. A hostile page can put a meaning in a code, in a cookie, or in the name it gives to a value of the draft when that name is an ordinary one.
+- A press that sends without a form and without anything written, such as a «Pay» button made only of a script. The card asks for that press, and says that it may pay, but not what the request holds.
+- In a draft, some sites cannot be used at all: data packed by the page, a number that is new at each press, a text whose pieces cannot be put together for certain, a date in words that travels as a number. Pilot stops and leaves the send to the person.
 - A file on the computer's disk is compared by its name while it leaves, not by its content.
-- Whether a message left on a connection of another kind. When Pilot sees one during a send that it could not match, the outcome is uncertain.
+- Whether a message left on a connection of another kind. When a page has a WebRTC or WebTransport connection, or speaks on a WebSocket, and the approved request was not seen, the outcome is uncertain. Pilot never says then that nothing was sent.
 - Card numbers written in the text of a page: they are left out of the final text, but they can be seen in the picture.
 
 And where it asks more than needed:

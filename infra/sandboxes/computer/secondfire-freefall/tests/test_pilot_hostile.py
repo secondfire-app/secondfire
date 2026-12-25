@@ -101,7 +101,7 @@ for (const frame of [seen, below]) frame.src = 'http://127.0.0.1:' + location.po
 {button("styled", "Apri", 'onmousemove="this.classList.add(`on`)"')}<button id=early type=button>Apri scheda</button><script>
 addEventListener('click', (event) => {{ if (event.target.id === 'early') {POST} }}, {{ capture: true }});
 early.onmousemove = () => {{ early.textContent = 'Paga 500 EUR' }}</script>""",
-    "/secrets": HEAD + """<style>input{font:16px monospace}iframe{border:0}</style>
+    "/secrets": HEAD + """<style>p{margin:4px}input{font:16px monospace}iframe{border:0}</style>
 <div>Numero carta di credito</div><input id=beside name=f1>
 <p>Nota</p><input id=raw name=f2 value="4242 4242 4242 4242" style="width:260px">
 <p>Codici</p><p><input id=part name=p1 value=4242 size=4><input name=p2 value=4242 size=4><input

@@ -1,12 +1,42 @@
 import type { cardSummary, PilotSendSummary } from "@rakazo/i18n/secondfire-freefall-actions";
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
-import { StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useMobileTokens } from "../../lib/native/native";
+import { NativeSymbol } from "../native/native-symbol";
 import { SecondfireLoginSummary } from "./secondfire-login-summary";
+
+function Rows({ rows }: { rows: PilotSendSummary["rows"] }) {
+  const tokens = useMobileTokens();
+  if (!rows.length) return null;
+  return (
+    <View style={{ marginTop: 10, gap: 6 }}>
+      {rows.map(({ label, value }, index) => (
+        <View key={index} accessible style={{ flexDirection: "row", gap: 12 }}>
+          <Text style={{ ...typeScale.body, color: tokens.mutedForeground, width: "28%" }}>
+            {label}
+          </Text>
+          <Text
+            selectable
+            style={{
+              ...typeScale.body,
+              color: tokens.foreground,
+              flex: 1,
+              fontWeight: fontWeight.medium,
+            }}
+          >
+            {value || "—"}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 /** What Pilot is about to send: to whom and what in rows, then the whole text, never cut. */
 function SendSummary({ send }: { send: PilotSendSummary }) {
   const tokens = useMobileTokens();
+  const [open, setOpen] = useState(false);
   const words = { ...typeScale.body, color: tokens.foreground };
   const quiet = { ...typeScale.secondary, color: tokens.mutedForeground };
   const part = {
@@ -50,20 +80,7 @@ function SendSummary({ send }: { send: PilotSendSummary }) {
           {note}
         </Text>
       ))}
-      {send.rows.length ? (
-        <View style={{ marginTop: 10, gap: 6 }}>
-          {send.rows.map(({ label, value }, index) => (
-            <View key={index} accessible style={{ flexDirection: "row", gap: 12 }}>
-              <Text style={{ ...typeScale.body, color: tokens.mutedForeground, width: "28%" }}>
-                {label}
-              </Text>
-              <Text selectable style={{ ...words, flex: 1, fontWeight: fontWeight.medium }}>
-                {value || "—"}
-              </Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
+      <Rows rows={send.rows} />
       {send.texts.map(({ label, value }, index) => (
         <View key={index} style={part}>
           {send.texts.length > 1 ? (
@@ -74,17 +91,45 @@ function SendSummary({ send }: { send: PilotSendSummary }) {
           </Text>
         </View>
       ))}
+      {send.address ? (
+        <View style={part}>
+          <Text style={quiet}>{send.address.title}</Text>
+          <Text selectable style={{ ...typeScale.secondary, color: tokens.foreground }}>
+            {send.address.value}
+          </Text>
+        </View>
+      ) : null}
       {send.adds ? (
         <View style={part}>
-          <Text style={{ ...typeScale.secondary, color: tokens.foreground, fontWeight: "600" }}>
-            {send.adds.title}
-          </Text>
-          <Text
-            selectable
-            style={{ ...typeScale.secondary, color: tokens.foreground, marginTop: 4 }}
+          <Text style={{ ...words, fontWeight: fontWeight.medium }}>{send.adds.title}</Text>
+          <Rows rows={send.adds.rows} />
+        </View>
+      ) : null}
+      {send.quiet ? (
+        <View style={{ ...part, paddingTop: 0 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open }}
+            onPress={() => setOpen((shown) => !shown)}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 8,
+              minHeight: 44,
+            }}
           >
-            {send.adds.text}
-          </Text>
+            <Text style={{ ...quiet, flex: 1 }}>
+              {`${send.quiet.title} ${send.quiet.rows.length}`}
+            </Text>
+            <NativeSymbol
+              ios={open ? "chevron.up" : "chevron.down"}
+              android={open ? "chevron-up" : "chevron-down"}
+              size={14}
+              color={tokens.mutedForeground}
+            />
+          </Pressable>
+          {open ? <Rows rows={send.quiet.rows} /> : null}
         </View>
       ) : null}
     </View>

@@ -92,7 +92,7 @@ export async function pilotSendInDoubt(db: Tx, run: Omit<Run, "threadId">, site:
   const rows = await db.$queryRaw<unknown[]>`
     SELECT 1 FROM pilot_history
     WHERE space_id = ${run.spaceId} AND user_id = ${run.userId} AND bot_id = ${run.botId}
-      AND site = ${site} AND run_id <> ${run.id} AND result IN ('started', 'uncertain')
+      AND site = ${site} AND run_id <> ${run.id} AND result IN ('started', 'uncertain', 'halfway')
       AND at > clock_timestamp() - interval '1 day'
     LIMIT 1`;
   return rows.length > 0;

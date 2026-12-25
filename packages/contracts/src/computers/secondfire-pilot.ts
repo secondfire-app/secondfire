@@ -64,9 +64,20 @@ const PilotHistoryEntrySchema = z.object({
   control: z.string(),
   /**
    * `allowed`: a yes nothing was done with yet. `started`: happening now. `held`: stopped before it
-   * left the computer. `skipped`: nothing was pressed. `uncertain`: nobody knows whether it left.
+   * left the computer. `skipped`: nothing was pressed, or the site did not
+   * accept it. `uncertain`: nobody knows whether it left. `halfway`: the
+   * message left, and what the page wanted to send next was stopped, so nobody knows what the site made of it.
    */
-  result: z.enum(["allowed", "refused", "started", "done", "held", "skipped", "uncertain"]),
+  result: z.enum([
+    "allowed",
+    "refused",
+    "started",
+    "done",
+    "held",
+    "skipped",
+    "uncertain",
+    "halfway",
+  ]),
   /** The yes it had: the one that started the work, one of its own, or a standing one. */
   consent: z.enum(["job", "step", "always"]),
   confirmedBy: z.string().nullable(),

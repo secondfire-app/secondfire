@@ -30,7 +30,7 @@ export const PILOT_ENDINGS = {
   closed:
     "The permission ended, or the screen is not this task's any more: Pilot was turned off, a person took the screen, or the computer restarted. Do not use another tool to go on.",
   uncertain:
-    "What `unknown` names may or may not have happened. Do not repeat it, with this or any other tool, and do not say that it was done or sent. Tell the person that you do not know whether it went out, and where they can check.",
+    "What `unknown` names may or may not have happened. Do not repeat it, with this or any other tool, and do not say that it was done or sent. Tell the person that you do not know whether it went out, or, where `unknown` tells what left and what was stopped, exactly that, and where they can check.",
   denied:
     "This task's work on the screen was stopped or ended uncertainly. Do not start it again or use another tool instead. Tell the person.",
 } as const;

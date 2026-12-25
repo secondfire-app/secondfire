@@ -11,6 +11,8 @@ async function _pilot(operation, spec) {
     views: new Map(),
     // A new page starts a new count: a picture of the page before must never pass for one of this.
     page: Array.from(crypto.getRandomValues(new Uint32Array(2)), (n) => n.toString(36)).join(""),
+    // What is sealed can hold a password: nobody who reads a seal may guess at it.
+    salt: crypto.randomUUID(),
     next: 1,
     expect: null,
     touched: 0,
@@ -127,7 +129,14 @@ async function _pilot(operation, spec) {
     for (let at = node, depth = 0; at && depth < 3 && !words; at = parent(at), depth++)
       for (let near = at.previousSibling; near && !words; near = near.previousSibling) {
         if (near.nodeType === 1 && (editable(near) || near.querySelector("input,textarea"))) break;
-        if (near.nodeType === 3 || !is(near, "script", "style")) words = tidy(near.textContent);
+        // A style or a script inside it says nothing to a person.
+        if (near.nodeType === 3 || near.nodeType === 1)
+          words = tidy(near.nodeType === 3 ? near.textContent : near.innerText);
+        if (
+          near.nodeType === 1 &&
+          (is(near, "script", "style") || near.querySelector("script,style"))
+        )
+          words = near.checkVisibility() ? words : "";
       }
     return words.slice(-80);
   };
@@ -715,103 +724,25 @@ async function _pilot(operation, spec) {
     };
   }
 
-  // Everything this press could send with it, for the person to read whole before they say yes. What
-  // the page does not show is told apart. Values nobody may read stay on this computer.
-  if (operation === "draft") {
-    const { node } = read(spec.gesture);
-    if (!node) return null;
-    const PEOPLE =
-      /[^\s@]+@[^\s@]+\.[^\s@]+|(?:\+|00)\d[\d\s().-]{7,}|\p{L}{2,}(?:[\s,;:.!?'’-]+\p{L}+){2,}/u;
-    const all = everything().map((entry) => entry.node);
-    const writes = (field) => editable(field) && (host(field) || field.matches(FIELD));
-    const filled = (field) => writes(field) && !secret(field) && held(field).trim();
-    const within = (inner, outer) => {
-      for (let at = inner; at; at = parent(at)) if (at === outer) return true;
-      return false;
-    };
-    let form = node.form ?? node.closest?.("form") ?? null;
-    let around = form;
-    if (!form) {
-      const fields = all.filter(filled);
-      const long = (field) => is(field, "textarea") || host(field);
-      for (let at = node; at && !around; at = parent(at)) {
-        const mine = fields.filter((field) => within(field, at));
-        if (!mine.length) continue;
-        // Far from the button, a search box somewhere on the page is no message.
-        if (!is(at, "body", "html", "main") || mine.some(long)) around = at;
-        else return null;
-      }
-      // The recipient can be a little further up than the message.
-      const WHOLE = "dialog,[role=dialog],[role=form],form,article,section,main,[role=main]";
-      for (let at = around; at; at = parent(at))
-        if (at.matches(WHOLE)) {
-          around = at;
-          break;
-        }
-      if (around && is(around, "form")) form = around;
-    }
-    if (!around) return null;
-    const own = form ? new Set(inputsOf.call(form)) : null;
-    const mine = all.filter(
-      (field) =>
-        own?.has(field) || (within(field, around) && !(own && field.form && field.form !== form)),
-    );
-    const fields = [];
-    const hidden = [];
-    for (const field of mine) {
-      if (field.matches(":disabled")) continue;
-      const label = (naming(field)[0] ?? (editable(field) ? beside(field) : "")).slice(0, 200);
-      const add = (kind, value, more) =>
-        fields.push({
-          kind,
-          label: label || tidy(field.getAttribute("name")).slice(0, 200),
-          ...(field.getAttribute("name") && { name: field.getAttribute("name").slice(0, 200) }),
-          value,
-          ...more,
-        });
-      if (secret(field)) {
-        if (!held(field)) continue;
-        hidden.push(held(field));
-        add("secret", "");
-      } else if (is(field, "input") && field.type === "hidden") {
-        hidden.push(field.value);
-        if (PEOPLE.test(field.value)) add("hidden", field.value);
-      } else if (is(field, "input") && field.type === "file") {
-        for (const file of field.files) {
-          if (file.size > 8_000_000) return { long: true };
-          const bytes = new Uint8Array(await file.arrayBuffer());
-          let text = "";
-          for (let i = 0; i < bytes.length; i += 8192)
-            text += String.fromCharCode(...bytes.subarray(i, i + 8192));
-          add("file", file.name, { data: btoa(text), size: file.size });
-        }
-      } else if (is(field, "select")) {
-        for (const option of field.selectedOptions)
-          if (option.value) add("choice", option.value, { said: tidy(option.label) });
-      } else if (is(field, "input") && ["checkbox", "radio"].includes(field.type)) {
-        if (field.checked) add("choice", field.value, { said: "✓" });
-      } else if (submitter(field) || (is(field, "input", "button") && !field.matches(FIELD))) {
-        if (field.value) hidden.push(field.value);
-      } else if (writes(field) && held(field).trim()) {
-        add("text", held(field));
-        // The words of a link do not say where it goes.
-        if (host(field))
-          for (const link of field.querySelectorAll("[href],[src]"))
-            fields.push({
-              kind: "link",
-              label: tidy(link.innerText).slice(0, 200),
-              value: link.getAttribute("href") ?? link.getAttribute("src"),
-            });
-      }
-    }
-    if (!fields.some(({ kind }) => ["text", "file", "secret"].includes(kind))) return null;
-    const size = fields.reduce(
-      (sum, { label, value, said }) => sum + label.length + value.length + (said?.length ?? 0),
-      0,
-    );
-    if (fields.length > 40 || size > 20_000) return { long: true };
-    return { title: tidy(document.title).slice(0, 200), fields, hidden };
-  }
+  if (operation === "draft")
+    return _pilotDraft(spec, {
+      read,
+      everything,
+      editable,
+      host,
+      FIELD,
+      secret,
+      held,
+      is,
+      parent,
+      inputsOf,
+      submitter,
+      naming,
+      beside,
+      tidy,
+      formOf,
+      state,
+    });
 
   // The form around a password field, when it is a plain one to sign in with: one name, one password,
   // one button, on this very site. Anything else is left to the person.

@@ -14,13 +14,16 @@ from urllib.parse import urlsplit
 
 import page_secrets
 from pilot_gate import Dialog, Gate, PilotClient, Unwatched, approved, origin
-from pilot_send import Draft, Login, Repeats
+from pilot_draft import MAX_ADDED, Draft
+from pilot_send import Login, Repeats
 
-PAGE = (Path(__file__).resolve().parent / "pilot.js").read_text(encoding="utf-8")
+PAGE = "async function (...args) {{\n{}\n{}\nreturn _pilot(...args);\n}}".format(
+    *((Path(__file__).resolve().parent / name).read_text(encoding="utf-8") for name in ("pilot_draft.js", "pilot.js")))
 
 # Room for the tree of a large page. Past it the step stops instead of guessing.
 page_secrets.MAX_FRAME_BYTES = 32 * 1024 * 1024
 MAX_CLOSED = 200
+MAX_UNSEEN = 60
 MAX_LOOKS = 12
 # What another site's frame says, for a comparison that never leaves this computer.
 WORDS = """[document.documentElement?.innerText,
@@ -228,22 +231,25 @@ class PilotPage:
                 said.append([frame, page_secrets.eval_json(self.client, session, WORDS, context_id=world)])
         return said
 
-    def draft(self, gesture, facts):
-        """What this press could send, as (what the card shows, what stays on this computer)."""
+    def draft(self, gesture, facts, adds=()):
+        """What this press could send, as (what the card shows, what compares the request with it)."""
         enters = gesture["kind"] == "press" and gesture["key"] == "enter"
         if not enters and (gesture["kind"] != "click" or facts["role"] not in SENDERS):
-            return None, []
+            return None, None
         found = self.ask("draft", gesture=gesture)
         if not found or found.get("long"):
-            return (dict(long=True), []) if found else (None, [])
-        fields = []
+            return (dict(long=True), None) if found else (None, None)
         for field in found["fields"]:
-            content = field.pop("data", None)
-            fields.append(field if content is None else dict(
-                field, hash=hashlib.sha256(base64.b64decode(content)).hexdigest()))
-        shown = dict(title=found["title"], fields=fields)
-        seal = hashlib.sha256(json.dumps(shown, sort_keys=True).encode()).hexdigest()
-        return dict(shown, seal=seal), found["hidden"]
+            if "data" in field:
+                field["hash"] = hashlib.sha256(base64.b64decode(field.pop("data"))).hexdigest()
+        draft = Draft(found, adds)
+        shown = dict(title=found["title"], unseen=draft.unseen,
+                     fields=[{key: value for key, value in field.items() if key not in ("html", "mime")} for field in found["fields"]])
+        if len(shown["unseen"]) > MAX_UNSEEN or any(len(one["value"]) > MAX_ADDED or len(one["name"]) > 200 for one in shown["unseen"]):
+            return dict(long=True), None
+        # Where and how it is sent, and every value that stays here, count as well.
+        seal = hashlib.sha256(json.dumps([shown, found], sort_keys=True).encode()).hexdigest()
+        return dict(shown, seal=seal), draft
 
     # ---------------------------------------------------------------------------- the gestures
     def click(self, gesture):
@@ -357,12 +363,10 @@ def act(page, args, check_input):
         raise Changed()
     wire = None
     if args.get("pin"):
-        draft, hidden = page.draft(gesture, facts)
+        draft, wire = page.draft(gesture, facts, args.get("adds") or ())
         # The card and the page must agree on whether there is a draft, and on every word of it.
         if (draft or {}).get("seal") != args.get("draft") or (draft or {}).get("long"):
             raise Changed()
-        if draft:
-            wire = Draft(draft["fields"], hidden, args.get("adds") or [])
     with Gate(page, yes=bool(args.get("pin")), submits=args["submits"], leads=args.get("leads"),
               link=found["opens"], wire=wire, clear=clearance(args, check_input)) as gate:
         done = perform(page, args, check_input, facts, found, gate)
@@ -372,7 +376,9 @@ def act(page, args, check_input):
         if gate.slipped():
             done = "part"
         if wire and wire.found:
-            aside["sent"] = True
+            aside["refused" if gate.refused() else "sent"] = True
+            if gate.halfway():
+                aside.update(halfway=True, aside=sorted(set(gate.aside + gate.held))[:5])
         elif wire and not gate.held and page.site in gate.aside:
             # The site tried something, and none of it was the message.
             gate.held.append(page.site)
@@ -445,7 +451,8 @@ def login(page, args, check_input):
             # The page wanted the login in a way that is not understood, or not at all.
             return dict(ok=True, done="held", site=page.site)
         good = wire.sent and wire.answered and not wire.leaked and not gate.held and not gate.slipped()
-        return dict(ok=True, done="done" if good else "part")
+        aside = dict(aside=sorted(set(gate.aside))[:5]) if gate.aside else {}
+        return dict(ok=True, done="done" if good else "part", **aside)
 
 
 def perform(page, args, check_input, facts, found, gate):

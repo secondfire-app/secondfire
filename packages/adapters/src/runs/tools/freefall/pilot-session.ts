@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { ComputerRef } from "@rakazo/adapter-kit";
 import type {
+  PilotAdd,
   PilotGesture,
   PilotHistoryEntry,
   PilotPageCommand,
@@ -9,6 +10,7 @@ import type {
   PilotWork,
 } from "@rakazo/contracts";
 import {
+  PILOT_ADDS_MAX,
   PILOT_NAME_MAX,
   PILOT_SITES_MAX,
   PilotGestureSchema,
@@ -89,7 +91,7 @@ class PilotStopped extends Error {
   /** `what`: the action nobody knows the end of. */
   constructor(
     readonly ending: PilotEnding,
-    readonly what?: string,
+    readonly what?: string | false,
   ) {
     super(ending);
   }
@@ -139,14 +141,19 @@ const secretsOf = (ctx: RunContext) => [...ctx.secrets, ...(ctx.state.locationSe
 const nameOf = ({ ctx }: Job, facts: Target["facts"]) =>
   redactSecrets(pilotTargetName(facts), secretsOf(ctx));
 
+/** A moment as programs count it. By chance it can pass for the number of a card, and never is one. */
+const MOMENT = /^1\d{12}$/;
+
 /** What a press would send, when a person may be asked to send it. */
-function draftOf({ ctx }: Job, { draft }: Target, adds: string[]) {
+function draftOf({ ctx }: Job, { draft }: Target, adds: PilotAdd[]) {
   if (!draft) return {};
   if ("long" in draft) throw new PilotStopped("long");
   // The card would hide it, and nobody can say yes to what it does not show.
   const texts = [
     draft.title,
-    ...adds,
+    ...[...draft.unseen, ...adds].flatMap(({ name, value }) =>
+      MOMENT.test(value) ? name : [name, value],
+    ),
     ...draft.fields.flatMap(({ label, value, said = "" }) => [label, value, said]),
   ];
   if (
@@ -163,7 +170,7 @@ async function stepOf(
   gesture: PilotGesture,
   target: Pinned,
   reason: PilotStep["reason"],
-  { held, adds = [], login }: { held?: string; adds?: string[]; login?: PilotStep["login"] } = {},
+  { held, adds = [], login }: { held?: string; adds?: PilotAdd[]; login?: PilotStep["login"] } = {},
 ): Promise<PilotStep> {
   const { ctx, work } = job;
   const { facts, seal, site, pin } = target;
@@ -272,8 +279,10 @@ export async function pilotPage(job: Job) {
         await mark(pilotEnding(error) === "uncertain" ? "uncertain" : "skipped");
       throw error;
     }
-    const { done = "done" } = reply ?? {};
-    await mark(!reply ? "skipped" : done === "part" ? "uncertain" : done);
+    const { done = "done", refused, halfway } = reply ?? {};
+    await mark(
+      !reply || refused ? "skipped" : done === "part" ? (halfway ? "halfway" : "uncertain") : done,
+    );
     return reply;
   };
   return { job, live, send, note, record };
@@ -312,10 +321,6 @@ export async function openPilotPage(page: Page, url: string, signal: AbortSignal
   await page.note({ what: `opened ${JSON.stringify(url)}` });
 }
 
-/** The longest addition of a page a card may ask about, and how many of them. */
-const ADDED_MAX = 300;
-const ADDS_MAX = 5;
-
 /**
  * What the page tried to send without a yes was stopped. A person can allow the same gesture again,
  * now knowing what it sends, only where the page is still what it was before.
@@ -331,14 +336,16 @@ async function askHeld(
   const found = await page.send({ command, op: "check", gesture, pin: true }, signal);
   const target = found?.target;
   if (!target?.pin || target.seal !== seal) throw new PilotStopped("held");
-  const adds = [...new Set([...(before?.adds ?? []), ...differs])];
+  const all = [...(before?.adds ?? []), ...differs].map(
+    (one) => [JSON.stringify(one), one] as const,
+  );
+  const adds = [...new Map(all).values()];
   if (before?.draft) {
     // The same card again would end the same way: it must say something the last one did not.
     const news =
       adds.length > (before.adds?.length ?? 0) || (site !== before.site && !before.leads);
     const same = target.draft && "seal" in target.draft && target.draft.seal === before.draft.seal;
-    const shown = adds.length <= ADDS_MAX && adds.every((text) => text.length < ADDED_MAX);
-    if (!news || !same || !shown) throw new PilotStopped("differs");
+    if (!news || !same || adds.length > PILOT_ADDS_MAX) throw new PilotStopped("differs");
   }
   const more = { held: site, adds: target.draft ? adds : [] };
   return stepOf(page.job, gesture, { ...target, pin: target.pin }, "sends", more);
@@ -379,7 +386,13 @@ export async function pressApproved(
   );
   if (!reply) return false;
   if (reply.done === "held") return askHeld(page, gesture, seal, reply, signal, step);
-  const sent = draft ? (reply.sent ? ". Sent once" : ". Nothing was sent") : "";
+  const sent = reply.refused
+    ? ". The site answered that it did not accept it: this was not sent"
+    : draft
+      ? reply.sent
+        ? ". Sent once"
+        : ". Nothing was sent"
+      : "";
   await page.note({ what: `${what}${besides(reply.aside)}, allowed by the person${sent}` });
   return true;
 }
@@ -388,11 +401,18 @@ export async function pressApproved(
 async function doubted(what: string, press: () => Promise<Reply | undefined>) {
   try {
     const reply = await press();
-    if (reply && reply.done !== "done" && reply.done !== "held")
-      throw new PilotStopped("uncertain");
+    if (reply && reply.done !== "done" && reply.done !== "held") {
+      const next = reply.aside?.map(pilotSite).join(", ");
+      throw new PilotStopped(
+        "uncertain",
+        reply.halfway &&
+          `${what}. The message left once and the site answered. What the page then tried to send to ${next} was stopped, so the site may not have finished`,
+      );
+    }
     return reply;
   } catch (error) {
-    if (pilotEnding(error) === "uncertain") throw new PilotStopped("uncertain", what);
+    if (pilotEnding(error) === "uncertain")
+      throw new PilotStopped("uncertain", pilotDoubt(error) ?? what);
     throw error;
   }
 }
@@ -414,6 +434,7 @@ async function signIn(
   const { values, recordUse } = opened;
   const what = `signed in on ${pilotSite(site)} with the saved login`;
   let left = true;
+  let aside: string[] | undefined;
   try {
     const reply = await doubted(what, () =>
       page.record(line, () =>
@@ -423,10 +444,11 @@ async function signIn(
     left = reply?.done === "done";
     if (!reply) return false;
     if (reply.done === "held") throw new PilotStopped("login");
+    ({ aside } = reply);
   } finally {
     if (left) await recordUse();
   }
-  await page.note({ what });
+  await page.note({ what: what + besides(aside) });
   return true;
 }
 
@@ -615,6 +637,6 @@ export const pilotEnding = (error: unknown) =>
   error instanceof PilotStopped ? error.ending : undefined;
 /** The action nobody knows the end of, when that is what stopped the job. */
 export const pilotDoubt = (error: unknown) =>
-  error instanceof PilotStopped ? error.what : undefined;
+  (error instanceof PilotStopped && error.what) || undefined;
 export const changedTwice = (steps: PilotWorkStep[]) =>
   steps.length > 1 && steps.slice(-2).every((step) => step.changed);

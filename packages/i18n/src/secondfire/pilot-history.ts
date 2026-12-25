@@ -37,6 +37,11 @@ function ended({ action, result }: PilotHistoryEntry) {
       return t({ message: "Done", context: "Pilot history" });
     case "uncertain":
       return t({ message: "Outcome uncertain", context: "Pilot history" });
+    case "halfway":
+      return t({
+        message: "Sent once. What the page sent next was stopped: outcome uncertain",
+        context: "Pilot history",
+      });
     case "refused":
       return t({ message: "Refused", context: "Pilot history" });
     case "held":
@@ -78,6 +83,6 @@ export function pilotHistoryLine(entry: PilotHistoryEntry) {
     site: pilotSite(entry.site),
     answer: answer(entry, clock.format(new Date(entry.confirmedAt))),
     result: ended(entry),
-    uncertain: entry.result === "uncertain",
+    uncertain: entry.result === "uncertain" || entry.result === "halfway",
   };
 }

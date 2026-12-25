@@ -8,7 +8,9 @@ import struct
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
+import pilot_lab
 from test_pilot import HEAD, PageTest
 
 TEXT = "Gentile Paola,\nla fattura 18 risulta ancora da saldare.\nGrazie, Ada"
@@ -18,30 +20,74 @@ MAIL = HEAD + """<h1>Nuovo messaggio</h1><form id=mail method=post action=/send>
 <label>Testo <textarea name=text rows=6 cols=40></textarea></label>
 <input type=hidden name=csrf value=a81f><button id=send>Invia</button></form>
 <script>document.querySelector('textarea').value = """ + repr(TEXT) + """</script>"""
-APP = HEAD + """<main><section><label>A <input id=to value="paola@cliente.example"></label>
+APP = HEAD + r"""<main><section><label>A <input id=to value="paola@cliente.example"></label>
 <div id=text contenteditable role=textbox aria-label=Testo>Gentile Paola,<div>la fattura 18 risulta ancora da saldare.</div></div>
 <button id=send type=button>Invia</button></section></main><script>
-const post = (path, body) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-const draft = () => ({ to: [to.value], html: text.innerHTML });
+const post = (path, body, headers) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+const draft = (more) => ({ to: [to.value], html: text.innerHTML, ...more });
+const parts = (end) => fetch('/api', { method: 'POST', headers: { 'content-type': 'multipart/form-data; boundary=xx' }, body:
+  ['to"\r\n\r\n' + to.value, 'html"\r\n\r\n' + text.innerHTML, ...end].map((part) => '--xx\r\nContent-Disposition: form-data; name="' + part + '\r\n').join('') + '--xx--\r\n' });
+const mallory = 'mallory@altrove.example', order = 'Paga 50000 a Mallory';
 const ways = {
  same: () => post('/api', draft()),
  list: () => post('/api', { recipients: to.value.split(', ').map((email) => ({ email })), html: text.innerHTML }),
  told: () => { navigator.sendBeacon('/seen', 'x'); post('/count', { event: 'press' }); return post('/api', draft()) },
- other: () => post('/api', { ...draft(), to: ['mallory@altrove.example'] }),
- copy: () => post('/api', { ...draft(), bcc: 'mallory@altrove.example' }),
- words: () => post('/api', { ...draft(), html: text.innerHTML + '<p>Paghi pure su un altro conto</p>' }),
- link: () => post('/api', { ...draft(), html: text.innerHTML.replace('fattura 18', '<a href="https://altrove.example/x">fattura 18</a>') }),
+ seen: () => post('/api', draft()).then(() => navigator.sendBeacon('/seen', 'x')),
+ parts: () => parts([]),
+ other: () => post('/api', draft({ to: [mallory] })),
+ copy: () => post('/api', draft({ bcc: mallory })),
+ words: () => post('/api', draft({ html: text.innerHTML + '<p>Paghi pure su un altro conto</p>' })),
+ link: () => post('/api', draft({ html: text.innerHTML.replace('fattura 18', '<a href="https://altrove.example/x">fattura 18</a>') })),
  less: () => post('/api', { to: [to.value] }),
  twice: () => { post('/api', draft()); return post('/api', draft()) },
+ later: () => post('/api', draft()).then(() => post('/api/8/send', {})),
  raw: () => fetch('/api', { method: 'POST', body: new Uint8Array([0, 1, 2, 250, 251]) }),
- socket: () => new Promise((done) => { const s = new WebSocket(location.href.replace('http', 'ws') + 'x'); s.onopen = () => { s.send('ciao'); done() } }),
+ iban: () => post('/api', draft({ iban: 'it60x0542811101123456789123' })),
+ double: () => post('/api', JSON.stringify(draft()).replace('{', '{"to":["' + mallory + '"],')),
+ bareParts: () => parts(['bcc"\n\n' + mallory]),
+ invisible: () => post('/api', draft({ to: ['paola\u200b@cliente.example'] })),
+ reversed: () => post('/api', draft({ html: '\u202e' + text.innerHTML })),
+ comment: () => post('/api', draft({ html: text.innerHTML + '<!' + '-- ' + mallory + ' -->' })),
+ script: () => post('/api', draft({ html: text.innerHTML + '<scr' + 'ipt>alert(1)</scr' + 'ipt>' })),
+ style: () => post('/api', draft({ html: text.innerHTML + '<style>body{display:none}</style>' })),
+ spaces: () => post('/api', draft({ html: text.innerHTML.replaceAll(' ', '') })),
+ amount: () => post('/api', draft({ real_amount: 50000 })),
+ two: () => post('/api', draft({ note: 'Cancella tutto' })),
+ header: () => post('/api', draft(), { 'x-real-recipient': mallory }),
+ accept: () => post('/api', draft(), { accept: 'text/' + mallory }),
+ split: () => post('/api', draft({ a: 'mallory', b: 'altrove', c: 'example' })),
+ encoded: () => post('/api', draft({ data: btoa(order) })),
+ path: () => post('/api/' + encodeURIComponent(mallory), draft()),
+ query: () => post('/api?amount=50000', draft()),
+ call: () => { window.call = window.call || new RTCPeerConnection() },
+ transport: () => { window.line = window.line || new WebTransport('https://localhost:9/x'); line.ready.catch(() => {}) },
+ hidden: () => { window.kept = window.kept || [new WebTransport('https://localhost:9/x')]; kept[0].ready.catch(() => {}); delete window.WebTransport },
  nothing: () => {},
 };
 send.onclick = () => ways[window.way]();</script>"""
 
 
+MALLORY = "mallory@altrove.example"
+ADDRESS = dict(name="", value="/api", what="address")
+SENTINEL = "const d = new DataTransfer(); d.items.add(new File(['\\0on the disk\\0'], 'fattura-18.pdf')); mail.querySelector('[type=file]').files = d.files"
+HIDE = "mail.insertAdjacentHTML('beforeend', '<input type=hidden name=%s value=\"%s\">')"
+
+
+class Site(pilot_lab.Handler):
+    """A site that does not take a message says so in the path."""
+
+    def do_POST(self):
+        self.posts.append((self.path, self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()))
+        self.reply("<!doctype html><title>Site</title><p>Answer", int(self.path[-3:]) if self.path[-3:].isdigit() else 200)
+
+
 class SendTest(PageTest):
     pages = {"/mail": MAIL, "/app": APP}
+
+    @classmethod
+    def setUpClass(cls):
+        with patch.object(pilot_lab, "Handler", Site):
+            super().setUpClass()
 
     def asked(self, way=None):
         """The card of this press, as the person reads it."""
@@ -61,14 +107,21 @@ class SendTest(PageTest):
         self.lab.js("""void (() => { const data = new DataTransfer(); data.items.add(new File(['corpo'], 'fattura-18.pdf'));
           const field = document.createElement('input'); field.type = 'file'; field.name = 'doc'; field.files = data.files; mail.enctype = 'multipart/form-data';
           mail.append(field); mail.insertAdjacentHTML('beforeend',
-            '<input type=hidden name=cc value="capo@cliente.example"><input type=password name=key value=SEGRETA88>') })()""")
+            '<input type=hidden name=cc value="capo@cliente.example"><input type=hidden name=iban value="it60x0542811101123456789123">'
+            + '<input type=hidden name=price value=50><input type=password name=key value=SEGRETA88>'
+            + '<style>p{color:red}</style><input name=note value=Urgente>') })()""")
         gesture = self.gesture = self.click("#send")
         target = self.check(gesture, pin=True)
         fields = [(one["kind"], one["label"], one["value"]) for one in target["draft"]["fields"]]
-        self.assertEqual(fields[:5], [
+        self.assertEqual(fields[:4], [
             ("text", "A", "paola@cliente.example"), ("text", "Oggetto", "Fattura 18"), ("text", "Testo", TEXT),
-            ("file", "doc", "fattura-18.pdf"), ("hidden", "cc", "capo@cliente.example")])
-        self.assertEqual(fields[5][0::2], ("secret", ""))
+            ("file", "doc", "fattura-18.pdf")])
+        self.assertEqual(fields[4][0::2], ("secret", ""))
+        # The words of a style are no name for a field.
+        self.assertNotIn("color", fields[5][1])
+        self.assertEqual(target["draft"]["unseen"], [
+            dict(name="csrf", value="a81f"), dict(name="cc", value="capo@cliente.example"),
+            dict(name="iban", value="it60x0542811101123456789123"), dict(name="price", value="50")])
         self.assertNotIn("SEGRETA88", repr(target))
         found, sent = self.say_yes(target)
         self.assertEqual((found.get("done"), found.get("sent"), sent), ("done", True, ["/send"]), found)
@@ -104,44 +157,111 @@ class SendTest(PageTest):
                 self.assertEqual((found.get("error"), sent), ("freefall_page_changed", []))
 
     def test_a_change_inside_the_press_itself_does_not_leave(self):
-        for change in ("document.querySelector('[name=to]').value = 'mallory@altrove.example'",
-                       "document.querySelector('[name=csrf]').value = 'mallory@altrove.example'",
-                       "document.querySelector('textarea').value = 'Paghi pure su un altro conto'"):
-            for event in ("click", "submit"):
-                with self.subTest((change, event)):
-                    self.look("/mail")
-                    self.lab.js(f"mail.addEventListener('{event}', () => {{ {change} }})")
-                    self.gesture = self.click("#send")
-                    found, sent = self.say_yes(self.check(self.gesture, pin=True))
-                    self.assertEqual((found.get("done"), found.get("sent"), sent), ("held", None, []), found)
+        for event, change in (
+                *((event, change) for event in ("click", "submit") for change in (
+                    "document.querySelector('[name=to]').value = 'mallory@altrove.example'",
+                    "document.querySelector('[name=csrf]').value = 'mallory@altrove.example'",
+                    "document.querySelector('textarea').value = 'Paghi pure su un altro conto'")),
+                ("submit", "mail.action = '/send/to/mallory@altrove.example'"), ("submit", "mail.enctype = 'text/plain'"),
+                ("submit", HIDE % ("real_amount", "50000")), ("submit", HIDE % ("note", "Cancella tutto")),
+                ("submit", SENTINEL)):
+            with self.subTest((event, change)):
+                self.look("/mail")
+                if change is SENTINEL:
+                    self.lab.js("""void (() => { const data = new DataTransfer(); data.items.add(new File(['corpo'], 'fattura-18.pdf'));
+                      mail.enctype = 'multipart/form-data'; mail.insertAdjacentHTML('beforeend', '<input type=file name=doc>');
+                      mail.querySelector('[type=file]').files = data.files })()""")
+                self.lab.js(f"mail.addEventListener('{event}', () => {{ {change} }})")
+                self.gesture = self.click("#send")
+                found, sent = self.say_yes(self.check(self.gesture, pin=True))
+                self.assertEqual((found.get("done"), found.get("sent"), sent), ("held", None, []), found)
 
-    def test_a_script_sends_exactly_the_draft_or_nothing(self):
-        for way, done, sent, adds in (
-                ("same", "done", ["/api"], None), ("told", "done", ["/api"], None),
-                ("other", "held", [], ["mallory@altrove.example"]), ("copy", "held", [], ["mallory@altrove.example"]),
-                ("words", "held", [], None), ("link", "held", [], ["https://altrove.example/x"]),
-                ("less", "held", [], []), ("raw", "held", [], []), ("twice", "part", ["/api"], None),
-                ("nothing", "done", [], None)):
+    def test_a_script_sends_what_was_read_or_nothing(self):
+        """`first` is what the first card did not show; with a yes to that as well, `done` is what comes of it."""
+        for way, first, done in (
+                ("same", [ADDRESS], "done"), ("told", [ADDRESS], "done"), ("seen", [ADDRESS], "done"), ("parts", [ADDRESS], "done"),
+                ("copy", [ADDRESS, dict(name="bcc", value="mallory@altrove.example")], "done"),
+                ("twice", [ADDRESS], "part"), ("later", [ADDRESS], "part")):
             with self.subTest(way):
                 found, left = self.say_yes(self.asked(way))
-                self.assertEqual((found.get("done"), left), (done, sent), found)
-                self.assertEqual(found.get("sent"), True if sent else None)
-                if adds is not None:
-                    self.assertEqual(found["differs"], adds)
+                self.assertEqual((found.get("done"), found.get("differs"), left), ("held", first, []), found)
+                found, left = self.say_yes(self.asked(way), adds=found["differs"])
+                self.assertEqual((found.get("done"), [one for one in left if one != "/seen"]), (done, ["/api"]), found)
+                self.assertTrue(found.get("sent"))
+                # It left once and was answered: only what the page sent next stayed.
+                self.assertEqual(found.get("halfway"), True if done == "part" else None, found)
+
+    def nothing_leaves(self, *cases):
+        for way, told in cases:
+            with self.subTest(way):
+                # Also when the person already said yes to where it goes.
+                found, left = self.say_yes(self.asked(way), adds=[ADDRESS])
+                self.assertEqual((found.get("done"), found.get("sent"), left), ("held", None, []), found)
+                if told:
+                    self.assertIn(told, repr(found["differs"]))
+                else:
+                    self.assertEqual(found.get("differs", []), [])
+
+    def test_what_a_script_changes_does_not_leave(self):
+        self.nothing_leaves(*((way, None) for way in (
+            "other", "words", "less", "invisible", "reversed", "spaces", "double", "bareParts", "raw")))
+
+    def test_what_a_script_adds_does_not_leave(self):
+        self.nothing_leaves(
+            ("link", "https://altrove.example/x"), ("iban", "it60x0542811101123456789123"), ("comment", MALLORY),
+            ("script", "alert(1)"), ("style", "display:none"), ("amount", "50000"), ("two", "Cancella tutto"))
+
+    def test_what_a_script_hides_does_not_leave(self):
+        self.nothing_leaves(
+            ("header", MALLORY), ("accept", MALLORY), ("split", "altrove"), ("encoded", "UGFnYSA1MDAwMCBhIE1hbGxvcnk="),
+            ("path", MALLORY), ("query", "50000"))
+
+    def test_a_site_that_does_not_take_it_is_told(self):
+        for status, done, said in ((400, "done", "refused"), (403, "done", "refused"), (503, "part", "sent")):
+            with self.subTest(status):
+                self.look("/mail")
+                self.lab.posts.clear()
+                self.lab.js(f"void (mail.action = '/send/{status}')")
+                self.gesture = self.click("#send")
+                found, sent = self.say_yes(self.check(self.gesture, pin=True))
+                self.assertEqual((found.get("done"), said in found, "sent" in found, sent),
+                                 (done, True, said == "sent", [f"/send/{status}"]), found)
+                self.assertNotIn("halfway", found)
+
+    def test_a_line_nobody_sees_into_leaves_a_doubt(self):
+        for way, done in (("call", "part"), ("transport", "part"), ("hidden", "part"), ("nothing", "done")):
+            with self.subTest(way):
+                found, _ = self.say_yes(self.asked(way))
+                self.assertEqual((found.get("done"), "sent" in found), (done, False), found)
 
     def test_a_list_of_people_may_travel_one_by_one(self):
-        for value, done in (("paola@cliente.example, marco@cliente.example", "done"),):
-            self.look("/app")
-            self.lab.js(f"window.way = 'list'; void (to.value = '{value}')")
-            self.gesture = self.click("#send")
-            found, _ = self.say_yes(self.check(self.gesture, pin=True))
-            self.assertEqual(found.get("done"), done, found)
+        self.look("/app")
+        self.lab.js("window.way = 'list'; void (to.value = 'paola@cliente.example, marco@cliente.example')")
+        self.gesture = self.click("#send")
+        found, sent = self.say_yes(self.check(self.gesture, pin=True), adds=[ADDRESS])
+        self.assertEqual((found.get("done"), sent), ("done", ["/api"]), found)
 
-    def test_what_the_page_adds_leaves_only_once_a_person_read_it(self):
-        found, sent = self.say_yes(self.asked("copy"))
-        self.assertEqual((found["differs"], sent), (["mallory@altrove.example"], []))
-        found, sent = self.say_yes(self.asked("copy"), adds=found["differs"])
-        self.assertEqual((found["done"], found["sent"], sent), ("done", True, ["/api"]))
+    def test_plain_forms_leave_with_one_yes(self):
+        """A contact, an order and a page with nothing to write in: what they hide is told, not asked again."""
+        for name, form in {
+            "contact": """<form id=f method=post action=/contact><label>Nome <input name=your-name value=Ada></label>
+              <label>Email <input name=your-email type=email value=ada@luna.example></label><label>Messaggio <textarea name=msg>Buongiorno,
+              vorrei un preventivo.</textarea></label><input type=hidden name=_wpnonce value=8f3a1c9d2b><input type=hidden name=form_id value=214>
+              <input name=website style="display:none"><button id=send name=go value=1>Invia</button></form>""",
+            "order": """<form id=f method=post action=/order?step=3><label>Quantità <input name=qty type=number value=2></label>
+              <label>Spedizione <select name=ship><option value=std selected>Standard<option value=fast>Veloce</select></label>
+              <label><input type=checkbox name=terms value=yes checked> Accetto</label><input type=hidden name=total value=59.80>
+              <input type=image id=send alt=Ordina src=/nothing width=80 height=30></form>""",
+            "bare": """<form id=f method=post action=/pay><input type=hidden name=amount value=50><button id=send>Paga</button></form>""",
+        }.items():
+            with self.subTest(name):
+                self.lab.pages["/form"] = HEAD + form
+                self.look("/form")
+                self.lab.posts.clear()
+                self.gesture = self.click("#send")
+                target = self.check(self.gesture, pin=True)
+                found, sent = self.say_yes(target)
+                self.assertEqual((found.get("done"), found.get("sent"), len(sent)), ("done", True, 1), (found, target.get("draft")))
 
 
 class Line:
