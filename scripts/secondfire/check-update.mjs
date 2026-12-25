@@ -2,7 +2,7 @@
 // Updates an invented install and brings it back, in every way that can go wrong. Needs what
 // rehearsal/small-install.mjs needs, on Linux.
 //
-//   node scripts/secondfire/check-update.mjs <forward|no-return|failures|apply-1|apply-2|apply-3|return>
+//   node scripts/secondfire/check-update.mjs <part>, where the parts are the names in "parts"
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { chmodSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
@@ -43,6 +43,7 @@ import {
 } from "./rehearsal/small-update.mjs";
 
 const without = "--accept-no-return";
+const there = between("first", "second");
 const write = (name) => sql(`INSERT INTO notes (name) VALUES ('${name}')`);
 /** Nothing that the scripts make for themselves may stay. */
 const onlyOwn = () => assert.deepEqual(databases(), [database, "postgres"]);
@@ -50,7 +51,6 @@ const asides = () => databases().filter((name) => name.startsWith(`${database}_a
 
 const parts = {
   async forward() {
-    const there = between("first", "second");
     step("Everything is checked with the site open, and nothing changes");
     assert.match(update("check", there), /Way back: open\./);
     assert.match(update("check", there), /wait for a later update.*: 20260202000000_drop_old/);
@@ -175,7 +175,6 @@ const parts = {
 
   async failures() {
     step("Refusals that change nothing");
-    const there = between("first", "second");
     const wrong = (name, deployed, more) =>
       between("first", "second", { to: envFile(`env-${name}`, deployed, more) });
     const known = "20260101000000_first";
@@ -251,31 +250,10 @@ const parts = {
   "apply-2": () => killApply(2),
   "apply-3": () => killApply(3),
 
-  async return() {
-    const there = between("first", "second");
-    const back = async (text, prepare, args, check) => {
-      step(text);
-      for (let at = 1; ; at += 1) {
-        await prepare();
-        const killed = await kill("return", args, at);
-        if (killed) {
-          assertSafe();
-          // The first change is the note that it began: before it, the way back is as it was.
-          update("return", [...args, apply]);
-        }
-        mustBe("first", true);
-        check();
-        if (!killed) return;
-      }
-    };
-    const forward = (open, args = there) => {
-      update("check", args);
-      update("apply", [...args, apply]);
-      if (open) update("open", [...args, apply]);
-    };
+  async "return-opening"() {
     step("An opening killed at every point can be repeated");
     for (let at = 1, more = true; more; at += 1) {
-      forward(false);
+      goForward(there);
       more = await kill("open", there, at);
       if (more) assertSafe();
       if (at % 2 && more) update("open", [...there, apply]);
@@ -284,37 +262,61 @@ const parts = {
       mustBe("first", true);
       assert.equal(names(), "ada,nora");
     }
+  },
+
+  async "return-open"() {
+    step("Return after the site opened");
     let written = 0;
-    await back(
-      "Return after the site opened",
+    await killReturn(
+      there,
       () => {
-        forward(true);
+        goForward(there);
+        update("open", [...there, apply]);
         written += 1;
         write(`n${written}`);
       },
-      there,
       () =>
         assert.equal(
           sql("SELECT count(*) FROM notes WHERE name LIKE 'n_%' AND id > 2"),
           `${written}`,
         ),
     );
-    const gone = [...between("first", "gone"), without];
-    const before = names();
-    await back(
-      "Return with the backup",
+  },
+
+  async "return-backup"() {
+    step("Return with the backup");
+    const gone = between("first", "gone");
+    await killReturn(
+      gone,
+      () => goForward([...gone, without]),
       () => {
-        forward(false, gone);
-      },
-      between("first", "gone"),
-      () => {
-        assert.equal(names(), before);
+        assert.equal(names(), "ada,nora");
         assert.equal(hasColumn("old_choice"), true);
         assert.ok(!databases().includes(`${database}_restore`));
       },
     );
   },
 };
+
+function goForward(args) {
+  update("check", args);
+  update("apply", [...args, apply]);
+}
+
+async function killReturn(args, prepare, check) {
+  for (let at = 1; ; at += 1) {
+    prepare();
+    const killed = await kill("return", args, at);
+    if (killed) {
+      assertSafe();
+      // The first change is the note that it began: before it, the way back is as it was.
+      update("return", [...args, apply]);
+    }
+    mustBe("first", true);
+    check();
+    if (!killed) return;
+  }
+}
 
 // Interruptions
 
@@ -416,7 +418,6 @@ function assertSafe() {
 }
 
 async function killApply(first) {
-  const there = between("first", "second");
   step(`An update killed at the points ${first}, ${first + 3}, ${first + 6} and so on`);
   update("check", there);
   for (let at = first; ; at += 3) {

@@ -39,6 +39,9 @@ export const quote = (value) =>
 /** Choices that migrations of the original product turn on for everybody. Any other change is a loss. */
 const TURNED_ON = { "public.user": ["botEmailOwnerApprovals", "notificationSounds"] };
 
+/** Columns that every start of the api writes again. */
+const WRITTEN_AT_START = { "public.deployment_settings": ["updatedAt"] };
+
 /**
  * Rows and content of every table of the app and of the job queue. With an earlier snapshot, only
  * the columns that it has are read, so a new column does not hide a lost value. The first snapshot
@@ -57,7 +60,10 @@ export function snapshot(project, earlier) {
   const queries = columns.map(([schema, table, list]) => {
     const key = newSpelling(`${schema}.${table}`);
     const known = earlier?.[key]?.columns;
-    const read = list.split(",").filter((name) => !known || known.includes(newSpelling(name)));
+    const read = list
+      .split(",")
+      .filter((name) => !WRITTEN_AT_START[key]?.includes(name))
+      .filter((name) => !known || known.includes(newSpelling(name)));
     tables[key] = { columns: read.map(newSpelling).sort() };
     const row = read
       .sort((a, b) => (newSpelling(a) < newSpelling(b) ? -1 : 1))

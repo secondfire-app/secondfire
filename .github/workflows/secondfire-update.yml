@@ -45,7 +45,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [forward, no-return, failures, apply-1, apply-2, apply-3, return]
+        part:
+          - forward
+          - no-return
+          - failures
+          - apply-1
+          - apply-2
+          - apply-3
+          - return-opening
+          - return-open
+          - return-backup
     steps:
       - &checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5

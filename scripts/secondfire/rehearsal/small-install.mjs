@@ -38,7 +38,8 @@ export function docker(args, input) {
 /** A service outside the install, with the jobs that wait to write there. Only the worker does. */
 const outside = path.join(dir, "outside");
 for (const folder of ["queue", "done"]) mkdirSync(path.join(outside, folder), { recursive: true });
-export const workerDoesJobs = `command: [bash, -c, "while sleep 0.2; do mv /outside/queue/* /outside/done/ 2>/dev/null; done"]`;
+// Some images stop with SIGINT, which bash forgets when the program that it waits for goes on.
+export const workerDoesJobs = `command: [bash, -c, "trap exit INT TERM; while sleep 0.2; do mv /outside/queue/* /outside/done/ 2>/dev/null; done"]`;
 export const workerReaches = `${outside}:/outside`;
 export const queueJob = (name) => file(`outside/queue/${name}`, "");
 /** With the site closed, a job that waits must go on waiting. */
