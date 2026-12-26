@@ -481,6 +481,20 @@ const busyFolders = (volume) =>
       .map(({ VolumeOptions }) => VolumeOptions?.Subpath ?? ""),
   );
 
+// Filtering the result still descends into a live browser profile. GNU find
+// can fail opening a vanished directory even with -ignore_readdir_race.
+export function findOutsideHomes(folders) {
+  const find = "find . -ignore_readdir_race";
+  if (!folders.length) return find;
+  const paths = folders.map((folder) => {
+    // A literal Docker subpath, first for find's pattern and then for bash.
+    const name = folder ? `./${folder}` : ".";
+    const pattern = name.replace(/[\\[*?]/g, "\\$&").replaceAll("'", "'\\''");
+    return `-path '${pattern}'`;
+  });
+  return `${find} -type d \\( ${paths.join(" -o ")} \\) -prune -o`;
+}
+
 /**
  * What the new version finds: the volumes of the app that hold a file, every name in them, and the
  * time of the host, as the kernel writes it on a file. In an empty volume there is nothing to
@@ -500,6 +514,11 @@ export function filesBefore(opts, stack) {
     [...new Set(names)].filter((name) => existing.includes(name)),
   );
   const volumes = [...found].filter(([, { data }]) => data).map(([name]) => name);
+  const busy = Object.fromEntries(volumes.map((v) => [v, busyFolders(v)]));
+  const scans = volumes.map(
+    (volume) =>
+      `(cd "/files/${volume}" && ${findOutsideHomes(busy[volume])} -print0) | sort -z > "/record/files-${volume}"`,
+  );
   const since = helper(
     opts.next,
     [
@@ -507,13 +526,11 @@ export function filesBefore(opts, stack) {
       ...volumes.map((volume) => `${volume}:/files/${volume}:ro`),
     ],
     `export LC_ALL=C
-for volume in ${volumes.join(" ")}; do
-  (cd "/files/$volume" && find . -ignore_readdir_race -print0) | sort -z > "/record/files-$volume"
-done
+${scans.join("\n")}
 date +%s.%N
 sleep 1`,
   ).trim();
-  return { volumes, since, busy: Object.fromEntries(volumes.map((v) => [v, busyFolders(v)])) };
+  return { volumes, since, busy };
 }
 
 /**
@@ -534,13 +551,12 @@ export function changedFiles(opts, { volumes, since, busy }) {
       [`${recordVolume(opts.project)}:/record`, `${volume}:/files:ro`],
       `export LC_ALL=C
 before=/record/files-${volume}
-own=() elsewhere=()
+own=()
 while IFS= read -r folder; do
   own+=("./$folder/")
-  elsewhere+=(! -path "./$folder" ! -path "./$folder/*")
 done
 cd /files
-find . -ignore_readdir_race -fprint0 /tmp/now "\${elsewhere[@]}" -newerct "@${since}" -print0 |
+${findOutsideHomes(own)} -fprint0 /tmp/now -newerct "@${since}" -print0 |
   sort -z > /tmp/touched
 sort -z -o /tmp/now /tmp/now
 {

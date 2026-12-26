@@ -63,7 +63,7 @@ When it lists files, `update-open.mjs` refuses. Go back, find out what changes t
 
 Use the tools in the new checkout for every step, including a return to 0.41.0. Keep both checkouts and the local `debian:trixie-slim` image through the return window. The tools layer `apps/secondfire/docker-compose.data-init.yml` over the previous stock command automatically. For a manual start with the old files, append `-f "$NEW/apps/secondfire/docker-compose.data-init.yml"` to the Compose files. The old tools alone still run the previous command. A custom ownership command or entrypoint needs its own review.
 
-The site closes without stopping bot computers. Chromium can remove temporary files in their homes at any time. The scan enters `/data` first and only changes wrong owners, including the link itself for symlinks. A vanished child is harmless. For any other failure, inspect `data-init` logs privately, check the mount, permissions and free space, and correct the cause before repeating the failed step or returning. Never bypass the ownership check.
+The site closes without stopping bot computers. Chromium can remove temporary files in their homes at any time. The ownership scan requires `/data` and only changes wrong owners, including the link itself for symlinks. Both file lists skip the mounted homes of running bot computers before entering them. A vanished child is harmless. For any other failure, inspect `data-init` logs privately, check the mount, permissions and free space, and correct the cause before repeating the failed step or returning. Never bypass the ownership check.
 
 ## Prepare, with the site open
 
