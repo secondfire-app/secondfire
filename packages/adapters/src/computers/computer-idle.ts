@@ -18,10 +18,11 @@ import {
   WorkspaceTooLargeError,
 } from "@rakazo/adapter-kit";
 import { COMPUTER_ALLOWANCE_USED_ERROR } from "@rakazo/contracts";
-import { controlAfterPause, RELEASED_CONTROL, withAbort } from "@rakazo/core";
+import { controlAfterPause, isFreefallEnabled, RELEASED_CONTROL, withAbort } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   createGroupRepos,
+  pilotAtWork, // SECONDFIRE: freefall-engine
   recordComputerRunEnd,
   recordComputerRunSeen,
   runsOnComputer,
@@ -424,6 +425,8 @@ export async function sleepComputerIfIdle(
     if (ignoreHolds) return;
     const run = await findComputerHoldingRun(deps.prisma, holder, activeControl && !limitReached);
     if (run) return run.status === "waiting_takeover" ? "takeover" : "computer_run";
+    // SECONDFIRE: freefall-engine
+    if (isFreefallEnabled() && (await pilotAtWork(deps.prisma, computerId))) return "computer_run";
   };
   const policy = idleState(deps.sandbox, ref, computer, ignoreHolds, activeControl);
   const backgroundWorkCap = policy.phase === "inspect" ? policy.until : undefined;
