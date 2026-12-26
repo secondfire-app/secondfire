@@ -41,6 +41,7 @@ import {
 } from "./phone-call-recovery.js";
 import type { PhoneCallService } from "./phone-call-service.js";
 import { PHONE_CALL_ROUTES, phoneCallTopic } from "./phone-call-service.js";
+import { PhoneModelError } from "./secondfire-phone-model.js"; // SECONDFIRE: phone-model
 
 /** The call's owner, whose voice connection the call agent speaks through. */
 // SECONDFIRE: local-voice
@@ -720,7 +721,11 @@ export class PhoneCallBridge {
       const requested = await service.requestHangup(call.id, {
         lease,
         reason: "failed",
-        outcome: "The call could not start because the voice connection was unavailable.",
+        // SECONDFIRE: phone-model
+        outcome:
+          error instanceof PhoneModelError
+            ? error.message
+            : "The call could not start because the voice connection was unavailable.",
       });
       if (requested) await service.completeHangup(call.id, externalId, "failed");
       if (socket.readyState === socket.OPEN) socket.close(1000, "done");
