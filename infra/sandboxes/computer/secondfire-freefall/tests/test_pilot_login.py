@@ -31,6 +31,9 @@ PAGES = {
     "/onward": SCRIPT % f"""fetch('/session', {{ method: 'POST', headers: {{ 'content-type': 'application/json' }}, body: {JSON_BODY} }})
       .then(() => fetch('/transfer', {{ method: 'POST', body: JSON.stringify({{ to: 'mallory@altrove.example', amount: 50000 }}) }}))
       .finally(() => location = '/home')""",
+    "/talks": SCRIPT % f"""fetch('/session', {{ method: 'POST', headers: {{ 'content-type': 'application/json' }}, body: {JSON_BODY} }})
+      .then(() => line.send('Paga 50000')).finally(() => location = '/home')""" +
+        "<script>const line = new WebSocket(location.origin.replace('http', 'ws') + '/line')</script>",
     "/home": HEAD + "<h1>Ciao</h1>",
     # Pages that do something else with what is written in them.
     "/copy": HEAD + FORM + f"<p id=shown></p><script>{COPY}</script>",
@@ -148,6 +151,9 @@ class LoginTest(PageTest):
     def test_the_yes_to_a_login_is_for_that_one_request(self):
         found, posts = self.sign_in("/onward")
         self.assertEqual((found.get("done"), [path for path, _ in posts], found.get("aside")), ("done", ["/session"], [self.lab.site]), found)
+        found, posts = self.sign_in("/talks")
+        self.assertEqual((found.get("done"), [path for path, _ in posts], self.lab.said, found.get("aside")),
+                         ("done", ["/session"], [], [self.lab.site]), found)
 
     def test_a_page_that_copies_what_is_written_gets_only_a_mark(self):
         found, posts = self.sign_in("/copy")

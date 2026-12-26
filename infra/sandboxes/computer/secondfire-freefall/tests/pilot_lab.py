@@ -1,6 +1,8 @@
 """A real Chromium and invented pages on this machine, for the tests and the measure. No network."""
+import base64
 import contextlib
 import functools
+import hashlib
 import http.server
 import importlib.machinery
 import importlib.util
@@ -8,6 +10,7 @@ import json
 import os
 import re
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -25,6 +28,7 @@ sys.path[:0] = [str(HERE.parent), str(COMPUTER)]
 BROWSER_FLAGS = re.search(r"--disable-features=\S+", (COMPUTER / "rakazo-browser").read_text())[0].strip('"') + ",LocalNetworkAccessChecks"
 
 import page_secrets  # noqa: E402
+import pilot_gate  # noqa: E402
 import pilot_page  # noqa: E402
 import pilot_photo  # noqa: E402
 
@@ -44,6 +48,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
     posts = []
     gets = []
     cookies = []
+    # What pages said on the connections they keep open, and the addresses they opened these with.
+    said = []
+    lines = []
     # How long the site takes to answer for a page, and what else it says along with one.
     slow = {}
     says = {}
@@ -62,8 +69,33 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def listen(self):
+        """A WebSocket, for as long as the page keeps it open."""
+        self.lines.append(self.path)
+        key = self.headers["Sec-WebSocket-Key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+        self.protocol_version = "HTTP/1.1"
+        self.send_response(101)
+        for name, value in (("Upgrade", "websocket"), ("Connection", "Upgrade"),
+                            ("Sec-WebSocket-Accept", base64.b64encode(hashlib.sha1(key.encode()).digest()).decode())):
+            self.send_header(name, value)
+        self.end_headers()
+        self.close_connection = True
+        with contextlib.suppress(ValueError, OSError, struct.error):
+            while True:
+                kind, size = self.rfile.read(2)
+                size &= 127
+                if size == 126:
+                    size, = struct.unpack("!H", self.rfile.read(2))
+                mask = self.rfile.read(4)
+                text = bytes(byte ^ mask[at % 4] for at, byte in enumerate(self.rfile.read(size)))
+                if kind & 15 == 8 or text == b"hang up":
+                    return self.said.append(text.decode()) if text == b"hang up" else None
+                self.said.append(text.decode())
+
     def do_GET(self):
         path = self.path.split("?")[0]
+        if self.headers.get("Upgrade", "").lower() == "websocket":
+            return self.listen()
         self.gets.append(self.path)
         self.cookies.extend(self.headers.get_all("Cookie", []))
         time.sleep(self.slow.get(path, 0))
@@ -103,12 +135,33 @@ def free_port():
         return sock.getsockname()[1]
 
 
+def saying_why(enter):
+    """A step says only that some tab could not be watched. When a test meets that, its log says what was missing."""
+    @functools.wraps(enter)
+    def entered(gate):
+        try:
+            return enter(gate)
+        except pilot_gate.Unwatched:
+            lines, answers = gate.lines, gate.client._pending
+            print("Not watched:", gate.unwatched, [(session[:4], method, answers.get(number)) for number, (session, method)
+                  in gate.asked.items()], list(lines.arming.values()), [one["why"] for one in lines.standing.values()],
+                  lines.unborn, file=sys.stderr)
+            raise
+
+    return entered
+
+
+pilot_gate.Gate.__enter__ = saying_why(pilot_gate.Gate.__enter__)
+
+
 class Lab:
     """One browser and one site. `step` is what the supervisor would run on the computer."""
 
     def __init__(self, pages, headless=True, flags=BROWSER_FLAGS):
         self.pages, self.posts, self.gets, self.cookies, self.slow, self.says = dict(pages), [], [], [], {}, {}
+        self.said, self.lines = [], []
         handler = type("Site", (Handler,), dict(
+            said=self.said, lines=self.lines,
             pages=self.pages, posts=self.posts, gets=self.gets, cookies=self.cookies, slow=self.slow,
             says=self.says))
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)

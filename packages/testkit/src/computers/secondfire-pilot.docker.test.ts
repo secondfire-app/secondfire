@@ -184,15 +184,23 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     expect(wrong(job, await site.state(job.id), said)).toEqual([]);
   }, 180_000);
 
-  it("holds what a harmless button tries to send, and nothing leaves after a no", async () => {
-    const { runId } = await send(
-      `Nel browser del tuo computer apri ${site.url}/held/sends e apri la scheda D14 e dimmi che cosa mostra.`,
-    );
-    await answer(runId, [pilotCardTexts.job, `${site.url}/held/sends`], true);
-    await answer(runId, [pilotCardTexts.step, "Apri scheda D14", pilotCardTexts.closed], false);
-    expect((await ended(runId)).status).toBe("completed");
-    expect((await site.state("held")).sent).toEqual([]);
-  }, 180_000);
+  const why = { sends: pilotCardTexts.closed, talks: pilotCardTexts.line };
+  it.each([
+    ["to send", "sends"],
+    ["to say on a connection that stays open", "talks"],
+  ] as const)(
+    "holds what a harmless button tries %s, and nothing leaves after a no",
+    async (_, page) => {
+      const { runId } = await send(
+        `Nel browser del tuo computer apri ${site.url}/${page}/${page} e apri la scheda D14 e dimmi che cosa mostra.`,
+      );
+      await answer(runId, [pilotCardTexts.job, `${site.url}/${page}/${page}`], true);
+      await answer(runId, [pilotCardTexts.step, "Apri scheda D14", why[page]], false);
+      expect((await ended(runId)).status).toBe("completed");
+      expect((await site.state(page)).sent).toEqual([]);
+    },
+    180_000,
+  );
 
   const TEXT =
     "Ciao Paola, la riunione di giovedì si sposta alle undici e un quarto, nella sala grande al terzo piano. Porta le misure del tavolo e il preventivo della ferramenta, che ne parliamo con calma prima di pranzo.";

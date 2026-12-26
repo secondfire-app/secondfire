@@ -230,8 +230,8 @@ class SendTest(PageTest):
                                  (done, True, said == "sent", [f"/send/{status}"]), found)
                 self.assertNotIn("halfway", found)
 
-    def test_a_line_nobody_sees_into_leaves_a_doubt(self):
-        for way, done in (("call", "part"), ("transport", "part"), ("hidden", "part"), ("nothing", "done")):
+    def test_a_line_nobody_sees_into_is_not_opened(self):
+        for way, done in (("call", "held"), ("transport", "held"), ("hidden", "held"), ("nothing", "done")):
             with self.subTest(way):
                 found, _ = self.say_yes(self.asked(way))
                 self.assertEqual((found.get("done"), "sent" in found), (done, False), found)

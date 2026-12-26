@@ -288,7 +288,7 @@ ENV PIP_USER=1 \
     UV_PYTHON_INSTALL_DIR=/home/.workspace/.local/share/uv/python
 WORKDIR /home/${SECONDFIRE_AGENT_USER:-$KOALA_AGENT_USER}
 # SECONDFIRE: freefall-engine
-COPY --chmod=644 secondfire-freefall/bridge.py secondfire-freefall/continuous.py secondfire-freefall/pilot_work.py secondfire-freefall/input_guard.py secondfire-freefall/page_host.py secondfire-freefall/pilot_draft.py secondfire-freefall/pilot_gate.py secondfire-freefall/pilot_page.py secondfire-freefall/pilot_photo.py secondfire-freefall/pilot_send.py secondfire-freefall/pilot.js secondfire-freefall/pilot_draft.js \
+COPY --chmod=644 secondfire-freefall/bridge.py secondfire-freefall/continuous.py secondfire-freefall/pilot_work.py secondfire-freefall/input_guard.py secondfire-freefall/page_host.py secondfire-freefall/pilot_draft.py secondfire-freefall/pilot_gate.py secondfire-freefall/pilot_lines.py secondfire-freefall/pilot_page.py secondfire-freefall/pilot_photo.py secondfire-freefall/pilot_send.py secondfire-freefall/pilot.js secondfire-freefall/pilot_draft.js \
     secondfire-freefall/stage.py secondfire-freefall/screen.js secondfire-freefall/navigation.js secondfire-freefall/login.js secondfire-freefall/target.js secondfire-freefall/install.sh /tmp/secondfire-freefall/
 RUN /bin/sh /tmp/secondfire-freefall/install.sh "$TARGETARCH" && rm -rf /tmp/secondfire-freefall
 RUN /tmp/apt-security.sh --check && rm -f /tmp/apt-security.sh

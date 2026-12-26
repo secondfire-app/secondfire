@@ -341,13 +341,15 @@ export async function openPilotPage(page: Page, url: string, signal: AbortSignal
 async function askHeld(
   page: Page,
   { gesture, seal, step }: { gesture: PilotGesture; seal: string; step: () => Promise<PilotStep> },
-  { site, closed, photo }: Reply,
+  { site, closed, photo, line, pin }: Reply,
   signal: AbortSignal,
 ): Promise<PilotStep> {
   if (closed) {
+    const { adds: _, reopen: __, ...asked } = await step();
+    if (line && pin && !asked.draft)
+      return shown(page.job.work, { ...asked, reason: "line", reopen: true, pin });
     if (!photo) throw new PilotStopped("held");
     const { draft, adds, ...kept } = photo;
-    const { adds: _, ...asked } = await step();
     return shown(page.job.work, {
       ...asked,
       reason: "sends",
@@ -360,7 +362,9 @@ async function askHeld(
   const found = await page.send({ command, op: "check", gesture, pin: true }, signal);
   const target = found?.target;
   if (!target?.pin || target.seal !== seal) throw new PilotStopped("held");
-  return stepOf(page.job, gesture, { ...target, pin: target.pin }, "sends", { held: site });
+  return stepOf(page.job, gesture, { ...target, pin: target.pin }, line ? "line" : "sends", {
+    held: site,
+  });
 }
 
 /**
@@ -390,6 +394,8 @@ export async function pressApproved(
           submits,
           ...(step.leads && step.leads !== "null" && { leads: step.leads }),
           ...(draft && { draft: draft.seal }),
+          ...(step.reason === "line" && { line: true }),
+          ...(step.reopen && { reopen: true }),
           expiresAt,
         },
         signal,
