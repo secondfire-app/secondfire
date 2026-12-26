@@ -852,7 +852,7 @@ class Gate(Ends):
         # came after the gesture, or for a word it says in passing: it goes without.
         if (not known or last or later or passing) and not whole:
             if known or self.own_words.within(params):
-                self.stop(params, session, passing=not later)
+                self.stop(params, session, passing=passing and not later)
             self.aside.append(site)
             return False
         asks = self.draft and not self.yes and self.draft.judge(params, form, asks=True) != "other"

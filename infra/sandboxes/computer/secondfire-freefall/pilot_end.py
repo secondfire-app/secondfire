@@ -93,15 +93,27 @@ class Ends:
         of them or were opened by one, and those without an address. A page can write a whole page into such a tab, and
         what that one sends Chromium tells as sent by the page that opened it, so nobody knows which of them it was."""
         there, found = tabs(self.client), {}
+        empty = {one for one, info in there.items() if info["url"][:6] in ("", "about:")}
         for target in there.keys() & self.at.keys():
             found[target] = self.sites_of.get(target, "null")
-            if found[target] == "null":
+            # The page that wrote an empty one may have gone on to another site since.
+            if target in empty or found[target] == "null":
+                found[target] = "null"
                 with contextlib.suppress(RuntimeError, TimeoutError):
                     found[target] = origin(page_secrets.main_frame(self.client, self.at[target]).get("securityOrigin", ""))
-        near = stuck.keys() | {one for one, site in found.items() if site in sites or there[one]["url"][:6] in ("", "about:")}
-        pairs = [{one, info["openerId"]} for one, info in there.items() if "openerId" in info]
-        while more := set().union(*(pair for pair in pairs if pair & near)) - near:
-            near |= more
+        pairs = [(one, info["openerId"]) for one, info in there.items() if "openerId" in info]
+
+        def linked(near, pairs):
+            while more := {one for pair in pairs if near & {*pair} for one in pair} - near:
+                near = near | more
+            return near
+
+        near = linked(stuck.keys() | {one for one, site in found.items() if site in sites}, pairs)
+        # An empty one that is still of the page that opened it is told as that one, and nothing of that one was stopped.
+        # Of any other nobody knows whose it is, which says nothing against the page that opened it.
+        alone = {one for one in (empty & found.keys()) - near
+                 if found[one] == "null" or found[one] != found.get(there[one].get("openerId"))}
+        near |= linked(alone, [pair for pair in pairs if pair[0] not in alone])
         return {one: found[one] for one in near & found.keys()}
 
     def shut(self, stuck, sites, told):

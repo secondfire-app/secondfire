@@ -68,7 +68,10 @@ PAGES = {
         "form": "const f = document.createElement('form'); f.method = 'post'; f.action = '/real'; document.body.append(f); f.submit()",
         "large": "fetch('/real', { method: 'POST', body: 'x'.repeat(40e6) }).catch(() => 0)",
         "line": "const one = new WebSocket(location.origin.replace('http', 'ws') + '/line'); one.onopen = () => one.send('invia')",
-        "call": "window.call = new RTCPeerConnection()"}.items()},
+        "call": "window.call = new RTCPeerConnection()",
+        # Another site, and nobody can read whether it is of this job.
+        "far": "fetch('http://127.0.0.1:' + location.port + '/real', { method: 'POST', mode: 'no-cors', body: new Uint8Array([1, 2, 255]) }).catch(() => 0)",
+        }.items()},
     "/gives": GO + """<script>window.stop = new AbortController(); go.onclick = () => fetch('/send', { method: 'POST', body: 'ciao', signal: stop.signal }).catch(() => 0)</script>""",
     # The browser is on its way to the next page while the form waits. This one does something else then.
     "/leaves": HEAD + """<form method=post action=/send onsubmit="mark.value = 1; setTimeout(() => eval(decodeURIComponent(location.search.slice(1))), 3000)">
@@ -231,13 +234,13 @@ class HandTest(SendTest):
 
     def test_what_a_page_sends_once_the_message_left_may_be_the_message(self):
         """Found by a review: the first one may only have been the draft."""
-        for way in ("fetch", "form", "large", "line", "call"):
+        for way in ("fetch", "form", "large", "line", "call", "far"):
             with self.subTest(way):
                 found, left = self.press(f"/then-{way}")
                 self.stopped(found, left)
                 found, left = self.say_yes_to(found["hand"])
                 self.assertEqual((found.get("done"), found.get("sent"), found.get("halfway"), found.get("aside"), left, self.lab.said),
-                                 ("part", True, True, [self.lab.site], ["/draft"], []), found)
+                                 ("part", True, True, [self.lab.other if way == "far" else self.lab.site], ["/draft"], []), found)
                 self.closes()
 
     def test_a_form_with_a_file_leaves_whole(self):

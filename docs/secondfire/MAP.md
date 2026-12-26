@@ -254,7 +254,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_slow.py` — Pages that answer late, or never.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_window.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_login.py`
-- `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_closing.py` — Tabs a page wrote into are gone before a job calls its pages closed.
+- `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_closing.py` — Tabs a page wrote into are gone before a job calls its pages closed, and tabs that have nothing to do with it stay.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_draft.py` — The rule on invented requests, without a browser.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_hand.py` — A request that waits: it leaves once and as it was shown, or never.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_hold.py` — The real process and its guard, ended in every way.
