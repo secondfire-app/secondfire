@@ -14,10 +14,24 @@ import path from "node:path";
 import test from "node:test";
 import { readBlocks } from "../secondfire/rehearsal/guide.mjs";
 import { judgeFilesTouched, parseUpdate } from "../secondfire/update-lib.mjs";
-import { losses, planMigrations } from "../secondfire/update-lib-database.mjs";
+import { lastLines, losses, planMigrations } from "../secondfire/update-lib-database.mjs";
 import { inventedInstall, root, writeCheckout } from "./secondfire-guide-shell.mjs";
 
 const blocks = readBlocks("docs/secondfire/update-and-return.md");
+
+test("the board recovery instruction survives a long migration runner stack trace", () => {
+  const reason =
+    "ERROR: Legacy boards have uncopied or changed tickets: one, two. Restart the worker.";
+  const stack = "    at migrate()\n".repeat(25);
+  for (const stream of ["stdout", "stderr"]) {
+    const output = lastLines({
+      stdout: "",
+      stderr: "",
+      [stream]: `migrate-1 | ${reason}\n${stack}`,
+    });
+    assert.ok(output.includes(reason));
+  }
+});
 
 test("no page starts the migrations of an install that exists without the list", () => {
   const page = readFileSync(`${root}docs/secondfire/CUTOVER.md`, "utf8");

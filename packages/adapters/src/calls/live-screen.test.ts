@@ -59,6 +59,13 @@ it("requires the caller's private bot with computer access and no deny rule", as
     );
     expect(await check()).toBeUndefined();
     expect(await liveScreenApprovalId(prisma, devices, actor, undefined, target)).toBeUndefined();
+    // SECONDFIRE: freefall-engine
+    vi.stubEnv("SECONDFIRE_FREEFALL_TARGETS", "[]");
+    vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", JSON.stringify([{ spaceId: "space", botId: "bot" }]));
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
+    expect(await liveScreenApprovalId(prisma, devices, actor, undefined, target)).toBe("grant");
+    expect(await check()).toBeUndefined();
   } finally {
     vi.unstubAllEnvs();
   }

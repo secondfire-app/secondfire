@@ -1,5 +1,5 @@
 import { createThreadEvents, finishQueryTiming, withQueryTiming } from "@rakazo/db";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"; // SECONDFIRE: command-lab
 import {
   fakeJobs,
   phoneCallFixture,
@@ -74,7 +74,18 @@ postgres("stopping a background helper (PostgreSQL)", () => {
         })),
       });
 
+      // SECONDFIRE: command-lab
+      vi.stubEnv("SECONDFIRE_PILOT", "1");
+      vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
+      vi.stubEnv(
+        "SECONDFIRE_FREEFALL_BOTS",
+        JSON.stringify([{ spaceId: ctx.run.spaceId, botId: ctx.run.botId }]),
+      );
       const stopped = await stopBackgroundHelper(ctx, mail.id);
+      // SECONDFIRE: command-lab
+      const flags = await db.prisma
+        .$queryRaw`SELECT secondfire_non_web_read FROM runs WHERE id = ${ctx.runId}`;
+      expect(flags).toEqual([{ secondfire_non_web_read: true }]);
       expect(stopped).toMatchObject({
         stopped: true,
         already_done: expect.arrayContaining([

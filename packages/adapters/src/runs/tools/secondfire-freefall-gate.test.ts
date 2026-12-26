@@ -63,6 +63,7 @@ import { resolveToolRequest } from "./run-tool-request.js";
 import { applyTool, dispatchTool } from "./run-tools.js";
 import { pageBrowserTool } from "./run-tools-computer.js";
 import { memoryTools } from "./run-tools-memory.js";
+import { pageTools } from "./run-tools-pages.js";
 import { freefallReadKind, recordFreefallRead } from "./secondfire-freefall-content.js";
 import { resolveFreefallGate } from "./secondfire-freefall-gate.js";
 import { historyReadRecorder, seedFreefallReads } from "./secondfire-freefall-history.js";
@@ -3250,6 +3251,18 @@ describe("Freefall real-bot computer action proposals", () => {
     expect(h.pausedMessages[1]?.blocks[0]).toMatchObject({
       actions: [{ id: "allow" }, { id: "always" }, { id: "deny" }],
     });
+  });
+
+  it("records a Pilot read when the page list returns titles", async () => {
+    const h = createHarness({ freefall: true });
+    const ctx = h.makeCtx();
+    const rows = [{ id: "page-1", title: "Plan", visibility: "private", updatedAt: new Date(0) }];
+    Object.assign(ctx.deps.prisma, { page: { findMany: async () => rows } });
+    const call = { args: { list: true }, finish: (result: unknown) => result };
+    expect(await pageTools.save_page!(ctx, call as never)).toMatchObject({
+      pages: [{ title: "Plan" }],
+    });
+    expect(h.reads()).toEqual({ external: true, other: true });
   });
 
   it("records an answer from memory as an outside read before another computer action", async () => {
