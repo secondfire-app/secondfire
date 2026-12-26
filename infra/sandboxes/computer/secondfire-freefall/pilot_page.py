@@ -414,54 +414,38 @@ def act(page, args, check_input):
         done = perform(page, args, check_input, facts, found, gate)
         gate.settle()
         # Nothing of a page that moved on to another site is asked here: the next look tells.
-        aside = dict(aside=sorted(set(gate.aside))[:5]) if gate.aside else {}
-        if gate.slipped():
-            done = "part"
-        if yes and wire.found:
-            aside.update(left(gate))
-        elif yes and not talks and not gate.held and page.site in gate.aside:
+        if yes and not wire.found and not talks and not gate.held and page.site in gate.aside:
             # The site tried something, and none of it was the message.
             gate.held.append(page.site)
-        # Nobody knows what came of it, so the page may not go on either.
-        gate.stopped |= yes and done == "part"
-        # From here on nothing of a page that was stopped can try again, whatever the person answers and whenever.
-        ended = gate.end()
-        aside.update(unheard(gate))
-        if done == "part":
-            return dict(ok=True, done=done, **aside)
-        if not gate.held:
-            return dict(dict(ok=True, done=done, **aside), **reopened(gate, ended))
+        told = gate.outcome(done)
+        if told["done"] != "held":
+            return dict(told, **reopened(gate, told))
         if gate.stopped:
-            if not ended or gate.sent or gate.lines.spoke or gate.slipped():
-                return dict(ok=True, done="part", **aside)
             if gate.lines.held and not gate.photo and gate.lines.held == len(gate.held):
                 # There is nothing to keep of it. After a yes the page is opened again, to press once more.
                 again = dict(pin=likeness, reopen=address_seal(page.url)) if likeness else {}
                 to = next((site for site in gate.held if not approved(site, [page.site])), page.site)
-                return dict(ok=True, done="held", closed=True, line=True, site=to[:200], **again, **aside)
+                return dict(told, closed=True, line=True, site=to[:200], **again)
             to = origin(gate.photo.all["url"]) if gate.photo else gate.held[0]
             kept = gate.photo and gate.photo.keep(
                 args["expiresAt"], here=page.url, target=page.target, leads=to,
                 salt=(salt := secrets.token_hex(16)), cookies=cookies(page.client, page.session, gate.photo.all["url"], salt))
             shown = dict(photo=dict(kept, draft=wire.card, adds=gate.adds)) if kept else {}
-            return dict(ok=True, done="held", closed=True, site=to[:200], **aside, **shown)
+            return dict(told, closed=True, site=to[:200], **shown)
         gate.close_opened()
         undone = page.undo(gate.before)
         # Taking it back is one more change the page may want to save.
         gate.settle()
-        if not gate.end() or gate.sent or gate.lines.spoke or gate.slipped() or not undone:
-            return dict(ok=True, done="part", **aside)
-        return dict(ok=True, done="held", site=gate.held[0][:200], **(dict(closed=True) if gate.stopped else {}), **aside)
+        told = gate.outcome("held", sure=undone)
+        return told if told["done"] == "part" else dict(told, site=gate.held[0][:200], **(dict(closed=True) if gate.stopped else {}))
 
 
-def reopened(gate, ended):
+def reopened(gate, told):
     """What the yes was for is done, and something else the page tried was stopped. The page was closed for that, so
     it is opened again, as anybody would: at the address it had. See `step`. Not when it would then send just what was
     stopped: from there on the person has to look."""
-    if not gate.stopped:
+    if not gate.stopped or told["done"] == "part":
         return {}
-    if not ended or gate.slipped(after=False):
-        return dict(done="part")
     return dict(closed=True, **(dict(gone=True) if gate.gone_for_good() else dict(back=gate.back)))
 
 
@@ -502,18 +486,6 @@ def reopen(browser, port, args, check_input):
     raise Changed()
 
 
-def left(gate):
-    """What is known of a message that left."""
-    if gate.halfway():
-        return dict(sent=True, halfway=True, aside=sorted(set(gate.aside + gate.held))[:5])
-    return {"refused" if gate.refused() else "sent": True}
-
-
-def unheard(gate):
-    """That a page which came after the gesture spoke on a connection it keeps open, or tried to."""
-    return dict(unheard=True) if gate.lines.unheard else {}
-
-
 def send(browser, port, args, check_input):
     """Let out the photo of a card, once, from an empty document of its site. Then show the page again."""
     # Whatever comes of it, there is no photo from here on.
@@ -533,20 +505,16 @@ def send(browser, port, args, check_input):
             args["started"] = True
             photo.send(page)
             gate.settle()
-            aside = dict(aside=sorted(set(gate.aside))[:5]) if gate.aside else {}
-            if gate.slipped() or not photo.found:
-                gate.stopped = True
-                sure = gate.end() and not photo.found and not gate.slipped()
-                aside.update(dict(closed=True, site=page.site) if sure else left(gate) if photo.found else {})
-                return dict(ok=True, done="held" if sure else "part", **aside)
-            aside.update(left(gate))
-            more = reopened(gate, gate.end())
-            aside.update(unheard(gate))
+            gate.stopped |= not photo.found
+            told = gate.outcome("done" if photo.found else "held")
+            if told["done"] != "done":
+                return dict(told, **(dict(closed=True, site=page.site) if told["done"] == "held" else {}))
+            more = reopened(gate, told)
     # Only a form brings a page of its own.
     back = more.pop("back", None) if photo.all["form"] else None if more.get("gone") else photo.all["here"]
-    if back and more.get("done") != "part" and approved(origin(back), args["sites"]):
+    if back and approved(origin(back), args["sites"]):
         show(port, photo.all["target"], back)
-    return dict(dict(ok=True, done="done", **aside), **more)
+    return dict(told, **more)
 
 
 def clearance(args, check_input):
@@ -596,19 +564,15 @@ def login(page, args, check_input):
         except Changed:
             gate.settle()
             if not wire.sent:
-                return dict(ok=True, done="held", site=page.site)
+                return dict(gate.outcome("held"), site=page.site)
         finally:
             with contextlib.suppress(Exception):
                 page.ask("unmark")
-        if not gate.sent and not gate.slipped() and gate.end():
+        if not gate.sent:
             # The page wanted the login in a way that is not understood, or not at all.
-            return dict(ok=True, done="held", site=page.site)
-        good = wire.sent and wire.answered and not wire.leaked and not gate.held and not gate.slipped()
-        aside = dict(aside=sorted(set(gate.aside))[:5]) if gate.aside else {}
-        gate.stopped |= not good
-        ended = gate.end()
-        aside.update(unheard(gate))
-        return dict(dict(ok=True, done="done" if good else "part", **aside), **(reopened(gate, ended) if good else {}))
+            return dict(gate.outcome("held"), site=page.site)
+        told = gate.outcome("done", sure=wire.sent and wire.answered and not wire.leaked and not gate.held)
+        return dict(told, **reopened(gate, told))
 
 
 def perform(page, args, check_input, facts, found, gate):

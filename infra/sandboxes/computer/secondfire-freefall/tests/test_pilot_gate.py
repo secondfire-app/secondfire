@@ -160,8 +160,7 @@ class GateTest(PageTest):
                 # What the site itself passes on to another one was sent, and did not arrive.
                 ("redirected", self.lab.site, dict(leads=other), "part", ["/abroad"]),
                 ("redirectedForm", self.lab.site, {}, "part", ["/abroad"]),
-                ("getTab", self.lab.site, {}, "done", ["/reads?total=999"]),
-                ("handle", self.lab.site, {}, "done", ["/plain"])):
+                ("getTab", self.lab.site, {}, "done", ["/reads?total=999"])):
             with self.subTest(way):
                 with patch.object(self.lab, "close_other_tabs"):
                     found, left = self.go(way, yes=True, submits=True, **more)
@@ -173,6 +172,8 @@ class GateTest(PageTest):
                 self.assertEqual((found.get("done"), left), (done, sent), found)
         # A form needs a yes that told of one. What another tab sends cannot be shown.
         self.expect(("getTab", "handle", "opener"), lambda _: ("held", self.lab.site, None, []), yes=True)
+        # Nor is any yes for a tab that was there already.
+        self.expect(["handle"], lambda _: ("held", self.lab.site, [self.lab.site], []), yes=True, submits=True)
         found, left = self.go("popup", yes=True, submits=True)
         self.assertEqual((found["done"], found.get("photo"), left), ("held", None, []), found)
 

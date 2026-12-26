@@ -114,7 +114,7 @@ class PhotoTest(SendTest):
         # The same when nobody knows what came of it, also without a yes.
         self.lab.show("/timer")
         view, self.gesture = self.capture(), self.click("#go")
-        with patch.object(pilot_gate.Gate, "slipped", lambda _: True):
+        with patch.object(pilot_gate.Gate, "unclear", lambda _: True):
             found = self.act(self.gesture, self.check(self.gesture, view), view)
         time.sleep(2)
         self.assertEqual((found.get("done"), self.lab.posts), ("part", []), found)

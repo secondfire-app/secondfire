@@ -254,6 +254,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_send.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_lines.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_own.py`
+- `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_outcome.py` — Every mix of what can go well, wrong or unknown in one step, without a browser.
 - `infra/sandboxes/computer/secondfire-freefall/input_guard.py`
 - `infra/sandboxes/computer/secondfire-freefall/install.sh`
 - `infra/sandboxes/computer/secondfire-freefall/login.js`

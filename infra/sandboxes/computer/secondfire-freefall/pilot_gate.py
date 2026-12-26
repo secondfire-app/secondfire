@@ -211,6 +211,8 @@ class Gate:
         # The tabs themselves. Only the pressed link says where one may go: a script that sends a tab to
         # an address with a question mark can put anything there, or make the site do something.
         self.link, self.tabs = link, {page.frame}
+        # The other tabs that were there before the gesture, with all that is in them. No yes is for them.
+        self.elders = set()
         # How each address of a frame inside a page was asked for.
         self.forms, self.plain = set(), set()
         self.waiting, self.passed = [], set()
@@ -331,9 +333,11 @@ class Gate:
                 if self.started:
                     self.opened[info["targetId"]] = child
                     self.inside.add(child)
+                else:
+                    self.elders |= {info["targetId"], child}
             if info["type"] == "service_worker":
                 self.serving[child] = info["targetId"]
-            for family_of in (self.own, self.inside):
+            for family_of in (self.own, self.inside, self.elders):
                 if session in family_of:
                     family_of.add(child)
             self.lines.join(child, info, session, info["type"] in SHARED and origin(info["url"]) == self.site)
@@ -646,10 +650,12 @@ class Gate:
         # A page that came after the gesture. A yes to a message or to a login says nothing of what it wants.
         later = not whole and self.parts.get(params.get("networkId")) in self.fresh
         if self.yes and approved(site, self.covered) and (self.submits or not form) and not passing and not (later and self.wire):
+            elder = session in self.elders or params["frameId"] in self.elders
             if isinstance(self.wire, (Draft, Photo)):
-                wire = self.wire.judge(params, form)
+                wire = "other" if elder else self.wire.judge(params, form)
+                self.wire.after |= elder and self.wire.found
             # The yes to a login is for the one request that signs in, and for nothing the site does after it.
-            if self.wire is None or wire == "send":
+            if self.wire is None and not elder or wire == "send":
                 return True
             self.stopped = True
             if wire == "differs":
@@ -778,21 +784,52 @@ class Gate:
         except (RuntimeError, TimeoutError):
             return False
 
-    def halfway(self):
-        """Whether the message surely left, and only what the page wanted to send after it stayed."""
-        draft = self.wire if isinstance(self.wire, (Draft, Photo)) else None
-        return bool(draft and draft.found and draft.after and self.answers.get(draft.request) in range(200, 400)
-                    and not self.slipped(after=False))
+    def outcome(self, done, sure=True):
+        """How a step ended, whatever the step was. This is the only place that says it, and has one rule: when nobody
+        can tell how one part of it went, nobody can tell how it went. `sure`: what only that step can know."""
+        loose = done == "part" or not sure
+        # Nobody knows what came of it, so the page may not go on either.
+        self.stopped |= self.yes and (loose or self.slipped())
+        # From here on nothing of a page that was stopped can try again, whatever a person answers and whenever.
+        loose |= not self.end()
+        # The last time that anybody listens to the browser. What is read after it is all from the same moment.
+        loose |= self.lines.slipped()
+        loose |= self.unclear()
+        found, after = bool(self.message() and self.message().found), self.twice()
+        done = "held" if self.held else done
+        # What stayed and what left cannot both be the whole story.
+        doubt = loose or after or done == "held" and (self.sent or bool(self.lines.spoke) or found)
+        aside, told = self.aside, {}
+        if found and after and not loose and self.answers.get(self.wire.request) in range(200, 400):
+            # The message surely left, and only what the page wanted to send after it stayed.
+            aside, told = aside + self.held, dict(sent=True, halfway=True)
+        elif found:
+            told = {"refused" if self.refused() and not doubt else "sent": True}
+        if aside:
+            told["aside"] = sorted(set(aside))[:5]
+        if self.lines.unheard:
+            # A page that came after the gesture spoke on a connection it keeps open, or tried to.
+            told["unheard"] = True
+        return dict(told, ok=True, done="part" if doubt else done)
 
-    def slipped(self, after=True):
+    def message(self):
+        return self.wire if isinstance(self.wire, (Draft, Photo)) else None
+
+    def twice(self):
+        """Who sends something more once the message left may be sending the message in two parts."""
+        return bool(self.message() and self.message().after)
+
+    def slipped(self):
+        """Whether anything is in doubt so far."""
+        return self.lines.slipped() or self.unclear() or self.twice()
+
+    def unclear(self):
         """Whether nobody knows what came of it: a page never arrived, or something left that could not be held."""
         unanswered = any(one is None or one == "failed" or one >= 500 for one in self.answers.values())
         # What a page says on a line it keeps open cannot be held: a message may have left that way.
-        # And who sends something more once the message left may be sending the message in two parts.
-        draft = self.wire if isinstance(self.wire, (Draft, Photo)) else None
-        aloud = draft and (self.astray or after and draft.after or not draft.found and self.frames and not self.lines.talks)
-        return self.lost or unanswered or aloud or self.lines.slipped() or any(
-            number not in self.paused for number in self.seen)
+        draft = self.message()
+        aloud = draft and (self.astray or not draft.found and self.frames and not self.lines.talks)
+        return bool(self.lost or unanswered or aloud or any(number not in self.paused for number in self.seen))
 
     def refuse_unread(self, request):
         """Too large to read whose it is, so every tab is told to stop it."""

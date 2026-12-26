@@ -37,14 +37,24 @@ class OwnTest(unittest.TestCase):
                     url=request(data=base64.urlsafe_b64encode(text.encode()).decode().rstrip("=")), hex=request(data=text.encode().hex()),
                     address=request(url=COUNT + quote("?q=" + text)), header=request(**{"X-Page": quote(text)}),
                     parts=request(data=f'--b\r\nContent-Disposition: form-data; name="t"\r\n\r\n{text}\r\n--b--\r\n', kind="multipart/form-data; boundary=b"),
-                    html=request(data="".join(f"&#{ord(char)};" for char in text))).items():
+                    html=request(data="".join(f"&#{ord(char)};" for char in text)),
+                    script=request(data="".join(f"\\x{ord(char):02x}" for char in text)), braces=request(data="".join(f"\\u{{{ord(char):x}}}" for char in text)),
+                    capitals=request(data=text.upper()), attached=request(data=f"v1_{text}2"),
+                    named=request(**{"X-" + text: "1"}),
+                    signature=request(data=f"eyJ0.eyJ0.{base64.urlsafe_b64encode(text.encode()).decode().rstrip('=')}")).items():
                 with self.subTest((name, text)):
                     self.assertTrue(self.own.within(one))
+
+    def test_a_number_is_found_beside_letters_and_not_in_a_longer_one(self):
+        own = Own(["50000"])
+        self.assertTrue(own.within(request(data="v=EUR50000")))
+        self.assertFalse(own.within(request(data="t=1750000123")))
 
     def test_what_cannot_be_read_counts_as_of_the_job(self):
         noise = bytes(range(128, 256)) * 2
         for name, one in dict(bytes=request(data=noise, kind="application/octet-stream"), packed=request(data=b"\x1f\x8b\x08\0" + noise),
                               code=request(data="d=" + base64.b64encode(noise).decode()), large=request(data="x " * 200_000),
+                              unsigned=request(data="eyJ0.eyJ0." + base64.urlsafe_b64encode(noise).decode()),
                               hidden=dict(request=dict(url="https://count.example/c", method="POST", headers={}, hasPostData=True)),
                               file=dict(request=dict(url="https://count.example/c", method="POST", headers={}, postDataEntries=[{}]))).items():
             with self.subTest(name):

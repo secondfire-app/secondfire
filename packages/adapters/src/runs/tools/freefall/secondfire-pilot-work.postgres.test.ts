@@ -1405,6 +1405,20 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "uncertain" });
   });
 
+  it.each([
+    ["done and halfway", { done: "done", sent: true, halfway: true }],
+    ["refused and in doubt", { done: "part", refused: true }],
+    ["held and sent", { done: "held", sent: true, closed: true, site: SHOP }],
+  ] as const)("believes no outcome that says two things: %s", async (_name, both) => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    page.onAct = () => ({ ok: true, clock: page.clock, ...both });
+    await answer(runId, "allow");
+    expect(last()).toMatchObject({ ok: false, uncertain: true });
+    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "uncertain" });
+  });
+
   it("says what left and what stayed when a site sends more after the message", async () => {
     mail();
     const runId = await ask();

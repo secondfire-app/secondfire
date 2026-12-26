@@ -105,8 +105,10 @@ class Lines:
         return self
 
     def join(self, child, info, parent, helps):
-        """What just came is of the page that a person let talk, or it is not. `helps`: a worker of its site."""
-        if self.talks and (parent in self.free or info.get("openerId") in self.family or helps):
+        """What just came is of the page that a person let talk, or it is not. `helps`: a worker of its site. A tab
+        only when it came during the press: one that was there already is another page, whoever opened it."""
+        opened = self.gate.started and info.get("openerId") in self.family
+        if self.talks and (parent in self.free or opened or helps):
             self.free.add(child)
             self.family.add(info["targetId"])
 

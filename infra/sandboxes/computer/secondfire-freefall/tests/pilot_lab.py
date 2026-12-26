@@ -257,6 +257,20 @@ class Lab:
         self.join()
         self.shown(path)
 
+    def open_behind(self, address):
+        """A tab that this page opens, and that stays behind it. They know each other."""
+        target, tabs = self.browser.front_tab(self.port)[0], len(self.browser.page_tabs(self.port))
+        self.client.call("Runtime.evaluate", {"expression": f"void open({json.dumps(address)})", "userGesture": True}, session_id=self.session)
+        end = time.monotonic() + 10
+        while len(self.browser.page_tabs(self.port)) == tabs:
+            assert time.monotonic() < end
+            time.sleep(0.02)
+        time.sleep(0.5)
+        self.client.call("Target.activateTarget", {"targetId": target})
+        while self.browser.front_tab(self.port)[0] != target:
+            assert time.monotonic() < end
+            time.sleep(0.02)
+
     def close_other_tabs(self):
         """Back to one tab, whatever a page opened."""
         for tab in self.browser.page_tabs(self.port)[:-1]:

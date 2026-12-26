@@ -252,61 +252,68 @@ const PilotTargetSchema = z.strictObject({
 export type PilotTarget = z.infer<typeof PilotTargetSchema>;
 const clock = z.number().int().positive();
 export const PilotPageReplySchema = z.union([
-  z.strictObject({
-    ok: z.literal(true),
-    clock,
-    view: z
-      .strictObject({
-        frame: z.base64(),
-        revision,
-        width: z.number().int().positive(),
-        height: z.number().int().positive(),
-        elements: z.array(PilotElementSchema).max(150),
-        /** The control that has the keyboard. */
-        focus: z.number().int().positive().optional(),
-        site: origin,
-      })
-      .optional(),
-    target: PilotTargetSchema.optional(),
-    /** The press that signs in. Missing when this is not a plain form to sign in with. */
-    login: PilotGestureSchema.optional(),
-    /** `held`: it reached the page, and what it then tried to send did not leave the computer.
-     * `asked`: nothing was pressed, because nobody could see what the page would send. */
-    done: z.enum(["done", "part", "held", "asked"]).optional(),
-    /** The draft left the computer, once. */
-    sent: z.literal(true).optional(),
-    /** All that was held was to be said on a connection the page keeps open, or nobody could see into one. */
-    line: z.literal(true).optional(),
-    /** With `part`: the draft left and the site answered. Only what the page wanted to send next stayed. */
-    halfway: z.literal(true).optional(),
-    /** The draft left the computer, and the site answered that it does not take it. */
-    refused: z.literal(true).optional(),
-    /** With `held`: the page was closed, so nothing of it can try again. With `done`: it was, for something
-     * beside what the yes was for, and then opened again. */
-    closed: z.literal(true).optional(),
-    /** With both: it was not opened again, since it would send what was stopped as it opens. */
-    gone: z.literal(true).optional(),
-    /** With `line` and `closed`: the words of the page before it was closed. */
-    pin: digest.optional(),
-    /** With them: the seal of its address, which is compared before the page is opened again. */
-    reopen: digest.optional(),
-    /** What it tried to send, for a card. None when it could not be read or shown whole: then nobody can
-     * be asked. `adds` are the parts that the draft does not tell. */
-    photo: PilotPhotoSchema.extend({ draft: PilotDraftSchema, adds }).optional(),
-    /** Where what was held back was going, or the site in front. */
-    site: z.string().max(200).optional(),
-    /** Sites the page tried to tell something in passing: it was stopped, and nobody is asked. */
-    aside: z.array(z.string().max(200)).max(5).optional(),
-    /** A page that came after the gesture spoke, or tried to, on a connection it keeps open. */
-    unheard: z.literal(true).optional(),
-    page: z
-      .strictObject({
-        url: z.string().max(2000),
-        title: z.string().max(200),
-        text: z.string().max(12_000),
-      })
-      .optional(),
-  }),
+  z
+    .strictObject({
+      ok: z.literal(true),
+      clock,
+      view: z
+        .strictObject({
+          frame: z.base64(),
+          revision,
+          width: z.number().int().positive(),
+          height: z.number().int().positive(),
+          elements: z.array(PilotElementSchema).max(150),
+          /** The control that has the keyboard. */
+          focus: z.number().int().positive().optional(),
+          site: origin,
+        })
+        .optional(),
+      target: PilotTargetSchema.optional(),
+      /** The press that signs in. Missing when this is not a plain form to sign in with. */
+      login: PilotGestureSchema.optional(),
+      /** `held`: it reached the page, and what it then tried to send did not leave the computer.
+       * `asked`: nothing was pressed, because nobody could see what the page would send. */
+      done: z.enum(["done", "part", "held", "asked"]).optional(),
+      /** The draft left the computer, once. */
+      sent: z.literal(true).optional(),
+      /** All that was held was to be said on a connection the page keeps open, or nobody could see into one. */
+      line: z.literal(true).optional(),
+      /** With `part`: the draft left and the site answered. Only what the page wanted to send next stayed. */
+      halfway: z.literal(true).optional(),
+      /** The draft left the computer, and the site answered that it does not take it. */
+      refused: z.literal(true).optional(),
+      /** With `held`: the page was closed, so nothing of it can try again. With `done`: it was, for something
+       * beside what the yes was for, and then opened again. */
+      closed: z.literal(true).optional(),
+      /** With both: it was not opened again, since it would send what was stopped as it opens. */
+      gone: z.literal(true).optional(),
+      /** With `line` and `closed`: the words of the page before it was closed. */
+      pin: digest.optional(),
+      /** With them: the seal of its address, which is compared before the page is opened again. */
+      reopen: digest.optional(),
+      /** What it tried to send, for a card. None when it could not be read or shown whole: then nobody can
+       * be asked. `adds` are the parts that the draft does not tell. */
+      photo: PilotPhotoSchema.extend({ draft: PilotDraftSchema, adds }).optional(),
+      /** Where what was held back was going, or the site in front. */
+      site: z.string().max(200).optional(),
+      /** Sites the page tried to tell something in passing: it was stopped, and nobody is asked. */
+      aside: z.array(z.string().max(200)).max(5).optional(),
+      /** A page that came after the gesture spoke, or tried to, on a connection it keeps open. */
+      unheard: z.literal(true).optional(),
+      page: z
+        .strictObject({
+          url: z.string().max(2000),
+          title: z.string().max(200),
+          text: z.string().max(12_000),
+        })
+        .optional(),
+    })
+    /** An outcome with one part in doubt is in doubt. A reply that says otherwise is not believed at all. */
+    .refine(({ done, halfway, refused, sent }) => {
+      if (halfway) return done === "part";
+      if (refused) return done === "done";
+      return done !== "held" || !sent;
+    }),
   z.strictObject({
     ok: z.literal(false),
     /** The browser shows a site nobody said yes to. Nothing of it was read. */

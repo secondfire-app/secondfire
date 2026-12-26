@@ -122,6 +122,21 @@ class SendTest(PageTest):
         self.assertEqual((found.get("done"), found.get("closed"), found.get("sent"), left), ("held", True, None, []), found)
         self.assertEqual(self.lab.browser.front_tab(self.lab.port)[1], "about:blank")
 
+    def test_a_tab_that_was_there_already_cannot_use_the_yes(self):
+        """It sends the very message of the card, and the page of the card sends nothing."""
+        self.addCleanup(self.lab.close_other_tabs)
+        self.asked()
+        self.lab.open_behind(self.lab.site + "/mail")
+        self.lab.js("void (localStorage.go = '')")
+        front = self.lab.browser.front_tab(self.lab.port)[0]
+        behind = next(tab["id"] for tab in self.lab.browser.page_tabs(self.lab.port) if tab["id"] != front)
+        session = self.lab.client.call("Target.attachToTarget", {"targetId": behind, "flatten": True})["sessionId"]
+        self.lab.client.call("Runtime.evaluate", {"expression": "void (onstorage = () => mail.submit())"}, session_id=session)
+        self.lab.js("void (mail.onsubmit = () => { localStorage.go = 1; return false })")
+        found, left = self.say_yes(self.check(self.gesture, pin=True))
+        self.assertEqual((found.get("sent"), left), (None, []), found)
+        self.assertIn(self.lab.site, found["aside"])
+
     def test_the_card_shows_all_of_it(self):
         self.look("/mail")
         self.lab.js("""void (() => { const data = new DataTransfer(); data.items.add(new File(['corpo'], 'fattura-18.pdf'));

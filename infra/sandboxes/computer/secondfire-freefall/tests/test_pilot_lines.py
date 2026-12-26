@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from test_pilot import HEAD, PageTest
 
+import pilot_gate
 import pilot_lines
 import pilot_page
 
@@ -72,6 +73,7 @@ PAGES = {
     "/inner": HEAD + f"<script>{LINE} const mine = line(); onmessage = () => mine.send('x')</script>",
     "/greets": HEAD + f"""<button id=go type=button>Apri scheda</button><iframe src=/greetsInside></iframe>
 <script>{LINE} const mine = line('/line?hello'); ready.then(() => mine.send('hello')); go.onclick = () => mine.send('x')</script>""",
+    "/bank": HEAD + f"<script>{LINE} const mine = line(); ready.then(() => setInterval(() => mine.send('bank'), 50))</script>",
     "/greetsInside": HEAD + f"<script>{LINE} const mine = line('/line?inside'); ready.then(() => mine.send('inside'))</script>",
 }
 HELD = ("plain", "later", "kept", "promise", "async", "generator", "frame", "newFrame", "frameScript", "asyncThenFrame",
@@ -183,6 +185,20 @@ class LinesTest(PageTest):
         found = self.press("#go", yes=True, line=True)
         time.sleep(0.5)
         self.assertEqual((found.get("done"), self.lab.said, found.get("aside")), ("done", ["x"], [self.lab.site]), found)
+
+    def test_a_tab_that_was_there_already_is_not_in_the_yes_though_the_page_opened_it(self):
+        self.addCleanup(self.lab.close_other_tabs)
+        for at in (self.lab.site, self.lab.other):
+            with self.subTest(at):
+                self.look("/keeps?way=plain")
+                self.assertEqual(self.lab.js("all"), 1)
+                self.lab.open_behind(at + "/bank")
+                self.assertIn("bank", self.lab.said)
+                # What it said before the press is its own.
+                with patch.object(pilot_gate.Gate, "start", lambda gate, start=pilot_gate.Gate.start: (start(gate), time.sleep(0.2), self.lab.said.clear())):
+                    found = self.press("#go", yes=True, line=True)
+                self.assertEqual((found.get("done"), {*self.lab.said}, found.get("aside")), ("done", {"x"}, [at]), found)
+                self.lab.close_other_tabs()
 
     def test_what_is_not_confirmed_is_not_trusted(self):
         """A stop that Chromium does not say it set, or a call it does not say it ended."""
