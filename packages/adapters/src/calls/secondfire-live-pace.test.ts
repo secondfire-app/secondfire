@@ -240,3 +240,18 @@ it("lets old players drain by duration, and new players ignore unmarked legacy a
   player.started(80);
   expect(send).toHaveBeenCalledWith(expect.objectContaining({ event: "scheduled", delayMs: 80 }));
 });
+
+it("waits for the actual drain when playback starts late without adding the old reservation", async () => {
+  const { pace, floor, start, audio } = await setup();
+  start();
+  tick(1500);
+  tick(350);
+  const sound = audio()[0]!.sound!;
+  pace.receipt({ type: "sound", sound, event: "started", delayMs: 100 });
+  tick(999);
+  expect(floor.reason()).toBe("cue");
+  tick(1);
+  pace.receipt({ type: "sound", sound, event: "drained", delayMs: 1100 });
+  expect(floor.reason()).toBe("free");
+  expect(sink.events.filter((e) => e.stage === "drained")).toHaveLength(1);
+});

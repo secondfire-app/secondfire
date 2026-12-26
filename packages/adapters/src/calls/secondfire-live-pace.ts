@@ -133,10 +133,8 @@ export class LivePace {
     if (!turn || !pcm || !this.canPlay) return;
     turn.sent = true;
     this.playing = turn;
-    const duration = Math.ceil(audioMs(pcm));
     // Older players have no drain event. Reserve just the PCM plus one player lead.
-    this.timer = setTimeout(() => this.release(), duration + 100);
-    this.floor.cue(duration + 100);
+    this.reserve(pcm, 100);
     this.next = { turn, kind: "cue" };
     this.device.send({ type: "audio", payload: pcm, ...this.audio() });
     this.device.send({ type: "transcript", speaker: "bot", text: line });
@@ -147,6 +145,12 @@ export class LivePace {
     turn.sent = true;
     mark(turn, "requested");
     this.next = { turn, kind: "cue" };
+  }
+  private reserve(pcm: string, lead: number) {
+    clearTimeout(this.timer);
+    const timeout = Math.ceil(audioMs(pcm)) + lead;
+    this.timer = setTimeout(() => this.release(), timeout);
+    this.floor.cue(timeout);
   }
   private release() {
     clearTimeout(this.timer);
@@ -222,8 +226,12 @@ export class LivePace {
       sinceVoiceMs: valid(sinceVoiceMs) ? sinceVoiceMs : undefined,
     });
     if (event === "drained") this.release();
-    else if (sound.kind === "cue" && turn === this.playing)
+    else if (sound.kind === "cue" && turn === this.playing) {
+      // Replace the estimate with a watchdog from the player's start. Drain
+      // releases immediately. A dropped receipt cannot lock the floor.
+      if (this.prepared?.pcm) this.reserve(this.prepared.pcm, 500);
       this.receipts.set(token, { turn, started: true });
+    }
   }
   end() {
     this.closed = true;
