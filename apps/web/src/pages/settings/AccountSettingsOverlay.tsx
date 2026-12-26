@@ -77,6 +77,7 @@ import { AvatarPackPicker } from "../shell/bots/avatar-pack-picker";
 import { CustomAvatarsOption } from "../shell/bots/custom-avatars-option";
 import { AppearancePicker } from "./AppearancePicker";
 import { AppIconPicker } from "./AppIconPicker";
+import { SecondfireWebPush } from "./SecondfireWebPush"; // SECONDFIRE: web-push
 import { ServerAdminRow } from "./ServerAdminRow";
 
 export type SettingsGeneralProps = {
@@ -528,6 +529,8 @@ export function GeneralSettingsPanels({
         ) : null}
       </SettingsGroup>
 
+      {/* SECONDFIRE: web-push */}
+      {!desktopBridge() && <SecondfireWebPush locale={locale} />}
       {desktopBridge() && me?.chatPreferences?.notificationSounds !== undefined ? (
         <SettingsGroup title={<Trans>Notifications</Trans>}>
           <SettingsSwitchRow

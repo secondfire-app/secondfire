@@ -139,6 +139,7 @@ export function createRouterContext(deps: RouterDeps) {
     userLabs?: string[];
     /** The signed-in session, so a push token ends with the session that registered it. */
     sessionId?: string;
+    pushLogin?: { userId: string; sessionId: string }; // SECONDFIRE: web-push
     browserSessionCookie?: string;
     desktopDevice?: boolean;
     nativeSessionId?: string;

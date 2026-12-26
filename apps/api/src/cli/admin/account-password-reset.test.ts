@@ -147,7 +147,7 @@ describe("resetAccountPassword", () => {
       sessionsRevoked: 3,
     });
 
-    expect(db.executeRaw).toHaveBeenCalledTimes(2);
+    expect(db.executeRaw).toHaveBeenCalledTimes(3); // SECONDFIRE: web-push
     expect(db.accountCreate).toHaveBeenCalledTimes(1);
     const created = db.accountCreate.mock.calls[0]?.[0]?.data;
     expect(created).toMatchObject({

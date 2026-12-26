@@ -162,6 +162,7 @@ describe("notifyRun chat alerts", () => {
     const { value, publish, send } = deps();
     await notifyRun(value, run, message);
     expect(publish).toHaveBeenCalledWith("user-1", {
+      webPush: true, // SECONDFIRE: web-push
       kind: "completion",
       title: "Scout finished",
       body: "The report is ready.",

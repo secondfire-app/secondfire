@@ -5,6 +5,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./web-push": "./src/secondfire-web-push.ts",
     "./agent-import-errors": "./src/bots/agent-import-errors.ts",
     "./signup-survey": "./src/account/signup-survey.ts",
     "./activity": "./src/activity.ts",

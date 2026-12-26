@@ -666,6 +666,21 @@ export function accountRoutes(ctx: RouterContext) {
         }
         return { ok: true as const };
       }),
+      // SECONDFIRE: web-push
+      webPushOpen: os.notifications.webPushOpen.handler(({ context, input }) => {
+        if (!context.pushLogin) throw new ORPCError("UNAUTHORIZED");
+        if (!deps.pushTokens.web) throw new ORPCError("SERVICE_UNAVAILABLE");
+        return deps.pushTokens.web.open(
+          input.id,
+          context.pushLogin.userId,
+          context.pushLogin.sessionId,
+        );
+      }),
+      // SECONDFIRE: web-push
+      webPush: authed.notifications.webPush.handler(
+        ({ context, input }) =>
+          deps.pushTokens.web?.manage(context, input) ?? { publicKey: null, active: false },
+      ),
       registerDesktopPush: authed.notifications.registerDesktopPush.handler(({ context, input }) =>
         registerDesktopPush(deps, context, input.token),
       ),
