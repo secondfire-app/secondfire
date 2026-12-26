@@ -57,9 +57,7 @@ export function registerFreefall(app: typeof supervisorApp) {
         ["/opt/secondfire-freefall/page-browser", "freefall"],
         {
           env: [
-            ...(layout
-              ? [`DISPLAY=${layout.display}`, `RAKAZO_CDP_PORT=${layout.debugPort}`]
-              : []),
+            ...(layout ? [`DISPLAY=${layout.display}`, `RAKAZO_CDP_PORT=${layout.debugPort}`] : []),
             "RAKAZO_BROWSER_WATCH_STDIN=1",
             "RAKAZO_BROWSER_ARGS_STDIN=1",
           ],

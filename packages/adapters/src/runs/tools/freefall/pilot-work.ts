@@ -104,7 +104,8 @@ async function propose(ctx: RunContext, request: ToolRequest, ask: Ask) {
     },
     select: { id: true },
   });
-  if (closed) return { ...refusal("pilot_work_closed", PILOT_ENDINGS.denied), ...(await also(ctx)) };
+  if (closed)
+    return { ...refusal("pilot_work_closed", PILOT_ENDINGS.denied), ...(await also(ctx)) };
   const computer = await ctx.computer.get("tool", request.name);
   const boot = ctx.context.pilotBoot;
   if (!boot || !(await ownScreen(ctx, computer, null)))
@@ -229,7 +230,9 @@ export async function pilotWork(
   if (!("ending" in outcome)) {
     const { expiresAt } = outcome;
     // Closed before the card exists: once asked, only the answer to it can press anything.
-    if (!(await call.persistEffectResult({ ok: true, completed: steps.length, note: PILOT_WAITS }))) {
+    if (
+      !(await call.persistEffectResult({ ok: true, completed: steps.length, note: PILOT_WAITS }))
+    ) {
       await end();
       return call.finish(report("uncertain", steps));
     }

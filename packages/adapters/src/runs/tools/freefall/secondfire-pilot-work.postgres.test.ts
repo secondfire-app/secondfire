@@ -48,9 +48,9 @@ import { readPilotSetting } from "./pilot-receivers.js";
 import { switchPilot } from "./pilot-switch.js";
 import {
   PILOT_ARGUMENTS,
+  PILOT_ENDED,
   PILOT_ENDINGS,
   PILOT_NEEDS_URL,
-  PILOT_ENDED,
   PILOT_STOPPED,
   PILOT_UNSEEN,
   PILOT_WORKING,
@@ -1317,10 +1317,10 @@ describePostgres("A Pilot job on PostgreSQL", () => {
   it.each([
     [
       "stopped with the action",
-      () => ({ ok: true, clock: page.clock, done: "done", kept: true }),
+      (): object => ({ ok: true, clock: page.clock, done: "done", kept: true }),
       {},
     ],
-    ["stopped later", () => undefined, { late: [SHOP] }],
+    ["stopped later", (): undefined => undefined, { late: [SHOP] }],
   ] as const)("never calls an action done when something was %s", async (_name, reply, ended) => {
     engine.session = async (say) => {
       await say(act(click(0)));

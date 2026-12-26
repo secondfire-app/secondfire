@@ -46,14 +46,24 @@ export async function endPilotJob(deps: ExecutorDeps, run: Run, job: string, car
       ["dropped", dropped],
     ] as const)
       for (const site of sites)
-        await notePilotEnd(prisma, { id: `${job}:${action}:${site}`, runId: run.id, job, action, site });
+        await notePilotEnd(prisma, {
+          id: `${job}:${action}:${site}`,
+          runId: run.id,
+          job,
+          action,
+          site,
+        });
   await finishPilotJob(prisma, run.id, job);
   await endPilotWork(prisma, [run.id]);
   return ended;
 }
 
 /** The start of the computer the job worked on is asked, whoever has its screen now. */
-async function askEnd({ prisma, sandbox }: ExecutorDeps, run: Run, job: string): Promise<PilotEnded> {
+async function askEnd(
+  { prisma, sandbox }: ExecutorDeps,
+  run: Run,
+  job: string,
+): Promise<PilotEnded> {
   const [start] = await prisma.$queryRaw<Array<{ computer: ComputerRef; boot: string }>>`
     SELECT computer, boot FROM secondfire_pilot_runs WHERE run_id = ${run.id} AND boot <> ''`;
   try {

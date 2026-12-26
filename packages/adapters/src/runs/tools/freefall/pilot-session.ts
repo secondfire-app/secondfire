@@ -424,7 +424,10 @@ async function askHeld(
       return { ask, expiresAt: hand.expiresAt };
     }
     if (!asked.draft)
-      return { ask: shown(page.job.work, { ...asked, reason: "line", reopen, pin: pin! }), expiresAt };
+      return {
+        ask: shown(page.job.work, { ...asked, reason: "line", reopen, pin: pin! }),
+        expiresAt,
+      };
   }
   if (stays) throw new PilotStopped("held");
   const found = await page.send({ command, op: "check", gesture, pin: true }, signal);
@@ -487,7 +490,10 @@ export async function pressApproved(
       : step.reason === "line"
         ? `. ${PILOT_UNSEEN}`
         : "";
-  await page.note({ what: `${what}${besides(reply)}, allowed by the person${sent}`, ...went(reply) });
+  await page.note({
+    what: `${what}${besides(reply)}, allowed by the person${sent}`,
+    ...went(reply),
+  });
   return true;
 }
 

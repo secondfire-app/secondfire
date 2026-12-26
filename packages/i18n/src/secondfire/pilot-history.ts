@@ -66,8 +66,7 @@ function ended({ action, result }: PilotHistoryEntry) {
     case "stopped":
       if (action === "type" || action === "scroll")
         return t({
-          message:
-            "The page wanted to send something more and Pilot stopped it: outcome uncertain",
+          message: "The page wanted to send something more and Pilot stopped it: outcome uncertain",
           context: "Pilot history",
         });
       return t({
@@ -76,7 +75,10 @@ function ended({ action, result }: PilotHistoryEntry) {
         context: "Pilot history",
       });
     case "expired":
-      return t({ message: "Expired without an answer: it did not leave", context: "Pilot history" });
+      return t({
+        message: "Expired without an answer: it did not leave",
+        context: "Pilot history",
+      });
     case "moved":
       return t({
         message: "The page changed before the yes: it did not leave",

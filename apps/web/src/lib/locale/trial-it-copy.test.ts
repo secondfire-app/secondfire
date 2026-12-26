@@ -365,16 +365,13 @@ it("tells what Pilot did, how it ended and who said yes", () => {
   // A yes nothing was done with is no action.
   expect(line({ result: "allowed" }).result).toBe("Non fatto");
   expect(line({ action: "click", result: "stopped" })).toMatchObject({
-    result:
-      "Premuto. La pagina voleva mandare anche altro e Pilot l'ha fermato: esito incerto",
+    result: "Premuto. La pagina voleva mandare anche altro e Pilot l'ha fermato: esito incerto",
     uncertain: true,
   });
   // Nobody pressed anything here.
   expect(line({ action: "scroll", result: "stopped" }).result).not.toContain("Premuto");
   expect(line({ result: "expired" }).result).toBe("Scaduta senza risposta: non è partita");
-  expect(line({ result: "moved" }).result).toBe(
-    "La pagina è cambiata prima del sì: non è partita",
-  );
+  expect(line({ result: "moved" }).result).toBe("La pagina è cambiata prima del sì: non è partita");
   expect(line({ action: "closed", result: "done" })).toMatchObject({
     action:
       "Pilot ha chiuso questa pagina perché aveva fermato qualcosa che stava per partire. Quello che c'era scritto sopra può essere andato perso.",

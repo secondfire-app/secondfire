@@ -33,7 +33,11 @@ export async function recordPilotAnswer(
   // Nobody said no. What waited on the computer is told once the computer says what became of it.
   if (expired) {
     if (plan.step)
-      await insertUnderJob(tx, { id, runId: run.id, job: plan.job!, action, control, site }, plan.step.hand ? "started" : "skipped");
+      await insertUnderJob(
+        tx,
+        { id, runId: run.id, job: plan.job!, action, control, site },
+        plan.step.hand ? "started" : "skipped",
+      );
     return;
   }
   await tx.$executeRaw`
