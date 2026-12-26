@@ -63,11 +63,13 @@ const PilotHistoryEntrySchema = z.object({
   action: z.enum(["job", "site", "open", "click", "press", "type", "scroll", "login", "send"]),
   control: z.string(),
   /**
-   * `allowed`: a yes nothing was done with yet. `started`: happening now. `held`: stopped before it
-   * left the computer. `skipped`: nothing was pressed, or the site did not
+   * `allowed`: a yes nothing was done with yet. `started`: happening now. `done`: the page got
+   * the gesture, and nothing more is known. `held`: stopped before it left the computer. `asked`: a
+   * person was asked before anything was pressed. `skipped`: nothing was pressed, or the site did not
    * accept it. `uncertain`: nobody knows whether it left. `halfway`: the
    * message left, and what the page wanted to send next was stopped, so nobody knows what the site made of it.
-   * `answered`: the one request of the card left and the site answered, with its page closed.
+   * `sent`: the message of the card left once and the site took it. `answered`: the same for a request
+   * that was stopped first, with its page closed.
    */
   result: z.enum([
     "allowed",
@@ -75,9 +77,11 @@ const PilotHistoryEntrySchema = z.object({
     "started",
     "done",
     "held",
+    "asked",
     "skipped",
     "uncertain",
     "halfway",
+    "sent",
     "answered",
   ]),
   /** The yes it had: the one that started the work, one of its own, or a standing one. */

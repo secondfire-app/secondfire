@@ -256,8 +256,9 @@ export const PilotPageReplySchema = z.union([
     target: PilotTargetSchema.optional(),
     /** The press that signs in. Missing when this is not a plain form to sign in with. */
     login: PilotGestureSchema.optional(),
-    /** `held`: it reached the page, and what it then tried to send did not leave the computer. */
-    done: z.enum(["done", "part", "held"]).optional(),
+    /** `held`: it reached the page, and what it then tried to send did not leave the computer.
+     * `asked`: nothing was pressed, because nobody could see what the page would send. */
+    done: z.enum(["done", "part", "held", "asked"]).optional(),
     /** The draft left the computer, once. */
     sent: z.literal(true).optional(),
     /** All that was held was to be said on a connection the page keeps open, or nobody could see into one. */

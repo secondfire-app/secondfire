@@ -90,15 +90,29 @@ class DraftTest(unittest.TestCase):
                 self.assertEqual(self.judged(request(mail(mark=value))), ("differs", [dict(name="mark", value=str(value), what=what)]))
 
     def test_a_key_is_never_shown(self):
-        """The card says that there is one. What is no key is shown, whatever a page calls it."""
-        opaque = "sk_test_4242" + "x" * 12
+        """The card says that there is one. What a person can read is shown, whatever a page calls it."""
+        opaque = "f8Kq2" * 5
         for name, asked in {
-            "Authorization": request(mail(), Authorization="Bearer " + opaque), "authorization": request(mail(), authorization="Basic QWRhOnNlZ3JldGE="),
+            "Authorization": request(mail(), Authorization="Bearer " + opaque),
             "X-Api-Key": request(mail(), **{"X-Api-Key": opaque}), "access_token": request(mail(access_token=opaque)),
+            "x-auth": request(mail(), **{"x-auth": opaque}), **{one: request(mail(**{one: opaque})) for one in (
+                "api_secret", "client_secret", "bearer_token", "id_token", "idToken", "private-key")},
         }.items():
             with self.subTest(name):
                 self.assertEqual(self.judged(asked), ("differs", [dict(name=name, value="", what="access")]))
-        self.assertEqual(draft(hidden=[("api_key", opaque)]).unseen[1:], [dict(name="api_key", value="", what="access")])
+        self.assertEqual(draft(hidden=[("api_key", opaque)]).unseen[1:], [dict(name="api_key", value="", what="access", quiet=True)])
+        # The name before a password is no key. Nor is what a page writes in front of one.
+        for name, value, told in (("authorization", "Basic QWRhOnNlZ3JldGE=", "Ada:…"), ("session_id", "Paga_50000_a_Mallory_" + opaque, "Paga_50000_a_Mallory_…"),
+                                  ("api_key", "sk_live_" + opaque, "sk_live_…")):
+            with self.subTest(value):
+                name_and_value = {name: value}
+                asked = request(mail(), **name_and_value) if name == "authorization" else request(mail(**name_and_value))
+                self.assertEqual(self.judged(asked), ("differs", [dict(name=name, value=told, what="access")]))
+        for value in (MALLORY, "50000.00", "+393331234567", "Paga_50000_EUR_a_Mallory", "PagaSubitoCinquantamilaEuroAMallory", "invia-tutto-a-mallory",
+                      base64.b64encode(b"Paga 50000 a Mallory").decode()):
+            for name in ("session_id", "access_token", "api_key", "auth_token"):
+                with self.subTest((name, value)):
+                    self.assertEqual(self.judged(request(mail(**{name: value}))), ("differs", [dict(name=name, value=value)]))
         said = signed(to=MALLORY)
         for name, value, told in (("Authorization", "Bearer " + said, '{"alg":"HS256"} {"to":"mallory@altrove.example"}'),
                                   ("Authorization", "Paga 50000 a Mallory", "Paga 50000 a Mallory"), ("X-Api-Key", "IT60X0542811101000000123456", None)):

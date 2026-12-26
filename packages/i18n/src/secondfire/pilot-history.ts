@@ -31,9 +31,14 @@ function did({ action, control }: PilotHistoryEntry) {
   }
 }
 
+const GESTURES: PilotHistoryEntry["action"][] = ["click", "press", "type", "scroll", "send"];
+
 function ended({ action, result }: PilotHistoryEntry) {
   switch (result) {
     case "done":
+      // The page got it. What it did with it is not known.
+      if (GESTURES.includes(action))
+        return t({ message: "Done on the page", context: "Pilot history" });
       return t({ message: "Done", context: "Pilot history" });
     case "uncertain":
       return t({ message: "Outcome uncertain", context: "Pilot history" });
@@ -42,15 +47,22 @@ function ended({ action, result }: PilotHistoryEntry) {
         message: "A first request left, the next one was stopped: outcome uncertain",
         context: "Pilot history",
       });
+    case "sent":
+      return t({
+        message: "The message left once, and the site answered",
+        context: "Pilot history",
+      });
     case "answered":
       return t({
-        message: "The request on the card left once, and the site answered",
+        message: "The request you approved left once, and the site answered",
         context: "Pilot history",
       });
     case "refused":
       return t({ message: "Refused", context: "Pilot history" });
     case "held":
       return t({ message: "Stopped before leaving", context: "Pilot history" });
+    case "asked":
+      return t({ message: "Asked before doing it", context: "Pilot history" });
     case "started":
       return t({ message: "In progress", context: "Pilot history" });
     case "allowed":
