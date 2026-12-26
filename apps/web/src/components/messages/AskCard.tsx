@@ -58,6 +58,7 @@ import type { RpcClient } from "../../lib/query/rpc";
 import { rpc as selectedSpaceRpc } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
 import { SecondfireCardSummary } from "../../pages/shell/computers/secondfire-card-summary"; // SECONDFIRE: freefall-engine
+import { PilotUnsent } from "../../pages/shell/computers/secondfire-pilot-unsent"; // SECONDFIRE: freefall-engine
 import { BuiCard } from "../ai/primitives";
 import { ErrorBoundary, SectionLoadFailed } from "../ErrorBoundary";
 import { ChatCard } from "./ChatCard";
@@ -219,7 +220,11 @@ export function AskCard(props: AskCardProps) {
       </Suspense>
     </ErrorBoundary>
   ) : (
-    <PromptAskCard {...props} /> // SECONDFIRE: freefall-engine
+    // SECONDFIRE: freefall-engine
+    <>
+      <PromptAskCard {...props} />
+      <PilotUnsent unsent={props.block.unsent} />
+    </>
   );
 }
 

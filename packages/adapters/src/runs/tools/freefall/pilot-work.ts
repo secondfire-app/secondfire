@@ -1,4 +1,4 @@
-import type { PilotPlan, PilotStep, PilotWork } from "@rakazo/contracts";
+import type { PilotPlan, PilotWork } from "@rakazo/contracts";
 import { PilotPlanSchema, PilotWorkSchema } from "@rakazo/contracts";
 import {
   containsSecret,
@@ -8,12 +8,13 @@ import {
   SECONDFIRE_FREEFALL_EXPIRY_MS,
 } from "@rakazo/core";
 import type { PilotWorkStep, PrismaClient } from "@rakazo/db";
-import { endPilotWork, freefallAccess, pilotWorkSteps } from "@rakazo/db";
+import { endPilotWork, finishPilotJob, freefallAccess, pilotWorkSteps } from "@rakazo/db";
 import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import type { ToolRequest } from "../run-tool-request.js";
 import { modelRefusal } from "./lent-model.js";
+import { endPilotJob, pilotEndNotes, pilotHasScreen } from "./pilot-end.js";
 import type { PilotOutcome } from "./pilot-session.js";
 import {
   changedTwice,
@@ -32,9 +33,12 @@ import {
   PILOT_ARGUMENTS,
   PILOT_ENDINGS,
   PILOT_NEEDS_URL,
+  PILOT_OPENED,
   PILOT_REPORT,
+  PILOT_STOPPED,
   PILOT_UNAVAILABLE,
   PILOT_WAITS,
+  PILOT_WORKING,
 } from "./pilot-work.prompt.js";
 import { ownScreen } from "./secondfire-engine.js";
 
@@ -102,7 +106,9 @@ async function propose(ctx: RunContext, request: ToolRequest, ask: Ask) {
     },
     select: { id: true },
   });
-  if (closed) return refusal("pilot_work_closed", PILOT_ENDINGS.denied);
+  if (closed)
+    return { ...refusal("pilot_work_closed", PILOT_ENDINGS.denied), ...(await also(ctx)) };
+  if (await pilotHasScreen(ctx, ctx.runId)) return refusal("pilot_work_busy", PILOT_WORKING);
   const computer = await ctx.computer.get("tool", request.name);
   const boot = ctx.context.pilotBoot;
   if (!boot || !(await ownScreen(ctx, computer, null)))
@@ -154,13 +160,26 @@ export async function pilotWork(
   { ask, look }: { ask: Ask; look: () => Promise<unknown> },
 ) {
   const approved = approvedPlan(ctx, call);
-  if (!approved || !pilotWorkRun(ctx) || !ctx.deps.sandbox.pageBrowser) {
-    await endPilotWork(ctx.deps.prisma, [ctx.runId]);
+  const { prisma } = ctx.deps;
+  if (!approved) {
+    await endPilotWork(prisma, [ctx.runId]);
     return call.finish(refusal("pilot_work_closed", PILOT_ENDINGS.closed));
   }
   const { id, work, plan } = approved;
-  const { prisma } = ctx.deps;
   const job = plan.job ?? id;
+  const waits = Boolean(plan.step?.hand);
+  const end = () =>
+    endPilotJob(ctx.deps, { ...ctx.run, id: ctx.runId }, job, waits ? { id } : undefined);
+  if (!pilotWorkRun(ctx) || !ctx.deps.sandbox.pageBrowser) {
+    await end();
+    return call.finish(refusal("pilot_work_closed", PILOT_ENDINGS.closed));
+  }
+  // Another task got its yes first. The computer never heard of this job, so there is nothing to close there.
+  if (!plan.job && (await pilotHasScreen(ctx, ctx.runId))) {
+    await finishPilotJob(prisma, ctx.runId, job);
+    await endPilotWork(prisma, [ctx.runId]);
+    return call.finish(refusal("pilot_work_busy", PILOT_WORKING));
+  }
   let steps: PilotWorkStep[] = [];
   let outcome: PilotOutcome;
   let page: Awaited<ReturnType<typeof pilotPage>> | undefined;
@@ -168,7 +187,7 @@ export async function pilotWork(
   try {
     const refused = modelRefusal(ctx);
     if (refused) {
-      await endPilotWork(prisma, [ctx.runId]);
+      await end();
       return await call.finish(refused);
     }
     const computer = await ctx.computer.get("tool", call.name);
@@ -179,17 +198,17 @@ export async function pilotWork(
       if (ctx.state.screen.turn.mustLook) await look();
       const task = { ctx, computer, id: job, work };
       page = await pilotPage(task);
-      const { left } = await page.live();
+      const { left } = await page.live(waits);
       expiresAt = Date.now() + left;
       const { signal } = ctx.context;
       ctx.computer.checkpoint.markDirty();
       let changing = false;
-      let again: PilotStep | undefined;
+      let again: Extract<PilotOutcome, { ask: unknown }> | undefined;
       if (plan.step) {
         const pressed = await pressApproved(
           page,
           { card: id, step: plan.step },
-          Math.min(plan.expiresAt, expiresAt),
+          waits ? plan.expiresAt : Math.min(plan.expiresAt, expiresAt),
           signal,
         );
         if (!pressed) {
@@ -197,15 +216,17 @@ export async function pilotWork(
           changing = changedTwice((await page.live()).steps);
         } else if (pressed !== true) again = pressed;
       } else if (work.url && !plan.job) await openPilotPage(page, work.url, signal);
-      if (again) outcome = { ask: again, expiresAt };
+      if (again) outcome = again;
       else outcome = changing ? { ending: "changing" } : await workAlone(task, page);
     }
   } catch (error) {
     const ending = pilotEnding(error);
     const site = pilotElsewhere(error);
     if (!ending && !site) {
-      // Stop, or a failure nobody foresaw: the effect stays claimed, so it is never repeated.
-      await endPilotWork(prisma, [ctx.runId]);
+      // Stop, or a failure nobody foresaw: the effect stays claimed, so it is never repeated. After a Stop
+      // the computer is off, and an attempt that was cut off is settled by the next one.
+      if (ctx.context.signal.aborted) await endPilotWork(prisma, [ctx.runId]);
+      else await end();
       throw error;
     }
     outcome = site ? { site, expiresAt } : { ending: ending!, what: pilotDoubt(error) };
@@ -218,8 +239,12 @@ export async function pilotWork(
   if (!("ending" in outcome)) {
     const { expiresAt } = outcome;
     // Closed before the card exists: once asked, only the answer to it can press anything.
-    if (!(await call.persistEffectResult({ ok: true, completed: steps.length, note: PILOT_WAITS })))
+    if (
+      !(await call.persistEffectResult({ ok: true, completed: steps.length, note: PILOT_WAITS }))
+    ) {
+      await end();
       return call.finish(report("uncertain", steps));
+    }
     const pilot: PilotPlan = {
       computerId: plan.computerId,
       boot: plan.boot,
@@ -229,26 +254,52 @@ export async function pilotWork(
     };
     const answer = await ask({ ...work, pilot });
     // No card went out, so nobody can allow what this job still needs.
-    if (!ctx.state.approval.pausePending) await endPilotWork(prisma, [ctx.runId]);
+    if (!ctx.state.approval.pausePending) await end();
     return answer;
   }
   const { ending, said, what } = outcome;
   const seen = page && (await finalPage(page, ctx.context.signal));
-  await endPilotWork(prisma, [ctx.runId]);
+  const { late, lateOpened, sure, none, leaked } = await end();
+  if (late) keptLast(steps, lateOpened);
+  // A job that ends before its first action has nothing to be sure of.
+  const lost = leaked || !(sure || (none && !steps.length));
   return call.finish({
-    ...report(ending, steps),
+    ...report(lost ? "uncertain" : ending, steps),
+    ...(await also(ctx)),
     ...(what && { unknown: what }),
     ...(said && { said }),
     ...(seen && { page: seen }),
   });
 }
 
+/** What was stopped after the last step had ended makes that step one nobody can call done. */
+function keptLast(steps: PilotWorkStep[], opened?: true) {
+  const last = steps.at(-1);
+  if (last && !last.sent && !last.changed) last[opened ? "opened" : "kept"] = true;
+}
+
+async function also(ctx: RunContext) {
+  const notes = await pilotEndNotes(ctx.deps, { ...ctx.run, id: ctx.runId });
+  return notes.length ? { also: notes } : {};
+}
+
 function report(ending: PilotEnding, steps: PilotWorkStep[]) {
+  const told = (which: (step: PilotWorkStep) => unknown) =>
+    steps.filter(which).map((step) => step.what);
+  const unsure = told((step) => step.kept);
+  const opened = told((step) => step.opened && !step.kept);
+  const whole = ending === "done" && !unsure.length && !opened.length;
+  const stopped = unsure.length ? PILOT_STOPPED : PILOT_OPENED;
   return {
-    ok: ending === "done",
+    ok: whole,
     ...(ending === "uncertain" && { uncertain: true, stopped: true }),
-    ended: PILOT_ENDINGS[ending],
-    done: steps.filter((step) => !step.changed).map((step) => step.what),
+    ended: whole || ending !== "done" ? PILOT_ENDINGS[ending] : stopped,
+    done: told((step) => !step.changed && !step.kept && !step.opened),
+    ...(unsure.length && { unsure, ...(ending !== "done" && { about_unsure: PILOT_STOPPED }) }),
+    ...(opened.length && {
+      opened,
+      ...((unsure.length || ending !== "done") && { about_opened: PILOT_OPENED }),
+    }),
     next: PILOT_REPORT,
   };
 }

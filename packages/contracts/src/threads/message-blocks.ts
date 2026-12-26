@@ -223,6 +223,8 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     dismissed: z.literal(true).optional(),
     /** An approval nobody answered before an unattended run's card expired; it was not done. */
     expired: z.literal(true).optional(),
+    /** What it asked about surely did not leave: nobody answered, or its page changed. */
+    unsent: z.enum(["expired", "moved"]).optional(), // SECONDFIRE: freefall-engine
     /** A login the user used for this run only instead of saving it. */
     remembered: z.literal(false).optional(),
     actions: z

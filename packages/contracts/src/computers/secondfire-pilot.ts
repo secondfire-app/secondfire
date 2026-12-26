@@ -60,7 +60,20 @@ const PilotHistoryEntrySchema = z.object({
   runId: Id,
   at: z.string(),
   site: z.string(),
-  action: z.enum(["job", "site", "open", "click", "press", "type", "scroll", "login", "send"]),
+  /** `closed`: a page Pilot closed as the work ended. `dropped`: what that site had left to send later went with it. */
+  action: z.enum([
+    "job",
+    "site",
+    "open",
+    "click",
+    "press",
+    "type",
+    "scroll",
+    "login",
+    "send",
+    "closed",
+    "dropped",
+  ]),
   control: z.string(),
   /**
    * `allowed`: a yes nothing was done with yet. `started`: happening now. `done`: the page got
@@ -69,7 +82,9 @@ const PilotHistoryEntrySchema = z.object({
    * accept it. `uncertain`: nobody knows whether it left. `halfway`: the
    * message left, and what the page wanted to send next was stopped, so nobody knows what the site made of it.
    * `sent`: the message of the card left once and the site took it. `answered`: the same for a request
-   * that was stopped first, with its page closed.
+   * that waited for its yes. `stopped`: the page got the gesture and wanted to send something more, which was stopped.
+   * `opened`: a link opened its page, and only what that page wanted to send by itself was stopped.
+   * `expired` and `moved`: a request that waited surely did not leave, since nobody answered or its page changed.
    */
   result: z.enum([
     "allowed",
@@ -83,6 +98,10 @@ const PilotHistoryEntrySchema = z.object({
     "halfway",
     "sent",
     "answered",
+    "stopped",
+    "opened",
+    "expired",
+    "moved",
   ]),
   /** The yes it had: the one that started the work, one of its own, or a standing one. */
   consent: z.enum(["job", "step", "always"]),

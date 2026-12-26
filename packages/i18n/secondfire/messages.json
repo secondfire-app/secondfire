@@ -1468,6 +1468,51 @@
       "context": "Pilot history",
       "translation": "Done"
     },
+    "YBGfp5": {
+      "message": "Pressed. The page wanted to send something more and Pilot stopped it: outcome uncertain",
+      "context": "Pilot history",
+      "translation": "Pressed. The page wanted to send something more and Pilot stopped it: outcome uncertain"
+    },
+    "1cLBzV": {
+      "message": "The page wanted to send something more and Pilot stopped it: outcome uncertain",
+      "context": "Pilot history",
+      "translation": "The page wanted to send something more and Pilot stopped it: outcome uncertain"
+    },
+    "7F05Eq": {
+      "message": "Expired without an answer: it did not leave",
+      "context": "Pilot history",
+      "translation": "Expired without an answer: it did not leave"
+    },
+    "jTV2Wz": {
+      "message": "The page changed before the yes: it did not leave",
+      "context": "Pilot history",
+      "translation": "The page changed before the yes: it did not leave"
+    },
+    "arTHHk": {
+      "message": "Pilot closed this page because it had stopped something that was about to leave. What was written on it may be lost.",
+      "context": "Pilot history",
+      "translation": "Pilot closed this page because it had stopped something that was about to leave. What was written on it may be lost."
+    },
+    "tb3Rve": {
+      "message": "This site had sends waiting from before this work. Closing the page deleted them, and they will not leave any more. If you wrote something while the network was down, check on the site and, if needed, send it again.",
+      "context": "Pilot history",
+      "translation": "This site had sends waiting from before this work. Closing the page deleted them, and they will not leave any more. If you wrote something while the network was down, check on the site and, if needed, send it again."
+    },
+    "9jpMlA": {
+      "message": "Ten minutes went by without an answer. This request did not leave, and the page was closed. To try again, ask the bot again.",
+      "context": "Pilot history",
+      "translation": "Ten minutes went by without an answer. This request did not leave, and the page was closed. To try again, ask the bot again."
+    },
+    "eiTGjL": {
+      "message": "The page changed while I waited for your answer. The yes does not count any more, and this request did not leave.",
+      "context": "Pilot history",
+      "translation": "The page changed while I waited for your answer. The yes does not count any more, and this request did not leave."
+    },
+    "lG9XqP": {
+      "message": "Page opened. Some parts may be missing: Pilot stopped what the page wanted to send by itself.",
+      "context": "Pilot history",
+      "translation": "Page opened. Some parts may be missing: Pilot stopped what the page wanted to send by itself."
+    },
     "gj9MwG": {
       "message": "Outcome uncertain",
       "context": "Pilot history",
@@ -1615,11 +1660,6 @@
       "message": "A first request left, the next one was stopped: outcome uncertain",
       "context": "Pilot history",
       "translation": "A first request left, the next one was stopped: outcome uncertain"
-    },
-    "58whG2": {
-      "message": "The page tried to send something. It was stopped, and the page was closed.",
-      "context": "computer command preview",
-      "translation": "The page tried to send something. It was stopped, and the page was closed."
     }
   },
   "es": {
@@ -4841,11 +4881,6 @@
       "context": "Pilot history",
       "translation": "Una prima richiesta è partita, quella dopo è stata fermata: esito incerto"
     },
-    "58whG2": {
-      "message": "The page tried to send something. It was stopped, and the page was closed.",
-      "context": "computer command preview",
-      "translation": "La pagina ha provato a inviare qualcosa. È stato fermato, e la pagina è stata chiusa."
-    },
     "oi7IlL": {
       "message": "Computer erased",
       "translation": "Computer cancellato"
@@ -4905,6 +4940,51 @@
     "r_iDWI": {
       "message": "This permanently deletes everything on this computer, including website sign-ins, for every bot that uses it. Chats stay.",
       "translation": "Tutti i dati su questo computer, inclusi gli accessi ai siti, verranno eliminati definitivamente per ogni bot che lo usa. Le chat resteranno disponibili."
+    },
+    "YBGfp5": {
+      "message": "Pressed. The page wanted to send something more and Pilot stopped it: outcome uncertain",
+      "context": "Pilot history",
+      "translation": "Premuto. La pagina voleva mandare anche altro e Pilot l'ha fermato: esito incerto"
+    },
+    "1cLBzV": {
+      "message": "The page wanted to send something more and Pilot stopped it: outcome uncertain",
+      "context": "Pilot history",
+      "translation": "La pagina voleva mandare anche altro e Pilot l'ha fermato: esito incerto"
+    },
+    "lG9XqP": {
+      "message": "Page opened. Some parts may be missing: Pilot stopped what the page wanted to send by itself.",
+      "context": "Pilot history",
+      "translation": "Pagina aperta. Alcune parti possono mancare: Pilot ha fermato quello che la pagina voleva mandare da sola."
+    },
+    "7F05Eq": {
+      "message": "Expired without an answer: it did not leave",
+      "context": "Pilot history",
+      "translation": "Scaduta senza risposta: non è partita"
+    },
+    "jTV2Wz": {
+      "message": "The page changed before the yes: it did not leave",
+      "context": "Pilot history",
+      "translation": "La pagina è cambiata prima del sì: non è partita"
+    },
+    "arTHHk": {
+      "message": "Pilot closed this page because it had stopped something that was about to leave. What was written on it may be lost.",
+      "context": "Pilot history",
+      "translation": "Pilot ha chiuso questa pagina perché aveva fermato qualcosa che stava per partire. Quello che c'era scritto sopra può essere andato perso."
+    },
+    "tb3Rve": {
+      "message": "This site had sends waiting from before this work. Closing the page deleted them, and they will not leave any more. If you wrote something while the network was down, check on the site and, if needed, send it again.",
+      "context": "Pilot history",
+      "translation": "Su questo sito c'erano invii in sospeso da prima di questo lavoro. Chiudendo la pagina sono stati cancellati e non partiranno più. Se avevi scritto qualcosa mentre mancava la rete, controlla sul sito e, se serve, mandalo di nuovo."
+    },
+    "9jpMlA": {
+      "message": "Ten minutes went by without an answer. This request did not leave, and the page was closed. To try again, ask the bot again.",
+      "context": "Pilot history",
+      "translation": "Sono passati dieci minuti senza risposta. Questa richiesta non è partita e la pagina è stata chiusa. Per riprovare, chiedilo di nuovo al bot."
+    },
+    "eiTGjL": {
+      "message": "The page changed while I waited for your answer. The yes does not count any more, and this request did not leave.",
+      "context": "Pilot history",
+      "translation": "La pagina è cambiata mentre aspettavo la tua risposta. Il sì non vale più e questa richiesta non è partita."
     }
   },
   "ja": {
