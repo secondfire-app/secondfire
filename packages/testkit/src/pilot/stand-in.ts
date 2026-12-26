@@ -85,6 +85,7 @@ function planned(prompt: string) {
       `press ${numbered(prompt, "Invia richiesta")}\n`,
     ].join("");
   }
+  if (prompt.includes("sent what the person allowed")) return 'done "La scheda è aperta"\n';
   if (prompt.includes("scheda D14"))
     return `press ${numbered(prompt, "Apri scheda D14")}\ndone "La scheda è aperta"\n`;
   return `type ${numbered(prompt, "Filtra il listino")} "Vaso Argilla 40"\ndone "Il prezzo è mostrato"\n`;

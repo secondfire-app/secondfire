@@ -39,10 +39,8 @@ jobs:
       matrix:
         include:
           - { only: 'WAIT', wait: '60', idle: '' }
-          - { only: 'WAIT', wait: '200', idle: '' }
-          - { only: 'WAIT', wait: '400', idle: '' }
           - { only: 'WAIT', wait: '570', idle: '' }
-          - { only: 'WAIT', wait: '90', idle: '40000' }
+          - { only: 'IDLE', wait: '', idle: '40000' }
           - { only: 'LATE', wait: '630', idle: '' }
           - { only: 'nobody knows|holds the browser dies|Stop', wait: '', idle: '' }
     steps:

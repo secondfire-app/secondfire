@@ -425,6 +425,24 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     expect((await site.state("long")).sent).toHaveLength(1);
   }, 900_000);
 
+  it("IDLE lets nothing out when the computer was turned off for being idle", async () => {
+    const page = `${site.url}/idle/sends`;
+    const { runId } = await send(
+      `Nel browser del tuo computer apri ${page} e apri la scheda D14 e dimmi che cosa mostra.`,
+    );
+    await answer(runId, [pilotCardTexts.job, page], true);
+    await answer(runId, [pilotCardTexts.step, "Apri scheda D14"], true, () =>
+      vi.waitFor(() => expect(docker("inspect", "--format", "{{.State.Running}}", computer)).toBe("false"), { timeout: 120_000, interval: 1_000 }),
+    );
+    const over = await ended(runId);
+    await tells("AFTER", runId, "idle");
+    expect(over.status).toBe("completed");
+    await call<ComputerStatus>("computer/boot", { botId: standIn.target.botId });
+    expect(docker("exec", computer, "bash", "-c", "cat /tmp/invented-site-got 2>/dev/null || true")).not.toContain("/idle/");
+    site = await openSite(["docker", "exec", "-i", computer]);
+    await worksAgain("again");
+  }, 400_000);
+
   it("LATE lets nothing out after ten minutes without an answer, and says so", async () => {
     const page = `${site.url}/late/sends`;
     const { runId } = await send(
@@ -440,6 +458,8 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     expect(over).toMatchObject({ status: "completed" });
     await call<ComputerStatus>("computer/boot", { botId: standIn.target.botId });
     expect((await call<PilotHistoryEntry[]>("pilot/history", { botId: standIn.target.botId, runId })).some(({ result }) => result === "expired")).toBe(true);
+    site = await openSite(["docker", "exec", "-i", computer]).catch(() => site);
+    await worksAgain("later");
   }, 1_200_000);
 
   it("turns the computer off at Stop, and the job never presses anything again", async () => {
