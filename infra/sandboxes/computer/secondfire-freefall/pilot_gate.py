@@ -157,6 +157,7 @@ class Gate(Ends):
         self.leaving, self.answers = [], {}
         self.covered = [self.site, *([leads] if leads else [])]
         self.settled = self.left = False
+        self.began = 0
         # Only the pressed link says where a tab may go: a script that sends one to an address with a question
         # mark can put anything there, or make the site do something.
         self.link = link
@@ -284,7 +285,8 @@ class Gate(Ends):
     def start(self):
         """From here on, what the browser sends is the gesture's."""
         self.holding = self.during = True
-        self.until = time.monotonic() + ARRIVE_S
+        self.began = time.monotonic()
+        self.until = self.began + ARRIVE_S
 
     @contextlib.contextmanager
     def opening(self, target, url):

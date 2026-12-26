@@ -21,6 +21,8 @@ QUIET_S, MOST_S = 0.3, 1.5
 LEAVES_S = 3
 # How long the loading of a page may take to end once it was told to stop, and one tab to be watched or emptied.
 STOP_S, WATCHED_S = 2, 4
+# How long the page behind a new tab has for what the press made it send. Chromium slows down what is behind.
+BEHIND_S = 2
 # How many times pages are closed, when closing them brings more.
 MOST_TABS = 3
 # Chromium's answer for a tab that is closed already.
@@ -239,10 +241,11 @@ class Ends:
             self.quiet(start, time.monotonic() + STOP_S)
         self.decide(all_of_them=True)
         # The page of a link is only said to be there once all of it is.
-        end = time.monotonic() + LEAVES_S
-        while self.stopped and self.next.coming and not self.closing and time.monotonic() < end:
+        end, behind = time.monotonic() + LEAVES_S, self.began + BEHIND_S if self.next.pages and not self.left else 0
+        while self.stopped and not self.closing and (self.next.coming or time.monotonic() < behind) and time.monotonic() < end:
             self.client.call("Browser.getVersion")
             time.sleep(0.02)
+        self.decide(all_of_them=True)
         self.watched()
         self.settled = True
         if self.onward and self.astray is None and not self.closing:

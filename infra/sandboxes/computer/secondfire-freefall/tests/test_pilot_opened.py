@@ -2,8 +2,11 @@
 calls the link uncertain for that. For anything else that was stopped nobody knows what came of the press."""
 import time
 import unittest
+from unittest.mock import patch
 
 from test_pilot import HEAD, PageTest
+
+import pilot_end
 
 LINE = "const line = new WebSocket(location.origin.replace('http', 'ws') + '/line');"
 SEND = "const send = (path) => fetch(path, { method: 'POST', body: 'x' }).catch(() => 0);"
@@ -28,6 +31,8 @@ class OpenedTest(PageTest):
         "/saves": link("/reads", "go.onclick = () => navigator.sendBeacon('/save', 'x')"),
         "/savesCalm": link("/calm", "go.onclick = () => navigator.sendBeacon('/save', 'x')"),
         "/savesTab": link("/reads", "go.onclick = () => setTimeout(() => navigator.sendBeacon('/save', 'x'), 200)", "target=_blank"),
+        "/savesBehind": link("/reads", "go.onclick = () => setTimeout(() => navigator.sendBeacon('/save', 'x'), 2000)", "target=_blank"),
+        "/savesLater": link("/reads", "go.onclick = () => setTimeout(() => navigator.sendBeacon('/save', 'x'), 4000)", "target=_blank"),
         "/savesLeaving": link("/reads", "onpagehide = () => navigator.sendBeacon('/save', 'x')"),
         "/wrong": HEAD + f"<h1>Errore</h1><script>{SEND}send('/read')</script>", "/toWrong": link("/wrong"),
         "/mail": HEAD + "<form action=/reads><label>Testo <input name=text value='Ciao Paola'></label><button id=go>Invia</button></form>",
@@ -68,7 +73,18 @@ class OpenedTest(PageTest):
                 self.assertIsNone(self.ends().get("lateOpened"))
 
     def test_what_the_page_of_the_link_sent_may_have_been_the_work(self):
-        self.uncertain("/saves", "/savesCalm", "/savesTab", "/savesLeaving")
+        self.uncertain("/saves", "/savesCalm", "/savesLeaving")
+
+    def test_the_page_behind_a_new_tab_has_time_for_what_the_press_made_it_send(self):
+        """Chromium moves such a page once a second at most, and a slow computer later still: here it has longer."""
+        with patch.object(pilot_end, "BEHIND_S", 5):
+            self.uncertain("/savesTab", "/savesBehind")
+
+    def test_what_the_page_behind_sends_much_later_is_told_as_uncertain_then(self):
+        self.assertTrue(self.go("/savesLater").get("opened"))
+        time.sleep(4)
+        ended = self.ends()
+        self.assertEqual((ended.get("late"), ended.get("lateOpened")), ([self.lab.site], None), ended)
 
     def test_a_script_that_goes_there_is_no_link(self):
         self.uncertain("/script", "/elsewhere")
