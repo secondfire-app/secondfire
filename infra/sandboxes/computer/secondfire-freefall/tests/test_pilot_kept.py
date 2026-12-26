@@ -68,6 +68,10 @@ class KeptTest(PageTest):
         pilot_kept.put(self.lab.port, [dict(site=self.lab.site, cookies=[wrong]),
                                        dict(site=self.lab.site.replace("https", "http"), cookies=[dict(wrong, domain="localhost")])])
         self.assertEqual(self.lab.client.call("Storage.getCookies")["cookies"], [])
+        # One for the whole company never travels without https, whatever the site said.
+        pilot_kept.put(self.lab.port, [dict(site="https://posta.luna.example", cookies=[dict(wrong, domain=".luna.example")])])
+        self.assertEqual([(one["domain"], one["secure"]) for one in self.lab.client.call("Storage.getCookies")["cookies"]], [(".luna.example", True)])
+        self.lab.client.call("Storage.clearCookies")
         self.fill(self.lab.site, dict(name="sid", value="x"))
         self.assertEqual(self.take(self.lab.site.replace("https", "http")), [dict(site=self.lab.site.replace("https", "http"), cookies=[])])
 
