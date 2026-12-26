@@ -28,6 +28,7 @@ sys.path[:0] = [str(HERE.parent), str(COMPUTER)]
 BROWSER_FLAGS = re.search(r"--disable-features=\S+", (COMPUTER / "rakazo-browser").read_text())[0].strip('"') + ",LocalNetworkAccessChecks"
 
 import page_secrets  # noqa: E402
+import pilot_gate  # noqa: E402
 import pilot_page  # noqa: E402
 import pilot_photo  # noqa: E402
 
@@ -132,6 +133,25 @@ class Handler(http.server.BaseHTTPRequestHandler):
 def free_port():
     with contextlib.closing(socket.create_server(("127.0.0.1", 0))) as sock:
         return sock.getsockname()[1]
+
+
+def saying_why(enter):
+    """A step says only that some tab could not be watched. When a test meets that, its log says what was missing."""
+    @functools.wraps(enter)
+    def entered(gate):
+        try:
+            return enter(gate)
+        except pilot_gate.Unwatched:
+            lines, answers = gate.lines, gate.client._pending
+            print("Not watched:", gate.unwatched, [(session[:4], method, answers.get(number)) for number, (session, method)
+                  in gate.asked.items()], list(lines.arming.values()), [one["why"] for one in lines.standing.values()],
+                  lines.unborn, file=sys.stderr)
+            raise
+
+    return entered
+
+
+pilot_gate.Gate.__enter__ = saying_why(pilot_gate.Gate.__enter__)
 
 
 class Lab:
