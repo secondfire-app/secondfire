@@ -12,7 +12,8 @@ async function _pilot(operation, spec) {
     // A new page starts a new count: a picture of the page before must never pass for one of this.
     page: Array.from(crypto.getRandomValues(new Uint32Array(2)), (n) => n.toString(36)).join(""),
     // What is sealed can hold a password: nobody who reads a seal may guess at it.
-    salt: crypto.randomUUID(),
+    // `randomUUID` is only there on pages that came over https.
+    salt: Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"),
     next: 1,
     expect: null,
     touched: 0,
