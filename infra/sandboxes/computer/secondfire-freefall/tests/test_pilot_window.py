@@ -10,10 +10,13 @@ import sys
 import tempfile
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from pilot_lab import Lab
 
+#: What starts every screen of a bot's computer.
+START = Path(__file__).parents[2] / "secondfire-desktop" / "start-display"
 READY = all(map(shutil.which, ("Xvfb", "fluxbox"))) and importlib.util.find_spec("Xlib")
 PAGE = "<!doctype html><title>Prova</title><button>Cerca</button>"
 #: Another program: a window of its own, or one that belongs to the window in front.
@@ -41,7 +44,7 @@ class WindowTest(unittest.TestCase):
         home = tempfile.TemporaryDirectory()
         cls.addClassCleanup(home.cleanup)
         shown, told = os.pipe()
-        cls.start("Xvfb", "-displayfd", str(told), "-screen", "0", "1280x800x24", pass_fds=[told])
+        cls.start("sh", str(START), "-displayfd", str(told), pass_fds=[told])
         os.close(told)
         with os.fdopen(shown) as number:
             screen = mock.patch.dict(os.environ, DISPLAY=f":{number.readline().strip()}", HOME=home.name)
@@ -82,6 +85,14 @@ class WindowTest(unittest.TestCase):
     def assert_seen(self):
         found = self.look()
         self.assertTrue(found["ok"], found.get("error"))
+
+    def test_a_screen_that_nobody_touches_for_long_stays_open_to_pilot(self):
+        """Pilot does not touch the mouse either, and a screen saver on closes the screen to it."""
+        from Xlib import display
+
+        screen = display.Display()
+        self.addCleanup(screen.close)
+        self.assertEqual(screen.get_screen_saver().timeout, 0)
 
     def test_only_the_managed_browser_in_front_is_looked_at(self):
         from Xlib import X, display
