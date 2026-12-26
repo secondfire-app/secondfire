@@ -136,7 +136,7 @@ Two requests do not leave either, but nobody is asked about them and the page st
 
 The page stays open only when Pilot can read all of the request and nothing in it is of this job. That check knows what common sites do, by mistake or by habit. **It does not stop a hostile page**, which can always scramble what it says, and then say it when nobody looks. Of the job are what Pilot wrote, every value a card showed, the draft, and the name and marks of a saved login. Pilot looks for them in the address, in the names and values of the headers other than the cookies, and in the body, also when they are written for an address, for HTML or for a script, in base64 or in hexadecimal, one inside the other. From twelve characters on, a piece of a text is enough. A request that is packed, larger than 256 KB, or holds a code too long to tell what is in it counts as of the job.
 
-Then the page is closed as above. Without a yes a card comes. After a yes nothing more is asked: when what was approved went through, Pilot opens the page again, unless its own address holds a text of the job or it was a page that came after. It would send the same again with nobody watching, so there the job ends and the bot says what was done.
+Otherwise the page is closed as above. Without a yes there is no card either: the job ends there, and the bot says what was stopped. A common case is a counter that reports the address of a page of results, after Pilot searched for something. After a yes nothing more is asked: when what was approved went through, Pilot opens the page again, unless its own address holds a text of the job or it was a page that came after. It would send the same again with nobody watching, so there the job ends and the bot says what was done.
 
 #### What Pilot does not watch between two gestures
 
@@ -198,7 +198,7 @@ The results do not promise more than Pilot saw. When one part of an outcome is u
 And where it asks more than needed:
 
 - A site that counts visits or clicks at its own address: a card, and a closed page, at every click that is counted. Such sites cannot be used for now.
-- A visit counter of another company that also tells the address of the page, as most do, when that address holds a text of the job. Example: Pilot searches for «Paola Bianchi», the results are at an address with those words, and the counter there passes them on: the page is closed. The same goes for a counter that packs what it says.
+- A visit counter of another company that also tells the address of the page, as most do, when that address holds a text of the job. Example: Pilot searches for «Paola Bianchi», the results are at an address with those words, and the counter there passes them on: the page is closed and the job ends, at the first click. The same goes for a counter that packs what it says.
 - Links with a name of their own, such as a customer or a product. On 58 invented links of three sites Pilot asks for 18, and asked for 5 before this rule.
 - A button whose script opens an address with a question mark, a reload of one, or a step back to one.
 - Many sites search, or load their next page, in the background with a request that looks like a change. Pilot cannot tell it from one: it closes the page and asks. After the yes the request leaves, but its answer reaches no page, so such a site cannot be used this way. The same goes for a site that saves while one writes and does not bring back the draft.
