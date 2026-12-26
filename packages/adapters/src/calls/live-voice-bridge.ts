@@ -48,6 +48,7 @@ import { LiveVoicePlayback } from "./live-voice-playback.js";
 import { LiveVoiceRuns } from "./live-voice-run.js";
 import { callAnswer, deviceKind, endsQuestion } from "./secondfire-call-answer.js"; // SECONDFIRE: call-answer
 import { LostCall } from "./secondfire-call-close.js"; // SECONDFIRE: call-answer
+import { LivePace } from "./secondfire-live-pace.js"; // SECONDFIRE: live-speed
 import { liveVoiceLevelGuard } from "./secondfire-live-voice-level.js"; // SECONDFIRE: data-levels
 import type { StopVoiceWork, VoiceStop } from "./secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
 import { voiceStop } from "./secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
@@ -351,8 +352,21 @@ export class LiveVoiceBridge {
       openingInstruction = undefined;
       model.instruct(instruction);
     };
+    // SECONDFIRE: live-speed
+    const cutOffSpeech = () => {
+      playback.cutOff();
+      device.send({ type: "speech_started" });
+    };
+
     const floor = new LiveVoiceFloor();
-    const reply = callAnswer(floor, params.device, () => ({ model, delegations })); // SECONDFIRE: call-answer
+    // SECONDFIRE: live-speed
+    const pace = params.screen
+      ? undefined
+      : new LivePace(floor, {
+          send: (message) => device.send(message),
+          cut: cutOffSpeech,
+        });
+    const reply = callAnswer(floor, params.device, () => ({ model, delegations }), pace); // SECONDFIRE: call-answer
     const playback = new LiveVoicePlayback();
     let provider: string | undefined;
     /** Chat writes of the call, one after another so they keep the order of the conversation. */
@@ -366,12 +380,14 @@ export class LiveVoiceBridge {
     };
 
     const device = new LiveVoiceDevice(ws, params.resume === "offer", {
-      audio: (payload) => {
+      audio: (payload, voiced) => {
+        if (voiced) pace?.voiced(); // SECONDFIRE: live-speed
         if (params.screen) return takeScreenMessage?.({ type: "audio", payload });
         playbackReady();
         modelAudio(payload); // SECONDFIRE: data-levels
       },
       other: (message) => {
+        if (message.type === "sound") return pace?.receipt(message); // SECONDFIRE: live-speed
         if (message.type === "playback_ready") playbackReady();
         else if (message.type === "gap") playback.callerHeardGap(message.ms, message.lateMs);
         else takeScreenMessage?.(message);
@@ -379,6 +395,7 @@ export class LiveVoiceBridge {
       away: () => {
         log.info("live voice device out of reach");
         floor.hold();
+        pace?.cancel("away"); // SECONDFIRE: live-speed
       },
       back: ({ catchUpMs, missedMs, replayMs, unheard, awaited }) => {
         const missed = replayMs ? "replayed" : unheard === undefined ? "nothing" : "to tell";
@@ -424,6 +441,7 @@ export class LiveVoiceBridge {
       if (played) log.info("live voice playback", { player: params.player, provider, ...played });
       delegations?.end();
       floor.end();
+      pace?.end(); // SECONDFIRE: live-speed
       if (durationTimer) {
         clearTimeout(durationTimer);
         durationTimer = null;
@@ -584,11 +602,12 @@ export class LiveVoiceBridge {
 
       const sendWords = (
         words: string, // SECONDFIRE: call-answer
+        nonce = callClientNonce(params.callId, { live: true }), // SECONDFIRE: live-speed
       ) =>
         transcriptChain.then(async () => {
           const refused = await refusal();
           if (refused || !setup) return { refused: refused ?? "" };
-          return this.sendToBot(actor, setup.bot.id, setup.threadId, params.callId, words, stop); // SECONDFIRE: continuous-voice
+          return this.sendToBot(actor, setup.bot.id, setup.threadId, nonce, words, stop); // SECONDFIRE: continuous-voice
         });
       if (setup && !params.screen) reply.keepLastWords(persistTranscript, sendWords);
       const answer = reply.answer; // SECONDFIRE: call-answer
@@ -615,11 +634,13 @@ export class LiveVoiceBridge {
                   answer(callId, text, false);
                   return;
                 }
-                if (final) reply.ready(); // SECONDFIRE: call-answer
+                if (final) reply.ready(callId); // SECONDFIRE: call-answer
                 floor.speak({
                   say: () => {
+                    pace?.admitted(callId); // SECONDFIRE: live-speed
                     delivery = delivery.then(async () => {
                       if (closed || !stillTrue()) return;
+                      pace?.access(callId); // SECONDFIRE: live-speed
                       const denied = await refusal();
                       if (denied) return cleanup("Check the chat before continuing this call.");
                       if (!closed && stillTrue())
@@ -646,17 +667,19 @@ export class LiveVoiceBridge {
       /** Sends words to the bot after the lines already said, and follows the work on them. */
       const handOver = async (callId: string, words: string) => {
         if (!setup || !runs) return;
-        reply.begin(callId); // SECONDFIRE: call-answer
+        const nonce = callClientNonce(params.callId, { live: true }); // SECONDFIRE: live-speed
+        reply.begin(callId, nonce); // SECONDFIRE: call-answer
         sendingWords += 1;
         device.send({ type: "phase", phase: "thinking" });
         try {
-          const sending = sendWords(words); // SECONDFIRE: call-answer
+          const sending = sendWords(words, nonce); // SECONDFIRE: call-answer
           transcriptChain = bestEffort("live-voice.send-words", sending).then(() => undefined);
           const sent = await sending;
           if ("refused" in sent) {
             await cleanup(sent.refused);
           } else if (sent.runId) {
             const { messageId, runId, taskId } = sent;
+            pace?.active(callId); // SECONDFIRE: live-speed
             await runs.follow({ callId, text: words, messageId, runId, joined: !taskId });
           } else {
             answer(callId, liveVoiceNewsText({ kind: "queued" }), true);
@@ -721,11 +744,7 @@ export class LiveVoiceBridge {
         await handOver(toolCallId, requestText);
       };
 
-      const cutOffSpeech = () => {
-        playback.cutOff();
-        device.send({ type: "speech_started" });
-      };
-
+      // SECONDFIRE: live-speed
       const onProviderEvent = (event: RealtimeVoiceEvent) => {
         if (closed) return;
         switch (event.type) {
@@ -736,6 +755,7 @@ export class LiveVoiceBridge {
               {
                 type: "audio",
                 payload: event.payload,
+                ...pace?.audio(), // SECONDFIRE: live-speed
                 ...(event.pauseMs === undefined ? {} : { pauseMs: event.pauseMs }),
               },
               model?.owesWords,
@@ -830,6 +850,7 @@ export class LiveVoiceBridge {
         onEvent: onProviderEvent,
       });
       const opened = await model.open();
+      pace?.prepare(model.session?.waitClip); // SECONDFIRE: live-speed
       reply.provider = opened.provider; // SECONDFIRE: call-answer
       provider = opened.provider;
       if (closed) return;
@@ -987,7 +1008,7 @@ export class LiveVoiceBridge {
     actor: Actor,
     botId: string,
     threadId: string,
-    callId: string,
+    clientNonce: string, // SECONDFIRE: live-speed
     text: string,
     stop?: VoiceStop, // SECONDFIRE: continuous-voice
   ) {
@@ -1002,7 +1023,7 @@ export class LiveVoiceBridge {
         prompt: text,
         trigger: "user",
         claim: stop?.claim, // SECONDFIRE: continuous-voice
-        clientNonce: callClientNonce(callId, { live: true }),
+        clientNonce, // SECONDFIRE: live-speed
       }),
     );
     if (sent.taskId && sent.runId) await wakeRun(this.deps.jobs, sent.runId);

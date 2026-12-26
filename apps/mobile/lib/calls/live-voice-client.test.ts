@@ -366,6 +366,14 @@ describe("mobile live voice client", () => {
         firstAudioReceivedMs: 600,
         playbackStartMs: 690,
       });
+      // SECONDFIRE: live-speed
+      const sound = { key: "sample", kind: "answer" };
+      fake.emitDrained();
+      socket.onmessage?.({ data: JSON.stringify({ type: "audio", payload: "CCCC", sound }) });
+      fake.emitStarted();
+      expect(sent.map((m) => JSON.parse(m)).filter((m) => m.type === "sound")).toEqual([
+        expect.objectContaining({ event: "started", sound }),
+      ]);
       client.close();
       expect(reportTiming).toHaveBeenLastCalledWith(
         expect.objectContaining({

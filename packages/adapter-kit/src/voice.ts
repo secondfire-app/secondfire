@@ -120,6 +120,13 @@ export type RealtimeVoiceEvent =
   | { type: "closed"; error?: string; renewable?: boolean };
 
 export interface RealtimeVoiceSessionRequest {
+  // SECONDFIRE: live-speed
+  cacheWait?: (
+    voice: string,
+    language: string,
+    line: string,
+    render: () => Promise<string | undefined>,
+  ) => Promise<string | undefined>;
   botName?: string; // SECONDFIRE: continuous-voice
   apiKey: string;
   /** Without one, the adapter uses its default realtime model. */
@@ -151,6 +158,7 @@ export interface RealtimeVoiceSessionRequest {
 
 /** A live speech-to-speech session with a realtime model. */
 export interface RealtimeVoiceSession {
+  readonly waitClip?: Promise<string | undefined>; // SECONDFIRE: live-speed
   readonly stopWorkOnEnd?: boolean; // SECONDFIRE: continuous-voice
   // SECONDFIRE: call-answer
   /** Nothing but the one answer to a tool call makes it speak. */

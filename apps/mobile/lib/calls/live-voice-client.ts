@@ -3,7 +3,13 @@ import type { VoiceTiming } from "@rakazo/contracts";
 import type { LiveVoicePlayer, LiveVoiceResume } from "@rakazo/contracts/voice-live";
 import { buildLiveVoiceWsUrl, VOICE_LIVE_SAMPLE_RATE } from "@rakazo/contracts/voice-live";
 import type { LiveVoiceLinkMessage, LiveVoiceSocket } from "@rakazo/core";
-import { AiConsentBlocked, LiveVoiceLink, takeVoiceStop, voiceTiming } from "@rakazo/core"; // SECONDFIRE: continuous-voice
+import {
+  AiConsentBlocked,
+  LiveVoiceLink,
+  liveSound,
+  takeVoiceStop,
+  voiceTiming,
+} from "@rakazo/core"; // SECONDFIRE: continuous-voice
 import { bestEffort } from "@rakazo/logging/best-effort";
 import type { ApiRequestContext } from "../api/api";
 import { reportMobileError } from "../platform/monitoring";
@@ -152,6 +158,7 @@ export function startMobileLiveVoiceSession(
   let drainingReason: { farewell?: string } | null = null;
   let drainTimer: ReturnType<typeof setTimeout> | null = null;
   let link: LiveVoiceLink | null = null;
+  const sound = liveSound((event) => link?.send(event)); // SECONDFIRE: live-speed
   let callSounds = false;
   let awayAt: number | null = null;
   let awayCued = false;
@@ -314,6 +321,7 @@ export function startMobileLiveVoiceSession(
           captured = true;
           if (!link?.sendAudio(base64)) return;
           if (voiced && !playing && awayAt === null) turn?.frame();
+          if (voiced && awayAt === null) sound.voiced(); // SECONDFIRE: live-speed
           if (sentAudio) return;
           sentAudio = true;
           clearCaptureTimer();
@@ -321,6 +329,7 @@ export function startMobileLiveVoiceSession(
         }),
         audio.addListener("onPlaybackDrained", () => {
           // A reconnect cue leaves the phase as it was.
+          if (playing) sound.drained(); // SECONDFIRE: live-speed
           if (playing) finishPlayback();
         }),
         audio.addListener("onFailed", () => {
@@ -341,6 +350,7 @@ export function startMobileLiveVoiceSession(
             if (playing && provider) {
               timing?.mark("playbackStartMs");
               turn?.started(provider);
+              sound.started(); // SECONDFIRE: live-speed
             }
           }),
         );
@@ -424,13 +434,16 @@ export function startMobileLiveVoiceSession(
             turn?.received();
             clearCaptureTimer();
           }
+          sound.received(msg.sound); // SECONDFIRE: live-speed
           playing = true;
           if (audio.supportsPauses && msg.pauseMs !== undefined) {
             audio.play(msg.payload, msg.pauseMs);
           } else audio.play(msg.payload);
+          if (!audio.supportsTurnTiming) sound.started(0); // SECONDFIRE: live-speed
           if (host.isActive()) host.onUpdate({ phase: "speaking" });
           return;
         case "speech_started":
+          sound.cancel(); // SECONDFIRE: live-speed
           turn?.reset();
           audio?.flush();
           finishPlayback();

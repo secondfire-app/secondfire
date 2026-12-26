@@ -1,4 +1,5 @@
 import type { RealtimeVoiceEvent, RealtimeVoiceSessionRequest } from "@rakazo/adapter-kit";
+import { deferred } from "@rakazo/core/test-async";
 import { getLogger } from "@rakazo/logging";
 import { afterEach, expect, it, vi } from "vitest";
 import { LIVE_VOICE_TOOLS } from "../../../calls/live-voice.tool-definition.js";
@@ -256,4 +257,78 @@ it("distinguishes signing refusals and deletes the private agent without logging
   } finally {
     warn.mockRestore();
   }
+});
+
+it.each([
+  ["it-IT", "it", "Un attimo, guardo."],
+  ["fr-FR", "fr", "Un instant, je regarde."],
+])("prepares only the catalog line in the selected voice for %s", async (language, code, text) => {
+  const fixture = setup();
+  const pcm = Buffer.alloc(24_000, 1).toString("base64");
+  const requests: unknown[] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (!url.includes("/with-timestamps")) return fixture.rest(url, init);
+    requests.push([url.split("/text-to-speech/")[1], JSON.parse(String(init.body))]);
+    return Response.json({ audio_base64: pcm, normalized_alignment: { characters: [...text] } });
+  });
+  const session = await fixture.start({ language, cacheWait: (_v, _l, _t, render) => render() });
+  expect(await session.waitClip).toBe(pcm);
+  expect(requests).toEqual([
+    [
+      "voice-test/with-timestamps?output_format=pcm_24000",
+      { text, language_code: code, model_id: "eleven_flash_v2_5" },
+    ],
+  ]);
+  fixture.emit({ type: "audio", audio_event: { audio_base_64: "unrequested", event_id: 1 } });
+  expect(fixture.events).toEqual([]);
+  await session.close();
+});
+
+it("rejects a paid clip with extra words without opening the agent gate", async () => {
+  const fixture = setup();
+  const render = vi.fn(async () =>
+    Response.json({
+      audio_base64: "AQI=",
+      normalized_alignment: { characters: ["Un attimo, guardo. Tutto fatto."] },
+    }),
+  );
+  vi.stubGlobal("fetch", (url: string, init: RequestInit) =>
+    url.includes("/with-timestamps") ? render() : fixture.rest(url, init),
+  );
+  const session = await fixture.start({ cacheWait: (_v, _l, _t, make) => make() });
+  expect(await session.waitClip).toBeUndefined();
+  expect(render).toHaveBeenCalledOnce();
+  fixture.emit({ type: "audio", audio_event: { audio_base_64: "late", event_id: 2 } });
+  expect(fixture.events).toEqual([]);
+  await session.close();
+});
+
+it("finishes and saves an in-flight wait after the caller hangs up", async () => {
+  const fixture = setup();
+  const controller = new AbortController();
+  const response = deferred<Response>();
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (!url.includes("/with-timestamps")) return fixture.rest(url, init);
+    const result = await response.promise;
+    init.signal!.throwIfAborted();
+    return result;
+  });
+  let saved: string | undefined;
+  const session = await fixture.start({
+    signal: controller.signal,
+    cacheWait: async (_v, _l, _t, make) => {
+      saved = await make();
+      return saved;
+    },
+  });
+  controller.abort();
+  await session.close();
+  response.resolve(
+    Response.json({
+      audio_base64: "AQI=",
+      normalized_alignment: { characters: ["Un attimo, guardo."] },
+    }),
+  );
+  await session.waitClip;
+  expect(saved).toBe("AQI=");
 });
