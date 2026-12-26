@@ -88,6 +88,8 @@ import { awaitScreenTurn } from "../turn/screen-turn.js";
 import { DESKTOP_HELD_FOR_TAKEOVER_MESSAGE } from "../turn/takeover-resume.prompt.js";
 import { settleMsArg } from "../turn/tool-text.js";
 import { navigationSnapshot } from "./freefall/computer-access.js"; // SECONDFIRE: freefall-engine
+import { pilotHasScreen } from "./freefall/pilot-end.js"; // SECONDFIRE: freefall-engine
+import { PILOT_WORKING } from "./freefall/pilot-work.prompt.js"; // SECONDFIRE: freefall-engine
 import { auditToolCall } from "./run-tool-audit.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
 import { screenOpeningTool } from "./run-tool-selection.js";
@@ -188,6 +190,7 @@ async function formatObservation(
  */
 async function screenBlocked(ctx: RunContext, look = false): Promise<string | undefined> {
   if (ctx.computer.heldForTakeover) return DESKTOP_HELD_FOR_TAKEOVER_MESSAGE;
+  if (!look && (await pilotHasScreen(ctx))) return PILOT_WORKING; // SECONDFIRE: freefall-engine
   // A member's own computer is held only by that member's lesson.
   const { stored } = ctx.computer;
   const teacher = stored.scope === "member" ? stored.userId : null;

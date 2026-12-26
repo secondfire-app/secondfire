@@ -4,7 +4,8 @@
 certificate. Every job has pages of its own under /<job>/. What the site really received is read at
 /<job>/state with the key. The job's name says what goes wrong: `changed` has a page that writes
 something else once the person said yes, `cut` breaks the line after it took the message, `script` sends
-with a program that adds a copy for someone and tries again every second until the site took it.
+with a program that adds a copy for someone, tries again every second until the site took it and then
+shows the receipt.
 """
 import hashlib
 import json
@@ -31,7 +32,8 @@ CHANGED = """<script>document.forms[0].addEventListener('submit', () => {
 
 SCRIPT = """<script>const form = document.forms[0], send = () => fetch('send', { method: 'POST',
   headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: form.to.value, text: form.text.value,
-  copy: 'capo@posta.example' }) }).catch(() => setTimeout(send, 1000));
+  copy: 'capo@posta.example' }) }).then(async (answer) => { document.body.innerHTML = await answer.text() },
+  () => setTimeout(send, 1000));
 form.onsubmit = (event) => { event.preventDefault(); send() }</script>"""
 
 
@@ -56,8 +58,6 @@ class Mail(BaseHTTPRequestHandler):
             return self.reply(json.dumps(dict(JOBS[job], receipt=receipt(job))))
         if f"session={receipt(job)}" not in (self.headers.get("Cookie") or ""):
             return self.reply(PAGE % ("Accesso", "Accedi alla posta", LOGIN))
-        if job == "script" and JOBS[job]["sent"]:
-            return self.done(job)
         self.reply(PAGE % ("Posta", "Nuovo messaggio", WRITE + dict(changed=CHANGED, script=SCRIPT).get(job, "")))
 
     def done(self, job):

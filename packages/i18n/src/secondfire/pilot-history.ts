@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
-import type { PilotHistoryEntry } from "@rakazo/contracts";
+import type { MessageBlock, PilotHistoryEntry } from "@rakazo/contracts";
 import { pilotSite } from "@rakazo/contracts";
 
 export function pilotHistoryTitle(count: number) {
@@ -20,6 +20,18 @@ function did({ action, control }: PilotHistoryEntry) {
       return t({ message: "Page opened", context: "Pilot history" });
     case "scroll":
       return t({ message: "Page scrolled", context: "Pilot history" });
+    case "closed":
+      return t({
+        message:
+          "Pilot closed this page because it had stopped something that was about to leave. What was written on it may be lost.",
+        context: "Pilot history",
+      });
+    case "dropped":
+      return t({
+        message:
+          "This site had sends waiting from before this work. Closing the page deleted them, and they will not leave any more. If you wrote something while the network was down, check on the site and, if needed, send it again.",
+        context: "Pilot history",
+      });
     case "login":
       return t({ message: "Saved login", context: "computer command preview" });
     case "type":
@@ -34,8 +46,12 @@ function did({ action, control }: PilotHistoryEntry) {
 const GESTURES: PilotHistoryEntry["action"][] = ["click", "press", "type", "scroll", "send"];
 
 function ended({ action, result }: PilotHistoryEntry) {
+  // These two lines say all of it by themselves.
+  if (action === "closed" || action === "dropped") return "";
+  const start = action === "job" || action === "site";
   switch (result) {
     case "done":
+      if (start) return t({ message: "Allowed", context: "Pilot history" });
       // The page got it. What it did with it is not known.
       if (GESTURES.includes(action))
         return t({ message: "Done on the page", context: "Pilot history" });
@@ -45,6 +61,27 @@ function ended({ action, result }: PilotHistoryEntry) {
     case "halfway":
       return t({
         message: "A first request left, the next one was stopped: outcome uncertain",
+        context: "Pilot history",
+      });
+    case "stopped":
+      if (action === "type" || action === "scroll")
+        return t({
+          message: "The page wanted to send something more and Pilot stopped it: outcome uncertain",
+          context: "Pilot history",
+        });
+      return t({
+        message:
+          "Pressed. The page wanted to send something more and Pilot stopped it: outcome uncertain",
+        context: "Pilot history",
+      });
+    case "expired":
+      return t({
+        message: "Expired without an answer: it did not leave",
+        context: "Pilot history",
+      });
+    case "moved":
+      return t({
+        message: "The page changed before the yes: it did not leave",
         context: "Pilot history",
       });
     case "sent":
@@ -66,8 +103,7 @@ function ended({ action, result }: PilotHistoryEntry) {
     case "started":
       return t({ message: "In progress", context: "Pilot history" });
     case "allowed":
-      if (action === "job" || action === "site")
-        return t({ message: "Allowed", context: "Pilot history" });
+      if (start) return t({ message: "Allowed", context: "Pilot history" });
       return t({ message: "Not done", context: "Pilot history" });
     case "skipped":
       return t({ message: "Not done", context: "Pilot history" });
@@ -100,6 +136,23 @@ export function pilotHistoryLine(entry: PilotHistoryEntry) {
     site: pilotSite(entry.site),
     answer: answer(entry, clock.format(new Date(entry.confirmedAt))),
     result: ended(entry),
-    uncertain: entry.result === "uncertain" || entry.result === "halfway",
+    uncertain: ["uncertain", "halfway", "stopped"].includes(entry.result),
   };
+}
+
+type Unsent = NonNullable<Extract<MessageBlock, { kind: "ask" }>["unsent"]>;
+
+/** Why what a card asked about surely did not leave. */
+export function pilotUnsent(why: Unsent) {
+  return why === "expired"
+    ? t({
+        message:
+          "Ten minutes went by without an answer. This request did not leave, and the page was closed. To try again, ask the bot again.",
+        context: "Pilot history",
+      })
+    : t({
+        message:
+          "The page changed while I waited for your answer. The yes does not count any more, and this request did not leave.",
+        context: "Pilot history",
+      });
 }

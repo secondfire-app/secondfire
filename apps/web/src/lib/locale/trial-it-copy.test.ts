@@ -12,7 +12,7 @@ import {
   freefallPreview,
   loginSummary,
 } from "@rakazo/i18n/secondfire-freefall-actions";
-import { pilotHistoryLine } from "@rakazo/i18n/secondfire-pilot-history";
+import { pilotHistoryLine, pilotUnsent } from "@rakazo/i18n/secondfire-pilot-history";
 import { afterEach, beforeAll, expect, it } from "vitest";
 
 let messages: Messages;
@@ -364,4 +364,22 @@ it("tells what Pilot did, how it ended and who said yes", () => {
   expect(line({ result: "asked" }).result).toBe("Ha chiesto prima di farlo");
   // A yes nothing was done with is no action.
   expect(line({ result: "allowed" }).result).toBe("Non fatto");
+  expect(line({ action: "click", result: "stopped" })).toMatchObject({
+    result: "Premuto. La pagina voleva mandare anche altro e Pilot l'ha fermato: esito incerto",
+    uncertain: true,
+  });
+  // Nobody pressed anything here.
+  expect(line({ action: "scroll", result: "stopped" }).result).not.toContain("Premuto");
+  expect(line({ result: "expired" }).result).toBe("Scaduta senza risposta: non è partita");
+  expect(line({ result: "moved" }).result).toBe("La pagina è cambiata prima del sì: non è partita");
+  expect(line({ action: "closed", result: "done" })).toMatchObject({
+    action:
+      "Pilot ha chiuso questa pagina perché aveva fermato qualcosa che stava per partire. Quello che c'era scritto sopra può essere andato perso.",
+    result: "",
+  });
+  expect(line({ action: "dropped", result: "done" }).action).toMatch(
+    /^Su questo sito c'erano invii in sospeso da prima di questo lavoro\. .* mandalo di nuovo\.$/,
+  );
+  expect(pilotUnsent("expired")).toMatch(/^Sono passati dieci minuti senza risposta\./);
+  expect(pilotUnsent("moved")).toMatch(/^La pagina è cambiata mentre aspettavo la tua risposta\./);
 });

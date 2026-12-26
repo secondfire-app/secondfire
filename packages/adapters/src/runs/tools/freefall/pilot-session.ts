@@ -30,7 +30,8 @@ import {
 } from "@rakazo/core";
 import type { PilotWorkStep } from "@rakazo/db";
 import {
-  dropPilotPhotos,
+  amendPilotAction,
+  keepPilotStep,
   markPilotAction,
   notePilotWork,
   pilotCardSteps,
@@ -44,13 +45,7 @@ import * as z from "zod";
 import type { RunContext } from "../../assembly/run-context.js";
 import { openLogin, siteLogin } from "./login.js";
 import type { PilotEnding } from "./pilot-work.prompt.js";
-import {
-  PILOT_REOPENED,
-  PILOT_SHUT,
-  PILOT_UNHEARD,
-  PILOT_UNSEEN,
-  pilotTask,
-} from "./pilot-work.prompt.js";
+import { PILOT_UNSEEN, pilotTask } from "./pilot-work.prompt.js";
 import type { Planner } from "./planner.js";
 import { freefallModel, planner } from "./planner.js";
 import { ownScreen } from "./secondfire-engine.js";
@@ -60,11 +55,13 @@ const CALLS = 200;
 /** Sessions that may start over in a row because the page moved before anything was pressed. */
 const RESTARTS = 3;
 const command = "freefall_pilot" as const;
+/** Those that need the browser held for this very job. */
+const HOLDS = ["act", "login", "send"];
 /** Every request but what is known of the job as a whole. */
 type Request = PilotPageCommand extends infer One
   ? One extends { sites: unknown }
-    ? Omit<One, "sites" | "own">
-    : One
+    ? Omit<One, "sites" | "own" | "job">
+    : Exclude<One, { op: "end" }>
   : never;
 /** An address says what the site is, not what the job is about. Only what comes after its question mark counts. */
 const ADDRESS = /^(?:[A-Z]+ )?(?:https?:\/\/[^\s/]+)?\/\S*$/;
@@ -110,7 +107,7 @@ const PacketSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("finished"), ending: z.string(), said: z.string() }),
   z.object({ status: z.literal("stopped") }),
 ]);
-type Reply = Extract<PilotPageReply, { ok: true }>;
+type Reply = Extract<PilotPageReply, { ok: true; clock: number }>;
 type Target = NonNullable<Reply["target"]>;
 type Pinned = Target & { pin: string };
 
@@ -158,11 +155,13 @@ function said(gesture: PilotGesture, whole: string, site: string) {
   }[gesture.kind];
   return `${what} on ${pilotSite(site)}`;
 }
-/** What was not let out and nobody was asked about, or cannot be told, which the person may want to know. */
-const besides = ({ aside = [], unheard }: Pick<Reply, "aside" | "unheard">) =>
-  (aside.length
+/** What was not let out and nobody was asked about, which the person may want to know. */
+const besides = ({ aside = [], kept }: Pick<Reply, "aside" | "kept">) =>
+  aside.length
     ? `, and what the page then tried to send to ${aside.map(pilotSite).join(", ")} was stopped`
-    : "") + (unheard ? PILOT_UNHEARD : "");
+    : kept
+      ? ", and something more that the page tried to send was stopped"
+      : "";
 
 /** Every secret of this run, also in the name of a control, stays out of notes and history. */
 const secretsOf = (ctx: RunContext) => [...ctx.secrets, ...(ctx.state.locationSecrets ?? [])];
@@ -265,9 +264,10 @@ export async function pilotPage(job: Job) {
   };
   /** One request to the page. Undefined when the page is not the one that was looked at. */
   const send = async (request: Request, signal: AbortSignal) => {
-    const { sites, steps } = await live(request.op === "report");
+    // What waited for a yes has a time of its own.
+    const { sites, steps } = await live(request.op === "report" || request.op === "send");
     signal.throwIfAborted();
-    const acts = ["act", "open", "login", "send"].includes(request.op);
+    const holds = HOLDS.includes(request.op);
     let reply: PilotPageReply;
     try {
       reply = PilotPageReplySchema.parse(
@@ -276,7 +276,8 @@ export async function pilotPage(job: Job) {
           {
             ...request,
             ...(request.op !== "open" && { sites }),
-            ...(["act", "login", "send"].includes(request.op) && {
+            ...(holds && {
+              job: id,
               own: {
                 wrote: different([...cards.wrote, ...steps.flatMap(({ wrote }) => wrote ?? [])]),
                 shown: different([...cards.shown, ...names]),
@@ -289,7 +290,7 @@ export async function pilotPage(job: Job) {
       );
     } catch {
       // Cut off by Stop, the clock or the connection: the press may have left already.
-      if (acts) throw new PilotStopped("uncertain");
+      if (holds || request.op === "open") throw new PilotStopped("uncertain");
       signal.throwIfAborted();
       throw new PilotStopped("closed");
     }
@@ -297,8 +298,17 @@ export async function pilotPage(job: Job) {
       if (reply.uncertain) throw new PilotStopped("uncertain");
       throw new PilotStopped(STOPPED[reply.error]);
     }
+    if ("ended" in reply) throw new PilotStopped("closed");
     clock = reply.clock;
-    if (reply.ok) return reply;
+    if (reply.ok) {
+      // Of the action before this one, once nobody looked at it any more.
+      if (reply.leaked || reply.late) {
+        await amendPilotAction(prisma, ctx.runId, id, reply.leaked ? "uncertain" : "stopped");
+        await keepPilotStep(prisma, ctx.runId, id);
+      }
+      if (reply.leaked) throw new PilotStopped("uncertain", "what the page did after an action");
+      return reply;
+    }
     if (reply.error === "freefall_elsewhere") {
       if (sites.length >= PILOT_SITES_MAX) throw new PilotStopped("sites");
       throw new PilotElsewhere(reply.site);
@@ -313,6 +323,8 @@ export async function pilotPage(job: Job) {
     line: { card: string } | Omit<Parameters<typeof startPilotAction>[1], "id" | "runId" | "job">,
     act: () => Promise<Reply | undefined>,
     ended: PilotHistoryEntry["result"] = "done",
+    /** When nothing came of it. */
+    none: PilotHistoryEntry["result"] = "skipped",
   ) => {
     const { runId } = ctx;
     const entry = "card" in line ? line.card : randomUUID();
@@ -325,22 +337,28 @@ export async function pilotPage(job: Job) {
       reply = await act();
     } catch (error) {
       if (error instanceof PilotStopped || error instanceof PilotElsewhere)
-        await mark(pilotEnding(error) === "uncertain" ? "uncertain" : "skipped");
+        await mark(pilotEnding(error) === "uncertain" ? "uncertain" : none);
       throw error;
     }
-    const { done = "done", refused, halfway, sent } = reply ?? {};
+    const { done = "done", refused, halfway, sent, kept } = reply ?? {};
     await mark(
       !reply || refused
-        ? "skipped"
+        ? reply
+          ? "skipped"
+          : none
         : done === "part"
           ? halfway
             ? "halfway"
             : "uncertain"
           : done !== "done"
             ? done
-            : sent && ended === "done"
-              ? "sent"
-              : ended,
+            : sent
+              ? ended === "done"
+                ? "sent"
+                : ended
+              : kept
+                ? "stopped"
+                : ended,
     );
     return reply;
   };
@@ -353,7 +371,7 @@ export async function frontSite(ctx: RunContext, computer: ComputerRef) {
   const reply = PilotPageReplySchema.safeParse(
     await ctx.deps.sandbox.pageBrowser!(computer, { command, op: "where" }, ctx.context),
   );
-  return reply.data?.ok ? reply.data.site : undefined;
+  return reply.data?.ok && "clock" in reply.data ? reply.data.site : undefined;
 }
 
 /** What an approved site says at the end, also once the ten minutes are over. Never another one. */
@@ -381,37 +399,48 @@ export async function openPilotPage(page: Page, url: string, signal: AbortSignal
 }
 
 /**
- * What the page tried to send without a yes was stopped, and the page closed. The person can allow that
- * very request, now shown whole. A form that was stopped before the page heard of it needs no closing:
- * there the same gesture is asked again.
+ * What the page tried to send without a yes was stopped. The person can allow that very request, which
+ * waits on the computer and is shown whole. A form that was stopped before the page heard of it is still
+ * there, and the same gesture is asked again.
  */
 async function askHeld(
   page: Page,
   { gesture, seal, step }: { gesture: PilotGesture; seal: string; step: () => Promise<PilotStep> },
-  { site, closed, photo, line, pin, reopen }: Reply,
+  { site, hand, line, pin, reopen, stays }: Reply,
+  expiresAt: number,
   signal: AbortSignal,
-): Promise<PilotStep> {
-  if (closed) {
+): Promise<{ ask: PilotStep; expiresAt: number }> {
+  if (hand || (line && pin && reopen)) {
     const { adds: _, reopen: __, ...rest } = await step();
     const asked = { ...rest, ...(site && site !== rest.site && { leads: site }) };
-    if (line && pin && reopen && !asked.draft)
-      return shown(page.job.work, { ...asked, reason: "line", reopen, pin });
-    if (!photo) throw new PilotStopped("held");
-    const { draft, adds, ...kept } = photo;
-    return shown(page.job.work, {
-      ...asked,
-      reason: "sends",
-      submits: true,
-      ...draftOf(page.job, { draft }, adds),
-      photo: kept,
-    });
+    if (hand) {
+      const ask = shown(page.job.work, {
+        ...asked,
+        reason: "sends",
+        submits: true,
+        ...draftOf(page.job, hand, hand.adds),
+        hand: hand.name,
+      });
+      return { ask, expiresAt: hand.expiresAt };
+    }
+    if (!asked.draft)
+      return {
+        ask: shown(page.job.work, { ...asked, reason: "line", reopen, pin: pin! }),
+        expiresAt,
+      };
   }
+  if (stays) throw new PilotStopped("held");
   const found = await page.send({ command, op: "check", gesture, pin: true }, signal);
   const target = found?.target;
   if (!target?.pin || target.seal !== seal) throw new PilotStopped("held");
-  return stepOf(page.job, gesture, { ...target, pin: target.pin }, line ? "line" : "sends", {
-    held: site,
-  });
+  const ask = await stepOf(
+    page.job,
+    gesture,
+    { ...target, pin: target.pin },
+    line ? "line" : "sends",
+    { held: site },
+  );
+  return { ask, expiresAt };
 }
 
 /**
@@ -426,7 +455,7 @@ export async function pressApproved(
   signal: AbortSignal,
 ) {
   if (step.login) return signIn(page, { card }, step, step.login, expiresAt, signal);
-  if (step.photo) return sendPhoto(page, card, step, step.photo, expiresAt, signal);
+  if (step.hand) return sendHand(page, card, step, step.hand, expiresAt, signal);
   const { gesture, seal, pin, submits, draft } = step;
   const what = said(gesture, step.name, step.site);
   const reply = await doubted(what, () =>
@@ -451,7 +480,7 @@ export async function pressApproved(
   );
   if (!reply) return false;
   if (reply.done === "held" || reply.done === "asked")
-    return askHeld(page, { gesture, seal, step: async () => step }, reply, signal);
+    return askHeld(page, { gesture, seal, step: async () => step }, reply, expiresAt, signal);
   const sent = reply.refused
     ? REFUSED
     : draft
@@ -462,47 +491,47 @@ export async function pressApproved(
         ? `. ${PILOT_UNSEEN}`
         : "";
   await page.note({
-    what: `${what}${besides(reply)}, allowed by the person${sent}${again(reply)}`,
+    what: `${what}${besides(reply)}, allowed by the person${sent}`,
+    ...went(reply),
   });
-  return stays(reply);
-}
-
-const again = ({ closed, gone }: Pick<Reply, "closed" | "gone"> = {}) =>
-  closed ? `. ${gone ? PILOT_SHUT : PILOT_REOPENED}` : "";
-/** Without its page the job is over, however well the action itself went. */
-function stays({ gone }: Pick<Reply, "gone">) {
-  if (gone) throw new PilotStopped("shut");
   return true;
 }
+
+/** Whether a step surely went through, or nobody can say so. */
+const went = ({ sent, kept }: Pick<Reply, "sent" | "kept">) => ({
+  ...(sent ? ({ sent } as const) : kept && ({ kept } as const)),
+});
 const REFUSED = ". The site answered that it did not accept it: this was not sent";
 
-/** Lets out the one request the card showed. Its page is gone, so nothing of what it does next happens. */
-async function sendPhoto(
+/** Lets out the one request the card showed. How it ended when it did not leave is known only once the job is closed. */
+async function sendHand(
   page: Page,
   card: string,
   step: PilotStep,
-  photo: NonNullable<PilotStep["photo"]>,
+  hand: string,
   expiresAt: number,
   signal: AbortSignal,
 ) {
   const what = `${said(step.gesture, step.name, step.site)}, and sent what the person allowed`;
-  const reply = await doubted(what, () =>
-    page.record(
-      { card },
-      async () => {
-        const { ctx } = page.job;
-        await dropPilotPhotos(ctx.deps.prisma, [ctx.runId]);
-        return page.send({ command, op: "send", photo, expiresAt }, signal);
-      },
-      "answered",
-    ),
-  );
-  // Its page is closed, so there is nothing to ask about again either.
+  let reply: Reply | undefined;
+  try {
+    reply = await doubted(what, () =>
+      page.record(
+        { card },
+        () => page.send({ command, op: "send", hand, expiresAt }, signal),
+        "answered",
+        "started",
+      ),
+    );
+  } catch (error) {
+    if (!(error instanceof PilotElsewhere)) throw error;
+  }
   if (!reply || reply.done === "held") throw new PilotStopped("lost");
   await page.note({
-    what: `${what}${besides(reply)}${reply.refused ? REFUSED : `. It left once and the site answered. ${reply.gone ? PILOT_SHUT : "The page was closed before and opened again, so look there whether it went through"}`}`,
+    what: `${what}${besides(reply)}${reply.refused ? REFUSED : ". It left once and the site answered"}`,
+    ...(!reply.refused && { sent: true }),
   });
-  return stays(reply);
+  return true;
 }
 
 /** Runs one press, and says which it was when only part of it, or nobody knows what, happened. */
@@ -536,7 +565,7 @@ async function signIn(
   login: NonNullable<PilotStep["login"]>,
   expiresAt: number,
   signal: AbortSignal,
-) {
+): Promise<boolean> {
   const opened = await openLogin(page.job.ctx, "pilot_work", site, login);
   if (!opened) throw new PilotStopped("login");
   const { values, recordUse } = opened;
@@ -556,8 +585,8 @@ async function signIn(
     if (left) await recordUse();
   }
   page.signed(values.username);
-  await page.note({ what: what + besides(reply) + again(reply) });
-  return stays(reply);
+  await page.note({ what: what + besides(reply), ...went(reply) });
+  return true;
 }
 
 /** Goes on by itself until the end, or until something only the person may decide. */
@@ -682,18 +711,21 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
       );
       if (!pressed) return asked ? "again" : "stale_target";
       const what = name + besides(pressed);
-      const typed = gesture.kind === "type" && { wrote: gesture.text };
+      const typed = { ...(gesture.kind === "type" && { wrote: gesture.text }), ...went(pressed) };
       if (pressed.done === "held" || pressed.done === "asked") {
         // Before a press there is nothing to tell yet.
         if (pressed.done === "held")
-          await page.note({ what: `${what}. What it then tried to send was stopped`, ...typed });
+          await page.note({
+            what: `${what}. What it then tried to send ${pressed.hand ? "waited for a yes" : "was stopped"}`,
+            ...typed,
+          });
         const { facts, seal, site } = reply.target;
-        // The page it was pinned to is gone.
+        // The page it was pinned to is not asked about: what waits is, or its words are.
         const target = { facts, seal, site, pin: seal };
         const step = () => stepOf(job, gesture, target, "sends");
-        return { ask: await askHeld(page, { gesture, seal, step }, pressed, signal), expiresAt };
+        return askHeld(page, { gesture, seal, step }, pressed, expiresAt, signal);
       }
-      if (gesture.kind !== "scroll" || pressed.aside || pressed.unheard)
+      if (gesture.kind !== "scroll" || pressed.aside || pressed.kept)
         await page.note({ what, ...typed });
       await page.live();
     }

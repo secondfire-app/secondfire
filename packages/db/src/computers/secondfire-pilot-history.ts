@@ -18,6 +18,8 @@ function asked({ step, job, site }: PilotPlan) {
   return { action, control: login ? "" : short(name), site: step.site } as const;
 }
 
+export type PilotAnswer = { allowed: boolean; by: string; expired?: boolean };
+
 /**
  * The answer to a card, in the transaction that wins it. Only the person who asked for the work
  * can say yes; anyone who may answer in that chat can say no.
@@ -25,9 +27,19 @@ function asked({ step, job, site }: PilotPlan) {
 export async function recordPilotAnswer(
   tx: Tx,
   run: Run,
-  { id, plan, by, allowed }: { id: string; plan: PilotPlan; by: string; allowed: boolean },
+  { id, plan, by, allowed, expired }: { id: string; plan: PilotPlan } & PilotAnswer,
 ) {
   const { action, control, site } = asked(plan);
+  // Nobody said no. What waited on the computer is told once the computer says what became of it.
+  if (expired) {
+    if (plan.step)
+      await insertUnderJob(
+        tx,
+        { id, runId: run.id, job: plan.job!, action, control, site },
+        plan.step.hand ? "started" : "skipped",
+      );
+    return;
+  }
   await tx.$executeRaw`
     INSERT INTO pilot_history (id, space_id, thread_id, run_id, user_id, bot_id, site, action,
       control, result, consent, confirmed_by, confirmed_at)
@@ -70,6 +82,57 @@ export async function startPilotAction(
     FROM pilot_history WHERE id = ${job} AND run_id = ${runId} AND result <> 'refused'`;
 }
 
+type UnderJob = Omit<Parameters<typeof startPilotAction>[1], "standing">;
+
+/** A line nobody gave a yes of its own: it goes with the one that started the job. */
+function insertUnderJob(db: Tx, line: UnderJob, result: Result) {
+  return db.$executeRaw`
+    INSERT INTO pilot_history (id, space_id, thread_id, run_id, user_id, bot_id, site, action,
+      control, result, consent, confirmed_by, confirmed_at)
+    SELECT ${line.id}, space_id, thread_id, run_id, user_id, bot_id, ${line.site}, ${line.action},
+      ${short(line.control)}, ${result}, 'job', confirmed_by, confirmed_at
+    FROM pilot_history WHERE id = ${line.job} AND run_id = ${line.runId}
+    ON CONFLICT (id) DO NOTHING`;
+}
+
+/** What Pilot did to a site as the job ended, once the computer confirmed it. */
+export const notePilotEnd = (
+  db: Tx,
+  line: Pick<UnderJob, "id" | "runId" | "job" | "site"> & { action: "closed" | "dropped" },
+) => insertUnderJob(db, { ...line, control: "" }, "done");
+
+/** Whether a job was allowed and nobody closed it yet. */
+export async function pilotJobOpen(db: Tx, runId: string, job: string) {
+  const rows = await db.$queryRaw<unknown[]>`
+    SELECT 1 FROM pilot_history WHERE id = ${job} AND run_id = ${runId} AND result = 'allowed'`;
+  return rows.length > 0;
+}
+
+/** The job is closed for good. Its line stays where its yes was. */
+export const finishPilotJob = (db: Tx, runId: string, job: string) => db.$executeRaw`
+  UPDATE pilot_history SET result = 'done'
+  WHERE id = ${job} AND run_id = ${runId} AND result = 'allowed'`;
+
+/**
+ * Something came of the last action of a job after its gesture had ended. What was already told as sent,
+ * or as uncertain, stays.
+ */
+export async function amendPilotAction(
+  db: Tx,
+  runId: string,
+  job: string,
+  result: "stopped" | "uncertain",
+) {
+  await db.$executeRaw`
+    UPDATE pilot_history SET result = ${result}
+    WHERE result IN ('done', ${result === "uncertain" ? "held" : "done"}, 'stopped') AND id = (
+      SELECT id FROM pilot_history
+      WHERE run_id = ${runId} AND action NOT IN ('job', 'site', 'open', 'closed', 'dropped')
+        AND result NOT IN ('allowed', 'started', 'refused', 'skipped', 'asked', 'expired', 'moved')
+        AND at >= (SELECT at FROM pilot_history WHERE id = ${job} AND run_id = ${runId})
+      ORDER BY at DESC, id DESC LIMIT 1)`;
+}
+
 /** How one line ended. `started` goes in before the press of a card, so a crash cannot hide it. */
 export async function markPilotAction(db: Tx, runId: string, id: string, result: Result) {
   await db.$executeRaw`
@@ -82,7 +145,7 @@ export async function pilotLoginTried(db: Tx, runId: string, site: string) {
   const rows = await db.$queryRaw<unknown[]>`
     SELECT 1 FROM pilot_history
     WHERE run_id = ${runId} AND site = ${site} AND action = 'login'
-      AND result IN ('started', 'done', 'held', 'uncertain')
+      AND result IN ('started', 'done', 'stopped', 'held', 'uncertain')
     LIMIT 1`;
   return rows.length > 0;
 }
@@ -92,7 +155,8 @@ export async function pilotSendInDoubt(db: Tx, run: Omit<Run, "threadId">, site:
   const rows = await db.$queryRaw<unknown[]>`
     SELECT 1 FROM pilot_history
     WHERE space_id = ${run.spaceId} AND user_id = ${run.userId} AND bot_id = ${run.botId}
-      AND site = ${site} AND run_id <> ${run.id} AND result IN ('started', 'uncertain', 'halfway')
+      AND site = ${site} AND run_id <> ${run.id}
+      AND result IN ('started', 'stopped', 'uncertain', 'halfway')
       AND at > clock_timestamp() - interval '1 day'
     LIMIT 1`;
   return rows.length > 0;

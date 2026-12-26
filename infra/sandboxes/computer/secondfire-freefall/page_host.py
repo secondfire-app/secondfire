@@ -555,19 +555,22 @@ def browser_process(port):
 
 
 def pilot_session(browser, args):
-    import pilot_gate
+    import pilot_client
+    import pilot_hold
     import pilot_page
     from input_guard import front_window, input_guard
 
-    over = threading.Event()
+    over, stops = threading.Event(), [pilot_client.STOP.set]
 
     def stop():
-        # Chromium lets go of what is on hold as soon as nobody holds it, so that is refused first.
-        pilot_gate.STOP.set()
+        # Whoever holds the browser puts away first what this step was at.
+        stops[-1]()
         over.wait(STOP_S)
 
     browser.before_exit = stop
     try:
+        if args["op"] in pilot_hold.GESTURES:
+            return pilot_hold.ask(browser, args, stops.append)
         port = browser.cdp_port()
         process = browser_process(port)
         with input_guard() as idle:
@@ -579,7 +582,9 @@ def pilot_session(browser, args):
             return pilot_page.step(browser, port, args, check_input)
     except Exception:
         # Before the first event reached the page nothing happened, and that can be said.
-        return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_stopped")
+        # A gesture is done by another process: nobody here knows how far it was.
+        uncertain = args.get("started") or args["op"] in pilot_hold.GESTURES
+        return dict(ok=False, stopped=True, uncertain=bool(uncertain), error="freefall_stopped")
     finally:
         over.set()
 
@@ -590,6 +595,11 @@ def run(browser, raw):
         args = json.loads(raw)
         if args.get("command") == "freefall_pilot":
             print(json.dumps(pilot_session(browser, args)))
+            return 0
+        if args.get("command") == "freefall_hold":
+            import pilot_hold
+
+            pilot_hold.serve(browser, args)
             return 0
         preview = args["permission"] == "preview"
         result = run_session(browser, browser.cdp_port(), args)

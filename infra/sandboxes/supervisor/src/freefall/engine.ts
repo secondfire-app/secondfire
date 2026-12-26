@@ -5,6 +5,7 @@ import {
   PilotPageCommandSchema,
 } from "@rakazo/core";
 import { runContainerCommand } from "../exec.js";
+import { managedContainer } from "../identity.js";
 import type { supervisorApp } from "../routes.js";
 import { managedScreen } from "../screens.js";
 import { pilotBoot, stopPilotComputer } from "./stop-gate.js";
@@ -31,7 +32,9 @@ export function registerFreefall(app: typeof supervisorApp) {
       return c.json(await pilotBoot(id, bot, space).catch(() => ({ ok: false })));
     const pilot = PilotPageCommandSchema.safeParse(request);
     const parsed = pilot.success ? pilot : FreefallBrowserCommandSchema.safeParse(request);
-    if (!bot || !space || !screen || !lease || !parsed.success)
+    // The end of a job only closes what it held. It must work also once the screen is somebody else's.
+    const end = pilot.success && pilot.data.op === "end";
+    if (!bot || !space || !parsed.success || !(end || (screen && lease)))
       return c.json({ ok: false, code: "invalid_browser_request" }, 400);
 
     const body = parsed.data;
@@ -40,20 +43,21 @@ export function registerFreefall(app: typeof supervisorApp) {
       stopped: true,
       uncertain:
         body.command === "freefall_pilot"
-          ? ["act", "open", "login", "send"].includes(body.op)
+          ? ["act", "open", "login", "send", "end"].includes(body.op)
           : body.permission !== "preview",
       error: "freefall_stopped",
     };
     try {
-      const { container, layout } = await managedScreen(id, bot, space, screen, lease, true, true);
+      const { container, layout } = end
+        ? { ...(await managedContainer(id, bot, space)), layout: undefined }
+        : await managedScreen(id, bot, space, screen, lease, true, true);
       signal.throwIfAborted();
       const result = await runContainerCommand(
         container,
         ["/opt/secondfire-freefall/page-browser", "freefall"],
         {
           env: [
-            `DISPLAY=${layout.display}`,
-            `RAKAZO_CDP_PORT=${layout.debugPort}`,
+            ...(layout ? [`DISPLAY=${layout.display}`, `RAKAZO_CDP_PORT=${layout.debugPort}`] : []),
             "RAKAZO_BROWSER_WATCH_STDIN=1",
             "RAKAZO_BROWSER_ARGS_STDIN=1",
           ],

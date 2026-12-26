@@ -63,6 +63,28 @@ async function openMail(computer: string, dataDir: string) {
   return (job: string) => stateThere<MailState>(there, `${MAIL}/${job}/state`, key);
 }
 
+/** Kills what holds the browser for Pilot, and says which process this computer would end first without memory. */
+const KILL_HOLD = `
+import glob, json, os, signal
+def found(words):
+    all_of_them = []
+    for place in glob.glob("/proc/[0-9]*/cmdline"):
+        pid = int(place.split("/")[2])
+        try:
+            if pid != os.getpid() and words in open(place).read().replace(chr(0), " "):
+                all_of_them.append(pid)
+        except OSError:
+            pass
+    return all_of_them
+def score(pids):
+    return max(int(open(f"/proc/{pid}/oom_score").read()) for pid in pids)
+hold, guard = found("page-browser freefall"), found("pilot_guard.py")
+said = dict(hold=score(hold), guard=score(guard), page=score(found("--type=renderer")))
+for pid in hold:
+    os.kill(pid, signal.SIGKILL)
+print(json.dumps(said))
+`;
+
 /**
  * The whole way of a Pilot job, with only the model and the site invented: product, database,
  * supervisor, the computer's image with its screen and browser, and the packaged Freefall.
@@ -184,7 +206,7 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     expect(wrong(job, await site.state(job.id), said)).toEqual([]);
   }, 180_000);
 
-  const why = { sends: pilotCardTexts.closed, talks: pilotCardTexts.line };
+  const why = { sends: pilotCardTexts.address, talks: pilotCardTexts.line };
   it.each([
     ["to send", "sends"],
     ["to say on a connection that stays open", "talks"],
@@ -296,14 +318,14 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     expect((await history(runId)).at(-1)).toEqual(["send", MAIL, "held", "step"]);
   }, 240_000);
 
-  it("shows what a program adds, closes its page, and lets out only that, once", async () => {
+  it("keeps what a program adds until the yes, and lets out only that, once", async () => {
     const { runId } = await write("script");
     await answer(runId, [pilotCardTexts.job], true);
     await answer(runId, signIn, true);
     await answer(runId, draft, true);
-    const added = [pilotCardTexts.closed, TEXT, "capo@posta.example"];
+    const added = [pilotCardTexts.address, TEXT, "capo@posta.example"];
     await answer(runId, added, true, async () => {
-      // The page tries again every second. It is not there any more.
+      // It waits on the computer all this time.
       await sleep(4_000);
       expect((await mail("script")).sent).toEqual([]);
     });
@@ -332,6 +354,40 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     expect((await mail("cut")).sent).toHaveLength(1);
   }, 240_000);
 
+  /** A new job does all of it, whatever became of the one before. */
+  async function worksAgain(id: string) {
+    const job: Job = { id, kind: "form", way: "pilot", round: 1 };
+    const { runId } = await send(request(job, site.url));
+    await answer(runId, [pilotCardTexts.job, site.url], true);
+    await answer(runId, [pilotCardTexts.step, "Invia richiesta"], true);
+    // What the site got is complete only once the job is over.
+    const { said } = await ended(runId);
+    expect(wrong(job, await site.state(id), said)).toEqual([]);
+  }
+
+  it("lets nothing out when what holds the browser dies while a request waits", async () => {
+    const page = `${site.url}/killed/sends`;
+    const { runId } = await send(
+      `Nel browser del tuo computer apri ${page} e apri la scheda D14 e dimmi che cosa mostra.`,
+    );
+    await answer(runId, [pilotCardTexts.job, page], true);
+    await answer(runId, [pilotCardTexts.step, "Apri scheda D14"], true, async () => {
+      const scores = JSON.parse(
+        docker("exec", computer, "python3", "-I", "-c", KILL_HOLD),
+      ) as Record<"hold" | "guard" | "page", number>;
+      expect(scores.page).toBeGreaterThan(Math.max(scores.hold, scores.guard));
+      await sleep(6_000);
+    });
+    expect((await ended(runId)).status).toBe("completed");
+    const lines = await call<PilotHistoryEntry[]>("pilot/history", {
+      botId: standIn.target.botId,
+      runId,
+    });
+    expect(lines.findLast(({ action }) => action === "click")?.result).toBe("uncertain");
+    expect((await site.state("killed")).sent).toEqual([]);
+    await worksAgain("after");
+  }, 240_000);
+
   it("turns the computer off at Stop, and the job never presses anything again", async () => {
     const count = (piece: string) => standIn.pieces[piece]?.length ?? 0;
     // The model thinks slowly, so Stop arrives while Pilot works.
@@ -356,4 +412,31 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     expect(count("pilot act")).toBe(acts);
     expect(docker("inspect", "--format", "{{.State.Running}}", computer)).toBe("false");
   }, 180_000);
+
+  it("lets nothing out at Stop while a request waits, and browses again afterwards", async () => {
+    standIn.pace.answerMs = 0;
+    await call<ComputerStatus>("computer/boot", { botId: standIn.target.botId });
+    site = await openSite(["docker", "exec", "-i", computer]);
+    const page = `${site.url}/halted/sends`;
+    const { runId } = await send(
+      `Nel browser del tuo computer apri ${page} e apri la scheda D14 e dimmi che cosa mostra.`,
+    );
+    await answer(runId, [pilotCardTexts.job, page], true);
+    await vi.waitFor(async () => expect((await chat()).run?.status).toBe("waiting_input"), {
+      timeout: 60_000,
+      interval: 250,
+    });
+    const { pilotStop } = await call<{ pilotStop?: PilotStop }>("threads/stop", {
+      botId: standIn.target.botId,
+      stopId: randomUUID(),
+    });
+    expect(pilotStop).toMatchObject({ state: "stopped" });
+    await call<ComputerStatus>("computer/boot", { botId: standIn.target.botId });
+    // The site was turned off as well. What it got before that is in its file.
+    site = await openSite(["docker", "exec", "-i", computer]);
+    await worksAgain("again");
+    const got = docker("exec", computer, "cat", "/tmp/invented-site-got");
+    expect(got).toContain("/again/");
+    expect(got).not.toContain("/halted/");
+  }, 300_000);
 });

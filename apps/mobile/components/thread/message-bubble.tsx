@@ -63,6 +63,7 @@ import {
 import { SecondfireAskProposalBadge } from "../cards/secondfire-ask-proposal-badge"; // SECONDFIRE: command-lab
 import { ToolQuestionCard } from "../cards/ToolQuestionCard";
 import { SecondfireCardSummary } from "../computers/secondfire-card-summary"; // SECONDFIRE: freefall-engine
+import { PilotUnsent } from "../computers/secondfire-pilot-unsent"; // SECONDFIRE: freefall-engine
 import { AttachmentFile } from "../media/attachment-file";
 import { AudioAttachment } from "../media/audio-attachment";
 import { ImageAttachmentDeck } from "../media/image-attachment-deck";
@@ -656,6 +657,8 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
             )}
           </View>
         )}
+        {/* SECONDFIRE: freefall-engine */}
+        <PilotUnsent unsent={askBlock.unsent} />
         {appConnectBlocks.map((block, index) => (
           <AppConnectCard
             key={`${block.provider}-${index}`}

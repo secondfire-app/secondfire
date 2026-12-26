@@ -16,43 +16,48 @@ def draft(found, after):
     return wire
 
 
-def ended(done, sure, answer, wire, held, *, lost=False, astray=False, closes=True, slips=False, spoke=False, sent=False,
-          unheard=False, late=None):
+def ended(done, sure, answer, wire, held, *, lost=False, astray=False, slips=False, spoke=False, sent=False,
+          hand=None, stopped=False, late=None):
     """A gate at the end of a step, as each of its parts left it. `late`: what comes as somebody listens for the
-    last time, with the page closed."""
+    last time. `hand`: a request waits for a yes, or its page gave it up. The gate, and what it said."""
     gate = object.__new__(Gate)
-    lines = SimpleNamespace(slipped=lambda: bool(late and gate.over and late(gate)) or slips, spoke={1} if spoke else set(), unheard=unheard, talks=False)
-    gate.__dict__.update(yes=True, stopped=False, wire=wire, lines=lines, held=held[:], aside=[], sent=sent, lost=lost, astray=astray,
-                         answers={} if answer == "nothing" else {"1": answer}, seen={}, paused=set(), frames=0, shutdown=None)
-    gate.over = False
+    lines = SimpleNamespace(slipped=lambda: bool(late and late(gate)) or slips, spoke={1} if spoke else set(), talks=False)
+    gate.__dict__.update(yes=True, stopped=stopped, wire=wire, lines=lines, held=held[:], aside=[], sent=sent, lost=lost, astray=astray,
+                         answers={} if answer == "nothing" else {"1": answer}, seen={}, paused=set(), frames=0, main="page", marked=[],
+                         hand=SimpleNamespace(over="moved" if hand == "over" else None, site="https://a.example") if hand else None)
+    gate.mark = lambda session, frame=None: gate.marked.append(session)
 
-    def end():
-        gate.over = True
-        return closes
+    def drop(_why):
+        gate.hand = None
 
-    gate.end = end
-    return gate.outcome(done, sure)
+    gate.drop = drop
+    return gate, gate.outcome(done, sure)
 
 
 class OutcomeTest(unittest.TestCase):
     def test_one_part_in_doubt_is_a_doubt_about_all_of_it(self):
-        flags = ("lost", "astray", "closes", "slips", "spoke", "sent", "unheard")
+        flags = ("lost", "astray", "slips", "spoke", "sent", "stopped")
         mixes = 0
-        for done, sure, answer, message, held in itertools.product(
+        for done, sure, answer, message, held, hand in itertools.product(
                 ("done", "held", "part"), (True, False), ("nothing", None, "failed", 200, 302, 403, 500),
-                (None, (False, False), (True, False), (True, True)), ([], ["https://a.example"])):
+                (None, (False, False), (True, False), (True, True)), ([], ["https://a.example"]), (None, "waits", "over")):
             for values in itertools.product((False, True), repeat=len(flags)):
                 now = dict(zip(flags, values))
                 found, after = message or (False, False)
-                doubt = (done == "part" or not sure or answer in (None, "failed", 500) or now["lost"] or now["slips"] or not now["closes"]
-                         or message and now["astray"] or after or (held or done == "held") and (now["sent"] or now["spoke"] or found))
-                told = ended(done, sure, answer, draft(found, after) if message else object.__new__(Login), held, **now)
+                stays = held or hand == "waits"
+                doubt = (done == "part" or not sure or answer in (None, "failed", 500) or now["lost"] or now["slips"]
+                         or message and now["astray"] or after or (stays or done == "held") and (now["sent"] or now["spoke"] or found))
+                gate, told = ended(done, sure, answer, draft(found, after) if message else object.__new__(Login), held, hand=hand, **now)
                 mixes += 1
-                self.assertEqual(told["done"], "part" if doubt else "held" if held else done, (now, done, sure, answer, message, held))
-                # What is said along with it never says the opposite, and what nobody could hear is always told.
+                at = (now, done, sure, answer, message, held, hand)
+                self.assertEqual(told["done"], "part" if doubt else "held" if stays else done, at)
+                # What is said along with it never says the opposite.
                 self.assertTrue(told["done"] == "part" or "halfway" not in told, told)
                 self.assertTrue(told["done"] == "done" or "refused" not in told, told)
-                self.assertEqual(("sent" in told or "refused" in told, "unheard" in told), (found, now["unheard"]))
+                self.assertEqual("sent" in told or "refused" in told, found)
+                # In doubt nobody is asked and the page is closed in the end. What was stopped is always told.
+                self.assertEqual((bool(gate.hand), bool(gate.marked)), (hand == "waits" and not doubt, bool(doubt)), at)
+                self.assertEqual("kept" in told, now["stopped"] and done == "done" and not stays, at)
         self.assertGreater(mixes, 40_000)
 
     def test_what_comes_while_somebody_listens_for_the_last_time_counts(self):
@@ -64,7 +69,7 @@ class OutcomeTest(unittest.TestCase):
             gate.answers["2"] = "failed"
 
         for late, halfway in ((more, True), (fails, None)):
-            told = ended("done", True, 200, draft(True, False), [], late=late)
+            _, told = ended("done", True, 200, draft(True, False), [], late=late)
             self.assertEqual((told["done"], told["sent"], told.get("halfway")), ("part", True, halfway))
 
 

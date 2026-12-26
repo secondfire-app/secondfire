@@ -13,11 +13,11 @@ import type {
 import type {
   MessageBlock,
   PilotAdd,
+  PilotEnded,
   PilotFacts,
   PilotGesture,
   PilotOwn,
   PilotPageCommand,
-  PilotStep,
 } from "@rakazo/contracts";
 import { encodeLoginSecret, PILOT_SITES_MAX } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
@@ -39,23 +39,26 @@ import { InMemoryRealtimeFanout } from "../../../notifications/realtime.js";
 import { FakeSandboxProvider } from "../../../providers/computer/fake/fake-sandbox.js";
 import { ScriptedAgentRuntime } from "../../../runtime/scripted-runtime.js";
 import { LocalAgentHomeStore } from "../../../storage/home.js";
+import type { RunContext } from "../../assembly/run-context.js";
 import { createRunExecutor } from "../../executor/executor.js";
 import { stopThreadRuns } from "../../lifecycle/thread-stop.js";
+import type { ToolCall } from "../run-tool-gate.js";
+import { computerTools } from "../run-tools-computer.js";
 import { readPilotSetting } from "./pilot-receivers.js";
 import { switchPilot } from "./pilot-switch.js";
 import {
   PILOT_ARGUMENTS,
+  PILOT_ENDED,
   PILOT_ENDINGS,
   PILOT_NEEDS_URL,
-  PILOT_REOPENED,
-  PILOT_SHUT,
+  PILOT_STOPPED,
   PILOT_UNSEEN,
+  PILOT_WORKING,
 } from "./pilot-work.prompt.js";
 
 const url = process.env.DATABASE_URL;
 const describePostgres = process.env.VERIFY_DATABASE === "1" && url ? describe : describe.skip;
 
-type PilotPhoto = NonNullable<PilotStep["photo"]>;
 type Say = (packet: Record<string, unknown>) => Promise<Record<string, unknown>>;
 /** What Freefall does in each session: it says a line and gets the answer Pilot gave it. */
 const engine = vi.hoisted(() => ({
@@ -156,9 +159,12 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     draft: undefined as Array<{ kind: string; label: string; value: string }> | undefined,
     unseen: [] as Array<PilotAdd & { quiet?: true }>,
     sent: [] as unknown[],
-    /** What the computer keeps of a request it stopped, and each time it was asked to let one out. */
-    kept: undefined as PilotPhoto | undefined,
-    freed: [] as PilotPhoto[],
+    /** The request that waits on the computer, and each time it was asked to let one out. */
+    hand: undefined as string | undefined,
+    freed: [] as string[],
+    /** Each job the computer was told is over, and what it answers beside what is always so. */
+    ends: [] as string[],
+    ended: undefined as (() => Partial<PilotEnded>) | undefined,
     /** The control that signs in, when the page has a plain form for it. */
     signs: undefined as number | undefined,
     logins: [] as Array<{ site: string; values: { username: string; password: string } }>,
@@ -191,6 +197,12 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     }
     const { site } = page;
     if (command.op === "where") return { ok: true, clock, site };
+    if (command.op === "end") {
+      page.ends.push(command.job);
+      const waited = page.hand && { closed: [SHOP], unsent: "refused" };
+      page.hand = undefined;
+      return { ok: true, ended: { sure: true, ...waited, ...page.ended?.() } };
+    }
     if (!command.sites.includes(site))
       return { ok: false, error: "freefall_elsewhere", site, clock };
     page.read.add(site);
@@ -209,9 +221,9 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       };
     }
     if (command.op === "send") {
-      page.freed.push(command.photo);
-      if (JSON.stringify(command.photo) !== JSON.stringify(page.kept)) return changed;
-      page.kept = undefined;
+      page.freed.push(command.hand);
+      if (command.hand !== page.hand) return changed;
+      page.hand = undefined;
       const then = page.onAct;
       page.onAct = undefined;
       return (await then?.()) ?? { ok: true, clock, done: "done", sent: true };
@@ -371,7 +383,12 @@ describePostgres("A Pilot job on PostgreSQL", () => {
   const pending = async (runId: string) =>
     (await cards(runId)).filter(({ card }) => card.status === "pending").at(-1)!;
   /** The person's answer to the card in the chat, and what the run does with it. */
-  const answer = async (runId: string, value: string, answeredByUserId = identity.userId) => {
+  const answer = async (
+    runId: string,
+    value: string,
+    answeredByUserId = identity.userId,
+    more: { expired?: true } = {},
+  ) => {
     const { messageId, card } = await pending(runId);
     const { spaceId, threadId } = identity;
     await answerRunInput(system, {
@@ -382,9 +399,11 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       approvalEffectId: card.approvalEffectId,
       answeredByUserId,
       answer: value,
+      ...more,
     });
     return work(runId);
   };
+  const expire = (runId: string) => answer(runId, "deny", identity.userId, { expired: true });
   const permits = () =>
     system.$queryRaw<Array<{ run_id: string; effect_id: string; steps: unknown[] }>>`
       SELECT run_id, effect_id, steps FROM pilot_work
@@ -485,8 +504,10 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       draft: undefined,
       unseen: [],
       sent: [],
-      kept: undefined,
+      hand: undefined,
       freed: [],
+      ends: [],
+      ended: undefined,
       signs: undefined,
       logins: [],
     });
@@ -829,14 +850,14 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     ["before the press, when nobody can see into one", { done: "asked" }, TALKS, {}],
     [
       "once stopped, and opens its page again after the yes",
-      { closed: true, pin: "b".repeat(64), reopen: "c".repeat(64) },
-      `The page tried to send something. It was stopped, and the page was closed.\n${TALKS}\nIf you say yes, the page opens again and Pilot presses once. What the page sends while it opens is not stopped.`,
+      { stays: true, pin: "b".repeat(64), reopen: "c".repeat(64) },
+      `The page tried to send something. It was stopped.\n${TALKS}\nIf you say yes, the page opens again and Pilot presses once. What the page sends while it opens is not stopped.`,
       { reopen: "c".repeat(64), pin: "b".repeat(64) },
     ],
     [
       "to another site",
-      { closed: true, pin: "b".repeat(64), reopen: "c".repeat(64), site: "https://chat.example" },
-      `It leads to this site:\nchat.example\nThe page tried to send something. It was stopped, and the page was closed.\n${TALKS}\nIf you say yes, the page opens again and Pilot presses once. What the page sends while it opens is not stopped.`,
+      { stays: true, pin: "b".repeat(64), reopen: "c".repeat(64), site: "https://chat.example" },
+      `It leads to this site:\nchat.example\nThe page tried to send something. It was stopped.\n${TALKS}\nIf you say yes, the page opens again and Pilot presses once. What the page sends while it opens is not stopped.`,
       { leads: "https://chat.example" },
     ],
   ])("says that a site talks on an open connection %s", async (_name, stopped, detail, again) => {
@@ -1109,7 +1130,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     );
     const history = await historyOf(runId);
     expect(history).toEqual([
-      { action: "job", control: "", site: SHOP, result: "allowed", consent: "job", own: true },
+      { action: "job", control: "", site: SHOP, result: "done", consent: "job", own: true },
       { action: "open", control: "", site: SHOP, result: "done", consent: "job", own: true },
       { action: "send", control: "Invia", site: SHOP, result: "sent", consent: "step", own: true },
     ]);
@@ -1127,25 +1148,13 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect((await pending(runId)).card.detail).toContain("│ mallory@altrove.example");
   });
 
-  /** The page tried to send this: it was stopped, kept as it was, and the page closed. */
+  /** The page tried to send this: it waits on the computer, as it is. */
   const stopped = (draft: unknown, adds: PilotAdd[]) => () => {
-    const kept = {
-      name: randomUUID().replaceAll("-", ""),
-      key: seal(randomUUID()),
-      hash: seal(adds),
-    };
-    page.kept = kept;
-    page.controls = [];
-    return { ...held(), closed: true, photo: { ...kept, draft, adds } };
+    page.hand = randomUUID().replaceAll("-", "");
+    const expiresAt = Date.now() + 600_000;
+    return { ...held(), stays: true, hand: { name: page.hand, expiresAt, draft, adds } };
   };
   const pressed = () => draftOf({ kind: "click", x: 0, y: 5 });
-  const planOf = async (runId: string) => {
-    const { request } = await system.externalEffect.findFirstOrThrow({
-      where: { runId },
-      orderBy: { createdAt: "desc" },
-    });
-    return (request as unknown as { pilot: { step: PilotStep } }).pilot.step;
-  };
 
   it("shows what the page adds, and lets out only the request that was stopped, once", async () => {
     mail();
@@ -1158,7 +1167,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     ]);
     await answer(runId, "allow");
     const { detail } = (await pending(runId)).card;
-    expect(detail).toContain("It was stopped, and the page was closed.");
+    expect(detail).toContain("The page tried to send something. It was stopped.");
     expect(detail?.split("\n").slice(-13, -3)).toEqual([
       "It goes to this address of the site:",
       "│ /api/send",
@@ -1171,15 +1180,14 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       "│ 2026-12-25 10:00",
       "◦ The time of the send",
     ]);
-    const { kept, did } = page;
+    const { hand, did } = page;
     expect(page.freed).toEqual([]);
     await answer(runId, "allow");
-    expect(page.freed).toEqual([kept]);
-    // The press is never made again: only the kept request leaves.
+    expect(page.freed).toEqual([hand]);
+    // The press is never made again: only the request that waited leaves.
     expect(page.did).toEqual(did);
     expect(page.sent).toEqual([]);
     expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "answered" });
-    expect(JSON.stringify([last(), await historyOf(runId)])).not.toContain(kept!.key);
   });
 
   it("asks about a button that pays on a page without any field", async () => {
@@ -1201,47 +1209,177 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(page.freed).toHaveLength(1);
   });
 
+  /** A message whose page tried to send more than its card told: that very request waits for a yes. */
+  const waiting = async () => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    page.onAct = stopped(pressed(), [{ name: "amount", value: "50000" }]);
+    await answer(runId, "allow");
+    expect(page.hand).toBeDefined();
+    return runId;
+  };
+  const lines = async (runId: string) =>
+    (await historyOf(runId)).map(({ action, result }) => `${action} ${result}`);
+
+  it("closes the job on the computer after a no, once, and tells what became of the page", async () => {
+    const runId = await waiting();
+    page.ended = () => ({ dropped: [SHOP] });
+    calls.push({ task: "Riprova" });
+    await answer(runId, "deny");
+    expect([page.freed, page.ends]).toEqual([[], [expect.any(String)]]);
+    expect(await lines(runId)).toEqual([
+      ...["job done", "open done", "send held", "send refused"],
+      ...["closed done", "dropped done"],
+    ]);
+    expect(last()).toMatchObject({
+      error: PILOT_ENDINGS.denied,
+      also: [PILOT_ENDED.closed("shop.example"), PILOT_ENDED.dropped("shop.example")],
+    });
+    expect((await cards(runId)).at(-1)!.card).not.toHaveProperty("unsent");
+  });
+
   it.each([
-    ["a no", (runId: string) => answer(runId, "deny")],
-    ["a Stop", () => stopThreadRuns(deps(), actor() as never, { kind: "bot", ...identity })],
-  ])("forgets the key of what was stopped after %s", async (_name, ends) => {
-    mail();
-    const runId = await ask();
-    await answer(runId, "allow");
-    page.onAct = stopped(pressed(), [{ name: "amount", value: "50000" }]);
-    await answer(runId, "allow");
-    const { kept } = page;
-    expect((await planOf(runId)).photo).toEqual(kept);
-    await ends(runId);
+    ["nobody answered", {}, "expired"],
+    ["its page changed meanwhile", { unsent: "moved" }, "moved"],
+  ] as const)("says that a request did not leave when %s", async (_name, ended, why) => {
+    const runId = await waiting();
+    page.ended = () => ended;
+    await expire(runId);
     expect(page.freed).toEqual([]);
-    expect((await planOf(runId)).photo).toBeUndefined();
+    expect(page.ends).toHaveLength(1);
+    expect(await lines(runId)).toEqual([
+      ...["job done", "open done", "send held", `send ${why}`, "closed done"],
+    ]);
+    expect((await cards(runId)).at(-1)!.card).toMatchObject({ expired: true, unsent: why });
+    expect(last()).toMatchObject({ also: [PILOT_ENDED[why], expect.any(String)] });
   });
 
-  it("forgets the key of what was stopped before a yes lets it out", async () => {
-    mail();
-    const runId = await ask();
+  it("never says that a request did not leave when the computer cannot confirm it", async () => {
+    const runId = await waiting();
+    page.ended = () => ({ sure: false });
+    await expire(runId);
+    expect(await lines(runId)).toEqual([
+      ...["job done", "open done", "send uncertain", "send uncertain"],
+    ]);
+    expect((await cards(runId)).at(-1)!.card).not.toHaveProperty("unsent");
+    expect(last()).toMatchObject({ also: [PILOT_ENDED.uncertain] });
+  });
+
+  it("gives a request that waits its own ten minutes, and the job no more than it had", async () => {
+    const runId = await waiting();
+    await system.$executeRaw`UPDATE pilot_work SET expires_at = now() - interval '1 second'`;
     await answer(runId, "allow");
-    page.onAct = stopped(pressed(), [{ name: "amount", value: "50000" }]);
-    await answer(runId, "allow");
-    let left: unknown = "nothing";
-    page.onAct = async () => {
-      left = (await planOf(runId)).photo;
+    expect(page.freed).toHaveLength(1);
+    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.time });
+    expect(await lines(runId)).toContain("send answered");
+  });
+
+  it("tells the bot's other tools that Pilot is working until its job is over", async () => {
+    const opened: string[] = [];
+    /** Another task of the bot opens a program while the card waits. */
+    const launch = async (): Promise<unknown> => {
+      const ctx = {
+        deps: { ...deps(), events: { append: async () => {} } },
+        run: { id: "other", ...identity },
+        bot: { id: identity.botId },
+        thread: { id: identity.threadId },
+        secrets: [],
+        context: { signal: new AbortController().signal },
+        state: { screen: { turn: { fence: undefined, mustLook: false } } },
+        computer: {
+          stored: { id: computerId, scope: "dedicated", userId: identity.userId },
+          checkpoint: { markDirty: () => opened.push("a program") },
+          get: async (): Promise<never> => {
+            throw new Error("No program is opened in this test");
+          },
+        },
+      } as unknown as RunContext;
+      const finish = (value: unknown) => value;
+      const call = { name: "launch_app", args: { application: "Files" }, finish };
+      return computerTools.launch_app!(ctx, call as unknown as ToolCall).catch(String);
     };
+    const runId = await waiting();
+    expect(await launch()).toEqual({ error: PILOT_WORKING });
+    expect(opened).toEqual([]);
     await answer(runId, "allow");
-    expect([page.freed.length, left]).toEqual([1, undefined]);
+    expect(await launch()).not.toEqual({ error: PILOT_WORKING });
+    expect(opened).toEqual(["a program"]);
   });
 
-  it("forgets the key of what was stopped when the yes finds no computer to go to", async () => {
-    mail();
+  it("starts no second job while one has the browser, whichever card came first", async () => {
+    const second = await ask();
+    const first = await waiting();
+    const waits = (await pending(first)).card.detail;
+    const opened = [...page.opened];
+    // The card of the second one was there already.
+    await answer(second, "allow");
+    expect(last()).toMatchObject({ error: PILOT_WORKING });
+    // This one gets no card at all.
+    expect(await cards(await ask())).toEqual([]);
+    expect(last()).toMatchObject({ error: PILOT_WORKING });
+    expect(page.opened).toEqual(opened);
+    expect(page.ends).toEqual([]);
+    expect((await pending(first)).card.detail).toBe(waits);
+    await answer(first, "allow");
+    expect(page.freed).toHaveLength(1);
+  });
+
+  it("closes nothing while it waits for a yes, and once when the job is over", async () => {
+    const runId = await waiting();
+    expect(page.ends).toEqual([]);
+    await answer(runId, "allow");
+    expect(page.ends).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      "stopped with the action",
+      (): object => ({ ok: true, clock: page.clock, done: "done", kept: true }),
+      {},
+    ],
+    ["stopped later", (): undefined => undefined, { late: [SHOP] }],
+  ] as const)("never calls an action done when something was %s", async (_name, reply, ended) => {
+    engine.session = async (say) => {
+      await say(act(click(0)));
+      await say(finished);
+    };
+    page.onAct = reply;
+    page.ended = () => ({ ...ended, closed: [SHOP] }) as Partial<PilotEnded>;
     const runId = await ask();
     await answer(runId, "allow");
-    page.onAct = stopped(pressed(), [{ name: "amount", value: "50000" }]);
+    expect(last()).toMatchObject({
+      ok: false,
+      ended: PILOT_STOPPED,
+      done: [expect.stringContaining("opened")],
+      unsure: [expect.stringContaining('pressed "Apri ordine"')],
+    });
+    expect(await lines(runId)).toEqual(["job done", "open done", "click stopped", "closed done"]);
+  });
+
+  it("tells of the action before when the page was stopped only later", async () => {
+    engine.session = async (say) => {
+      await say(act(click(0)));
+      page.onAct = () => ({ ok: true, clock: page.clock, done: "done", late: [SHOP] });
+      await say(act(click(1)));
+      await say(finished);
+    };
+    const runId = await ask();
     await answer(runId, "allow");
-    sandbox.pageBrowser = undefined;
+    expect(await lines(runId)).toEqual(["job done", "open done", "click stopped", "click done"]);
+    expect(last()).toMatchObject({ ok: false, unsure: [expect.stringContaining("Apri ordine")] });
+  });
+
+  it("does not know how the last action ended when the computer cannot say that all is closed", async () => {
+    engine.session = async (say) => {
+      await say(act(click(0)));
+      await say(finished);
+    };
+    page.ended = () => ({ sure: false });
+    const runId = await ask();
     await answer(runId, "allow");
-    expect(page.freed).toEqual([]);
-    expect(last()).toMatchObject({ error: PILOT_ENDINGS.closed });
-    expect((await planOf(runId)).photo).toBeUndefined();
+    expect(last()).toMatchObject({ ok: false, uncertain: true, also: [PILOT_ENDED.uncertain] });
+    expect(await lines(runId)).toEqual(["job done", "open done", "click uncertain"]);
   });
 
   it("asks about what a scroll made the page send", async () => {
@@ -1260,49 +1398,6 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     );
     await answer(runId, "allow");
     expect(page.freed).toHaveLength(1);
-  });
-
-  it("says when a page was opened again after a send", async () => {
-    mail();
-    const other = await ask();
-    await answer(other, "allow");
-    page.onAct = () => ({ ok: true, clock: page.clock, done: "done", sent: true, closed: true });
-    await answer(other, "allow");
-    expect(JSON.stringify(last().done)).toContain(PILOT_REOPENED);
-    expect((await historyOf(other)).at(-1)).toMatchObject({ action: "send", result: "sent" });
-  });
-
-  it("ends the job when the page of a message that left cannot be opened again", async () => {
-    mail();
-    const runId = await ask();
-    await answer(runId, "allow");
-    const gone = { done: "done", sent: true, closed: true, gone: true } as const;
-    page.onAct = () => ({ ok: true, clock: page.clock, ...gone });
-    await answer(runId, "allow");
-    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.shut });
-    expect(JSON.stringify(last().done)).toContain(`Sent once. ${PILOT_SHUT}`);
-    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "sent" });
-  });
-
-  it("says that nobody knows what a page that came after a click or a message said", async () => {
-    mail();
-    const unheard = "nobody can tell what it said there";
-    page.onAct = () => ({ ok: true, clock: page.clock, done: "done", unheard: true });
-    engine.session = async (say) => {
-      if (!page.did.length) await say(act(click(2)));
-      if (!page.sent.length) await say(act(click(0)));
-      await say(finished);
-    };
-    page.controls = [button("Invia", { submits: true }), field("Cerca"), button("Apri")];
-    const runId = await ask();
-    await answer(runId, "allow");
-    page.onAct = () => {
-      page.sent.push(page.draft);
-      return { ok: true, clock: page.clock, done: "done", sent: true, unheard: true };
-    };
-    await answer(runId, "allow");
-    const done = last().done as string[];
-    expect(done.filter((one) => JSON.stringify(one).includes(unheard))).toHaveLength(2);
   });
 
   it("tells the computer what is of this job, across its cards, and keeps none of it after", async () => {
@@ -1350,26 +1445,32 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     mail();
     const runId = await ask();
     await answer(runId, "allow");
-    page.onAct = () => ({ ...held(), closed: true });
+    page.onAct = () => ({ ...held(), stays: true });
     await answer(runId, "allow");
     expect([page.sent, page.freed]).toEqual([[], []]);
     expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.held });
   });
 
-  it("ends without a send when what was kept is not there any more", async () => {
+  it("ends without a send when what waited is not there any more", async () => {
     mail();
     const runId = await ask();
     await answer(runId, "allow");
     page.onAct = stopped(pressed(), [{ name: "amount", value: "50000" }]);
     await answer(runId, "allow");
-    page.kept = undefined;
+    page.hand = undefined;
+    page.ended = () => ({ unsent: "moved" });
     await answer(runId, "allow");
     expect(page.did).toHaveLength(1);
-    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.lost });
-    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "skipped" });
+    expect(last()).toMatchObject({
+      ok: false,
+      ended: PILOT_ENDINGS.lost,
+      also: [PILOT_ENDED.moved],
+    });
+    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "moved" });
+    expect((await cards(runId)).at(-1)!.card).toMatchObject({ answer: "allow", unsent: "moved" });
   });
 
-  it("does not repeat a kept request that nobody knows the end of", async () => {
+  it("does not repeat a request that waited and nobody knows the end of", async () => {
     mail();
     const runId = await ask();
     await answer(runId, "allow");
@@ -1408,7 +1509,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
   it.each([
     ["done and halfway", { done: "done", sent: true, halfway: true }],
     ["refused and in doubt", { done: "part", refused: true }],
-    ["held and sent", { done: "held", sent: true, closed: true, site: SHOP }],
+    ["held and sent", { done: "held", sent: true, site: SHOP }],
   ] as const)("believes no outcome that says two things: %s", async (_name, both) => {
     mail();
     const runId = await ask();
@@ -1570,7 +1671,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(last().done).toContain("signed in on shop.example with the saved login");
     expect(await kept(runId)).not.toContain(PASSWORD);
     expect((await historyOf(runId)).map(({ action, result }) => [action, result])).toEqual([
-      ["job", "allowed"],
+      ["job", "done"],
       ["open", "done"],
       ["login", "done"],
       ["click", "done"],

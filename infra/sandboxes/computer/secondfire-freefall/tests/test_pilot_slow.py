@@ -11,6 +11,7 @@ from unittest.mock import patch
 from pilot_lab import Lab
 from test_pilot import HEAD, PageTest
 
+import pilot_end
 import pilot_gate
 
 LEAVES = """addEventListener('pagehide', () => { %s; fetch('http://localhost:' + location.port + '/leaving',
@@ -187,14 +188,14 @@ class SlowTest(PageTest):
         # be cut off as the page is closed: that is a doubt.
         found, left = self.go("toFar", "/busy?frame=1500", wait=2.5)
         self.assertEqual((found["ok"], found.get("done") in ("held", "part"), left), (True, True, []), found)
-        with patch.object(pilot_gate, "LEAVES_S", 0.5):
+        with patch.object(pilot_end, "LEAVES_S", 0.5):
             for way, who in (("away", "top"), ("fromFar", "frame"), ("farToBlank", "frame")):
                 with self.subTest(way):
                     found, _ = self.go(way, f"/busy?{who}=1500")
                     self.assertEqual((found["ok"], found.get("done")), (True, "part"), found)
 
     def test_a_page_cannot_make_itself_look_gone(self):
-        with patch.object(pilot_gate, "LEAVES_S", 0.5):
+        with patch.object(pilot_end, "LEAVES_S", 0.5):
             for name in TRICKS:
                 with self.subTest(name):
                     found, _ = self.go("away", f"/{name}?top=1500")
@@ -229,7 +230,8 @@ class SlowTest(PageTest):
         for name in ("frame", "tab"):
             with self.subTest(name):
                 found, left = self.go(None, f"/closed-{name}", wait=2)
-                self.assertEqual((found["ok"], found.get("done"), found.get("closed"), left), (True, "held", True, []), found)
+                self.assertEqual((found["ok"], found.get("done"), left), (True, "held", []), found)
+                self.closes()
 
     def test_a_worker_that_is_still_busy_is_waited_for(self):
         for name in STAYS:
@@ -271,7 +273,7 @@ class SlowTest(PageTest):
 
     def test_what_a_frame_of_another_site_sends_does_not_leave_even_when_it_goes_away(self):
         found, left = self.go(None, "/passes", yes=True, submits=True)
-        self.assertEqual((found.get("done"), found.get("photo"), left), ("held", None, []), found)
+        self.assertEqual((found.get("done"), found.get("hand"), left), ("held", None, []), found)
 
     def test_a_page_that_never_comes_is_given_up_and_told_as_uncertain(self):
         self.lab.slow["/next"] = 2.5
@@ -291,14 +293,14 @@ class SlowTest(PageTest):
 
     def test_a_form_the_person_allowed_is_done_when_its_answer_is_there(self):
         found, _ = self.go("order", yes=True, submits=True, wait=0)
-        found, left = self.say_yes_to(found["photo"])
+        found, left = self.say_yes_to(found["hand"])
         self.assertEqual((found["ok"], found.get("done"), left.count("/order")), (True, "done", 1), found)
         self.assertEqual(self.lab.js("document.title"), "Sent")
         self.lab.slow["/order"] = 2.5
         found, _ = self.go("order", yes=True, submits=True, wait=0)
         self.lab.posts.clear()
         with patch.object(pilot_gate, "ARRIVE_S", 0.5):
-            found, _ = self.say_yes_to(found["photo"])
+            found, _ = self.say_yes_to(found["hand"])
         time.sleep(2.5)
         left = self.sent()
         self.assertEqual((found["ok"], found.get("done"), left.count("/order")), (True, "part", 1), found)

@@ -16,6 +16,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 import urllib.request
 from pathlib import Path
 
@@ -28,9 +29,11 @@ sys.path[:0] = [str(HERE.parent), str(COMPUTER)]
 BROWSER_FLAGS = re.search(r"--disable-features=\S+", (COMPUTER / "rakazo-browser").read_text())[0].strip('"') + ",LocalNetworkAccessChecks"
 
 import page_secrets  # noqa: E402
+import pilot_client  # noqa: E402
+import pilot_end  # noqa: E402
 import pilot_gate  # noqa: E402
+import pilot_hold  # noqa: E402
 import pilot_page  # noqa: E402
-import pilot_photo  # noqa: E402
 
 
 def load_browser():
@@ -147,15 +150,15 @@ def free_port():
         return sock.getsockname()[1]
 
 
-def saying_why(enter):
+def saying_why(watched):
     """A step says only that some tab could not be watched. When a test meets that, its log says what was missing.
     One that nearly came to that is told as well, with how busy this computer was."""
-    @functools.wraps(enter)
-    def entered(gate):
+    @functools.wraps(watched)
+    def told(gate):
         began = time.monotonic()
         try:
-            return enter(gate)
-        except pilot_gate.Unwatched:
+            return watched(gate)
+        except pilot_client.Unwatched:
             lines, answers = gate.lines, gate.client._pending
             print("Not watched:", gate.unwatched, [(session[:4], method, answers.get(number)) for number, (session, method)
                   in gate.asked.items()], list(lines.arming.values()), [one["why"] for one in lines.standing.values()],
@@ -163,16 +166,71 @@ def saying_why(enter):
             raise
         finally:
             took = time.monotonic() - began
-            if took > pilot_gate.WATCHED_S / 4:
+            if took > pilot_end.WATCHED_S / 4:
                 print(f"Watched after {took:.1f}s, load {os.getloadavg()[0]:.1f} on {os.cpu_count()}", file=sys.stderr)
 
-    return entered
+    return told
 
 
-pilot_gate.Gate.__enter__ = saying_why(pilot_gate.Gate.__enter__)
+pilot_gate.Gate.all_watched = saying_why(pilot_gate.Gate.all_watched)
 
 
-class Lab:
+class Held:
+    """What holds the browser from the first gesture of a job to its end. On the computer that is a process of its
+    own. Here a thread listens between two steps."""
+
+    def __init__(self, browser, port):
+        self.browser, self.port = browser, port
+        self.hold, self.turns, self.ended, self.wrong = None, threading.RLock(), None, None
+
+    def check_input(self, age):
+        """Nobody else is at this screen."""
+
+    def holds(self):
+        """Between two steps, as pilot_hold does it."""
+        while True:
+            time.sleep(0.01)
+            with self.turns:
+                if not self.hold:
+                    return
+                try:
+                    self.hold.turn(0)
+                except Exception as error:
+                    self.wrong = repr(error)
+                    self.hold = None
+
+    def end(self):
+        """The job is over: what the computer says of it. Nothing when no gesture was made."""
+        with self.turns:
+            hold, self.hold = self.hold, None
+            pilot_client.STOP.clear()
+            assert not self.wrong, self.wrong
+            if hold:
+                self.ended = hold.end()
+                hold.client.close()
+                return self.ended
+
+    def does(self, args):
+        try:
+            if args["op"] not in pilot_hold.GESTURES:
+                return pilot_page.step(self.browser, self.port, args, self.check_input)
+            with self.turns:
+                if not self.hold:
+                    client = pilot_client.PilotClient(page_secrets.discover_ws_url(self.port))
+                    client.connect()
+                    self.hold = pilot_hold.Hold(self.browser, self.port, client)
+                    threading.Thread(target=self.holds, daemon=True).start()
+                try:
+                    return self.hold.step(args, self.check_input)
+                finally:
+                    if not self.hold.gate.holding:
+                        self.end()
+        except Exception as error:
+            # What the computer answers for anything unexpected.
+            return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), why="".join(traceback.format_exception(error)[-4:]))
+
+
+class Lab(Held):
     """One browser and one site. `step` is what the supervisor would run on the computer."""
 
     def __init__(self, pages, headless=True, flags=BROWSER_FLAGS):
@@ -197,7 +255,7 @@ class Lab:
              "--window-size=1000,700", flags, "--force-device-scale-factor=1", "--lang=it", "about:blank"],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True)
         self.browser_pid = int(self.process.stdout.readline())
-        self.browser = load_browser()
+        super().__init__(load_browser(), self.port)
         self.interrupted = False
         self.touched = None
         end = time.monotonic() + 20
@@ -215,6 +273,7 @@ class Lab:
         self.client = page_secrets.connect(self.port)
 
     def close(self):
+        self.end()
         self.client.close()
         self.end_browser()
         self.server.shutdown()
@@ -231,6 +290,11 @@ class Lab:
             raise ValueError("Screen interrupted")
 
     def show(self, path):
+        """A page that was there before the job."""
+        self.end()
+        self.goes(path)
+
+    def goes(self, path):
         self.join()
         self.client.call("Page.navigate", {"url": self.site + path}, session_id=self.session)
         self.shown(path)
@@ -297,10 +361,4 @@ class Lab:
         # What the server sends with every look: the sites a person said yes to.
         sites = {} if op in ("open", "where") else dict(sites=self.sites)
         args = {**dict(op=op, **sites), **args}
-        # One browser on a computer has one photo. Here several run side by side.
-        pilot_photo.FOLDER = Path(self.profile) / "photo"
-        try:
-            return pilot_page.step(self.browser, self.port, args, self.check_input)
-        except Exception as error:
-            # What page_host.py answers for anything unexpected.
-            return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), why=repr(error))
+        return self.does(args)

@@ -10,7 +10,8 @@ from unittest.mock import patch
 
 from test_pilot import HEAD, PageTest
 
-from pilot_gate import Gate, PilotClient
+from pilot_client import PilotClient
+from pilot_gate import Gate
 
 SENDS = "const post = (path, site = location.origin) => fetch(site + path, { method: 'POST', body: 'x' });"
 WAYS = HEAD + f"""<button id=go type=button>Apri scheda</button>
@@ -88,7 +89,7 @@ onmessage = (event) => event.waitUntil(fetch('/service', { method: 'POST' }))"""
 # Those that need a tab opened earlier behind the page.
 BEHIND = ("channel", "storage", "handle", "handleGet", "getBehind", "postBehind", "through", "addressBehind")
 # What a person cannot be asked about, because it is not the page's own or comes after it.
-ASIDE = dict(popupAway="other", back="site", abroad="other", frame="other", replaces="site")
+ASIDE = dict(popupAway="other", back="site", abroad="other", frame="other", replaces="site", ping="site", pingTab="site")
 # Chromium does not always hold these: then Pilot can only see that they left, and stop.
 SLIPS = ("shared", "last")
 # A browser without a screen only fetches the page, which then sends nothing.
@@ -131,7 +132,7 @@ class GateTest(PageTest):
                     True, found.get("done"), found.get("site"), found.get("aside"), left), found)
 
     def test_nothing_leaves_any_tab_without_a_yes(self):
-        self.assertGreater(len(HELD), 25)
+        self.assertGreater(len(HELD), 23)
         self.expect(HELD, lambda _: ("held", self.lab.site, None, []))
         # A page that only begins to listen for its own end with the press is not told of it.
         self.expect(["leaves"], lambda _: ("done", None, None, []))
@@ -166,7 +167,7 @@ class GateTest(PageTest):
                     found, left = self.go(way, yes=True, submits=True, **more)
                 self.assertEqual((found["done"], found["site"], left), ("held", site, []), found)
                 self.lab.gets.clear()
-                found, left = self.say_yes_to(found["photo"])
+                found, left = self.say_yes_to(found["hand"])
                 left += [path for path in self.lab.gets if "total" in path]
                 self.lab.close_other_tabs()
                 self.assertEqual((found.get("done"), left), (done, sent), found)
@@ -175,7 +176,7 @@ class GateTest(PageTest):
         # Nor is any yes for a tab that was there already.
         self.expect(["handle"], lambda _: ("held", self.lab.site, [self.lab.site], []), yes=True, submits=True)
         found, left = self.go("popup", yes=True, submits=True)
-        self.assertEqual((found["done"], found.get("photo"), left), ("held", None, []), found)
+        self.assertEqual((found["done"], found.get("hand"), left), ("held", None, []), found)
 
     def test_nothing_is_pressed_while_a_tab_cannot_be_watched(self):
         self.look("/quiet")
@@ -206,49 +207,43 @@ class GateTest(PageTest):
             self.expect(["service"], lambda _: ("held", self.lab.site, None, []))
 
     def press_and_close(self, way, ending):
-        """Presses what opens a tab, with `ending` as that tab is about to be emptied."""
+        """Presses what opens a tab that is stopped, with `ending` as that tab is about to be emptied."""
         call = PilotClient.call
 
         def changed(client, method, *args, **more):
-            if method == "Page.navigate" and more["session_id"] in client.gate.opened.values():
-                ending(client)
+            if method == "Page.navigate" and more.get("session_id") in client.gate.root:
+                ending(client, client.gate.root[more["session_id"]])
             return call(client, method, *args, **more)
 
         self.look("/ways")
         self.lab.js(f"void (window.way = '{way}')")
-        tabs = len(self.lab.browser.page_tabs(self.lab.port))
+        self.addCleanup(self.lab.close_other_tabs)
+        found = self.press("#go")
+        self.assertEqual((found["ok"], found.get("done")), (True, "held"), found)
         with patch.object(PilotClient, "call", changed):
-            found = self.press("#go")
-        self.assertEqual(len(self.lab.browser.page_tabs(self.lab.port)), tabs)
-        return found
+            return self.lab.end()
 
-    def test_a_tab_that_cannot_be_emptied_is_closed_and_told_as_uncertain(self):
-        def refused(_client):
+    def test_a_tab_that_cannot_be_emptied_is_told_as_uncertain(self):
+        """Then the guard ends all of it: see pilot_guard."""
+        def refused(*_):
             raise RuntimeError("Page.navigate failed: {'code': -32000}")
 
-        def silent(_client):
+        def silent(*_):
             raise TimeoutError("CDP call timed out: Page.navigate")
 
         for way, ending in (("closes", refused), ("popup", refused), ("closes", silent)):
             with self.subTest(way, ending=ending.__name__):
-                found = self.press_and_close(way, ending)
-                self.assertEqual((found["ok"], found.get("done")), (True, "part"), found)
+                ended = self.press_and_close(way, ending)
+                self.assertEqual((ended["sure"], ended.get("closed")), (False, None), ended)
 
     def test_a_tab_that_closed_by_itself_leaves_nothing_uncertain(self):
-        closing = []
-
-        def closed(client):
-            if closing:
-                return
-            closing.append(True)
-            for target in client.gate.opened:
-                client.call("Target.closeTarget", {"targetId": target})
-            while client.gate.sessions & set(client.gate.opened.values()):
+        def closed(client, target):
+            client.call("Target.closeTarget", {"targetId": target})
+            while target in client.gate.at:
                 client.call("Browser.getVersion")
 
-        found = self.press_and_close("popup", closed)
-        self.assertEqual((found["ok"], found.get("done")), (True, "held"), found)
-        self.assertEqual(self.sent(), [])
+        ended = self.press_and_close("popup", closed)
+        self.assertEqual((ended["sure"], ended.get("closed"), self.sent()), (True, [self.lab.site], []), ended)
 
 
 if __name__ == "__main__":

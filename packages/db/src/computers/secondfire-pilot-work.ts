@@ -2,17 +2,24 @@ import { PILOT_SITES_MAX, PilotPlanSchema } from "@rakazo/contracts";
 import { ClientError, isRecord } from "@rakazo/core";
 import type { Prisma } from "../database/client.js";
 import { pilotActivation } from "./secondfire-freefall-access.js";
+import type { PilotAnswer } from "./secondfire-pilot-history.js";
 import { recordPilotAnswer } from "./secondfire-pilot-history.js";
 
 type Tx = Pick<Prisma.TransactionClient, "$queryRaw" | "$executeRaw">;
 type Run = { id: string; spaceId: string; userId: string; botId: string };
-type Answer = { allowed: boolean; by: string };
 
 /**
  * Something the job did, for the person to read in `what`: never what was typed. `wrote` is that, only to recognize
- * it in what a page sends. Nobody is shown it, and it goes with the job.
+ * it in what a page sends. Nobody is shown it, and it goes with the job. `sent`: it left once and the site took
+ * it. `kept`: something its page wanted to send was stopped, so nobody knows whether it went through.
  */
-export type PilotWorkStep = { what: string; changed?: true; wrote?: string };
+export type PilotWorkStep = {
+  what: string;
+  changed?: true;
+  wrote?: string;
+  sent?: true;
+  kept?: true;
+};
 /** A job's permission as it is now. `left` is zero or less once its ten minutes are over. */
 type PilotWorkGrant = { left: number; calls: number; sites: string[]; steps: PilotWorkStep[] };
 
@@ -31,13 +38,11 @@ export async function answerPilotWork(
   tx: Tx,
   run: Run & { threadId: string },
   { id, request }: { id: string; request: Prisma.JsonValue },
-  { allowed, by }: Answer,
+  answer: PilotAnswer,
 ) {
   const { data: plan } = PilotPlanSchema.safeParse(isRecord(request) ? request.pilot : undefined);
-  if (plan) await recordPilotAnswer(tx, run, { id, plan, by, allowed });
-  if (!allowed) {
-    return endPilotWork(tx, [run.id]);
-  }
+  if (plan) await recordPilotAnswer(tx, run, { id, plan, ...answer });
+  if (!answer.allowed) return endPilotWork(tx, [run.id]);
   if (!plan) throw new ClientError("CONFLICT", "This permission for Pilot is no longer available.");
   if (plan.job) {
     if (plan.site)
@@ -121,15 +126,31 @@ export async function notePilotWork(
     WHERE run_id = ${runId} AND effect_id = ${job}`;
 }
 
+/** Something was stopped after the last step had ended. One that surely went through stays as it is. */
+export async function keepPilotStep(db: Tx, runId: string, job: string) {
+  await db.$executeRaw`
+    UPDATE pilot_work SET steps = jsonb_set(steps, '{-1,kept}', 'true')
+    WHERE run_id = ${runId} AND effect_id = ${job} AND jsonb_array_length(steps) > 0
+      AND NOT steps->-1 ? 'sent' AND NOT steps->-1 ? 'changed'`;
+}
+
+/**
+ * Whether a job has the browser of this computer. Until it is over, what any page sends there may be stopped.
+ * The computer lets go by itself eleven minutes after the job's own ten, also when nobody told it to.
+ * `runId`: a run that would start a job of its own there. Of two that got their yes, the first one has it.
+ */
+export async function pilotAtWork(db: Tx, computerId: string, runId: string | null = null) {
+  const [row] = await db.$queryRaw<unknown[]>`
+    SELECT 1 FROM pilot_work w JOIN runs r ON r.id = w.run_id
+    WHERE w.computer_id = ${computerId} AND r.status IN ('running', 'waiting_input')
+      AND w.expires_at + interval '11 minutes' > clock_timestamp()
+      AND w.run_id IS DISTINCT FROM ${runId}
+      AND NOT EXISTS (SELECT 1 FROM pilot_work own WHERE own.run_id = ${runId}
+        AND (own.expires_at, own.run_id) < (w.expires_at, w.run_id))`;
+  return Boolean(row);
+}
+
 /** One yes is for one job: once it is over, however it went, the next one asks again. */
 export async function endPilotWork(db: Tx, runIds: string[]) {
   await db.$executeRaw`DELETE FROM pilot_work WHERE run_id = ANY(${runIds})`;
-  await dropPilotPhotos(db, runIds);
-}
-
-/** Without its key nobody can read, or send, what the computer still keeps for a card. */
-export async function dropPilotPhotos(db: Tx, runIds: string[]) {
-  await db.$executeRaw`
-    UPDATE external_effects SET request = request #- '{pilot,step,photo}'
-    WHERE "runId" = ANY(${runIds}) AND request #> '{pilot,step,photo}' IS NOT NULL`;
 }

@@ -5,19 +5,22 @@ one gesture only while the page still is what was reported. Pictures leave with 
 already covered, and typed text is never logged or returned.
 """
 import base64
+import concurrent.futures
 import contextlib
 import hashlib
 import json
 import secrets
 import time
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 import page_secrets
-from pilot_gate import Dialog, Gate, PilotClient, Unwatched, approved, origin
+from pilot_client import Changed, Dialog, Leaving, PilotClient, Stopped, Unwatched, approved, origin
+from pilot_end import BLANK
 from pilot_draft import Draft, fits
+from pilot_hand import cookies, place
 from pilot_own import Own
-from pilot_photo import BLANK, Lost, Photo, Stage, cookies
 from pilot_send import Login, Repeats
 
 PAGE = "async function (...args) {{\n{}\n{}\nreturn _pilot(...args);\n}}".format(
@@ -61,10 +64,6 @@ KEYS = {
 SENDERS = ("button", "link", "menuitem", "drawn", "none", "other")
 
 
-class Changed(Exception):
-    """The page is no longer what was read. Nothing reached it."""
-
-
 class NoPage(Exception):
     """The person's browser shows no web page Pilot can work on. Nothing was done."""
 
@@ -87,13 +86,18 @@ def front_site(browser, port):
 
 
 class PilotPage:
-    def __init__(self, browser, port, sites):
-        self.browser, self.port, self.sites, self.armed = browser, port, sites, False
+    """`gate`: this look is part of a gesture, on the connection that holds what the browser sends."""
+
+    def __init__(self, browser, port, sites, gate=None):
+        self.browser, self.port, self.sites, self.armed, self.gate = browser, port, sites, False, gate
         self.target, self.url, self.site = front_site(browser, port)
         if not approved(self.site, sites):
             raise Elsewhere(self.site)
-        self.client = PilotClient(page_secrets.discover_ws_url(port))
-        self.client.connect()
+        if gate and gate.at.get(self.target) in gate.dialogs:
+            raise Dialog()
+        self.session, self.client = None, gate.client if gate else PilotClient(page_secrets.discover_ws_url(port))
+        if not gate:
+            self.client.connect()
         try:
             self.session = page_secrets.attach(self.client, self.target)
             frame = page_secrets.main_frame(self.client, self.session)
@@ -107,11 +111,25 @@ class PilotPage:
                 raise NoPage()
             self.mark_closed()
         except BaseException:
-            self.client.close()
+            self.close()
             raise
 
     def close(self):
-        self.client.close()
+        if not self.gate:
+            self.client.close()
+        elif self.session:
+            with contextlib.suppress(RuntimeError, TimeoutError, Stopped):
+                self.client.call("Target.detachFromTarget", {"sessionId": self.session})
+
+    def meanwhile(self, work):
+        """What asks the page on a connection of its own. The page may need this one to go on."""
+        if not self.gate:
+            return work()
+        with concurrent.futures.ThreadPoolExecutor(1) as beside:
+            job = beside.submit(work)
+            while not job.done():
+                self.gate.turn(0.01)
+            return job.result()
 
     def cdp(self, method, params=None):
         return self.client.call(method, params, session_id=self.session, timeout_s=6)
@@ -148,11 +166,17 @@ class PilotPage:
             raise Changed()
 
     def ask(self, operation, value=True, **spec):
-        result = self.cdp("Runtime.callFunctionOn", {
-            "functionDeclaration": PAGE, "executionContextId": self.client.context_id,
-            "arguments": [{"value": operation}, {"value": spec}],
-            "awaitPromise": True, "returnByValue": value,
-        })
+        if self.gate and self.gate.leaves(self.target):
+            raise Leaving()
+        self.client.reads = self.target
+        try:
+            result = self.cdp("Runtime.callFunctionOn", {
+                "functionDeclaration": PAGE, "executionContextId": self.client.context_id,
+                "arguments": [{"value": operation}, {"value": spec}],
+                "awaitPromise": True, "returnByValue": value,
+            })
+        finally:
+            self.client.reads = None
         return page_secrets.page_value(result) if value else result
 
     def shot(self):
@@ -211,15 +235,18 @@ class PilotPage:
                 if spoken and spoken not in facts["words"]:
                     facts = dict(facts, words=[*facts["words"], spoken])
                 if gesture["kind"] == "click" and facts["role"] != "field":
-                    with contextlib.closing(self.browser.Purchases(self.port, self.target)) as purchases:
-                        point = dict(x=gesture["x"], y=gesture["y"], width=0, height=0)
-                        if purchases.click(point, True) is not None:
-                            facts = dict(facts, purchase=True)
+                    if self.meanwhile(lambda: self.purchase(gesture)):
+                        facts = dict(facts, purchase=True)
         self.same_place()
         seal = hashlib.sha256(json.dumps(
             [self.target, self.window, self.url, self.frame, self.loader, gesture, facts, found],
             sort_keys=True).encode()).hexdigest()
         return facts, found, seal
+
+    def purchase(self, gesture):
+        with contextlib.closing(self.browser.Purchases(self.port, self.target)) as purchases:
+            point = dict(x=gesture["x"], y=gesture["y"], width=0, height=0)
+            return purchases.click(point, True) is not None
 
     def pin(self, facts, found):
         """The look and the words of the page the person is asked about, other sites' parts included."""
@@ -325,9 +352,15 @@ class PilotPage:
         """What of the gesture reached the page: all, part or nothing of it."""
         try:
             seen = self.ask("disarm")
+        except Leaving:
+            # Its form is there, waiting: only a press that was accepted sends one.
+            return "done"
         except (RuntimeError, TimeoutError):
             # A page about to be replaced may not answer until the next one is there.
             gate.settle()
+            if gate.left and gate.silent(gate.main):
+                # The next one is there, and a form of its own waits for a yes.
+                return "done"
             frame = page_secrets.main_frame(self.client, self.session)
             # The page left because of the gesture: only an accepted one can do that.
             if frame["loaderId"] != self.loader:
@@ -406,47 +439,46 @@ def act(page, args, check_input):
     # The card and the page must agree on whether there is a draft, and on every word of it.
     if yes and ((draft or {}).get("seal") != args.get("draft") or not wire or draft and talks):
         raise Changed()
-    with Gate(page, yes=yes, submits=args["submits"], leads=args.get("leads"), link=found["opens"],
-              wire=wire if yes else None, clear=clearance(args, check_input), draft=wire, talks=talks, own=own(args)) as gate:
+    with page.gate.gesture(page, yes=yes, submits=args["submits"], leads=args.get("leads"), link=found["opens"],
+                           wire=wire if yes else None, clear=clearance(args, check_input), draft=wire, talks=talks, own=own(args)) as gate:
         if gate.lines.keeps and not talks and not (yes and draft):
             # Nothing could be seen of what this gesture says there, so a person is asked first.
             return dict(ok=True, done="asked", site=page.site[:200], line=True)
         done = perform(page, args, check_input, facts, found, gate)
         gate.settle()
         # Nothing of a page that moved on to another site is asked here: the next look tells.
-        if yes and not wire.found and not talks and not gate.held and page.site in gate.aside:
+        if yes and not wire.found and not talks and not gate.held and not gate.hand and page.site in gate.aside:
             # The site tried something, and none of it was the message.
             gate.held.append(page.site)
         told = gate.outcome(done)
         if told["done"] != "held":
-            return dict(told, **reopened(gate, told))
+            return told
+        if gate.hand:
+            return dict(told, site=gate.hand.site[:200], hand=in_hand(page, gate.hand))
+        if gate.stopped and gate.lines.held == len(gate.held):
+            # There is nothing to keep of it. After a yes the page is opened again, to press once more.
+            again = dict(pin=likeness, reopen=address_seal(page.url)) if likeness else {}
+            to = next((site for site in gate.held if not approved(site, [page.site])), page.site)
+            gate.close_opened()
+            return dict(told, stays=True, line=True, site=to[:200], **again)
         if gate.stopped:
-            if gate.lines.held and not gate.photo and gate.lines.held == len(gate.held):
-                # There is nothing to keep of it. After a yes the page is opened again, to press once more.
-                again = dict(pin=likeness, reopen=address_seal(page.url)) if likeness else {}
-                to = next((site for site in gate.held if not approved(site, [page.site])), page.site)
-                return dict(told, closed=True, line=True, site=to[:200], **again)
-            to = origin(gate.photo.all["url"]) if gate.photo else gate.held[0]
-            kept = gate.photo and gate.photo.keep(
-                args["expiresAt"], here=page.url, target=page.target, leads=to,
-                salt=(salt := secrets.token_hex(16)), cookies=cookies(page.client, page.session, gate.photo.all["url"], salt))
-            shown = dict(photo=dict(kept, draft=wire.card, adds=gate.adds)) if kept else {}
-            return dict(told, closed=True, site=to[:200], **shown)
+            return dict(told, stays=True, site=gate.held[0][:200])
         gate.close_opened()
         undone = page.undo(gate.before)
         # Taking it back is one more change the page may want to save.
         gate.settle()
         told = gate.outcome("held", sure=undone)
-        return told if told["done"] == "part" else dict(told, site=gate.held[0][:200], **(dict(closed=True) if gate.stopped else {}))
+        return told if told["done"] == "part" else dict(told, site=gate.held[0][:200], **(dict(stays=True) if gate.stopped else {}))
 
 
-def reopened(gate, told):
-    """What the yes was for is done, and something else the page tried was stopped. The page was closed for that, so
-    it is opened again, as anybody would: at the address it had. See `step`. Not when it would then send just what was
-    stopped: from there on the person has to look."""
-    if not gate.stopped or told["done"] == "part":
-        return {}
-    return dict(closed=True, **(dict(gone=True) if gate.gone_for_good() else dict(back=gate.back)))
+def in_hand(page, hand):
+    """What the card needs of the request that waits, and what must still be true when a yes comes."""
+    hand.page = SimpleNamespace(**{name: getattr(page, name) for name in ("target", "frame", "loader", "url", "site", "sites")})
+    # What is in front: this page, or the tab that its form goes to.
+    hand.front = page.browser.front_tab(page.port)
+    hand.place = place(page.client, page.session)
+    hand.cookies = cookies(page.client, page.session, hand.url, hand.salt)
+    return dict(name=hand.name, draft=hand.card, adds=hand.adds, expiresAt=int(hand.expires * 1000))
 
 
 def own(args, *more):
@@ -459,62 +491,65 @@ def address_seal(url):
     return hashlib.sha256(url.encode()).hexdigest()
 
 
-def reopen(browser, port, args, check_input):
-    """The page that was closed, as Chromium itself remembers it, once it is again what the person read about.
-    What it sends as it opens leaves as with any page: only its address can be compared before that."""
-    target, url = browser.front_tab(port)
-    if url != BLANK:
+def reopen(browser, port, args, check_input, gate):
+    """The page anew, as Chromium itself remembers it, once it is again what the person read about: what it could
+    not say it would say again. As it opens it may talk on its connections, and send nothing else."""
+    target, url, site = front_site(browser, port)
+    if address_seal(url) != args["reopen"] or not approved(site, args["sites"]):
         raise Changed()
-    with contextlib.closing(PilotClient(page_secrets.discover_ws_url(port))) as client:
-        client.connect()
-        session = page_secrets.attach(client, target)
-        known = client.call("Page.getNavigationHistory", session_id=session)
-        before = known["entries"][:known["currentIndex"]][-1:]
-        url = before[0]["url"] if before else ""
-        if address_seal(url) != args["reopen"] or not approved(origin(url), args["sites"]):
-            raise Changed()
-        clearance(args, check_input)()
-        client.call("Page.navigateToHistoryEntry", {"entryId": before[0]["id"]}, session_id=session)
-    end = time.monotonic() + REOPEN_S
-    while time.monotonic() < end:
-        with contextlib.suppress(Changed, NoPage, Elsewhere, RuntimeError), contextlib.closing(
-                PilotPage(browser, port, args["sites"])) as page:
-            facts, found, _ = page.read(args["gesture"])
-            if page.likeness(args["gesture"], facts, found) == args["pin"]:
-                return
-        time.sleep(0.2)
+    session = gate.at.get(target)
+    clearance(args, check_input)()
+    entry, there = place(gate.client, session)
+    if there != url:
+        raise Changed()
+    gate.client.call("Page.navigate", {"url": BLANK}, session_id=session)
+    with gate.opening(target, url):
+        end, opened = time.monotonic() + REOPEN_S, False
+        while time.monotonic() < end:
+            if not opened:
+                # Refused as long as the empty page is not there yet.
+                with contextlib.suppress(RuntimeError):
+                    gate.client.call("Page.navigateToHistoryEntry", {"entryId": entry}, session_id=session)
+                    opened = True
+                gate.turn(0.02)
+                continue
+            with contextlib.suppress(Changed, NoPage, Elsewhere, RuntimeError), contextlib.closing(
+                    PilotPage(browser, port, args["sites"], gate)) as page:
+                facts, found, _ = page.read(args["gesture"])
+                if page.likeness(args["gesture"], facts, found) == args["pin"]:
+                    return
+            gate.turn(0.2)
     raise Changed()
 
 
-def send(browser, port, args, check_input):
-    """Let out the photo of a card, once, from an empty document of its site. Then show the page again."""
-    # Whatever comes of it, there is no photo from here on.
-    photo = Photo.take(**args["photo"])
-    if browser.front_tab(port) != (photo.all["target"], BLANK):
+def send(browser, port, args, check_input, gate):
+    """Let out the request in hand, once, if the page and the browser are what they were when the card was made. Only
+    the browser is asked: a page that waits to go to the next one answers nothing."""
+    hand = gate.hand
+    if not hand or not secrets.compare_digest(hand.name, args["hand"]):
         raise Changed()
-    with contextlib.closing(Stage(page_secrets.discover_ws_url(port))) as empty:
-        empty.connect()
-        empty.put(photo.all["target"], photo.all["here"])
-    with contextlib.closing(PilotPage(browser, port, args["sites"])) as page:
-        if cookies(page.client, page.session, photo.all["url"], photo.all["salt"]) != photo.all["cookies"]:
-            raise Lost()
-        with Gate(page, yes=True, submits=True, leads=photo.all["leads"], wire=photo,
-                  clear=clearance(dict(args, expiresAt=min(args["expiresAt"], photo.all["expiresAt"])), check_input), own=own(args)) as gate:
-            page.same_place()
-            gate.start()
-            args["started"] = True
-            photo.send(page)
-            gate.settle()
-            gate.stopped |= not photo.found
-            told = gate.outcome("done" if photo.found else "held")
-            if told["done"] != "done":
-                return dict(told, **(dict(closed=True, site=page.site) if told["done"] == "held" else {}))
-            more = reopened(gate, told)
-    # Only a form brings a page of its own.
-    back = more.pop("back", None) if photo.all["form"] else None if more.get("gone") else photo.all["here"]
-    if back and approved(origin(back), args["sites"]):
-        show(port, photo.all["target"], back)
-    return dict(told, **more)
+    page, clear = hand.page, clearance(dict(args, expiresAt=min(args["expiresAt"], hand.expires * 1000)), check_input)
+
+    def stays():
+        session = gate.at.get(page.target)
+        if (hand.over or not session or browser.front_tab(port) != hand.front or place(gate.client, session) != hand.place
+                or hand.cookies != cookies(gate.client, session, hand.url, hand.salt)):
+            gate.drop("moved")
+            raise Changed()
+
+    if not approved(page.site, args["sites"]):
+        raise Elsewhere(page.site)
+    stays()
+    with gate.gesture(page, yes=True, submits=True, leads=hand.site, wire=hand, clear=clear, own=own(args)) as gate:
+        stays()
+        clear()
+        gate.start()
+        args["started"] = True
+        if not gate.let_go(hand):
+            args["started"] = False
+            raise Changed()
+        gate.settle()
+        return gate.outcome("done")
 
 
 def clearance(args, check_input):
@@ -532,12 +567,12 @@ def login(page, args, check_input):
     facts, found, seal = page.read(gesture)
     if seal != args["seal"] or page.pin(facts, found) != args["pin"] or page.site != args["site"]:
         raise Changed()
-    wire = Login(page.site, page.frame, page.session, args["values"])
+    wire = Login(page.site, page.frame, page.gate.at[page.target], args["values"])
     # It would write down what a form sends.
-    page.browser.AgentBrowser(page.port).batch([["close"]], timeout=4)
+    page.meanwhile(lambda: page.browser.AgentBrowser(page.port).batch([["close"]], timeout=4))
     # The page only knows the marks. The site may tell it the real ones later.
     ours = own(args, *wire.values.values(), *wire.marks.values(), wire.marks["username"].partition("@")[0])
-    with Gate(page, yes=True, submits=True, wire=wire, clear=clear, own=ours) as gate:
+    with page.gate.gesture(page, yes=True, submits=True, wire=wire, clear=clear, own=ours) as gate:
         try:
             page.same_place()
             clear()
@@ -571,8 +606,7 @@ def login(page, args, check_input):
         if not gate.sent:
             # The page wanted the login in a way that is not understood, or not at all.
             return dict(gate.outcome("held"), site=page.site)
-        told = gate.outcome("done", sure=wire.sent and wire.answered and not wire.leaked and not gate.held)
-        return dict(told, **reopened(gate, told))
+        return gate.outcome("done", sure=wire.sent and wire.answered and not wire.leaked and not gate.held)
 
 
 def perform(page, args, check_input, facts, found, gate):
@@ -624,45 +658,41 @@ def open_page(browser, port, args, check_input):
     target, url = browser.front_tab(port)
     if url == args["url"]:
         return dict(ok=True)
-    def ready():
-        check_input(0)
-        args["started"] = True
-    return dict(ok=True) if show(port, target, args["url"], ready) else dict(ok=False, error="freefall_no_page")
-
-
-def show(port, target, url, ready=lambda: None):
     with contextlib.closing(PilotClient(page_secrets.discover_ws_url(port))) as client:
         client.connect()
         session = page_secrets.attach(client, target)
-        ready()
-        return not client.call("Page.navigate", {"url": url}, session_id=session, timeout_s=15).get("errorText")
+        check_input(0)
+        args["started"] = True
+        failed = client.call("Page.navigate", {"url": args["url"]}, session_id=session, timeout_s=15).get("errorText")
+    return dict(ok=False, error="freefall_no_page") if failed else dict(ok=True)
 
 
-OPERATIONS = dict(capture=capture, check=check, act=act, login=login, report=report)
+# Those that send something need the browser held: see pilot_hold.
+LOOKS, GESTURES = dict(capture=capture, check=check, report=report), dict(act=act, login=login)
 
 
-def step(browser, port, args, check_input):
+def step(browser, port, args, check_input, gate=None):
     """One operation, and the time it ended: the next one asks that nobody touched the screen since."""
     since = args.get("since")
     try:
         check_input(0 if since is None else max(0, int(time.time() * 1000) - since))
         if args["op"] == "open":
             result = open_page(browser, port, args, check_input)
-        elif args["op"] == "send":
-            result = send(browser, port, args, check_input)
         elif args["op"] == "where":
             result = dict(ok=True, site=front_site(browser, port)[2][:200])
         else:
+            if gate:
+                gate.open()
             if args.get("reopen"):
-                reopen(browser, port, args, check_input)
-            with contextlib.closing(PilotPage(browser, port, args["sites"])) as page:
-                result = OPERATIONS[args["op"]](page, args, check_input)
-            back = result.pop("back", None)
-            if back and approved(origin(back), args["sites"]):
-                show(port, page.target, back, lambda: check_input(0))
+                reopen(browser, port, args, check_input, gate)
+            if args["op"] == "send":
+                result = send(browser, port, args, check_input, gate)
+            else:
+                with contextlib.closing(PilotPage(browser, port, args["sites"], gate)) as page:
+                    result = (GESTURES if gate else LOOKS)[args["op"]](page, args, check_input)
         check_input(0)
         return dict(result, clock=int(time.time() * 1000))
-    except (Changed, Lost):
+    except Changed:
         return dict(ok=False, error="freefall_page_changed", clock=int(time.time() * 1000))
     except OtherWindow:
         return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_window")

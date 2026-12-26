@@ -5,13 +5,14 @@ that would open one more connection: its address can carry something as well. Th
 and the connection stays. Where the call cannot be taken back, the connection is closed before it goes on.
 What was not stopped is still seen as it leaves, and then nobody says «done».
 
-A page that the gesture opened may talk on the connections that it opens itself: see `new_page`.
+A page that opens while somebody watches may not even greet its server: only a yes to a card that told of the
+connection lets it talk, and only during that gesture.
 """
 import json
 import time
 
 from pilot_draft import Draft
-from pilot_photo import Photo
+from pilot_hand import Hand
 from pilot_send import Hidden
 
 SOCKET, CHANNEL, PEER = "WebSocket.prototype.send", "RTCDataChannel.prototype.send", "RTCPeerConnection"
@@ -19,6 +20,8 @@ OPENS = ("WebSocket", "WebSocketStream", "WebTransport")
 STOPS = (SOCKET, CHANNEL, *OPENS, PEER, f"{PEER}.prototype.setConfiguration")
 # How long a call may wait to be judged, all of them to end, and Chromium to count.
 JUDGE_S, END_S, COUNT_S = 1, 3, 3
+# How long a page stays without its network, for one call to come to nothing.
+OFFLINE_S = 0.5
 ONLINE = {"latency": 0, "downloadThroughput": -1, "uploadThroughput": -1}
 # The pages of one process share these functions: where one of them is stopped already, so is this one.
 EXISTS = "already exists"
@@ -76,57 +79,75 @@ class Calls(Hidden):
 
 
 class Lines:
-    def __init__(self, gate, talks):
+    def __init__(self, gate):
         self.gate, self.client, self.word = gate, gate.client, gate.token + "stop"
         # Each world a page's scripts run in, which one a script belongs to, and the calls stopped there.
         self.worlds, self.scripts, self.stops, self.arming = {}, {}, {}, {}
-        # The pages that stand still now, and why. The main pages that came with the gesture.
-        self.standing, self.arrived, self.unborn = {}, set(), {}
+        # The pages that stand still now, and why. The tabs that wait for us to begin.
+        self.standing, self.unborn = {}, {}
         # What was let go: the next connection or message of that session is not a surprise.
-        self.let, self.own, self.strange, self.spoke = {}, set(), set(), set()
-        self.offline, self.calls, self.before = set(), None, {}
-        # `keeps`: a connection is open that nothing can be seen of. `slip`: something left all the same.
-        self.keeps = self.slip = self.closing = False
+        self.let, self.strange, self.spoke = {}, set(), set()
+        # Since when a page has no network, so that one call of it comes to nothing.
+        self.offline, self.calls, self.before = {}, None, {}
+        # `hidden`: worlds where a connection may be open that nothing can be seen of. `slip`: something left.
+        self.hidden, self.slip, self.closing = set(), False, False
         # How much of what the gate held was to be said on a line.
         self.held = 0
-        # Whether a page that came after the gesture spoke, or tried to: nobody can read what.
-        self.unheard = False
         # Only a yes to a card that told of it lets the page talk, with its own workers and the tabs it opens. Any
         # other yes is for the press or the request it showed, and the other tabs of the browser had none at all.
-        self.talks, self.free, self.family = talks, set(), {gate.target}
+        self.talks, self.family = False, set()
         # The worlds where Chromium did not say that it stops at a call.
         self.blind, self.over = set(), set()
 
     # -------------------------------------------------------------------------------- what is watched
-    def __enter__(self):
-        if not self.talks:
-            self.calls = Calls(self.client).__enter__()
-            self.before = self.calls.counts(all_of_them=False) or {}
-        return self
+    def open(self):
+        self.calls = Calls(self.client).__enter__()
 
-    def join(self, child, info, parent, helps):
-        """What just came is of the page that a person let talk, or it is not. `helps`: a worker of its site. A tab
-        only when it came during the press: one that was there already is another page, whoever opened it."""
-        opened = self.gate.started and info.get("openerId") in self.family
-        if self.talks and (parent in self.free or opened or helps):
-            self.free.add(child)
+    def begin(self, talks):
+        """What was said before is not of this gesture."""
+        for key in self.over & self.worlds.keys():
+            del self.worlds[key]
+        self.blind -= self.over
+        self.hidden -= self.over
+        self.over, self.let, self.spoke, self.held, self.slip = set(), {}, set(), 0, False
+        self.strange, self.family = set(), {self.gate.target}
+        self.talks = talks
+        self.before = {} if talks else self.calls.counts(all_of_them=False) or {}
+
+    def rests(self):
+        """Between two gestures no page talks."""
+        self.talks, self.spoke = False, set()
+
+    def free(self, session):
+        """Whether what this page says now has a person's yes: the page of the card, its frames and workers, the
+        shared ones of its site, and the tabs that it opened during the press."""
+        gate = self.gate
+        return self.talks and (gate.root.get(session) in self.family
+                               or session in gate.sites_of and gate.sites_of[session] == gate.site)
+
+    @property
+    def keeps(self):
+        return bool(self.hidden & self.worlds.keys() - self.over)
+
+    def join(self, child, info, parent):
+        """A tab that the page of the card opened during the press. One that was there already is another page."""
+        if self.gate.during and info.get("openerId") in self.family:
             self.family.add(info["targetId"])
 
     def watch(self, session, kind):
         needs = [("Network.enable", {"maxPostDataSize": 0})] if kind == "worker" else []
-        if session not in self.free:
-            # The worlds there are already are only told to whoever begins to listen.
-            needs += [("Runtime.disable", {}), ("Debugger.enable", {}), ("Runtime.enable", {})]
-            if kind in ("page", "iframe"):
-                needs.insert(0, ("Page.enable", {}))
-                # Every new page and frame stands still before its first script, until its calls are watched. Not
-                # the empty one a tab begins with: it waits for us as it is, and would never move again.
-                needs.append(("Page.addScriptToEvaluateOnNewDocument", dict(source=f"({STANDS % (self.word, self.word + 'late')})()")))
+        # The worlds there are already are only told to whoever begins to listen.
+        needs += [("Runtime.disable", {}), ("Debugger.enable", {}), ("Runtime.enable", {})]
+        if kind in ("page", "iframe"):
+            needs.insert(0, ("Page.enable", {}))
+            # Every new page and frame stands still before its first script, until its calls are watched. Not
+            # the empty one a tab begins with: it waits for us as it is, and would never move again.
+            needs.append(("Page.addScriptToEvaluateOnNewDocument", dict(source=f"({STANDS % (self.word, self.word + 'late')})()")))
         return needs
 
-    def begin(self, session, info):
+    def wake(self, session, info):
         """A new worker, or a tab that the page can reach into, runs once the world it already has is watched."""
-        if session in self.free or info["type"] in ("page", "iframe") and not info.get("canAccessOpener"):
+        if info["type"] in ("page", "iframe") and not info.get("canAccessOpener"):
             return self.post(session, "Runtime.runIfWaitingForDebugger")
         self.unborn[session] = time.monotonic() + JUDGE_S
 
@@ -162,7 +183,7 @@ class Lines:
                 self.blind.add(key)
             if name == "WebTransport" and function.get("description") != NATIVE and self.worlds.get(key, {}).get("secure"):
                 # A page that put something else in its place may hide one that is open.
-                self.keeps |= not self.gate.started
+                self.hides(key)
             functions[name] = function["objectId"] if function.get("type") == "function" else None
             if functions[name]:
                 world["process"] = functions[name].split(".")[0]
@@ -180,20 +201,26 @@ class Lines:
                     self.stops[session, reply["result"]["breakpointId"]] = name, key
                 elif late or EXISTS not in reply.get("error", {}).get("message", ""):
                     self.blind.add(key)
-                if name == "WebTransport" and not self.gate.started:
+                if name == "WebTransport" and not self.gate.holding:
                     return self.every(key, name, ALIVE, told)
                 one_less()
 
             self.post(session, "Debugger.setBreakpointOnFunctionCall", stopped, objectId=functions[name])
 
         def told(reply):
-            self.keeps |= reply.get("result", {}).get("result", {}).get("value") is not False
+            if reply.get("result", {}).get("result", {}).get("value") is not False:
+                self.hides(key)
             one_less()
 
         for name in STOPS:
             self.post(session, "Runtime.evaluate", lambda reply, name=name: found(name, reply),
                       expression=f"self.{name.replace('.prototype.', '?.prototype?.')}", silent=True,
                       uniqueContextId=world["uniqueId"])
+
+    def hides(self, key):
+        """A page that began while it was watched has no connection that nobody saw."""
+        if not self.gate.holding:
+            self.hidden.add(key)
 
     def loosen(self, process, new, then):
         """What came while its process stood still does not stop at calls that are watched there already, whichever
@@ -242,21 +269,15 @@ class Lines:
     def hear(self, method, params, session):
         if method.startswith("Network.web"):
             return self.traffic(method.removeprefix("Network."), params["requestId" if "requestId" in params else "transportId"], session)
-        if method == "Page.frameNavigated":
-            frame = params["frame"]
-            if (self.gate.started and not frame.get("parentId") and frame["loaderId"] != self.gate.loader
-                    and frame["url"].startswith("http")):
-                self.arrived.add(frame["id"])
-                self.turn()
-        elif session in self.free:
-            return
-        elif method == "Runtime.executionContextCreated":
+        if method == "Runtime.executionContextCreated":
             world = params["context"]
             aux = world.get("auxData") or {}
             # What a tab begins with is empty, and belongs to the page that opened it.
             key, empty = (session, world["id"]), session in self.unborn
-            self.worlds[key] = dict(uniqueId=world["uniqueId"], site=world["origin"], frame=aux.get("frameId"),
-                                    fresh=self.gate.started and not empty, late=self.gate.left,
+            # Of a shared worker Chromium says the whole address of its script.
+            site = "/".join(world["origin"].split("/")[:3])
+            self.worlds[key] = dict(uniqueId=world["uniqueId"], site=site, frame=aux.get("frameId"),
+                                    late=self.gate.during and self.gate.left,
                                     secure=world["origin"].startswith(("https:", "http://localhost", "http://127.0.0.1")))
             if aux.get("isDefault", True):
                 self.arm(key, late=empty and bool(aux))
@@ -282,7 +303,7 @@ class Lines:
         for key in [key for key in self.worlds if gone(key)]:
             self.arming.pop(key, None)
             self.over.add(key)
-            if not self.gate.started:
+            if not self.gate.during:
                 del self.worlds[key]
         self.turn()
 
@@ -290,9 +311,7 @@ class Lines:
         """What Chromium says of connections, as it happens: the net under all the stops."""
         gate = self.gate
         if what in ("webSocketCreated", "webTransportCreated"):
-            if self.take(session, "open"):
-                self.own.add(number)
-            elif gate.started and session not in self.free:
+            if not self.take(session, "open") and gate.holding and not self.free(session):
                 self.strange.add(number)
         elif what in ("webSocketClosed", "webTransportClosed", "webSocketFrameError"):
             self.strange.discard(number)
@@ -300,11 +319,12 @@ class Lines:
             self.slip |= number in self.spoke
         elif what in ("webSocketWillSendHandshakeRequest", "webTransportConnectionEstablished"):
             self.slip |= number in self.strange
-        elif what == "webSocketFrameSent" and not self.take(session, "say") and gate.started:
-            if session in self.free:
+        elif what == "webSocketFrameSent":
+            known = self.take(session, "say")
+            if self.free(session):
                 self.spoke.add(number)
             else:
-                self.slip |= number not in self.own or bool(gate.held)
+                self.slip |= gate.holding and not known
         gate.last = time.monotonic()
 
     def take(self, session, what):
@@ -328,13 +348,13 @@ class Lines:
         elif was and was["why"] == "over" and stop:
             self.fail(session, was)
         elif stop:
-            self.standing[session] = dict(why="call", name=stop[0], of=stop[1], world=world, since=time.monotonic(),
+            self.standing[session] = dict(why="call", name=stop[0], of=stop[1], world=world,
                                           frame=top["callFrameId"] if top.get("canBeRestarted") else None)
             self.turn()
         elif top["functionName"] in (self.word, f"{self.word}late"):
             self.post(session, "Debugger.evaluateOnCallFrame", callFrameId=top["callFrameId"], expression="stood = true")
             self.standing[session] = dict(why="new", world=world,
-                                          late=self.gate.started or top["functionName"] != self.word)
+                                          late=self.gate.holding or top["functionName"] != self.word)
             self.turn()
         else:
             # A stop of the page's own.
@@ -368,42 +388,30 @@ class Lines:
             self.post(session, "Runtime.runIfWaitingForDebugger")
 
     def judge(self, session, one):
-        lets = not self.gate.started or self.new_page(one["world"])
-        if lets is None and not self.closing and time.monotonic() < one["since"] + JUDGE_S:
-            return
-        if lets and not self.closing:
-            what = {SOCKET: "say", PEER: PEER}.get(one["name"], "open")
-            self.let[session, what] = self.let.get((session, what), 0) + 1
-            self.unheard |= self.gate.started
-            return self.go_on(session)
-        self.cut(session, one)
-
-    def new_page(self, key):
-        """Whether this is the main page that the gesture brought, talking on its own. Such a page greets its
-        server at once: the site was let answer with that page, and could do as much by itself. Not for its
-        frames, not for the page before it, and not once anything was held. After a yes to a message only once
-        that left: before, this could be the message. None while it is not known.
-        """
-        message = self.gate.shows() and not self.gate.wire.found
-        world = self.worlds.get(key)
-        if not world or not world["fresh"] or world["frame"] not in self.gate.tabs or self.gate.held or message:
-            return False
-        return True if world["frame"] in self.arrived else None
+        if self.closing or self.gate.holding and not self.free(session):
+            return self.cut(session, one)
+        what = {SOCKET: "say", PEER: PEER}.get(one["name"], "open")
+        self.let[session, what] = self.let.get((session, what), 0) + 1
+        self.go_on(session)
 
     def cut(self, session, one):
         world = self.worlds.get(one["world"]) or dict(site="", late=False)
         site = world["site"] if world["site"].startswith("http") else self.gate.site
         # A page the gesture brought, in this tab or in another one, goes without: nobody is asked for it.
-        brought = any(at == session and tab in self.arrived for tab, at in self.gate.opened.items())
-        self.unheard |= world["late"] or brought
-        self.gate.stop_line(site, world["late"] or brought)
-        # A call out of another tab cannot begin again, and must not even be tried: see `fail`. A tab that was there
-        # already may share its process with this page: while a call is ended there, one of this page is not stopped.
-        if not one["frame"] or not one["world"] or session in self.gate.elders:
+        brought = self.gate.root.get(session) in self.gate.opened
+        self.gate.stop_line(site, world["late"] or brought, session)
+        # A call out of another tab cannot begin again, and must not even be tried: see `fail`. Another tab may
+        # share its process with the page of the gesture: while a call is ended there, one of this page is not stopped.
+        if not one["frame"] or not one["world"] or self.shares(session, world):
             return self.fail(session, one)
         one["why"] = "again"
         # Ended right here, it would still make the call. So it begins again: see `paused`.
         self.restart(session, one, one["frame"])
+
+    def shares(self, session, world):
+        gate, root = self.gate, self.gate.root.get(session)
+        return gate.elder(session) if gate.during else any(
+            gate.root.get(key[0]) != root for key, one in self.worlds.items() if one.get("process") == world.get("process"))
 
     def restart(self, session, one, frame):
         def restarted(reply):
@@ -430,7 +438,7 @@ class Lines:
             for world in worlds:
                 self.every(world, name.split(".")[0], CLOSE, closed)
         elif name in OPENS:
-            self.offline.add(session)
+            self.offline[session] = time.monotonic()
 
             def offline(reply):
                 self.slip |= "error" in reply
@@ -465,8 +473,18 @@ class Lines:
             self.slip = now is None or (len(now.keys() - self.before.keys()) > let
                          or any(now[name] > sent for name, sent in self.before.items() if name in now))
         # Where nothing can be seen of a connection, nobody can say that the message did not leave.
-        unsure = self.keeps and isinstance(self.gate.wire, (Draft, Photo)) and not self.gate.wire.found
+        unsure = self.keeps and isinstance(self.gate.wire, (Draft, Hand)) and not self.gate.wire.found
         return self.slip or bool(self.strange) or unsure
+
+    def leaked(self):
+        return self.slip or bool(self.strange)
+
+    def online(self):
+        """Once the call came to nothing, the page has its network again."""
+        for session, since in list(self.offline.items()):
+            if not self.strange and time.monotonic() >= since + OFFLINE_S:
+                del self.offline[session]
+                self.post(session, "Network.emulateNetworkConditions", offline=False, **ONLINE)
 
     def rest(self):
         """Wait until no page stands still."""
@@ -481,7 +499,7 @@ class Lines:
         try:
             self.rest()
         finally:
-            for session in self.gate.sessions - self.free:
+            for session in self.gate.sessions:
                 self.post(session, "Debugger.disable")
             for session in self.offline:
                 self.post(session, "Network.emulateNetworkConditions", offline=False, **ONLINE)
