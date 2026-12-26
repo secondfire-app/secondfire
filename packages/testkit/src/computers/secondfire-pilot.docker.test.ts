@@ -390,6 +390,42 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     await worksAgain("after");
   }, 240_000);
 
+  /** Everything that says why a wait ended as it did. */
+  async function tells(mark: string, runId: string, key: string) {
+    const { run, messages } = await chat();
+    const effects = await standIn.prisma.externalEffect.findMany({
+      where: { runId }, orderBy: { createdAt: "asc" },
+      select: { status: true, request: true, result: true, createdAt: true, updatedAt: true },
+    });
+    const computers = await standIn.prisma.computer.findMany({ select: { state: true, updatedAt: true } });
+    const told = JSON.parse(standIn.asked.at(-1) ?? "{}").messages?.at(-1);
+    console.log(mark, JSON.stringify({
+      now: new Date(), run, refused: standIn.refused, effects, computers, told,
+      history: await call("pilot/history", { botId: standIn.target.botId, runId }),
+      cards: messages.filter((one) => one.runId === runId).flatMap(({ blocks }) => blocks),
+      sent: (await site.state(key).catch((error) => ({ sent: String(error) }))).sent,
+    }, null, 1));
+  }
+
+  it("LATE lets nothing out after ten minutes without an answer, and says so", async () => {
+    const page = `${site.url}/late/sends`;
+    const { runId } = await send(
+      `Nel browser del tuo computer apri ${page} e apri la scheda D14 e dimmi che cosa mostra.`,
+    );
+    await answer(runId, [pilotCardTexts.job, page], true);
+    await answer(runId, [pilotCardTexts.step, "Apri scheda D14"], true, async () => {
+      await sleep(Number(process.env.PILOT_WAIT_S) * 1000);
+      await tells("BEFORE", runId, "late");
+    }).catch((error) => console.log("LATE answer", String(error).slice(0, 300)));
+    const over = await ended(runId).catch((error) => String(error).slice(0, 200));
+    await tells("AFTER", runId, "late");
+    expect(over).toMatchObject({ status: "completed" });
+    expect((await call<PilotHistoryEntry[]>("pilot/history", { botId: standIn.target.botId, runId })).some(({ result }) => result === "expired")).toBe(true);
+    await sleep(3_000);
+    expect((await site.state("late")).sent).toEqual([]);
+    await worksAgain("later");
+  }, 1_200_000);
+
   it("turns the computer off at Stop, and the job never presses anything again", async () => {
     const count = (piece: string) => standIn.pieces[piece]?.length ?? 0;
     // The model thinks slowly, so Stop arrives while Pilot works.

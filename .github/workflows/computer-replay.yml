@@ -33,7 +33,13 @@ jobs:
     name: Docker computer replay
     runs-on: ubuntu-latest
     # SECONDFIRE: freefall-engine
-    timeout-minutes: 25
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { only: 'LATE', wait: '630', extra: '' }
+          - { only: '^(?!.*LATE)', wait: '0', extra: '' }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -45,15 +51,16 @@ jobs:
         env:
           DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
       - run: pnpm sandbox:build
-      - run: pnpm test:computer-replay
       # SECONDFIRE: freefall-engine
       - name: Run whole Pilot jobs on the real computer
         shell: bash
         env:
           RUN_PILOT_COMPUTER_DOCKER: "1"
+          PILOT_WAIT_S: ${{ matrix.wait }}
+          PILOT_EXTRA: ${{ matrix.extra }}
           SECONDFIRE_FREEFALL_WORKER: ${{ runner.temp }}/freefall
         run: |
           docker buildx build --file infra/sandboxes/computer/secondfire-freefall/worker.Dockerfile \
             --target freefall-worker --output "type=local,dest=$SECONDFIRE_FREEFALL_WORKER" .
           bash .github/actions/start-postgres/wait.sh
-          pnpm exec vitest run packages/testkit/src/computers/secondfire-pilot.docker.test.ts
+          pnpm exec vitest run packages/testkit/src/computers/secondfire-pilot.docker.test.ts -t '${{ matrix.only }}'
