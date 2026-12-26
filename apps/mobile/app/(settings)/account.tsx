@@ -146,7 +146,10 @@ export default function Account() {
   const styles = useThemedStyles(createAccountStyles);
   const versionInfo = getAppVersionInfo();
   const updateLabel = formatUpdateLabel(versionInfo.update);
-  const versionAccessibility = [versionInfo.nativeLabel, updateLabel].filter(Boolean).join(". ");
+  // SECONDFIRE: distribution
+  const versionAccessibility = [versionInfo.releaseLabel, versionInfo.nativeLabel, updateLabel]
+    .filter(Boolean)
+    .join(". ");
   const storeUpdateAvailable = useStoreUpdateAvailable();
   // SECONDFIRE: pages
   const pilotLinks = me?.navLinks ?? [];
@@ -783,12 +786,17 @@ export default function Account() {
 
         <View style={styles.about}>
           <AppMark />
-          {versionInfo.nativeLabel || updateLabel ? (
+          {/* SECONDFIRE: distribution */}
+          {versionAccessibility ? (
             <View
               accessibilityLabel={versionAccessibility}
               accessibilityRole="summary"
               style={styles.versionFooter}
             >
+              {/* SECONDFIRE: distribution */}
+              {versionInfo.releaseLabel ? (
+                <Text style={styles.releaseLine}>{versionInfo.releaseLabel}</Text>
+              ) : null}
               {versionInfo.nativeLabel ? (
                 <Text style={styles.versionLine}>{versionInfo.nativeLabel}</Text>
               ) : null}
@@ -826,6 +834,12 @@ function createAccountStyles() {
     },
     updateButton: {
       alignSelf: "center",
+    },
+    // SECONDFIRE: distribution
+    releaseLine: {
+      color: native.label,
+      fontSize: 15,
+      textAlign: "center",
     },
     versionLine: {
       color: native.secondaryLabel,

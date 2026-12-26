@@ -76,10 +76,20 @@ describe("app version footer helpers", () => {
   });
 
   // SECONDFIRE: distribution
-  it("names the Secondfire release before a store version that does not change", async () => {
-    constants.expoConfig = { version: "1.0.33", extra: { secondfireVersion: "0.42.0" } };
+  it("shows the running release separately after an update keeps the installed build", async () => {
+    application.nativeApplicationVersion = "1.0.33";
+    application.nativeBuildVersion = "1";
+    updates.isEnabled = true;
+    updates.isEmbeddedLaunch = false;
+    updates.updateId = "a1b2c3d4-e5f6-7890-abcd-ef1234567890";
+    const version = "9.8.7";
+    constants.expoConfig = { version: "1.0.34", extra: { secondfireVersion: version } };
     const { getAppVersionInfo } = await import("./app-version");
-    expect(getAppVersionInfo().nativeLabel).toBe("Secondfire 0.42.0 · 1.0.33 (1)");
+    expect(getAppVersionInfo()).toMatchObject({
+      releaseLabel: `Secondfire ${version}`,
+      nativeLabel: "App 1.0.33 (1)",
+      update: { kind: "ota" },
+    });
   });
 
   it("summarizes an OTA update with channel and date", async () => {

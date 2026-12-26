@@ -1,11 +1,14 @@
+import { t } from "@lingui/core/macro";
 import Constants from "expo-constants";
 
-/**
- * The store version stays the same across Secondfire releases, so the release the running code
- * comes from goes first: `Secondfire 0.42.0 · 1.0.33 (1)`.
- */
-export function withSecondfireVersion(storeLabel: string | null): string | null {
+// Expo reads the active update's expoClient config, or the embedded config on first launch.
+export function withSecondfireVersion(version: string | null) {
   const release: unknown = Constants.expoConfig?.extra?.secondfireVersion;
-  if (typeof release !== "string" || !release) return storeLabel;
-  return [`Secondfire ${release}`, storeLabel].filter(Boolean).join(" · ");
+  if (typeof release !== "string" || !release.trim()) {
+    return { releaseLabel: null, nativeLabel: version };
+  }
+  return {
+    releaseLabel: `Secondfire ${release.trim()}`,
+    nativeLabel: version ? t`App ${version}` : null,
+  };
 }
