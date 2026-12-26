@@ -1,7 +1,9 @@
 """What a page says on the connections it keeps open, on a real Chromium and a site that writes it all down."""
+import json
 import socket
 import time
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from test_pilot import HEAD, PageTest
@@ -137,7 +139,7 @@ class LinesTest(PageTest):
         self.assertEqual((found.get("error"), self.lab.said), ("freefall_page_changed", []), found)
 
     def test_a_page_that_was_stopped_on_a_line_never_tries_again(self):
-        found, _ = self.go("plain", first="""void (ways.plain = () => { const again = () => { setTimeout(again, 300); kept.send('x') }; again() })""")
+        found, _ = self.go("plain", first="""void (ways.plain = () => { const again = () => { setTimeout(again, 20); kept.send('x') }; again() })""")
         time.sleep(2)
         self.assertEqual((found["done"], self.lab.said), ("held", []), found)
 
@@ -159,6 +161,14 @@ class LinesTest(PageTest):
             with self.subTest(way):
                 found, left = self.go(way, first=first)
                 self.assertEqual((found["ok"], found.get("done")), (True, "part"), (found, left))
+
+    def test_a_count_made_before_the_question_is_no_answer(self):
+        """On a busy computer it comes only after it, and does not have the last message."""
+        made = iter(range(9))
+        calls = SimpleNamespace(ask=lambda text: "2026-01-01T00:01" if text.startswith("new Date") else json.dumps(
+            [0, [], [["7-1", f"2026-01-01T00:00:0{next(made)}", [0]]]]))
+        with patch.object(pilot_lines, "COUNT_S", 0.2):
+            self.assertIsNone(pilot_lines.Calls.counts(calls, all_of_them=False))
 
     def test_nothing_reaches_a_server_through_a_new_transport(self):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as silent:
@@ -232,8 +242,17 @@ class LinesTest(PageTest):
         self.lab.close_other_tabs()
 
     def test_a_new_page_says_nothing_once_something_was_held(self):
-        found, left = self.go("greetsAndSends")
-        self.assertEqual((found.get("done"), left, self.sent()), ("held", [], []), found)
+        restart = pilot_lines.Lines.restart
+
+        def asking(lines, *call):
+            # Whether the page is done is asked while it stands still, and its frame is not there yet.
+            lines.gate.tell("say('')")
+            restart(lines, *call)
+
+        for how in (restart, asking):
+            with self.subTest(how.__name__), patch.object(pilot_lines.Lines, "restart", how):
+                found, left = self.go("greetsAndSends")
+                self.assertEqual((found.get("done"), left, self.sent()), ("held", [], []), found)
 
     def test_a_calm_page_is_done_and_a_line_that_breaks_after_a_yes_is_not(self):
         found, left = self.go("calm")

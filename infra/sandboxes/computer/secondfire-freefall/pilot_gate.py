@@ -630,9 +630,16 @@ class Gate:
             self.photo = Photo.of(params, form, self.draft.on_paper(params))
             self.adds = self.draft.adds
 
+    def hush(self, sessions):
+        """No script of these begins any more, and none is left in the middle of a call: see `Lines.gone`."""
+        for session in sessions:
+            self.client.call("Emulation.setScriptExecutionDisabled", {"value": True}, session_id=session, timeout_s=2)
+        self.lines.rest()
+
     def shut(self):
         """Close the page and all that works for it, so that nothing of it tries again unseen."""
         try:
+            self.hush(self.own & self.talking & self.sessions)
             self.close_opened()
             sites = {self.site, *self.held}
             for one in self.client.call("Target.getTargets", {"filter": [{"type": "shared_worker"}]})["targetInfos"]:
@@ -649,8 +656,6 @@ class Gate:
             for scope in self.serves:
                 if origin(scope) in sites:
                     self.client.call("ServiceWorker.unregister", {"scopeURL": scope}, session_id=self.main)
-            for session in self.own & self.talking & self.sessions:
-                self.client.call("Emulation.setScriptExecutionDisabled", {"value": True}, session_id=session, timeout_s=2)
             # What the page asked for last may not be on hold yet. Closed now, nobody would know that it stayed.
             end = time.monotonic() + ASKED_S
             while not self.paused.issuperset(self.seen) and time.monotonic() < end:
@@ -771,6 +776,8 @@ class Gate:
             return
         # A page that was written anew by a script lost everything that listened, also what tells that it is gone.
         self.tell("begin()")
+        with contextlib.suppress(RuntimeError, TimeoutError):
+            self.hush(self.opened.values())
         for session in self.opened.values():
             # What a page sends while its tab is closed can no longer be held, so the tab is emptied first.
             # One that cannot be emptied is closed all the same: left open, it would go on sending. What it

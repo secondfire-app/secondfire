@@ -18,7 +18,7 @@ SOCKET, CHANNEL, PEER = "WebSocket.prototype.send", "RTCDataChannel.prototype.se
 OPENS = ("WebSocket", "WebSocketStream", "WebTransport")
 STOPS = (SOCKET, CHANNEL, *OPENS, PEER, f"{PEER}.prototype.setConfiguration")
 # How long a call may wait to be judged, all of them to end, and Chromium to count.
-JUDGE_S, END_S, COUNT_S = 1, 3, 2
+JUDGE_S, END_S, COUNT_S = 1, 3, 3
 ONLINE = {"latency": 0, "downloadThroughput": -1, "uploadThroughput": -1}
 NATIVE = "function WebTransport() { [native code] }"
 CLOSE = "function() { for (const one of this) try { one.close() } catch {} }"
@@ -55,7 +55,7 @@ class Calls(Hidden):
         """Counted now. None where Chromium does not say in time."""
         # Chromium lists a connection a moment after it began, in order: once it lists this one, it listed all before.
         marks = self.ask("marks.push(new RTCPeerConnection())") if all_of_them else 0
-        asked, end = None, time.monotonic() + COUNT_S
+        asked, end = self.ask("new Date().toISOString()"), time.monotonic() + COUNT_S
         while True:
             own, seen, found = json.loads(self.ask("""(() => {
               const all = Object.entries(JSON.parse(JSON.stringify(peerConnectionDataStore)));
@@ -65,10 +65,8 @@ class Calls(Hidden):
                   const stats = Object.entries(one.stats ?? {});
                   return [id, stats.map(([, { endTime }]) => endTime).sort().at(-1) ?? '', stats
                     .filter(([name]) => name.endsWith('-messagesSent')).map(([, { values }]) => JSON.parse(values).at(-1))]})]) })()"""))
-            times = {name: at for name, at, _ in found}
-            asked = times if asked is None else asked
-            # It counts about once a second. What it counted before says nothing about now.
-            if own >= marks and all(at and at != asked.get(name) for name, at in times.items()):
+            # It counts about once a second. What it counted before says nothing about now, also when it comes only now.
+            if own >= marks and all(at > asked for _, at, _ in found):
                 return {**dict.fromkeys(seen, 0), **{name: sum(sent) for name, _, sent in found}}
             if time.monotonic() >= end:
                 return None
@@ -242,15 +240,20 @@ class Lines:
         elif method == "Runtime.executionContextDestroyed":
             self.forget(lambda key: key == (session, params["executionContextId"]))
         elif method == "Runtime.executionContextsCleared":
+            self.gone(session)
             self.forget(lambda key: key[0] == session)
         elif method == "Target.detachedFromTarget":
+            self.gone(params["sessionId"])
             self.forget(lambda key: key[0] == params["sessionId"])
-            self.standing.pop(params["sessionId"], None)
             self.unborn.pop(params["sessionId"], None)
         elif method == "Debugger.scriptParsed":
             self.scripts[session, params["scriptId"]] = session, params["executionContextId"]
         elif method == "Debugger.paused":
             self.paused(params, session)
+
+    def gone(self, session):
+        """A page that is replaced while it stands still at a call makes that call, and nobody hears of it."""
+        self.slip |= self.standing.pop(session, {}).get("why") in ("call", "again", "over", "fails")
 
     def forget(self, gone):
         for key in [key for key in self.worlds if gone(key)]:
@@ -306,7 +309,8 @@ class Lines:
             self.turn()
         elif top["functionName"] in (self.word, f"{self.word}late"):
             self.post(session, "Debugger.evaluateOnCallFrame", callFrameId=top["callFrameId"], expression="stood = true")
-            self.standing[session] = dict(why="new", world=world, late=top["functionName"] != self.word)
+            self.standing[session] = dict(why="new", world=world,
+                                          late=self.gate.started or top["functionName"] != self.word)
             self.turn()
         else:
             # A stop of the page's own.
@@ -325,7 +329,8 @@ class Lines:
                 if not one.pop("late") or self.closing or one["world"] not in self.worlds:
                     self.go_on(session)
                     continue
-                # What came while the page stood still does not stop at the calls that are watched already.
+                # What came while the page stood still does not stop at the calls that are watched already. Nobody
+                # says whether it did, so each one is watched anew.
                 one["late"] = False
                 self.arm(one["world"], late=True)
             elif one["why"] == "call":
@@ -425,14 +430,18 @@ class Lines:
         unsure = self.keeps and isinstance(self.gate.wire, (Draft, Photo)) and not self.gate.wire.found
         return self.slip or bool(self.strange) or unsure
 
+    def rest(self):
+        """Wait until no page stands still."""
+        end = time.monotonic() + END_S
+        while self.client._sock and (self.turn() or self.standing) and time.monotonic() < end:
+            self.client.call("Browser.getVersion")
+            time.sleep(0.01)
+
     def close(self):
         """No page may stay behind standing still. Whatever still waits is stopped first."""
         self.closing = True
         try:
-            end = time.monotonic() + END_S
-            while self.client._sock and (self.turn() or self.standing) and time.monotonic() < end:
-                self.client.call("Browser.getVersion")
-                time.sleep(0.01)
+            self.rest()
         finally:
             if self.holds:
                 for session in self.gate.sessions:
