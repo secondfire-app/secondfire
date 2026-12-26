@@ -136,9 +136,11 @@ def free_port():
 
 
 def saying_why(enter):
-    """A step says only that some tab could not be watched. When a test meets that, its log says what was missing."""
+    """A step says only that some tab could not be watched. When a test meets that, its log says what was missing.
+    One that nearly came to that is told as well, with how busy this computer was."""
     @functools.wraps(enter)
     def entered(gate):
+        began = time.monotonic()
         try:
             return enter(gate)
         except pilot_gate.Unwatched:
@@ -147,6 +149,10 @@ def saying_why(enter):
                   in gate.asked.items()], list(lines.arming.values()), [one["why"] for one in lines.standing.values()],
                   lines.unborn, file=sys.stderr)
             raise
+        finally:
+            took = time.monotonic() - began
+            if took > pilot_gate.WATCHED_S / 4:
+                print(f"Watched after {took:.1f}s, load {os.getloadavg()[0]:.1f} on {os.cpu_count()}", file=sys.stderr)
 
     return entered
 

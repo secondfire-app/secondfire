@@ -125,11 +125,13 @@ async function listPages(ctx: RunContext, args: Record<string, unknown>) {
     serializedPagesLength = length;
   }
   const last = pages.at(-1);
-  if (pages.length)
+  if (pages.length) {
+    await recordFreefallRead(ctx, "other", "save_page"); // SECONDFIRE: command-lab
     recordOutsideText(
       ctx,
       pages.map((page) => page.title),
     );
+  } // SECONDFIRE: command-lab
   return {
     ...(rows.length > pages.length && last
       ? { nextCursor: { pageId: last.pageId, updatedAt: last.updatedAt } }

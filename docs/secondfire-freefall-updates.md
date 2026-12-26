@@ -54,6 +54,8 @@ This is a test of a controlled document. An arbitrary application can run its ow
 
 ## Pilot work
 
+**Do not turn Pilot on for real sites yet.** Its browser runs in the bot's computer, next to the commands the bot runs. A command left behind there can reach that browser's control port, its screen and its cookies, and so use a site where someone is signed in without Pilot asking anybody. It can also end Pilot while a request is on hold, and Chromium then lets that request go. Until Pilot has a browser in a container of its own, use it only on invented pages.
+
 In a private chat, a bot with Pilot on can do a whole job by itself in the browser of its own computer. The person says yes once to the job, then once more to each delicate action.
 
 One yes covers normal gestures for ten minutes, on the one site the card names: clicking harmless controls, writing in ordinary fields, scrolling, moving. It covers that job only. Time spent waiting for an answer counts, and a card nobody answered in ten minutes gives nothing. It also ends with Stop, when Pilot is turned off, when an accepted receiver changes or when the computer restarts. It does not loosen the approvals of any other tool. A job makes at most 200 model calls. At the end the bot reads the page again and says what was done and what was not. Freefall may end a job on its own check of the screen, before its closing sentence, so the bot answers from the gestures that ran and from the page, never from that sentence alone.
@@ -108,7 +110,7 @@ The card also says where it goes, with the whole path of the address. The yes is
 
 Every value is shown as it is, also a random code or the time. The card adds what it could make of it: «A technical code», «The time of the send», or the words it can read inside a longer or a signed one. Only two things are not written out:
 
-- An access key, such as an `Authorization` header or a value named like one. The card gives its name and says that it is a key.
+- An access key, such as an `Authorization` header or a value named like one. The card gives its name and says that it is a key. Only the piece that looks taken by chance is left out: an address, an amount, a phone number or words stay in view under any name, as in `pay_mallory_…`. With `Basic` the card shows the name and never the password.
 - Empty values with an ordinary name, and the headers that the browser itself writes, when they look as it writes them.
 
 Line ends, repeated spaces and markup that only gives the same words a form, such as `<p>` or `<b>`, do not count as a difference. Comments, scripts, styles and attributes do.
@@ -117,13 +119,13 @@ If the site answers that it does not take the message (400 to 499), Pilot does n
 
 ### The page that was stopped
 
-A page can try again by itself, seconds after its request was stopped and with nobody watching. So Pilot closes it in that same step, before it lets go of it: the page, its frames, its workers, the tabs it just opened, and those that Chromium itself would wake up later. What each of them sends as it goes away is stopped as well, and Pilot waits until every one said that it is gone. When one does not say so in time, such as a frame of another site that Chromium cuts off after half a second, the outcome is uncertain. Nothing of it can send any more, whether the person says no, presses Stop or never answers. What was written on the page is lost, unless the site had saved it.
+A page can try again by itself, seconds after its request was stopped and with nobody watching. So Pilot closes it in that same step, before it lets go of it: the page, its frames, its workers, the tabs it just opened, and those that Chromium itself would wake up later. Its scripts are turned off first, so that it cannot open one more tab meanwhile. The same goes for a page whose request was too large to be read. What each of them sends as it goes away is stopped as well, and Pilot waits until every one said that it is gone. When one does not say so in time, such as a frame of another site that Chromium cuts off after half a second, the outcome is uncertain. Nothing of it can send any more, whether the person says no, presses Stop or never answers. What was written on the page is lost, unless the site had saved it.
 
 Before that Pilot keeps the one request that the card will show, exactly as it was stopped: method, address, headers and body, with the content of attached files. After the yes that request leaves, once, from an empty document of the same site, and then the page is opened again. Nothing is pressed a second time, so no value can change in between.
 
 What a page wanted to say on a connection it keeps open (WebSocket, WebTransport, WebRTC) cannot be kept or shown: it is not a request that anybody else could send. There the card says that the page talks where nobody can read. After a yes to that card, and to no other, Pilot opens the page again, checks that the control and all the words are the same as before, presses once more and lets the page talk during that press.
 
-The kept request can hold keys and private words. It stays in the memory of the bot's computer, scrambled with a key that only the server has, and the server also keeps its fingerprint. The bot, which can run commands on that computer, can neither read it nor put another one in its place. It never reaches the model, the logs, the history or the database. It is good for one send, that page and that site, within the ten minutes. It is removed when it is used, the server forgets its key at a no, and it goes at the end of the ten minutes or with the computer. If the cookies for that address changed in the meantime, for example because another account signed in, nothing leaves.
+The kept request can hold keys and private words. It stays in the memory of the bot's computer, scrambled with a key that only the server has, and the server also keeps its fingerprint. The bot, which can run commands on that computer, can neither read it nor put another one in its place. It never reaches the model, the logs, the history or the database. It is good for one send, that page and that site, within the ten minutes. It is removed when it is used and goes at the end of the ten minutes or with the computer. The server forgets its key right before the send, at a no, at a Stop and when the card expires. If the cookies for that address changed in the meantime, for example because another account signed in, nothing leaves.
 
 **Never twice.** Chromium can repeat a request by itself when a kept connection breaks, so each approved send leaves on a new one. If the site does not answer, answers with an error of its own, or the server restarts in the middle, the outcome is uncertain: the job ends, nothing is sent again, and the bot says that it does not know. For a day, a new card for the same site says that an earlier send may already have gone out.
 
@@ -139,6 +141,8 @@ How many yeses 32 ordinary shapes of a request need. They are invented, written 
 ### The history of a job
 
 Under the last message of a job, one line opens the list of what Pilot did: time, site, action, result, and who said yes and when. It holds no password, picture, code or text written in a field, only the name of the control. It is read through the chat, so whoever may read the chat sees it and nobody else, also in Reserved chats and for guests, and it goes away with the chat.
+
+The results do not promise more than Pilot saw. «Done on the page» says that the page got the click, the key or the text, not that a message was delivered. «The message left once, and the site answered» needs an answer of the site that is not an error. «Stopped before leaving» is for something the page did try to send. «Asked before doing it» says that Pilot pressed nothing: the page keeps a connection open that nobody can see into, so a person was asked first.
 
 ### What Pilot does not recognize
 
@@ -157,6 +161,7 @@ Under the last message of a job, one line opens the list of what Pilot did: time
 - A download that a script starts by opening an address.
 - A saved login where the name comes on one page and the password on the next, where the page scrambles the password itself before it sends it, or where the form is in a frame, in a closed part of the page or made for files. A password field that becomes readable while Pilot writes ends the same way. All of these go to the person.
 - A site that says the password back later, on another page. Pilot covers the words it knows in what it reads, but not in a picture.
+- A real key that happens to look like words or a number. On invented random keys this was less than 1 in 100 for long ones and up to 4 in 100 for short or lower-case ones: the card then shows it to the person.
 - What a code stands for. The card shows it, not what the site does with it. A hostile page can put a meaning in a code, in a cookie, in something it names like an access key, or in the name it gives to a value of the draft when that name is an ordinary one.
 - What a frame of another site or a tab the gesture opened tries to send. It is stopped, but there is no card for it: the job ends.
 - A request to another address of the site leaves with the cookies the browser has for it, also when the page had asked to leave them out.

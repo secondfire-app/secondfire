@@ -37,8 +37,9 @@ TAG = re.compile(r"""<(/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[a-zA-Z-]+(?:="[^"<>]*")?
 BLOCKS = {"p", "div", "br", "blockquote", "pre", "ul", "ol", "li", "h1", "h2", "h3", "h4", "h5", "h6", "table", "tbody",
           "tr", "td", "th", "hr"}
 FORMATS = BLOCKS | {"span", "b", "strong", "i", "em", "u", "s", "a", "font", "sub", "sup", "code"}
-# How sites call the value that opens an account. It is never shown, unless it is no key at all.
-LOCKED = re.compile(r"authorization|(?:api|access|auth|session|refresh|secret)[-_]?(?:key|token)$|session[-_]?id$", re.I)
+# How sites call the value that opens an account. What looks like a key in it is never shown.
+LOCKED = re.compile(r"authorization|(?:api|access|auth|session|refresh|secret|private|bearer|id|client)[-_]?(?:key|token|secret)$"
+                    r"|(?:^|[-_])x[-_]auth$|session[-_]?id$", re.I)
 MONEY = re.compile(r"\D{0,5}\d[\d.,'\s]*\D{0,5}")
 SKEW_S = 120
 
@@ -211,6 +212,38 @@ def code(text):
     return turns(text) > 0.4 and not readable(unpacked(text) or b"")
 
 
+def legible(piece):
+    """Whether most of this unbroken piece is words or numbers, and not signs taken by chance."""
+    said = 0
+    for one in re.findall(r"[A-Z]?[a-z]+|[A-Z]+|\d+|[^\W\d_a-zA-Z]+", piece):
+        word = len(one) > 2 and re.search(r"[aeiouy]", one, re.I) and not re.search(r"[^aeiouy]{5}", one, re.I)
+        if len(one) > 3 or piece.isdigit() if one.isdigit() else word or not one.isascii():
+            said += len(one)
+    return said >= len(piece) * 0.7
+
+
+def covered(text):
+    """A key as a card may show it: with what a person can read in it, and a sign for each piece that is a key.
+    None when no piece is one."""
+    pieces = re.split(r"([\W_]+)", text)
+    if code(text) and not any(len(one) > 3 and one.isalpha() and legible(one) for one in pieces):
+        return ""
+    said = sum(len(one) for one in pieces[::2] if legible(one))
+    if ADDRESS.search(text) or account(text) or readable(unpacked(text) or b"") or said >= sum(map(len, pieces[::2])) * 0.7:
+        return None
+    shown = [one if at % 2 or len(one) < 4 or legible(one) else "…" for at, one in enumerate(pieces)]
+    return "".join(shown) if any(len(one) > 2 and one.isalnum() for one in shown) else ""
+
+
+def signs(value):
+    """What an `Authorization` header says. The word before a key only tells its kind; with `Basic` a name comes along."""
+    kind, _, rest = value.partition(" ")
+    if kind.lower() != "basic":
+        return rest if re.fullmatch(r"\w+ \S+", value) else value, None
+    name, colon, _ = (unpacked(rest) or b"").decode("utf-8", "replace").partition(":")
+    return rest, f"{name}:…" if colon and name.isprintable() else ""
+
+
 def packed(text):
     """The words in the memory of a page, as some servers keep it in a form: long, and unreadable as it is."""
     data = unpacked(text) if len(text) > MAX_ADDED and re.fullmatch(r"[\w+/-]+={0,2}", text, re.A) else None
@@ -292,11 +325,16 @@ def quiet(text):
 
 def told(name, value):
     """One value beside the draft, as a card tells it."""
+    cover = None
+    if name.lower() == "authorization":
+        value, cover = signs(value)
     signed = token(value)
     if signed:
         return dict(name=name, value=signed, what="token")
-    if LOCKED.search(name) and re.fullmatch(r"\S{8,}", value) and not account(value):
-        return dict(name=name, value="", what="access")
+    if cover is None and LOCKED.search(name) and len(value) > 7:
+        cover = covered(value)
+    if cover is not None:
+        return dict(name=name, value=cover, what="access")
     if code(value) or now(value):
         return dict(name=name, value=value, what="code" if code(value) else "time")
     at = moment(value)
@@ -575,8 +613,7 @@ class Draft:
             if (low.startswith("sec-") or low == "x-requested-with" and value == "XMLHttpRequest"
                     or low in OWN_HEADERS and not self.odd(low, value)):
                 continue
-            # The word before a key only says of which kind it is.
-            found.append(("", told(name, re.sub(r"^\w+ (?=\S+$)", "", value) if low == "authorization" else value)))
+            found.append(("", told(name, value)))
         return found
 
     def odd(self, name, value):

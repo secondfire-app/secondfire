@@ -4,6 +4,12 @@ Secondfire can screen outgoing arguments (`sanitizeUserPrompt`), incoming result
 
 Without configuration, Gmail MCP behavior stays unchanged. With a partial or invalid configuration, both API and worker fail at startup without printing secrets.
 
+### Routine events
+
+The same filter screens Gmail before an event starts a routine. Supported events include the native `message.received`, Composio’s `GMAIL_NEW_GMAIL_MESSAGE` and `GOOGLESUPER_NEW_MESSAGE`, and Pipedream’s `gmail-new-email-received` and `google_mail-new-email`. When screening is enabled, unrecognized Google or Gmail events are discarded, including events from other Google apps. A refused message starts no routine. If the screen is unavailable, the webhook returns 503 so the sender can retry. Without screening configuration these events pass through unchanged.
+
+**Outlook and other mailboxes are outside this Gmail filter**, including when accessed through Composio or Pipedream. Leave their events disconnected if every incoming email must be screened.
+
 ## 1. Create the Model Armor template
 
 1. In Google Cloud, enable the Model Armor API (`modelarmor.googleapis.com`) in the project that owns the filter.

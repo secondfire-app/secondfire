@@ -42,7 +42,12 @@ import { createRunExecutor } from "../../executor/executor.js";
 import { stopThreadRuns } from "../../lifecycle/thread-stop.js";
 import { readPilotSetting } from "./pilot-receivers.js";
 import { switchPilot } from "./pilot-switch.js";
-import { PILOT_ARGUMENTS, PILOT_ENDINGS, PILOT_NEEDS_URL } from "./pilot-work.prompt.js";
+import {
+  PILOT_ARGUMENTS,
+  PILOT_ENDINGS,
+  PILOT_NEEDS_URL,
+  PILOT_UNSEEN,
+} from "./pilot-work.prompt.js";
 
 const url = process.env.DATABASE_URL;
 const describePostgres = process.env.VERIFY_DATABASE === "1" && url ? describe : describe.skip;
@@ -818,7 +823,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
 
   const TALKS = "The site sends something over a connection it keeps open. Pilot cannot see what.";
   it.each([
-    ["before the press, when nobody can see into one", {}, TALKS, {}],
+    ["before the press, when nobody can see into one", { done: "asked" }, TALKS, {}],
     [
       "once stopped, and opens its page again after the yes",
       { closed: true, pin: "b".repeat(64) },
@@ -838,6 +843,15 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await answer(runId, "allow")).toMatchObject({ status: "completed" });
     expect(page.did).toEqual([click(0), click(0)]);
     expect(page.acts.at(-1)).toMatchObject({ line: true, ...again });
+    // What was only asked about is not told as something that was stopped.
+    const first = "done" in stopped ? "asked" : "held";
+    expect((await historyOf(runId)).slice(-2).map((entry) => entry.result)).toEqual([
+      first,
+      "done",
+    ]);
+    expect(JSON.stringify(last().done).includes("was stopped")).toBe(first === "held");
+    // Nor does a yes make anybody say that it was sent.
+    expect(JSON.stringify(last().done)).toContain(PILOT_UNSEEN);
   });
 
   it("asks about the same press when what it sent was stopped", async () => {
@@ -1088,7 +1102,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(history).toEqual([
       { action: "job", control: "", site: SHOP, result: "allowed", consent: "job", own: true },
       { action: "open", control: "", site: SHOP, result: "done", consent: "job", own: true },
-      { action: "send", control: "Invia", site: SHOP, result: "done", consent: "step", own: true },
+      { action: "send", control: "Invia", site: SHOP, result: "sent", consent: "step", own: true },
     ]);
     expect(JSON.stringify(history)).not.toMatch(/Paola|cliente/);
   });
@@ -1178,7 +1192,10 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(page.freed).toHaveLength(1);
   });
 
-  it("forgets the key of what was stopped after a no", async () => {
+  it.each([
+    ["a no", (runId: string) => answer(runId, "deny")],
+    ["a Stop", () => stopThreadRuns(deps(), actor() as never, { kind: "bot", ...identity })],
+  ])("forgets the key of what was stopped after %s", async (_name, ends) => {
     mail();
     const runId = await ask();
     await answer(runId, "allow");
@@ -1186,9 +1203,23 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     await answer(runId, "allow");
     const { kept } = page;
     expect((await planOf(runId)).photo).toEqual(kept);
-    await answer(runId, "deny");
+    await ends(runId);
     expect(page.freed).toEqual([]);
     expect((await planOf(runId)).photo).toBeUndefined();
+  });
+
+  it("forgets the key of what was stopped before a yes lets it out", async () => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    page.onAct = stopped(pressed(), [{ name: "amount", value: "50000" }]);
+    await answer(runId, "allow");
+    let left: unknown = "nothing";
+    page.onAct = async () => {
+      left = (await planOf(runId)).photo;
+    };
+    await answer(runId, "allow");
+    expect([page.freed.length, left]).toEqual([1, undefined]);
   });
 
   it("asks nobody about a request that could not be read or shown whole", async () => {
@@ -1238,6 +1269,16 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(JSON.stringify(last().done)).toContain("did not accept it");
     expect(JSON.stringify(last().done)).not.toContain("Sent once");
     expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "skipped" });
+  });
+
+  it("does not say that the site took a message it answered with an error of its own", async () => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    page.onAct = () => ({ ok: true, clock: page.clock, done: "part", sent: true });
+    await answer(runId, "allow");
+    expect(last()).toMatchObject({ ok: false, uncertain: true });
+    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "uncertain" });
   });
 
   it("says what left and what stayed when a site sends more after the message", async () => {

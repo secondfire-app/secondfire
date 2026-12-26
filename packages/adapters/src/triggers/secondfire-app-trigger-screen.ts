@@ -2,6 +2,16 @@ import type { NormalizedAppTriggerEvent } from "@rakazo/adapter-kit";
 import { ClientError } from "@rakazo/core";
 import { warnExpectedFailure } from "@rakazo/logging";
 import { screenGmailEventBatch } from "../mcp/secondfire-mail-screen.js";
+import { defaultModelArmorClient } from "../mcp/secondfire-model-armor.js";
+
+// A catalog can provide the app separately or derive it from the event slug.
+// Unknown Google events must not start a routine while screening is configured.
+const gmailEvents = new Set([
+  "gmail_new_gmail_message",
+  "googlesuper_new_message",
+  "gmail-new-email-received",
+  "google_mail-new-email",
+]);
 
 /**
  * An email that starts a routine passes the same screen as one a bot opens. A refused email starts
@@ -11,7 +21,12 @@ import { screenGmailEventBatch } from "../mcp/secondfire-mail-screen.js";
 export async function screenAppTriggerEvent(
   event: NormalizedAppTriggerEvent,
 ): Promise<NormalizedAppTriggerEvent | undefined> {
-  if (event.app !== "gmail") return event;
+  const app = event.app.trim().toLowerCase();
+  const slug = event.event.trim().toLowerCase();
+  if (!(app === "gmail" && slug === "message.received") && !gmailEvents.has(slug)) {
+    const google = [app, slug].some((id) => id.startsWith("google") || id.startsWith("gmail"));
+    return google && defaultModelArmorClient() ? undefined : event;
+  }
   const { fields, payload, summaryText } = event;
   try {
     const [screened] = await screenGmailEventBatch("https://gmailmcp.googleapis.com", event.event, [

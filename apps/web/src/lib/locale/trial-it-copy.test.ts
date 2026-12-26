@@ -339,6 +339,10 @@ it("tells what Pilot did, how it ended and who said yes", () => {
   );
   italian();
   expect(line({}).result).toBe("Esito incerto");
+  // What reached the page is not told as done, and what was only asked is not told as stopped.
+  expect(line({ action: "click", result: "done" }).result).toBe("Eseguito sulla pagina");
+  expect(line({ action: "open", result: "done" }).result).toBe("Fatto");
+  expect(line({ result: "asked" }).result).toBe("Ha chiesto prima di farlo");
   // A yes nothing was done with is no action.
   expect(line({ result: "allowed" }).result).toBe("Non fatto");
 });

@@ -282,8 +282,13 @@ function migrateTrial(stack, database, list) {
     );
 }
 
-export const lastLines = ({ stdout, stderr }) =>
-  `\n${lines(`${stdout}\n${stderr}`).slice(-15).join("\n")}`;
+export function lastLines({ stdout, stderr }) {
+  const output = lines(`${stdout}\n${stderr}`);
+  const recovery = output.find((line) =>
+    line.includes("ERROR: Legacy boards have uncopied or changed tickets:"),
+  );
+  return `\n${recovery ?? output.slice(-15).join("\n")}`;
+}
 
 /**
  * Runs the migrations of the new version on a copy of the database in use, while people work, and
