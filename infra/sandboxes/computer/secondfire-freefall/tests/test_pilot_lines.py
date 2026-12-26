@@ -336,7 +336,6 @@ class LinesTest(PageTest):
         for way, target, sent in ((None, "#link", None), (None, "#tab", None), ("greets", "#go", None), ("mailedGreets", "#send", True)):
             with self.subTest(way=way or target):
                 found, left = self.go(way, target=target, yes=bool(sent))
-                print(way, found)
                 self.assertEqual((found["ok"], found.get("sent"), left), (True, sent, []), found)
                 self.closes()
                 self.assertEqual(self.lab.said, [])

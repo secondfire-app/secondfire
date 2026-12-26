@@ -507,16 +507,19 @@ class Gate:
         """Whether the browser confirmed that each tab is watched. One that closed needs nothing."""
         if self.unwatched and not self.during:
             raise Unwatched()
+        waits = False
         for number, (session, method) in list(self.asked.items()):
             answer = self.client._pending[number]
             if answer is None and session in self.sessions:
+                # A tab that waits for a yes to open at all answers once it does, before any script of it runs.
+                waits |= not self.silent(session)
                 continue
             del self.asked[number], self.client._pending[number]
             # A script without a tab has no parts of its own to watch.
             wrong = answer and "error" in answer and method != "Target.setAutoAttach"
             if wrong and session in self.sessions and answer["error"].get("code") != -32001:
                 raise Unwatched()
-        return not self.asked and self.lines.ready() and (self.during or not self.lines.unsure())
+        return not waits and self.lines.ready() and (self.during or not self.lines.unsure())
 
     def hear(self, method, params, session):
         if session in self.readers:

@@ -88,7 +88,7 @@ onmessage = (event) => event.waitUntil(fetch('/service', { method: 'POST' }))"""
 # Those that need a tab opened earlier behind the page.
 BEHIND = ("channel", "storage", "handle", "handleGet", "getBehind", "postBehind", "through", "addressBehind")
 # What a person cannot be asked about, because it is not the page's own or comes after it.
-ASIDE = dict(popupAway="other", back="site", abroad="other", frame="other", replaces="site")
+ASIDE = dict(popupAway="other", back="site", abroad="other", frame="other", replaces="site", ping="site", pingTab="site")
 # Chromium does not always hold these: then Pilot can only see that they left, and stop.
 SLIPS = ("shared", "last")
 # A browser without a screen only fetches the page, which then sends nothing.
@@ -131,7 +131,7 @@ class GateTest(PageTest):
                     True, found.get("done"), found.get("site"), found.get("aside"), left), found)
 
     def test_nothing_leaves_any_tab_without_a_yes(self):
-        self.assertGreater(len(HELD), 25)
+        self.assertGreater(len(HELD), 23)
         self.expect(HELD, lambda _: ("held", self.lab.site, None, []))
         # A page that only begins to listen for its own end with the press is not told of it.
         self.expect(["leaves"], lambda _: ("done", None, None, []))

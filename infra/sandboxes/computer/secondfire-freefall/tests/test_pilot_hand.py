@@ -41,6 +41,12 @@ PAGES = {
     # What a shared worker sends cannot be held: this one waits until nobody looks any more.
     "/shared.js": SEND + "onconnect = ({ ports: [port] }) => { port.onmessage = () => setTimeout(again, 4000) }",
     "/service.js": SEND + "onsync = (event) => event.waitUntil(again())",
+    # What a person wrote while the site did not answer waits in the browser for a better moment.
+    "/outbox": GO + f"""<script>{SEND}
+      const mail = async (name) => {{ await (await navigator.serviceWorker.ready).sync.register(name); return 1 }};
+      window.ready = navigator.serviceWorker.register('/outbox.js').then(() => navigator.serviceWorker.ready).then(() => 1);
+      go.onclick = () => send().catch(() => {{}})</script>""",
+    "/outbox.js": "onsync = (event) => event.waitUntil(event.tag === 'old' && !event.lastChance ? fetch('/drop') : fetch('/late', { method: 'POST', body: event.tag }))",
     "/form": HEAD + """<form method=post action=/send enctype=multipart/form-data onsubmit="mark.value = 'n. ' + Math.random()"><label>Testo <input name=a value="è 1"></label>
       <input type=file name=doc id=doc><input type=hidden name=mark id=mark><button id=go>Invia</button></form>""",
     "/pay": HEAD + """<h1>Totale 50 EUR</h1><button id=go type=button>Paga</button><script>go.onclick = () => fetch('/pay?step=3', { method: 'PUT',
@@ -281,6 +287,38 @@ class HandTest(SendTest):
                 self.assertEqual((found.get("done"), found.get("error"), left), ("done", None, ["/send"]) if not does else (
                     None, "freefall_page_changed", []), found)
                 self.assertEqual(self.lab.end().get("unsent"), "moved" if does else None)
+
+    def test_what_a_site_wanted_to_send_later_from_before_the_job_is_deleted_only_with_its_page_and_told(self):
+        waits = "navigator.serviceWorker.ready.then((one) => one.sync.getTags()).then((all) => all.join())"
+        for path, dropped in (("/saves", None), ("/gives", [self.lab.site])):
+            with self.subTest(path):
+                self.look("/outbox")
+                self.lab.js("window.ready")
+                self.assertEqual(self.lab.js("mail('old')"), 1)
+                time.sleep(1)
+                self.assertIn("/drop", self.lab.gets)
+                found, _ = self.press(path)
+                self.assertEqual(found.get("done"), "held" if dropped else "done", found)
+                ended = self.lab.end()
+                self.assertEqual((ended["sure"], ended.get("dropped"), self.sent()), (True, dropped, []), ended)
+                if not dropped:
+                    self.assertEqual(self.lab.js(waits), "old")
+
+    def test_a_site_may_ask_for_a_later_send_again_once_the_job_is_over(self):
+        asks = "mail('mine').then(() => 'accepted', () => 'refused')"
+        self.look("/outbox")
+        self.lab.js("window.ready")
+        self.assertEqual(self.act(self.click("#go"), self.check(self.click("#go"), self.capture()), self.capture()).get("done"), "held")
+        self.assertEqual(self.lab.js(asks), "refused")
+        self.lab.end()
+        self.look("/outbox")
+        self.lab.js("window.ready")
+        self.assertEqual(self.lab.js(asks), "accepted")
+        self.assertIn("/late", self.sent())
+
+    def test_the_browser_of_the_bots_fetches_nothing_in_the_background(self):
+        self.look("/gives")
+        self.assertFalse(self.lab.js("'BackgroundFetchManager' in window"))
 
     def test_it_waits_for_ten_minutes_and_no_longer(self):
         self.assertEqual(pilot_hand.WAITS_S, 600)
