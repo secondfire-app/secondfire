@@ -56,15 +56,15 @@ export function speechClips(
  * not timed by that line. `expect` comes before each push, `started` with every audio start.
  */
 export function speechStarts() {
-  const texts: { clips?: number; onStart?: () => void }[] = [];
-  let next: (() => void) | undefined;
+  const texts: { clips?: number; spoken?: string; onStart?: (spoken: string) => void }[] = [];
+  let next: ((spoken: string) => void) | undefined;
   return {
-    expect(onStart: (() => void) | undefined) {
+    expect(onStart: ((spoken: string) => void) | undefined) {
       next = onStart;
     },
     started() {
       const [text] = texts;
-      text?.onStart?.();
+      if (text?.spoken) text.onStart?.(text.spoken);
       if (text) text.onStart = undefined;
     },
     feed: <Clip>(voice: SpeechFeedVoice<Clip>): SpeechFeed =>
@@ -75,6 +75,8 @@ export function speechStarts() {
           texts.push(entry);
           const utterances = await voice.prepare(...text);
           entry.clips = utterances.length;
+          // A hosted summary has no character offset in the saved answer.
+          entry.spoken = utterances.join(" ");
           return utterances;
         },
         async play(...clip) {

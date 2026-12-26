@@ -55,6 +55,7 @@ import type {
 } from "./live-voice-client";
 import { startMobileLiveVoiceSession } from "./live-voice-client";
 import { callVoicePolicy, listenForLocalCall } from "./local-call-secondfire"; // SECONDFIRE: local-voice
+import type { Playback } from "./turn-interruption-secondfire"; // SECONDFIRE: call-interrupt
 
 /** What one microphone session reports back: a running guess, then the finished turn. */
 export type DictationHandlers = {
@@ -133,6 +134,7 @@ const FEED_RETRY_MAX_MS = 5_000;
 
 /** The call a set of production deps serves, and how they hand a lost call back to the session. */
 export type CallDepsContext = {
+  playback?: Playback; // SECONDFIRE: call-interrupt
   callId: string;
   /** Whether the turn being transcribed asks the provider to detect its language. */
   autoLanguage: () => boolean;
@@ -153,6 +155,7 @@ export type CallDepsContext = {
 
 export function productionDeps({
   callId: sessionCallId,
+  playback, // SECONDFIRE: call-interrupt
   autoLanguage,
   generation,
   deviceOnly,
@@ -241,7 +244,7 @@ export function productionDeps({
     threadId: threadGuard.threadId,
     localOnly: voice.required,
   });
-  const wait = callWaitCue(speech, () => turn?.mark("cueStartMs")); // SECONDFIRE: call-answer
+  const wait = callWaitCue(speech, () => turn?.mark("cueStartMs"), playback); // SECONDFIRE: call-interrupt // SECONDFIRE: call-answer
   const own: CallDeps = {
     dictate: (handlers, ...turn) => {
       wait.stop(); // SECONDFIRE: call-answer
@@ -322,15 +325,23 @@ export function productionDeps({
       const current = turn;
       current?.mark("replyReadyMs");
       // SECONDFIRE: call-answer
-      const started = onPlaybackStart;
+      const mark = onPlaybackStart;
+      // SECONDFIRE: call-interrupt
+      let done: (() => void) | undefined;
+      const started = (spoken = text) => {
+        mark?.();
+        done = playback?.(spoken, false);
+      };
       // A wait line being heard ends first, and the reply is prepared meanwhile.
       const line = wait.beforeSpeech();
       if (!queue && (!line || behindLine)) stopSpeaking(speechOwner);
       behindLine = Boolean(line);
-      return speakReply(text, { ...speech(botId), onPlaybackStart: started }).catch((error) => {
-        if (!queue) current?.finish("error");
-        throw error;
-      });
+      return speakReply(text, { ...speech(botId), onPlaybackStart: started })
+        .finally(() => done?.()) // SECONDFIRE: call-interrupt
+        .catch((error) => {
+          if (!queue) current?.finish("error");
+          throw error;
+        });
     },
     stopSpeaking: () => {
       wait.stop(); // SECONDFIRE: call-answer

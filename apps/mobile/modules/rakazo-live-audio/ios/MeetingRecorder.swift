@@ -9,6 +9,7 @@ final class MeetingRecorder {
   var onError: (_ uri: String) -> Void = { _ in }
 
   private let queue: DispatchQueue
+  var capturing: Bool { engine != nil } // SECONDFIRE: call-interrupt
   private var writer: MeetingWriter?
   private var engine: AVAudioEngine?
   private var interruptionObserver: NSObjectProtocol?
