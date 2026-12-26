@@ -1,5 +1,6 @@
 # The same local helper as the update and return tools. Bot computers keep
-# writing while the site is closed. Only a missing child is harmless.
+# writing while the site is closed: a child that vanished is skipped, one that
+# was made again under the same name is checked again.
 services:
   data-init:
     image: debian:trixie-slim
@@ -14,42 +15,49 @@ services:
         use POSIX qw(lchown);
 
         sub check_owner {
-            my ($$name, $$parent) = @_;
+            my ($$name, $$parent, $$path, $$retries) = @_;
             my ($$dev, $$ino, $$uid, $$gid) = (lstat $$name)[0,1,4,5];
             if (!defined $$ino) {
                 return if $$parent && $$!{ENOENT};
-                die "Cannot inspect $$name: $$!\n";
+                die "Cannot inspect $$path: $$!\n";
             }
             my $$directory = -d _; # Reuse the lstat result, including for links.
             die "Missing data directory\n" unless $$parent || $$directory;
+            die "Directory replaced by a link: $$path\n" if $$retries && -l _;
             if ($$uid != 1000 || $$gid != 1000) {
                 unless (lchown(1000, 1000, $$name)) {
                     return if $$parent && $$!{ENOENT};
-                    die "Cannot change owner of $$name: $$!\n";
+                    die "Cannot change owner of $$path: $$!\n";
                 }
             }
             return unless $$directory;
             # Stay relative to open directories, even if a bot renames a parent.
             my $$dir;
-            unless (opendir $$dir, $$name) {
+            my $$same;
+            if (opendir $$dir, $$name) {
+                my ($$device, $$inode) = stat $$dir or die "Cannot identify $$path: $$!\n";
+                $$same = $$dev == $$device && $$ino == $$inode;
+            } else {
                 return if $$parent && $$!{ENOENT};
-                die "Cannot open $$name: $$!\n";
+                die "Cannot open $$path: $$!\n" unless $$parent && $$!{ENOTDIR};
             }
-            my ($$device, $$inode) = stat $$dir or die "Cannot identify $$name: $$!\n";
-            die "Directory replaced: $$name\n" unless $$dev == $$device && $$ino == $$inode;
+            unless ($$same) {
+                die "Directory replaced: $$path\n" unless $$parent && $$retries < 3;
+                return check_owner($$name, $$parent, $$path, $$retries + 1);
+            }
             unless (chdir $$dir) {
                 return if $$parent && $$!{ENOENT};
-                die "Cannot enter $$name: $$!\n";
+                die "Cannot enter $$path: $$!\n";
             }
             while (1) {
                 $$! = 0;
                 my $$file = readdir $$dir;
                 last unless defined $$file;
-                check_owner($$file, $$dir) unless $$file eq "." || $$file eq "..";
+                check_owner($$file, $$dir, "$$path/$$file", 0) unless $$file eq "." || $$file eq "..";
             }
-            die "Cannot read $$name: $$!\n" if $$! && !($$parent && $$!{ENOENT});
-            closedir $$dir or die "Cannot close $$name: $$!\n";
-            chdir $$parent or die "Cannot return from $$name: $$!\n" if $$parent;
+            die "Cannot read $$path: $$!\n" if $$! && !($$parent && $$!{ENOENT});
+            closedir $$dir or die "Cannot close $$path: $$!\n";
+            chdir $$parent or die "Cannot return from $$path: $$!\n" if $$parent;
         }
-        check_owner(shift);
+        check_owner($$ARGV[0], undef, $$ARGV[0], 0);
       - /data

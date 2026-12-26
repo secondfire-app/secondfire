@@ -208,8 +208,9 @@ keep bot computers off the application host and [choose a remote provider](./sel
 Layer `infra/compose/docker-compose.prod.docker.yml` after the base file in every Compose
 invocation to run bot computers as local Docker containers instead of a remote provider:
 
+<!-- SECONDFIRE: install -->
 ```bash
-# Pull only the pull-only dependency images (postgres, caddy, busybox);
+# Pull only the pull-only dependency images (postgres, caddy, debian:trixie-slim);
 # --pull never fails when they are absent locally.
 docker compose --env-file .env \
   -f infra/compose/docker-compose.prod.yml \
@@ -235,6 +236,10 @@ in `.env`; `RAKAZO_COMPUTER_*` and the `SANDBOX_*` limits apply as documented in
 Like the updater, the supervisor is root-equivalent on the host: it publishes no port, joins only
 the internal `app` network, and Caddy has no route to it. Bot computers are sibling containers on
 per-bot networks that only the supervisor and the `web` screen proxy join.
+
+<!-- SECONDFIRE: install -->
+`data-init` runs `debian:trixie-slim` and ignores `BUSYBOX_IMAGE`. For a private mirror, set
+`services.data-init.image` in your own Compose file and add that file last.
 
 When the `updater` profile is enabled too, give the sidecar the same file list and recreate set so
 updates do not leave the supervisor on the previous app image:
