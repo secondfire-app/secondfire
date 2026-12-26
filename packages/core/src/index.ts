@@ -77,6 +77,7 @@ export * from "./calls/secondfire-call-voice.js"; // SECONDFIRE: call-answer
 export * from "./calls/secondfire-cut-nonce.js"; // SECONDFIRE: call-answer
 export * from "./calls/secondfire-hang-up.js"; // SECONDFIRE: continuous-voice
 export * from "./calls/secondfire-heard-speech.js"; // SECONDFIRE: call-answer
+export * from "./calls/secondfire-live-sound.js"; // SECONDFIRE: live-speed
 export * from "./calls/secondfire-turn-timing.js"; // SECONDFIRE: call-answer
 export * from "./calls/secondfire-wait-cue.js"; // SECONDFIRE: call-answer
 export * from "./calls/speech-feed.js";

@@ -9,6 +9,7 @@ import type { LiveVoiceModel } from "./live-voice-model.js";
 import type { LiveVoiceNews } from "./live-voice-news.js";
 import { repeatsLiveModel } from "./live-voice-news.js";
 import { LastWords } from "./secondfire-call-last-words.js";
+import type { LivePace } from "./secondfire-live-pace.js";
 import { leftToRead, onlyAsks, reads, saysLine, spokenWords } from "./secondfire-spoken-words.js";
 
 /** The model already said something of its own to these words. */
@@ -46,7 +47,7 @@ interface CallAnswerHost {
   /** What the live model says of itself. */
   session(): Pick<RealtimeVoiceSession, "language" | "speaksOncePerCall"> | undefined;
   /** Runs `say` when it would not talk over anyone, if `stillTrue` then. */
-  whenFree(say: () => void, stillTrue: () => boolean): void;
+  whenFree(say: () => void, stillTrue: () => boolean, direct?: boolean): void;
   /** The voice is talking without being heard, for this long; 0 when it stopped. */
   muted(ms: number): void;
   /** The caller said goodbye and the call is about to end. */
@@ -87,7 +88,10 @@ class CallAnswer {
   /** The model was heard since the caller last spoke. */
   private modelReplied = false;
 
-  constructor(private readonly host: CallAnswerHost) {}
+  constructor(
+    private readonly host: CallAnswerHost,
+    readonly pace?: LivePace,
+  ) {}
 
   /** `language`: chosen for the call. `locale`: of the caller's app. */
   speaks(language: string | undefined, locale?: string | null) {
@@ -100,7 +104,8 @@ class CallAnswer {
     return callLines(this.language, this.host.session()?.language, this.locale);
   }
 
-  begin(id: string) {
+  begin(id: string, nonce?: string) {
+    if (nonce) this.pace?.begin(id, nonce);
     this.delegated = true;
     this.pending.set(id, { since: performance.now(), approval: false });
     this.callerSpoke = false;
@@ -146,6 +151,7 @@ class CallAnswer {
       case "transcript":
         if (event.speaker === "agent") return this.judge(event, marks);
         this.callerSpeaks();
+        this.pace?.heard();
         // One already on its way answers these words too.
         if (this.pending.size && !this.cueTimer) this.cueIn(CALL_CUE_AFTER_MS);
         return [event];
@@ -198,6 +204,7 @@ class CallAnswer {
   ) {
     const question = this.pending.get(id);
     if (!question && !outcome) return;
+    this.pace?.delivered(id, spoken, final, outcome === "answer");
     if (spoken) {
       this.drop();
       this.stopCue();
@@ -242,30 +249,50 @@ class CallAnswer {
   }
 
   /** The bot's answer is there and is said as soon as nobody is talking. */
-  ready() {
+  ready(id?: string) {
     this.answerReady = true;
     this.stopCue();
+    if (id) this.pace?.ready(id);
   }
 
   /** Asks for a line now, also when the caller has not spoken again. */
   cue(line?: CallLine) {
     this.stopCue();
     const turn = this.cueTurn;
-    const due = () => this.waiting && !this.answerReady && turn === this.cueTurn;
+    const direct =
+      !!this.pace?.direct &&
+      !line &&
+      !this.host.leaving() &&
+      ![...this.pending.values()].some((q) => q.approval);
+    const due = () =>
+      this.waiting &&
+      !this.answerReady &&
+      turn === this.cueTurn &&
+      (!direct || !!this.pace?.canPlay);
     if (!due()) return;
-    this.host.whenFree(() => {
-      this.asked =
-        line ??
-        (this.host.leaving()
-          ? "goodbye"
-          : [...this.pending.values()].some(({ approval }) => approval)
-            ? "approval"
-            : this.cued
-              ? "still"
-              : "wait");
-      this.cued = true;
-      this.host.ask(this.lines[this.asked], [...this.pending.keys()]);
-    }, due);
+    this.host.whenFree(
+      () => {
+        if (direct) {
+          this.cued = true;
+          this.pace?.play(this.lines.wait);
+          return;
+        }
+        this.asked =
+          line ??
+          (this.host.leaving()
+            ? "goodbye"
+            : [...this.pending.values()].some(({ approval }) => approval)
+              ? "approval"
+              : this.cued
+                ? "still"
+                : "wait");
+        this.cued = true;
+        if (this.asked === "wait" || this.asked === "still") this.pace?.fallback();
+        this.host.ask(this.lines[this.asked], [...this.pending.keys()]);
+      },
+      due,
+      direct,
+    );
   }
 
   /** Says goodbye if the voice is shut, and gives the time to say it before the call ends. */
@@ -289,6 +316,7 @@ class CallAnswer {
   }
 
   private callerSpeaks() {
+    this.pace?.cancel("caller");
     this.callerSpoke = true;
     this.modelReplied = false;
     // What the model says next can be about their new words. The result is still known by its text.
@@ -365,15 +393,20 @@ export function callAnswer(
     model?: Pick<LiveVoiceModel, "say" | "answer" | "session">;
     delegations?: { leaving: boolean };
   },
+  pace?: LivePace,
 ) {
-  const reply = new CallAnswer({
-    ask: (line, callIds) => now().model?.say(line, callIds),
-    answer: (callId, text, speak) => now().model?.answer(callId, text, speak),
-    session: () => now().model?.session,
-    whenFree: (say, stillTrue) => floor.speak({ say, unprompted: false, stillTrue }),
-    muted: (ms) => floor.modelMuted(ms),
-    leaving: () => !!now().delegations?.leaving,
-  });
+  const reply = new CallAnswer(
+    {
+      ask: (line, callIds) => now().model?.say(line, callIds),
+      answer: (callId, text, speak) => now().model?.answer(callId, text, speak),
+      session: () => now().model?.session,
+      whenFree: (say, stillTrue, direct) =>
+        floor.speak({ say, unprompted: false, stillTrue, direct }),
+      muted: (ms) => floor.modelMuted(ms),
+      leaving: () => !!now().delegations?.leaving,
+    },
+    pace,
+  );
   reply.device = device;
   return reply;
 }

@@ -16,6 +16,7 @@ import {
   voiceRequestError,
 } from "../../../voice/voice-http.js";
 import { ELEVEN_AGENT_PROMPT, REPORT_PREFIX } from "./secondfire-live.prompt.js";
+import { prepareWait } from "./secondfire-live-wait.js";
 import { ReportReader } from "./secondfire-report-reader.js";
 
 const API = "https://api.elevenlabs.io/v1/convai";
@@ -365,6 +366,7 @@ export async function openElevenLive(
         reader = reports;
         return {
           delegates: true,
+          waitClip: prepareWait(request, callLanguage(request), FORMAT),
           language: request.language || DEFAULT_LANGUAGE,
           stopWorkOnEnd: true,
           appendAudio: (user_audio_chunk) => {

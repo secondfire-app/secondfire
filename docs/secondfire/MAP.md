@@ -1974,6 +1974,32 @@ A failed `/api/voice/*` request logs `voice.provider`, `voice.in_call`, `voice.f
 - `apps/web/src/lib/calls/call-session.ts`, `apps/web/src/lib/calls/tts.ts` and `apps/web/src/lib/calls/dictation.ts` say the line and the device voice on web and desktop.
 - `apps/mobile/lib/calls/call-deps.ts`, `apps/mobile/lib/voice/voice.ts`, `apps/mobile/lib/voice/hosted-session.ts`, `apps/mobile/lib/voice/device-speech.ts`, `apps/mobile/lib/voice/voice-secondfire.ts` and `apps/mobile/lib/voice/voice-clip.ts` do the same on the phone. `apps/mobile/lib/calls/call-session.test.ts`, `apps/mobile/lib/calls/call-session-secondfire.test.ts` and `apps/mobile/lib/calls/server-switch-hangup.test.ts` expect replies in the speech queue.
 
+## `live-speed` — Prepared waits and live answer timing
+
+In an in-app live call, a personal voice that can render a fixed wait supplies it once per connection, voice, language and line. Each attempt is reserved atomically in `pilot_voice_cues` before synthesis. Preparation has its own eight-second deadline and survives hangup. Failed, rejected or abandoned attempts count toward a maximum of three, at least 24 hours apart. A missing or rejected clip leaves the checked live reader in place. The additive migration limits access to the owner and removes entries with the credential. Only the fixed catalog line is rendered, never a caller recording. No deployment-funded or external calls opt in.
+
+A wait is eligible after 1,500 ms of active work. The three observed jobs took about 2.5–9.4 seconds from handoff. Keeping the grace period skips quick jobs and avoids the second trip through the live agent. A result or new caller speech clears a playing wait. A device without drain reports uses PCM duration plus one playback lead. Prepared audio and its transcript never replay on reconnect. A drain before half the clip on either clock is ignored. A reported start replaces that estimate with a watchdog so late playback can drain normally. The first packet replaces the model startup reservation. The existing report reader still filters every agent response.
+
+The server, job and optional player acknowledgements share the digest of a fresh message nonce. Local elapsed times distinguish a scheduled start from a native playback callback. Old players ignore extra audio fields and old servers receive no acknowledgements. No native change.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/calls/secondfire-live-pace.test.ts packages/adapters/src/calls/secondfire-call-turns.test.ts packages/adapters/src/providers/voice/elevenlabs/secondfire-live.test.ts apps/mobile/lib/calls/live-voice-client.test.ts`. CI runs the concurrent cache and deletion test with disposable PostgreSQL.
+
+### Secondfire files
+
+- `apps/api/src/calls/secondfire-live-cache.ts`
+- `apps/api/src/calls/secondfire-live-cache.postgres.test.ts`
+- `packages/adapters/src/calls/secondfire-live-pace.ts`
+- `packages/adapters/src/calls/secondfire-live-pace.test.ts`
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-live-wait.ts`
+- `packages/core/src/calls/secondfire-live-sound.ts`
+- `packages/db/prisma/migrations/20270318000000_live_voice_cues/migration.sql`
+
+### Hooks
+
+- `apps/api/src/calls/app-live-voice.ts` supplies the personal cache through `packages/adapter-kit/src/voice.ts`. The transfer list excludes personal cache entries.
+- `packages/adapters/src/calls/live-voice-bridge.ts`, `packages/adapters/src/calls/live-voice-device.ts` and `packages/adapters/src/calls/live-voice-floor.ts` bind work, speech and playback to the existing call answer gate.
+- `packages/contracts/src/models/voice-live.ts`, `packages/core/src/index.ts`, `apps/mobile/lib/calls/live-voice-client.ts` and `apps/web/src/lib/calls/live-voice-client.ts` carry optional playback receipts.
+
 ## `continuous-voice` — Live calls with a bot
 
 A caller can interrupt the voice and give the bot more instructions while it uses its computer. The same chat and Freefall approvals still require a tap. Saying “Stop”, “ferma”, “fermati” or “basta” alone, or tapping Hang up, cancels only the caller’s work in the bot chat. The shared Stop parser also accepts these words in text. Escape, losing audio, signing out, switching chats and starting another call leave work running.
