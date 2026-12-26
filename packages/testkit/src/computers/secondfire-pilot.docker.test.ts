@@ -369,8 +369,8 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     await writeFile(path.join(other, "Dockerfile"), `FROM ${IMAGE}\nLABEL invented=other\n`);
     docker("build", "--quiet", "--tag", `${IMAGE}-other`, other);
     for (const [at, image] of [`${IMAGE}-other`, IMAGE].entries()) {
+      await call("computer/stop", { botId });
       await supervisor.kill();
-      docker("rm", "--force", computer);
       await supervisor.start({ RAKAZO_COMPUTER_IMAGE: image });
       await boot();
       computer = docker("ps", "--quiet", "--no-trunc", "--filter", `label=rakazo.botId=${botId}`);
