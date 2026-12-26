@@ -3281,6 +3281,26 @@ Users with a personal Claude (Anthropic) or Grok (xAI) subscription automaticall
 - `packages/adapters/src/model-credits/funding.test.ts` — Uses a real Claude model, because one without a card no longer runs on a personal API key.
 - `packages/adapters/src/index.ts`, `apps/api/src/index.ts`, and `apps/worker/src/index.ts` — Export and start the non-blocking 6-hour background refresh, which never keeps a stopping process alive.
 
+## `phone-callbacks` — Requested callbacks
+
+The server setting `SECONDFIRE_PHONE_CALLBACKS=1` opts into a per-call plan. Leave it off until all API and executor processes have the migration and code. Drain planned calls before rolling back. Ordinary calls retain their existing facts array. Existing number restrictions still apply. A recorded opt-out remains active for the owner across Spaces even with the feature off.
+
+### Secondfire files
+
+- `packages/adapters/src/phone-calls/callback/plan.ts` validates at most five optional answers and six proposed times. A planned call keeps the approved plan, answers and booking outcome in the sealed facts column. Only the original shareable facts reach the voice briefing.
+- `packages/adapters/src/phone-calls/callback/calendar.ts` resolves a writable personal calendar, binds it to the owner, Space and account, and rechecks access for each operation. Incomplete results fail closed. Device and organization calendars are excluded.
+- `packages/adapters/src/phone-calls/callback/session.ts` checks playback of the exact date, clock, zone and offset. The immediately following final transcript must repeat the clock in HH:mm format within 30 seconds. The voice model interprets affirmative intent. If the transcription does not preserve those details, repeat the readback or defer. Unconstrained speech outside the muted confirmation interval still needs live evaluation.
+- `packages/adapters/src/phone-calls/callback/store.ts` and `packages/db/prisma/migrations/20270319000000_phone_callbacks/migration.sql` persist owner-wide number suppression and serialize overlapping booking claims. A lost write reply leaves the claim uncertain. Check the calendar manually before following up. External edits can still race a provider's separate read and create operations.
+- `packages/adapters/src/phone-calls/callback/callback.prompt.ts` and `packages/adapters/src/phone-calls/callback/callback.tool-definition.ts` describe the optional plan and limited voice actions. Only an entire line written by the owner in the current run is eligible for a follow-up promise.
+- `packages/adapters/src/phone-calls/callback/session.test.ts` exercises simulated sessions and account isolation. `packages/adapters/src/phone-calls/callback/secondfire-callback.postgres.test.ts` covers encrypted state, overlapping claims and suppression using the phone emulator.
+
+### Upstream hooks
+
+- `apps/api/src/app.ts` and `apps/api/src/phone-calls/app-phone-calls.ts` pass the existing connector registry into the server bridge.
+- `packages/adapters/src/tools/builtin-work.tool-definition.ts` and `packages/adapters/src/runs/tools/run-tools-phone-calls.ts` offer the plan and extend the existing one-time approval. Reject plans that would truncate the card.
+- `packages/adapters/src/phone-calls/phone-call-service.ts` enforces suppression and stores the approved plan. The bot reads typed results through the existing call report.
+- `packages/adapters/src/phone-calls/phone-call-readers.ts`, `packages/adapters/src/phone-calls/call-agent.prompt.ts` and `packages/adapters/src/phone-calls/phone-call-bridge.ts` separate the approved briefing, observe interruptions and playback, and route callback tools.
+
 ## `web-push` — Web notifications
 
 A signed-in browser or installed Home Screen site can receive and test private bot alerts when the tab is closed. [Setup and rollback](web-push.md) cover the VAPID pair, contact and separate push-only service worker. Nothing is enabled without all three settings. The additive migration `20270317000000_web_push` binds encrypted devices to a login and applies system-only row security. The 0.43.0 server ignores it.

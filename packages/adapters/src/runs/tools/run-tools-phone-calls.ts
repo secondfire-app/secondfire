@@ -1,4 +1,5 @@
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
+import { callbackApproval } from "../../phone-calls/callback/calendar.js"; // SECONDFIRE: phone-callbacks
 import type { PlaceCallInput } from "../../phone-calls/phone-call-service.js";
 import { canonicalPlaceCall, placeCallCardSummary } from "../../phone-calls/phone-call-service.js";
 import type { RunContext } from "../assembly/run-context.js";
@@ -14,14 +15,16 @@ export async function preparePlaceCall(
   if (!phoneCalls) return refusal("phone_calls_unavailable", "Phone calls are not available.");
   const canonical = canonicalPlaceCall(args);
   if ("error" in canonical) return refusal("place_call_invalid", canonical.error);
-  return {
-    args: canonical,
-    summary: placeCallCardSummary(
-      canonical,
-      phoneCalls.limits.maxCallMinutes,
-      await phoneCalls.needsLine(ctx.run.userId),
-    ),
-  };
+  // SECONDFIRE: phone-callbacks
+  const summary = placeCallCardSummary(
+    canonical,
+    phoneCalls.limits.maxCallMinutes,
+    await phoneCalls.needsLine(ctx.run.userId),
+  );
+  // SECONDFIRE: phone-callbacks
+  return canonical.callback
+    ? callbackApproval(ctx, canonical, summary)
+    : { args: canonical, summary };
 }
 
 /** Calls the bot places to phone numbers for its user. */

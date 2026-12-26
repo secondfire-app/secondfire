@@ -518,7 +518,13 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       url: env.sandboxOptions.hostComputerUrl,
       token: env.sandboxOptions.hostComputerToken,
     });
-  const phoneCalls = await apiPhoneCalls({ ...foundation, jobs, notifications, env });
+  const phoneCalls = await apiPhoneCalls({
+    ...foundation,
+    jobs,
+    notifications,
+    env,
+    connectors: stack.connector,
+  }); // SECONDFIRE: phone-callbacks
   const { runtime, executor, jobHandlers, messagingDelivery, teamChat, pageRevisions } =
     createRunRuntime(runtimeEnv, connectors, {
       billingEnabled: modelCreditsEnabled,

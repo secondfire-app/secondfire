@@ -1,7 +1,7 @@
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import type { JobPublisher, NotificationProvider, RealtimeFanout } from "@rakazo/adapter-kit";
-import type { UserDeviceGateway } from "@rakazo/adapters";
+import type { ConnectorRegistry, UserDeviceGateway } from "@rakazo/adapters"; // SECONDFIRE: phone-callbacks
 import { configuredPhoneCalls, PhoneCallBridge } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { ThreadEvents } from "@rakazo/db";
@@ -23,6 +23,7 @@ type UpgradeListener = (request: IncomingMessage, socket: Duplex, head: Buffer) 
  */
 export async function apiPhoneCalls(
   deps: VoiceDeps & {
+    connectors?: ConnectorRegistry; // SECONDFIRE: phone-callbacks
     events: ThreadEvents;
     jobs: JobPublisher;
     realtime: RealtimeFanout;
@@ -44,6 +45,7 @@ export async function apiPhoneCalls(
       jobs: deps.jobs,
       realtime: deps.realtime,
       service,
+      connectors: deps.connectors, // SECONDFIRE: phone-callbacks
       onAuthenticated: allowPhoneHandover,
       openRealtime: (owner, request) => openPhoneCallRealtime(deps, owner, request),
     });

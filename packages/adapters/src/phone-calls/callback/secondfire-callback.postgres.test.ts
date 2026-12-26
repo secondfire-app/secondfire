@@ -1,0 +1,70 @@
+import { randomUUID } from "node:crypto";
+import { withLease } from "@rakazo/db";
+import { afterAll, describe, expect, it, vi } from "vitest";
+import { PHONE_CALL_INPUT, phoneCallFixture, postgresOnly } from "../phone-call.test-support.js";
+import { PHONE_CALL_LEASE_MS, phoneCallLeaseKey } from "../phone-call-recovery.js";
+import { slotInfo } from "./plan.js";
+import { callbackStore } from "./store.js";
+
+describe.runIf(postgresOnly)("callback persistence with the phone emulator", () => {
+  const db = phoneCallFixture();
+  afterAll(() => db.close());
+  it("fences competing writes, reads sealed answers and blocks a later ordinary call", async () => {
+    const owner = await db.seed();
+    const { calls, telephony } = db.service();
+    const dial = vi.spyOn(telephony, "placeCall");
+    const schedule = {
+      calendar: { source: "connected" as const, accountId: "account", calendarId: "work" },
+      timeZone: "UTC",
+      minutes: 30,
+      starts: ["2090-05-01T10:00:00Z"],
+    };
+    const callback = {
+      fields: [{ name: "Count", type: "number" as const }],
+      schedule,
+      binding: randomUUID().replaceAll("-", "").repeat(2),
+    };
+    const slot = slotInfo(schedule, schedule.starts[0]!);
+    const place = async () => {
+      const result = await db.fixture(() =>
+        calls.place(owner, { ...PHONE_CALL_INPUT, callback }, randomUUID(), {}),
+      );
+      if ("error" in result) throw new Error(result.error);
+      await calls.answered({ ...owner, id: result.callId });
+      return result.callId;
+    };
+    const first = await place(),
+      second = await place();
+    const claim = (id: string) =>
+      db.fixture(() =>
+        withLease(
+          db.prisma,
+          phoneCallLeaseKey(id),
+          { ttlMs: PHONE_CALL_LEASE_MS },
+          async (lease) => {
+            const save = callbackStore(db.prisma, id, lease);
+            await save({ kind: "answer", index: 0, value: 3 });
+            return save({ kind: "claim", slot });
+          },
+        ),
+      );
+    expect((await Promise.all([claim(first), claim(second)])).sort()).toEqual([false, true]);
+    await db.fixture(() =>
+      withLease(
+        db.prisma,
+        phoneCallLeaseKey(first),
+        { ttlMs: PHONE_CALL_LEASE_MS },
+        async (lease) => {
+          const save = callbackStore(db.prisma, first, lease);
+          expect(await save({ kind: "claim", slot })).toBe(false);
+          expect(await save({ kind: "stop" })).toBe(true);
+        },
+      ),
+    );
+    expect(await calls.readForBot(owner, first)).toMatchObject({
+      callback: { answers: [{ name: "Count", value: 3 }], doNotCall: true },
+    });
+    expect(await db.place(calls, owner)).toHaveProperty("error");
+    expect(dial).toHaveBeenCalledTimes(2);
+  });
+});

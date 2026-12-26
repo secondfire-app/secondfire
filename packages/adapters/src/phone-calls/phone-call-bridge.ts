@@ -30,6 +30,8 @@ import {
   callAgentUserMessage,
 } from "./call-agent.prompt.js";
 import { CALL_AGENT_TOOLS } from "./call-agent.tool-definition.js";
+import type { CalendarDeps } from "./callback/calendar.js"; // SECONDFIRE: phone-callbacks
+import { openCallback } from "./callback/session.js"; // SECONDFIRE: phone-callbacks
 import { phoneCallTokenMatches } from "./phone-call-identity.js";
 import { readPhoneCallFacts, readPhoneCallLines } from "./phone-call-readers.js";
 import {
@@ -52,6 +54,7 @@ export type PhoneCallOwner = {
 };
 
 export interface PhoneCallBridgeDeps {
+  connectors?: CalendarDeps["connectors"]; // SECONDFIRE: phone-callbacks
   prisma: PrismaClient;
   jobs: JobPublisher;
   realtime?: Pick<RealtimeFanout, "subscribe">;
@@ -417,6 +420,13 @@ export class PhoneCallBridge {
     };
     let deliveredUserLines = earlier.filter((line) => line.speaker === "user").length;
     const done = new AbortController();
+    // SECONDFIRE: phone-callbacks
+    const callback = openCallback(
+      this.deps,
+      call,
+      lease,
+      AbortSignal.any([signal, done.signal, stopped]),
+    );
     const stop = () => {
       if (done.signal.aborted) return;
       lifecycle.phase = "stopped";
@@ -526,6 +536,7 @@ export class PhoneCallBridge {
       switch (event.type) {
         case "audio":
           if (
+            !callback?.silent && // SECONDFIRE: phone-callbacks
             !muted() &&
             (event.itemId === undefined || !droppedAudio.has(event.itemId)) &&
             socket.readyState === socket.OPEN
@@ -535,6 +546,7 @@ export class PhoneCallBridge {
           } else droppedAudio.add(event.itemId);
           return;
         case "speech_started":
+          callback?.speaking(); // SECONDFIRE: phone-callbacks
           if (
             input.firstAudioAt !== undefined &&
             event.audioStartMs !== undefined &&
@@ -552,6 +564,7 @@ export class PhoneCallBridge {
           const now = atMs();
           let at = now;
           if (event.speaker === "party") {
+            callback?.party(event.text); // SECONDFIRE: phone-callbacks
             at = Math.min(now, speechStarts.get(event.itemId) ?? now);
             speechStarts.delete(event.itemId);
           } else {
@@ -597,6 +610,14 @@ export class PhoneCallBridge {
       const args = parseArgs(rawArgs);
       const reply = (output: string, respond: boolean) =>
         session?.toolResult(toolCallId, output, respond);
+      // SECONDFIRE: phone-callbacks
+      if (callback?.tools.some((tool) => tool.name === name)) {
+        if (name === "confirm_time") clearPlayback();
+        const result = await callback.handle(name, args);
+        if (result && !done.signal.aborted) reply(result, !muted());
+        return;
+      }
+      callback?.reset();
       switch (name) {
         case "press_keys": {
           const digits = typeof args.digits === "string" ? args.digits.replace(/\s/g, "") : "";
@@ -700,11 +721,12 @@ export class PhoneCallBridge {
               goal: call.goal,
               facts: readPhoneCallFacts(call),
               language: call.language ?? undefined,
+              callback: callback?.instructions, // SECONDFIRE: phone-callbacks
             },
             earlier,
             onHold,
           ),
-          tools: CALL_AGENT_TOOLS,
+          tools: callback ? [...CALL_AGENT_TOOLS, ...callback.tools] : CALL_AGENT_TOOLS, // SECONDFIRE: phone-callbacks
           language: call.language ?? undefined,
           onEvent,
           signal: AbortSignal.any([opening.signal, lease.signal]),
@@ -748,6 +770,7 @@ export class PhoneCallBridge {
       const pending = userLines.slice(deliveredUserLines);
       deliveredUserLines = userLines.length;
       if (pending.length) {
+        callback?.reset(); // SECONDFIRE: phone-callbacks
         await bestEffort("clear the call's question", service.setQuestion(call, undefined));
         for (const line of pending) session?.instruct(callAgentUserMessage(userName, line.text));
       }
@@ -773,6 +796,7 @@ export class PhoneCallBridge {
       listen((event, replay) => {
         if (event.type === "playback") {
           const line = awaitingPlayback.get(event.id);
+          if (line) callback?.played(line.text); // SECONDFIRE: phone-callbacks
           if (line) void record(line);
           awaitingPlayback.delete(event.id);
           return;
