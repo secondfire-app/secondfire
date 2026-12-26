@@ -20,6 +20,7 @@ export const PILOT_ENDINGS = {
   changing:
     "The page kept changing between the look and the action, so nothing was pressed. Tell the person.",
   held: "The last action made the page try to send something. It was stopped before it left the computer, and could not be shown whole for a yes. The page may have been closed, and what was written on it lost. Tell the person what was stopped, and let them do it.",
+  shut: "What the person allowed is in `done`. The page then tried to send something more, which was stopped. It was closed, and not opened again, because it would send that as it opens. Say what was done and what was stopped. The person can open the page on the screen to see where it stands.",
   lost: "What the person allowed could not be sent any more: it had expired, or something about the browser or the signed-in account had changed. Nothing was sent, and the page was closed. Tell the person. Starting over needs a new pilot_work call.",
   sites:
     "The page keeps leading to other sites, more than one job may open. Tell the person where it stands.",
@@ -43,6 +44,8 @@ export const PILOT_UNSEEN =
 /** After something the yes was not for was stopped, along with the page. */
 export const PILOT_REOPENED =
   "The page was closed for that and opened again, so look where it stands";
+/** The same, where the page would send it again as it opens. */
+export const PILOT_SHUT = "The page was closed for that, and not opened again";
 export const PILOT_WAITS = "Waiting for the person to allow one action or one more site.";
 export const PILOT_NEEDS_URL =
   "The browser shows no site Pilot could be allowed to work on. Send `url`, the page where the work starts.";

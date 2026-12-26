@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 import page_secrets
 from pilot_draft import Draft
 from pilot_lines import Lines
+from pilot_own import Own
 from pilot_photo import BLANK, Photo
 from pilot_send import FreshConnections, Login
 
@@ -187,11 +188,11 @@ class Gate:
     `leads` is the other site that the card of this action showed, if any. `link` is the whole address
     of the link under the gesture. `wire` is what that card said would leave: a draft or a saved login.
     `draft` reads what a press without a yes tries to send, for the card that will ask about it.
-    `talks`: that card said that the page speaks on a connection it keeps open.
+    `talks`: that card said that the page speaks on a connection it keeps open. `own` knows what is of this job.
     `clear` raises when nothing may leave any more: a Stop, a person at the screen, the time that is over.
     """
 
-    def __init__(self, page, yes=False, submits=False, leads=None, link=None, wire=None, clear=None, draft=None, talks=False):
+    def __init__(self, page, yes=False, submits=False, leads=None, link=None, wire=None, clear=None, draft=None, talks=False, own=None):
         self.client, self.main, self.target = page.client, page.session, page.target
         self.site, self.sites, self.loader = origin(page.url), page.sites, page.loader
         self.yes, self.submits, self.wire, self.clear = yes, submits, wire, clear or (lambda: None)
@@ -227,6 +228,7 @@ class Gate:
         # Where what was held was going. `aside` is what the gesture can do without.
         self.held, self.aside, self.sent, self.lost = [], [], False, False
         # Whether a request of its own was stopped, and the one that a person may be asked about.
+        self.own_words = own or Own()
         self.stopped, self.photo, self.draft = False, None, draft or (wire if isinstance(wire, Draft) else None)
         # The page itself with its frames and workers, apart from the other tabs.
         self.own, self.frame, self.serves = {self.main}, page.frame, None
@@ -240,6 +242,8 @@ class Gate:
         self.went, self.onward, self.final, self.astray, self.shutdown = None, None, None, None, None
         # Pages that stand still behind a question of their own, and the address of the page before it was closed.
         self.dialogs, self.back = set(), None
+        # `newer`: a page that came after the gesture had something stopped. `ours`: something of this job was.
+        self.newer = self.ours = False
 
     def __enter__(self):
         if self.yes:
@@ -634,8 +638,14 @@ class Gate:
         # Of what a page that is gone sends, only the browser still tells, and not under any number. A yes was
         # never meant for it.
         gone = self.yes and session is None and not params.get("networkId")
-        passing = kind in ("Ping", "CSPViolationReport") or (self.going or gone) and not form
-        if self.yes and approved(site, self.covered) and (self.submits or not form) and not passing:
+        # The page that says it is not there any more, and cannot say it again.
+        last = self.yes and (self.going or gone) and not form
+        passing = kind in ("Ping", "CSPViolationReport") or last
+        # What was sent and then passed on to another site is not something of its own.
+        whole = form or params.get("redirectedRequestId") in self.passed
+        # A page that came after the gesture. A yes to a message or to a login says nothing of what it wants.
+        later = not whole and self.parts.get(params.get("networkId")) in self.fresh
+        if self.yes and approved(site, self.covered) and (self.submits or not form) and not passing and not (later and self.wire):
             if isinstance(self.wire, (Draft, Photo)):
                 wire = self.wire.judge(params, form)
             # The yes to a login is for the one request that signs in, and for nothing the site does after it.
@@ -646,14 +656,23 @@ class Gate:
                 self.picture(params, session, form)
             (self.held if wire == "differs" else self.aside).append(site)
             return False
-        # Counting visits, or telling another company about them, is no reason to ask a person. Nor
-        # can they be asked for a page that came after the gesture: it goes without.
+        # Telling another company about a visit is no reason to ask a person. Nor can they be asked for a page that
+        # came after the gesture: it goes without.
         known = approved(site, [*self.sites, *self.covered]) or family(site) == family(self.site)
-        later = self.parts.get(params.get("networkId")) in self.fresh
-        aside = not known or passing and (self.yes or not self.going) or later
-        # What was sent and then passed on to another site is not something of its own.
-        whole = form or params.get("redirectedRequestId") in self.passed
-        if aside and not whole:
+        if (not known or last or later) and not whole:
+            ours = self.own_words.within(params)
+            self.newer |= later and (ours or known)
+            if ours:
+                self.beside(site)
+                if later and isinstance(self.wire, (Draft, Photo)):
+                    # Then it may be the rest of the message.
+                    self.wire.after |= self.wire.found
+            else:
+                self.aside.append(site)
+            return False
+        # The yes was not for this one. On a site of the job it may be a count, or what really deletes something.
+        if self.yes and passing and not whole:
+            self.stopped = True
             self.aside.append(site)
             return False
         self.held.append(site)
@@ -661,9 +680,19 @@ class Gate:
         if isinstance(self.wire, (Draft, Photo)):
             # Such as the message itself, that its site wants passed on to another one.
             self.wire.after |= self.wire.found
-        if self.draft and not self.yes and self.draft.judge(params, form) != "other":
+        if self.draft and not self.yes and self.draft.judge(params, form, asks=True) != "other":
             self.picture(params, session, form)
         return False
+
+    def beside(self, site):
+        """Something of this job, or that nobody can read, was about to leave where nobody was asked about. The page
+        cannot stay: it would say it again. What the yes was for may still have gone well."""
+        self.stopped = self.ours = True
+        (self.aside if self.yes else self.held).append(site)
+
+    def gone_for_good(self):
+        """Whether the page, opened again, would at once send what was stopped, and nobody would look then."""
+        return self.newer or self.ours and self.own_words.says(self.back or "")
 
     def shows(self):
         """Whether the card showed a message, or a request, and the yes is for that."""
@@ -675,13 +704,12 @@ class Gate:
             # Another tab, that nobody was asked about. The one that was goes on.
             self.aside.append(site)
             return
-        known = approved(site, [*self.sites, *self.covered]) or family(site) == family(self.site)
         # A yes to a message or to a login is for that request, and nobody can read here whether this is it.
-        asks = known and not later and not self.shows() and not isinstance(self.wire, Login)
+        asks = not later and not self.shows() and not isinstance(self.wire, Login)
         if isinstance(self.wire, (Draft, Photo)):
             self.wire.after |= self.wire.found
-        # What it could not say it would say again, as with a request.
-        self.stopped |= known and not later and not isinstance(self.wire, Login)
+        # What it could not say it would say again, as with a request. Nobody can read whether it is of this job.
+        self.stopped |= not later
         self.lines.held += bool(asks)
         (self.held if asks else self.aside).append(site)
 

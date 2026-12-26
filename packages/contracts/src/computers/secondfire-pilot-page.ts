@@ -127,6 +127,15 @@ const PilotPhotoSchema = z.strictObject({
 });
 /** The sites a person said yes to for this job. Nothing of any other one is read or touched. */
 const sites = z.array(origin).min(1).max(PILOT_SITES_MAX);
+/**
+ * What is of this job, so that a page that tries to pass it on is closed. `wrote`: what Pilot typed and the messages
+ * it was asked about. `shown`: anything else of a card, and the name of a saved login that was used.
+ */
+const PilotOwnSchema = z.strictObject({
+  wrote: z.array(z.string().max(DRAFT_MAX)).max(2000),
+  shown: z.array(z.string().max(1000)).max(2000),
+});
+export type PilotOwn = z.infer<typeof PilotOwnSchema>;
 /** The computer's own time at the end of the step before: nobody may have touched it since. */
 const since = z.number().int().positive().optional();
 const command = z.literal("freefall_pilot");
@@ -182,6 +191,7 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
       /** That page was closed: open it again first, at the address with this seal. `pin` then seals its words. */
       reopen: digest.optional(),
       expiresAt: z.number().int().positive(),
+      own: PilotOwnSchema,
       sites,
       since,
     })
@@ -194,6 +204,7 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     op: z.literal("send"),
     photo: PilotPhotoSchema,
     expiresAt: z.number().int().positive(),
+    own: PilotOwnSchema,
     sites,
     since,
   }),
@@ -210,6 +221,7 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
       password: z.string().min(1).max(4096),
     }),
     expiresAt: z.number().int().positive(),
+    own: PilotOwnSchema,
     sites,
     since,
   }),
@@ -272,6 +284,8 @@ export const PilotPageReplySchema = z.union([
     /** With `held`: the page was closed, so nothing of it can try again. With `done`: it was, for something
      * beside what the yes was for, and then opened again. */
     closed: z.literal(true).optional(),
+    /** With both: it was not opened again, since it would send what was stopped as it opens. */
+    gone: z.literal(true).optional(),
     /** With `line` and `closed`: the words of the page before it was closed. */
     pin: digest.optional(),
     /** With them: the seal of its address, which is compared before the page is opened again. */

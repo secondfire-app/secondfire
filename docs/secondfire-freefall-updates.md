@@ -70,7 +70,7 @@ No attribute a page can choose, such as `aria-expanded`, `role` or `contentedita
 
 **One site.** The site is the exact address: scheme, name and port, where only `www.` and the step from http to https are the same site. When a redirect, a new tab, a script or a link brings another site to the front, Pilot stops and asks again with its name. Before that yes no picture, name or text of it leaves the computer. The yes adds the site and no time.
 
-**What a gesture sends.** One rule for every tab, new or already open, however its page got there: from just before a gesture until the pages have been quiet for a moment, no form and no request that can change something (POST, PUT, PATCH, DELETE) leaves the browser unless a person said yes to that very action and it goes to a site shown on its card. A form that travels in an address counts as a form: a tab goes to an address with a question mark only when it is the address of the pressed link, because a script can put anything there or make the site do something. A frame inside a page may also load one that is not a form. Requests that only read go on. What is held never leaves the computer: tabs the gesture opened are closed, and [the page as well](#the-page-that-was-stopped). A card then shows what it tried to send. What the page wanted to tell another company, a visit counter, or a page that came only after the gesture is stopped without a question and named in the final report.
+**What a gesture sends.** One rule for every tab, new or already open, however its page got there: from just before a gesture until the pages have been quiet for a moment, no form and no request that can change something (POST, PUT, PATCH, DELETE) leaves the browser unless a person said yes to that very action and it goes to a site shown on its card. A form that travels in an address counts as a form: a tab goes to an address with a question mark only when it is the address of the pressed link, because a script can put anything there or make the site do something. A frame inside a page may also load one that is not a form. Requests that only read go on. What is held never leaves the computer: tabs the gesture opened are closed, and [the page as well](#the-page-that-was-stopped). A card then shows what it tried to send, also when it only counts a visit for the site itself: nobody can tell that from a button that deletes with a number. [Two things](#what-is-stopped-without-a-question) are stopped without a question and named in the final report.
 
 **A page that takes its time.** The page before stays until the site answers, and may send something only as it goes away. So Pilot goes on watching until every page on its way is there, or its site says that there is none. After ten seconds it stops the loading, so that nothing is sent later unseen. The site was already asked, so that outcome is uncertain and the job ends: Pilot never calls it done. It asks the whole browser, not only the open page: a frame of another site is let go before it sends its last request.
 
@@ -127,6 +127,21 @@ What a page wanted to say on a connection it keeps open (WebSocket, WebTransport
 
 What the page sends while it opens cannot be known before, and is not stopped: the card says so.
 
+#### What is stopped without a question
+
+Two requests do not leave either, but nobody is asked about them and the page stays open:
+
+- one to a site that has no part in the job, such as the visit counter of another company;
+- one of a page that came only after the gesture, also after a message that already left.
+
+This holds only when Pilot can read all of the request and nothing in it is of this job. Of the job are what Pilot wrote, every value a card showed, the draft, and the name and marks of a saved login. Pilot looks for them in the address, in the headers other than the cookies, and in the body, also when they are written for an address, for HTML or for a script, in base64 or in hexadecimal, one inside the other. From twelve characters on, a piece of a text is enough. A request that is packed, larger than 256 KB, or holds a code too long to tell what is in it counts as of the job.
+
+Then the page is closed as above. Without a yes a card comes. After a yes nothing more is asked: when what was approved went through, Pilot opens the page again, unless its own address holds a text of the job or it was a page that came after. It would send the same again with nobody watching, so there the job ends and the bot says what was done.
+
+#### What Pilot does not watch between two gestures
+
+Pilot watches the browser only from just before a gesture until the pages have been quiet for a moment. After that, while the model thinks, while a card waits for an answer and once the job is over, every page that is still open can send what it wants: save what was typed, send, buy or delete by a timer, or say on an open connection what it likes. Pilot does not stop it, does not see it and does not tell it. It never says that nothing was sent then. What protects there is only that a page whose request was stopped is not open any more, with the two exceptions above.
+
 The kept request can hold keys and private words. It stays in the memory of the bot's computer, scrambled with a key that only the server has, and the server also keeps its fingerprint. The bot, which can run commands on that computer, can neither read it nor put another one in its place. It never reaches the model, the logs, the history or the database. It is good for one send, that page and that site, within the ten minutes. It is removed when it is used and goes at the end of the ten minutes or with the computer. The server forgets its key right before the send, at a no, at a Stop and when the card expires. If the cookies for that address changed in the meantime, for example because another account signed in, nothing leaves.
 
 **Never twice.** Chromium can repeat a request by itself when a kept connection breaks, so each approved send leaves on a new one. If the site does not answer, answers with an error of its own, or the server restarts in the middle, the outcome is uncertain: the job ends, nothing is sent again, and the bot says that it does not know. For a day, a new card for the same site says that an earlier send may already have gone out.
@@ -150,8 +165,9 @@ The results do not promise more than Pilot saw. «Done on the page» says that t
 
 - A site that gives a payment or a deletion a harmless name, such as «Apri», when it needs no form and no request that changes something: for example a plain link to a page that acts just by being opened.
 - A site that calls a payment «Avanti»: Pilot asks, but the card cannot say that it is a payment.
-- What a page sends while no gesture is in progress: a save that waits for a pause in the typing, a timer, a page that sends by itself as the job's first address opens.
-- Something stopped without a question, such as a visit counter, or what a page that came after the gesture wants to send. That page stays open, and may try again when no gesture is in progress.
+- What a page sends [between two gestures](#what-pilot-does-not-watch-between-two-gestures): a save that waits for a pause in the typing, a timer, a page that sends by itself as the job's first address opens.
+- What [was stopped without a question](#what-is-stopped-without-a-question) may leave later, when no gesture is in progress. Pilot could read it and found nothing of the job in it. It does not find a text shorter than four characters, one that the page scrambled, turned into a fingerprint, translated or cut into pieces shorter than twelve, or one in a code of up to 128 characters that does not read as text. Such a request can also do something on its own, for example on another site that no card named.
+- What a page that came after the gesture says on the connections it opens: where that is stopped, it is stopped without a question and the page stays open, though nobody can read whether it is of the job.
 - Sites that load more with a request that can change something (POST) as the page is scrolled. Pilot cannot tell it from a send, so it closes the page and asks, at every scroll that does so. Such sites cannot be used for now.
 - A page that says only inside itself, without sending the browser on, that the message was not taken or that one must sign in again. The site did answer, and the history says no more than that.
 - A site that saves the unsent message in the browser and sends it the next time it is opened, and another tab of the same site that was open already. Pilot closes the page it worked on, and nothing else.
@@ -181,6 +197,8 @@ The results do not promise more than Pilot saw. «Done on the page» says that t
 
 And where it asks more than needed:
 
+- A site that counts visits or clicks at its own address: a card, and a closed page, at every click that is counted. Such sites cannot be used for now.
+- A visit counter of another company that also tells the address of the page, as most do, when that address holds a text of the job. Example: Pilot searches for «Paola Bianchi», the results are at an address with those words, and the counter there passes them on: the page is closed. The same goes for a counter that packs what it says.
 - Links with a name of their own, such as a customer or a product. On 58 invented links of three sites Pilot asks for 18, and asked for 5 before this rule.
 - A button whose script opens an address with a question mark, a reload of one, or a step back to one.
 - Many sites search, or load their next page, in the background with a request that looks like a change. Pilot cannot tell it from one: it closes the page and asks. After the yes the request leaves, but its answer reaches no page, so such a site cannot be used this way. The same goes for a site that saves while one writes and does not bring back the draft.

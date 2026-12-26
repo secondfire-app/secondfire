@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 import page_secrets
 from pilot_gate import Dialog, Gate, PilotClient, Unwatched, approved, origin
 from pilot_draft import Draft, fits
+from pilot_own import Own
 from pilot_photo import BLANK, Lost, Photo, Stage, cookies
 from pilot_send import Login, Repeats
 
@@ -406,7 +407,7 @@ def act(page, args, check_input):
     if yes and ((draft or {}).get("seal") != args.get("draft") or not wire or draft and talks):
         raise Changed()
     with Gate(page, yes=yes, submits=args["submits"], leads=args.get("leads"), link=found["opens"],
-              wire=wire if yes else None, clear=clearance(args, check_input), draft=wire, talks=talks) as gate:
+              wire=wire if yes else None, clear=clearance(args, check_input), draft=wire, talks=talks, own=own(args)) as gate:
         if gate.lines.keeps and not talks and not (yes and draft):
             # Nothing could be seen of what this gesture says there, so a person is asked first.
             return dict(ok=True, done="asked", site=page.site[:200], line=True)
@@ -435,7 +436,8 @@ def act(page, args, check_input):
             if gate.lines.held and not gate.photo and gate.lines.held == len(gate.held):
                 # There is nothing to keep of it. After a yes the page is opened again, to press once more.
                 again = dict(pin=likeness, reopen=address_seal(page.url)) if likeness else {}
-                return dict(ok=True, done="held", closed=True, line=True, site=page.site[:200], **again, **aside)
+                to = next((site for site in gate.held if not approved(site, [page.site])), page.site)
+                return dict(ok=True, done="held", closed=True, line=True, site=to[:200], **again, **aside)
             to = origin(gate.photo.all["url"]) if gate.photo else gate.held[0]
             kept = gate.photo and gate.photo.keep(
                 args["expiresAt"], here=page.url, target=page.target, leads=to,
@@ -453,12 +455,19 @@ def act(page, args, check_input):
 
 def reopened(gate, ended):
     """What the yes was for is done, and something else the page tried was stopped. The page was closed for that, so
-    it is opened again, as anybody would: at the address it had. See `step`."""
+    it is opened again, as anybody would: at the address it had. See `step`. Not when it would then send just what was
+    stopped: from there on the person has to look."""
     if not gate.stopped:
         return {}
     if not ended or gate.slipped(after=False):
         return dict(done="part")
-    return dict(closed=True, back=gate.back)
+    return dict(closed=True, **(dict(gone=True) if gate.gone_for_good() else dict(back=gate.back)))
+
+
+def own(args, *more):
+    """What of this job a page may not pass on. `more`: what only this step knows."""
+    told, gesture = args.get("own") or {}, args.get("gesture") or {}
+    return Own([*told.get("wrote", ()), *([gesture["text"]] if gesture.get("kind") == "type" else [])], [*told.get("shown", ()), *more])
 
 
 def address_seal(url):
@@ -512,7 +521,7 @@ def send(browser, port, args, check_input):
         if cookies(page.client, page.session, photo.all["url"], photo.all["salt"]) != photo.all["cookies"]:
             raise Lost()
         with Gate(page, yes=True, submits=True, leads=photo.all["leads"], wire=photo,
-                  clear=clearance(dict(args, expiresAt=min(args["expiresAt"], photo.all["expiresAt"])), check_input)) as gate:
+                  clear=clearance(dict(args, expiresAt=min(args["expiresAt"], photo.all["expiresAt"])), check_input), own=own(args)) as gate:
             page.same_place()
             gate.start()
             args["started"] = True
@@ -525,9 +534,12 @@ def send(browser, port, args, check_input):
                 aside.update(dict(closed=True, site=page.site) if sure else left(gate) if photo.found else {})
                 return dict(ok=True, done="held" if sure else "part", **aside)
             aside.update(left(gate))
-    if not photo.all["form"]:
-        show(port, photo.all["target"], photo.all["here"])
-    return dict(ok=True, done="done", **aside)
+            more = reopened(gate, gate.end())
+    # Only a form brings a page of its own.
+    back = more.pop("back", None) if photo.all["form"] else None if more.get("gone") else photo.all["here"]
+    if back and more.get("done") != "part" and approved(origin(back), args["sites"]):
+        show(port, photo.all["target"], back)
+    return dict(dict(ok=True, done="done", **aside), **more)
 
 
 def clearance(args, check_input):
@@ -548,7 +560,9 @@ def login(page, args, check_input):
     wire = Login(page.site, page.frame, page.session, args["values"])
     # It would write down what a form sends.
     page.browser.AgentBrowser(page.port).batch([["close"]], timeout=4)
-    with Gate(page, yes=True, submits=True, wire=wire, clear=clear) as gate:
+    # The page only knows the marks. The site may tell it the real ones later.
+    ours = own(args, *wire.values.values(), *wire.marks.values(), wire.marks["username"].partition("@")[0])
+    with Gate(page, yes=True, submits=True, wire=wire, clear=clear, own=ours) as gate:
         try:
             page.same_place()
             clear()

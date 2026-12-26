@@ -234,6 +234,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_draft.py` — Reads the request that leaves, against the draft a person said yes to. The rule is closed: what was not shown or told stops it.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_gate.py` — Holds what a gesture makes the page send until a person said yes. One rule closes the page after anything it stopped, whatever the gesture (`end`, and again when the gate is left). When it holds a gesture, it closes the tabs that gesture opened. It empties such a tab first and waits until its page said that it is gone, since only then what the page sends last can be stopped. If that fails, the outcome is uncertain.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_lines.py` — Stops what a page would say on WebSocket, WebRTC and WebTransport, and tells what could not be stopped.
+- `infra/sandboxes/computer/secondfire-freefall/pilot_own.py` — Whether a stopped request carries something of the job, or cannot be read. Then its page is closed, whoever it was for.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_page.py` — One look, check or gesture of Pilot on the managed page.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_photo.py` — Keeps the request that was stopped, unreadable without the server's key, and lets out exactly that once, from an empty document of its site.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_send.py` — The saved login in the one request that signs in, and Chromium's own pages that Pilot asks about connections.
@@ -252,6 +253,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_photo.py` — A stopped page that tries again, and what may change between two yeses.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_send.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_lines.py`
+- `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_own.py`
 - `infra/sandboxes/computer/secondfire-freefall/input_guard.py`
 - `infra/sandboxes/computer/secondfire-freefall/install.sh`
 - `infra/sandboxes/computer/secondfire-freefall/login.js`

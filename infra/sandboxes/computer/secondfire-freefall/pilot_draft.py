@@ -437,11 +437,12 @@ class Draft:
         contents = iter(contents)
         return b"".join(base64.b64decode(part["bytes"]) if "bytes" in part else next(contents) for part in parts)
 
-    def judge(self, params, form):
+    def judge(self, params, form, asks=False):
         """`send`: exactly the draft. `differs`: some of it, or more than it. `other`: nothing of it."""
         self.adds, self.whole = [], False
-        # A word the page says as it goes on, and to which it hears no answer: no message needs one.
-        aside = params.get("resourceType") == "Ping"
+        # A word the page says as it goes on, and to which it hears no answer: no message needs one. Where a person
+        # can still be asked, they are: a button may well delete something in this way.
+        aside = params.get("resourceType") == "Ping" and not asks
         try:
             data = body(params, self.on_disk)
             if data is None:

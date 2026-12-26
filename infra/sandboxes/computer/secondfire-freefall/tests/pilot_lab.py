@@ -126,6 +126,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_response(307)
             self.send_header("Location", "/landed" if self.path == "/moved" else f"http://127.0.0.1:{port}/landed")
             return self.end_headers()
+        if self.path == "/to/204":
+            self.send_response(204)
+            return self.end_headers()
+        if self.path.startswith("/to/") and "/loads" in self.pages:
+            # The page after a message, as most sites do it.
+            self.send_response(303)
+            self.send_header("Location", "/loads?way=" + self.path[4:])
+            return self.end_headers()
         self.reply("<!doctype html><title>Sent</title><p>Received")
 
     do_DELETE = do_PUT = do_PATCH = do_POST

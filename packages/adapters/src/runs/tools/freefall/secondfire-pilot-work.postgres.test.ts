@@ -15,6 +15,7 @@ import type {
   PilotAdd,
   PilotFacts,
   PilotGesture,
+  PilotOwn,
   PilotPageCommand,
   PilotStep,
 } from "@rakazo/contracts";
@@ -47,6 +48,7 @@ import {
   PILOT_ENDINGS,
   PILOT_NEEDS_URL,
   PILOT_REOPENED,
+  PILOT_SHUT,
   PILOT_UNSEEN,
 } from "./pilot-work.prompt.js";
 
@@ -831,6 +833,12 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       `The page tried to send something. It was stopped, and the page was closed.\n${TALKS}\nIf you say yes, the page opens again and Pilot presses once. What the page sends while it opens is not stopped.`,
       { reopen: "c".repeat(64), pin: "b".repeat(64) },
     ],
+    [
+      "to another site",
+      { closed: true, pin: "b".repeat(64), reopen: "c".repeat(64), site: "https://chat.example" },
+      `It leads to this site:\nchat.example\nThe page tried to send something. It was stopped, and the page was closed.\n${TALKS}\nIf you say yes, the page opens again and Pilot presses once. What the page sends while it opens is not stopped.`,
+      { leads: "https://chat.example" },
+    ],
   ])("says that a site talks on an open connection %s", async (_name, stopped, detail, again) => {
     engine.session = async (say) => {
       if (!page.did.length) await say(act(click(0)));
@@ -1262,6 +1270,59 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     await answer(other, "allow");
     expect(JSON.stringify(last().done)).toContain(PILOT_REOPENED);
     expect((await historyOf(other)).at(-1)).toMatchObject({ action: "send", result: "sent" });
+  });
+
+  it("ends the job when the page of a message that left cannot be opened again", async () => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    const gone = { done: "done", sent: true, closed: true, gone: true } as const;
+    page.onAct = () => ({ ok: true, clock: page.clock, ...gone });
+    await answer(runId, "allow");
+    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.shut });
+    expect(JSON.stringify(last().done)).toContain(`Sent once. ${PILOT_SHUT}`);
+    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "sent" });
+  });
+
+  it("tells the computer what is of this job, across its cards, and keeps none of it after", async () => {
+    await save();
+    signInPage();
+    const text = "Ci vediamo giovedì alle undici";
+    mail();
+    page.controls = [
+      ...[button("Invia", { submits: true }), field("Cerca"), button("Apri ordine")],
+      ...[field("Password", { secret: "password" }), button("Accedi", { submits: true })],
+    ];
+    page.signs = 4;
+    page.unseen.push({ name: "", value: "/send?copy=capo%40studio.example", what: "address" });
+    engine.session = async (say) => {
+      if (!page.logins.length) await say(act(click(3)));
+      if (!page.did.length) await say(act(click(1), { kind: "type", text }));
+      if (!page.sent.length) await say(act(click(0)));
+      await say(act(click(2)));
+      await say(finished);
+    };
+    const runId = await ask();
+    for (const _ of ["job", "login", "send"]) await answer(runId, "allow");
+    const own = (page.acts.at(-1) as { own: PilotOwn }).own;
+    expect(page.did.at(-1)).toEqual(click(2));
+    expect(own.wrote).toEqual(expect.arrayContaining([text, "paola@cliente.example"]));
+    expect(own.shown).toEqual(
+      expect.arrayContaining([
+        "capo@cliente.example",
+        "capo@studio.example",
+        "mario@studio.example",
+      ]),
+    );
+    // Where it goes says nothing of the job, and a page never holds the password.
+    expect(JSON.stringify(page.acts)).not.toMatch(new RegExp(`"/send|${PASSWORD}`));
+    expect(JSON.stringify([results, await historyOf(runId)])).not.toContain(text);
+
+    page.acts = [];
+    page.did = page.did.slice(0, 1);
+    page.sent = [page.draft];
+    await answer(await ask(), "allow");
+    expect(page.acts.at(-1)).toMatchObject({ own: { wrote: [], shown: [] } });
   });
 
   it("asks nobody about a request that could not be read or shown whole", async () => {

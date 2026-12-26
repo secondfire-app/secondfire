@@ -205,9 +205,11 @@ class LinesTest(PageTest):
         time.sleep(2)
         self.assertEqual((found["done"], self.lab.said), ("held", []), found)
 
-    def test_another_site_in_a_frame_goes_without(self):
+    def test_another_site_in_a_frame_is_asked_about_as_nobody_can_read_what_it_says(self):
         found, left = self.go("farFrame")
-        self.assertEqual((found["done"], left, found.get("aside")), ("done", [], [self.lab.other]), found)
+        self.assertEqual((found["done"], left, found["site"], found["closed"]), ("held", [], self.lab.other, True), found)
+        found = self.say_yes_on_the_line(found, leads=self.lab.other)
+        self.assertEqual((found["done"], len(self.lab.said)), ("done", 1), found)
 
     def test_a_new_line_is_held_with_what_its_address_says(self):
         for way in ("opens", "opensAsync", "asks", "streams", "popup", "inPopup"):

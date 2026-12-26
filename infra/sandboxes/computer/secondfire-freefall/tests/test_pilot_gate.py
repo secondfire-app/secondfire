@@ -88,8 +88,7 @@ onmessage = (event) => event.waitUntil(fetch('/service', { method: 'POST' }))"""
 # Those that need a tab opened earlier behind the page.
 BEHIND = ("channel", "storage", "handle", "handleGet", "getBehind", "postBehind", "through", "addressBehind")
 # What a person cannot be asked about, because it is not the page's own or comes after it.
-ASIDE = dict(popupAway="other", back="site", abroad="other", frame="other", ping="site", pingTab="site",
-             replaces="site")
+ASIDE = dict(popupAway="other", back="site", abroad="other", frame="other", replaces="site")
 # Chromium does not always hold these: then Pilot can only see that they left, and stop.
 SLIPS = ("shared", "last")
 # A browser without a screen only fetches the page, which then sends nothing.
