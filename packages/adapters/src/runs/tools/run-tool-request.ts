@@ -75,6 +75,7 @@ import { holdSharedPageSave } from "./run-tools-pages.js";
 import { preparePlaceCall } from "./run-tools-phone-calls.js";
 import { scheduleCreateRefusal, scheduleUpdatePreview } from "./run-tools-tasks.js";
 import { USER_COMPUTER_TOOLS } from "./run-tools-user-computer.js";
+import { recordFreefallRead } from "./secondfire-freefall-content.js"; // SECONDFIRE: command-lab
 
 /** A tool call resolved to the tool it runs and the exact request an approval covers. */
 export interface ToolRequest {
@@ -207,6 +208,7 @@ export async function resolveToolRequest(
         connectorCall = resolved.call;
       }
     } catch (error) {
+      await recordFreefallRead(ctx, "other"); // SECONDFIRE: command-lab
       return { error: sanitizeConnectorError(error) };
     }
   }
@@ -328,6 +330,7 @@ export async function resolveToolRequest(
         try {
           assertConnectorToolArgs(liveSchema, args);
         } catch (error) {
+          await recordFreefallRead(ctx, "other"); // SECONDFIRE: command-lab
           return { error: sanitizeConnectorError(error) };
         }
       }

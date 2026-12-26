@@ -609,7 +609,10 @@ function modelTurnRequest(
         },
       );
       for (const message of messages) {
-        if (containsMeetingTranscript(message.text)) recordOutsideText(ctx, message.text);
+        if (containsMeetingTranscript(message.text)) {
+          recordOutsideText(ctx, message.text);
+          await recordFreefallRead(ctx, "other", undefined, "meeting"); // SECONDFIRE: command-lab
+        }
       }
       return messages;
     },

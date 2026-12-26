@@ -62,6 +62,7 @@ import { freefallSnapshot, readFreefallStatus } from "./freefall/status.js";
 import { resolveToolRequest } from "./run-tool-request.js";
 import { applyTool, dispatchTool } from "./run-tools.js";
 import { pageBrowserTool } from "./run-tools-computer.js";
+import { memoryTools } from "./run-tools-memory.js";
 import { freefallReadKind, recordFreefallRead } from "./secondfire-freefall-content.js";
 import { resolveFreefallGate } from "./secondfire-freefall-gate.js";
 import { historyReadRecorder, seedFreefallReads } from "./secondfire-freefall-history.js";
@@ -3249,6 +3250,17 @@ describe("Freefall real-bot computer action proposals", () => {
     expect(h.pausedMessages[1]?.blocks[0]).toMatchObject({
       actions: [{ id: "allow" }, { id: "always" }, { id: "deny" }],
     });
+  });
+
+  it("records an answer from memory as an outside read before another computer action", async () => {
+    const h = createHarness({ freefall: true });
+    const ctx = h.makeCtx();
+    Object.assign(ctx, {
+      memory: { semantic: { reflect: async () => ({ ok: true, value: "A recalled note" }) } },
+    });
+    const result = await memoryTools.reflect_memory!(ctx, { args: { query: "Question" } } as never);
+    expect(result).toMatchObject({ ok: true, value: "A recalled note" });
+    expect(h.reads()).toEqual({ external: true, other: true });
   });
 
   const ownMessage = {

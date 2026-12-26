@@ -64,6 +64,7 @@ import {
   storePageImages,
 } from "./run-tools-page-images.js";
 import { listAccessLines, pageListProblem } from "./run-tools-page-lists.js";
+import { recordFreefallRead } from "./secondfire-freefall-content.js"; // SECONDFIRE: command-lab
 
 /**
  * A bot reaches its own pages and its group's pages, from any of its chats or routines; another
@@ -427,6 +428,7 @@ async function savePage(ctx: RunContext, call: ToolCall) {
     const readerState = await runAsSystem("read the user's saved page values", () =>
       readPageState(deps.prisma, page.id, ctx.run.userId),
     );
+    await recordFreefallRead(ctx, "other", "save_page"); // SECONDFIRE: command-lab
     recordOutsideText(ctx, current);
     if (Object.keys(readerState).length) recordOutsideText(ctx, readerState);
     return {
