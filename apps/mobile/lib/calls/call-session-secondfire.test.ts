@@ -1,13 +1,21 @@
-import { CALL_ECHO_GUARD_MS } from "@rakazo/core";
+import {
+  CALL_CUE_AFTER_MS,
+  CALL_ECHO_GUARD_MS,
+  heardReplyOf,
+  INTERIM_BARGE_IN_MS,
+} from "@rakazo/core";
 import { flush } from "@rakazo/core/test-async";
 import { afterEach, expect, it, vi } from "vitest";
 import { rpc } from "../api/api";
 import { setSpeechRecognizer, stop } from "../voice/dictation";
-import { queueSpeech } from "../voice/voice";
+import { queueSpeech, stopSpeaking } from "../voice/voice";
 import { recordClip, transcribeClip } from "../voice/voice-clip";
+import type { CallDeps, DictationHandlers } from "./call-deps";
 import { productionDeps } from "./call-deps";
 import { endCall, getSnapshot, startCall, toggleMute } from "./call-session";
 
+const native = vi.hoisted(() => vi.fn());
+vi.mock("expo-modules-core", () => ({ requireOptionalNativeModule: native }));
 vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
 vi.mock("../native/haptics", () => ({ hapticImpact: vi.fn(), hapticSuccess: vi.fn() }));
 vi.mock("../platform/monitoring", () => ({ reportMobileError: vi.fn() }));
@@ -48,6 +56,7 @@ vi.mock("./call-sounds", () => ({
   playCallCue: async () => undefined,
   preloadWaitSound: async () => undefined,
   releaseWaitSound: vi.fn(),
+  startWaitSound: vi.fn(async () => undefined),
   stopWaitSound: vi.fn(),
 }));
 
@@ -240,3 +249,201 @@ it("switches both mic and read-aloud to on-device when thread becomes Restricted
   );
   stopWatch();
 });
+
+const replyLine = "La prima tappa del viaggio è ancora da decidere.";
+const tick = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
+
+async function callWithPlayback(options: { old?: boolean; refused?: boolean; cue?: boolean } = {}) {
+  vi.useFakeTimers();
+  let receive: (event: object) => void = () => undefined;
+  let id = "";
+  const audio = {
+    startTurnCapture: vi.fn((token: string) => {
+      id = token;
+    }),
+    recognizeTurn: vi.fn(),
+    stopTurnCapture: vi.fn(),
+    addListener: vi.fn((_name: string, handler: typeof receive) => {
+      receive = handler;
+      return { remove: vi.fn() };
+    }),
+  };
+  native.mockReturnValue(options.old ? { addListener: audio.addListener } : audio);
+  const sends: { text: string; clientNonce: string }[] = [];
+  vi.mocked(rpc).mockImplementation((async (
+    path: string,
+    input: { text: string; clientNonce: string },
+  ) => {
+    if (path === "aiConsent/status")
+      return { recipients: [{ use: "voice", allowed: !options.refused }] };
+    if (path === "threads/send") {
+      sends.push(input);
+      return { threadId: "thread", runId: "run" };
+    }
+    return {};
+  }) as typeof rpc);
+  let resolve: (() => void) | undefined;
+  vi.mocked(stopSpeaking).mockImplementation(() => resolve?.());
+  vi.mocked(queueSpeech).mockImplementation(async (_text, speech) => {
+    speech?.onPlaybackStart?.();
+    await new Promise<void>((done) => {
+      resolve = done;
+    });
+    return true;
+  });
+  let reply!: Parameters<CallDeps["watch"]>[1];
+  let dictate!: DictationHandlers;
+  const listen = vi.fn(async (handlers: DictationHandlers) => {
+    dictate = handlers;
+    return true;
+  });
+  startCall(
+    {
+      botId: "bot",
+      botName: "Agent",
+      threadId: "thread",
+      deviceOnly: true,
+      requestContext: { apiBase: "https://example.invalid", headers: {}, sessionGeneration: 1 },
+    },
+    {
+      watch(botId, say, _end, update) {
+        reply = say;
+        update({
+          botId,
+          threadId: "thread",
+          messages: [],
+          run: null,
+          cursor: 0,
+          olderCursor: null,
+        });
+        return () => undefined;
+      },
+      dictate: listen,
+      localOnly: async () => false,
+    },
+  );
+  await tick();
+  dictate.onFinal("Come va il viaggio?");
+  await tick();
+  if (options.cue) await tick(CALL_CUE_AFTER_MS);
+  else reply("first", replyLine, "run");
+  await vi.dynamicImportSettled();
+  await tick();
+  const event = (kind: string, extra = {}) => receive({ id, kind, ...extra });
+  const ready = (route = "headphones", echoCancelled = true) =>
+    event("ready", { route, echoCancelled });
+  const words = (text: string, final = true) => event("words", { text, final });
+  return { audio, event, ready, words, reply, sends, listen, end: () => resolve?.() };
+}
+
+it("cuts two saved answers at their audible starts and sends only the new words and cut positions", async () => {
+  const call = await callWithPlayback();
+  for (const [index, text] of ["Cambia la data", "Partiamo invece domani"].entries()) {
+    if (index) {
+      call.reply("second", replyLine, "run");
+      await tick();
+    }
+    call.ready(index ? "speaker" : "headphones");
+    await tick(1000 - INTERIM_BARGE_IN_MS);
+    call.event("speech");
+    call.words(text, false);
+    await tick(INTERIM_BARGE_IN_MS);
+    expect(getSnapshot()?.phase).toBe("listening");
+    expect(getSnapshot()?.exchanges.at(-1)?.text).toBe("La prima…");
+    call.words(text);
+    await tick();
+    const sent = call.sends.at(-1);
+    expect(sent?.text).toBe(text);
+    expect(heardReplyOf(sent?.clientNonce)).toEqual({
+      messageId: index ? "second" : "first",
+      chars: 13,
+    });
+    expect(sent?.clientNonce).not.toContain("prima");
+  }
+  expect(call.audio.stopTurnCapture).toHaveBeenCalledTimes(2);
+  expect(call.sends).toHaveLength(3);
+});
+
+it("keeps noise out of transcription and ignores the voice reading back the reply", async () => {
+  const call = await callWithPlayback();
+  call.ready();
+  call.words("Rumore breve");
+  expect(call.audio.recognizeTurn).not.toHaveBeenCalled();
+  call.event("speech");
+  expect(call.audio.recognizeTurn).toHaveBeenCalledOnce();
+  call.words("La prima", false);
+  call.words(replyLine);
+  expect(getSnapshot()?.phase).toBe("speaking");
+  expect(call.sends).toHaveLength(1);
+});
+
+it("cuts the spoken wait without inventing a saved reply", async () => {
+  const call = await callWithPlayback({ cue: true });
+  call.ready();
+  call.event("speech");
+  call.words("Preferisco lunedì");
+  await tick();
+  expect(call.sends.at(-1)?.text).toBe("Preferisco lunedì");
+  expect(heardReplyOf(call.sends.at(-1)?.clientNonce)).toBeUndefined();
+  expect(getSnapshot()?.exchanges.map((line) => line.role)).toEqual(["user", "user"]);
+});
+
+it.each(["mute", "hangup", "lost"])(
+  "drops a late final after %s halfway through a cut",
+  async (reason) => {
+    const call = await callWithPlayback();
+    call.ready();
+    call.event("speech");
+    call.words("Un altro giorno", false);
+    await tick(INTERIM_BARGE_IN_MS);
+    if (reason === "mute") toggleMute();
+    if (reason === "hangup") endCall();
+    if (reason === "lost") call.event("lost");
+    call.words("Un altro giorno");
+    await tick(3000);
+    expect(call.audio.stopTurnCapture).toHaveBeenCalledOnce();
+    expect(call.sends).toHaveLength(1);
+    expect(call.listen).toHaveBeenCalledOnce();
+  },
+);
+
+it("returns to ordinary listening when the local recognizer retracts a cut", async () => {
+  const call = await callWithPlayback();
+  call.ready();
+  call.event("speech");
+  call.words("Un altro giorno", false);
+  await tick(INTERIM_BARGE_IN_MS);
+  call.words("");
+  await tick();
+  expect(call.audio.stopTurnCapture).toHaveBeenCalledOnce();
+  expect(call.listen).toHaveBeenCalledTimes(2);
+  expect(call.sends).toHaveLength(1);
+});
+
+it.each([
+  ["bluetooth", true],
+  ["speaker", false],
+] as const)("closes on an unsafe route %s with cancellation %s", async (route, aec) => {
+  const call = await callWithPlayback();
+  call.ready(route, aec);
+  call.event("speech");
+  expect(call.audio.stopTurnCapture).toHaveBeenCalledOnce();
+  expect(call.audio.recognizeTurn).not.toHaveBeenCalled();
+});
+
+it.each([{ old: true }, { refused: true }])(
+  "preserves the full echo guard with %j",
+  async (options) => {
+    const call = await callWithPlayback(options);
+    expect(native).toHaveBeenCalled();
+    if (options.refused)
+      expect(rpc).toHaveBeenCalledWith("aiConsent/status", expect.anything(), expect.anything());
+    expect(call.audio.startTurnCapture).not.toHaveBeenCalled();
+    expect(call.audio.addListener).not.toHaveBeenCalled();
+    call.end();
+    await tick(CALL_ECHO_GUARD_MS - 1);
+    expect(call.listen).toHaveBeenCalledOnce();
+    await tick(1);
+    expect(call.listen).toHaveBeenCalledTimes(2);
+  },
+);

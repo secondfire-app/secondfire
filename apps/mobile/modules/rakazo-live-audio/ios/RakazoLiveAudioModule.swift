@@ -15,6 +15,7 @@ public class RakazoLiveAudioModule: Module {
 
   private let queue = DispatchQueue(label: "com.rakazo.liveaudio")
   private lazy var meeting = MeetingRecorder(queue: queue)
+  private let turnCapture = TurnCapture() // SECONDFIRE: call-interrupt
   private let muteLock = NSLock()
   private var muted = false
   private var muteGeneration: UInt64 = 0
@@ -39,7 +40,14 @@ public class RakazoLiveAudioModule: Module {
     Constant("supportsTurnTiming") { true }
     Constant("supportsPauses") { true }
     Constant("reportsGaps") { true }
-    Events("onAudio", "onPlaybackStarted", "onPlaybackDrained", "onPlaybackGap", "onFailed", "onMeetingBlock", "onMeetingError")
+    Events("onAudio", "onPlaybackStarted", "onPlaybackDrained", "onPlaybackGap", "onFailed", "onMeetingBlock", "onMeetingError", "onTurnSpeech") // SECONDFIRE: call-interrupt
+
+    // SECONDFIRE: call-interrupt
+    Function("startTurnCapture") { (id: String, locale: String) in
+      self.turnCapture.start(id, locale: locale) { [weak self] in self?.sendEvent("onTurnSpeech", $0) }
+    }
+    Function("recognizeTurn") { (id: String) in self.turnCapture.recognize(id) }
+    Function("stopTurnCapture") { (id: String) in self.turnCapture.stop(id) }
 
     OnCreate {
       self.meeting.onBlock = { [weak self] uri, index in
@@ -92,6 +100,7 @@ public class RakazoLiveAudioModule: Module {
     }
 
     OnDestroy {
+      self.turnCapture.stop() // SECONDFIRE: call-interrupt
       self.queue.sync {
         self.meeting.interrupt()
         self.stop()
