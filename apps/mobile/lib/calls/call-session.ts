@@ -42,6 +42,7 @@ import {
 import type { CallStart, CallState, CallSwitch } from "./call-state";
 import { callStateChanged } from "./call-state";
 import type { LiveVoiceClient } from "./live-voice-client";
+import { detectorMic } from "./microphone-handoff-secondfire"; // SECONDFIRE: call-interrupt
 import { turnInterruption } from "./turn-interruption-secondfire"; // SECONDFIRE: call-interrupt
 
 let state: CallState | null = null;
@@ -470,6 +471,7 @@ async function listen(caption = ""): Promise<void> {
 
 /** Opens one microphone session, unless one is already running or the call is muted. */
 async function openMic(): Promise<void> {
+  if (interruption.interrupted) return; // SECONDFIRE: call-interrupt
   if (state?.phase !== "listening" || !micShut() || state.muted) return;
   // A code is typed on screen: the call must not hear or transcribe it. Until the thread's
   // first snapshot arrives, the call cannot tell, so it waits for that too.
@@ -493,6 +495,12 @@ async function openMic(): Promise<void> {
   };
   let localOnly = false;
   try {
+    // SECONDFIRE: call-interrupt
+    if (detectorMic.busy) {
+      const stopped = await detectorMic.released();
+      if (!mine()) return;
+      if (!stopped) return setMuted(true);
+    }
     // SECONDFIRE: local-voice
     if (deps.localOnly) {
       localOnly = await deps.localOnly(botId, controller.signal);
@@ -646,6 +654,7 @@ async function handleTranscript(raw: string): Promise<void> {
   // The call this turn belongs to: hanging up and calling the same bot again before
   // send resolves must not hand the new call the old run.
   const turnCallId = callId;
+  spokenMessageId = null; // SECONDFIRE: call-interrupt
   set({
     phase: "thinking",
     heard: text,

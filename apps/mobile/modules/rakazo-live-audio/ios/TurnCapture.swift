@@ -3,34 +3,33 @@ import Speech
 
 /// Separate from the live player. Only local detector events and local text cross the bridge.
 final class TurnCapture {
-  private let queue = DispatchQueue(label: "secondfire.turn-capture")
+  typealias Protect = (@escaping () -> Void) throws -> Void
   private var active: Session?
 
-  func start(_ id: String, locale: String, send: @escaping ([String: Any]) -> Void) {
-    queue.async {
-      self.active?.stop()
-      self.active = nil
-      guard #available(iOS 26, *),
-        let session = Session(id: id, locale: locale, queue: self.queue, send: send)
-      else {
-        send(["id": id, "kind": "lost"])
-        return
-      }
-      self.active = session
-      session.start()
+  // All entry points run on the same queue as meetings and live calls.
+  func start(
+    _ id: String, locale: String, queue: DispatchQueue, available: Bool,
+    protect: Protect, send: @escaping ([String: Any]) -> Void
+  ) {
+    stop()
+    guard #available(iOS 26, *), available,
+      let session = Session(id: id, locale: locale, queue: queue, send: send)
+    else {
+      send(["id": id, "kind": "lost"])
+      return
     }
+    active = session
+    session.start(protect: protect)
   }
 
   func recognize(_ id: String) {
-    queue.async { if self.active?.id == id { self.active?.recognize() } }
+    if active?.id == id { active?.recognize() }
   }
 
   func stop(_ id: String? = nil) {
-    queue.async {
-      guard id == nil || self.active?.id == id else { return }
-      self.active?.stop()
-      self.active = nil
-    }
+    guard id == nil || active?.id == id else { return }
+    if id == nil { active?.lost() } else { active?.stop() }
+    active = nil
   }
 
   private final class Session {
@@ -82,15 +81,21 @@ final class TurnCapture {
         && !input.isVoiceProcessingBypassed
     }
 
+    private static func valid(_ format: AVAudioFormat) -> Bool {
+      format.sampleRate.isFinite && format.sampleRate > 0 && format.sampleRate <= 384_000
+        && format.channelCount > 0
+    }
+
     @available(iOS 26, *)
-    func start() {
+    func start(protect: Protect) {
       do {
         let detector = SpeechDetector(
           detectionOptions: .init(sensitivityLevel: .low), reportResults: true)
         let input = engine.inputNode
         try input.setVoiceProcessingEnabled(true)
-        guard safe, let format = detector.availableCompatibleAudioFormats.first,
-          let converter = AVAudioConverter(from: input.outputFormat(forBus: 0), to: format)
+        let source = input.outputFormat(forBus: 0)
+        guard safe, Self.valid(source), let format = detector.availableCompatibleAudioFormats.first,
+          Self.valid(format), let converter = AVAudioConverter(from: source, to: format)
         else { return lost() }
         for name in [
           AVAudioSession.routeChangeNotification, AVAudioSession.interruptionNotification,
@@ -118,15 +123,21 @@ final class TurnCapture {
           } catch { self?.invalidate() }
           await analyzer.cancelAndFinishNow()
         }
-        send(["id": id, "kind": "ready", "route": route, "echoCancelled": true])
-        input.installTap(onBus: 0, bufferSize: 1024, format: converter.inputFormat) {
-          [weak self] buffer, _ in
-          let capacity = ceil(
-            Double(buffer.frameLength) * format.sampleRate / buffer.format.sampleRate)
-          guard
+        let tap: AVAudioNodeTapBlock = { [weak self] buffer, _ in
+          guard Self.valid(buffer.format), buffer.format == source else {
+            self?.invalidate()
+            return
+          }
+          let capacity =
+            ceil(
+              Double(buffer.frameLength) * format.sampleRate / buffer.format.sampleRate) + 16
+          guard capacity.isFinite, capacity > 0, capacity <= format.sampleRate * 2,
             let pcm = AVAudioPCMBuffer(
               pcmFormat: format, frameCapacity: AVAudioFrameCount(capacity))
-          else { return }
+          else {
+            self?.invalidate()
+            return
+          }
           var supplied = false
           let status = converter.convert(to: pcm, error: nil) { _, flag in
             flag.pointee = supplied ? .noDataNow : .haveData
@@ -134,12 +145,24 @@ final class TurnCapture {
             supplied = true
             return buffer
           }
-          guard status != .error, pcm.frameLength > 0 else { return }
+          guard status != .error else {
+            self?.invalidate()
+            return
+          }
+          guard pcm.frameLength > 0 else { return }
           self?.accept(pcm, continuation)
+        }
+        // A route change inside installTap can raise an Objective-C exception on iOS 26.
+        let current = input.outputFormat(forBus: 0)
+        guard safe, Self.valid(current), current == source else { return lost() }
+        try protect {
+          input.installTap(onBus: 0, bufferSize: 1024, format: nil, block: tap)
         }
         tapped = true
         guard safe else { return lost() }
         try engine.start()
+        guard engine.isRunning, safe else { return lost() }
+        send(["id": id, "kind": "ready", "route": route, "echoCancelled": true])
       } catch { lost() }
     }
 
@@ -200,7 +223,7 @@ final class TurnCapture {
       queue.async { [weak self] in self?.lost() }
     }
 
-    private func lost() {
+    func lost() {
       guard !stopped else { return }
       stop()
       send(["id": id, "kind": "lost"])

@@ -13,6 +13,7 @@ import { Platform } from "react-native";
 import type { ApiRequestContext } from "../api/api";
 import { fetchServer } from "../api/server-headers";
 import { errorText, voiceAccountErrorText } from "../api/user-error";
+import { ordinaryMic } from "../calls/microphone-handoff-secondfire"; // SECONDFIRE: call-interrupt
 import { deviceLanguage, getActiveUiLocale } from "../i18n/i18n";
 import { ensureVoiceConsent, setDictationAudio } from "./voice";
 
@@ -69,6 +70,7 @@ export async function recordClip(
     throw new ExpectedTurnFailure(
       until ? t`Allow microphone access to dictate.` : t`Allow microphone access to call a bot.`,
     );
+  const release = ordinaryMic.hold(); // SECONDFIRE: call-interrupt
   let recorder: AudioRecorder | undefined;
   let heardSpeech = false;
   const maxMs = until ? MAX_DICTATION_MS : MAX_CLIP_MS;
@@ -143,6 +145,7 @@ export async function recordClip(
     };
   } finally {
     recorder?.release();
+    release(); // SECONDFIRE: call-interrupt
     if (recordingTurn === signal) {
       recordingTurn = undefined;
       await setDictationAudio(false);

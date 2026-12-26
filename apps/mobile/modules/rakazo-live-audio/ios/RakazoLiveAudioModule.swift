@@ -44,10 +44,15 @@ public class RakazoLiveAudioModule: Module {
 
     // SECONDFIRE: call-interrupt
     Function("startTurnCapture") { (id: String, locale: String) in
-      self.turnCapture.start(id, locale: locale) { [weak self] in self?.sendEvent("onTurnSpeech", $0) }
+      self.queue.async {
+        self.turnCapture.start(id, locale: locale, queue: self.queue,
+          available: !self.running && !self.meeting.capturing,
+          protect: { try EXUtilities.catchException($0) }
+        ) { [weak self] in self?.sendEvent("onTurnSpeech", $0) }
+      }
     }
-    Function("recognizeTurn") { (id: String) in self.turnCapture.recognize(id) }
-    Function("stopTurnCapture") { (id: String) in self.turnCapture.stop(id) }
+    Function("recognizeTurn") { (id: String) in self.queue.async { self.turnCapture.recognize(id) } }
+    AsyncFunction("stopTurnCapture") { (id: String) in self.queue.sync { self.turnCapture.stop(id) } }
 
     OnCreate {
       self.meeting.onBlock = { [weak self] uri, index in
@@ -65,6 +70,7 @@ public class RakazoLiveAudioModule: Module {
     AsyncFunction("startMeeting") { (uri: String, sampleRate: Double) in
       try self.queue.sync {
         if self.running { throw CocoaError(.fileWriteFileExists) }
+        self.turnCapture.stop() // SECONDFIRE: call-interrupt
         try self.meeting.start(uri: uri, sampleRate: sampleRate)
       }
     }
@@ -100,8 +106,8 @@ public class RakazoLiveAudioModule: Module {
     }
 
     OnDestroy {
-      self.turnCapture.stop() // SECONDFIRE: call-interrupt
       self.queue.sync {
+        self.turnCapture.stop() // SECONDFIRE: call-interrupt
         self.meeting.interrupt()
         self.stop()
       }
@@ -109,6 +115,7 @@ public class RakazoLiveAudioModule: Module {
   }
 
   private func start(sampleRate: Double) throws {
+    turnCapture.stop() // SECONDFIRE: call-interrupt
     meeting.interrupt()
     stop()
     guard

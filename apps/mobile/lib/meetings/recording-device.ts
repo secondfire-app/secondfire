@@ -16,6 +16,7 @@ import {
 import { captureSessionScope, verifiedScope } from "../api/verified-scope";
 import { startCallBackground, stopCallBackground } from "../calls/call-background";
 import { getSnapshot } from "../calls/call-session";
+import { detectorMic } from "../calls/microphone-handoff-secondfire"; // SECONDFIRE: call-interrupt
 import { currentForeground } from "../platform/app-foreground";
 import { microphonePermission, transcribeClip } from "../voice/voice-clip";
 
@@ -127,6 +128,9 @@ export function mobileMeetingDevice(spaceId?: MeetingBot["spaceId"]): MeetingDev
       const audio = requireOptionalNativeModule<MeetingAudio>("RakazoLiveAudio");
       if (!audio?.startMeeting || !(await microphonePermission(signal)).granted)
         throw new Error("Microphone unavailable");
+      // SECONDFIRE: call-interrupt
+      if (detectorMic.busy && !(await detectorMic.released()))
+        throw new ClientError("CONFLICT", "Microphone in use", "MICROPHONE_BUSY");
       if (signal.aborted) return;
       if (getSnapshot()) throw new ClientError("CONFLICT", "Microphone in use", "MICROPHONE_BUSY");
       const uri = new Directory(root, recording.record.id).uri;

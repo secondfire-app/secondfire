@@ -1858,7 +1858,7 @@ Guest and Reserved limits are in the Guests and Data levels hooks.
 
 A caller can talk over a saved answer or its spoken wait. On iOS 26 or later this needs prior permission for speech and microphone, voice consent, local recognition, a single wired headphone or speaker route, and active system voice processing. The app closes capture on interruption or route change. Android, Bluetooth, unsupported routes and builds without the new bridge keep the normal echo guard. A new native build is required once. No migration or server change.
 
-Only the system speech detector sees the microphone before speech. Two seconds of samples can stay in memory for the onset. Recognition runs on the device. JavaScript applies the shared interruption and echo rules and uses the existing heard-reply nonce. Retracted words return the caller to listening. Live calls keep their own engine.
+Only the system speech detector sees the microphone before speech. Two seconds of samples can stay in memory for the onset. Recognition runs on the device. JavaScript applies the shared interruption and echo rules and uses the existing heard-reply nonce. Retracted words return the caller to listening. A false alarm can restart the detector twice per playback. A stop word that also occurs in the reply waits for the shared interim interval. Set `ENABLE_TURN_INTERRUPTION` to false in `turn-interruption-secondfire.ts` for a JavaScript-only rollback. Live calls keep their own engine.
 
 **Tests.** `pnpm exec vitest run apps/mobile/lib/calls/call-session-secondfire.test.ts apps/mobile/lib/calls/live-voice-client.test.ts apps/mobile/lib/voice/voice-secondfire.test.ts apps/web/src/lib/calls/call-session.test.ts`.
 
@@ -1866,10 +1866,12 @@ Only the system speech detector sees the microphone before speech. Two seconds o
 
 - `apps/mobile/modules/rakazo-live-audio/ios/TurnCapture.swift`
 - `apps/mobile/lib/calls/turn-interruption-secondfire.ts`
+- `apps/mobile/lib/calls/microphone-handoff-secondfire.ts`
 
 ### Hooks
 
-- `apps/mobile/modules/rakazo-live-audio/ios/RakazoLiveAudioModule.swift` exposes the optional turn capture functions and events.
+- `apps/mobile/modules/rakazo-live-audio/ios/RakazoLiveAudioModule.swift` exposes the optional turn capture functions and events. It serializes starts and stops with live audio and checks `MeetingRecorder.swift` before starting the detector.
+- `apps/mobile/lib/voice/dictation.ts` and `apps/mobile/lib/voice/voice-clip.ts` track release of the ordinary microphone. `apps/mobile/lib/calls/live-voice-client.ts` and `apps/mobile/lib/meetings/recording-device.ts` wait for the detector to stop. After 1.5 seconds without confirmation the waiting start fails closed.
 - `apps/mobile/lib/calls/call-session.ts` and `apps/mobile/lib/calls/call-deps.ts` bind playback to one ongoing call. The wait cue uses the same listener.
 - `apps/mobile/lib/voice/voice.ts` passes the spoken version through the existing playback callback.
 

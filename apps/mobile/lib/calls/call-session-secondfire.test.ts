@@ -12,7 +12,15 @@ import { queueSpeech, stopSpeaking } from "../voice/voice";
 import { recordClip, transcribeClip } from "../voice/voice-clip";
 import type { CallDeps, DictationHandlers } from "./call-deps";
 import { productionDeps } from "./call-deps";
-import { endCall, getSnapshot, startCall, toggleMute } from "./call-session";
+import {
+  endCall,
+  getSnapshot,
+  setCallProviderTranscribe,
+  startCall,
+  toggleMute,
+} from "./call-session";
+
+import { ordinaryMic } from "./microphone-handoff-secondfire";
 
 const native = vi.hoisted(() => vi.fn());
 vi.mock("expo-modules-core", () => ({ requireOptionalNativeModule: native }));
@@ -250,7 +258,7 @@ it("switches both mic and read-aloud to on-device when thread becomes Restricted
   stopWatch();
 });
 
-const replyLine = "La prima tappa del viaggio è ancora da decidere.";
+const replyLine = "La prima tappa del viaggio è ancora da decidere. No, aspetta un momento.";
 const tick = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
 
 async function callWithPlayback(options: { old?: boolean; refused?: boolean; cue?: boolean } = {}) {
@@ -291,6 +299,7 @@ async function callWithPlayback(options: { old?: boolean; refused?: boolean; cue
     });
     return true;
   });
+  let thread!: Parameters<CallDeps["watch"]>[3];
   let reply!: Parameters<CallDeps["watch"]>[1];
   let dictate!: DictationHandlers;
   const listen = vi.fn(async (handlers: DictationHandlers) => {
@@ -308,6 +317,7 @@ async function callWithPlayback(options: { old?: boolean; refused?: boolean; cue
     {
       watch(botId, say, _end, update) {
         reply = say;
+        thread = update;
         update({
           botId,
           threadId: "thread",
@@ -333,7 +343,26 @@ async function callWithPlayback(options: { old?: boolean; refused?: boolean; cue
   const ready = (route = "headphones", echoCancelled = true) =>
     event("ready", { route, echoCancelled });
   const words = (text: string, final = true) => event("words", { text, final });
-  return { audio, event, ready, words, reply, sends, listen, end: () => resolve?.() };
+  return {
+    audio,
+    event,
+    ready,
+    words,
+    reply,
+    sends,
+    listen,
+    ask: () => dictate.onFinal("Verifica ancora"),
+    fail: () =>
+      thread({
+        botId: "bot",
+        threadId: "thread",
+        messages: [],
+        cursor: 1,
+        olderCursor: null,
+        run: { id: "run", status: "failed", error: "failure" },
+      }),
+    end: () => resolve?.(),
+  };
 }
 
 it("cuts two saved answers at their audible starts and sends only the new words and cut positions", async () => {
@@ -447,3 +476,166 @@ it.each([{ old: true }, { refused: true }])(
     expect(call.listen).toHaveBeenCalledTimes(2);
   },
 );
+
+it.each(["", replyLine, "partial", "silence"])(
+  "listens again after a false alarm (%s)",
+  async (noise) => {
+    const call = await callWithPlayback();
+    call.ready();
+    call.event("speech");
+    if (noise !== "silence")
+      call.words(noise === "partial" ? "La prima" : noise, noise !== "partial");
+    await tick(1300);
+    expect(call.audio.startTurnCapture).toHaveBeenCalledTimes(2);
+    call.ready();
+    call.event("speech");
+    call.words("Partiamo domani");
+    await tick();
+    expect(call.sends.map((s) => s.text)).toEqual(["Come va il viaggio?", "Partiamo domani"]);
+  },
+);
+
+it("limits repeated false alarms to two restarts per playback", async () => {
+  const call = await callWithPlayback();
+  for (let n = 0; n < 6; n++) {
+    call.ready();
+    call.event("speech");
+    call.words("");
+    await tick();
+  }
+  expect(call.audio.startTurnCapture).toHaveBeenCalledTimes(3);
+  expect(call.audio.stopTurnCapture).toHaveBeenCalledTimes(3);
+});
+
+it.each(["No", "Aspetta"])(
+  "waits for a standalone stop also present in the answer (%s)",
+  async (word) => {
+    const call = await callWithPlayback();
+    call.ready();
+    call.event("speech");
+    call.words(word);
+    await tick(INTERIM_BARGE_IN_MS - 1);
+    expect(getSnapshot()?.phase).toBe("speaking");
+    await tick(1);
+    expect(call.sends.at(-1)?.text).toBe(word);
+  },
+);
+
+it("rejects a stop that develops into echo and rearms", async () => {
+  const call = await callWithPlayback();
+  call.ready();
+  call.event("speech");
+  call.words("No", false);
+  await tick(100);
+  call.words("No, aspetta un momento");
+  await tick(1300);
+  expect(call.sends).toHaveLength(1);
+  expect(call.audio.startTurnCapture).toHaveBeenCalledTimes(2);
+});
+
+it("keeps ordinary dictation closed while a provider probe lands during a cut", async () => {
+  const call = await callWithPlayback();
+  call.ready();
+  call.event("speech");
+  call.words("Partiamo domani", false);
+  await tick(INTERIM_BARGE_IN_MS);
+  setCallProviderTranscribe(true);
+  await tick();
+  expect(call.listen).toHaveBeenCalledOnce();
+});
+
+it.each([false, true])(
+  "waits for native stop before reopening, failing closed on timeout (%s)",
+  async (timeout) => {
+    const call = await callWithPlayback();
+    let release!: () => void;
+    call.audio.stopTurnCapture.mockReturnValue(
+      new Promise<void>((done) => {
+        release = done;
+      }),
+    );
+    call.ready();
+    call.event("speech");
+    call.words("Partiamo domani", false);
+    await tick(INTERIM_BARGE_IN_MS);
+    call.words("");
+    await tick(100);
+    expect(call.listen).toHaveBeenCalledOnce();
+    if (timeout) {
+      await tick(2000);
+      expect(getSnapshot()?.muted).toBe(true);
+    }
+    release();
+    await tick();
+    expect(call.listen).toHaveBeenCalledTimes(timeout ? 1 : 2);
+  },
+);
+
+it("does not give a failed turn the previous answer identifier", async () => {
+  const call = await callWithPlayback();
+  call.end();
+  await tick(CALL_ECHO_GUARD_MS);
+  call.ask();
+  await tick();
+  call.fail();
+  await tick();
+  expect(getSnapshot()?.phase).toBe("speaking");
+  expect(call.audio.startTurnCapture).toHaveBeenCalledOnce();
+});
+
+it("waits for ordinary capture to release the microphone before starting the detector", async () => {
+  const release = ordinaryMic.hold();
+  try {
+    const call = await callWithPlayback();
+    expect(call.audio.startTurnCapture).not.toHaveBeenCalled();
+    release();
+    await tick();
+    expect(call.audio.startTurnCapture).toHaveBeenCalledOnce();
+  } finally {
+    release();
+  }
+});
+
+it("does not restart a false alarm until native stop finishes or after hang-up", async () => {
+  const call = await callWithPlayback();
+  let release!: () => void;
+  call.audio.stopTurnCapture.mockReturnValue(
+    new Promise<void>((done) => {
+      release = done;
+    }),
+  );
+  call.ready();
+  call.event("speech");
+  call.words("");
+  await tick(500);
+  expect(call.audio.startTurnCapture).toHaveBeenCalledOnce();
+  release();
+  await tick();
+  expect(call.audio.startTurnCapture).toHaveBeenCalledTimes(2);
+  call.audio.stopTurnCapture.mockReturnValue(
+    new Promise<void>((done) => {
+      release = done;
+    }),
+  );
+  call.ready();
+  call.event("speech");
+  call.words("");
+  endCall();
+  release();
+  await tick();
+  expect(call.audio.startTurnCapture).toHaveBeenCalledTimes(2);
+});
+
+it("does not accumulate a running echo before the next question", async () => {
+  const call = await callWithPlayback();
+  call.ready();
+  call.event("speech");
+  call.words("La prima", false);
+  await tick();
+  expect(call.audio.startTurnCapture).toHaveBeenCalledTimes(2);
+  call.ready();
+  call.event("speech");
+  call.words("Vorrei cambiare giorno");
+  await tick();
+  expect(call.sends.at(-1)?.text).toBe("Vorrei cambiare giorno");
+});

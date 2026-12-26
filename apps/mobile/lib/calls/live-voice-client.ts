@@ -10,6 +10,8 @@ import { reportMobileError } from "../platform/monitoring";
 import { liveTurnTiming } from "./live-turn-timing";
 import { AWAY_NOTES_HZ, BACK_NOTES_HZ, cueAudio } from "./live-voice-cues";
 
+import { detectorMic } from "./microphone-handoff-secondfire"; // SECONDFIRE: call-interrupt
+
 const RESTART_CAPTURE_MS = 1_000;
 const FIRST_AUDIO_MS = 3_000;
 const FAREWELL_DRAIN_MS = 4_000;
@@ -287,6 +289,8 @@ export function startMobileLiveVoiceSession(
       return;
     }
     try {
+      // SECONDFIRE: call-interrupt
+      if (detectorMic.busy && !(await detectorMic.released())) throw new Error("Microphone in use");
       await host.audioReady?.();
       if (closed) return;
       audioSubs = [

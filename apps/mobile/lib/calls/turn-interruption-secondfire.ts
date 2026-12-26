@@ -1,6 +1,7 @@
 import {
   createHeardSpeech,
   createInterimBargeIn,
+  INTERIM_BARGE_IN_MS,
   isCallBargeIn,
   newClientId,
   recognitionLocaleTag,
@@ -11,6 +12,13 @@ import { rpc } from "../api/api";
 import { deviceLanguage, getActiveUiLocale } from "../i18n/i18n";
 import type { CallState } from "./call-state";
 
+import { detectorMic, ordinaryMic } from "./microphone-handoff-secondfire";
+
+// Can be turned off in a JavaScript-only update without changing the native runtime.
+const ENABLE_TURN_INTERRUPTION = true;
+const MAX_RESTARTS = 2;
+const SILENCE_MS = 1_200;
+
 type Event = { id: string } & (
   | { kind: "ready"; route: string; echoCancelled: boolean }
   | { kind: "speech" | "lost" }
@@ -20,7 +28,7 @@ type Event = { id: string } & (
 type TurnAudio = {
   startTurnCapture(id: string, locale: string): void;
   recognizeTurn(id: string): void;
-  stopTurnCapture(id: string): void;
+  stopTurnCapture(id: string): Promise<void>;
   addListener(name: "onTurnSpeech", receive: (event: Event) => void): { remove(): void };
 };
 
@@ -76,9 +84,15 @@ export function turnInterruption(host: Host) {
     if (signal.aborted || status.recipients.some((r) => r.use === "voice" && !r.allowed)) return;
     const locale = recognitionLocaleTag(getActiveUiLocale(), await deviceLanguage());
     if (signal.aborted) return;
-    const id = newClientId();
+    if (ordinaryMic.busy && !(await ordinaryMic.released())) return;
+    if (detectorMic.busy && !(await detectorMic.released())) return;
+    if (signal.aborted || ordinaryMic.busy || detectorMic.busy) return;
+    let id = "";
+    let restarts = 0;
+    let release: (() => void) | undefined;
     let ready = false;
     let recognizing = false;
+    let deadline = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const finish = (text: string) => {
       const wasCut = interrupted;
@@ -96,6 +110,29 @@ export function turnInterruption(host: Host) {
       );
     };
     const interim = createInterimBargeIn(cut);
+    function start(native: TurnAudio) {
+      id = newClientId();
+      ready = recognizing = false;
+      release = detectorMic.hold();
+      native.startTurnCapture(id, locale);
+    }
+    function close(native: TurnAudio) {
+      clearTimeout(timer);
+      interim.clear();
+      if (!release) return;
+      const done = release;
+      release = undefined;
+      const closing = id;
+      id = "";
+      void Promise.resolve(native.stopTurnCapture(closing)).then(done, () => {
+        // An unconfirmed stop must never open the microphone for a second engine.
+      });
+    }
+    const retry = async () => {
+      close(audio);
+      if (restarts++ >= MAX_RESTARTS || !(await detectorMic.released())) return;
+      if (!signal.aborted && !ordinaryMic.busy && !detectorMic.busy) start(audio);
+    };
     const listener = audio.addListener("onTurnSpeech", (event) => {
       const state = host.state();
       if (!state || signal.aborted || state.muted || event.id !== id) return;
@@ -113,25 +150,33 @@ export function turnInterruption(host: Host) {
         case "speech":
           if (ready && !recognizing) {
             recognizing = true;
+            deadline = Date.now() + SILENCE_MS;
+            timer = setTimeout(() => void retry(), SILENCE_MS);
             audio.recognizeTurn(id);
           }
           return;
         case "words": {
           if (!recognizing) return;
           const text = event.text.trim();
-          // Even two words of the current line can leak through, below the shared echo minimum.
-          const caller =
-            isCallBargeIn(text) && !` ${normalize(line)} `.includes(` ${normalize(text)} `);
+          const words = normalize(text);
+          const matches = ` ${normalize(line)} `.includes(` ${words} `);
+          const caller = isCallBargeIn(text) && (!matches || !words.includes(" "));
           const settle = () => {
             if (caller) cut();
-            if (!signal.aborted) finish(caller ? text : "");
+            if (signal.aborted) return;
+            if (!interrupted) void retry();
+            else finish(caller ? text : "");
           };
           clearTimeout(timer);
-          if (event.final) settle();
+          interim.hear(caller && !event.final ? text : "");
+          if (caller && matches && !interrupted) {
+            // Let the next words disambiguate a stop that also occurs in the bot's line.
+            timer = setTimeout(settle, INTERIM_BARGE_IN_MS);
+          } else if (event.final || (!interrupted && matches && words.includes(" "))) settle();
           else {
-            interim.hear(caller ? text : "");
-            // On-device recognition can wait indefinitely for the end of the audio stream.
-            if (caller || interrupted) timer = setTimeout(settle, 1_200);
+            // Revisions of the same background noise must not extend capture indefinitely.
+            const wait = caller || interrupted ? SILENCE_MS : Math.max(0, deadline - Date.now());
+            timer = setTimeout(settle, wait);
           }
         }
       }
@@ -139,14 +184,12 @@ export function turnInterruption(host: Host) {
     signal.addEventListener(
       "abort",
       () => {
-        clearTimeout(timer);
-        interim.clear();
         listener.remove();
-        audio.stopTurnCapture(id);
+        close(audio);
       },
       { once: true },
     );
-    audio.startTurnCapture(id, locale);
+    start(audio);
   }
 
   return {
@@ -166,7 +209,7 @@ export function turnInterruption(host: Host) {
       context?: ApiRequestContext,
     ) {
       const state = host.state();
-      if (!state || state.muted || !context || interrupted) return;
+      if (!ENABLE_TURN_INTERRUPTION || !state || state.muted || !context || interrupted) return;
       stop();
       if (!cue) heard.starts(state.exchanges, line);
       const controller = new AbortController();
