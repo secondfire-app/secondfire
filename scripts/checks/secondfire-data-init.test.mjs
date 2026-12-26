@@ -52,7 +52,7 @@ function scan(t, before, action, missing = false) {
 test("a Chromium directory disappears before descent, but a missing root still stops startup", (t) => {
   const result = scan(
     t,
-    "unless (opendir",
+    "if (opendir",
     `
     if ($name eq "CRX_INSTALL") {
         unlink "$name/temporary" or die $!;
@@ -79,8 +79,64 @@ test("a file disappears after discovery or just before ownership changes", (t) =
       local *lchown = sub { $! = ${errno}; return undef } if $name eq "temporary";`,
     );
     assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /Cannot change owner of temporary/);
+    assert.match(
+      result.stderr,
+      /^Cannot change owner of \/.*\/data\/Default\/Extensions\/Temp\/CRX_INSTALL\/temporary:/,
+    );
   }
+});
+
+test("a folder made again under the same name is checked again, and so is a file in its place", (t) => {
+  for (const [replacement, checked] of [
+    ['mkdir $name; open my $f, ">", "$name/child"', "CRX_INSTALL CRX_INSTALL child "],
+    ['open my $f, ">", $name', "CRX_INSTALL CRX_INSTALL "],
+  ]) {
+    const result = scan(
+      t,
+      "unless (lchown",
+      `
+      print "$name " if $name =~ /child|CRX_INSTALL/;
+      if ($name eq "CRX_INSTALL" && !-e "before") {
+          rename $name, "before" or die $!;
+          ${replacement} or die $!;
+      }`,
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, checked);
+  }
+});
+
+test("a folder replaced every time, or by a link that leaves the volume, stops with its whole path", (t) => {
+  for (const [replacement, attempts, message] of [
+    ["mkdir $name", 4, "Directory replaced"],
+    ['symlink "../../../../outside", $name', 1, "Directory replaced by a link"],
+  ]) {
+    const result = scan(
+      t,
+      "if (opendir",
+      `
+      mkdir "outside" if $name =~ /data$/;
+      if ($name eq "CRX_INSTALL") {
+          our $count;
+          die "no limit" if ++$count > 9;
+          rename $name, "before$count" or die $!;
+          ${replacement} or die $!;
+          print "swap\\n";
+      }`,
+    );
+    assert.notEqual(result.status, 0);
+    assert.equal(result.stdout, "swap\n".repeat(attempts));
+    assert.match(
+      result.stderr,
+      new RegExp(`^${message}: /.*/data/Default/Extensions/Temp/CRX_INSTALL$`, "m"),
+    );
+  }
+});
+
+test("a start from the checkout uses the same check", () => {
+  const checkout = service(new URL("docker-compose.yml", production));
+  assert.deepEqual(checkout.extends, base.extends);
+  assert.equal(checkout.command, undefined);
 });
 
 test("the two update lists never enter a running bot home and still see its neighbors", (t) => {

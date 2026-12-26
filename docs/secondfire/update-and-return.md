@@ -73,9 +73,9 @@ When it lists files, `update-open.mjs` refuses. Go back, find out what changes t
 
 ### Ownership checks while bot computers run
 
-Use the tools in the new checkout for every step, including a return to 0.41.0. Keep both checkouts and the local `debian:trixie-slim` image through the return window. The tools layer `apps/secondfire/docker-compose.data-init.yml` over the previous stock command automatically. For a manual start with the old files, append `-f "$NEW/apps/secondfire/docker-compose.data-init.yml"` to the Compose files. The old tools alone still run the previous command. A custom ownership command or entrypoint needs its own review.
+Use the tools in the new checkout for every step, including a return to 0.41.0. Keep both checkouts and the local `debian:trixie-slim` image through the return window. The tools layer `apps/secondfire/docker-compose.data-init.yml` over the previous stock command automatically. `docker-compose.images.yml` and `docker-compose.standalone.yml` still hold that command, because they must work without a checkout. For a manual start with one of them or with the old files, append `-f "$NEW/apps/secondfire/docker-compose.data-init.yml"` to the Compose files. The old tools alone still run the previous command. A custom ownership command or entrypoint needs its own review.
 
-The site closes without stopping bot computers. Chromium can remove temporary files in their homes at any time. The ownership scan requires `/data` and only changes wrong owners, including the link itself for symlinks. Both file lists skip the mounted homes of running bot computers before entering them. A vanished child is harmless. For any other failure, inspect `data-init` logs privately, check the mount, permissions and free space, and correct the cause before repeating the failed step or returning. Never bypass the ownership check.
+The site closes without stopping bot computers. Chromium can remove temporary files in their homes at any time. The ownership scan requires `/data` and only changes wrong owners, including the link itself for symlinks. Both file lists skip the mounted homes of running bot computers before entering them. A vanished child is harmless, and a folder made again under the same name is checked again, at most three times. A link in place of a folder stops the check, so it never leaves the volume. For any failure, inspect `data-init` logs privately: they show the whole path inside the volume. Then check the mount, permissions and free space, and correct the cause before repeating the failed step or returning. Never bypass the ownership check.
 
 ## Prepare, with the site open
 
@@ -89,6 +89,16 @@ The site closes without stopping bot computers. Chromium can remove temporary fi
    docker buildx build --load --tag "secondfire/computer:$revision" infra/sandboxes/computer
    docker pull debian:trixie-slim
    ```
+
+   Then compare Chrome in the two computer images. Its version is not fixed: an image holds the one that was current when it was built.
+
+   ```bash
+   for commit in "$revision" <commit in use>; do
+     docker run --rm --network none --entrypoint google-chrome-stable "secondfire/computer:$commit" --version
+   done
+   ```
+
+   The first number must be the same. If it is not, stop and ask the owner. After a return the older Chrome opens the profiles that the newer one used, and it can replace `Web Data` with an empty one, without a warning. That file holds the browser's own Google sign-in, form entries and search engines. In a trial from 160 back to 159, the logins to sites, cookies, bookmarks, history and settings stayed.
 
 3. Copy the environment file in use to a new one, mode `0600`, outside the checkout. Set `GIT_SHA`, `RAKAZO_IMAGE_TAG` and `RAKAZO_COMPUTER_IMAGE_TAG` to the new commit. Keep every other value: without the same keys nobody can read the data.
 4. Open one `bash` session inside `tmux` or `screen`, so that a lost connection does not end it. Write the values of this host, from `/`:
