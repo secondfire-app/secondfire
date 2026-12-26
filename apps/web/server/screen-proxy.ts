@@ -8,7 +8,7 @@ import {
   SCREEN_RECHECK_MS,
   SCREEN_TARGET_ENDPOINT,
   SCREEN_UNCONFIRMED_MAX_MS,
-  SCREEN_VISITOR_HEADER,
+  SCREEN_VISITOR_HEADER, // SECONDFIRE: freefall-engine
 } from "@rakazo/core/node/screen-capability";
 import { SCREEN_PROBE_PARAM } from "@rakazo/core/screen-reconnect";
 import WebSocket, { createWebSocketStream } from "ws";

@@ -191,6 +191,7 @@ export function attachNovncProxy(server: WebServerHost, settings: WebServerSetti
     const probe = screenProbePath(req.url);
     let refusal: ScreenTargetFailure | undefined;
     const rejected = (reason: ScreenTargetFailure) => {
+      // SECONDFIRE: freefall-engine
       refusal = reason;
       log.warn("screen.proxy.target_rejected", {
         ...bindings,
@@ -340,7 +341,7 @@ export function attachNovncProxy(server: WebServerHost, settings: WebServerSetti
       else req.pipe(upstream);
     };
     stopChecking = watchScreenAuthorization(
-      () => checkScreenAuthorization(req.url, secret, api, target, visitor),
+      () => checkScreenAuthorization(req.url, secret, api, target, visitor), // SECONDFIRE: freefall-engine
       (reason) => {
         log.warn("screen.proxy.http_revoked", {
           ...bindings,
