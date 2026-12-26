@@ -613,7 +613,8 @@ function draftLines({ draft, adds: more = [] }: PilotStep) {
 
 /** A site as a person reads it. Only one without a lock shows how it is reached. */
 export const pilotSite = (site: string) => site.replace(/^https:\/\//, "");
-const plain = (site: string) => (site.startsWith("http:") ? [pilotCardTexts.plain] : []);
+const plain = (...sites: Array<string | undefined>) =>
+  sites.some((site) => site?.startsWith("http:")) ? [pilotCardTexts.plain] : [];
 
 /**
  * What the person reads. For one gesture: the site, what it does, what it writes or the key, the
@@ -668,7 +669,7 @@ export function pilotCard(work: PilotWork, plan: PilotPlan) {
           ? [pilotCardTexts.leads, line(pilotSite(step.leads))]
           : []),
       ...(step.downloads ? [pilotCardTexts.downloads] : []),
-      ...(step.draft || step.submits ? plain(step.leads ?? step.site) : []),
+      ...plain(step.site, step.leads),
       ...(step.reopen ? [pilotCardTexts.sends] : []),
       pilotCardTexts[
         step.submits && (step.reason === "unsure" || step.reason === "engine")

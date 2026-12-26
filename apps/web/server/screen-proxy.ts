@@ -8,6 +8,7 @@ import {
   SCREEN_RECHECK_MS,
   SCREEN_TARGET_ENDPOINT,
   SCREEN_UNCONFIRMED_MAX_MS,
+  SCREEN_VISITOR_HEADER, // SECONDFIRE: freefall-engine
 } from "@rakazo/core/node/screen-capability";
 import { SCREEN_PROBE_PARAM } from "@rakazo/core/screen-reconnect";
 import WebSocket, { createWebSocketStream } from "ws";
@@ -56,6 +57,7 @@ export async function resolveNovncTarget(
   secret: string,
   api: string,
   onFailure?: (reason: ScreenTargetFailure) => void,
+  visitor?: string, // SECONDFIRE: freefall-engine
 ): Promise<ScreenProxyTarget | null> {
   if (!url?.startsWith("/novnc/session/")) {
     onFailure?.("invalid_path");
@@ -66,7 +68,11 @@ export async function resolveNovncTarget(
       method: "POST",
       redirect: "error",
       signal: AbortSignal.timeout(2_000),
-      headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
+      headers: {
+        authorization: `Bearer ${secret}`,
+        "content-type": "application/json",
+        ...(visitor && { [SCREEN_VISITOR_HEADER]: visitor }), // SECONDFIRE: freefall-engine
+      },
       body: JSON.stringify({ path: url }),
     });
     if (!response.ok) {
@@ -226,11 +232,13 @@ export async function checkScreenAuthorization(
   secret: string,
   api: string,
   opened: ScreenProxyTarget,
+  visitor?: string, // SECONDFIRE: freefall-engine
 ): Promise<ScreenCheck> {
   let failure: ScreenTargetFailure | undefined;
-  const target = await resolveNovncTarget(url, secret, api, (reason) => {
+  const failed = (reason: ScreenTargetFailure) => {
     failure = reason;
-  });
+  };
+  const target = await resolveNovncTarget(url, secret, api, failed, visitor); // SECONDFIRE: freefall-engine
   if (target) return sameScreenTarget(target, opened) ? "allowed" : "denied";
   return failure === "authority_unavailable" ? "unavailable" : "denied";
 }

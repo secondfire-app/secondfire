@@ -231,6 +231,9 @@ export async function turnPilotOn(
         INSERT INTO secondfire_pilot_bots (space_id, bot_id, user_id, activation)
         VALUES (${bot.spaceId}, ${botId}, ${actor.userId},
           ${[randomUUID(), ...new Set([...(told ?? []), ...keys])].join(" ")})`;
+      // A link to the screen from before does not know that a job may put another browser in its place.
+      await tx.$executeRaw`
+        UPDATE bots SET "screenGeneration" = "screenGeneration" + 1 WHERE id = ${botId}`;
     });
   });
   await recordChange(actor, botId, true);

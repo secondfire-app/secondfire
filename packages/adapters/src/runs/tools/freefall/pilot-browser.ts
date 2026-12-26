@@ -22,8 +22,10 @@ export async function startPilotBrowser(
   job: string,
 ): Promise<"full" | "off" | undefined> {
   const { sandbox, prisma } = ctx.deps;
+  // Before it is asked for: when this server ends in between, the end of the job still finds it.
+  if (!(await keepPilotBrowser(prisma, ctx.runId, job))) return "off";
   const { data: reply } = PilotComputerReplySchema.safeParse(
-    await sandbox.pageBrowser!(computer, { command: "freefall_computer" }, ctx.context).catch(
+    await sandbox.pageBrowser!(computer, { command: "freefall_computer", job }, ctx.context).catch(
       (error: unknown) => {
         ctx.context.signal.throwIfAborted();
         return { ok: false, error: "off", cause: error };
@@ -36,6 +38,14 @@ export async function startPilotBrowser(
   await endPilotBrowser(ctx.deps, computer, reply.computer, job, ctx.context);
   return "off";
 }
+
+/** Turns off what a job asked for when nobody heard which computer it got. No page of it was ever open. */
+export const dropPilotBrowser = (
+  { sandbox }: Pick<RunContext["deps"], "sandbox">,
+  computer: ComputerRef,
+  job: string,
+  context: RunContext["context"],
+) => sandbox.pageBrowser!(computer, { command: "freefall_computer", job, off: true }, context);
 
 /** The end of a job, told to its own computer, which goes off with it. */
 export async function endPilotBrowser(

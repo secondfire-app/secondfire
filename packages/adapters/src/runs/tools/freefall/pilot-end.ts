@@ -12,12 +12,12 @@ import {
   pilotHistory,
   pilotJobOpen,
 } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging";
 import type { RunContext } from "../../assembly/run-context.js";
 import { publishOrReplaceRunBlock } from "../../assembly/run-messages.js";
 import type { ExecutorDeps } from "../../executor/executor-deps.js";
 import type { RunHold } from "../../lifecycle/run-attempt.js";
-import { endPilotBrowser } from "./pilot-browser.js";
+import { dropPilotBrowser, endPilotBrowser } from "./pilot-browser.js";
 import { keepPilotSignIns, pilotLinks } from "./pilot-sign-ins.js";
 import { PILOT_ENDED } from "./pilot-work.prompt.js";
 
@@ -78,10 +78,13 @@ async function askEnd(
   job: string,
   files?: true,
 ): Promise<Omit<PilotEnded, "kept">> {
-  const [own] = await prisma.$queryRaw<Array<{ computer: ComputerRef; browser: PilotComputer }>>`
-    SELECT computer, browser - 'job' AS browser FROM secondfire_pilot_runs
+  const [own] = await prisma.$queryRaw<
+    Array<{ computer: ComputerRef; boot: string; browser: PilotComputer | { id: null } }>
+  >`
+    SELECT computer, boot, browser - 'job' AS browser FROM secondfire_pilot_runs
     WHERE run_id = ${run.id} AND browser->>'job' = ${job}`;
   if (!own) return { sure: false, none: true };
+  const { computer, boot, browser } = own;
   const context = {
     operationId: "pilot-end",
     traceId: run.id,
@@ -91,6 +94,13 @@ async function askEnd(
     runId: run.id,
     signal: AbortSignal.timeout(END_MS),
   };
+  if (!browser.id) {
+    await bestEffort(
+      "turn off a computer of Pilot that never answered",
+      dropPilotBrowser({ sandbox }, computer, job, { ...context, pilotBoot: boot }),
+    );
+    return { sure: false, none: true };
+  }
   try {
     const source = { deps: { prisma, secretStore }, run, context };
     const links = await pilotLinks(source).catch((error: unknown) => {
@@ -98,7 +108,7 @@ async function askEnd(
       getLogger().warn("pilot.sign_ins_unreadable", { error });
       return [];
     });
-    const ended = await endPilotBrowser({ sandbox }, own.computer, own.browser, job, context, {
+    const ended = await endPilotBrowser({ sandbox }, computer, browser, job, context, {
       ...(links.length && { keep: links.map(({ site }) => site) }),
       ...(files && { files }),
     });
