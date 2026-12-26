@@ -12,6 +12,7 @@ import {
   pilotHistory,
   pilotJobOpen,
 } from "@rakazo/db";
+import { getLogger } from "@rakazo/logging";
 import type { RunContext } from "../../assembly/run-context.js";
 import { publishOrReplaceRunBlock } from "../../assembly/run-messages.js";
 import type { ExecutorDeps } from "../../executor/executor-deps.js";
@@ -92,7 +93,11 @@ async function askEnd(
   };
   try {
     const source = { deps: { prisma, secretStore }, run, context };
-    const links = await pilotLinks(source).catch(() => []);
+    const links = await pilotLinks(source).catch((error: unknown) => {
+      // The browser is closed all the same, and the next job signs in again.
+      getLogger().warn("pilot.sign_ins_unreadable", { error });
+      return [];
+    });
     const ended = await endPilotBrowser({ sandbox }, own.computer, own.browser, job, context, {
       ...(links.length && { keep: links.map(({ site }) => site) }),
       ...(files && { files }),

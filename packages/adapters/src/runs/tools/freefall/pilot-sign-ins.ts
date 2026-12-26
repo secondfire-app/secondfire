@@ -16,10 +16,13 @@ type Source = {
   run: { userId: string; spaceId: string; botId: string };
   context: AdapterContext;
 };
-export type PilotLinks = Array<{ link: string; site: string; savedAt: Date }>;
+type PilotLinks = Array<{ link: string; site: string; savedAt: Date }>;
 
 /** The logins whose sign-in is kept: only where the bot has one for a site, or nobody knows whose it would be. */
-export async function pilotLinks({ deps: { prisma, secretStore }, run }: Source) {
+export async function pilotLinks({
+  deps: { prisma, secretStore },
+  run,
+}: Source): Promise<PilotLinks> {
   // Another store would keep a copy that nothing takes away again.
   if (secretStore.describe().id !== "app-encrypted") return [];
   const { userId, spaceId, botId } = run;

@@ -1,5 +1,5 @@
 import type { PilotFile } from "@rakazo/core";
-import { PILOT_FILE_MAX } from "@rakazo/core";
+import { deadlineSignal, PILOT_FILE_MAX } from "@rakazo/core";
 import type Docker from "dockerode";
 import { docker } from "../context.js";
 import { runFileHelper } from "../exec.js";
@@ -77,15 +77,19 @@ async function run(
  */
 export async function passPilotFiles(id: string, files: PilotFile[]): Promise<PilotFile[]> {
   const pilot = docker.getContainer(id);
-  const info = await inspect(pilot, AbortSignal.timeout(CHECK_ANSWER_MS)).catch(() => undefined);
-  const [beside, boot] = info?.Config.Labels[PILOT_COMPUTER_LABEL]?.split(" ") ?? [];
-  const signal = AbortSignal.any([
-    AbortSignal.timeout(PASS_MS),
-    ...(beside && boot ? [pilotRequestSignal(beside, boot)] : []),
-  ]);
+  let beside = "";
+  let boot = "";
+  try {
+    const info = await inspect(pilot, AbortSignal.timeout(CHECK_ANSWER_MS));
+    [beside = "", boot = ""] = info?.Config.Labels[PILOT_COMPUTER_LABEL]?.split(" ") ?? [];
+  } catch {
+    // Nobody knows which computer they are for: none is passed.
+  }
+  if (!beside || !boot) return files.map(({ name, why }) => ({ name, why: why ?? "failed" }));
+  const signal = deadlineSignal(PASS_MS, pilotRequestSignal(beside, boot));
+  const bot = docker.getContainer(beside);
   const pass = async ({ name, why }: PilotFile): Promise<PilotFile> => {
-    if (why || !beside || !boot || !plain(name)) return { name, why: why ?? "failed" };
-    const bot = docker.getContainer(beside);
+    if (why || !plain(name)) return { name, why: why ?? "failed" };
     try {
       const content = await run(pilot, READ, [name, `${PILOT_FILE_MAX}`], signal, {
         maxOutputBytes: 2 * PILOT_FILE_MAX,

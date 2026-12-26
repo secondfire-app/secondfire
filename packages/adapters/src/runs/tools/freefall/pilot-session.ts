@@ -409,8 +409,7 @@ const unwritable = (ctx: RunContext, gesture: PilotGesture) =>
 /** Opens the page the person approved together with the job. */
 export async function openPilotPage(page: Page, url: string, signal: AbortSignal) {
   const { ctx } = page.job;
-  // Without them the job starts all the same, and signs in again.
-  const signIns = await readPilotSignIns(ctx).catch(() => []);
+  const signIns = await readPilotSignIns(ctx);
   const line = { action: "open", control: "", site: new URL(url).origin } as const;
   const open = { command, op: "open", url, ...(signIns.length && { signIns }) } as const;
   if (!(await page.record(line, () => page.send(open, signal)))) throw new PilotStopped("engine");
