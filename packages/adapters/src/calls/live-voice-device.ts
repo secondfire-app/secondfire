@@ -139,7 +139,11 @@ export class LiveVoiceDevice {
     // Don't let transient captions evict audio or final words from the reconnect buffer.
     // SECONDFIRE: live-speed
     // A wait must never be replayed after reconnection.
-    if (message.type === "caption" || (message.type === "audio" && message.sound?.kind === "cue")) {
+    if (
+      message.type === "caption" ||
+      (message.type === "transcript" && message.cue) ||
+      (message.type === "audio" && message.sound?.kind === "cue")
+    ) {
       if (!this.returning && this.ws.bufferedAmount <= MAX_CLIENT_BUFFERED_BYTES)
         this.transmit(message);
       return;

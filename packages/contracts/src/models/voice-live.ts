@@ -128,7 +128,7 @@ export type LiveVoiceCallMessage =
   /** Ephemeral text replaced by later previews or a finished utterance. */
   | { type: "caption"; speaker: "user" | "bot"; text: string }
   /** A finished spoken utterance from either side. */
-  | { type: "transcript"; speaker: "user" | "bot"; text: string }
+  | { type: "transcript"; speaker: "user" | "bot"; text: string; cue?: true } // SECONDFIRE: live-speed
   /** Live state transition (e.g., while delegating a tool call to the bot). */
   | { type: "phase"; phase: "listening" | "thinking" | "speaking" };
 

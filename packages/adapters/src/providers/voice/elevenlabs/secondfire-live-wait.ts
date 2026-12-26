@@ -4,7 +4,7 @@ import { saysLine, spokenWords } from "../../../calls/secondfire-spoken-words.js
 import { readVoiceJson } from "../../../voice/voice-http.js";
 
 export function prepareWait(
-  { cacheWait, voiceId, apiKey, language: requested, signal }: RealtimeVoiceSessionRequest,
+  { cacheWait, voiceId, apiKey, language: requested }: RealtimeVoiceSessionRequest,
   language: string,
   format: string,
 ) {
@@ -16,7 +16,8 @@ export function prepareWait(
       method: "POST",
       headers: { "xi-api-key": apiKey, "content-type": "application/json" },
       body: JSON.stringify({ text: line, model_id: "eleven_flash_v2_5", language_code: language }),
-      signal: deadlineSignal(8000, signal),
+      // The cached clip belongs to the connection and can outlive this call.
+      signal: deadlineSignal(8000),
     });
     if (!res.ok) {
       await res.body?.cancel();

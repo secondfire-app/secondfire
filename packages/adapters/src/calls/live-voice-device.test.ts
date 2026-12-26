@@ -209,3 +209,13 @@ it("waits for the rest of a sentence the connection cut in two", () => {
   expect(whole).toBe(true);
   expect(duringReplay).toHaveBeenCalledTimes(1);
 });
+
+// SECONDFIRE: live-speed
+it("never replays a prepared wait transcript with a missed answer", () => {
+  device.send({ type: "transcript", speaker: "bot", text: "Wait", cue: true });
+  expect(socket.heard()).toEqual(["Wait"]);
+  socket.terminate();
+  say("Answer", 500);
+  comeBack(0);
+  expect(socket.heard()).toEqual([500, "Answer"]);
+});

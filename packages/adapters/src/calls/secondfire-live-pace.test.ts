@@ -47,7 +47,7 @@ async function setup(prepared = Promise.resolve<string | undefined>(clip)) {
     if (active) pace.active(id);
   };
   const audio = () => sent.flatMap((m) => (m.type === "audio" ? [m] : []));
-  return { pace, gate, floor, asked, cut, start, audio };
+  return { pace, gate, floor, asked, cut, start, audio, sent };
 }
 it.each([
   // Synthetic handoff, work duration, device lead, delivery overhead, wait and useful sound.
@@ -174,9 +174,10 @@ it.each(["resumed", "interrupted", "hung up", "no work", "fast result"])(
   },
 );
 it("stops a wait on caller audio and allows exactly one new wait on the next request", async () => {
-  const { gate, pace, start, audio, cut } = await setup();
+  const { gate, pace, start, audio, cut, sent } = await setup();
   start();
   tick(1500);
+  expect(sent[1]).toMatchObject({ type: "transcript", cue: true });
   pace.voiced();
   gate.cue();
   tick(2000);
@@ -254,4 +255,22 @@ it("waits for the actual drain when playback starts late without adding the old 
   pace.receipt({ type: "sound", sound, event: "drained", delayMs: 1100 });
   expect(floor.reason()).toBe("free");
   expect(sink.events.filter((e) => e.stage === "drained")).toHaveLength(1);
+});
+
+it("ignores an impossible drain without losing the later valid receipt", async () => {
+  const { pace, floor, start, audio } = await setup();
+  start();
+  tick(1500);
+  const sound = audio()[0]!.sound!;
+  const drain = (delayMs: number) =>
+    pace.receipt({ type: "sound", sound, event: "drained", delayMs });
+  drain(0);
+  expect(floor.reason()).toBe("cue");
+  drain(1000);
+  expect(floor.reason()).toBe("cue");
+  tick(1000);
+  drain(0);
+  expect(floor.reason()).toBe("cue");
+  drain(1000);
+  expect(floor.reason()).toBe("free");
 });

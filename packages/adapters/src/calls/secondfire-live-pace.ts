@@ -67,6 +67,7 @@ export class LivePace {
   private latest?: Turn;
   private next?: { turn: Turn; kind: LiveSound["kind"] };
   private playing?: Turn;
+  private cueSentAt = 0;
   private timer?: ReturnType<typeof setTimeout>;
   private receipts = new Map<string, { turn: Turn; started: boolean }>();
   private closed = false;
@@ -133,11 +134,12 @@ export class LivePace {
     if (!turn || !pcm || !this.canPlay) return;
     turn.sent = true;
     this.playing = turn;
+    this.cueSentAt = performance.now();
     // Older players have no drain event. Reserve just the PCM plus one player lead.
     this.reserve(pcm, 100);
     this.next = { turn, kind: "cue" };
     this.device.send({ type: "audio", payload: pcm, ...this.audio() });
-    this.device.send({ type: "transcript", speaker: "bot", text: line });
+    this.device.send({ type: "transcript", speaker: "bot", text: line, cue: true });
   }
   fallback() {
     const turn = this.latest;
@@ -218,7 +220,12 @@ export class LivePace {
     const receipt = this.receipts.get(token);
     if (!receipt || (receipt.started && event !== "drained")) return;
     const { turn } = receipt;
-    if (event === "drained" && (sound.kind !== "cue" || turn !== this.playing)) return;
+    if (event === "drained") {
+      if (sound.kind !== "cue" || turn !== this.playing || !this.prepared?.pcm) return;
+      // Some players omit start. Both clocks must allow at least half the clip.
+      const elapsed = performance.now() - this.cueSentAt;
+      if (Math.min(elapsed, delayMs) < audioMs(this.prepared.pcm) / 2) return;
+    }
     this.receipts.delete(token);
     mark(turn, event, {
       kind: sound.kind,
