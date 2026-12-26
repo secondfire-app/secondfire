@@ -124,7 +124,7 @@ Outgoing arguments, incoming results and thrown Gmail server errors for the offi
 - `packages/adapters/src/mcp/secondfire-linear-growth.test-support.ts`
 - `packages/adapters/src/mcp/secondfire-linear-growth.test.ts`
 - `packages/adapters/src/mcp/secondfire-model-armor.ts`
-- `packages/adapters/src/triggers/secondfire-app-trigger-screen.ts` screens an email that starts a routine. When the filter does not answer, the webhook answers 503 and the sender tries again.
+- `packages/adapters/src/triggers/secondfire-app-trigger-screen.ts` screens all routine events with a Google or Gmail prefix in the app or event name. Refusals use a fixed log label without event content. An outage returns 503 before moving the cursor.
 - `apps/api/src/triggers/secondfire-mail-screen-outage.test.ts`
 
 ### Upstream hooks
@@ -134,7 +134,7 @@ Outgoing arguments, incoming results and thrown Gmail server errors for the offi
 - `packages/adapters/src/mcp/remote-mcp.ts` screens Gmail outgoing arguments, incoming results and elicitation errors on `callRemoteMcpTool`.
 - `packages/adapters/src/integrations/installed-connectors.ts` passes the user actor for localized Gmail screening messages.
 - `packages/adapters/src/mcp/events/event-client.ts` screens Gmail MCP event poll arguments and event batches.
-- `packages/adapters/src/triggers/app-triggers.ts` screens an email before it starts a routine, from Gmail, Composio or Pipedream. The screen rejects unknown Google events when configured.
+- `packages/adapters/src/triggers/app-triggers.ts` screens Google events before routine delivery, including Calendar and Drive through Composio and Pipedream.
 - `packages/adapters/src/index.ts` exports startup config validation for API and worker.
 - `apps/api/src/env.ts` and `apps/worker/src/index.ts` validate Model Armor configuration at startup.
 - `.env.example`, `infra/compose/.env.images.example`, `infra/compose/docker-compose.yml`, `infra/compose/docker-compose.prod.yml`, `infra/compose/docker-compose.images.yml`, `infra/compose/docker-compose.standalone.yml`, and the pilot Compose overlay declare and forward the installation variables.
@@ -1452,7 +1452,7 @@ Opening panels mounts the pages. Guests checks the tools in the team turn.
 
 Whoever uses Koala opens the Guide and reads the News the install published. The agent can read them too.
 
-The Guide covers queued chat messages, voice calls from the composer, live calls that stop when the caller speaks, messaging voice notes, tool search limits, page routine buttons, routines paused after bot events were removed, memory archive download, the managed Linux desktop (clean desktop, centered bottom bar, preview-only hint and double-density display), temporary Linux computers for space members, teaching on the computer, Mac app updates when configured, saved servers in the computer app, Point and Ask on the computer app, customizable avatars, who can use or edit an agent (including sharing private-per-member bots on web, desktop and mobile), automatic organization member enrollment and guest restrictions in Organization policies, agent and routine models with company model policies and fallbacks in Settings, and app connection cards. A local program in the model list is described only when that install shows it. Send feedback stays out because the account menu hides it.
+The Guide explains in Italian and English that Always allow on a personal computer also applies to automations. It covers queued chat messages, voice calls from the composer, live calls that stop when the caller speaks, messaging voice notes, tool search limits, page routine buttons, routines paused after bot events were removed, memory archive download, the managed Linux desktop (clean desktop, centered bottom bar, preview-only hint and double-density display), temporary Linux computers for space members, teaching on the computer, Mac app updates when configured, saved servers in the computer app, Point and Ask on the computer app, customizable avatars, who can use or edit an agent (including sharing private-per-member bots on web, desktop and mobile), automatic organization member enrollment and guest restrictions in Organization policies, agent and routine models with company model policies and fallbacks in Settings, and app connection cards. A local program in the model list is described only when that install shows it. Send feedback stays out because the account menu hides it.
 
 **Activation.** `SECONDFIRE_PILOT=1` exposes the menu entries. `SECONDFIRE_NEWS_FILE` supplies the news and enables the `read_news` tool. Tickets belong to upstream, are translated, and are limited to insiders by the Guests hooks.
 

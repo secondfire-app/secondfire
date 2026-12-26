@@ -11,7 +11,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { handleHttpError } from "../rpc-errors.js";
 import { mountAppTriggerWebhookRoutes } from "./trigger-webhook.js";
 
-const dir = mkdtempSync(path.join(tmpdir(), "secondfire-mail-screen-outage-"));
+let dir: string;
 const previousLogger = getLogger();
 
 afterEach(() => {
@@ -21,7 +21,13 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-it("answers 503 when the email filter does not answer, and starts nothing", async () => {
+const outage = it.each([
+  ["gmail", "gmail", "message.received"],
+  ["composio", "googlecalendar", "GOOGLECALENDAR_EVENT_STARTING_SOON_TRIGGER"],
+  ["pipedream", "google_drive", "google_drive-new-files-instant"],
+]);
+outage("answers 503 so %s can retry", async (provider, appId, event) => {
+  dir = mkdtempSync(path.join(tmpdir(), "secondfire-mail-screen-outage-"));
   const credentials = path.join(dir, "credentials.json");
   const { privateKey } = generateKeyPairSync("rsa", {
     modulusLength: 2048,
@@ -49,18 +55,18 @@ it("answers 503 when the email filter does not answer, and starts nothing", asyn
   installLogger(createLogger({ service: "rakazo-api", sinks: [sink] }));
 
   const registry = new AppTriggerRegistry().register({
-    describe: () => ({ id: "gmail" }),
+    describe: () => ({ id: provider }),
     verifyAndParseWebhook: async () => ({
       kind: "events",
       events: [
         {
-          provider: "gmail",
-          app: "gmail",
-          event: "message.received",
+          provider,
+          app: appId,
+          event,
           accountId: "account",
           spaceId: "space",
           userId: "user",
-          idempotencyKey: "gmail:1",
+          idempotencyKey: `${provider}:1`,
           occurredAt: new Date(0).toISOString(),
           summaryText: "Invented subject",
           fields: {},
@@ -86,7 +92,7 @@ it("answers 503 when the email filter does not answer, and starts nothing", asyn
     }),
   } as unknown as Parameters<typeof mountAppTriggerWebhookRoutes>[1]);
 
-  const response = await app.request("/api/v1/triggers/webhook/gmail", {
+  const response = await app.request(`/api/v1/triggers/webhook/${provider}`, {
     method: "POST",
     body: "{}",
   });
@@ -99,4 +105,8 @@ it("answers 503 when the email filter does not answer, and starts nothing", asyn
   // Neither a routine nor the mailbox position is touched, so the next delivery starts over.
   expect(reads).not.toHaveBeenCalled();
   expect(sink.events.filter((event) => event.level === "error")).toEqual([]);
+  expect(sink.events.some((row) => row.message === "secondfire.gmail_screen.event_deferred")).toBe(
+    true,
+  );
+  expect(JSON.stringify(sink.events)).not.toContain("Invented subject");
 });
