@@ -72,7 +72,9 @@ it("passes no link, no name that leaves the folder, and nothing over the limit",
   const outside = join(host.root, "pilot", "cookies");
   await writeFile(outside, "of the browser");
   await symlink(outside, at("pilot", "link.txt"));
-  await link(outside, at("pilot", "same.txt"));
+  const twice = join(host.root, "pilot", "history");
+  await writeFile(twice, "of the browser");
+  await link(twice, at("pilot", "same.txt"));
   await mkdir(at("pilot", "folder"));
   await writeFile(at("pilot", ".hidden"), "x");
   await writeFile(at("pilot", "large.bin"), Buffer.alloc(PILOT_FILE_MAX + 1));
