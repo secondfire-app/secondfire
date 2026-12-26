@@ -284,6 +284,8 @@ class LinesTest(PageTest):
             with self.subTest(way):
                 found, left = self.go(way, target="#send", yes=True)
                 self.assertEqual((found.get("done"), found.get("sent"), left), (done, sent, said), found)
+                # Let go or stopped, nobody can tell what it was.
+                self.assertTrue(found.get("unheard"), found)
 
     def test_a_message_that_may_have_left_another_way_is_not_told_as_unsent(self):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as silent:
@@ -309,6 +311,7 @@ class LinesTest(PageTest):
             with self.subTest(way=way or target):
                 found, left = self.go(way, target=target)
                 self.assertEqual((found["ok"], found.get("done"), left), (True, "done", ["hello", "/line?hello"]), found)
+                self.assertTrue(found.get("unheard"), found)
         # From the next step on, that line is one like any other.
         self.lab.join()
         self.lab.said.clear()
@@ -332,7 +335,7 @@ class LinesTest(PageTest):
 
     def test_a_calm_page_is_done_and_a_line_that_breaks_after_a_yes_is_not(self):
         found, left = self.go("calm")
-        self.assertEqual((found["done"], found.get("line"), left), ("done", None, []), found)
+        self.assertEqual((found["done"], found.get("line"), found.get("unheard"), left), ("done", None, None, []), found)
         self.lab.pages["/keeps"] = KEEPS.replace("kept.send('x'), later", "kept.send('hang up'), later")
         self.addCleanup(self.lab.pages.update, {"/keeps": KEEPS})
         found, _ = self.go("plain", yes=True)

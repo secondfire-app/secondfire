@@ -44,7 +44,13 @@ import * as z from "zod";
 import type { RunContext } from "../../assembly/run-context.js";
 import { openLogin, siteLogin } from "./login.js";
 import type { PilotEnding } from "./pilot-work.prompt.js";
-import { PILOT_REOPENED, PILOT_SHUT, PILOT_UNSEEN, pilotTask } from "./pilot-work.prompt.js";
+import {
+  PILOT_REOPENED,
+  PILOT_SHUT,
+  PILOT_UNHEARD,
+  PILOT_UNSEEN,
+  pilotTask,
+} from "./pilot-work.prompt.js";
 import type { Planner } from "./planner.js";
 import { freefallModel, planner } from "./planner.js";
 import { ownScreen } from "./secondfire-engine.js";
@@ -152,11 +158,11 @@ function said(gesture: PilotGesture, whole: string, site: string) {
   }[gesture.kind];
   return `${what} on ${pilotSite(site)}`;
 }
-/** What was not let out and nobody was asked about, which the person may want to know. */
-const besides = (aside: string[] = []) =>
-  aside.length
+/** What was not let out and nobody was asked about, or cannot be told, which the person may want to know. */
+const besides = ({ aside = [], unheard }: Pick<Reply, "aside" | "unheard">) =>
+  (aside.length
     ? `, and what the page then tried to send to ${aside.map(pilotSite).join(", ")} was stopped`
-    : "";
+    : "") + (unheard ? PILOT_UNHEARD : "");
 
 /** Every secret of this run, also in the name of a control, stays out of notes and history. */
 const secretsOf = (ctx: RunContext) => [...ctx.secrets, ...(ctx.state.locationSecrets ?? [])];
@@ -456,7 +462,7 @@ export async function pressApproved(
         ? `. ${PILOT_UNSEEN}`
         : "";
   await page.note({
-    what: `${what}${besides(reply.aside)}, allowed by the person${sent}${again(reply)}`,
+    what: `${what}${besides(reply)}, allowed by the person${sent}${again(reply)}`,
   });
   return stays(reply);
 }
@@ -494,7 +500,7 @@ async function sendPhoto(
   // Its page is closed, so there is nothing to ask about again either.
   if (!reply || reply.done === "held") throw new PilotStopped("lost");
   await page.note({
-    what: `${what}${besides(reply.aside)}${reply.refused ? REFUSED : `. It left once and the site answered. ${reply.gone ? PILOT_SHUT : "The page was closed before and opened again, so look there whether it went through"}`}`,
+    what: `${what}${besides(reply)}${reply.refused ? REFUSED : `. It left once and the site answered. ${reply.gone ? PILOT_SHUT : "The page was closed before and opened again, so look there whether it went through"}`}`,
   });
   return stays(reply);
 }
@@ -550,7 +556,7 @@ async function signIn(
     if (left) await recordUse();
   }
   page.signed(values.username);
-  await page.note({ what: what + besides(reply.aside) + again(reply) });
+  await page.note({ what: what + besides(reply) + again(reply) });
   return stays(reply);
 }
 
@@ -675,7 +681,7 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
           : page.record({ action: gesture.kind, control, site }, act),
       );
       if (!pressed) return asked ? "again" : "stale_target";
-      const what = name + besides(pressed.aside);
+      const what = name + besides(pressed);
       const typed = gesture.kind === "type" && { wrote: gesture.text };
       if (pressed.done === "held" || pressed.done === "asked") {
         // Before a press there is nothing to tell yet.
@@ -687,7 +693,8 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
         const step = () => stepOf(job, gesture, target, "sends");
         return { ask: await askHeld(page, { gesture, seal, step }, pressed, signal), expiresAt };
       }
-      if (gesture.kind !== "scroll" || pressed.aside) await page.note({ what, ...typed });
+      if (gesture.kind !== "scroll" || pressed.aside || pressed.unheard)
+        await page.note({ what, ...typed });
       await page.live();
     }
   }

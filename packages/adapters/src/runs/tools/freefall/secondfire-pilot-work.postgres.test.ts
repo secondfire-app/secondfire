@@ -1284,6 +1284,27 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "sent" });
   });
 
+  it("says that nobody knows what a page that came after a click or a message said", async () => {
+    mail();
+    const unheard = "nobody can tell what it said there";
+    page.onAct = () => ({ ok: true, clock: page.clock, done: "done", unheard: true });
+    engine.session = async (say) => {
+      if (!page.did.length) await say(act(click(2)));
+      if (!page.sent.length) await say(act(click(0)));
+      await say(finished);
+    };
+    page.controls = [button("Invia", { submits: true }), field("Cerca"), button("Apri")];
+    const runId = await ask();
+    await answer(runId, "allow");
+    page.onAct = () => {
+      page.sent.push(page.draft);
+      return { ok: true, clock: page.clock, done: "done", sent: true, unheard: true };
+    };
+    await answer(runId, "allow");
+    const done = last().done as string[];
+    expect(done.filter((one) => JSON.stringify(one).includes(unheard))).toHaveLength(2);
+  });
+
   it("tells the computer what is of this job, across its cards, and keeps none of it after", async () => {
     await save();
     signInPage();

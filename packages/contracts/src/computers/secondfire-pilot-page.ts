@@ -297,6 +297,8 @@ export const PilotPageReplySchema = z.union([
     site: z.string().max(200).optional(),
     /** Sites the page tried to tell something in passing: it was stopped, and nobody is asked. */
     aside: z.array(z.string().max(200)).max(5).optional(),
+    /** A page that came after the gesture spoke, or tried to, on a connection it keeps open. */
+    unheard: z.literal(true).optional(),
     page: z
       .strictObject({
         url: z.string().max(2000),

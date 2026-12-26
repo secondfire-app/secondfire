@@ -89,6 +89,8 @@ class Lines:
         self.keeps = self.slip = self.closing = False
         # How much of what the gate held was to be said on a line.
         self.held = 0
+        # Whether a page that came after the gesture spoke, or tried to: nobody can read what.
+        self.unheard = False
         # Only a yes to a card that told of it lets the page talk, with its own workers and the tabs it opens. Any
         # other yes is for the press or the request it showed, and the other tabs of the browser had none at all.
         self.talks, self.free, self.family = talks, set(), {gate.target}
@@ -370,6 +372,7 @@ class Lines:
         if lets and not self.closing:
             what = {SOCKET: "say", PEER: PEER}.get(one["name"], "open")
             self.let[session, what] = self.let.get((session, what), 0) + 1
+            self.unheard |= self.gate.started
             return self.go_on(session)
         self.cut(session, one)
 
@@ -390,6 +393,7 @@ class Lines:
         site = world["site"] if world["site"].startswith("http") else self.gate.site
         # A page the gesture brought, in this tab or in another one, goes without: nobody is asked for it.
         brought = any(at == session and tab in self.arrived for tab, at in self.gate.opened.items())
+        self.unheard |= world["late"] or brought
         self.gate.stop_line(site, world["late"] or brought)
         # A call out of another tab cannot begin again, and must not even be tried: see `fail`.
         if not one["frame"] or not one["world"]:

@@ -426,6 +426,7 @@ def act(page, args, check_input):
         gate.stopped |= yes and done == "part"
         # From here on nothing of a page that was stopped can try again, whatever the person answers and whenever.
         ended = gate.end()
+        aside.update(unheard(gate))
         if done == "part":
             return dict(ok=True, done=done, **aside)
         if not gate.held:
@@ -508,6 +509,11 @@ def left(gate):
     return {"refused" if gate.refused() else "sent": True}
 
 
+def unheard(gate):
+    """That a page which came after the gesture spoke on a connection it keeps open, or tried to."""
+    return dict(unheard=True) if gate.lines.unheard else {}
+
+
 def send(browser, port, args, check_input):
     """Let out the photo of a card, once, from an empty document of its site. Then show the page again."""
     # Whatever comes of it, there is no photo from here on.
@@ -535,6 +541,7 @@ def send(browser, port, args, check_input):
                 return dict(ok=True, done="held" if sure else "part", **aside)
             aside.update(left(gate))
             more = reopened(gate, gate.end())
+            aside.update(unheard(gate))
     # Only a form brings a page of its own.
     back = more.pop("back", None) if photo.all["form"] else None if more.get("gone") else photo.all["here"]
     if back and more.get("done") != "part" and approved(origin(back), args["sites"]):
@@ -600,6 +607,7 @@ def login(page, args, check_input):
         aside = dict(aside=sorted(set(gate.aside))[:5]) if gate.aside else {}
         gate.stopped |= not good
         ended = gate.end()
+        aside.update(unheard(gate))
         return dict(dict(ok=True, done="done" if good else "part", **aside), **(reopened(gate, ended) if good else {}))
 
 
