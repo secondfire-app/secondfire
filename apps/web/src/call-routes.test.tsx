@@ -63,6 +63,7 @@ vi.mock("./lib/auth/auth", () => ({
 }));
 vi.mock("./lib/bootstrap", () => ({
   getLabs: () => [],
+  getCollectionsEnabled: () => true, // SECONDFIRE: guests
   subscribeLabs: () => () => {},
 }));
 vi.mock("./lib/query/rpc", () => {
