@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 import page_secrets
 from pilot_gate import Dialog, Gate, PilotClient, Unwatched, approved, origin
 from pilot_draft import Draft, fits
+from pilot_own import Own
 from pilot_photo import BLANK, Lost, Photo, Stage, cookies
 from pilot_send import Login, Repeats
 
@@ -58,8 +59,6 @@ KEYS = {
 }
 # What a press can send a message with. Ticking a box or opening a list is not that.
 SENDERS = ("button", "link", "menuitem", "drawn", "none", "other")
-# Keys that only move over the page.
-MOVES = ("tab", "shift+tab", "escape", "up", "down", "left", "right", "home", "end", "pageup", "pagedown")
 
 
 class Changed(Exception):
@@ -232,19 +231,41 @@ class PilotPage:
 
     def likeness(self, gesture, facts, found):
         """What must be the same when the page was opened again since: the control, where it is, and all the words.
-        Its picture and the numbers Chromium gives to its parts are new ones then."""
+        Its picture and the numbers Chromium gives to its parts are new ones then. None when a frame cannot be read:
+        nobody could tell that it is the same one."""
         stays = {key: value for key, value in found.items() if key not in ("node", "behind")}
-        words = [self.ask("text"), sorted(json.dumps(one) for _, one in self.others(UNDRAWN))]
+        try:
+            words = [self.ask("text"), self.frames()]
+        except (RuntimeError, TimeoutError):
+            return None
         return hashlib.sha256(json.dumps([self.url, gesture, facts, stays, words], sort_keys=True).encode()).hexdigest()
 
-    def others(self, words=WORDS):
+    def frames(self):
+        """Every frame: its address without what follows the question mark, where it is, and its words."""
+        there, told = page_secrets.all_frames(self.client, self.session, complete=True), []
+        homes = {frame: session for session, frame, _ in there}
+        for session, frame, parent in there:
+            place = None
+            if parent:
+                owner = self.client.call("DOM.getFrameOwner", {"frameId": frame}, session_id=homes[parent])["backendNodeId"]
+                # One that is not drawn has no place.
+                with contextlib.suppress(RuntimeError):
+                    box = self.client.call("DOM.getBoxModel", {"backendNodeId": owner}, session_id=homes[parent])["model"]
+                    place = [round(one) for one in box["border"]]
+            told.append(json.dumps([place, self.words(session, frame, f"[location.origin + location.pathname, {UNDRAWN}]")]))
+        return sorted(told)
+
+    def words(self, session, frame, words):
+        world = self.client.call("Page.createIsolatedWorld", dict(
+            frameId=frame, worldName="secondfire-pilot-words"), session_id=session)["executionContextId"]
+        return page_secrets.eval_json(self.client, session, words, context_id=world)
+
+    def others(self):
         """The words in the frames of other sites, those below the edge of the picture included."""
         said = []
         for session, frame, _ in sorted(page_secrets.all_frames(self.client, self.session), key=lambda one: one[1]):
             with contextlib.suppress(RuntimeError):
-                world = self.client.call("Page.createIsolatedWorld", dict(
-                    frameId=frame, worldName="secondfire-pilot-words"), session_id=session)["executionContextId"]
-                said.append([frame, page_secrets.eval_json(self.client, session, words, context_id=world)])
+                said.append([frame, self.words(session, frame, WORDS)])
         return said
 
     def draft(self, gesture, facts):
@@ -386,52 +407,61 @@ def act(page, args, check_input):
     if yes and ((draft or {}).get("seal") != args.get("draft") or not wire or draft and talks):
         raise Changed()
     with Gate(page, yes=yes, submits=args["submits"], leads=args.get("leads"), link=found["opens"],
-              wire=wire if yes else None, clear=clearance(args, check_input), draft=wire, talks=talks) as gate:
+              wire=wire if yes else None, clear=clearance(args, check_input), draft=wire, talks=talks, own=own(args)) as gate:
         if gate.lines.keeps and not talks and not (yes and draft):
             # Nothing could be seen of what this gesture says there, so a person is asked first.
             return dict(ok=True, done="asked", site=page.site[:200], line=True)
         done = perform(page, args, check_input, facts, found, gate)
         gate.settle()
         # Nothing of a page that moved on to another site is asked here: the next look tells.
-        aside = dict(aside=sorted(set(gate.aside))[:5]) if gate.aside else {}
-        if gate.slipped():
-            done = "part"
-        if yes and wire.found:
-            aside.update(left(gate))
-        elif yes and not gate.held and page.site in gate.aside:
+        if yes and not wire.found and not talks and not gate.held and page.site in gate.aside:
             # The site tried something, and none of it was the message.
             gate.held.append(page.site)
-        if not gate.held or done == "part":
-            if done == "part" and (yes or gate.stopped):
-                gate.shut()
-            return dict(ok=True, done=done, **aside)
-        if gesture["kind"] == "scroll" or gesture.get("key") in MOVES and facts["role"] not in ("select", "radio"):
-            # A person cannot tell what a page wants to send because it moved. It goes without.
-            return dict(ok=True, done=done, aside=sorted(set(gate.aside + gate.held))[:5])
+        told = gate.outcome(done)
+        if told["done"] != "held":
+            return dict(told, **reopened(gate, told))
         if gate.stopped:
-            # From here on nothing of the page can try again, whatever the person answers and whenever.
-            if not gate.shut() or gate.sent or gate.lines.spoke or gate.slipped():
-                return dict(ok=True, done="part", **aside)
             if gate.lines.held and not gate.photo and gate.lines.held == len(gate.held):
                 # There is nothing to keep of it. After a yes the page is opened again, to press once more.
-                return dict(ok=True, done="held", closed=True, line=True, pin=likeness, site=page.site[:200], **aside)
+                again = dict(pin=likeness, reopen=address_seal(page.url)) if likeness else {}
+                to = next((site for site in gate.held if not approved(site, [page.site])), page.site)
+                return dict(told, closed=True, line=True, site=to[:200], **again)
             to = origin(gate.photo.all["url"]) if gate.photo else gate.held[0]
             kept = gate.photo and gate.photo.keep(
                 args["expiresAt"], here=page.url, target=page.target, leads=to,
                 salt=(salt := secrets.token_hex(16)), cookies=cookies(page.client, page.session, gate.photo.all["url"], salt))
             shown = dict(photo=dict(kept, draft=wire.card, adds=gate.adds)) if kept else {}
-            return dict(ok=True, done="held", closed=True, site=to[:200], **aside, **shown)
+            return dict(told, closed=True, site=to[:200], **shown)
         gate.close_opened()
         undone = page.undo(gate.before)
         # Taking it back is one more change the page may want to save.
         gate.settle()
-        if gate.sent or gate.lines.spoke or gate.slipped() or not undone:
-            return dict(ok=True, done="part", **aside)
-        return dict(ok=True, done="held", site=gate.held[0][:200], **aside)
+        told = gate.outcome("held", sure=undone)
+        return told if told["done"] == "part" else dict(told, site=gate.held[0][:200], **(dict(closed=True) if gate.stopped else {}))
+
+
+def reopened(gate, told):
+    """What the yes was for is done, and something else the page tried was stopped. The page was closed for that, so
+    it is opened again, as anybody would: at the address it had. See `step`. Not when it would then send just what was
+    stopped: from there on the person has to look."""
+    if not gate.stopped or told["done"] == "part":
+        return {}
+    return dict(closed=True, **(dict(gone=True) if gate.gone_for_good() else dict(back=gate.back)))
+
+
+def own(args, *more):
+    """What of this job a page may not pass on. `more`: what only this step knows."""
+    told, gesture = args.get("own") or {}, args.get("gesture") or {}
+    return Own([*told.get("wrote", ()), *([gesture["text"]] if gesture.get("kind") == "type" else [])], [*told.get("shown", ()), *more])
+
+
+def address_seal(url):
+    return hashlib.sha256(url.encode()).hexdigest()
 
 
 def reopen(browser, port, args, check_input):
-    """The page that was closed, as Chromium itself remembers it, once it is again what the person read about."""
+    """The page that was closed, as Chromium itself remembers it, once it is again what the person read about.
+    What it sends as it opens leaves as with any page: only its address can be compared before that."""
     target, url = browser.front_tab(port)
     if url != BLANK:
         raise Changed()
@@ -440,7 +470,8 @@ def reopen(browser, port, args, check_input):
         session = page_secrets.attach(client, target)
         known = client.call("Page.getNavigationHistory", session_id=session)
         before = known["entries"][:known["currentIndex"]][-1:]
-        if not before or not approved(origin(before[0]["url"]), args["sites"]):
+        url = before[0]["url"] if before else ""
+        if address_seal(url) != args["reopen"] or not approved(origin(url), args["sites"]):
             raise Changed()
         clearance(args, check_input)()
         client.call("Page.navigateToHistoryEntry", {"entryId": before[0]["id"]}, session_id=session)
@@ -453,13 +484,6 @@ def reopen(browser, port, args, check_input):
                 return
         time.sleep(0.2)
     raise Changed()
-
-
-def left(gate):
-    """What is known of a message that left."""
-    if gate.halfway():
-        return dict(sent=True, halfway=True, aside=sorted(set(gate.aside + gate.held))[:5])
-    return {"refused" if gate.refused() else "sent": True}
 
 
 def send(browser, port, args, check_input):
@@ -475,21 +499,22 @@ def send(browser, port, args, check_input):
         if cookies(page.client, page.session, photo.all["url"], photo.all["salt"]) != photo.all["cookies"]:
             raise Lost()
         with Gate(page, yes=True, submits=True, leads=photo.all["leads"], wire=photo,
-                  clear=clearance(dict(args, expiresAt=min(args["expiresAt"], photo.all["expiresAt"])), check_input)) as gate:
+                  clear=clearance(dict(args, expiresAt=min(args["expiresAt"], photo.all["expiresAt"])), check_input), own=own(args)) as gate:
             page.same_place()
             gate.start()
             args["started"] = True
             photo.send(page)
             gate.settle()
-            aside = dict(aside=sorted(set(gate.aside))[:5]) if gate.aside else {}
-            if gate.slipped() or not photo.found:
-                sure = gate.shut() and not photo.found and not gate.slipped()
-                aside.update(dict(closed=True, site=page.site) if sure else left(gate) if photo.found else {})
-                return dict(ok=True, done="held" if sure else "part", **aside)
-            aside.update(left(gate))
-    if not photo.all["form"]:
-        show(port, photo.all["target"], photo.all["here"])
-    return dict(ok=True, done="done", **aside)
+            gate.stopped |= not photo.found
+            told = gate.outcome("done" if photo.found else "held")
+            if told["done"] != "done":
+                return dict(told, **(dict(closed=True, site=page.site) if told["done"] == "held" else {}))
+            more = reopened(gate, told)
+    # Only a form brings a page of its own.
+    back = more.pop("back", None) if photo.all["form"] else None if more.get("gone") else photo.all["here"]
+    if back and approved(origin(back), args["sites"]):
+        show(port, photo.all["target"], back)
+    return dict(told, **more)
 
 
 def clearance(args, check_input):
@@ -510,7 +535,9 @@ def login(page, args, check_input):
     wire = Login(page.site, page.frame, page.session, args["values"])
     # It would write down what a form sends.
     page.browser.AgentBrowser(page.port).batch([["close"]], timeout=4)
-    with Gate(page, yes=True, submits=True, wire=wire, clear=clear) as gate:
+    # The page only knows the marks. The site may tell it the real ones later.
+    ours = own(args, *wire.values.values(), *wire.marks.values(), wire.marks["username"].partition("@")[0])
+    with Gate(page, yes=True, submits=True, wire=wire, clear=clear, own=ours) as gate:
         try:
             page.same_place()
             clear()
@@ -537,16 +564,15 @@ def login(page, args, check_input):
         except Changed:
             gate.settle()
             if not wire.sent:
-                return dict(ok=True, done="held", site=page.site)
+                return dict(gate.outcome("held"), site=page.site)
         finally:
             with contextlib.suppress(Exception):
                 page.ask("unmark")
-        if not gate.sent and not gate.slipped():
+        if not gate.sent:
             # The page wanted the login in a way that is not understood, or not at all.
-            return dict(ok=True, done="held", site=page.site)
-        good = wire.sent and wire.answered and not wire.leaked and not gate.held and not gate.slipped()
-        aside = dict(aside=sorted(set(gate.aside))[:5]) if gate.aside else {}
-        return dict(ok=True, done="done" if good else "part", **aside)
+            return dict(gate.outcome("held"), site=page.site)
+        told = gate.outcome("done", sure=wire.sent and wire.answered and not wire.leaked and not gate.held)
+        return dict(told, **reopened(gate, told))
 
 
 def perform(page, args, check_input, facts, found, gate):
@@ -631,6 +657,9 @@ def step(browser, port, args, check_input):
                 reopen(browser, port, args, check_input)
             with contextlib.closing(PilotPage(browser, port, args["sites"])) as page:
                 result = OPERATIONS[args["op"]](page, args, check_input)
+            back = result.pop("back", None)
+            if back and approved(origin(back), args["sites"]):
+                show(port, page.target, back, lambda: check_input(0))
         check_input(0)
         return dict(result, clock=int(time.time() * 1000))
     except (Changed, Lost):

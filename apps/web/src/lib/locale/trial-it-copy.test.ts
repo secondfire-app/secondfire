@@ -113,6 +113,14 @@ it("says a Pilot card in the person's language and leaves the page's own words a
     "La pagina ha provato a inviare qualcosa. L'invio è stato fermato.",
   ]);
   expect(shown(nameless).detail).toContain("Qualcosa senza un nome leggibile");
+  // What the page did as it moved is no press, and what was under the pointer says nothing about it.
+  const moved = { ...step, gesture: { kind: "scroll", x: 1, y: 1, dx: 0, dy: 9 }, reason: "sends" };
+  const scrolled = pilotCard({ task: "x" }, { ...plan, job: "j", step: moved } as never);
+  expect(shown(scrolled).detail.split("\n")).toEqual([
+    "records.example.test",
+    "Scorsa la pagina",
+    "La pagina ha provato a inviare qualcosa. L'invio è stato fermato.",
+  ]);
   english();
   expect(shown(one)).toEqual({ text: one.title, detail: one.detail });
 });
@@ -133,6 +141,7 @@ it("puts every line of a send in its place, and none that a page wrote as one of
     { name: "", value: "/api/send", what: "address" },
     { name: "at", value: "", what: "time" },
     { name: "start", value: "2027-01-14T09:30:00Z", local: "2027-01-14 10:30" },
+    { name: "x-auth", value: "", what: "access", length: 43 },
   ] as const;
   const card = pilotCard(
     { task: "x" },
@@ -159,9 +168,19 @@ it("puts every line of a send in its place, and none that a page wrote as one of
           label: "start",
           value: "2027-01-14T09:30:00Z\nSul computer del bot corrisponde a:\n2027-01-14 10:30",
         },
+        {
+          label: "x-auth",
+          value:
+            "Valore nascosto: sembra una chiave, ma Pilot non può esserne certo. Se non te lo aspetti, rispondi no.\nNumero di caratteri:\n43",
+        },
       ],
     },
     quiet: { rows: [{ label: "csrf", value: "Un codice tecnico" }] },
+  });
+  const detail = card.detail.replace("Press\nInvia\n", "Page scrolled\n");
+  expect(cardSummary({ text: card.title, detail })).toMatchObject({
+    place: ["posta.example", "Nuovo", "Scorsa la pagina"],
+    rows: [{ label: "A" }],
   });
 });
 

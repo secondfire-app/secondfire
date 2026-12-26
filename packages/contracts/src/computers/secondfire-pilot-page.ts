@@ -93,12 +93,14 @@ const PilotDraftFieldSchema = z.strictObject({
 });
 /**
  * One value beside the message, as it is. `address`: where it goes. `left`: on the card, but the page
- * leaves it out. `token` and `words`: what can be read inside a value. `access` is a key, never shown.
+ * leaves it out. `token` and `words`: what can be read inside a value. `access`: it goes by the name of a key
+ * and is not surely anything else, so the card tells only its `length`.
  */
 const PilotAddSchema = z.strictObject({
   name: z.string().max(200),
   value: z.string().max(12_000),
   what: z.enum(["code", "time", "address", "left", "token", "words", "access"]).optional(),
+  length: z.number().int().positive().optional(),
   /** What a moment is on the bot's computer, where sites write it in another way. */
   local: z.string().max(40).optional(),
 });
@@ -125,6 +127,15 @@ const PilotPhotoSchema = z.strictObject({
 });
 /** The sites a person said yes to for this job. Nothing of any other one is read or touched. */
 const sites = z.array(origin).min(1).max(PILOT_SITES_MAX);
+/**
+ * What is of this job, so that a page that tries to pass it on is closed. `wrote`: what Pilot typed and the messages
+ * it was asked about. `shown`: anything else of a card, and the name of a saved login that was used.
+ */
+const PilotOwnSchema = z.strictObject({
+  wrote: z.array(z.string().max(DRAFT_MAX)).max(2000),
+  shown: z.array(z.string().max(1000)).max(2000),
+});
+export type PilotOwn = z.infer<typeof PilotOwnSchema>;
 /** The computer's own time at the end of the step before: nobody may have touched it since. */
 const since = z.number().int().positive().optional();
 const command = z.literal("freefall_pilot");
@@ -177,9 +188,10 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
       draft: digest.optional(),
       /** The card said that the page speaks on a connection it keeps open. */
       line: z.literal(true).optional(),
-      /** That page was closed: open it again first. `pin` then seals its words alone. */
-      reopen: z.literal(true).optional(),
+      /** That page was closed: open it again first, at the address with this seal. `pin` then seals its words. */
+      reopen: digest.optional(),
       expiresAt: z.number().int().positive(),
+      own: PilotOwnSchema,
       sites,
       since,
     })
@@ -192,6 +204,7 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     op: z.literal("send"),
     photo: PilotPhotoSchema,
     expiresAt: z.number().int().positive(),
+    own: PilotOwnSchema,
     sites,
     since,
   }),
@@ -208,6 +221,7 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
       password: z.string().min(1).max(4096),
     }),
     expiresAt: z.number().int().positive(),
+    own: PilotOwnSchema,
     sites,
     since,
   }),
@@ -238,54 +252,68 @@ const PilotTargetSchema = z.strictObject({
 export type PilotTarget = z.infer<typeof PilotTargetSchema>;
 const clock = z.number().int().positive();
 export const PilotPageReplySchema = z.union([
-  z.strictObject({
-    ok: z.literal(true),
-    clock,
-    view: z
-      .strictObject({
-        frame: z.base64(),
-        revision,
-        width: z.number().int().positive(),
-        height: z.number().int().positive(),
-        elements: z.array(PilotElementSchema).max(150),
-        /** The control that has the keyboard. */
-        focus: z.number().int().positive().optional(),
-        site: origin,
-      })
-      .optional(),
-    target: PilotTargetSchema.optional(),
-    /** The press that signs in. Missing when this is not a plain form to sign in with. */
-    login: PilotGestureSchema.optional(),
-    /** `held`: it reached the page, and what it then tried to send did not leave the computer.
-     * `asked`: nothing was pressed, because nobody could see what the page would send. */
-    done: z.enum(["done", "part", "held", "asked"]).optional(),
-    /** The draft left the computer, once. */
-    sent: z.literal(true).optional(),
-    /** All that was held was to be said on a connection the page keeps open, or nobody could see into one. */
-    line: z.literal(true).optional(),
-    /** With `part`: the draft left and the site answered. Only what the page wanted to send next stayed. */
-    halfway: z.literal(true).optional(),
-    /** The draft left the computer, and the site answered that it does not take it. */
-    refused: z.literal(true).optional(),
-    /** With `held`: the page was closed, so nothing of it can try again. */
-    closed: z.literal(true).optional(),
-    /** With `line` and `closed`: the words of the page before it was closed. */
-    pin: digest.optional(),
-    /** What it tried to send, for a card. None when it could not be read or shown whole: then nobody can
-     * be asked. `adds` are the parts that the draft does not tell. */
-    photo: PilotPhotoSchema.extend({ draft: PilotDraftSchema, adds }).optional(),
-    /** Where what was held back was going, or the site in front. */
-    site: z.string().max(200).optional(),
-    /** Sites the page tried to tell something in passing: it was stopped, and nobody is asked. */
-    aside: z.array(z.string().max(200)).max(5).optional(),
-    page: z
-      .strictObject({
-        url: z.string().max(2000),
-        title: z.string().max(200),
-        text: z.string().max(12_000),
-      })
-      .optional(),
-  }),
+  z
+    .strictObject({
+      ok: z.literal(true),
+      clock,
+      view: z
+        .strictObject({
+          frame: z.base64(),
+          revision,
+          width: z.number().int().positive(),
+          height: z.number().int().positive(),
+          elements: z.array(PilotElementSchema).max(150),
+          /** The control that has the keyboard. */
+          focus: z.number().int().positive().optional(),
+          site: origin,
+        })
+        .optional(),
+      target: PilotTargetSchema.optional(),
+      /** The press that signs in. Missing when this is not a plain form to sign in with. */
+      login: PilotGestureSchema.optional(),
+      /** `held`: it reached the page, and what it then tried to send did not leave the computer.
+       * `asked`: nothing was pressed, because nobody could see what the page would send. */
+      done: z.enum(["done", "part", "held", "asked"]).optional(),
+      /** The draft left the computer, once. */
+      sent: z.literal(true).optional(),
+      /** All that was held was to be said on a connection the page keeps open, or nobody could see into one. */
+      line: z.literal(true).optional(),
+      /** With `part`: the draft left and the site answered. Only what the page wanted to send next stayed. */
+      halfway: z.literal(true).optional(),
+      /** The draft left the computer, and the site answered that it does not take it. */
+      refused: z.literal(true).optional(),
+      /** With `held`: the page was closed, so nothing of it can try again. With `done`: it was, for something
+       * beside what the yes was for, and then opened again. */
+      closed: z.literal(true).optional(),
+      /** With both: it was not opened again, since it would send what was stopped as it opens. */
+      gone: z.literal(true).optional(),
+      /** With `line` and `closed`: the words of the page before it was closed. */
+      pin: digest.optional(),
+      /** With them: the seal of its address, which is compared before the page is opened again. */
+      reopen: digest.optional(),
+      /** What it tried to send, for a card. None when it could not be read or shown whole: then nobody can
+       * be asked. `adds` are the parts that the draft does not tell. */
+      photo: PilotPhotoSchema.extend({ draft: PilotDraftSchema, adds }).optional(),
+      /** Where what was held back was going, or the site in front. */
+      site: z.string().max(200).optional(),
+      /** Sites the page tried to tell something in passing: it was stopped, and nobody is asked. */
+      aside: z.array(z.string().max(200)).max(5).optional(),
+      /** A page that came after the gesture spoke, or tried to, on a connection it keeps open. */
+      unheard: z.literal(true).optional(),
+      page: z
+        .strictObject({
+          url: z.string().max(2000),
+          title: z.string().max(200),
+          text: z.string().max(12_000),
+        })
+        .optional(),
+    })
+    /** An outcome with one part in doubt is in doubt. A reply that says otherwise is not believed at all. */
+    .refine(({ done, halfway, refused, sent }) => {
+      if (halfway) return done === "part";
+      if (refused) return done === "done";
+      return done !== "held" || !sent;
+    }),
   z.strictObject({
     ok: z.literal(false),
     /** The browser shows a site nobody said yes to. Nothing of it was read. */
@@ -331,8 +359,9 @@ const PilotStepSchema = z.strictObject({
   downloads: z.literal(true).optional(),
   draft: PilotDraftSchema.optional(),
   adds: adds.optional(),
-  /** Its page was closed after something it said on a connection. The yes opens it again and presses once more. */
-  reopen: z.literal(true).optional(),
+  /** Its page was closed after something it said on a connection. The yes opens the
+   * address with this seal again, and presses once. */
+  reopen: digest.optional(),
   /** The yes is for this one request, as it was stopped. Nothing is pressed again. */
   photo: PilotPhotoSchema.optional(),
   /** Something sent on this site lately ended without anyone knowing whether it left. */
@@ -384,6 +413,7 @@ export const pilotCardTexts = {
   enter: "Press the Enter key",
   key: "Press the key",
   type: "Write",
+  scroll: "Page scrolled",
   nameless: "Something without a readable name",
   delicate: "It may send, pay, delete, sign or sign in.",
   submits: "It sends the form.",
@@ -392,6 +422,8 @@ export const pilotCardTexts = {
   sends: "The page tried to send something. It was stopped.",
   line: "The site sends something over a connection it keeps open. Pilot cannot see what.",
   closed: "The page tried to send something. It was stopped, and the page was closed.",
+  reopens:
+    "If you say yes, the page opens again and Pilot presses once. What the page sends while it opens is not stopped.",
   leads: "It leads to this site:",
   hidden: "The page hides which site it leads to.",
   downloads: "It downloads a file.",
@@ -403,7 +435,9 @@ export const pilotCardTexts = {
   time: "The time of the send",
   token: "Read inside a signed code",
   words: "Read inside a longer technical value",
-  access: "An access key: it is never shown",
+  access:
+    "Hidden value: it looks like a key, but Pilot cannot be sure. If you did not expect it, say no.",
+  length: "Number of characters:",
   left: "The page may leave this out",
   local: "On the bot's computer that is:",
   doubt: "An earlier send on this site may already have gone out. Check before you confirm.",
@@ -413,6 +447,9 @@ export const pilotCardTexts = {
 
 /** The keys Pilot may have to ask about, other than Enter. */
 const pilotKeyNames: Partial<Record<z.infer<typeof PilotKey>, string>> = {
+  tab: "Tab",
+  "shift+tab": "Shift+Tab",
+  escape: "Esc",
   space: "Space",
   backspace: "Backspace",
   delete: "Delete",
@@ -456,10 +493,11 @@ function draftField({ kind, value, said, size }: PilotDraft["fields"][number]) {
 
 /** Values beside the message. What the server says of one has a sign of its own, `◦`. */
 const addLines = (more: PilotAdd[]) =>
-  more.flatMap(({ name, value, what, local }) => [
+  more.flatMap(({ name, value, what, length, local }) => [
     ...quoted(line(name) || "—", "▸"),
     ...(value ? quoted(value) : []),
     ...(what ? [`◦ ${pilotCardTexts[what]}`] : []),
+    ...(length ? [`◦ ${pilotCardTexts.length}`, ...quoted(`${length}`)] : []),
     ...(local ? [`◦ ${pilotCardTexts.local}`, ...quoted(local)] : []),
   ]);
 
@@ -526,13 +564,14 @@ export function pilotCard(work: PilotWork, plan: PilotPlan) {
         ? gesture.key === "enter"
           ? [pilotCardTexts.enter]
           : [pilotCardTexts.key, pilotKeyNames[gesture.key] ?? gesture.key]
-        : [pilotCardTexts.click];
+        : [pilotCardTexts[gesture.kind]];
   return {
     title: pilotCardTexts.step,
     detail: [
       line(pilotSite(step.site)),
       ...what,
-      line(step.name) || pilotCardTexts.nameless,
+      // What happens to be under the pointer says nothing about it.
+      ...(gesture.kind === "scroll" ? [] : [line(step.name) || pilotCardTexts.nameless]),
       ...(step.leads === "null"
         ? [pilotCardTexts.hidden]
         : step.leads
@@ -547,6 +586,7 @@ export function pilotCard(work: PilotWork, plan: PilotPlan) {
             ? "closed"
             : step.reason
       ],
+      ...(step.reopen ? [pilotCardTexts.reopens] : []),
       ...(step.doubt ? [pilotCardTexts.doubt] : []),
       ...draftLines(step),
     ].join("\n"),

@@ -99,6 +99,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.gets.append(self.path)
         self.cookies.extend(self.headers.get_all("Cookie", []))
         time.sleep(self.slow.get(path, 0))
+        if path == "/drop":
+            # The line breaks before any answer.
+            self.close_connection = True
+            return self.connection.shutdown(socket.SHUT_RDWR)
         if path in ("/nothing", "/file"):
             # No page comes of either: the browser stays where it is.
             self.send_response(200 if path == "/file" else 204)
@@ -121,6 +125,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             port = self.server.server_address[1]
             self.send_response(307)
             self.send_header("Location", "/landed" if self.path == "/moved" else f"http://127.0.0.1:{port}/landed")
+            return self.end_headers()
+        if self.path == "/to/204":
+            self.send_response(204)
+            return self.end_headers()
+        if self.path.startswith("/to/") and "/loads" in self.pages:
+            # The page after a message, as most sites do it.
+            self.send_response(303)
+            self.send_header("Location", "/loads?way=" + self.path[4:])
             return self.end_headers()
         self.reply("<!doctype html><title>Sent</title><p>Received")
 
@@ -244,6 +256,20 @@ class Lab:
             time.sleep(0.02)
         self.join()
         self.shown(path)
+
+    def open_behind(self, address):
+        """A tab that this page opens, and that stays behind it. They know each other."""
+        target, tabs = self.browser.front_tab(self.port)[0], len(self.browser.page_tabs(self.port))
+        self.client.call("Runtime.evaluate", {"expression": f"void open({json.dumps(address)})", "userGesture": True}, session_id=self.session)
+        end = time.monotonic() + 10
+        while len(self.browser.page_tabs(self.port)) == tabs:
+            assert time.monotonic() < end
+            time.sleep(0.02)
+        time.sleep(0.5)
+        self.client.call("Target.activateTarget", {"targetId": target})
+        while self.browser.front_tab(self.port)[0] != target:
+            assert time.monotonic() < end
+            time.sleep(0.02)
 
     def close_other_tabs(self):
         """Back to one tab, whatever a page opened."""

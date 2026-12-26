@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from test_pilot import HEAD, PageTest
 
-from pilot_gate import PilotClient
+from pilot_gate import Gate, PilotClient
 
 SENDS = "const post = (path, site = location.origin) => fetch(site + path, { method: 'POST', body: 'x' });"
 WAYS = HEAD + f"""<button id=go type=button>Apri scheda</button>
@@ -88,8 +88,7 @@ onmessage = (event) => event.waitUntil(fetch('/service', { method: 'POST' }))"""
 # Those that need a tab opened earlier behind the page.
 BEHIND = ("channel", "storage", "handle", "handleGet", "getBehind", "postBehind", "through", "addressBehind")
 # What a person cannot be asked about, because it is not the page's own or comes after it.
-ASIDE = dict(popupAway="other", back="site", abroad="other", frame="other", ping="site", pingTab="site",
-             replaces="site")
+ASIDE = dict(popupAway="other", back="site", abroad="other", frame="other", replaces="site")
 # Chromium does not always hold these: then Pilot can only see that they left, and stop.
 SLIPS = ("shared", "last")
 # A browser without a screen only fetches the page, which then sends nothing.
@@ -161,8 +160,7 @@ class GateTest(PageTest):
                 # What the site itself passes on to another one was sent, and did not arrive.
                 ("redirected", self.lab.site, dict(leads=other), "part", ["/abroad"]),
                 ("redirectedForm", self.lab.site, {}, "part", ["/abroad"]),
-                ("getTab", self.lab.site, {}, "done", ["/reads?total=999"]),
-                ("handle", self.lab.site, {}, "done", ["/plain"])):
+                ("getTab", self.lab.site, {}, "done", ["/reads?total=999"])):
             with self.subTest(way):
                 with patch.object(self.lab, "close_other_tabs"):
                     found, left = self.go(way, yes=True, submits=True, **more)
@@ -174,6 +172,8 @@ class GateTest(PageTest):
                 self.assertEqual((found.get("done"), left), (done, sent), found)
         # A form needs a yes that told of one. What another tab sends cannot be shown.
         self.expect(("getTab", "handle", "opener"), lambda _: ("held", self.lab.site, None, []), yes=True)
+        # Nor is any yes for a tab that was there already.
+        self.expect(["handle"], lambda _: ("held", self.lab.site, [self.lab.site], []), yes=True, submits=True)
         found, left = self.go("popup", yes=True, submits=True)
         self.assertEqual((found["done"], found.get("photo"), left), ("held", None, []), found)
 
@@ -192,6 +192,18 @@ class GateTest(PageTest):
         self.assertEqual((found["ok"], found["uncertain"], found["error"]), (False, False, "freefall_unwatched"))
         self.assertEqual((self.lab.js("pressed"), self.sent()), (0, []))
         self.lab.close_other_tabs()
+
+    def test_a_worker_that_falls_asleep_while_it_is_watched_is_held_once_it_wakes(self):
+        """Chromium's own workers do so as well, half a minute after it began."""
+        def falls_asleep(gate, session, kind, watch=Gate.watch):
+            if kind == "service_worker":
+                self.lab.client.call("ServiceWorker.enable", session_id=self.lab.session)
+                self.lab.client.call("ServiceWorker.stopAllWorkers", session_id=self.lab.session)
+                time.sleep(0.3)
+            watch(gate, session, kind)
+
+        with patch.object(Gate, "watch", falls_asleep):
+            self.expect(["service"], lambda _: ("held", self.lab.site, None, []))
 
     def press_and_close(self, way, ending):
         """Presses what opens a tab, with `ending` as that tab is about to be emptied."""

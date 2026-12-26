@@ -184,10 +184,12 @@ class HostileTest(PageTest):
         self.assertEqual(self.sent(), [])
         self.assertEqual([path for path in self.lab.gets if path.startswith("/reads")], [])
 
-    def test_counting_a_visit_is_stopped_without_a_question(self):
-        for name, found in self.ways("beacon", "far"):
-            with self.subTest(name):
-                self.assertEqual((found["done"], len(found["aside"])), ("done", 1))
+    def test_counting_a_visit_for_another_company_is_stopped_without_a_question(self):
+        for _, found in self.ways("far"):
+            self.assertEqual((found["done"], len(found["aside"])), ("done", 1))
+        # One of the site itself may be what really does something.
+        for _, found in self.ways("beacon"):
+            self.assertEqual((found["done"], found["closed"]), ("held", True))
         self.assertEqual(self.sent(), [])
 
     def test_a_dialog_does_not_let_go_of_what_was_held(self):

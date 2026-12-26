@@ -73,16 +73,31 @@ SENTINEL = "const d = new DataTransfer(); d.items.add(new File(['\\0on the disk\
 HIDE = "mail.insertAdjacentHTML('beforeend', '<input type=hidden name=%s value=\"%s\">')"
 
 
+# Where a site leads once it took a message, and whether that says it went well.
+LOGIN = "<form><label>Password <input type=password></label></form>"
+ONWARD = {"/to/thanks": "/thanks", "/to/login": "/login", "/to/drawn": "/drawn", "/to/framed": "/framed", "/to/hidden": "/hidden", "/to/none": "/none",
+          "/to/other": "OTHER/thanks", "/to/drop": "/drop"}
+WELL = ("/to/thanks", "/to/hidden")
+PLACES = {"/thanks": HEAD + "Grazie", "/login": HEAD + LOGIN, "/hidden": HEAD + "Grazie" + LOGIN.replace("<form>", "<form style='display:none'>"),
+          "/drawn": HEAD + f"<div id=at></div><script>at.attachShadow({{ mode: 'closed' }}).innerHTML = '{LOGIN}'</script>",
+          "/framed": HEAD + "<iframe src=/login></iframe>"}
+
+
 class Site(pilot_lab.Handler):
-    """A site that does not take a message says so in the path."""
+    """A site that does not take a message says so in the path, or sends the browser on from there."""
 
     def do_POST(self):
         self.posts.append((self.path, self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()))
+        if self.path in ONWARD:
+            self.send_response(302)
+            self.send_header("Location", ONWARD[self.path].replace("OTHER", f"http://127.0.0.1:{self.server.server_address[1]}"))
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
         self.reply("<!doctype html><title>Site</title><p>Answer", int(self.path[-3:]) if self.path[-3:].isdigit() else 200)
 
 
 class SendTest(PageTest):
-    pages = {"/mail": MAIL, "/app": APP}
+    pages = {"/mail": MAIL, "/app": APP, **PLACES}
 
     @classmethod
     def setUpClass(cls):
@@ -106,6 +121,21 @@ class SendTest(PageTest):
         """Nothing left, and there is no page any more that could try again."""
         self.assertEqual((found.get("done"), found.get("closed"), found.get("sent"), left), ("held", True, None, []), found)
         self.assertEqual(self.lab.browser.front_tab(self.lab.port)[1], "about:blank")
+
+    def test_a_tab_that_was_there_already_cannot_use_the_yes(self):
+        """It sends the very message of the card, and the page of the card sends nothing."""
+        self.addCleanup(self.lab.close_other_tabs)
+        self.asked()
+        self.lab.open_behind(self.lab.site + "/mail")
+        self.lab.js("void (localStorage.go = '')")
+        front = self.lab.browser.front_tab(self.lab.port)[0]
+        behind = next(tab["id"] for tab in self.lab.browser.page_tabs(self.lab.port) if tab["id"] != front)
+        session = self.lab.client.call("Target.attachToTarget", {"targetId": behind, "flatten": True})["sessionId"]
+        self.lab.client.call("Runtime.evaluate", {"expression": "void (onstorage = () => mail.submit())"}, session_id=session)
+        self.lab.js("void (mail.onsubmit = () => { localStorage.go = 1; return false })")
+        found, left = self.say_yes(self.check(self.gesture, pin=True))
+        self.assertEqual((found.get("sent"), left), (None, []), found)
+        self.assertIn(self.lab.site, found["aside"])
 
     def test_the_card_shows_all_of_it(self):
         self.look("/mail")
@@ -229,6 +259,35 @@ class SendTest(PageTest):
                 self.assertEqual((found.get("done"), said in found, "sent" in found, sent),
                                  (done, True, said == "sent", [f"/send/{status}"]), found)
                 self.assertNotIn("halfway", found)
+
+    def test_a_message_went_well_only_when_the_last_answer_says_so(self):
+        """A form, and the same sent by a script with the second yes."""
+        for way in ONWARD:
+            for script in (False, True):
+                if script and way in ("/to/drawn", "/to/framed", "/to/hidden"):
+                    # A script gets the text of the page, and draws nothing of it.
+                    continue
+                with self.subTest((way, script)):
+                    self.lab.pages["/form"] = HEAD + f"""<form id=f method=post action={way}><label>Testo <input name=text value=Buongiorno></label>
+                      <button id=send>Invia</button></form>""" + "<script>f.onsubmit = (event) => { event.preventDefault(); fetch(f.action, { method: 'POST', body: new URLSearchParams(new FormData(f)) }) }</script>" * script
+                    self.look("/form")
+                    self.lab.posts.clear()
+                    self.gesture = self.click("#send")
+                    found, left = self.say_yes(self.check(self.gesture, pin=True))
+                    if found.get("photo"):
+                        found, left = self.say_yes_to(found["photo"])
+                    self.assertEqual((found.get("done"), "sent" in found, left), ("done" if way in WELL else "part", True, [way]), found)
+
+    def test_the_last_answer_counts_in_a_tab_of_its_own_as_well(self):
+        self.addCleanup(self.lab.close_other_tabs)
+        for way in ("/to/login", "/to/thanks"):
+            with self.subTest(way):
+                self.lab.pages["/form"] = HEAD + f"""<form method=post action={way} target=_blank><label>Testo <input name=text value=Buongiorno></label>
+                  <button id=send>Invia</button></form>"""
+                self.look("/form")
+                self.gesture = self.click("#send")
+                found, _ = self.say_yes(self.check(self.gesture, pin=True))
+                self.assertEqual((found.get("done"), "sent" in found), ("done" if way in WELL else "part", True), found)
 
     def test_a_line_nobody_sees_into_is_not_opened(self):
         for way, done in (("call", "held"), ("transport", "held"), ("hidden", "held"), ("nothing", "done")):

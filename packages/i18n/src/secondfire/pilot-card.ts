@@ -23,6 +23,7 @@ const says = (): Record<string, string> => ({
   [wire.enter]: t({ message: "Press the Enter key", context: "computer command preview" }),
   [wire.key]: t({ message: "Press the key", context: "computer command preview" }),
   [wire.type]: t({ message: "Write", context: "computer command preview" }),
+  [wire.scroll]: t({ message: "Page scrolled", context: "Pilot history" }),
   [wire.nameless]: t({
     message: "Something without a readable name",
     context: "computer command preview",
@@ -52,6 +53,11 @@ const says = (): Record<string, string> => ({
     message: "The page tried to send something. It was stopped, and the page was closed.",
     context: "computer command preview",
   }),
+  [wire.reopens]: t({
+    message:
+      "If you say yes, the page opens again and Pilot presses once. What the page sends while it opens is not stopped.",
+    context: "computer command preview",
+  }),
   [wire.leads]: t({ message: "It leads to this site:", context: "computer command preview" }),
   [wire.hidden]: t({
     message: "The page hides which site it leads to.",
@@ -78,9 +84,11 @@ const says = (): Record<string, string> => ({
     context: "computer command preview",
   }),
   [wire.access]: t({
-    message: "An access key: it is never shown",
+    message:
+      "Hidden value: it looks like a key, but Pilot cannot be sure. If you did not expect it, say no.",
     context: "computer command preview",
   }),
+  [wire.length]: t({ message: "Number of characters:", context: "computer command preview" }),
   [wire.local]: t({
     message: "On the bot's computer that is:",
     context: "computer command preview",
@@ -129,7 +137,7 @@ export function pilotCardView({ text, detail }: { text: string; detail?: string 
     const [, what] = lines;
     // The control comes after what is written or the key. All that follows it is the server's, and
     // each line of a draft has a sign before it that no line of ours has.
-    const name = what === wire.type || what === wire.key ? 3 : 2;
+    const name = what === wire.scroll ? 1 : what === wire.type || what === wire.key ? 3 : 2;
     if (what === wire.key) change(2, keys());
     change(1, said);
     if (lines[name] === wire.nameless) change(name, said);

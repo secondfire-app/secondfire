@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from test_pilot import HEAD, PageTest
 
+import pilot_gate
 import pilot_lines
 import pilot_page
 
@@ -53,10 +54,14 @@ const ways = {{
  swapped: () => kept.send('x'), pulse: () => 0, calm: () => 0,
  both: () => {{ fetch('/order', {{ method: 'POST', body: 'x' }}).catch(() => 0); setTimeout(() => kept.send('x'), 100) }},
  message: () => mail().then(() => kept.send('Paga 50000')), before: () => {{ setTimeout(() => kept.send('Paga 50000')); setTimeout(mail, 100) }}, mailed: () => mail(),
- greets: () => location = '/greets', greetsAndSends: () => {{
+ greets: () => location = '/greets', mailedGreets: () => mail().then(() => location = '/greets'),
+ tells: () => {{ said.postMessage(0); kept.send('x') }},
+ moves: () => {{ history.pushState(0, '', '?way=moves&total=999'); kept.send('x') }}, greetsAndSends: () => {{
    fetch('/order', {{ method: 'POST', body: 'x' }}).catch(() => 0); setTimeout(() => location = '/greets', 100) }},
 }};
 go.onclick = send.onclick = () => ways[new URLSearchParams(location.search).get("way")]();
+// Another tab of the same site hears of it, and talks as well.
+const said = new BroadcastChannel('said'); said.onmessage = () => kept.send('other tab');
 const all = Promise.all([ready, new Promise((go) => worker.onmessage = go),
  new Promise((go) => {{ shared.port.onmessage = go; shared.port.start() }})]).then(() => 1);</script>"""
 WORKER = """const line = new WebSocket(self.location.origin.replace('http', 'ws') + '/line'), open = new Promise((go) => line.onopen = go);
@@ -68,6 +73,7 @@ PAGES = {
     "/inner": HEAD + f"<script>{LINE} const mine = line(); onmessage = () => mine.send('x')</script>",
     "/greets": HEAD + f"""<button id=go type=button>Apri scheda</button><iframe src=/greetsInside></iframe>
 <script>{LINE} const mine = line('/line?hello'); ready.then(() => mine.send('hello')); go.onclick = () => mine.send('x')</script>""",
+    "/bank": HEAD + f"<script>{LINE} const mine = line(); ready.then(() => setInterval(() => mine.send('bank'), 50))</script>",
     "/greetsInside": HEAD + f"<script>{LINE} const mine = line('/line?inside'); ready.then(() => mine.send('inside'))</script>",
 }
 HELD = ("plain", "later", "kept", "promise", "async", "generator", "frame", "newFrame", "frameScript", "asyncThenFrame",
@@ -100,7 +106,7 @@ class LinesTest(PageTest):
     def say_yes_on_the_line(self, found, **more):
         """The card that says that the page speaks where nobody can read. Its page is opened again."""
         gesture, target = self.asked
-        again = self.act(gesture, dict(target, pin=found["pin"]), line=True, reopen=True, **more)
+        again = self.act(gesture, dict(target, pin=found["pin"]), line=True, reopen=found["reopen"], **more)
         time.sleep(0.3)
         return again
 
@@ -138,14 +144,107 @@ class LinesTest(PageTest):
             found = self.say_yes_on_the_line(found)
         self.assertEqual((found.get("error"), self.lab.said), ("freefall_page_changed", []), found)
 
+    def test_a_frame_that_is_another_one_makes_it_another_page(self):
+        """Also when it says the same words, or when nobody can tell what it says."""
+        self.lab.pages["/twin"] = self.lab.pages["/inner"]
+        call = pilot_page.PilotClient.call
+
+        def unreadable(client, method, params=None, **more):
+            if (params or {}).get("worldName") == "secondfire-pilot-words":
+                raise RuntimeError("no such frame")
+            return call(client, method, params, **more)
+
+        for name, page, how in (("another address", KEEPS.replace("far.src =", "near.src = '/twin'; far.src ="), call),
+                                ("another place", KEEPS.replace("width=300 height=50></iframe>\n", "width=300 height=90></iframe>\n", 1), call),
+                                ("nobody can read it", KEEPS, unreadable)):
+            with self.subTest(name), patch.object(pilot_page, "REOPEN_S", 2):
+                self.lab.pages["/keeps"] = KEEPS
+                with patch.object(pilot_page.PilotClient, "call", how):
+                    found, _ = self.go("plain")
+                    self.lab.pages["/keeps"] = page
+                    if found.get("pin"):
+                        found = self.say_yes_on_the_line(found)
+                self.assertEqual((found.get("pin"), self.lab.said), (None, []), found)
+                self.assertNotEqual(found.get("done"), "done", found)
+        self.lab.pages["/keeps"] = KEEPS
+
+    def test_an_address_that_is_another_one_is_not_even_opened(self):
+        found, _ = self.go("moves")
+        self.lab.gets.clear()
+        with patch.object(pilot_page, "REOPEN_S", 2):
+            found = self.say_yes_on_the_line(found)
+        self.assertEqual((found.get("error"), self.lab.gets, self.lab.said), ("freefall_page_changed", [], []), found)
+
+    def test_a_yes_to_a_line_is_for_the_page_of_the_job_only(self):
+        self.look("/keeps?way=calm")
+        self.assertEqual(self.lab.js("all"), 1)
+        self.lab.show_in_front("/keeps?way=tells")
+        self.addCleanup(self.lab.close_other_tabs)
+        self.assertEqual(self.lab.js("all"), 1)
+        self.lab.said.clear()
+        found = self.press("#go", yes=True, line=True)
+        time.sleep(0.5)
+        self.assertEqual((found.get("done"), self.lab.said, found.get("aside")), ("done", ["x"], [self.lab.site]), found)
+
+    def press_while_a_tab_talks(self, at, **how):
+        """The press comes just as a tab that was there already stands at a call of its own."""
+        def start(gate, start=pilot_gate.Gate.start):
+            start(gate)
+            # Behind another tab a clock ticks once a second. What the tab said before the press is its own.
+            time.sleep(1.2)
+            self.lab.said.clear()
+
+        self.look("/keeps?way=plain")
+        self.assertEqual(self.lab.js("all"), 1)
+        self.lab.open_behind(at + "/bank")
+        end = time.monotonic() + 10
+        while "bank" not in self.lab.said:
+            self.assertLess(time.monotonic(), end)
+            time.sleep(0.02)
+        with patch.object(pilot_gate.Gate, "start", start):
+            found = self.press("#go", **how)
+        time.sleep(0.3)
+        self.lab.close_other_tabs()
+        return found, {*self.lab.said}
+
+    def test_a_tab_that_was_there_already_is_not_in_the_yes_though_the_page_opened_it(self):
+        for at in (self.lab.site, self.lab.other):
+            with self.subTest(at):
+                found, said = self.press_while_a_tab_talks(at, yes=True, line=True)
+                self.assertEqual((found.get("done"), said, found.get("aside")), ("done", {"x"}, [at]), found)
+
+    def test_a_tab_that_talks_does_not_help_the_page_past_a_card(self):
+        for at in (self.lab.site, self.lab.other):
+            with self.subTest(at):
+                found, said = self.press_while_a_tab_talks(at)
+                self.assertEqual((found.get("done"), found.get("line"), said), ("held", True, set()), found)
+
+    def test_what_is_not_confirmed_is_not_trusted(self):
+        """A stop that Chromium does not say it set, or a call it does not say it ended."""
+        post = pilot_lines.Lines.post
+        for method, way, answer in (("Debugger.setBreakpointOnFunctionCall", "calm", ("freefall_unwatched", None)),
+                                    ("Runtime.evaluate", "calm", ("freefall_unwatched", None)),
+                                    ("Runtime.terminateExecution", "plain", (None, None))):
+            def fails(lines, session, what, then=None, **params):
+                if what == method and then:
+                    return then(dict(error=dict(code=-32000, message="no")))
+                return post(lines, session, what, then, **params)
+
+            with self.subTest(method), patch.object(pilot_lines.Lines, "post", fails):
+                found, _ = self.go(way)
+                self.assertEqual((found.get("error"), found.get("done")), answer, found)
+                self.assertEqual(found.get("uncertain"), answer[0] is None, found)
+
     def test_a_page_that_was_stopped_on_a_line_never_tries_again(self):
         found, _ = self.go("plain", first="""void (ways.plain = () => { const again = () => { setTimeout(again, 20); kept.send('x') }; again() })""")
         time.sleep(2)
         self.assertEqual((found["done"], self.lab.said), ("held", []), found)
 
-    def test_another_site_in_a_frame_goes_without(self):
+    def test_another_site_in_a_frame_is_asked_about_as_nobody_can_read_what_it_says(self):
         found, left = self.go("farFrame")
-        self.assertEqual((found["done"], left, found.get("aside")), ("done", [], [self.lab.other]), found)
+        self.assertEqual((found["done"], left, found["site"], found["closed"]), ("held", [], self.lab.other, True), found)
+        found = self.say_yes_on_the_line(found, leads=self.lab.other)
+        self.assertEqual((found["done"], len(self.lab.said)), ("done", 1), found)
 
     def test_a_new_line_is_held_with_what_its_address_says(self):
         for way in ("opens", "opensAsync", "asks", "streams", "popup", "inPopup"):
@@ -197,17 +296,31 @@ class LinesTest(PageTest):
         self.assertEqual((found["done"], found.get("line"), left, self.sent()), ("held", None, [], []), found)
 
     def test_a_yes_to_a_message_lets_nothing_else_go_on_a_line(self):
-        for way, done, halfway in (("message", "part", True), ("before", "done", None), ("mailed", "done", None)):
+        for way, done, halfway, again in (("message", "part", True, None), ("before", "done", None, True), ("mailed", "done", None, None)):
             with self.subTest(way):
                 found, left = self.go(way, target="#send", yes=True)
-                self.assertEqual((found.get("done"), found.get("sent"), found.get("halfway"), left, self.sent()),
-                                 (done, True, halfway, [], ["/send"]), found)
+                self.assertEqual((found.get("done"), found.get("sent"), found.get("halfway"), found.get("closed"), self.lab.said, self.sent()),
+                                 (done, True, halfway, again, [], ["/send"]), found)
+                # A page that is opened again connects as it did the first time, and says nothing of what was stopped.
+                self.assertEqual(set(left), {"/line"} if again else set(), found)
                 self.assertEqual(found.get("aside"), None if way == "mailed" else [self.lab.site], found)
         # A message that goes by a line alone cannot be read there: it does not leave.
         for way, first in (("plain", None), ("channel", "rtc()")):
             with self.subTest(way):
                 found, left = self.go(way, target="#send", first=first, yes=True)
                 self.assertEqual((found.get("done"), found.get("closed"), found.get("line"), left), ("held", True, None, []), found)
+
+    def test_a_new_page_may_greet_only_after_the_message_left(self):
+        """Stopped after it, the page would stay half made. Before it, what it says could be the message."""
+        greets = self.lab.pages["/greets"]
+        self.addCleanup(self.lab.pages.update, {"/greets": greets})
+        self.lab.pages["/greets"] = greets.replace("<iframe src=/greetsInside></iframe>", "")
+        for way, done, sent, said in (("mailedGreets", "done", True, ["hello", "/line?hello"]), ("greets", "held", None, [])):
+            with self.subTest(way):
+                found, left = self.go(way, target="#send", yes=True)
+                self.assertEqual((found.get("done"), found.get("sent"), left), (done, sent, said), found)
+                # Let go or stopped, nobody can tell what it was.
+                self.assertTrue(found.get("unheard"), found)
 
     def test_a_message_that_may_have_left_another_way_is_not_told_as_unsent(self):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as silent:
@@ -233,6 +346,7 @@ class LinesTest(PageTest):
             with self.subTest(way=way or target):
                 found, left = self.go(way, target=target)
                 self.assertEqual((found["ok"], found.get("done"), left), (True, "done", ["hello", "/line?hello"]), found)
+                self.assertTrue(found.get("unheard"), found)
         # From the next step on, that line is one like any other.
         self.lab.join()
         self.lab.said.clear()
@@ -256,7 +370,7 @@ class LinesTest(PageTest):
 
     def test_a_calm_page_is_done_and_a_line_that_breaks_after_a_yes_is_not(self):
         found, left = self.go("calm")
-        self.assertEqual((found["done"], found.get("line"), left), ("done", None, []), found)
+        self.assertEqual((found["done"], found.get("line"), found.get("unheard"), left), ("done", None, None, []), found)
         self.lab.pages["/keeps"] = KEEPS.replace("kept.send('x'), later", "kept.send('hang up'), later")
         self.addCleanup(self.lab.pages.update, {"/keeps": KEEPS})
         found, _ = self.go("plain", yes=True)

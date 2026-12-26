@@ -8,8 +8,11 @@ type Tx = Pick<Prisma.TransactionClient, "$queryRaw" | "$executeRaw">;
 type Run = { id: string; spaceId: string; userId: string; botId: string };
 type Answer = { allowed: boolean; by: string };
 
-/** Something the job did, for the person to read. Never what was typed. */
-export type PilotWorkStep = { what: string; changed?: true };
+/**
+ * Something the job did, for the person to read in `what`: never what was typed. `wrote` is that, only to recognize
+ * it in what a page sends. Nobody is shown it, and it goes with the job.
+ */
+export type PilotWorkStep = { what: string; changed?: true; wrote?: string };
 /** A job's permission as it is now. `left` is zero or less once its ten minutes are over. */
 type PilotWorkGrant = { left: number; calls: number; sites: string[]; steps: PilotWorkStep[] };
 
@@ -96,6 +99,14 @@ export async function pilotWorkSteps(db: Tx, runId: string, job: string) {
   const [row] = await db.$queryRaw<Array<{ steps: PilotWorkStep[] }>>`
     SELECT steps FROM pilot_work WHERE run_id = ${runId} AND effect_id = ${job}`;
   return row?.steps ?? [];
+}
+
+/** Every action the person was asked about in this job, as its cards showed it. */
+export async function pilotCardSteps(db: Tx, runId: string, job: string) {
+  const rows = await db.$queryRaw<Array<{ pilot: unknown }>>`
+    SELECT request->'pilot' AS pilot FROM external_effects
+    WHERE "runId" = ${runId} AND request #>> '{pilot,job}' = ${job}`;
+  return rows.flatMap(({ pilot }) => PilotPlanSchema.safeParse(pilot).data?.step ?? []);
 }
 
 export async function notePilotWork(
