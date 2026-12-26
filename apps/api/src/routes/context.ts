@@ -802,16 +802,6 @@ export function createRouterContext(deps: RouterDeps) {
     return user?.labs;
   };
 
-  const boardEnabled = authed.use(async ({ context, next }) => {
-    // SECONDFIRE: guests
-    if (!(await pilotWorkspaceInsider(deps.prisma, context.actor)))
-      throw new ORPCError("FORBIDDEN");
-    if (deps.env?.deploymentLabs?.includes("board")) return next();
-    if (!hasLab(await readUserLabs(context.actor, context.userLabs), "board"))
-      throw new ORPCError("NOT_FOUND");
-    return next();
-  });
-
   const calendarEnabled = authed.use(async ({ context, next }) => {
     // SECONDFIRE: guests
     if (!pilotWorkspaceAppEnabled("calendar")) throw new ORPCError("NOT_FOUND");
@@ -829,10 +819,6 @@ export function createRouterContext(deps: RouterDeps) {
     if (!pilotWorkspaceAppEnabled("collections")) throw new ORPCError("NOT_FOUND");
     if (!(await pilotWorkspaceInsider(deps.prisma, context.actor)))
       throw new ORPCError("FORBIDDEN");
-    if (deps.env?.deploymentLabs?.includes("collections")) return next();
-    if (!hasLab(await readUserLabs(context.actor, context.userLabs), "collections")) {
-      throw new ClientError("FORBIDDEN", "Collections is not enabled for this account");
-    }
     return next();
   });
 
@@ -845,10 +831,6 @@ export function createRouterContext(deps: RouterDeps) {
     }
     return next();
   });
-  const ticketDeps = {
-    prisma: deps.prisma,
-    onTicketChange: deps.ticketChanges,
-  };
 
   return {
     deps,
@@ -878,11 +860,9 @@ export function createRouterContext(deps: RouterDeps) {
     authed,
     inviteAuthed, // SECONDFIRE: web-alias-access
     callsEnabled,
-    boardEnabled,
     calendarEnabled,
-    collectionsEnabled,
+    collectionsEnabled, // SECONDFIRE: guests
     mailEnabled,
-    ticketDeps,
   };
 }
 

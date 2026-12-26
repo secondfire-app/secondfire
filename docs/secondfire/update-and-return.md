@@ -1,6 +1,6 @@
 # Update a server and go back
 
-For an ordinary update of an install whose Compose project is already called `secondfire`: from 0.41.0 (`1f5e0ea112`) to 0.42.0, and the ones after it. The move from another project name is in [install-and-rollback.md](install-and-rollback.md).
+For an ordinary update of an install whose Compose project is already called `secondfire`: from 0.41.0 (`1f5e0ea112`) directly to 0.43.0, and the ones after it. The move from another project name is in [install-and-rollback.md](install-and-rollback.md).
 
 The commands with a name after `bash` are the ones that `.github/workflows/secondfire-update.yml` runs, exactly as written, on an invented install as large as a real one.
 
@@ -32,8 +32,20 @@ The table holds when `update-check.mjs` prints `Way back: open`. When it prints 
 
 **The list of migrations.** A migration that removes something marks itself with `-- deferred` and waits for a later update, so that the version before it still works. Without `RAKAZO_DEPLOYED_MIGRATIONS` it waits only once, and every start of the api runs the migrations: the second start removes the data. In 0.42.0 it is `20270313000000_drop_trial_model_picker`, and 0.41.0 cannot sign anybody in without that column. So the list of the version in use goes in the new environment file, where every later start finds it. The scripts refuse an environment file without it.
 
-**From 0.42.0 back to 0.41.0** the data stays, but 0.41.0 does not know some of it. Until you go forward again:
+**Direct update to 0.43.0.** Use the image that actually runs for the list in step 5. On a database current with 0.41.0, expect seven migrations to run and four to wait. Never substitute the uninstalled 0.42.0 list. The four delayed migrations are:
 
+- `20270313000000_drop_trial_model_picker` removes the column that sign-in reads.
+- `20270316000000_drop_routine_items` removes decisions and the setting for remembering items. The new code no longer uses either.
+- `20270316000001_external_trigger_old_key_drop` removes only the old unique index. Until then use one configuration per account and event.
+- `20270316010000_drop_legacy_boards` removes boards, tickets and comments. A fresh database runs all four immediately. On an existing database the first successful migration run records each name in `_deferred_migrations`. Later runs still wait while the deployment list excludes it.
+
+**Check the worker after opening.** A worker with the content keys copies nonempty boards into shared collections at startup. Check its startup logs and verify an archived and a current ticket in each affected space with an authorized member. Each ticket, its flattened comments and an internal receipt commit together. Attachment links remain text and files retain their permissions. Empty boards, comment identities and edit history, completion dates and assignment links have no equivalent after the drop. Keep the backup. When collections are disabled, the copy still runs. Enable them only by installation choice.
+
+A failed copy stops worker startup. Fix the cause and restart the worker on this version. Never advance the deployment list to force deletion. The deferred migration locks and checks every receipt before deleting anything. If a board changed after a return, reconcile both copies before the next upgrade. A failed trial must be repeated on a new copy. If the real migration failed, first verify all three tables are intact, reconcile the data, and mark only the failed migration rolled back with Prisma before retrying.
+
+**From 0.43.0 back to 0.41.0** the data stays, but 0.41.0 does not know some of it. Until you go forward again:
+
+- Old boards and item decisions return as they were. Changes to collections do not flow back to old boards. Do not edit the two copies independently.
 - Routines that start from an event of a connected app stay still.
 - Credentials that are limited to some bots, and connections shared through a collection, are not shown.
 - The choice to turn off voice transcription is not followed.

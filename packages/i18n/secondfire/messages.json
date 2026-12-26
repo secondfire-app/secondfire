@@ -4777,6 +4777,66 @@
       "message": "The page tried to send something. It was stopped, and the page was closed.",
       "context": "computer command preview",
       "translation": "La pagina ha provato a inviare qualcosa. È stato fermato, e la pagina è stata chiusa."
+    },
+    "oi7IlL": {
+      "message": "Computer erased",
+      "translation": "Computer cancellato"
+    },
+    "Clw1gX": {
+      "message": "Computer erased, but the screen could not refresh. Reconnect to try again.",
+      "translation": "Computer cancellato, ma non è stato possibile aggiornare lo schermo. Riconnettiti per riprovare."
+    },
+    "P9U-Mg": {
+      "message": "Copy cell",
+      "translation": "Copia cella"
+    },
+    "M22Oju": {
+      "message": "Copy Git URL",
+      "translation": "Copia URL Git"
+    },
+    "6KkE32": {
+      "message": "Could not erase computer",
+      "translation": "Impossibile cancellare il computer"
+    },
+    "Ajc4TJ": {
+      "message": "Erase",
+      "translation": "Cancella"
+    },
+    "i23M3r": {
+      "message": "Erase computer",
+      "translation": "Cancella computer"
+    },
+    "-OyRqb": {
+      "message": "Erase computer?",
+      "translation": "Cancellare il computer?"
+    },
+    "3i1occ": {
+      "message": "Erasing…",
+      "translation": "Cancellazione in corso…"
+    },
+    "CZ4UgR": {
+      "message": "Get your API key",
+      "translation": "Ottieni la tua chiave API"
+    },
+    "zH94fL": {
+      "message": "Hide chat",
+      "translation": "Nascondi chat"
+    },
+    "VoGczh": {
+      "message": "Lists in sidebar",
+      "translation": "Elenchi nella barra laterale"
+    },
+    "l2O65x": {
+      "message": "Loading events…",
+      "translation": "Caricamento eventi…"
+    },
+    "d-HlhQ": {
+      "message": "Show chat",
+      "translation": "Mostra chat"
+    },
+    "r_iDWI": {
+      "message": "This permanently deletes everything on this computer, including website sign-ins, for every bot that uses it. Chats stay.",
+      "translation": "Tutti i dati su questo computer, inclusi gli accessi ai siti, verranno eliminati definitivamente per ogni bot che lo usa. Le chat resteranno disponibili."
     }
   },
   "ja": {

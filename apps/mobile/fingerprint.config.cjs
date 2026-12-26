@@ -8,6 +8,7 @@
 
 const ANDROID_ONLY_PLUGINS = new Set([
   "./plugins/with-android-no-gwp-asan",
+  "./plugins/with-android-gradle-perf",
   "./plugins/with-lan-cleartext",
 ]);
 
@@ -100,6 +101,7 @@ const config = isAndroidTarget
       // hashed in `expoConfig`. Ignore its helper modules and Android-only config plugins too.
       ignorePaths: [
         "plugins/with-android-no-gwp-asan.js",
+        "plugins/with-android-gradle-perf.js",
         "plugins/with-lan-cleartext.js",
         "secondfire-app-config.cjs",
         "../../packages/contracts/src/clients/network-host.ts",

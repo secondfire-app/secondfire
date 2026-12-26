@@ -45,7 +45,7 @@ import {
 import { MAX_RECALLED_MEMORIES } from "../../runtime/context/history-compaction.prompt.js";
 import { RememberInputSchema } from "../../tools/builtin-conversation.tool-definition.js";
 import type { RunContext } from "../assembly/run-context.js";
-import { markReadOutsideContent } from "../assembly/run-context.js";
+import { recordOutsideText } from "../assembly/run-context.js";
 import { notifyMemorySuggestion } from "../lifecycle/run-notifications.js";
 import { argsError } from "../turn/tool-args.js";
 import { indexSavedNotes, noteMatches } from "./note-index.js";
@@ -57,6 +57,7 @@ import {
   PRIVATE_BOT_MEMORY_REFUSAL,
   PRIVATE_CHAT_SHARED_MEMORY_REFUSAL,
 } from "./run-tools-memory.prompt.js";
+import { recordFreefallRead } from "./secondfire-freefall-content.js"; // SECONDFIRE: command-lab
 import { freefallHistoryPage } from "./secondfire-freefall-history.js"; // SECONDFIRE: command-lab
 
 /** Cross-chat history requires a surviving direct human request in this app thread. */
@@ -111,7 +112,7 @@ async function readHistoryTool(ctx: RunContext, call: ToolCall) {
         ? Math.max(0, args.sourceOffset)
         : 0;
     const source = entry.source?.slice(offset, offset + 3000) ?? null;
-    await markReadOutsideContent(ctx);
+    await recordFreefallRead(ctx, "other", name); // SECONDFIRE: command-lab
     return call.finish(
       redactConnectorPayload(
         {
@@ -504,7 +505,8 @@ export const memoryTools: ToolHandlers = {
           await noteMatches(ctx, redactSecrets(query, ctx.secrets)),
         )
       : [];
-    if (local.length) await markReadOutsideContent(ctx, local);
+    if (local.length) await recordFreefallRead(ctx, "other", "recall_memory"); // SECONDFIRE: command-lab
+    if (local.length) recordOutsideText(ctx, local);
     if (!ctx.memory.semantic) return { ok: true, value: local };
     const response = await ctx.memory.semantic.recall(
       {
@@ -525,7 +527,8 @@ export const memoryTools: ToolHandlers = {
     // Ids and entities stay as the provider gave them: forget_memory sends them back.
     const shown = response.value.map((recalled) => shownRecalledMemory(recalled, ctx.secrets));
     // All recalled knowledge is derived data; an omitted provider marker cannot certify it.
-    if (shown.length > 0) await markReadOutsideContent(ctx, shown);
+    if (shown.length) await recordFreefallRead(ctx, "other", "recall_memory"); // SECONDFIRE: command-lab
+    if (shown.length > 0) recordOutsideText(ctx, shown);
     return { ...response, value: [...local, ...shown] };
   },
   async reflect_memory(ctx, call) {
@@ -541,7 +544,8 @@ export const memoryTools: ToolHandlers = {
     if (!response.ok) return response;
     const text = response.value.trim();
     // Reflection is provider-generated prose; it cannot attest that its answer is clean.
-    if (text) await markReadOutsideContent(ctx, text);
+    if (text) await recordFreefallRead(ctx, "other", "reflect_memory"); // SECONDFIRE: command-lab
+    if (text) recordOutsideText(ctx, text);
     // Hidden before trimming, so a value with edge whitespace is still matched whole.
     const shown = redactSecrets(response.value, ctx.secrets).trim();
     return { ok: true, value: shown || "No relevant memories." };

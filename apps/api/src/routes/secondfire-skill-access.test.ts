@@ -36,8 +36,17 @@ it("reports skill creation access for the active Space only when the pilot is on
     return createRouterClient(router, { context: { actor } }).me();
   };
 
-  await expect(readMe(guestSpace)).resolves.toMatchObject({ canCreateSkills: false });
-  await expect(readMe(memberSpace)).resolves.toMatchObject({ canCreateSkills: true });
+  await expect(readMe(guestSpace)).resolves.toMatchObject({
+    canCreateSkills: false,
+    collectionsEnabled: false,
+  });
+  await expect(readMe(memberSpace)).resolves.toMatchObject({
+    canCreateSkills: true,
+    collectionsEnabled: true,
+  });
+
+  vi.stubEnv("SECONDFIRE_DISABLED_WORKSPACE_APPS", "collections");
+  await expect(readMe(memberSpace)).resolves.toMatchObject({ collectionsEnabled: false });
 
   vi.stubEnv("KOALA_PILOT", "0");
   await expect(readMe(memberSpace)).resolves.not.toHaveProperty("canCreateSkills");

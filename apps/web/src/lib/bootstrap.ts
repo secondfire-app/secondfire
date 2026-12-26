@@ -7,6 +7,11 @@ import { markOnce } from "./platform/performance";
 import { rpc, selectedSpaceId } from "./query/rpc";
 import { reopenLastChat } from "./spaces/last-chat";
 
+// SECONDFIRE: guests
+let collectionsEnabled = true;
+export function getCollectionsEnabled() {
+  return collectionsEnabled;
+}
 let labs: readonly LabFeature[] = [];
 let maxUploadSizeBytes = ATTACHMENT_MAX_BYTES;
 export function getMaxUploadSizeBytes() {
@@ -142,6 +147,7 @@ function applyCapabilities(bootstrap: AppBootstrap): AppBootstrap {
 
 /** Applies what the account allows (Labs, upload size), as a bootstrap does. */
 export function applyAccountCapabilities(me: Me) {
+  collectionsEnabled = me.collectionsEnabled !== false; // SECONDFIRE: guests
   labs = parseLabs(me.labs);
   maxUploadSizeBytes = attachmentMaxBytes(me);
   for (const listener of capabilityListeners) listener();

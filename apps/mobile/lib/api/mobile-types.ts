@@ -73,6 +73,7 @@ export type MobileMe = Pick<
   // SECONDFIRE: pages
   | "navLinks"
   // SECONDFIRE: guests
+  | "collectionsEnabled" // SECONDFIRE: guests
   | "canCreateSkills"
   // SECONDFIRE: web-alias-access
   | "webAliasRestricted"

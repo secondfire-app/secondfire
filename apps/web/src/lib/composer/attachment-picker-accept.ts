@@ -14,6 +14,7 @@ export function attachmentPickerAccept(userAgent: string): string {
     ".rar",
     ".7z",
     ".csv",
+    ".tsv",
     ".log",
     ".xls",
     ".xlsx",

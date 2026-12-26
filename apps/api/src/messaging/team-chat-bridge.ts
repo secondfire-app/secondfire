@@ -17,7 +17,13 @@ import {
 import { ATTACHMENT_MAX_COUNT, isAttachmentAudioMimeType } from "@rakazo/contracts";
 import { deadlineSignal, withAbort } from "@rakazo/core";
 import type { HeldLease, Prisma, PrismaClient } from "@rakazo/db";
-import { isUniqueViolation, LeaseHeldError, spacePaused, withLease } from "@rakazo/db";
+import {
+  businessChatMember,
+  isUniqueViolation,
+  LeaseHeldError,
+  spacePaused,
+  withLease,
+} from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { InboundAttachmentStore, InboundVoiceTranscriber } from "./inbound-attachments.js";
 import {
@@ -68,7 +74,9 @@ export interface TeamChatBridgeDeps {
 
 type TargetBot = { id: string; spaceId: string; userId: string };
 
-type LiveMessage = Parameters<TeamChatBridgeDeps["teamChat"]["mirrorTranscript"]>[0];
+type LiveMessage = Parameters<TeamChatBridgeDeps["teamChat"]["mirrorTranscript"]>[0] & {
+  externalConversation: { workspaceId: string };
+};
 
 /** Outlasts storing a message's files and transcribing them, with room for the mirror after. */
 const MIRROR_LEASE_MS = VOICE_TRANSCRIBE_BUDGET_MS + 15_000;
@@ -305,7 +313,13 @@ export class TeamChatBridge {
    * ambient message that an edit makes mention the bot becomes that mention.
    */
   private async record(
-    conversation: { id: string; spaceId: string; userId: string; botId: string },
+    conversation: {
+      id: string;
+      workspaceId: string;
+      spaceId: string;
+      userId: string;
+      botId: string;
+    },
     message: TeamChatInboundMessage,
     status: "received" | "observed" | "deferred",
   ) {
@@ -430,6 +444,7 @@ export class TeamChatBridge {
     externalMessageId: string,
     // SECONDFIRE: local-voice
     conversation: {
+      workspaceId: string;
       spaceId: string;
       userId: string;
       botId: string;
@@ -451,6 +466,7 @@ export class TeamChatBridge {
         clientNonce: (index) => teamChatAttachmentNonce(externalMessageId, index),
         limit: options.limit ?? ATTACHMENT_MAX_COUNT,
         downloadDeadline: options.downloadDeadline,
+        memberUserId: businessChatMember(conversation) ?? undefined,
       },
     );
     const artifacts = options.transcribe

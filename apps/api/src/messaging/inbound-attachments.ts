@@ -51,6 +51,8 @@ export type InboundAttachmentStore = (input: {
   downloadDeadline?: number;
   downloadTimeoutMs?: number;
   attempts?: number;
+  /** The member the file is private to. */
+  memberUserId?: string;
 }) => Promise<
   InboundArtifact & {
     /** Downloaded content; absent when a replayed delivery returned a stored row. */
@@ -76,11 +78,12 @@ export async function storeInboundAttachments(
     downloadTimeoutMs?: number;
     attempts?: number;
     reasons?: boolean;
+    memberUserId?: string;
   },
 ) {
   const stored: Array<{ artifact: InboundArtifact; bytes: Uint8Array | undefined }> = [];
   const unavailable: string[] = [];
-  const { downloadDeadline, downloadTimeoutMs, attempts } = options;
+  const { downloadDeadline, downloadTimeoutMs, attempts, memberUserId } = options;
   for (const [index, attachment] of attachments.entries()) {
     const label = (reason: UnavailableReason) =>
       unavailableFileLine(attachment.name, options.reasons ? reason : undefined);
@@ -99,6 +102,7 @@ export async function storeInboundAttachments(
         ...(downloadDeadline !== undefined ? { downloadDeadline } : {}),
         ...(downloadTimeoutMs !== undefined ? { downloadTimeoutMs } : {}),
         ...(attempts !== undefined ? { attempts } : {}),
+        ...(memberUserId ? { memberUserId } : {}),
       });
       stored.push({
         artifact,

@@ -28,8 +28,8 @@ describePostgres("chat send to fetch DB query budget (PostgreSQL)", () => {
     expect(result.totalCommands).toBeGreaterThan(0);
     // SECONDFIRE: tests
     expect(ownCommands(result)).toBeLessThanOrEqual(OWN_COMMANDS);
-    expect(result.totalCommands - ownCommands(result)).toBeLessThanOrEqual(100);
-    expect(result.duplicateExtraCommands - ownDuplicates(result)).toBeLessThanOrEqual(5);
+    expect(result.totalCommands - ownCommands(result)).toBeLessThanOrEqual(99);
+    expect(result.duplicateExtraCommands - ownDuplicates(result)).toBeLessThanOrEqual(3);
     expect(result.emptyRelationCommands).toBe(0);
   });
 
@@ -44,7 +44,7 @@ describePostgres("chat send to fetch DB query budget (PostgreSQL)", () => {
     // SECONDFIRE: tests
     expect(ownCommands(result)).toBeLessThanOrEqual(OWN_COMMANDS);
     expect(result.totalCommands - ownCommands(result)).toBeLessThanOrEqual(98);
-    expect(result.duplicateExtraCommands - ownDuplicates(result)).toBeLessThanOrEqual(6);
+    expect(result.duplicateExtraCommands - ownDuplicates(result)).toBeLessThanOrEqual(5);
     expect(result.emptyRelationCommands).toBe(0);
   });
 });

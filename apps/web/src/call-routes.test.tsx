@@ -63,12 +63,14 @@ vi.mock("./lib/auth/auth", () => ({
 }));
 vi.mock("./lib/bootstrap", () => ({
   getLabs: () => [],
+  getCollectionsEnabled: () => true, // SECONDFIRE: guests
   subscribeLabs: () => () => {},
 }));
 vi.mock("./lib/query/rpc", () => {
   const client = {
     me: mocks.me,
     voice: { status: mocks.voiceStatus },
+    collections: { list: vi.fn(async () => []) },
   };
   const rpc = {
     ...client,

@@ -422,14 +422,17 @@ export default function Account() {
       href: "/shared-pages",
       icon: { ios: "doc.on.doc", android: "documents-outline" },
     },
-    ...enabledWorkspaceApps(me?.labs).map((app: WorkspaceAppDescriptor) => {
-      const meta = WORKSPACE_APP_META[app.id as WorkspaceAppId];
-      return {
-        title: meta.label(),
-        href: app.mobilePath as Href,
-        icon: { ios: meta.ios, android: meta.android },
-      };
-    }),
+    // SECONDFIRE: guests
+    ...enabledWorkspaceApps(me?.labs, { showCollections: me?.collectionsEnabled !== false }).map(
+      (app: WorkspaceAppDescriptor) => {
+        const meta = WORKSPACE_APP_META[app.id as WorkspaceAppId];
+        return {
+          title: meta.label(),
+          href: app.mobilePath as Href,
+          icon: { ios: meta.ios, android: meta.android },
+        };
+      },
+    ),
   ];
 
   return (

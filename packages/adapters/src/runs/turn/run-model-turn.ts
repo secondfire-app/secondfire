@@ -5,6 +5,7 @@ import {
   BACKGROUND_HELPER_TRIGGER,
   containsMeetingTranscript,
   isAppConnectionFollowUp,
+  isOwnerStartedRun,
   redactSecrets,
 } from "@rakazo/core";
 import {
@@ -23,7 +24,6 @@ import { prepareRoutineScript } from "../../routines/routine-script.js";
 import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
 import { personSpeaker } from "../../runtime/context/history-speakers.js";
 import { createRunWorkContinuation } from "../../runtime/pi/secondfire-work-continuation.js"; // SECONDFIRE: work-continuity
-import { offersChecklist } from "../../runtime/pi/tools/checklist.js";
 import { turnMediaLoader } from "../../storage/thread-artifacts.js";
 import { backgroundHelpersAllowed, HELPER_RUN_LIMITS } from "../../tasks/background-helpers.js";
 import { builtinAgentTools } from "../../tools/builtin.tool-definition.js";
@@ -32,7 +32,7 @@ import { snapshotReply } from "../assembly/reply-snapshot.js";
 import type { AssembledTurn } from "../assembly/run-assembly.js";
 import { handbackSaveTarget } from "../assembly/run-computer.js";
 import type { RunContext } from "../assembly/run-context.js";
-import { markReadOutsideContent, saveTurnCheckpoint } from "../assembly/run-context.js";
+import { recordOutsideText, saveTurnCheckpoint } from "../assembly/run-context.js";
 import {
   botEmailInstruction,
   currentTurnDataPrompt,
@@ -226,7 +226,6 @@ function modelTurnRequest(
     memoryUnavailable, // SECONDFIRE: memory
     memoryConsentRequired,
     scratchpadContext,
-    ticketContext,
     turnBlocks,
   } = turn.turnContext;
   const { scripted } = turn.model;
@@ -286,11 +285,8 @@ function modelTurnRequest(
     ? redactSecrets(scratchpadContext, runSecrets)
     : undefined;
   // Keep these snapshots on the live turn. Replayed history comes from stored chat messages.
-  const redactedTicketContext = ticketContext
-    ? redactSecrets(ticketContext, runSecrets)
-    : undefined;
   const turnData = currentTurnDataInPrompt
-    ? currentTurnDataPrompt(redactedMemoryContext, redactedScratchpadContext, redactedTicketContext)
+    ? currentTurnDataPrompt(redactedMemoryContext, redactedScratchpadContext)
     : undefined;
   return {
     botId: bot.id,
@@ -298,7 +294,6 @@ function modelTurnRequest(
     threadId: thread.id,
     runId,
     userTriggered: run.trigger === "user",
-    checklist: offersChecklist(run.trigger, tools),
     ...(run.trigger === "user" &&
     !turnCheckpoint &&
     !currentTurnImages?.length &&
@@ -344,6 +339,11 @@ function modelTurnRequest(
     ...(shouldUseLongRoutineCache(run.trigger, routineNextRunAt, hold.executionStartedAt)
       ? { preferLongAnthropicCache: true }
       : {}),
+    ...(!turn.records.replaysToolHistory &&
+    turn.records.historyReach !== "recent" &&
+    thread.visibleTurnCacheJson
+      ? { visibleTurnCache: thread.visibleTurnCacheJson }
+      : {}),
     ...turnInstructions({
       // SECONDFIRE: work-continuity
       leading: [
@@ -376,7 +376,6 @@ function modelTurnRequest(
         : groupContext,
       messagingContext,
       currentTurnDataInPrompt,
-      redactedTicketContext: currentTurnDataInPrompt ? undefined : redactedTicketContext,
       hasHistoricalContext,
       // A background helper is not offered the history tools, so it gets no guidance on them.
       historyRetrievalEnabled:
@@ -404,7 +403,16 @@ function modelTurnRequest(
             ? disabledBuiltinTools
             : new Set([...disabledBuiltinTools, ...COMPUTER_TOOL_NAMES]),
       offeredFleetTools: offeredFleetTools(strategicBuiltins),
-      followUpsOffered: followUpsOffered(strategicBuiltins, ownerStartedRun, run.trigger),
+      // Check this run's own trigger, not its inherited origin: delegated bot_message and helper
+      // runs never offer self-set follow-ups, keeping their shared system prefix cache-stable.
+      followUpsOffered: followUpsOffered(
+        strategicBuiltins,
+        isOwnerStartedRun(
+          run.trigger,
+          sourceMessage?.role === "user",
+          turn.records.nonOwnerChatRun,
+        ),
+      ),
       backgroundHelpersAllowed: backgroundHelpersAllowed({
         trigger: run.trigger,
       }),
@@ -511,7 +519,7 @@ function modelTurnRequest(
       ? (tool, kind) =>
           kind === "web" // SECONDFIRE: command-lab
             ? recordFreefallRead(ctx, kind, tool)
-            : markReadOutsideContent(ctx, undefined, { ownComputer: false, tool })
+            : recordFreefallRead(ctx, "other", tool)
       : undefined,
     executeTool: scripted
       ? undefined
@@ -530,6 +538,13 @@ function modelTurnRequest(
     onTranscript: (transcript) => {
       state.reply.transcript = transcript;
     },
+    ...(!turn.records.replaysToolHistory && turn.records.historyReach !== "recent"
+      ? {
+          onVisibleTurnCache: (hint: string) => {
+            state.reply.visibleTurnCache = hint;
+          },
+        }
+      : {}),
     onToolCompleted: (completion) => {
       if (effects.restoredPending?.executionId === completion.executionId)
         effects.restoredPending = undefined;
@@ -594,8 +609,10 @@ function modelTurnRequest(
         },
       );
       for (const message of messages) {
-        if (containsMeetingTranscript(message.text))
-          await markReadOutsideContent(ctx, message.text);
+        if (containsMeetingTranscript(message.text)) {
+          recordOutsideText(ctx, message.text);
+          await recordFreefallRead(ctx, "other", undefined, "meeting"); // SECONDFIRE: command-lab
+        }
       }
       return messages;
     },
@@ -669,6 +686,16 @@ function turnInstructions({
     messaging: [parts.messagingContext, parts.replyGuidance],
     history: [parts.hasHistoricalContext, parts.historyRetrievalEnabled, parts.historyMyChats],
     leading, // SECONDFIRE: work-continuity
+    capabilities: [
+      parts.disabledBuiltinTools ? [...parts.disabledBuiltinTools].sort() : null,
+      parts.pageBrowserAllowed,
+      parts.taskCatalogInstruction,
+      parts.offeredFleetTools,
+      parts.followUpsOffered,
+      parts.backgroundHelpersAllowed,
+      parts.memoryRecallOffered,
+      parts.currentTurnDataInPrompt,
+    ],
   };
   const { shared, scoped } = splitUserTurnInstructions(parts);
   const sharedText = shared.filter(Boolean).join("\n\n");

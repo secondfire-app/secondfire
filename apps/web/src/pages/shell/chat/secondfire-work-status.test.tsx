@@ -44,6 +44,7 @@ it("keeps a live region after the composer while work loads, changes and clears"
     act(() =>
       root.render(
         <ChatColumn
+          besideComputer={false}
           drawerOpen={false}
           covered={false}
           findOpen={false}

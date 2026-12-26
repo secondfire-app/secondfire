@@ -104,13 +104,13 @@ export async function forRequest(
   mandatory: boolean,
   account: ActionApprovalResolved,
 ): Promise<FreefallGateResolution> {
-  const { name, args, heldForApproval, ignoresAllowRules } = request;
+  const { name, args, heldForApproval } = request;
   const engine = request[trustedPlan];
   const result = await resolveFreefallGate(
     ctx,
     name,
     engine ? { ...args, freefallEngine: engine } : args,
-    mandatory || heldForApproval || ignoresAllowRules || engine?.verdict === "confirm",
+    mandatory || heldForApproval || engine?.verdict === "confirm",
   );
   if ("refusal" in result) return result;
   if (result.active && name === "pilot_work" && isRecord(args.pilot)) {

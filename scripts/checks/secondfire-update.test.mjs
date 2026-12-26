@@ -104,6 +104,13 @@ test("a migration that removes something waits until the version in use has it t
   assert.deepEqual(plan(["1", "2-drop"]), { runs: ["2-drop", "3"], waits: [] });
 });
 
+test("stops a direct update when the image lost a deferred drop marker", () => {
+  const name = "20270316010000_drop_legacy_boards";
+  const update = { done: ["base"], inUse: ["base"], next: ["base", name] };
+  assert.throws(() => planMigrations({ ...update, deferred: [] }), /drop_legacy_boards/);
+  assert.deepEqual(planMigrations({ ...update, deferred: [name] }), { runs: [], waits: [name] });
+});
+
 test("only what the version in use needs closes the way back", () => {
   const shape = (more) => ({
     ...{ columns: { "public.notes.id": "integer", "public.notes.name": "text" }, names: [] },

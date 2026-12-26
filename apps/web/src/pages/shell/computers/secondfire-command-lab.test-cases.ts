@@ -327,17 +327,17 @@ export function testCommandLab(
       ),
     });
     try {
-      for (const [message, context, expected] of [
-        ["Test command", undefined, "Comando di prova"],
-        ["Proposed action", undefined, "Azione proposta"],
-        ["Scroll down one screen", undefined, "Scorri giù di una schermata"],
-        ["Scroll down", undefined, "Scorri in basso"],
-        ["Proposal cancelled", undefined, "Proposta annullata"],
-        ["Stop", "computer command preview", "Stop"],
-        ["Confirm", "computer command preview", "Conferma"],
-        ["Could not run command", undefined, "Impossibile eseguire il comando"],
+      for (const [translated, expected] of [
+        [t({ message: "Test command" }), "Comando di prova"],
+        [t({ message: "Proposed action" }), "Azione proposta"],
+        [t({ message: "Scroll down one screen" }), "Scorri giù di una schermata"],
+        [t({ message: "Scroll down" }), "Scorri in basso"],
+        [t({ message: "Proposal cancelled" }), "Proposta annullata"],
+        [t({ message: "Stop", context: "computer command preview" }), "Stop"],
+        [t({ message: "Confirm", context: "computer command preview" }), "Conferma"],
+        [t({ message: "Could not run command" }), "Impossibile eseguire il comando"],
       ] as const) {
-        expect(t({ message, ...(context ? { context } : {}) })).toBe(expected);
+        expect(translated).toBe(expected);
       }
 
       const confirmButton = () =>

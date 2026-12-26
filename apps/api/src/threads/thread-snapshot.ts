@@ -1,4 +1,4 @@
-import { freefallSnapshot } from "@rakazo/adapters"; // SECONDFIRE: freefall-engine
+import { freefallSnapshot, recoverAbandonedBoot } from "@rakazo/adapters"; // SECONDFIRE: freefall-engine
 import type { ThreadSnapshot } from "@rakazo/contracts";
 import {
   ACTIVE_RUN_STATUSES,
@@ -8,7 +8,7 @@ import {
   projectMessages,
   runFailureError,
 } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   botRunStatuses,
   isPrivateBot,
@@ -58,7 +58,7 @@ function loadLiveEvents(tx: Prisma.TransactionClient, threadId: string, runs: { 
 }
 
 export async function threadSnapshot(
-  deps: { prisma: PrismaClient; secrets?: RouterDeps["secrets"] }, // SECONDFIRE: freefall-engine
+  deps: { prisma: PrismaClient; events?: ThreadEvents; secrets?: RouterDeps["secrets"] }, // SECONDFIRE: freefall-engine
   target: ThreadTarget,
   viewerId?: string,
   // SECONDFIRE: local-voice
@@ -78,7 +78,7 @@ export async function threadLevelFields(prisma: PrismaClient, threadId: string) 
 }
 
 async function loadThreadSnapshot(
-  deps: { prisma: PrismaClient; secrets?: RouterDeps["secrets"] }, // SECONDFIRE: freefall-engine
+  deps: { prisma: PrismaClient; events?: ThreadEvents; secrets?: RouterDeps["secrets"] }, // SECONDFIRE: freefall-engine
   target: ThreadTarget,
   viewerId?: string,
 ): Promise<ThreadSnapshot> {
@@ -192,6 +192,10 @@ async function loadThreadSnapshot(
       },
       { timeout: 15_000, maxWait: 5_000 },
     );
+    let computer = core.computer;
+    if (await recoverAbandonedBoot({ prisma: deps.prisma, events: deps.events }, computer)) {
+      computer = await deps.prisma.computer.findUnique({ where: { id: computer!.id } });
+    }
     // SECONDFIRE: freefall-engine
     const snapshot = {
       botId: target.botId,
@@ -204,7 +208,7 @@ async function loadThreadSnapshot(
       // SECONDFIRE: command-lab
       computer: toComputerStatus(
         target.botId,
-        core.computer,
+        computer,
         {
           ...core.work,
           pendingProposal: findPendingComputerProposalFromMessages(
@@ -267,7 +271,7 @@ async function loadThreadSnapshot(
             AND status IN ('failed', 'completed', 'cancelled')
           ORDER BY COALESCE("completedAt", "createdAt") DESC, "createdAt" DESC, id DESC
           LIMIT 1`,
-        botRunStatuses(tx, target.memberBotIds),
+        botRunStatuses(tx, target.memberBotIds, viewerId),
       ]);
       const [liveEvents, helperQuestionRuns] = await Promise.all([
         loadLiveEvents(tx, target.threadId, activeRuns),
