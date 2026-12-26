@@ -23,6 +23,8 @@ const ways = {
   one: () => send('/send').catch(again), kept: () => { send('/send', { keepalive: true }); again() },
   leaves: () => { addEventListener('pagehide', () => navigator.sendBeacon('/again', 'x')); again() },
   worker: async () => { send('/send'); (await navigator.serviceWorker.ready).active.postMessage(0) },
+  tab: () => { const w = open('', '_blank'); w.document.write(`<script>const send = ${send}, at = '${location.origin}/again';
+    const again = () => send(at).catch(() => setTimeout(again, 200)); again()<\\/script>`); w.document.close() },
   nothing: () => document.title = 'Fatto',
 };
 const way = new URLSearchParams(location.search).get('way');
@@ -34,11 +36,11 @@ onmessage = (event) => event.waitUntil(mail());"""
 
 def running(place):
     """The two processes that hold this browser: the one that does the steps, and the guard beside it."""
-    found = subprocess.run(["ps", "-axo", "pid=,args="], capture_output=True, text=True).stdout.splitlines()
-    for pid, *args in map(str.split, found):
-        if str(place) in args:
-            return [int(one) for one in (args[-3], pid)]
-    return []
+    def said(*command):
+        return subprocess.run(command, capture_output=True, text=True).stdout.split()
+
+    # What other processes were started with is nobody's business here.
+    return [int(one) for guard in said("pgrep", "-f", f"pilot_guard.py .*{place} ") for one in (*said("ps", "-o", "ppid=", "-p", guard), guard)]
 
 
 class HoldTest(PageTest):
@@ -79,7 +81,7 @@ class HoldTest(PageTest):
             self.assertLess(time.monotonic(), end)
             time.sleep(0.05)
         time.sleep(1.5)
-        self.assertEqual(self.lab.posts, [])
+        self.assertEqual(([one["url"] for one in self.lab.browser.page_tabs(self.lab.port)], self.lab.posts), (["about:blank"], []))
 
     # --------------------------------------------------------------------------------- one process for the whole job
     def test_every_step_of_a_job_meets_the_same_process_and_its_last_word_stays(self):
@@ -109,7 +111,7 @@ class HoldTest(PageTest):
 
     # --------------------------------------------------------------------------------- however it ends
     def test_nothing_leaves_when_it_is_killed(self):
-        for number, way in enumerate(("one", "kept", "leaves", "worker")):
+        for number, way in enumerate(("one", "kept", "leaves", "worker", "tab")):
             with self.subTest(way):
                 self.job = f"killed-{number}"
                 self.assertEqual(self.press(way).get("done"), "held")
@@ -142,6 +144,13 @@ class HoldTest(PageTest):
                         os.kill(running(self.place)[1], signal.SIGKILL)
                     self.assertEqual(self.ask("end")["ended"], dict(sure=False))
                     self.gone()
+
+    def test_a_tab_that_does_not_close_is_never_called_closed(self):
+        """All stays on hold until the guard has ended it."""
+        with patch.dict(os.environ, PILOT_LAB_STAYS="1"):
+            self.assertEqual(self.press("tab").get("done"), "held")
+            self.assertEqual(self.ask("end")["ended"], dict(sure=False))
+            self.gone()
 
     def test_nothing_is_pressed_when_no_guard_can_start(self):
         with patch.dict(os.environ, PILOT_LAB_ALONE="1"):

@@ -10,6 +10,7 @@ from pathlib import Path
 from pilot_lab import load_browser
 
 import page_secrets
+import pilot_end
 import pilot_hold
 
 
@@ -35,4 +36,7 @@ if os.environ.get("PILOT_LAB_ALONE"):
 if os.environ.get("PILOT_LAB_LOST"):
     # A browser that does not say whether its pages are closed.
     pilot_hold.Hold.end = lambda _hold: dict(sure=False)
+if os.environ.get("PILOT_LAB_STAYS"):
+    # A browser that does not close a tab for whoever holds it.
+    pilot_end.close_tabs = lambda _client, _targets, _within_s: set()
 pilot_hold.serve(load_browser(), json.load(sys.stdin))

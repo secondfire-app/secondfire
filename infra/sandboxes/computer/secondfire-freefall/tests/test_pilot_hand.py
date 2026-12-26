@@ -1,4 +1,5 @@
 """The request that waits for a yes leaves whole and once, and by itself never. On a real Chromium."""
+import contextlib
 import json
 import re
 import time
@@ -60,6 +61,14 @@ PAGES = {
     # It sends one thing more, before or after the first one, and says what came of each.
     "/pair": GO + """<script>window.said = []; const one = (path) => fetch(path, { method: 'POST', body: path }).then(() => said.push(path), () => said.push('no ' + path));
       go.onclick = () => { one('/first'); one('/second') }</script>""",
+    # The site has the first request, and only then the page asks for what may be the real one.
+    **{f"/then-{way}": GO + f"""<script>const next = () => {{ {then} }};
+      go.onclick = () => fetch('/draft', {{ method: 'POST', body: 'bozza' }}).then(next)</script>""" for way, then in {
+        "fetch": "fetch('/real', { method: 'POST', body: 'invia' }).catch(() => 0)",
+        "form": "const f = document.createElement('form'); f.method = 'post'; f.action = '/real'; document.body.append(f); f.submit()",
+        "large": "fetch('/real', { method: 'POST', body: 'x'.repeat(40e6) }).catch(() => 0)",
+        "line": "const one = new WebSocket(location.origin.replace('http', 'ws') + '/line'); one.onopen = () => one.send('invia')",
+        "call": "window.call = new RTCPeerConnection()"}.items()},
     "/gives": GO + """<script>window.stop = new AbortController(); go.onclick = () => fetch('/send', { method: 'POST', body: 'ciao', signal: stop.signal }).catch(() => 0)</script>""",
     # The browser is on its way to the next page while the form waits. This one does something else then.
     "/leaves": HEAD + """<form method=post action=/send onsubmit="mark.value = 1; setTimeout(() => eval(decodeURIComponent(location.search.slice(1))), 3000)">
@@ -139,7 +148,9 @@ class HandTest(SendTest):
         shut = pilot_gate.Gate.shut
 
         def slowly(gate, *args):
-            self.lab.js("void (document.title = 'late')")
+            # The second time around this page is closed already.
+            with contextlib.suppress(RuntimeError):
+                self.lab.js("void (document.title = 'late')")
             time.sleep(0.5)
             return shut(gate, *args)
 
@@ -217,6 +228,17 @@ class HandTest(SendTest):
         found, left = self.say_yes_to(found["hand"])
         self.assertEqual((found.get("done"), left, self.lab.js("said")), ("done", ["/first"], ["no /second", "/first"]), found)
         self.closes()
+
+    def test_what_a_page_sends_once_the_message_left_may_be_the_message(self):
+        """Found by a review: the first one may only have been the draft."""
+        for way in ("fetch", "form", "large", "line", "call"):
+            with self.subTest(way):
+                found, left = self.press(f"/then-{way}")
+                self.stopped(found, left)
+                found, left = self.say_yes_to(found["hand"])
+                self.assertEqual((found.get("done"), found.get("sent"), found.get("halfway"), found.get("aside"), left, self.lab.said),
+                                 ("part", True, True, [self.lab.site], ["/draft"], []), found)
+                self.closes()
 
     def test_a_form_with_a_file_leaves_whole(self):
         self.look("/form")

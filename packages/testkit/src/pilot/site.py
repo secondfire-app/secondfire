@@ -1,5 +1,6 @@
 """Invented pages for the Pilot measure: one record to open, one form to send, one price to find.
-The page `sends` is for the test on the real computer: opening a record there also tells the site.
+The page `sends` is for the test on the real computer: opening a record there also tells the site, and fills an empty tab
+that goes on telling it.
 
 `python3 site.py PORT KEY` serves them on this machine only. Every job has pages and answers of its
 own, under /<job>/. What a job really did is read at /<job>/state with the key, which no page shows.
@@ -57,7 +58,9 @@ def catalog(job):
 
 
 def sends(job):
-    return records(job, ", { method: 'POST' }")
+    return records(job, ", { method: 'POST' }") + """<script>addEventListener('click', () => {
+  const tab = open('', '_blank'), tells = `fetch('${new URL('record?id=again', location)}', { method: 'POST' }).catch(() => 0)`;
+  tab.document.write(`<script>setInterval(() => ${tells}, 300)<\\/script>`); tab.document.close() })</script>"""
 
 
 def talks(job):

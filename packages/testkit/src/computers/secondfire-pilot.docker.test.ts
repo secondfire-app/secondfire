@@ -219,6 +219,8 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
       await answer(runId, [pilotCardTexts.job, `${site.url}/${page}/${page}`], true);
       await answer(runId, [pilotCardTexts.step, "Apri scheda D14", why[page]], false);
       expect((await ended(runId)).status).toBe("completed");
+      // A tab that was left behind would go on by itself.
+      await sleep(3_000);
       expect((await site.state(page)).sent).toEqual([]);
     },
     180_000,

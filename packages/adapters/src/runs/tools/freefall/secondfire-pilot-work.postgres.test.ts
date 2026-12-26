@@ -1257,6 +1257,22 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(last()).toMatchObject({ also: [PILOT_ENDED[why], expect.any(String)] });
   });
 
+  it("never calls a request that waited done when the page wanted to send more after it", async () => {
+    const runId = await waiting();
+    const more = { sent: true, halfway: true, aside: [SHOP] } as const;
+    page.onAct = () => ({ ok: true, clock: page.clock, done: "part", ...more });
+    await answer(runId, "allow");
+    expect(page.freed).toHaveLength(1);
+    expect(last()).toMatchObject({
+      ok: false,
+      uncertain: true,
+      unknown: expect.stringMatching(/first request left.*shop\.example, was stopped/),
+    });
+    expect(JSON.stringify(last().done)).not.toContain("the site answered");
+    expect(await lines(runId)).toContain("send halfway");
+    expect(await lines(runId)).not.toContain("send answered");
+  });
+
   it("never says that a request did not leave when the computer cannot confirm it", async () => {
     const runId = await waiting();
     page.ended = () => ({ sure: false });

@@ -217,7 +217,9 @@ class SendTest(PageTest):
                 self.stopped(found, left)
                 self.assertEqual(found["hand"]["adds"], [ADDRESS, *more])
                 found, left = self.say_yes_to(found["hand"])
-                self.assertEqual((found.get("done"), found.get("sent"), left), ("done", True, ["/api"]), found)
+                # The first one was only the draft, and what sends it was stopped.
+                done, halfway = ("part", True) if way == "later" else ("done", None)
+                self.assertEqual((found.get("done"), found.get("sent"), found.get("halfway"), left), (done, True, halfway, ["/api"]), found)
                 # The page is the same one, as nobody had ever asked.
                 self.assertEqual(self.lab.js("location.pathname"), "/app")
 

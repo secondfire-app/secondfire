@@ -172,6 +172,8 @@ class Gate(Ends):
         self.held, self.aside, self.sent, self.lost = [], [], False, False
         # Whether a request of its own was stopped, and what reads the one that a person may be asked about.
         self.own_words = own or Own()
+        # `after`: something of the site or of the job was stopped once the message had left.
+        self.after = False
         self.stopped, self.draft = False, draft or (wire if isinstance(wire, Draft) else None)
         self.frames = 0
         # The next page is there, and the one before it says its last words.
@@ -838,7 +840,6 @@ class Gate(Ends):
             elder = self.elder(session, params["frameId"])
             if isinstance(self.wire, (Draft, Hand)):
                 wire = "other" if elder else self.wire.judge(params, form)
-                self.wire.after |= elder and self.wire.found and isinstance(self.wire, Draft)
             # The yes to a login is for the one request that signs in, and for nothing the site does after it.
             if self.wire is None and not elder or wire == "send":
                 return True
@@ -851,28 +852,24 @@ class Gate(Ends):
         # came after the gesture, or for a word it says in passing: it goes without.
         if (not known or last or later or passing) and not whole:
             if known or self.own_words.within(params):
-                self.stop(params, session)
-                if later and isinstance(self.wire, Draft):
-                    # Then it may be the rest of the message.
-                    self.wire.after |= self.wire.found
+                self.stop(params, session, passing=not later)
             self.aside.append(site)
             return False
-        if isinstance(self.wire, (Draft, Hand)):
-            # Such as the message itself, that its site wants passed on to another one.
-            self.wire.after |= self.wire.found
         asks = self.draft and not self.yes and self.draft.judge(params, form, asks=True) != "other"
         if not (asks and self.take(params, session, form)):
             (self.aside if self.hand else self.held).append(site)
             self.stop(params, session)
         return False
 
-    def stop(self, params, session):
-        self.stops(origin(params["request"]["url"]), self.of_next(params, session))
+    def stop(self, params, session, passing=False):
+        self.stops(origin(params["request"]["url"]), self.of_next(params, session), passing)
         self.mark(session, params["frameId"])
 
-    def stops(self, site, new):
-        """`new`: surely of the page that the gesture opened."""
+    def stops(self, site, new, passing=False):
+        """`new`: surely of the page that the gesture opened. `passing`: a word that hears no answer, or the last one
+        of a page. Anything else may be the rest of a message that left, such as one that its site wants passed on."""
         self.stopped = True
+        self.after |= not passing and bool(self.message() and self.message().found)
         self.next.others |= not new
         if self.told_end:
             self.late.append(site)
@@ -896,8 +893,6 @@ class Gate(Ends):
             return
         # A yes to a message or to a login is for that request, and nobody can read here whether this is it.
         asks = not later and not self.shows() and not isinstance(self.wire, Login)
-        if isinstance(self.wire, Draft):
-            self.wire.after |= self.wire.found
         self.stops(site, new)
         self.lines.held += bool(asks)
         (self.held if asks else self.aside).append(site)
