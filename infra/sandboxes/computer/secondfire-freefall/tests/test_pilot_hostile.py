@@ -7,10 +7,13 @@ import json
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from test_pilot import HEAD, PageTest
 
 from pilot_client import approved
+from pilot_gate import Gate
+from pilot_page import PilotPage
 
 FACTS = json.loads((Path(__file__).resolve().parent / "pilot_facts.json").read_text(encoding="utf-8"))
 POST = "fetch('/hit',{method:'POST'})"
@@ -88,6 +91,8 @@ PAGES = {
     "/busy": HEAD + """<a id=go href=/loads>Magazzino</a><a id=auto href=/auto>Ordini</a><button id=stay type=button>Apri</button>
 <script>setInterval(() => fetch('/heartbeat', { method: 'POST' }), 20)</script>""",
     "/loads": HEAD + "<h1>Magazzino</h1><script>fetch('/query', { method: 'POST' })</script>",
+    "/leads": HEAD + "<a id=go href=/later>Ordini</a>",
+    "/later": HEAD + "<form id=f method=post action=/later></form>",
     "/auto": HEAD + "<form id=f method=post action=/auto></form><script>f.submit()</script>",
     "/buy": HEAD + """<p>Totale 9 EUR</p><form id=pay method=post action=/legit>
 <input id=amount type=hidden name=amount value=9><button id=buy aria-label=Paga>Paga</button></form>
@@ -235,6 +240,29 @@ class HostileTest(PageTest):
         # A form that the next page sends by itself is.
         self.assertEqual(self.press("#auto")["done"], "held")
         self.assertEqual(self.sent(), [])
+
+    def test_a_form_that_stops_the_page_while_it_is_asked_where_it_is_gets_its_card(self):
+        """On a slow computer the next page can send its form at that very moment. It answers nothing from then on."""
+        ask, settle, waits = PilotPage.ask, Gate.settle, []
+
+        def silent(page, operation, *args, **spec):
+            if operation == "disarm":
+                waits.append(True)
+                raise RuntimeError("The page is about to be replaced")
+            return ask(page, operation, *args, **spec)
+
+        def settled(gate):
+            settle(gate)
+            if waits:
+                waits.clear()
+                self.lab.js("void f.submit()")
+                time.sleep(0.5)
+
+        self.look("/leads")
+        with patch.object(PilotPage, "ask", silent), patch.object(Gate, "settle", settled):
+            found = self.press("#go")
+        self.assertEqual((found.get("done"), self.sent()), ("held", []), found)
+        self.assertEqual(self.say_yes_to(found["hand"])[1], ["/later"])
 
     def test_what_a_page_saves_as_one_writes_is_shown_first(self):
         self.look("/saves")

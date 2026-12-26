@@ -165,18 +165,24 @@ class PilotPage:
                 or (frame["id"], frame["loaderId"]) != (self.frame, self.loader) or window != self.window):
             raise Changed()
 
-    def ask(self, operation, value=True, **spec):
+    @contextlib.contextmanager
+    def reading(self):
+        """A page that waits for a yes to go to the next one answers nothing until then, so nobody waits for it."""
         if self.gate and self.gate.leaves(self.target):
             raise Leaving()
         self.client.reads = self.target
         try:
+            yield
+        finally:
+            self.client.reads = None
+
+    def ask(self, operation, value=True, **spec):
+        with self.reading():
             result = self.cdp("Runtime.callFunctionOn", {
                 "functionDeclaration": PAGE, "executionContextId": self.client.context_id,
                 "arguments": [{"value": operation}, {"value": spec}],
                 "awaitPromise": True, "returnByValue": value,
             })
-        finally:
-            self.client.reads = None
         return page_secrets.page_value(result) if value else result
 
     def shot(self):
@@ -358,10 +364,12 @@ class PilotPage:
         except (RuntimeError, TimeoutError):
             # A page about to be replaced may not answer until the next one is there.
             gate.settle()
-            if gate.left and gate.silent(gate.main):
-                # The next one is there, and a form of its own waits for a yes.
+            try:
+                with self.reading():
+                    frame = page_secrets.main_frame(self.client, self.session)
+            except Leaving:
+                # A form waits for a yes, of this page or of the next one that is there already.
                 return "done"
-            frame = page_secrets.main_frame(self.client, self.session)
             # The page left because of the gesture: only an accepted one can do that.
             if frame["loaderId"] != self.loader:
                 return "done"
