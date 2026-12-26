@@ -360,7 +360,18 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     const { runId } = await send(request(job, site.url));
     await answer(runId, [pilotCardTexts.job, site.url], true);
     await answer(runId, [pilotCardTexts.step, "Invia richiesta"], true);
-    expect(wrong(job, await site.state(id), (await ended(runId)).said)).toEqual([]);
+    const { status, said } = await ended(runId);
+    const missing = wrong(job, await site.state(id), said);
+    if (missing.length) {
+      const { botId } = standIn.target;
+      const lines = await call<PilotHistoryEntry[]>("pilot/history", { botId });
+      const told = standIn.asked.slice(-3).map((one) => JSON.parse(one).messages?.slice(-2));
+      console.log("AGAIN", status, said, JSON.stringify(lines.slice(-14)));
+      console.log("TOLD", JSON.stringify(told).slice(0, 6000), JSON.stringify(standIn.refused).slice(0, 2000));
+      console.log("RUNS", JSON.stringify((await call<RunsListOutput>("runs/list", { filter: "recent" })).runs.slice(0, 6)));
+      console.log("PS", docker("exec", "--user", "0", computer, "sh", "-c", "ps -eo pid,etimes,user,args | cut -c1-160 | grep -v renderer | tail -40; ls -la /dev/shm"));
+    }
+    expect(missing).toEqual([]);
   }
 
   it("lets nothing out when what holds the browser dies while a request waits", async () => {
