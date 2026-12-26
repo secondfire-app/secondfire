@@ -370,10 +370,12 @@ class LinesTest(PageTest):
         self.look("/keeps?way=plain")
         self.assertEqual(self.lab.js("all"), 1)
         self.lab.said.clear()
-        with self.lab.turns, patch.object(pilot_lines.Lines, "cut", breaks):
-            found = self.press("#go")
-        self.assertEqual((found["ok"], found["uncertain"]), (False, True), found)
-        self.closes()
+        # Nobody listens in between: the page still stands at its call when the job ends.
+        with self.lab.turns:
+            with patch.object(pilot_lines.Lines, "cut", breaks):
+                found = self.press("#go")
+            self.assertEqual((found["ok"], found["uncertain"]), (False, True), found)
+            self.closes()
         self.assertEqual(self.lab.said, [])
 
 

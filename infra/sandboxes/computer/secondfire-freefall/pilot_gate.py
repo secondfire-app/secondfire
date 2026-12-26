@@ -1022,6 +1022,12 @@ class Gate:
         sure = True
         for _ in range(MOST_TABS):
             self.client.call("Browser.getVersion")
+            # A page that stands still at a call right now is one to close as well.
+            end = time.monotonic() + ASKED_S
+            while not self.lines.settled() and time.monotonic() < end:
+                self.client.call("Browser.getVersion")
+                time.sleep(0.02)
+            sure &= self.lines.settled()
             self.decide(all_of_them=True)
             stuck = {target: sites & {self.sites_of.get(target)} for target, sites in self.stuck.items() if target in self.at}
             stuck = {target: sites for target, sites in stuck.items() if sites}
