@@ -3338,5 +3338,5 @@ Run `pnpm exec vitest run packages/adapters/src/providers/notifications/web-push
 ### Upstream hooks
 
 - `packages/adapters/src/voice/voice-provider-descriptor.ts` and `packages/adapters/src/providers/voice/openai/openai-voice.ts` declare app-only models.
-- `packages/adapters/src/phone-calls/phone-call-service.ts` checks the current choice after replay detection. `packages/adapters/src/phone-calls/phone-call.test-support.ts` seeds a compatible preference.
+- `packages/adapters/src/phone-calls/phone-call-service.ts` checks the current choice after replay detection. `packages/adapters/src/phone-calls/phone-call.test-support.ts` seeds a compatible preference through the credential relation.
 - `packages/adapters/src/index.ts` and `apps/api/src/phone-calls/phone-call-voice.ts` recheck the loaded connection and pass its model.

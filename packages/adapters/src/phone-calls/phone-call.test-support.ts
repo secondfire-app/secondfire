@@ -65,7 +65,7 @@ export function phoneCallFixture() {
           userId,
           provider: "google",
           secretId: id,
-          userPreferences: { create: { userId, isDefault: true } },
+          userPreferences: { create: { isDefault: true } },
         },
       });
       await prismaOf().organization.create({
