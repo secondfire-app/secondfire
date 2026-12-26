@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from test_pilot import HEAD, PageTest
 
-from pilot_gate import PilotClient
+from pilot_gate import Gate, PilotClient
 
 SENDS = "const post = (path, site = location.origin) => fetch(site + path, { method: 'POST', body: 'x' });"
 WAYS = HEAD + f"""<button id=go type=button>Apri scheda</button>
@@ -192,6 +192,18 @@ class GateTest(PageTest):
         self.assertEqual((found["ok"], found["uncertain"], found["error"]), (False, False, "freefall_unwatched"))
         self.assertEqual((self.lab.js("pressed"), self.sent()), (0, []))
         self.lab.close_other_tabs()
+
+    def test_a_worker_that_falls_asleep_while_it_is_watched_is_held_once_it_wakes(self):
+        """Chromium's own workers do so as well, half a minute after it began."""
+        def falls_asleep(gate, session, kind, watch=Gate.watch):
+            if kind == "service_worker":
+                self.lab.client.call("ServiceWorker.enable", session_id=self.lab.session)
+                self.lab.client.call("ServiceWorker.stopAllWorkers", session_id=self.lab.session)
+                time.sleep(0.3)
+            watch(gate, session, kind)
+
+        with patch.object(Gate, "watch", falls_asleep):
+            self.expect(["service"], lambda _: ("held", self.lab.site, None, []))
 
     def press_and_close(self, way, ending):
         """Presses what opens a tab, with `ending` as that tab is about to be emptied."""

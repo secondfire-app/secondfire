@@ -352,6 +352,13 @@ class Gate:
             self.called = None
             for frame in [frame for frame, (_, at) in self.coming.items() if at == params["sessionId"]]:
                 del self.coming[frame]
+        elif method == "Inspector.targetCrashed" and session in self.serving:
+            # Chromium says so of a service worker that falls asleep, its own too. Asleep it sends nothing and answers
+            # nothing. Once it wakes, all that it was told still counts, and its requests are asked about as before.
+            self.sessions.discard(session)
+            self.called = None
+        elif method == "Inspector.targetReloadedAfterCrash" and session in self.serving:
+            self.sessions.add(session)
         elif method == "Runtime.bindingCalled" and params["name"] == self.token:
             word, page = json.loads(params["payload"])
             self.pages.setdefault(page, session)

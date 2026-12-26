@@ -186,19 +186,38 @@ class LinesTest(PageTest):
         time.sleep(0.5)
         self.assertEqual((found.get("done"), self.lab.said, found.get("aside")), ("done", ["x"], [self.lab.site]), found)
 
+    def press_while_a_tab_talks(self, at, **how):
+        """The press comes just as a tab that was there already stands at a call of its own."""
+        def start(gate, start=pilot_gate.Gate.start):
+            start(gate)
+            # Behind another tab a clock ticks once a second. What the tab said before the press is its own.
+            time.sleep(1.2)
+            self.lab.said.clear()
+
+        self.look("/keeps?way=plain")
+        self.assertEqual(self.lab.js("all"), 1)
+        self.lab.open_behind(at + "/bank")
+        end = time.monotonic() + 10
+        while "bank" not in self.lab.said:
+            self.assertLess(time.monotonic(), end)
+            time.sleep(0.02)
+        with patch.object(pilot_gate.Gate, "start", start):
+            found = self.press("#go", **how)
+        time.sleep(0.3)
+        self.lab.close_other_tabs()
+        return found, {*self.lab.said}
+
     def test_a_tab_that_was_there_already_is_not_in_the_yes_though_the_page_opened_it(self):
-        self.addCleanup(self.lab.close_other_tabs)
         for at in (self.lab.site, self.lab.other):
             with self.subTest(at):
-                self.look("/keeps?way=plain")
-                self.assertEqual(self.lab.js("all"), 1)
-                self.lab.open_behind(at + "/bank")
-                self.assertIn("bank", self.lab.said)
-                # What it said before the press is its own.
-                with patch.object(pilot_gate.Gate, "start", lambda gate, start=pilot_gate.Gate.start: (start(gate), time.sleep(0.2), self.lab.said.clear())):
-                    found = self.press("#go", yes=True, line=True)
-                self.assertEqual((found.get("done"), {*self.lab.said}, found.get("aside")), ("done", {"x"}, [at]), found)
-                self.lab.close_other_tabs()
+                found, said = self.press_while_a_tab_talks(at, yes=True, line=True)
+                self.assertEqual((found.get("done"), said, found.get("aside")), ("done", {"x"}, [at]), found)
+
+    def test_a_tab_that_talks_does_not_help_the_page_past_a_card(self):
+        for at in (self.lab.site, self.lab.other):
+            with self.subTest(at):
+                found, said = self.press_while_a_tab_talks(at)
+                self.assertEqual((found.get("done"), found.get("line"), said), ("held", True, set()), found)
 
     def test_what_is_not_confirmed_is_not_trusted(self):
         """A stop that Chromium does not say it set, or a call it does not say it ended."""

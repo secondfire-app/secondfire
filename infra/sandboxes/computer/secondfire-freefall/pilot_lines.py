@@ -262,7 +262,7 @@ class Lines:
                 self.arm(key, late=empty and bool(aux))
         elif method == "Runtime.executionContextDestroyed":
             self.forget(lambda key: key == (session, params["executionContextId"]))
-        elif method == "Runtime.executionContextsCleared":
+        elif method in ("Runtime.executionContextsCleared", "Inspector.targetCrashed"):
             self.gone(session)
             self.forget(lambda key: key[0] == session)
         elif method == "Target.detachedFromTarget":
@@ -397,8 +397,9 @@ class Lines:
         brought = any(at == session and tab in self.arrived for tab, at in self.gate.opened.items())
         self.unheard |= world["late"] or brought
         self.gate.stop_line(site, world["late"] or brought)
-        # A call out of another tab cannot begin again, and must not even be tried: see `fail`.
-        if not one["frame"] or not one["world"]:
+        # A call out of another tab cannot begin again, and must not even be tried: see `fail`. A tab that was there
+        # already may share its process with this page: while a call is ended there, one of this page is not stopped.
+        if not one["frame"] or not one["world"] or session in self.gate.elders:
             return self.fail(session, one)
         one["why"] = "again"
         # Ended right here, it would still make the call. So it begins again: see `paused`.

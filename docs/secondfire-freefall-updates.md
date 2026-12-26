@@ -204,6 +204,7 @@ And where it asks more than needed:
 - Many sites search, or load their next page, in the background with a request that looks like a change. Pilot cannot tell it from one: it closes the page and asks. After the yes the request leaves, but its answer reaches no page, so such a site cannot be used this way. The same goes for a site that saves while one writes and does not bring back the draft.
 - A page that sends something by itself all the time makes Pilot ask at any gesture, because nobody can tell whose request it is. A tab of the same site in the background counts too.
 - A page that writes all the time on a connection it keeps open, such as a chat that says every second that it is there, makes Pilot ask, and open the page again, at nearly every press. There is no exception for regular beats: a message can look like one.
+- A tab that was open already and talks on its connection while Pilot presses in another one: Pilot closes that connection. The tab stays, and most sites connect again by themselves. Ending only the call was not enough: just then a message of the pressed page could leave without a question.
 - After something was stopped on a connection, what was typed on the page and not saved is lost, as with a request. A page that comes back with other words, such as a new message in a list, ends the job.
 - A WebRTC call that the gesture begins in a tab it just opened cannot be taken back: the outcome is uncertain.
 - Watching connections adds a little less than a second to each press without a yes, measured on a small invented page.
@@ -223,6 +224,7 @@ What a page can send with as it goes away, and what happens to it:
 | A worker of the page | Waited for, then held |
 | A shared worker | Waited for, then held, or uncertain when it could not be held |
 | A service worker | Waited for, then ended together with its request. It starts again when the site needs it |
+| A service worker that is asleep | Not waited for: it sends nothing. Its requests are held as soon as it wakes |
 | A frame, also of another site, sandboxed, or taken out of the page | As a page of its own |
 | A tab behind or one the gesture closes | As a page of its own |
 | WebSocket, WebRTC and WebTransport, when a script of the page opens one or speaks on it | Held at the call itself, then the page is closed. After a yes to a card that says so, the page is opened and pressed again |
