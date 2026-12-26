@@ -361,10 +361,10 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     // Pilot's browser is another one: it neither has what the bot's has, nor changes it.
     expect(await visit("pilot")).toEqual([false, false]);
     // The browser writes it to its profile within half a minute.
-    await vi.waitFor(
-      () => docker("exec", "--user", "0", computer, "grep", "-rqa", "invented-account", "/home"),
-      { timeout: 60_000, interval: 1_000 },
-    );
+    await vi.waitFor(() => docker("exec", computer, "grep", "-rqa", "invented-account", "/home"), {
+      timeout: 60_000,
+      interval: 1_000,
+    });
     const other = await mkdtemp(path.join(tmpdir(), "image-"));
     await writeFile(path.join(other, "Dockerfile"), `FROM ${IMAGE}\nLABEL invented=other\n`);
     docker("build", "--quiet", "--tag", `${IMAGE}-other`, other);
@@ -505,9 +505,7 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
 
   it("passes what the site lets Pilot download to the bot", async () => {
     const there = () =>
-      docker("exec", "--user", "0", computer, "find", "/home", "-name", "scheda*.txt")
-        .split("\n")
-        .filter(Boolean);
+      docker("exec", computer, "find", "/home", "-name", "scheda*.txt").split("\n").filter(Boolean);
     const page = `${site.url}/given/gives`;
     const { runId } = await send(
       `Nel browser del tuo computer apri ${page} e apri la scheda D14 e dimmi il codice di ritiro che mostra.`,
@@ -518,7 +516,7 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     expect([status, said]).toEqual(["completed", expect.stringContaining(told.records)]);
     expect(standIn.asked.at(-1)).toContain("Downloads/scheda.txt");
     expect(there()).toEqual([expect.stringMatching(/\/Downloads\/scheda\.txt$/)]);
-    expect(docker("exec", "--user", "0", computer, "cat", there()[0]!)).toBe(told.file);
+    expect(docker("exec", computer, "cat", there()[0]!)).toBe(told.file);
   }, 240_000);
 
   it("sends nothing when the page writes to someone else after the yes", async () => {
