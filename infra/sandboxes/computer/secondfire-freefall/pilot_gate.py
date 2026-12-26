@@ -1,16 +1,17 @@
-"""What a gesture makes the browser send is held back, unless a person said yes to it.
+"""Nothing that can change something leaves the browser without a person's yes, from the first gesture of a job to
+its end.
 
-Reading a page never tells everything its scripts will do. So Chromium itself asks about each request
-from just before a gesture until the page is quiet again. One rule for every tab, old or new, however
-its page got there: a form, or a request that can change something, leaves only for the site that a
-person read on the card of this very action. Requests that only read go on. What Chromium shows but
-cannot hold, such as a request of a shared worker, is told apart as sent.
+Reading a page never tells everything its scripts will do. So Chromium itself asks about each request. One rule
+for every tab, old or new, however its page got there: a form, or a request that can change something, leaves only
+for the site that a person read on the card of this very action. Requests that only read go on. Between two gestures
+nothing has a yes. What Chromium shows but cannot hold, such as a request of a shared worker, is told apart as sent.
 """
 import base64
 import contextlib
 import json
 import re
 import secrets
+import select
 import threading
 import time
 from urllib.parse import urlsplit
@@ -18,11 +19,16 @@ from urllib.parse import urlsplit
 import page_secrets
 from pilot_draft import Draft
 from pilot_lines import Lines
+from pilot_hand import Hand
 from pilot_own import Own
-from pilot_photo import BLANK, Photo
 from pilot_send import FreshConnections, Login
 
 READS = ("GET", "HEAD", "OPTIONS")
+BLANK = "about:blank"
+# What a site asks the browser to do later, also with no page of it open. Nobody could hold that.
+LATER = ("background-sync", "periodic-background-sync", "background-fetch")
+# How long the browser may take to say what a site still wants to send later.
+TAGS_S = 2
 # How long what a page asked for may take to be on hold.
 ASKED_S = 1
 # How long the page must send nothing new, and how long to wait for that at most.
@@ -35,7 +41,7 @@ ARRIVE_S, STOP_S = 10, 2
 # How long a request may wait for the page to say what it is part of, and all tabs to be watched.
 TELL_S, WATCHED_S = 0.15, 4
 WATCH = {"autoAttach": True, "waitForDebuggerOnStart": True, "flatten": True}
-# How many times what a gesture opened is closed, when closing it brings more.
+# How many times pages are closed, when closing them brings more.
 MOST_TABS = 3
 # Chromium's answer for a tab that is closed already.
 CLOSED = "'code': -32001"
@@ -140,14 +146,29 @@ STOP = threading.Event()
 class PilotClient(page_secrets.CdpClient):
     gate = None
 
-    def __init__(self, url):
+    def __init__(self, url, beat=lambda: None):
         super().__init__(url)
-        self._then = {}
+        # `beat`: says that somebody is still here, each time that the browser is asked something.
+        self._then, self.beat = {}, beat
 
     def call(self, *args, **more):
+        self.beat()
         if STOP.is_set() and not (self.gate and self.gate.closing):
             raise Stopped()
         return super().call(*args, **more)
+
+    def listen(self, seconds):
+        """Hear what the browser says, without asking it anything. Waits for the first word at most this long."""
+        self.beat()
+        while self._buf or select.select([self._sock], [], [], seconds)[0]:
+            self._sock.settimeout(10)
+            message, seconds = json.loads(self._read_frame()), 0
+            if not isinstance(message, dict):
+                continue
+            if message.get("id") in self._pending:
+                self._pending[message["id"]] = message
+            elif message.get("method"):
+                self._handle_event(message)
 
     def post(self, method, params, session, then=None):
         """A command nobody waits the answer of, sent while another one is still running. `then` gets the answer."""
@@ -166,12 +187,13 @@ class PilotClient(page_secrets.CdpClient):
         if not then:
             return frame
         then(json.loads(frame))
-        return b"null"
+        return frame
 
     def _handle_event(self, message):
         if self.gate:
             self.gate.hear(message.get("method"), message.get("params") or {}, message.get("sessionId"))
-        if message.get("method") == "Page.javascriptDialogOpening" and not (self.gate and (self.gate.closing or self.gate.stopped)):
+        if message.get("method") == "Page.javascriptDialogOpening" and (
+                not self.gate or self.gate.active and not self.gate.closing and not self.gate.stopped):
             raise Dialog()
         super()._handle_event(message)
 
@@ -183,36 +205,34 @@ class PilotClient(page_secrets.CdpClient):
 
 
 class Gate:
-    """One gesture's requests. `yes` is a person's own yes to it, `submits` one to sending a form.
+    """All that the browser sends, from the first gesture of a job to its end, and one gesture at a time in it.
 
+    `gesture` says what the next one may let out. `yes` is a person's own yes to it, `submits` one to sending a form.
     `leads` is the other site that the card of this action showed, if any. `link` is the whole address
-    of the link under the gesture. `wire` is what that card said would leave: a draft or a saved login.
-    `draft` reads what a press without a yes tries to send, for the card that will ask about it.
+    of the link under the gesture. `wire` is what that card said would leave: a draft, a saved login, or the request
+    in hand. `draft` reads what a press without a yes tries to send, for the card that will ask about it.
     `talks`: that card said that the page speaks on a connection it keeps open. `own` knows what is of this job.
     `clear` raises when nothing may leave any more: a Stop, a person at the screen, the time that is over.
     """
 
-    def __init__(self, page, yes=False, submits=False, leads=None, link=None, wire=None, clear=None, draft=None, talks=False, own=None):
-        self.client, self.main, self.target = page.client, page.session, page.target
-        self.site, self.sites, self.loader = origin(page.url), page.sites, page.loader
-        self.yes, self.submits, self.wire, self.clear = yes, submits, wire, clear or (lambda: None)
-        # What a yes lets go waits here for its own turn. Then the site must answer to it.
-        self.fresh_connections, self.leaving, self.releasing, self.answers = None, [], False, {}
-        self.covered = [self.site, *([leads] if leads else [])]
-        self.unwatched = False
-        # Nothing is anybody's fault before the gesture: what the page was already doing goes on.
-        self.started = self.settled = self.closing = self.left = False
-        self.sessions, self.asked, self.opened, self.inside = {self.main}, {}, {}, set()
+    def __init__(self, client):
+        self.client = client
+        # `holding`: since the first gesture, for good. `during`: from the moment of a gesture until it ended.
+        self.holding = self.during = self.closing = self.unwatched = False
+        # `active`: a step is at work, and a question of a page is in its way.
+        self.active = self.opened_once = False
+        # What happened between the gesture before and this one.
+        self.earlier = {}
+        self.fresh_connections, self.releasing = None, False
+        # The session that watches each page there is, the page each session is a part of, and its site. A second
+        # session on a page is of whoever reads it: that one watches nothing.
+        self.at, self.root, self.sites_of, self.readers = {}, {}, {}, set()
+        self.sessions, self.asked = set(), {}
         # Pages on their way, by the frame they go to. What the page before them sends as it goes away,
         # it sends when they arrive, however long that takes.
         self.coming, self.arrived, self.until = {}, 0, 0
-        # The parts of the page that came after the gesture, and which part each request is from.
-        self.fresh, self.parts = set(), {}
-        # The tabs themselves. Only the pressed link says where one may go: a script that sends a tab to
-        # an address with a question mark can put anything there, or make the site do something.
-        self.link, self.tabs = link, {page.frame}
-        # The other tabs that were there before the gesture, with all that is in them. No yes is for them.
-        self.elders = set()
+        # Which part of a page each request is from.
+        self.parts = {}
         # How each address of a frame inside a page was asked for.
         self.forms, self.plain = set(), set()
         self.waiting, self.passed = [], set()
@@ -220,63 +240,213 @@ class Gate:
         self.cleared = set()
         # The pages and frames there are, those that said they are gone, and those that answered the last call.
         self.token = "p" + secrets.token_hex(12)
-        self.pages, self.gone, self.here, self.calls = {}, set(), set(), {}
+        self.pages, self.gone, self.here, self.calls, self.told = {}, set(), set(), {}, []
         # Workers do not go with their page at once, and may still send what they are busy with.
         self.workers, self.working = set(), 0
         # The site's service workers, and what those that had to be ended were about to send.
         self.serving, self.ended = {}, {}
         self.talking, self.word, self.called, self.limit = set(), "", None, 0
         self.last = time.monotonic()
+        # Everything Chromium says it sent that can change something, and what it asked about first.
+        self.seen, self.paused = {}, set()
+        # Pages that stand still behind a question of their own, and the scopes of the service workers there are.
+        self.dialogs, self.serves = set(), None
+        # Where something was stopped, by page and by site: it would try again, so it is closed at the end.
+        self.stuck, self.stuck_sites = {}, set()
+        # What was stopped after a gesture ended, and whether something may have left then.
+        self.late, self.leaked = [], False
+        # The one request that waits for a yes, and why the last one can not have it any more.
+        self.hand, self.void = None, None
+        self.lines = Lines(self)
+        self.nothing_yet()
+
+    def nothing_yet(self, page=None, yes=False, submits=False, leads=None, link=None, wire=None, clear=None, draft=None, own=None):
+        """How a gesture begins."""
+        self.site, self.sites, self.loader = (origin(page.url), page.sites, page.loader) if page else ("null", [], None)
+        self.target, self.frame = (page.target, page.frame) if page else (None, None)
+        self.main = self.at.get(self.target)
+        self.yes, self.submits, self.wire, self.clear = yes, submits, wire, clear or (lambda: None)
+        # What a yes lets go waits here for its own turn. Then the site must answer to it.
+        self.leaving, self.answers = [], {}
+        self.covered = [self.site, *([leads] if leads else [])]
+        self.settled = self.left = False
+        # Only the pressed link says where a tab may go: a script that sends one to an address with a question
+        # mark can put anything there, or make the site do something.
+        self.link = link
+        # The other tabs that were there before the gesture, with all that is in them. No yes is for them.
+        self.elders = self.at.keys() - {self.target}
+        self.opened = {}
+        # The parts of the page that came after the gesture.
+        self.fresh = set()
         # Where what was held was going. `aside` is what the gesture can do without.
         self.held, self.aside, self.sent, self.lost = [], [], False, False
-        # Whether a request of its own was stopped, and the one that a person may be asked about.
+        # Whether a request of its own was stopped, and what reads the one that a person may be asked about.
         self.own_words = own or Own()
-        self.stopped, self.photo, self.draft = False, None, draft or (wire if isinstance(wire, Draft) else None)
-        # The page itself with its frames and workers, apart from the other tabs.
-        self.own, self.frame, self.serves = {self.main}, page.frame, None
-        # Everything Chromium says it sent that can change something, and what it asked about first.
-        self.seen, self.paused, self.frames = {}, set(), 0
+        self.stopped, self.draft = False, draft or (wire if isinstance(wire, Draft) else None)
+        self.frames = 0
         # The next page is there, and the one before it says its last words.
         self.going = False
-        self.lines = Lines(self, talks)
         # Where the site sent the browser after it took the message, with the last answer there. `astray`: not to
-        # a page that says it went well. `shutdown`: how closing the page went, once it had to be.
-        self.went, self.onward, self.final, self.astray, self.shutdown = None, None, None, None, None
-        # Pages that stand still behind a question of their own, and the address of the page before it was closed.
-        self.dialogs, self.back = set(), None
-        # `newer`: a page that came after the gesture had something stopped. `ours`: something of this job was.
-        self.newer = self.ours = False
+        # a page that says it went well.
+        self.went, self.onward, self.final, self.astray = None, None, None, None
+        self.coming, self.until = {}, 0
 
-    def __enter__(self):
-        if self.yes:
-            self.fresh_connections = FreshConnections(self.client).__enter__()
-        self.lines.__enter__()
+    # -------------------------------------------------------------------------------- as long as the job
+    def open(self):
+        """Watch every tab there is, and every one to come."""
+        if self.opened_once:
+            return
+        self.opened_once = True
+        self.fresh_connections = FreshConnections(self.client).__enter__()
+        self.lines.open()
         self.client.gate = self
+        # Chromium keeps what a site asks for later, and does it when it likes. It goes back to what it was by itself,
+        # as soon as nobody is here any more.
+        for name in LATER:
+            self.client.call("Browser.setPermission", {"permission": {"name": name}, "setting": "denied"})
         # The browser asks as well, after the page: a frame of another site is not watched any more once the
         # page around it goes away, and sends just then. First, since pages take it on as they are watched.
         self.client.call(*HOLD[0])
-        # Frames of other sites that an earlier look already joined are not announced again.
-        for session in (self.main, *self.client._frame_sessions):
-            self.own.add(session)
-            if self.lines.talks:
-                self.lines.free.add(session)
-            self.watch(session, "page")
         everywhere = [{"type": kind} for kind in ("page", *SHARED)]
         self.client.call("Target.setAutoAttach", {**WATCH, "filter": everywhere})
+        self.all_watched()
+        # A page the browser kept whole for the Back button would wake up as it was before it was
+        # watched, and send. With the browser's cache those go too: Back loads the page again.
+        self.client.call("Network.clearBrowserCache", session_id=self.fresh_connections.session)
+
+    def all_watched(self):
         # A page can make another tab, or a script that lives without one, send for it.
         end = time.monotonic() + WATCHED_S
         while not self.watched():
             if time.monotonic() >= end:
                 raise Unwatched()
             self.client.call("Browser.getVersion")
-        # A page the browser kept whole for the Back button would wake up as it was before it was
-        # watched, and send. With the browser's cache those go too: Back loads the page again.
-        self.client.call("Network.clearBrowserCache", session_id=self.main)
-        return self
+
+    @contextlib.contextmanager
+    def gesture(self, page, talks=False, **how):
+        """One gesture. Nothing of the browser is its fault before `start`, and nothing has its yes once it ended."""
+        wrong = None
+        try:
+            self.begin(page, talks, **how)
+            yield self
+        except BaseException as error:
+            wrong = error
+            raise
+        finally:
+            self.rest(wrong)
+
+    def begin(self, page, talks, **how):
+        self.client.call("Browser.getVersion")
+        self.decide(all_of_them=True)
+        self.earlier = {**self.earlier, **self.between()}
+        self.nothing_yet(page, **how)
+        if self.hand is not self.wire:
+            self.drop("refused")
+        if self.main not in self.sessions:
+            raise Unwatched()
+        self.lines.begin(talks)
+        self.all_watched()
+        # Whoever is there says so again: a page that went without a word is nobody to wait for.
+        self.pages, self.gone, self.here = {}, set(), set()
+        self.untell()
+        asked = self.tell("begin()")
+        self.client._pending.update(dict.fromkeys(asked))
+        end = time.monotonic() + WATCHED_S
+        while any(self.client._pending[number] is None and session in self.sessions for number, session in asked.items()):
+            if time.monotonic() >= end:
+                raise Unwatched()
+            self.client.call("Browser.getVersion")
+        for number in asked:
+            del self.client._pending[number]
+
+    def leaks(self):
+        """Whether anything left while nobody was at work."""
+        self.leaked |= self.holding and (self.lines.leaked() or any(number not in self.paused for number in self.seen))
+        self.seen = {}
+
+    def between(self):
+        """What was stopped, or left, since the gesture before. It is told once."""
+        self.leaks()
+        late, leaked, self.late, self.leaked = sorted(set(self.late))[:5], self.leaked, [], False
+        return {**({"late": late} if late else {}), **({"leaked": True} if leaked else {})}
+
+    def told_before(self):
+        earlier, self.earlier = self.earlier, {}
+        return earlier
+
+    @property
+    def restless(self):
+        """Something waits for a moment to pass."""
+        return bool(self.waiting or self.lines.offline or not self.lines.ready())
 
     def start(self):
         """From here on, what the browser sends is the gesture's."""
-        self.started, self.until = True, time.monotonic() + ARRIVE_S
+        self.holding = self.during = True
+        self.until = time.monotonic() + ARRIVE_S
+
+    @contextlib.contextmanager
+    def opening(self, target, url):
+        """The page of a yes to its connections opens again, and may talk on them from the start."""
+        self.nothing_yet()
+        self.link, self.target = url.partition("#")[0], target
+        self.stuck.pop(target, None)
+        self.lines.begin(talks=True)
+        try:
+            yield
+        finally:
+            self.lines.rests()
+
+    def rest(self, wrong=None):
+        """The gesture is over. Whatever it asked for is heard first, also on the way out."""
+        self.closing = True
+        try:
+            if self.during:
+                if not self.settled:
+                    self.settle()
+                self.client.call("Browser.getVersion")
+                self.decide(all_of_them=True)
+                for params, session in self.leaving:
+                    self.refuse(dict(requestId=params["requestId"]), session)
+                if wrong and not isinstance(wrong, Dialog) and (self.sent or self.leaving):
+                    self.mark(self.main)
+                self.leaving = []
+                if wrong:
+                    self.drop("refused")
+                self.end_workers()
+            self.untell()
+        finally:
+            self.closing = self.during = False
+            self.lines.rests()
+
+    def turn(self, seconds=0):
+        """Between two gestures: hear what comes, and stop it."""
+        self.client.listen(min(seconds, 0.05) if self.restless else seconds)
+        self.decide()
+        self.lines.turn()
+        self.lines.online()
+        try:
+            self.watched()
+        except Unwatched:
+            self.unwatched = True
+        if self.hand and time.time() >= self.hand.expires:
+            self.drop("expired")
+
+    def elder(self, session, frame=None):
+        return self.root.get(session) in self.elders or frame in self.elders
+
+    def of(self, *targets):
+        """Every session of these pages."""
+        return {session for session in self.sessions if self.root.get(session) in targets}
+
+    def mark(self, session, frame=None):
+        """Something was stopped here. What a page could not send it sends again when it can."""
+        target = self.root.get(session) or (frame if frame in self.at else None)
+        if target is None and session in self.sites_of:
+            self.stuck_sites.add(self.sites_of[session])
+            return
+        # What only the browser still tells is of a page that is gone, or going.
+        target = target if target in self.at else self.target
+        self.stuck.setdefault(target, set()).add(self.sites_of.get(target, "null"))
 
     def watch(self, session, kind):
         self.sessions.add(session)
@@ -300,12 +470,23 @@ class Gate:
     def tell(self, what):
         """Ask all the pages and frames there are, and those still to come, in one go for each tab."""
         script = self.script(f"self['{self.token}-']?.{what}")
-        return {self.client.post("Page.addScriptToEvaluateOnNewDocument", script, session): session
+
+        def kept(session):
+            return lambda reply: self.told.append((session, reply.get("result", {}).get("identifier")))
+
+        return {self.client.post("Page.addScriptToEvaluateOnNewDocument", script, session, kept(session)): session
                 for session in self.talking & self.sessions}
+
+    def untell(self):
+        """Pages that come later need not hear what was asked before."""
+        told, self.told = self.told, []
+        for session, script in told:
+            if script and session in self.sessions:
+                self.client.post("Page.removeScriptToEvaluateOnNewDocument", {"identifier": script}, session)
 
     def watched(self):
         """Whether the browser confirmed that each tab is watched. One that closed needs nothing."""
-        if self.unwatched and not self.started:
+        if self.unwatched and not self.during:
             raise Unwatched()
         for number, (session, method) in list(self.asked.items()):
             answer = self.client._pending[number]
@@ -316,36 +497,49 @@ class Gate:
             wrong = answer and "error" in answer and method != "Target.setAutoAttach"
             if wrong and session in self.sessions and answer["error"].get("code") != -32001:
                 raise Unwatched()
-        return not self.asked and self.lines.ready() and (self.started or not self.lines.unsure())
+        return not self.asked and self.lines.ready() and (self.during or not self.lines.unsure())
 
     def hear(self, method, params, session):
+        if session in self.readers:
+            if method == "Target.attachedToTarget":
+                self.readers.add(params["sessionId"])
+            return
+        if method == "Target.attachedToTarget" and self.at.get(params["targetInfo"]["targetId"]) in self.sessions:
+            self.readers.add(params["sessionId"])
+            return
+        if method == "Target.detachedFromTarget" and params["sessionId"] in self.readers:
+            self.readers.discard(params["sessionId"])
+            return
         self.lines.hear(method, params, session)
         if session in self.workers and method.startswith("Network."):
             # The page tells of its workers' requests.
             return
         if method == "Target.attachedToTarget":
             info, child = params["targetInfo"], params["sessionId"]
-            # This page is watched already, by the session that reads it.
-            if info["targetId"] == self.target:
-                return
+            target = info["targetId"]
             if info["type"] == "page":
-                self.tabs.add(info["targetId"])
-                if self.started:
-                    self.opened[info["targetId"]] = child
-                    self.inside.add(child)
-                else:
-                    self.elders |= {info["targetId"], child}
+                self.at[target], self.root[child] = child, target
+                self.sites_of[target] = origin(info["url"])
+                if self.during:
+                    self.opened[target] = child
+                elif self.target is not None:
+                    self.elders |= {target}
+            elif info["type"] in SHARED:
+                self.sites_of[child] = origin(info["url"])
+            else:
+                self.root[child] = self.root.get(session)
             if info["type"] == "service_worker":
-                self.serving[child] = info["targetId"]
-            for family_of in (self.own, self.inside, self.elders):
-                if session in family_of:
-                    family_of.add(child)
-            self.lines.join(child, info, session, info["type"] in SHARED and origin(info["url"]) == self.site)
+                self.serving[child] = target
+            self.lines.join(child, info, session)
             self.watch(child, info["type"])
             if params["waitingForDebugger"]:
-                self.lines.begin(child, info)
+                self.lines.wake(child, info)
         elif method == "Target.detachedFromTarget":
             self.sessions.discard(params["sessionId"])
+            for target in [target for target, at in self.at.items() if at == params["sessionId"]]:
+                del self.at[target]
+            if self.hand and self.hand.session == params["sessionId"]:
+                self.hand.over = "moved"
             self.last = self.arrived = time.monotonic()
             if params["sessionId"] in self.workers:
                 self.working = self.last + WORKER_S
@@ -365,12 +559,14 @@ class Gate:
             if word == "later":
                 # This browser sends for a page after it is gone, and asks nobody.
                 self.unwatched = True
-                self.lost = self.sent = self.lost or self.started
+                self.lost = self.sent = self.lost or self.during
             if word == "gone":
                 self.gone.add(page)
             self.here.add((word, page))
         elif method == "Page.frameNavigated":
             frame, self.going = params["frame"], False
+            if session in self.at.values():
+                self.sites_of[self.root.get(session)] = origin(frame["url"])
             if self.ends(frame["loaderId"]):
                 self.last = self.arrived = time.monotonic()
                 self.called = None
@@ -379,11 +575,13 @@ class Gate:
                 self.left = True
             if self.left and session == self.main:
                 self.fresh.add(frame["loaderId"])
+            if self.hand and session in self.at.values() and self.hand.params["frameId"] == frame["id"] and self.hand.page:
+                self.hand.over = "moved"
         elif method == "ServiceWorker.workerRegistrationUpdated":
-            self.serves = {*(self.serves or ()), *(one["scopeURL"] for one in params["registrations"] if not one["isDeleted"])}
+            self.serves = dict(self.serves or {}, **{one["scopeURL"]: not one["isDeleted"] for one in params["registrations"]})
         elif method == "Page.javascriptDialogOpening":
             self.dialogs.add(session)
-            if self.started and (self.stopped or not self.yes):
+            if self.during and (self.stopped or not self.yes):
                 self.cancel(session)
         elif method == "Page.javascriptDialogClosed":
             self.dialogs.discard(session)
@@ -398,7 +596,7 @@ class Gate:
                     self.onward, self.final = (params["request"]["url"], session, params["requestId"]), None
             # Only what goes to a site: not what a page says to Pilot as it goes.
             sends = params["request"]["method"] not in READS and params["request"]["url"].startswith("http")
-            if self.started and sends:
+            if self.holding and sends:
                 self.last = time.monotonic()
                 self.seen[params["requestId"]] = origin(params["request"]["url"])
                 self.parts[params["requestId"]] = params["loaderId"]
@@ -412,9 +610,12 @@ class Gate:
             self.answer(params["requestId"], params["statusCode"])
         elif method == "Network.webSocketFrameSent":
             # Chromium shows it once it left. A site could send a message, or anything, this way.
-            self.frames += self.started
+            self.frames += self.during
         elif method == "Network.loadingFailed":
             self.answer(params["requestId"], None)
+            if self.hand and self.hand.request == params["requestId"] and not self.hand.found:
+                # The page gave it up.
+                self.hand.over = "moved"
             # Nothing arrives: the site had no page to give, it was a file, or another address took over.
             self.ends(params["requestId"])
             if params.get("blockedReason"):
@@ -465,13 +666,16 @@ class Gate:
             if page:
                 # A frame waits for one page at a time: this one takes over, also when it is refused.
                 self.coming.pop(params["frameId"], None)
-            if self.allows(params, session, form):
+            allowed = self.allows(params, session, form)
+            if self.hand and self.hand.params is params:
+                continue
+            if allowed:
                 self.passed.add(params["requestId"])
                 if session is not None and params.get("networkId"):
                     self.cleared.add((params["networkId"], params["request"]["method"], params["request"]["url"]))
                 if page:
                     self.coming[params["frameId"]] = params["networkId"], session
-                if self.started and self.yes and (form or params["request"]["method"] not in READS):
+                if self.during and self.yes and (form or params["request"]["method"] not in READS):
                     self.leaving.append((params, session))
                 else:
                     self.client.post("Fetch.continueRequest", asked, session)
@@ -523,8 +727,6 @@ class Gate:
                 more = {}
                 if isinstance(self.wire, Login) and self.wire.sent and self.wire.request == params["requestId"]:
                     more = dict(postData=self.wire.filled(params), interceptResponse=True)
-                if isinstance(self.wire, Photo):
-                    more = self.wire.filled()
                 self.leaving.pop(0)
                 self.sent = True
                 self.answers[params.get("networkId")] = None
@@ -536,6 +738,45 @@ class Gate:
         finally:
             self.releasing = False
 
+    def let_go(self, hand):
+        """The request in hand, as the page made it, once. False when it is not there any more: then it did not leave."""
+        params, number = hand.params, hand.request
+        self.clear()
+        self.fresh_connections.close_kept()
+        self.clear()
+        self.hand = None
+        if hand.over:
+            self.void = hand.over
+            return False
+        if hand.session is not None and number:
+            self.cleared.add((number, params["request"]["method"], hand.url))
+        self.passed.add(params["requestId"])
+        hand.found = self.sent = True
+        self.answers[number] = None
+        self.went = origin(hand.url), params["resourceType"] == "Document"
+        if self.went[1] and hand.session is not None:
+            self.coming[params["frameId"]] = number, hand.session
+        self.until = max(self.until, time.monotonic() + ARRIVE_S)
+        self.limit = max(self.limit, self.until + LEAVES_S)
+        try:
+            self.client.call("Fetch.continueRequest", dict(requestId=params["requestId"], **hand.filled()), session_id=hand.session)
+        except RuntimeError as error:
+            if not str(error).startswith("Fetch.continueRequest failed"):
+                raise
+            self.void, hand.found, self.sent = "moved", False, False
+            self.answers.pop(number)
+            self.coming.pop(params["frameId"], None)
+            return False
+        return True
+
+    def drop(self, why):
+        """Nobody can say yes to it any more."""
+        hand, self.hand = self.hand, None
+        if hand:
+            self.void = hand.over = hand.over or why
+            self.mark(hand.session, hand.params["frameId"])
+            self.refuse(dict(requestId=hand.params["requestId"]), hand.session)
+
     def answer(self, number, status):
         """The site answered, or never will: None is a request that came to nothing."""
         if number in self.answers and self.answers[number] is None:
@@ -545,7 +786,7 @@ class Gate:
 
     def leads_on(self, number):
         """Whether this is the message that the card showed."""
-        return isinstance(self.wire, (Draft, Photo)) and self.wire.found and number == self.wire.request
+        return isinstance(self.wire, (Draft, Hand)) and self.wire.found and number == self.wire.request
 
     def strayed(self):
         """The site took the message and sent the browser on. Only a good answer of that very site says that it went
@@ -560,7 +801,7 @@ class Gate:
                     return bool(PASSWORD.search(self.text_of(number, session)))
                 state = self.client.call("Runtime.evaluate", {"expression": "document.readyState"}, session_id=session)
                 if state["result"].get("value") == "complete":
-                    return any(map(self.asks_password, (self.own | self.inside) & self.talking & self.sessions))
+                    return any(map(self.asks_password, self.of(self.target, *self.opened) & self.talking))
             time.sleep(0.05)
         return True
 
@@ -610,7 +851,7 @@ class Gate:
     def known(self, params, session):
         """Whether the page said which part of it sends this. Only one that went away leaves a doubt."""
         reads = params["request"]["method"] in READS
-        return reads or not self.left or session != self.main or params.get("networkId") in self.parts
+        return reads or not self.left or not self.during or session != self.main or params.get("networkId") in self.parts
 
     def form(self, params, late):
         """Whether the browser sends a form, or an address a script made up for a tab, which can say
@@ -622,117 +863,116 @@ class Gate:
         if request["method"] not in READS or request["url"] in self.forms:
             return True
         # Only an address with a question mark can carry a form. A redirect was asked for by a site.
-        if ("?" not in request["url"] or request["url"] == self.link or not self.started
+        if ("?" not in request["url"] or request["url"] == self.link or not self.holding
                 or params.get("redirectedRequestId") in self.passed):
             return False
-        if params["frameId"] in self.tabs:
+        if params["frameId"] in self.at:
             return True
         if request["url"] in self.plain:
             return False
         return True if late else None
 
     def allows(self, params, session, form):
+        """Whether it goes on. What may wait for a yes is in `hand` instead."""
         request, kind = params["request"], params["resourceType"]
         site = origin(request["url"])
         writes = form or request["method"] not in READS
+        # What was sent and then passed on to another site is not something of its own.
+        whole = form or params.get("redirectedRequestId") in self.passed
+        known = approved(site, [*self.sites, *self.covered]) or family(site) == family(self.site)
         wire = None
-        if self.started and isinstance(self.wire, Login):
+        if self.during and isinstance(self.wire, Login):
             wire = self.wire.judge(params, session)
             if self.wire.told(request["url"]):
                 wire = "differs"
             if wire == "differs":
                 self.held.append(site)
-                self.stopped = True
+                self.stop(params, session)
                 return False
-        if not self.started or not writes:
+        if not self.holding or not writes:
             return True
+        if not self.during:
+            # Nobody is at work, so nobody is asked.
+            if known or whole or self.own_words.within(params):
+                self.late.append(site)
+                self.mark(session, params["frameId"])
+            return False
         # Of what a page that is gone sends, only the browser still tells, and not under any number. A yes was
         # never meant for it.
         gone = self.yes and session is None and not params.get("networkId")
         # The page that says it is not there any more, and cannot say it again.
         last = self.yes and (self.going or gone) and not form
         passing = kind in ("Ping", "CSPViolationReport") or last
-        # What was sent and then passed on to another site is not something of its own.
-        whole = form or params.get("redirectedRequestId") in self.passed
         # A page that came after the gesture. A yes to a message or to a login says nothing of what it wants.
         later = not whole and self.parts.get(params.get("networkId")) in self.fresh
         if self.yes and approved(site, self.covered) and (self.submits or not form) and not passing and not (later and self.wire):
-            elder = session in self.elders or params["frameId"] in self.elders
-            if isinstance(self.wire, (Draft, Photo)):
+            elder = self.elder(session, params["frameId"])
+            if isinstance(self.wire, (Draft, Hand)):
                 wire = "other" if elder else self.wire.judge(params, form)
-                self.wire.after |= elder and self.wire.found
+                self.wire.after |= elder and self.wire.found and isinstance(self.wire, Draft)
             # The yes to a login is for the one request that signs in, and for nothing the site does after it.
             if self.wire is None and not elder or wire == "send":
                 return True
-            self.stopped = True
-            if wire == "differs":
-                self.picture(params, session, form)
-            (self.held if wire == "differs" else self.aside).append(site)
+            if wire != "differs":
+                self.aside.append(site)
+            elif not self.take(params, session, form):
+                self.held.append(site)
+            self.stop(params, session)
             return False
         # Telling another company about a visit is no reason to ask a person. Nor can they be asked for a page that
-        # came after the gesture: it goes without.
-        known = approved(site, [*self.sites, *self.covered]) or family(site) == family(self.site)
-        if (not known or last or later) and not whole:
-            ours = self.own_words.within(params)
-            self.newer |= later and (ours or known)
-            if ours:
-                self.beside(site)
-                if later and isinstance(self.wire, (Draft, Photo)):
+        # came after the gesture, or for a word it says in passing: it goes without.
+        if (not known or last or later or passing) and not whole:
+            if known or self.own_words.within(params):
+                self.stop(params, session)
+                if later and isinstance(self.wire, Draft):
                     # Then it may be the rest of the message.
                     self.wire.after |= self.wire.found
-            else:
-                self.aside.append(site)
-            return False
-        # The yes was not for this one. On a site of the job it may be a count, or what really deletes something.
-        if self.yes and passing and not whole:
-            self.stopped = True
             self.aside.append(site)
             return False
-        self.held.append(site)
-        self.stopped = True
-        if isinstance(self.wire, (Draft, Photo)):
+        if isinstance(self.wire, (Draft, Hand)):
             # Such as the message itself, that its site wants passed on to another one.
             self.wire.after |= self.wire.found
-        if self.draft and not self.yes and self.draft.judge(params, form, asks=True) != "other":
-            self.picture(params, session, form)
+        asks = self.draft and not self.yes and self.draft.judge(params, form, asks=True) != "other"
+        if not (asks and self.take(params, session, form)):
+            (self.aside if self.hand else self.held).append(site)
+        self.stop(params, session)
         return False
 
-    def beside(self, site):
-        """Something of this job, or that nobody can read, was about to leave where nobody was asked about. The page
-        cannot stay: it would say it again. What the yes was for may still have gone well."""
-        self.stopped = self.ours = True
-        (self.aside if self.yes else self.held).append(site)
-
-    def gone_for_good(self):
-        """Whether the page, opened again, would at once send what was stopped, and nobody would look then."""
-        return self.newer or self.ours and self.own_words.says(self.back or "")
+    def stop(self, params, session):
+        self.stopped = True
+        self.mark(session, params["frameId"])
 
     def shows(self):
         """Whether the card showed a message, or a request, and the yes is for that."""
-        return isinstance(self.wire, Photo) or isinstance(self.wire, Draft) and not self.wire.bare
+        return isinstance(self.wire, Hand) or isinstance(self.wire, Draft) and not self.wire.bare
 
-    def stop_line(self, site, later):
+    def stop_line(self, site, later, session):
         """The page was about to say something to this site on a line it keeps open."""
+        self.mark(session)
+        if not self.during:
+            self.late.append(site)
+            return
         if self.lines.talks:
             # Another tab, that nobody was asked about. The one that was goes on.
             self.aside.append(site)
             return
         # A yes to a message or to a login is for that request, and nobody can read here whether this is it.
         asks = not later and not self.shows() and not isinstance(self.wire, Login)
-        if isinstance(self.wire, (Draft, Photo)):
+        if isinstance(self.wire, Draft):
             self.wire.after |= self.wire.found
-        # What it could not say it would say again, as with a request. Nobody can read whether it is of this job.
-        self.stopped |= not later
+        self.stopped = True
         self.lines.held += bool(asks)
         (self.held if asks else self.aside).append(site)
 
-    def picture(self, params, session, form):
-        """Keep what was just read, when all of it can be shown and this very page sent it."""
+    def take(self, params, session, form):
+        """Keep the very first one for a yes, when all of it can be shown and this very page sent it."""
         whole = self.draft and self.draft.whole and not params.get("redirectedRequestId")
-        mine = session in self.serving or params["frameId"] == self.frame or form and params["frameId"] in self.tabs
-        if self.photo is None and whole and mine:
-            self.photo = Photo.of(params, form, self.draft.on_paper(params))
-            self.adds = self.draft.adds
+        mine = session in self.serving or params["frameId"] == self.frame or form and params["frameId"] in self.at
+        if self.hand or not whole or not mine or self.sent:
+            return False
+        hand = Hand(params, session, origin(params["request"]["url"]), form, self.draft)
+        self.hand = hand if hand.whole else None
+        return hand.whole
 
     def hush(self, sessions):
         """No script of these begins any more, and none is left in the middle of a call: see `Lines.gone`."""
@@ -745,68 +985,132 @@ class Gate:
         Cancel is the only answer that asks for nothing."""
         self.client.post("Page.handleJavaScriptDialog", {"accept": False}, session)
 
-    def end(self):
-        """The one rule for a page that Pilot stopped, whatever the gesture: it is closed, since it would try again
-        what did not leave. Leaving the gate does it as well, for whoever forgets. False when it may still be there."""
-        if self.stopped and self.shutdown is None:
-            self.shutdown = self.shut()
-        return self.shutdown is not False
+    # -------------------------------------------------------------------------------- how the job ends
+    def finish(self):
+        """Close every page where something was stopped, with all that works for it, so that nothing of it tries
+        again once nobody looks. Then the browser is free. What was closed, and what else that took along."""
+        self.closing, told = True, dict(closed=set(), dropped=set())
+        if not self.fresh_connections:
+            return dict(sure=True)
+        self.lost = self.sent = False
+        self.drop("refused")
+        sure = True
+        for _ in range(MOST_TABS):
+            self.client.call("Browser.getVersion")
+            self.decide(all_of_them=True)
+            stuck = {target: sites & {self.sites_of.get(target)} for target, sites in self.stuck.items() if target in self.at}
+            stuck = {target: sites for target, sites in stuck.items() if sites}
+            sites = self.stuck_sites | set().union(*self.stuck.values())
+            self.stuck, self.stuck_sites = {}, set()
+            if not sites:
+                break
+            sure &= self.shut(stuck, sites, told)
+        else:
+            sure = False
+        self.end_workers()
+        self.untell()
+        self.tell("stop()")
+        self.lines.close()
+        self.fresh_connections.__exit__()
+        self.client.call("Browser.getVersion")
+        told = {name: sorted(site for site in sites if site != "null")[:5] for name, sites in told.items()}
+        return dict({name: sites for name, sites in told.items() if sites}, sure=sure and not self.lost)
 
-    def shut(self):
-        """Close the page and all that works for it, so that nothing of it tries again unseen."""
+    def shut(self, stuck, sites, told):
+        """These pages, and the scripts that live without one on these sites. Whether all of it is surely gone."""
         try:
-            self.back = page_secrets.main_frame(self.client, self.main)["url"]
-            for session in self.dialogs & self.sessions:
+            for session in self.dialogs & self.of(*stuck):
                 self.cancel(session)
+            waits = {site for target in stuck for site in stuck[target] if self.wants_later(target)}
             # First of all, so that no script of it can open one more tab while the others close.
-            self.hush(self.own & self.talking & self.sessions)
-            self.close_opened()
-            sites = {self.site, *self.held}
+            self.hush(self.of(*stuck) & self.talking)
             for one in self.client.call("Target.getTargets", {"filter": [{"type": "shared_worker"}]})["targetInfos"]:
                 if origin(one["url"]) in sites:
                     self.client.call("Target.closeTarget", {"targetId": one["targetId"]})
-            # The browser itself wakes a service worker, with no page open, to send what did not leave.
-            self.client.call("ServiceWorker.enable", session_id=self.main)
-            end = time.monotonic() + LEAVES_S
-            while self.serves is None:
-                if time.monotonic() >= end:
-                    return False
-                self.client.call("Browser.getVersion")
-                time.sleep(0.02)
-            for scope in self.serves:
-                if origin(scope) in sites:
-                    self.client.call("ServiceWorker.unregister", {"scopeURL": scope}, session_id=self.main)
+            forgotten = self.unregister(sites)
             # What the page asked for last may not be on hold yet. Closed now, nobody would know that it stayed.
             end = time.monotonic() + ASKED_S
             while not self.paused.issuperset(self.seen) and time.monotonic() < end:
                 self.client.call("Browser.getVersion")
                 time.sleep(0.02)
             self.tell("begin()")
-            self.client.call("Page.navigate", {"url": BLANK}, session_id=self.main, timeout_s=5)
+            for target in stuck:
+                self.client.call("Page.navigate", {"url": BLANK}, session_id=self.at[target], timeout_s=5)
             # What each part of it sends as it goes away is held, and waited for: that runs with the scripts
             # turned off just the same.
             self.settle()
-            self.client.call("Network.clearBrowserCache", session_id=self.main)
-            return page_secrets.main_frame(self.client, self.main)["url"] == BLANK
+            self.client.call("Network.clearBrowserCache", session_id=self.fresh_connections.session)
+            left = {one["targetId"] for one in self.client.call("Target.getTargets")["targetInfos"] if one["url"] != BLANK}
+            told["dropped"] |= waits & forgotten
+            told["closed"] |= {site for target in stuck.keys() - left for site in stuck[target]}
+            return not stuck.keys() & left and forgotten >= sites
         except (RuntimeError, TimeoutError):
             return False
+
+    def wants_later(self, target):
+        """Whether this site had asked for something to be sent later. Since the first gesture none can, so it is older."""
+        session = self.at[target]
+        with contextlib.suppress(RuntimeError, TimeoutError, KeyError):
+            frame = page_secrets.main_frame(self.client, session)["id"]
+            world = self.client.call("Page.createIsolatedWorld", dict(frameId=frame, worldName=self.token), session_id=session)
+            found = self.client.call("Runtime.evaluate", dict(
+                expression="""(async () => {
+                  for (const one of await navigator.serviceWorker.getRegistrations())
+                    if ((await one.sync?.getTags())?.length) return true;
+                  return false })()""",
+                contextId=world["executionContextId"], awaitPromise=True, returnByValue=True), session_id=session, timeout_s=TAGS_S)
+            return found["result"].get("value") is True
+        return False
+
+    def unregister(self, sites):
+        """The browser itself wakes a service worker, with no page open, to send what did not leave. The sites that
+        surely have none any more."""
+        session = self.fresh_connections.session
+        self.serves = None
+        self.client.call("ServiceWorker.enable", session_id=session)
+
+        def wait(ready):
+            end = time.monotonic() + LEAVES_S
+            while not ready() and time.monotonic() < end:
+                self.client.call("Browser.getVersion")
+                time.sleep(0.02)
+            return ready()
+
+        def left():
+            return {origin(scope) for scope, there in self.serves.items() if there} & sites
+
+        if not wait(lambda: self.serves is not None):
+            return set()
+        for scope, there in list(self.serves.items()):
+            if there and origin(scope) in sites:
+                self.client.call("ServiceWorker.unregister", {"scopeURL": scope}, session_id=session)
+        wait(lambda: not left())
+        self.client.call("ServiceWorker.disable", session_id=session)
+        return sites - left()
 
     def outcome(self, done, sure=True):
         """How a step ended, whatever the step was. This is the only place that says it, and has one rule: when nobody
         can tell how one part of it went, nobody can tell how it went. `sure`: what only that step can know."""
         loose = done == "part" or not sure
-        # Nobody knows what came of it, so the page may not go on either.
-        self.stopped |= self.yes and (loose or self.slipped())
-        # From here on nothing of a page that was stopped can try again, whatever a person answers and whenever.
-        loose |= not self.end()
         # The last time that anybody listens to the browser. What is read after it is all from the same moment.
         loose |= self.lines.slipped()
         loose |= self.unclear()
         found, after = bool(self.message() and self.message().found), self.twice()
-        done = "held" if self.held else done
+        if self.hand and self.hand.over:
+            # The page gave it up at once.
+            self.aside.append(self.hand.site)
+            self.drop("moved")
+        done = "held" if self.held or self.hand else done
         # What stayed and what left cannot both be the whole story.
         doubt = loose or after or done == "held" and (self.sent or bool(self.lines.spoke) or found)
+        if doubt:
+            # Nobody knows what came of it, so there is nothing to ask, and the page may not go on when nobody looks.
+            self.drop("refused")
+            self.mark(self.main)
         aside, told = self.aside, {}
+        if self.hand:
+            # One is asked about. The others of the same gesture go without.
+            aside = aside + self.held
         if found and after and not loose and self.answers.get(self.wire.request) in range(200, 400):
             # The message surely left, and only what the page wanted to send after it stayed.
             aside, told = aside + self.held, dict(sent=True, halfway=True)
@@ -814,21 +1118,16 @@ class Gate:
             told = {"refused" if self.refused() and not doubt else "sent": True}
         if aside:
             told["aside"] = sorted(set(aside))[:5]
-        if self.lines.unheard:
-            # A page that came after the gesture spoke on a connection it keeps open, or tried to.
-            told["unheard"] = True
+        if self.stopped and done == "done":
+            told["kept"] = True
         return dict(told, ok=True, done="part" if doubt else done)
 
     def message(self):
-        return self.wire if isinstance(self.wire, (Draft, Photo)) else None
+        return self.wire if isinstance(self.wire, (Draft, Hand)) else None
 
     def twice(self):
         """Who sends something more once the message left may be sending the message in two parts."""
         return bool(self.message() and self.message().after)
-
-    def slipped(self):
-        """Whether anything is in doubt so far."""
-        return self.lines.slipped() or self.unclear() or self.twice()
 
     def unclear(self):
         """Whether nobody knows what came of it: a page never arrived, or something left that could not be held."""
@@ -842,8 +1141,11 @@ class Gate:
         """Too large to read whose it is, so every tab is told to stop it."""
         for session in (None, *self.sessions):
             self.client.post("Fetch.failRequest", dict(requestId=request, errorReason="Aborted"), session)
+        self.mark(self.main)
+        if not self.during:
+            self.late.append(self.site)
+            return
         self.held.append(self.site)
-        # What it could not send it would send again, as with any other.
         self.stopped = True
         # A second yes would end the same way, so there is nothing left to ask.
         self.sent = self.sent or self.yes
@@ -939,7 +1241,7 @@ class Gate:
         # A page that was written anew by a script lost everything that listened, also what tells that it is gone.
         self.tell("begin()")
         with contextlib.suppress(RuntimeError, TimeoutError):
-            self.hush(self.inside & self.talking & self.sessions)
+            self.hush(self.of(*self.opened) & self.talking)
         closing = dict(self.opened)
         for session in closing.values():
             # What a page sends while its tab is closed can no longer be held, so the tab is emptied first.
@@ -954,28 +1256,3 @@ class Gate:
             with contextlib.suppress(RuntimeError):
                 self.client.call("Target.closeTarget", {"targetId": target})
             del self.opened[target]
-
-    def __exit__(self, wrong=None, *_):
-        # Leaving lets go of every request still held: hear them all first, also on the way out.
-        self.closing = True
-        try:
-            if self.settled or not self.started:
-                self.client.call("Browser.getVersion")
-            else:
-                self.settle()
-            self.decide(all_of_them=True)
-            for params, session in self.leaving:
-                self.refuse(dict(requestId=params["requestId"]), session)
-            if self.leaving:
-                self.client.call("Browser.getVersion")
-            if self.started and wrong and wrong is not Dialog and (self.sent or self.leaving):
-                self.stopped = True
-            self.end()
-            self.end_workers()
-            self.tell("stop()")
-        finally:
-            with contextlib.suppress(RuntimeError, TimeoutError):
-                self.lines.close()
-            if self.fresh_connections:
-                self.fresh_connections.__exit__()
-            self.client.gate = None
