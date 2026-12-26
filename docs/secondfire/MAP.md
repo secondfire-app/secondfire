@@ -2190,7 +2190,7 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `apps/mobile/lib/api/secondfire-mobile-update.ts`
 - `apps/mobile/lib/api/secondfire-mobile-update.test.ts`
 - `apps/mobile/lib/platform/secondfire-app-config.test.ts`
-- `apps/mobile/lib/platform/secondfire-version.ts` names the Secondfire release before the store version.
+- `apps/mobile/lib/platform/secondfire-version.ts` reads the active Expo config on iOS and Android. The embedded build and OTA manifest both carry the release from `apps/desktop/package.json`, also used by the server bundle and Mac About panel.
 - `apps/mobile/lib/platform/secondfire-publish-update.test.ts`
 - `apps/mobile/scripts/publish-update.mjs`
 - `docs/secondfire/PHONES.md`
@@ -2224,8 +2224,8 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `apps/desktop/src/main/this-computer/local-stack.ts` — Handles the desktop stack when local images are disabled.
 - `.gitignore` — Excludes local mobile OTA staging artifacts and stray private key files under `apps/mobile/certs/`.
 - `apps/api/src/http/sessionless-routes.ts` — Lists `GET /api/mobile-updates/manifest` as a public pre-signed OTA manifest route.
-- `apps/mobile/app/(settings)/account.tsx` — Mounts the iOS Settings manual update control below the version footer.
-- `apps/mobile/lib/platform/app-version.ts` and `apps/mobile/lib/platform/app-version.test.ts` — Put the Secondfire release first in the version line under Settings. The native fingerprint leaves it out.
+- `apps/mobile/app/(settings)/account.tsx` — Shows the release above the smaller app build in Account, with the same reading order for screen readers. Mounts the iOS manual update control below the footer.
+- `apps/mobile/lib/platform/app-version.ts` and `apps/mobile/lib/platform/app-version.test.ts` — Keep the running release and installed build separate. The native fingerprint leaves the release out. Run `pnpm exec vitest run apps/mobile/lib/platform/{app-version,secondfire-app-config,secondfire-publish-update}.test.ts`.
 - `apps/mobile/app.config.ts` — Wraps Expo configuration with the mobile preset and accepts its iOS bundle identifier fallback.
 - `apps/mobile/lib/api/client-update.ts` — Uses the Koala distribution channel for the required update and exports the single-flight download and reload helpers for the Settings update control.
 - `apps/mobile/lib/billing/self-hosted-support.ts` — Uses the support link configured for the Koala package.

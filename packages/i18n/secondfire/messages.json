@@ -884,6 +884,10 @@
       "message": "Live control needs a private chat with a bot.",
       "translation": "Live control needs a private chat with a bot."
     },
+    "iTSwCP": {
+      "message": "App {version}",
+      "translation": "App {version}"
+    },
     "eUKbBj": {
       "message": "Checking…",
       "context": "mobile update",
@@ -3926,6 +3930,10 @@
     "DMvuZ-": {
       "message": "Live control needs a private chat with a bot.",
       "translation": "Il Controllo Live richiede una chat privata con un agente."
+    },
+    "iTSwCP": {
+      "message": "App {version}",
+      "translation": "App {version}"
     },
     "eUKbBj": {
       "message": "Checking…",

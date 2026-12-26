@@ -18,6 +18,7 @@ export type AppUpdateIdentity =
     };
 
 export type AppVersionInfo = {
+  releaseLabel: string | null; // SECONDFIRE: distribution
   /** Store / native binary version, e.g. `1.0.3 (10)`. */
   nativeLabel: string | null;
   update: AppUpdateIdentity;
@@ -104,7 +105,7 @@ function storeVersion(): { version: string | null; build: string | null } {
 export function getAppVersionInfo(): AppVersionInfo {
   const { version, build } = storeVersion();
   return {
-    nativeLabel: withSecondfireVersion(formatNativeVersionLabel(version, build)), // SECONDFIRE: distribution
+    ...withSecondfireVersion(formatNativeVersionLabel(version, build)), // SECONDFIRE: distribution
     update: resolveUpdateIdentity(),
   };
 }
