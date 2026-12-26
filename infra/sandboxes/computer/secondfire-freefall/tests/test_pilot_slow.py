@@ -41,6 +41,9 @@ const ways = {{
 go.onclick = () => ways[window.way]();</script>"""
 PAGES = {
     "/ways": WAYS,
+    # Nothing of it speaks as it goes: a last word that comes late makes the outcome uncertain.
+    "/form": WAYS.replace(LEAVES % "", "").replace("/inner", "/still"),
+    "/still": HEAD,
     "/next": HEAD + "<p>Magazzino</p>",
     "/never": HEAD,
     "/first": HEAD + f"<script>{LEAVES % ''}</script>",
@@ -292,12 +295,12 @@ class SlowTest(PageTest):
                 self.assertLess(time.monotonic() - start, pilot_gate.ARRIVE_S)
 
     def test_a_form_the_person_allowed_is_done_when_its_answer_is_there(self):
-        found, _ = self.go("order", yes=True, submits=True, wait=0)
+        found, _ = self.go("order", page="/form", yes=True, submits=True, wait=0)
         found, left = self.say_yes_to(found["hand"])
         self.assertEqual((found["ok"], found.get("done"), left.count("/order")), (True, "done", 1), found)
         self.assertEqual(self.lab.js("document.title"), "Sent")
         self.lab.slow["/order"] = 2.5
-        found, _ = self.go("order", yes=True, submits=True, wait=0)
+        found, _ = self.go("order", page="/form", yes=True, submits=True, wait=0)
         self.lab.posts.clear()
         with patch.object(pilot_gate, "ARRIVE_S", 0.5):
             found, _ = self.say_yes_to(found["hand"])

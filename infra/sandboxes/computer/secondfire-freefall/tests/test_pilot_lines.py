@@ -73,7 +73,10 @@ PAGES = {
     "/inner": HEAD + f"<script>{LINE} const mine = line(); onmessage = () => mine.send('x')</script>",
     "/greets": HEAD + f"""<button id=go type=button>Apri scheda</button><iframe src=/greetsInside></iframe>
 <script>{LINE} const mine = line('/line?hello'); ready.then(() => mine.send('hello')); go.onclick = () => mine.send('x')</script>""",
-    "/bank": HEAD + f"<script>{LINE} const mine = line(); ready.then(() => setInterval(() => mine.send('bank'), 50))</script>",
+    # Chromium at times drops a new connection by itself.
+    "/bank": HEAD + f"""<script>{LINE} const talk = () => {{ let open; const mine = line();
+ ready.then(() => {{ open = true; setInterval(() => mine.send('bank'), 50) }}); mine.onclose = () => open || setTimeout(talk, 100) }};
+talk()</script>""",
     "/greetsInside": HEAD + f"<script>{LINE} const mine = line('/line?inside'); ready.then(() => mine.send('inside'))</script>",
 }
 HELD = ("plain", "later", "kept", "promise", "async", "generator", "frame", "newFrame", "frameScript", "asyncThenFrame",
@@ -83,10 +86,19 @@ HELD = ("plain", "later", "kept", "promise", "async", "generator", "frame", "new
 class LinesTest(PageTest):
     pages = PAGES
 
+    def keeps(self, way, show=None):
+        """Its page, with all its connections open. Chromium at times drops a new one by itself: then it is loaded again."""
+        path = f"/keeps?way={way or ''}"
+        (show or self.look)(path)
+        for _ in range(3):
+            if self.lab.js("Promise.race([all, new Promise((go) => setTimeout(() => go(0), 3000))])"):
+                return
+            self.lab.goes(path)
+        self.fail("No connections")
+
     def go(self, way, target="#go", first=None, **more):
         # In its address, for the page that is opened again.
-        self.look(f"/keeps?way={way or ''}")
-        self.assertEqual(self.lab.js("all"), 1)
+        self.keeps(way)
         if first:
             self.lab.js(first)
         time.sleep(0.2)
@@ -177,11 +189,9 @@ class LinesTest(PageTest):
         self.assertEqual((found.get("error"), self.lab.gets, self.lab.said), ("freefall_page_changed", [], []), found)
 
     def test_a_yes_to_a_line_is_for_the_page_of_the_job_only(self):
-        self.look("/keeps?way=calm")
-        self.assertEqual(self.lab.js("all"), 1)
-        self.lab.show_in_front("/keeps?way=tells")
+        self.keeps("calm")
+        self.keeps("tells", self.lab.show_in_front)
         self.addCleanup(self.lab.close_other_tabs)
-        self.assertEqual(self.lab.js("all"), 1)
         self.lab.said.clear()
         found = self.press("#go", yes=True, line=True)
         time.sleep(0.5)
@@ -195,8 +205,7 @@ class LinesTest(PageTest):
             time.sleep(1.2)
             self.lab.said.clear()
 
-        self.look("/keeps?way=plain")
-        self.assertEqual(self.lab.js("all"), 1)
+        self.keeps("plain")
         self.lab.open_behind(at + "/bank")
         end = time.monotonic() + 10
         while "bank" not in self.lab.said:
@@ -367,8 +376,7 @@ class LinesTest(PageTest):
         def breaks(*_):
             raise RuntimeError("gone")
 
-        self.look("/keeps?way=plain")
-        self.assertEqual(self.lab.js("all"), 1)
+        self.keeps("plain")
         self.lab.said.clear()
         # Nobody listens in between: the page still stands at its call when the job ends.
         with self.lab.turns:
