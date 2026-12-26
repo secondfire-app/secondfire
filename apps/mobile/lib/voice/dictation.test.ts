@@ -33,6 +33,7 @@ function fakeRecognizer() {
     start,
     stop: vi.fn(),
     abort,
+    getStateAsync: async () => "inactive", // SECONDFIRE: call-interrupt
     isRecognitionAvailable: () => true,
     requestPermissionsAsync: async () => ({ granted: true }),
     getSupportedLocales: async () => ({ locales: [] }),

@@ -2,9 +2,9 @@ import { ph, t } from "@lingui/core/macro";
 import {
   AiConsentBlocked,
   CALL_ECHO_GUARD_MS,
-  callClientNonce,
   callRunStatus,
   callTurn,
+  callTurnNonce, // SECONDFIRE: call-interrupt
   createCallEnding,
   createCallReplySpeech,
   createCallSendTracker,
@@ -42,6 +42,8 @@ import {
 import type { CallStart, CallState, CallSwitch } from "./call-state";
 import { callStateChanged } from "./call-state";
 import type { LiveVoiceClient } from "./live-voice-client";
+import { detectorMic } from "./microphone-handoff-secondfire"; // SECONDFIRE: call-interrupt
+import { turnInterruption } from "./turn-interruption-secondfire"; // SECONDFIRE: call-interrupt
 
 let state: CallState | null = null;
 /** The session the call started in: a sign-out or an account or server change ends the call. */
@@ -110,6 +112,19 @@ let pendingTranscript: string | { error: unknown } = "";
 /** Takes over a turn that asks for another bot: the bot to hand over to, or nothing. */
 let switchBot: ((text: string) => CallSwitch | undefined) | undefined;
 const watchers = new Set<() => void>();
+
+// SECONDFIRE: call-interrupt
+const interruption = turnInterruption({
+  state: () => state,
+  cut(exchanges) {
+    ++speechSeq;
+    deps.stopSpeaking();
+    sealStream();
+    set({ phase: "listening", caption: "", exchanges });
+  },
+  finish: (text) => void handleTranscript(text),
+  lost: () => setMuted(true),
+});
 
 /** Stops the running microphone session, if any; a held or blocked microphone stays so. */
 function closeMic(): void {
@@ -338,6 +353,7 @@ export function endCall(): void {
       closeServerCall(botId, closingCallId, durationSeconds),
     );
   }
+  interruption.clear(); // SECONDFIRE: call-interrupt
   const wasLive = liveMode;
   liveMode = false;
   if (liveClient) {
@@ -412,6 +428,7 @@ export function setMuted(muted: boolean): void {
     return;
   }
   if (muted) {
+    interruption.stop(); // SECONDFIRE: call-interrupt
     pendingTranscript = "";
     closeMic();
     return;
@@ -454,6 +471,7 @@ async function listen(caption = ""): Promise<void> {
 
 /** Opens one microphone session, unless one is already running or the call is muted. */
 async function openMic(): Promise<void> {
+  if (interruption.interrupted) return; // SECONDFIRE: call-interrupt
   if (state?.phase !== "listening" || !micShut() || state.muted) return;
   // A code is typed on screen: the call must not hear or transcribe it. Until the thread's
   // first snapshot arrives, the call cannot tell, so it waits for that too.
@@ -477,6 +495,12 @@ async function openMic(): Promise<void> {
   };
   let localOnly = false;
   try {
+    // SECONDFIRE: call-interrupt
+    if (detectorMic.busy) {
+      const stopped = await detectorMic.released();
+      if (!mine()) return;
+      if (!stopped) return setMuted(true);
+    }
     // SECONDFIRE: local-voice
     if (deps.localOnly) {
       localOnly = await deps.localOnly(botId, controller.signal);
@@ -630,6 +654,7 @@ async function handleTranscript(raw: string): Promise<void> {
   // The call this turn belongs to: hanging up and calling the same bot again before
   // send resolves must not hand the new call the old run.
   const turnCallId = callId;
+  spokenMessageId = null; // SECONDFIRE: call-interrupt
   set({
     phase: "thinking",
     heard: text,
@@ -654,7 +679,7 @@ async function handleTranscript(raw: string): Promise<void> {
   if (next.kind === "answer") callRunId = next.runId;
   else callRunId = null;
   try {
-    const clientNonce = callClientNonce(turnCallId);
+    const clientNonce = callTurnNonce(turnCallId, interruption.takeCut()); // SECONDFIRE: call-interrupt
     const sendRequest =
       next.kind === "answer"
         ? deps
@@ -738,6 +763,7 @@ function onReply(messageId: string, text: string, runId?: string): void {
     ending.current.kind === "bot_ended"
   )
     return;
+  if (interruption.interrupted) return; // SECONDFIRE: call-interrupt
   if (messageId === spokenMessageId) return;
   // A reply to something typed into the thread mid-call belongs on screen only.
   if (callRunId && runId && runId !== callRunId) return;
@@ -816,6 +842,9 @@ function onThread(next: MobileSnapshot, nextReply?: MobileMessage): void {
     return;
   }
   if (pendingCallSecretAsk(next)) {
+    // SECONDFIRE: call-interrupt
+    if (interruption.interrupted) mic = { kind: "held_for_code" };
+    interruption.stop();
     pendingTranscript = "";
     // Also when the mic never opened (the thread loaded late): the caller still needs to know.
     if (mic.kind === "held_for_code") set({ caption: t`Hang up, then enter the code on screen.` });
@@ -831,6 +860,7 @@ function onThread(next: MobileSnapshot, nextReply?: MobileMessage): void {
     mic = CLOSED;
     if (state.phase === "listening") void listen();
   }
+  if (interruption.interrupted) return; // SECONDFIRE: call-interrupt
   if (!nextReply) speakFailedTurn();
   speakAsWritten(nextReply);
 }
@@ -954,6 +984,7 @@ function endTurn(): void {
 function onCallEnded(ended: CallEnded): void {
   if (!state || ended.callId !== callId) return;
   if (ending.current.kind === "switching" || ending.current.kind === "bot_ended") return;
+  interruption.stop(); // SECONDFIRE: call-interrupt
   ending.botEnded();
   if (liveMode) {
     endCall();
@@ -979,6 +1010,25 @@ function ownDeps(
   const ownCallId = callId;
   return productionDeps({
     callId: ownCallId,
+    // SECONDFIRE: call-interrupt
+    playback: (text, cue) => {
+      if (
+        liveMode ||
+        callId !== ownCallId ||
+        mic.kind !== "closed" ||
+        ending.current.kind !== "live" ||
+        !thread ||
+        pendingCallSecretAsk(thread) ||
+        (!cue && (!spokenMessageId || streamRunId !== null))
+      )
+        return;
+      return interruption.playback(
+        text,
+        cue,
+        cue ? undefined : (spokenMessageId ?? undefined),
+        call.requestContext,
+      );
+    },
     autoLanguage: () => autoLanguage,
     threadId: call.threadId,
     // SECONDFIRE: local-voice

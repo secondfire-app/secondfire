@@ -13,11 +13,16 @@ import { deviceLanguage, getActiveUiLocale } from "../i18n/i18n";
 import { queueSpeech, stopSpeaking } from "../voice/voice";
 import { usesMobileDeviceVoice } from "../voice/voice-secondfire";
 import { startWaitSound, stopWaitSound } from "./call-sounds";
+import type { Playback } from "./turn-interruption-secondfire";
 
 type Speech = NonNullable<Parameters<typeof queueSpeech>[1]>;
 
 /** The spoken wait of a call by turns, in the voice of the bot it is about. */
-export function callWaitCue(speech: (botId: string) => Speech, onHeard: () => void) {
+export function callWaitCue(
+  speech: (botId: string) => Speech,
+  onHeard: () => void,
+  playback?: Playback,
+) {
   let waitedOnUser = false;
   const cue = createWaitCue<string>({
     sound: {
@@ -32,6 +37,7 @@ export function callWaitCue(speech: (botId: string) => Speech, onHeard: () => vo
       signal.throwIfAborted();
       const stop = () => stopSpeaking(options.owner);
       signal.addEventListener("abort", stop, { once: true });
+      let done: (() => void) | undefined;
       try {
         await queueSpeech(line, {
           ...options,
@@ -39,9 +45,11 @@ export function callWaitCue(speech: (botId: string) => Speech, onHeard: () => vo
             spokenMemory.remember(line);
             onAudible();
             onHeard();
+            done = playback?.(line, true);
           },
         });
       } finally {
+        done?.();
         signal.removeEventListener("abort", stop);
       }
     },

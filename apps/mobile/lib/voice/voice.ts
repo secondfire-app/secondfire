@@ -61,7 +61,7 @@ export function createSpeechOwner(): SpeechOwner {
 
 type SpeechOptions = ThreadSpeech & {
   // SECONDFIRE: local-voice
-  onPlaybackStart?: () => void;
+  onPlaybackStart?: (spoken?: string) => void; // SECONDFIRE: call-interrupt
   deviceOnly?: boolean;
   callId?: string;
   requestContext?: ApiRequestContext;

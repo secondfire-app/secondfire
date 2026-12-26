@@ -1854,6 +1854,27 @@ The consent request belongs to a member’s external agent credential for a spac
 
 Guest and Reserved limits are in the Guests and Data levels hooks.
 
+## `call-interrupt` — Interrupt a saved reply on iPhone
+
+A caller can talk over a saved answer or its spoken wait. On iOS 26 or later this needs prior permission for speech and microphone, voice consent, local recognition, a single wired headphone or speaker route, and active system voice processing. The app closes capture on interruption or route change. Android, Bluetooth, unsupported routes and builds without the new bridge keep the normal echo guard. A new native build is required once. No migration or server change.
+
+Only the system speech detector sees the microphone before speech. Two seconds of samples can stay in memory for the onset. Recognition runs on the device. JavaScript applies the shared interruption and echo rules and uses the existing heard-reply nonce. Retracted words return the caller to listening. A false alarm can restart the detector twice per playback. A stop word that also occurs in the reply waits for the shared interim interval. A partial stop silences the voice but leaves the full 1.2 second silence interval for more words. Check the recognizer before abort and after a missing end event. Retry uncertain microphone releases on the next playback. Set `turnCapturePolicy.enabled` to false in `microphone-handoff-secondfire.ts` for a JavaScript-only rollback. Live calls keep their own engine.
+
+**Tests.** `pnpm exec vitest run apps/mobile/lib/calls/call-session-secondfire.test.ts apps/mobile/lib/calls/live-voice-client.test.ts apps/mobile/lib/voice/voice-secondfire.test.ts apps/web/src/lib/calls/call-session.test.ts`.
+
+### Secondfire files
+
+- `apps/mobile/modules/rakazo-live-audio/ios/TurnCapture.swift`
+- `apps/mobile/lib/calls/turn-interruption-secondfire.ts`
+- `apps/mobile/lib/calls/microphone-handoff-secondfire.ts`
+
+### Hooks
+
+- `apps/mobile/modules/rakazo-live-audio/ios/RakazoLiveAudioModule.swift` exposes the optional turn capture functions and events. It serializes starts and stops with live audio and checks `MeetingRecorder.swift` before starting the detector.
+- `apps/mobile/lib/voice/dictation.ts` and `apps/mobile/lib/voice/voice-clip.ts` track release of the ordinary microphone. `apps/mobile/lib/calls/live-voice-client.ts` and `apps/mobile/lib/meetings/recording-device.ts` wait for the detector to stop. After 1.5 seconds without confirmation the waiting start fails closed.
+- `apps/mobile/lib/calls/call-session.ts` and `apps/mobile/lib/calls/call-deps.ts` bind playback to one ongoing call. The wait cue uses the same listener.
+- `apps/mobile/lib/voice/voice.ts` passes the spoken version through the existing playback callback.
+
 ## `call-answer` — One answer per call request
 
 A call's original work owns the answer, including after a hang-up. Closing writes a neutral marker and duration, never another model turn. The marker has no title, so the card shows the first sentence of the bot's first answer. The same marker protects against duplicate closes after connection loss. Stop, approvals, unfinished work and the original chat's data level keep their existing owners. No new service or database migration is required.
@@ -1862,7 +1883,7 @@ A call's original work owns the answer, including after a hang-up. Closing write
 
 The app reads only a saved reply. Until the run commits, a check, a cancel, a lost lease or a silent ending can still take the text back, so nothing of it leaves the server early and no app, old or new, has to withdraw words. The wait line covers that time.
 
-**What the app says.** The web, desktop and phone share the rules in `packages/core/src/calls`. After 1.5 seconds without an answer the caller hears “One moment, let me check.” once per question, in the language of the call and the voice of the bot. A reply that comes first cancels it; a reply that comes while it is heard follows it. It is skipped if hearing it would need a question about sharing voice data. When a caller cuts in on the web or desktop, the voice stops, the transcript keeps only what was heard, and the next turn tells the bot where it was cut off. What was heard is estimated from time. The app sends no words for this: the turn's `clientNonce`, `call:<call>:cut-<reply>-<characters>-<uuid>`, names the saved reply and how far it was heard. The nonce is stored with the message, so any process that answers can read it, also when the turn joins work under way. The server quotes its own reply, and only if it was written in the same chat, for the same person, since the call began. A long reply read as a spoken summary (`VOICE_SUMMARY_MIN_CHARS`) has no such place, so the bot is told nothing. On the phone the microphone stays closed while a turn-based reply is read, as before; only live calls can be interrupted by voice there.
+**What the app says.** The web, desktop and phone share the rules in `packages/core/src/calls`. After 1.5 seconds without an answer the caller hears “One moment, let me check.” once per question, in the language of the call and the voice of the bot. A reply that comes first cancels it; a reply that comes while it is heard follows it. It is skipped if hearing it would need a question about sharing voice data. When a caller cuts in on the web or desktop, the voice stops, the transcript keeps only what was heard, and the next turn tells the bot where it was cut off. What was heard is estimated from time. The app sends no words for this: the turn's `clientNonce`, `call:<call>:cut-<reply>-<characters>-<uuid>`, names the saved reply and how far it was heard. The nonce is stored with the message, so any process that answers can read it, also when the turn joins work under way. The server quotes its own reply, and only if it was written in the same chat, for the same person, since the call began. A long reply read as a spoken summary (`VOICE_SUMMARY_MIN_CHARS`) has no such place, so the bot is told nothing. For turn-based calls on iPhone, see `call-interrupt` above.
 
 **When the voice service fails.** In a call a clip that does not arrive within ten seconds is read by the device's own voice, and so is the rest of the reply. The clip is asked for again only when the server answers `VOICE_NOT_SENT`: it failed before the voice provider was asked, so nobody pays twice for one sentence. A refusal the person must settle, such as a missing consent, a wrong key or no credit, is shown and not covered. Every text that may reach a provider passes `voice/prepare` first, which asks for the consent on the phone. The device voice speaks the language of the call.
 

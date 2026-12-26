@@ -3,6 +3,7 @@ import { rpc } from "../api/api";
 import { fetchServer } from "../api/server-headers";
 import { voiceForBot } from "./bot-voices";
 import { queueSpeech, speakText, stopVoicePlayback } from "./voice";
+import { speechStarts } from "./voice-secondfire";
 
 const speech = vi.hoisted(() => ({
   speak: vi.fn((_text: string, opts: { onDone?: () => void }) => opts.onDone?.()),
@@ -149,4 +150,17 @@ it("tells the wait line and the reply queued behind it when each one starts", as
   expect(starts).toEqual(["Un attimo.", line]);
   playing[1]?.onDone();
   await Promise.all(said);
+});
+
+it("measures cuts against the prepared summary once, even when it has several clips", async () => {
+  const starts = speechStarts();
+  const heard = vi.fn();
+  const feed = starts.feed({
+    prepare: async () => ["A short summary.", "One more line."],
+    render: async (text) => text,
+    play: async () => starts.started(),
+  });
+  starts.expect(heard);
+  await feed.push("A long saved answer that will be summarized before playback.");
+  expect(heard).toHaveBeenCalledExactlyOnceWith("A short summary. One more line.");
 });
