@@ -6,24 +6,50 @@ function internalPath(path) {
     : "/app";
 }
 
-self.addEventListener("push", (event) => {
+async function closed(id) {
+  if (!id) return false;
+  try {
+    const response = await fetch("/rpc/notifications/webPushOpen", {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      redirect: "error",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ json: { id } }),
+      signal: AbortSignal.timeout(1800),
+    });
+    if (response.status === 401 || response.status === 403) return true;
+    return response.ok && (await response.json()).json === false;
+  } catch {
+    return false;
+  }
+}
+
+async function show(event) {
   let payload;
   try {
     payload = event.data?.json();
   } catch {
     // Safari requires a visible notification even for an unreadable push.
   }
+  const settled = await closed(payload?.check);
   const tasks = [
-    self.registration.showNotification(payload?.title || "Secondfire", {
+    self.registration.showNotification(settled ? payload.closed : payload?.title || "Secondfire", {
       tag: payload?.tag,
-      silent: payload?.silent,
+      silent: settled || payload?.silent,
       data: internalPath(payload?.path),
     }),
   ];
-  if (Number.isSafeInteger(payload?.badge) && payload.badge >= 0 && self.navigator.setAppBadge)
+  if (
+    !settled &&
+    Number.isSafeInteger(payload?.badge) &&
+    payload.badge >= 0 &&
+    self.navigator.setAppBadge
+  )
     tasks.push(self.navigator.setAppBadge(payload.badge).catch(() => undefined));
-  event.waitUntil(Promise.all(tasks));
-});
+  await Promise.all(tasks);
+}
+self.addEventListener("push", (event) => event.waitUntil(show(event)));
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();

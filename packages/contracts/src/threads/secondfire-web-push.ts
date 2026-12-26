@@ -1,6 +1,8 @@
 import { oc } from "@orpc/contract";
 import * as z from "zod";
 
+export const webPushOpen = oc.input(z.object({ id: z.string().length(64) })).output(z.boolean());
+
 const endpoint = z.string().min(1).max(2048);
 export const webPush = oc
   .input(

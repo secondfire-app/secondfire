@@ -44,3 +44,52 @@ it.each([
   expect(opened).toBe(origin + (valid ? path : "/app"));
   if (valid) expect(signInNext(path)).toBe(path);
 });
+
+it.each(["open", "closed", "offline", "unauthorized"])(
+  "shows one visible push when the card is %s",
+  async (state) => {
+    const shown: unknown[] = [];
+    const handlers = new Map<string, (event: unknown) => void>();
+    let request: RequestInit | undefined;
+    const self = {
+      addEventListener: (type: string, handler: (event: unknown) => void) =>
+        handlers.set(type, handler),
+      registration: {
+        showNotification: async (title: string, options: { silent: boolean }) =>
+          shown.push([title, options.silent]),
+      },
+      navigator: {},
+    };
+    runInNewContext(source, {
+      self,
+      AbortSignal,
+      fetch: async (_url: string, init: RequestInit) => {
+        request = init;
+        if (state === "offline") throw new Error("offline");
+        return Response.json(
+          { json: state === "open" },
+          { status: state === "unauthorized" ? 401 : 200 },
+        );
+      },
+    });
+    let task: Promise<void> | undefined;
+    handlers.get("push")!({
+      data: {
+        json: () => ({ title: "question", closed: "closed", silent: false, check: "opaque" }),
+      },
+      waitUntil: (value: Promise<void>) => {
+        task = value;
+      },
+    });
+    await task;
+    expect(request).toMatchObject({
+      credentials: "same-origin",
+      redirect: "error",
+      cache: "no-store",
+      body: JSON.stringify({ json: { id: "opaque" } }),
+    });
+    expect(shown).toEqual([
+      state === "closed" || state === "unauthorized" ? ["closed", true] : ["question", false],
+    ]);
+  },
+);

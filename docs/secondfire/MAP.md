@@ -3236,7 +3236,7 @@ A signed-in browser or installed Home Screen site can receive and test private b
 - `docs/secondfire/web-push/desktop-light.png`
 - `docs/secondfire/web-push/iphone-dark.png`
 - `docs/secondfire/web-push/iphone-light.png`
-- `packages/adapters/src/providers/notifications/web-push/channel.postgres.test.ts`
+- `packages/adapters/src/providers/notifications/web-push/secondfire-web-push.postgres.test.ts`
 - `packages/adapters/src/providers/notifications/web-push/channel.ts`
 - `packages/adapters/src/providers/notifications/web-push/transport.test.ts`
 - `packages/adapters/src/providers/notifications/web-push/transport.ts`
@@ -3244,9 +3244,16 @@ A signed-in browser or installed Home Screen site can receive and test private b
 - `packages/db/prisma/migrations/20270317000000_web_push/migration.sql`
 - `packages/i18n/src/secondfire-web-push.ts`
 - `scripts/secondfire/web-push-keys.mjs`
+- `packages/adapters/src/notifications/secondfire-web-alert.ts`
+- `docs/secondfire/web-push/active-light.png`
+- `docs/secondfire/web-push/active-dark.png`
+- `docs/secondfire/web-push/denied-light.png`
+- `docs/secondfire/web-push/denied-dark.png`
 
 ### Upstream hooks
 
+- `packages/adapter-kit/src/background-jobs.ts` and `packages/adapters/src/runs/wakeups/background-job-handlers.ts` carry the opaque delivery ID. The keyed job covers interruption and temporary failures. The fixtures in `packages/adapter-kit/src/background-jobs.test.ts`, `packages/adapters/src/runs/wakeups/wakeup-graphile-host.test-support.ts`, `packages/adapters/src/runs/wakeups/wakeup.postgres.test.ts` and `packages/adapters/src/runs/wakeups/wakeup.test.ts` include the handler.
+- `packages/contracts/src/threads/thread.ts` and `packages/adapters/src/runs/lifecycle/run-notifications.ts` mark live alerts covered by Web Push. `packages/adapters/src/runs/lifecycle/run-notifications.test.ts` and `apps/web/src/pages/shell/use-browser-notifications.test.tsx` cover browser coexistence.
 - `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/account.ts` expose authenticated controls. The Space transfer skip list omits browser devices.
 - `packages/adapter-kit/src/notifications.ts`, `packages/adapters/src/runs/turn/run-turn-pause.ts`, `packages/adapters/src/runs/tools/run-tool-questions.ts`, `packages/adapters/src/runs/tools/run-tools-secrets.ts` and `packages/adapters/src/runs/tools/freefall/card.ts` identify the exact card to recheck without changing native payloads.
 - `packages/adapters/src/notifications/push-token-store.ts` and `packages/adapters/src/notifications/expo-push.ts` share the existing API and worker delivery decisions. The new channel generates VAPID headers and ciphertext with a lazy import and posts through the checked server transport.

@@ -359,7 +359,7 @@ export class ExpoPushProvider implements NotificationProvider {
     return deliveryResult([
       this.deliverPhones(message, context, urgent, sound),
       this.deliverDesktop(message, context, sound),
-      ...(this.tokens.web ? [this.tokens.web.deliver(message, context, sound)] : []), // SECONDFIRE: web-push
+      ...(this.tokens.web ? [this.tokens.web.deliver(message, context, sound, this.jobs)] : []), // SECONDFIRE: web-push
     ]);
   }
 
@@ -470,6 +470,11 @@ export class ExpoPushProvider implements NotificationProvider {
       }),
       targets,
     );
+  }
+
+  // SECONDFIRE: web-push
+  async retryWebPush(id: string) {
+    await this.tokens.web?.attempt(id, this.jobs);
   }
 
   /** Drops the token when the receipt says the device is no longer registered. */

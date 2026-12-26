@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import type { JobPublisher } from "@rakazo/adapter-kit";
+import { deferred } from "@rakazo/core/test-async";
 import { asSystem, createDb } from "@rakazo/db";
 import { expect, it } from "vitest";
 import { ExpoPushProvider } from "../../../notifications/expo-push.js";
@@ -16,7 +18,11 @@ it.skipIf(!process.env.VERIFY_DATABASE || !process.env.DATABASE_URL)(
     const ids = [randomUUID(), randomUUID()];
     const [a, b] = ids as [string, string];
     let gone = false;
+    let retryAt = 0;
+    let requests = 0;
     const sent: string[] = [];
+    const checks: string[] = [];
+    const tags: string[] = [];
     const channel = new WebPushChannel(
       db.prisma,
       new EncryptedSecretStore("offline-push-encryption-key"),
@@ -24,6 +30,10 @@ it.skipIf(!process.env.VERIFY_DATABASE || !process.env.DATABASE_URL)(
       async (_sub, _keys, payload, _urgent, current) => {
         if (!(await current())) return "skipped";
         if (gone) return "gone";
+        requests++;
+        if (retryAt) return { retryAt };
+        if (payload.check) checks.push(payload.check);
+        tags.push(payload.tag);
         sent.push(payload.title);
         return "sent";
       },
@@ -56,7 +66,34 @@ it.skipIf(!process.env.VERIFY_DATABASE || !process.env.DATABASE_URL)(
         });
       }
       expect((await channel.manage(context(a), enable)).active).toBe(true);
+      await expect(channel.manage(context(b), enable)).rejects.toThrow("already registered");
+      expect(await channel.has(a, a)).toBe(true);
+      const replacement = randomUUID();
+      await system.session.create({
+        data: {
+          id: replacement,
+          userId: a,
+          token: replacement,
+          expiresAt: new Date(Date.now() + 3600000),
+        },
+      });
+      await system.$transaction((tx) => channel.endSession(tx, a, a, replacement));
+      expect(
+        (
+          await channel.manage(
+            { ...context(a), sessionId: replacement },
+            { action: "status", endpoint },
+          )
+        ).active,
+      ).toBe(true);
+      await system.session.delete({ where: { id: replacement } });
       expect((await channel.manage(context(b), enable)).active).toBe(true);
+      for (let i = 0; i < 2; i++)
+        expect(await channel.manage(context(b), { action: "test", endpoint })).toMatchObject({
+          sent: true,
+        });
+      expect(new Set(tags).size).toBe(2);
+      sent.length = 0;
       expect(await channel.has(a, a)).toBe(false);
       await channel.manage(context(a), { action: "disable", endpoint });
       expect(await channel.has(b, b)).toBe(true);
@@ -106,6 +143,8 @@ it.skipIf(!process.env.VERIFY_DATABASE || !process.env.DATABASE_URL)(
       await system.bot.update({ where: { id: bot.id }, data: { notifyOnFinish: true } });
       await notifyRun(deps, run, message);
       expect(sent).toEqual(["Luna asked you a question"]);
+      expect(await channel.open(checks[0]!, b, b)).toBe(true);
+      expect(await channel.open(checks[0]!, a, a)).toBe(false);
       const contextForPush = {
         ...owner,
         traceId: "test",
@@ -137,6 +176,7 @@ it.skipIf(!process.env.VERIFY_DATABASE || !process.env.DATABASE_URL)(
       });
       expect(await deliver()).toBe("undeliverable");
       expect(sent).toHaveLength(1);
+      expect(await channel.open(checks[0]!, b, b)).toBe(false);
       await system.message.update({
         where: { id: row.id },
         data: {
@@ -153,12 +193,107 @@ it.skipIf(!process.env.VERIFY_DATABASE || !process.env.DATABASE_URL)(
         ),
       ).toBe("delivered");
       expect(sent.at(-1)).toBe("Luna finished a task");
+      const callId = randomUUID();
+      const call = {
+        kind: "phone_call",
+        callId,
+        status: "connected",
+        question: "private",
+        to: "fake",
+        toLabel: "Fixture",
+        goal: "Fixture",
+        lines: 0,
+      };
+      const card = await system.message.create({
+        data: {
+          threadId,
+          botId: bot.id,
+          role: "bot",
+          seq: 2,
+          clientNonce: `phone-call:${callId}`,
+          blocks: [call],
+        },
+      });
+      const phone = { ...message, webMessageId: undefined };
+      const phoneContext = {
+        ...contextForPush,
+        operationId: `phone-call-question:${callId}`,
+        traceId: callId,
+      };
+      expect(await channel.deliver(phone, phoneContext, true)).toBe("delivered");
+      expect(sent.at(-1)).toBe("Luna asked you a question");
+      const check = checks.at(-1)!;
+      expect(await channel.open(check, b, b)).toBe(true);
+      await system.message.update({
+        where: { id: card.id },
+        data: { blocks: [{ ...call, question: "another" }] },
+      });
+      expect(await channel.open(check, b, b)).toBe(false);
+
+      for (const [index, state] of ["pending", "answered", "read"].entries()) {
+        const pending = await system.message.create({
+          data: {
+            threadId,
+            botId: bot.id,
+            seq: index + 3,
+            role: "bot",
+            blocks: [{ kind: "ask", text: "private", status: "pending" }],
+          },
+        });
+        const queued: Date[] = [];
+        const scheduled = deferred<string>();
+        const release = deferred<boolean>();
+        const jobs: JobPublisher = {
+          async enqueueIn(_tx, job) {
+            if (job.name === "web.push") {
+              queued.push(job.availableAt!);
+              if (queued.length === 2) scheduled.resolve(job.payload.id);
+            }
+          },
+          async enqueue() {},
+          async enqueueManyIn() {},
+          async cancelIn() {},
+          async close() {},
+          async cancel() {},
+        };
+        const before = requests;
+        retryAt = Date.now() + 90000;
+        expect(
+          await channel.deliver(
+            { ...message, webMessageId: pending.id, skipPhonePush: () => release.promise },
+            contextForPush,
+            true,
+            jobs,
+          ),
+        ).toBe("delivered");
+        expect(requests).toBe(before);
+        release.resolve(false);
+        const id = await scheduled.promise;
+        expect(queued[1]!.getTime()).toBe(retryAt);
+        retryAt = 0;
+        if (state === "read")
+          await system.threadRead.update({
+            where: { threadId_userId: { threadId, userId: b } },
+            data: { lastReadSeq: pending.seq },
+          });
+        if (state === "answered")
+          await system.message.update({
+            where: { id: pending.id },
+            data: { blocks: [{ kind: "ask", text: "private", status: "answered" }] },
+          });
+        await system.$executeRaw`UPDATE pilot_web_push_deliveries SET due=clock_timestamp() WHERE id=${id}`;
+        expect(await channel.attempt(id, jobs)).toBe(state === "pending");
+        await system.$executeRaw`UPDATE pilot_web_push_deliveries SET due=clock_timestamp() WHERE id=${id}`;
+        expect(await channel.attempt(id, jobs)).toBe(false);
+        expect(requests - before).toBe(state === "pending" ? 2 : 1);
+      }
       gone = true;
       expect((await channel.manage(context(b), { action: "test", endpoint })).active).toBe(false);
       expect(await channel.has(b, b)).toBe(false);
       await channel.manage(context(a), enable);
       await system.spaceMember.delete({ where: { id: a } });
       expect(await channel.has(a, a)).toBe(false);
+      await channel.manage(context(a), { action: "disable", endpoint });
       await channel.manage(context(b), enable);
       await system.session.delete({ where: { id: b } });
       expect(await channel.has(b, b)).toBe(false);

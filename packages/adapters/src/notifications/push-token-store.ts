@@ -545,8 +545,7 @@ export class PrismaPushTokenStore implements PushTokenStore {
           await advisoryLock(tx, "push-user", userId, "joined");
           const where = { userId, sessionId };
           // SECONDFIRE: web-push
-          if (this.web)
-            await tx.$executeRaw`DELETE FROM web_push_devices WHERE "sessionId"=${sessionId} AND "userId"=${userId}`;
+          if (this.web) await this.web.endSession(tx, userId, sessionId, nextSessionId);
           // Password changes may retarget a live installation; sign-out revokes every transport.
           if (!nextSessionId) {
             await tx.callPushDevice.deleteMany({ where });

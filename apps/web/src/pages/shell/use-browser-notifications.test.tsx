@@ -194,6 +194,19 @@ afterEach(() => {
 });
 
 describe("useBrowserNotifications chat alerts", () => {
+  // SECONDFIRE: web-push
+  it("keeps colleague and suggestion alerts when web push owns task alerts", async () => {
+    await open({ botId: "bot-a" });
+    localStorage.setItem("web-push-active", "yes");
+    try {
+      await send({ kind: "completion", title: "Colleague" });
+      await send({ kind: "completion", title: "Suggestion" });
+      await send({ kind: "completion", title: "Task", webPush: true });
+      expect(FakeNotification.shown.map((n) => n.title)).toEqual(["Colleague", "Suggestion"]);
+    } finally {
+      localStorage.removeItem("web-push-active");
+    }
+  });
   it("keeps desktop alerts silent by default", async () => {
     vi.stubGlobal("rakazoDesktop", {});
     await open({ botId: "bot-a" });

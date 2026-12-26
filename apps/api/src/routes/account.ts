@@ -667,6 +667,11 @@ export function accountRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       // SECONDFIRE: web-push
+      webPushOpen: authed.notifications.webPushOpen.handler(
+        ({ context, input }) =>
+          deps.pushTokens.web?.open(input.id, context.actor.userId, context.sessionId) ?? false,
+      ),
+      // SECONDFIRE: web-push
       webPush: authed.notifications.webPush.handler(
         ({ context, input }) =>
           deps.pushTokens.web?.manage(context, input) ?? { publicKey: null, active: false },

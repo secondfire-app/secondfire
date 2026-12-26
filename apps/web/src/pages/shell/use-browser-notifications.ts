@@ -59,7 +59,7 @@ function iconFor(bot: Bot, icons: NotificationIcons | undefined) {
 }
 
 type PendingBrowserNotification = {
-  event: Pick<ProductEvent, "id" | "type" | "threadId" | "botId" | "payload">;
+  event: Pick<ProductEvent, "id" | "type" | "threadId" | "botId" | "payload" | "runId">; // SECONDFIRE: web-push
   botId: string;
   botName: string;
   groupId: string | undefined;
@@ -182,11 +182,7 @@ export function useBrowserNotifications(
       if (typeof Notification === "undefined") return;
       if (Notification.permission === "denied") return;
       if (desktopBridge()?.pointAsk) return;
-      if (
-        usesWebPush() &&
-        (alert.kind === "completion" || (alert.kind === "help" && alert.attention !== false))
-      )
-        return; // SECONDFIRE: web-push
+      if (usesWebPush() && alert.webPush) return; // SECONDFIRE: web-push
       const asksOwner = chatAlertNeedsAttention(alert.kind) && alert.attention !== false;
       // A muted chat stays silent unless the alert asks its owner to act.
       const alertChat = alert.groupId
@@ -356,7 +352,8 @@ export function useBrowserNotifications(
     if (
       usesWebPush() &&
       pending.event.type === "thread.message.created" &&
-      pending.event.payload.role === "bot"
+      pending.event.payload.role === "bot" &&
+      (pending.event.runId || messageAsks(pending.event))
     )
       return true; // SECONDFIRE: web-push
     const chat = chatFor(pending);

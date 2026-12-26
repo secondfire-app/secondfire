@@ -54,23 +54,30 @@ export function SecondfireWebPush({ locale }: { locale: string }) {
         }
         control={
           home || (denied && !state.active) ? undefined : (
-            <Button
-              size="sm"
-              variant={state.active ? "outline" : "default"}
-              disabled={busy}
-              onClick={() => void run(state.active ? "disable" : "enable")}
-            >
-              {state.active ? copy.disable : copy.enable}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {" "}
+              {state.active && !denied ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => void run("test")}
+                >
+                  {copy.send}
+                </Button>
+              ) : null}
+              <Button
+                size="sm"
+                variant={state.active ? "outline" : "default"}
+                disabled={busy}
+                onClick={() => void run(state.active ? "disable" : "enable")}
+              >
+                {state.active ? copy.disable : copy.enable}
+              </Button>
+            </div>
           )
         }
-      >
-        {state.active && !denied ? (
-          <Button variant="link" disabled={busy} onClick={() => void run("test")}>
-            {copy.send}
-          </Button>
-        ) : null}
-      </SettingsRow>
+      />
     </SettingsGroup>
   );
 }
