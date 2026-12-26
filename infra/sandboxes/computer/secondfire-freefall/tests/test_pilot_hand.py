@@ -329,6 +329,27 @@ class HandTest(SendTest):
                 if not dropped:
                     self.assertEqual(self.lab.js(waits), "old")
 
+    def test_what_the_browser_does_not_tell_is_asked_again(self):
+        """For some seconds it does not do as told and forget the site, also when the page is closed already. It is sure
+        only once the browser has it no more."""
+        call = pilot_client.PilotClient.call
+        for loses, sure in ((1, True), (4, True), (99, False)):
+            asked = []
+
+            def loses_it(client, method, *args, **more):
+                if method == "ServiceWorker.unregister":
+                    asked.append(method)
+                    if len(asked) <= loses:
+                        return {}
+                return call(client, method, *args, **more)
+
+            with self.subTest(loses), patch.object(pilot_client.PilotClient, "call", loses_it):
+                self.look("/outbox")
+                self.lab.js("window.ready")
+                self.press("/gives")
+                ended = self.lab.end()
+                self.assertEqual((ended["sure"], len(asked) > 1, self.sent()), (sure, True, []), ended)
+
     def test_a_site_may_ask_for_a_later_send_again_once_the_job_is_over(self):
         asks = "mail('mine').then(() => 'accepted', () => 'refused')"
         self.look("/outbox")

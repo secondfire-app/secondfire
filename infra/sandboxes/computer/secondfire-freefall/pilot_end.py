@@ -18,6 +18,9 @@ ASKED_S = 1
 QUIET_S, MOST_S = 0.3, 1.5
 # How long a page that is going away may take to say that it is done with that.
 LEAVES_S = 3
+# Chromium may refuse for some seconds after a page came to forget the worker of its site, and does not say so. How long
+# it is asked again once the page is closed.
+FORGETS_S = 6
 # How long the loading of a page may take to end once it was told to stop, and one tab to be watched or emptied.
 STOP_S, WATCHED_S = 2, 4
 # How long the page behind a new tab has for what the press made it send. Chromium slows down what is behind.
@@ -112,7 +115,7 @@ class Ends:
             for one in self.client.call("Target.getTargets", {"filter": [{"type": "shared_worker"}]})["targetInfos"]:
                 if origin(one["url"]) in sites:
                     self.client.call("Target.closeTarget", {"targetId": one["targetId"]})
-            forgotten = self.unregister(sites)
+            forgotten = self.unregister(sites, ASKED_S)
             # What the page asked for last may not be on hold yet. Closed now, nobody would know that it stayed.
             end = time.monotonic() + ASKED_S
             while not self.paused.issuperset(self.seen) and time.monotonic() < end:
@@ -133,6 +136,8 @@ class Ends:
             there = tabs(self.client)
             full = {target for target in stuck.keys() & there.keys() if there[target]["url"] != EMPTY}
             gone = close_tabs(self.client, set(stuck), LEAVES_S)
+            if not forgotten >= sites:
+                forgotten |= self.unregister(sites - forgotten, FORGETS_S)
             told["dropped"] |= waits & forgotten
             told["closed"] |= {site for target in gone for site in stuck[target]}
             # What was refused while these closed was theirs.
@@ -157,31 +162,29 @@ class Ends:
             return found["result"].get("value") is True
         return False
 
-    def unregister(self, sites):
+    def unregister(self, sites, most_s):
         """The browser itself wakes a service worker, with no page open, to send what did not leave. The sites that
         surely have none any more."""
-        session = self.fresh_connections.session
-        self.serves = None
-        self.client.call("ServiceWorker.enable", session_id=session)
-
-        def wait(ready):
-            end = time.monotonic() + LEAVES_S
-            while not ready() and time.monotonic() < end:
-                self.client.call("Browser.getVersion")
-                time.sleep(0.02)
-            return ready()
+        session, end = self.fresh_connections.session, time.monotonic() + most_s
 
         def left():
-            return {origin(scope) for scope, there in self.serves.items() if there} & sites
+            return sites if self.serves is None else {origin(scope) for scope, there in self.serves.items() if there} & sites
 
-        if not wait(lambda: self.serves is not None):
-            return set()
-        for scope, there in list(self.serves.items()):
-            if there and origin(scope) in sites:
-                self.client.call("ServiceWorker.unregister", {"scopeURL": scope}, session_id=session)
-        wait(lambda: not left())
-        self.client.call("ServiceWorker.disable", session_id=session)
-        return sites - left()
+        # Chromium does not always tell that one is gone. So it is asked again which ones there are.
+        while True:
+            self.serves = None
+            self.client.call("ServiceWorker.enable", session_id=session)
+            again, asked = time.monotonic() + ASKED_S, set()
+            while left() and time.monotonic() < again:
+                for scope, there in list((self.serves or {}).items()):
+                    if there and scope not in asked and origin(scope) in sites:
+                        asked.add(scope)
+                        self.client.call("ServiceWorker.unregister", {"scopeURL": scope}, session_id=session)
+                self.client.call("Browser.getVersion")
+                time.sleep(0.02)
+            self.client.call("ServiceWorker.disable", session_id=session)
+            if not left() or time.monotonic() >= end:
+                return sites - left()
 
     def outcome(self, done, sure=True):
         """How a step ended, whatever the step was. This is the only place that says it, and has one rule: when nobody
