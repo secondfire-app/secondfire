@@ -233,7 +233,7 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     expect(said).toContain(receipt);
     expect(await history(runId)).toEqual([
       ["login", MAIL, "done", "step"],
-      ["send", MAIL, "done", "step"],
+      ["send", MAIL, "sent", "step"],
     ]);
 
     // Everywhere the password could be left behind, in the ways a program would write it.
