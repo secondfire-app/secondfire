@@ -25,7 +25,7 @@ import { PhoneCallFact as PhoneCallFactSchema } from "@rakazo/contracts";
 import {
   abortableDelay,
   ClientError,
-  callableNumber,
+  // SECONDFIRE: phone-destinations
   deadlineSignal,
   displayPhoneNumber,
   sliceWellFormed,
@@ -66,6 +66,7 @@ import {
   settleLateHangup,
 } from "./phone-call-recovery.js";
 import { createCallWake } from "./phone-call-wakes.js";
+import { phoneDestination } from "./secondfire-destinations.js"; // SECONDFIRE: phone-destinations
 
 const NO_PENDING_HANGUP = { endReason: null, userHangupPending: false } as const;
 
@@ -140,7 +141,7 @@ export function canonicalPlaceCall(args: unknown): PlaceCallInput | { error: str
   if (!parsed.success) {
     return { error: "place_call needs to, name, goal, and at most 12 facts as {label, value}." };
   }
-  const number = callableNumber(parsed.data.to);
+  const number = phoneDestination(parsed.data.to); // SECONDFIRE: phone-destinations
   if ("error" in number) return number;
   return { ...parsed.data, to: number.number };
 }
@@ -223,6 +224,10 @@ export class PhoneCallService {
     );
     if (existing) return { ok: true, callId, status: existing.status as PhoneCallStatus };
     // Checked again under the lock below; this keeps a refused call from buying a number.
+    // SECONDFIRE: phone-destinations
+    const destination = phoneDestination(input.to);
+    if ("error" in destination) return destination;
+    if (destination.number !== input.to) return { error: "Approve the full international number." };
     const refused = await runAsSystem("count a user's calls today", () =>
       this.dailyLimitRefusal(this.deps.prisma, run.userId),
     );

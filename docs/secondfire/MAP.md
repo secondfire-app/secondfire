@@ -3229,6 +3229,18 @@ Pi 1.11.0 supplies current chat models. Existing choices keep their model, endpo
 - `packages/adapters/src/runtime/pi/pi-runtime.ts`, `packages/core/src/runs/run-error.ts` and `packages/i18n/src/run-error.ts` — Fail an unresolved request and translate its recovery message using the Italian translation overlay.
 - `packages/adapters/src/runtime/pi/pi-runtime-history-wire.test.ts`, `packages/adapters/src/runtime/pi/pi-runtime-transcript.test.ts`, `packages/adapters/src/runtime/pi/tools/pi-runtime-computer-wire.test.ts` and `packages/adapters/src/runtime/pi/models/pi-model-compat.test.ts` — Use current protocol fixtures and check the native catalog.
 
+## `phone-destinations` — Outbound calling countries
+
+### Secondfire files
+
+- `packages/adapters/src/phone-calls/secondfire-destinations.ts` keeps the default calling plan unless the operator lists countries. Only ordinary Italian geographic and mobile ranges pass the independent server policy and full number metadata.
+- `packages/adapters/src/phone-calls/secondfire-destinations.tool-definition.ts` and `packages/adapters/src/phone-calls/secondfire-destinations.test.ts` describe and test the policy.
+
+### Upstream hooks
+
+- `packages/adapters/src/phone-calls/phone-call-service.ts` validates before approval and again before acquiring a line. `packages/adapters/src/tools/builtin-work.tool-definition.ts` uses the enabled destinations.
+- `packages/adapters/package.json` and `pnpm-lock.yaml` pin the server-only validator. The four Compose configurations under `infra/compose` and `docs/self-host-phone-calls.md` expose the installation setting.
+
 ## `auto-models` — Automatic subscription model updates
 
 Users with a personal Claude (Anthropic) or Grok (xAI) subscription automatically see newly published compatible models in pickers, save them on bots, routines, and roles, and run them without reinstalling Secondfire. The server fetches only public `@earendil-works/pi-ai` data from the fixed `https://registry.npmjs.org` origin with redirects disabled every 6 hours, never sends credentials, account info, or saved model IDs, and never imports or executes downloaded code. When a process receives an unknown Anthropic or xAI model ID it looks on disk, then asks npm once: every caller shares one wait of at most 6 seconds, and the next unknown ID may ask again after 15 minutes, or after 2 minutes if npm did not answer.
