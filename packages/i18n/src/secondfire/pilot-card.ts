@@ -3,7 +3,7 @@ import { pilotCardTexts as wire } from "@rakazo/contracts";
 
 const says = (): Record<string, string> => ({
   [wire.job]: t({
-    message: "Let Pilot do this on the bot's screen?",
+    message: "Let Pilot do this in its own browser?",
     context: "computer command preview",
   }),
   [wire.step]: t({ message: "Allow this one action?", context: "computer command preview" }),

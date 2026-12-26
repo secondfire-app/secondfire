@@ -74,7 +74,7 @@ class PilotReceiversError extends ClientError {
   constructor() {
     super(
       "CONFLICT",
-      "The bot's model changed meanwhile, so the images of its screen would go to someone else. Read the notice again.",
+      "The bot's model changed meanwhile, so the images of Pilot's screen would go to someone else. Read the notice again.",
       "secondfire_pilot_receivers",
     );
   }

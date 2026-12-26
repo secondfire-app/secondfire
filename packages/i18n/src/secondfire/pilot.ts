@@ -23,10 +23,10 @@ export function pilotNotice(receivers: PilotReceiver[]) {
   const names = receiverNames(receivers.filter(({ backup }) => !backup));
   const backups = receiverNames(receivers.filter(({ backup }) => backup));
   if (!names)
-    return t`Pilot sends images of the bot's screen to the provider of its model. If you use a subscription, its rules apply.`;
+    return t`Pilot sends images of its screen to the provider of its model. If you use a subscription, its rules apply.`;
   return backups
-    ? t`Pilot sends images of the bot's screen to ${ph({ names })} and, as backup, to ${ph({ backups })}. If you use a subscription, its rules apply.`
-    : t`Pilot sends images of the bot's screen to ${ph({ names })}. If you use a subscription, its rules apply.`;
+    ? t`Pilot sends images of its screen to ${ph({ names })} and, as backup, to ${ph({ backups })}. If you use a subscription, its rules apply.`
+    : t`Pilot sends images of its screen to ${ph({ names })}. If you use a subscription, its rules apply.`;
 }
 
 /** While Pilot is on and its models would reach someone nobody accepted. */
@@ -48,8 +48,7 @@ export function pilotUntoldText(
 /** What the switch does now, or what it still needs. */
 export function pilotDetail(pilot: SecondfirePilot, dedicated: boolean) {
   if (pilot.working) return t`Working now. Turning it off stops the work.`;
-  if (pilot.ownComputer || pilot.on)
-    return t`Clicks, types and scrolls on this bot's own computer.`;
+  if (pilot.ownComputer || pilot.on) return t`Clicks, types and scrolls in a browser of its own.`;
   return dedicated ? t`Not available on this type of computer.` : t`Turn on “Own computer” first.`;
 }
 

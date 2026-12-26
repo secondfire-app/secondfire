@@ -89,7 +89,7 @@ it("says a Pilot card in the person's language and leaves the page's own words a
   const nameless = pilotCard({ task: "x" }, { ...plan, job: "j", step: { ...step, name: "" } });
   italian();
   expect(shown(job)).toEqual({
-    text: "Lasci fare questo a Pilot sullo schermo del bot?",
+    text: "Lasci fare questo a Pilot nel suo browser?",
     detail:
       "Press\nWrite\nrecords.example.test\nClic e testi normali per dieci minuti. Prima di ogni cosa delicata chiede di nuovo.",
   });
