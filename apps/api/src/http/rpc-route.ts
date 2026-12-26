@@ -54,6 +54,7 @@ export function mountRpcRoute(
   env: Pick<AppEnv, "minimumClientBuilds" | "maxUploadSizeBytes"> &
     Parameters<typeof isTrustedOrigin>[1],
   readPendingAliasUser?: ReturnType<typeof requestSessions>["readPendingAliasUser"], // SECONDFIRE: web-alias-access
+  readSession?: ReturnType<typeof requestSessions>["readSession"], // SECONDFIRE: web-push
 ) {
   const rpc = new RPCHandler(router, {
     clientInterceptors: [onError((error, { path, signal }) => handleRpcError(error, path, signal))],
@@ -88,7 +89,11 @@ export function mountRpcRoute(
     if (confined && requestedSpaceHeader && requestedSpaceHeader !== webAlias.spaceId) {
       return c.json({ error: "This Space is not available on this address." }, 403);
     }
-    const session = await requestSession(c.req.raw);
+    // SECONDFIRE: web-push
+    const checkingPush = procedure === "notifications/webPushOpen";
+    const login = checkingPush ? await readSession?.(c.req.raw, true) : null;
+    if (checkingPush && !login) return c.json({ error: "Unauthorized" }, 401); // SECONDFIRE: web-push
+    const session = checkingPush ? null : await requestSession(c.req.raw);
     const actor = session?.actor ?? null;
     // SECONDFIRE: web-alias-access
     let pendingAliasUser: PendingAliasUser | undefined;
@@ -100,12 +105,16 @@ export function mountRpcRoute(
         });
         return c.json({ json: error.toJSON() }, 403);
       };
-      if (actor) {
+      if (actor || login) {
+        // SECONDFIRE: web-push
         if (
           !isWebAliasRpcProcedureAllowed(
             procedure,
             "member",
-            webAliasCanonicalFullAccess(webAlias, actor.userId), // SECONDFIRE: web-alias-access
+            webAliasCanonicalFullAccess(
+              webAlias,
+              actor?.userId ?? login?.user.id,
+            ) /* SECONDFIRE: web-push */, // SECONDFIRE: web-alias-access
           )
         ) {
           return refuse();
@@ -116,7 +125,10 @@ export function mountRpcRoute(
         return refuse();
       }
     }
-    const tooLarge = await limitRpcBody(c, actor !== null || pendingAliasUser !== undefined);
+    const tooLarge = await limitRpcBody(
+      c,
+      actor !== null || pendingAliasUser !== undefined || !!login,
+    ); // SECONDFIRE: web-push
     if (tooLarge) return tooLarge;
     if (actor) {
       enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
@@ -130,6 +142,7 @@ export function mountRpcRoute(
       prefix: "/rpc",
       context: {
         actor,
+        pushLogin: login ? { userId: login.user.id, sessionId: login.session.id } : undefined, // SECONDFIRE: web-push
         pendingAliasUser, // SECONDFIRE: web-alias-access
         spacePaused: session?.spacePaused,
         userLabs: session?.userLabs,

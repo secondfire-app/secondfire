@@ -5,6 +5,7 @@ import { checkBreachedPassword, hashPassword } from "@rakazo/auth";
 import { isMessagingEmail, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@rakazo/core";
 import { lockOwner, recordSecurityEvent } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
+import { revokeBrowserPush } from "../../account/secondfire-web-push.js"; // SECONDFIRE: web-push
 import type { AdminAccountTarget } from "./account-target.js";
 import { adminAccountTarget, findAdminAccountByTarget } from "./account-target.js";
 import type { AdminCommand, AdminContext, AdminResult } from "./admin-command.js";
@@ -84,6 +85,7 @@ export async function resetAccountPassword(
       });
     }
     const revoked = await tx.session.deleteMany({ where: { userId: user.id } });
+    await revokeBrowserPush(tx, user.id); // SECONDFIRE: web-push
     await tx.desktopPushDevice.deleteMany({ where: { userId: user.id } });
     await tx.pageApp.deleteMany({ where: { userId: user.id } });
     // Invalidate outstanding password-reset links and other user-bound single-use tokens.

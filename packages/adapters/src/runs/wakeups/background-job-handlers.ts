@@ -572,6 +572,10 @@ export function createBackgroundJobHandlers(deps: {
     "media.poll": spaceWork(mediaJob, async (payload) => {
       await pollMediaVideo(deps, payload);
     }),
+    // SECONDFIRE: web-push
+    "web.push": async ({ id }) => {
+      await deps.notifications?.retryWebPush(id);
+    },
     // A receipt belongs to a device's push token, not to a Space.
     "push.receipt": async (payload) => {
       await runAsSystem("check a push receipt", () => deps.notifications?.checkReceipt(payload));

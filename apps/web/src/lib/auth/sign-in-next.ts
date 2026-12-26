@@ -100,6 +100,7 @@ export function signInNext(next: string | null): string | null {
     (next.startsWith(BOT_CHAT_PREFIX) && isBotChatRouteId(next.slice(BOT_CHAT_PREFIX.length))) ||
     PAGE_REVIEW_PATH.test(next) ||
     PAGE_APP_PATH.test(next) ||
+    /^\/app\/g\/[A-Za-z0-9_-]{1,200}$/.test(next) || // SECONDFIRE: web-push
     CONVERSATION_ASKS_PATH.test(next)
   ) {
     return next;

@@ -99,6 +99,11 @@ from **Settings → Computers & phones**, or
 switch **Phone access** back to **Off** to revoke all paired phones and return the stack to
 loopback-only.
 
+<!-- SECONDFIRE: web-push -->
+## Web notifications
+
+[Enable browser notifications](secondfire/web-push.md) for a site added to the iPhone Home Screen or a supported desktop or Android browser.
+
 ## Mobile push notifications
 
 The API and worker send iOS and Android notifications through Expo's push service. If the Expo

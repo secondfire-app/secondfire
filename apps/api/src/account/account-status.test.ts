@@ -32,6 +32,7 @@ describe("ending a deactivated account's access", () => {
     const deps = {
       prisma: {
         session: { deleteMany: step("sessions", true) },
+        $executeRaw: step("browser pushes"), // SECONDFIRE: web-push
         desktopPushDevice: { deleteMany: step("desktop pushes") },
         callPushDevice: { deleteMany: step("call pushes") },
         messagingLinkCode: { deleteMany: step("link codes") },
@@ -48,6 +49,7 @@ describe("ending a deactivated account's access", () => {
     expect(calls).toEqual([
       "sessions",
       "pushes",
+      "browser pushes", // SECONDFIRE: web-push
       "desktop pushes",
       "call pushes",
       "link codes",

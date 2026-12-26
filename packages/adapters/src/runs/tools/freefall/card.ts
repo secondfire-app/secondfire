@@ -42,6 +42,7 @@ export async function notifyApproval(
     });
   else
     await notifyRun(deps, run, {
+      webMessageId: messageId, // SECONDFIRE: web-push
       kind: "help",
       title: `${displayName(bot.name, "Bot")} needs approval`,
       // Only the action, with no verb: the card's title can name a recipient or subject, and a call

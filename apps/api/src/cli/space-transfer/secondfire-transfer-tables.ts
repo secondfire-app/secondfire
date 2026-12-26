@@ -102,6 +102,11 @@ export const SECONDFIRE_TABLE_PLANS: Readonly<Record<string, SkippedTable>> = {
   secondfire_pilot_stops: { skip: ENDED, leaves: SPACE },
   secondfire_pilot_stop_runs: { skip: ENDED, leaves: SPACE },
   secondfire_pilot_burned_starts: { skip: ENDED, leaves: SPACE },
+  pilot_web_push_devices: {
+    skip: "a browser registers again at the destination",
+    count: '"userId" = ANY($2)',
+  },
+  pilot_web_push_deliveries: { skip: ENDED, leaves: SPACE },
   // A yes of ten minutes, for a computer that does not move with the Space.
   pilot_work: { skip: ENDED, leaves: SPACE },
   pilot_history: { skip: HISTORY, leaves: SPACE },

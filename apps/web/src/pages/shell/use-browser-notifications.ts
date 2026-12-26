@@ -18,6 +18,7 @@ import {
   hasComputerProposal,
   proposalMessageId,
 } from "../../lib/platform/secondfire-proposal-notice"; // SECONDFIRE: command-lab
+import { coveredByWebPush, inspectPush, usesWebPush } from "../../lib/platform/secondfire-web-push"; // SECONDFIRE: web-push
 import { queryClient } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import {
@@ -143,6 +144,10 @@ export function useBrowserNotifications(
     notificationSounds,
   }: ChatAlertOptions,
 ) {
+  // SECONDFIRE: web-push
+  useEffect(() => {
+    if (meId && usesWebPush()) void inspectPush().catch(() => undefined);
+  }, [meId]);
   const meIdRef = useRef(meId);
   meIdRef.current = meId;
   const soundEnabled = useRef(false);
@@ -177,6 +182,7 @@ export function useBrowserNotifications(
       if (typeof Notification === "undefined") return;
       if (Notification.permission === "denied") return;
       if (desktopBridge()?.pointAsk) return;
+      if (usesWebPush() && alert.webPush) return; // SECONDFIRE: web-push
       const asksOwner = chatAlertNeedsAttention(alert.kind) && alert.attention !== false;
       // A muted chat stays silent unless the alert asks its owner to act.
       const alertChat = alert.groupId
@@ -343,6 +349,13 @@ export function useBrowserNotifications(
     const currentBot = botsRef.current.find((bot) => bot.id === pending.botId);
     if (!currentBot || typeof Notification === "undefined" || desktopBridge()?.pointAsk)
       return true;
+    if (
+      usesWebPush() &&
+      pending.event.type === "thread.message.created" &&
+      pending.event.payload.role === "bot" &&
+      coveredByWebPush(pending.event.payload)
+    )
+      return true; // SECONDFIRE: web-push
     const chat = chatFor(pending);
     // A reply queued while permission was pending can be snoozed before it is shown.
     if (snoozedOrdinaryReply(pending.event, chat)) return true;

@@ -7,6 +7,7 @@ import { ThreadMessageSchema } from "./thread-message.js";
 
 /** A run alert the server also pushes to phones, already filtered by the chat's mute settings. */
 export const ChatAlertSchema = z.object({
+  webPush: z.literal(true).optional(), // SECONDFIRE: web-push
   kind: z.enum(["completion", "failure", "help", "takeover"]),
   messageId: Id.optional(), // SECONDFIRE: command-lab
   title: z.string(),

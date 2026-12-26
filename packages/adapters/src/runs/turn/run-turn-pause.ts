@@ -78,6 +78,7 @@ export async function pauseForAnswer(ctx: RunContext, event: RuntimeEvent<"ask">
   await enqueueSteeringContinuation(deps, paused.continuationRunId);
   await reportBotMessageWait(deps, run, bot, safeText, ctx.attempt.id);
   await notifyRun(deps, run, {
+    webMessageId: paused.messageId, // SECONDFIRE: web-push
     kind: "help",
     title: `${displayName(bot.name, "Bot")} needs an answer`,
     body: safeText,

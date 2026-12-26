@@ -454,6 +454,7 @@ export const secretTools: ToolHandlers = {
     await enqueueSteeringContinuation(deps, paused.continuationRunId);
     await reportBotMessageWait(deps, run, bot, redactSecrets(askText, ctx.secrets), ctx.attempt.id);
     await notifyRun(deps, run, {
+      webMessageId: paused.messageId, // SECONDFIRE: web-push
       kind: "help",
       ...secretAskNotification(displayName(bot.name, "Bot"), askText, ctx.secrets),
       botId: bot.id,

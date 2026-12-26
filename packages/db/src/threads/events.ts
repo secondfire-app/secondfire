@@ -964,7 +964,12 @@ async function finalizeRunOnce(
         botId: input.botId,
         type: "thread.message.created",
         runId: input.runId,
-        payload: { messageId: message.id, role: "bot", blocks: replyBlocks },
+        payload: {
+          messageId: message.id,
+          role: "bot",
+          blocks: replyBlocks,
+          ...(input.outcome === "completed" && input.markUnread ? { webPushCompletion: true } : {}), // SECONDFIRE: web-push
+        },
       });
       firstResponse = response.firstResponse;
     }

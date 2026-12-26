@@ -27,6 +27,7 @@ import {
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { memorySuggestionNotice } from "../../memory/memory-suggestions.prompt.js";
 import { notificationIdentity } from "../../notifications/notification-identity.js";
+import { webAlert } from "../../notifications/secondfire-web-alert.js"; // SECONDFIRE: web-push
 import { messageBlocksText } from "../assembly/run-replies.prompt.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { secondfireChatNotice } from "./secondfire-chat-notice.js"; // SECONDFIRE: data-levels
@@ -592,6 +593,8 @@ export async function publishChatAlert(
   const startedAt = new Date();
   try {
     await events.publishChatAlert(run.userId, {
+      // SECONDFIRE: web-push
+      ...(webAlert(message) ? { webPush: true as const } : {}),
       kind: message.kind,
       title: truncatePlainText(message.title, COMPLETION_NOTIFICATION_MAX_CHARS),
       body: truncatePlainText(message.body, COMPLETION_NOTIFICATION_MAX_CHARS),
