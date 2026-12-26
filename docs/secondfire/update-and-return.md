@@ -59,6 +59,12 @@ An update changes files only if its code does. This is checked twice:
 
 When it lists files, `update-open.mjs` refuses. Go back, find out what changes them, and plan a copy of those volumes with the site closed: `cutover-save-files.mjs` makes one. No script here puts files back.
 
+### Ownership checks while bot computers run
+
+Use the tools in the new checkout for every step, including a return to 0.41.0. Keep both checkouts and the local `debian:trixie-slim` image through the return window. The tools layer `apps/secondfire/docker-compose.data-init.yml` over the previous stock command automatically. For a manual start with the old files, append `-f "$NEW/apps/secondfire/docker-compose.data-init.yml"` to the Compose files. The old tools alone still run the previous command. A custom ownership command or entrypoint needs its own review.
+
+The site closes without stopping bot computers. Chromium can remove temporary files in their homes at any time. The scan enters `/data` first and only changes wrong owners, including the link itself for symlinks. A vanished child is harmless. For any other failure, inspect `data-init` logs privately, check the mount, permissions and free space, and correct the cause before repeating the failed step or returning. Never bypass the ownership check.
+
 ## Prepare, with the site open
 
 1. Read the changelog between the two versions. Get the owner's approval for the window, and pause the image cleanup until the owner no longer needs the way back.

@@ -118,3 +118,38 @@ test("the shell of the guide keeps its Docker context", () => {
     rmSync(install, { recursive: true });
   }
 });
+
+test("returning to the previous Compose command uses the same ownership fix as opening", (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), "legacy-stack-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const fake = path.join(dir, "compose");
+  const original = "find /data ! ( -user 1000 -group 1000 ) -exec chown -h 1000:1000 {} +".split(
+    " ",
+  );
+  writeFileSync(
+    fake,
+    `#!/bin/sh
+case "$*" in
+  *--services) echo data-init ;;
+  *docker-compose.data-init.yml*) echo '{"services":{"data-init":{"image":"helper"}}}' ;;
+  *) echo '{"services":{"data-init":{"command":${JSON.stringify(original)}}}}' ;;
+esac
+`,
+    { mode: 0o755 },
+  );
+  const result = run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
+    import { loadStack } from "./scripts/secondfire/cutover-lib.mjs";
+    const stack = loadStack(["old.yml"]);
+    console.log(stack.services["data-init"].image);
+  `,
+    ],
+    { FAKE_INSTALL: fake },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), "helper");
+});

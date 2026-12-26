@@ -129,7 +129,8 @@ jobs:
           done
           docker pull --quiet debian:trixie-slim
           docker compose -f infra/secondfire-app/docker-compose.yml pull --quiet
-          grep -hoE '(postgres|caddy|busybox):[^}]+' infra/compose/docker-compose.prod.yml infra/compose/docker-compose.prod.docker.yml |
+          # Earlier versions still run the BusyBox service when first started.
+          grep -hoE '(postgres|caddy|busybox):[^}]+' infra/compose/docker-compose.prod.yml "$PREVIOUS_CHECKOUT/infra/compose/docker-compose.prod.docker.yml" |
             grep -E '@sha256|^busybox' | sort -u | xargs -n1 docker pull --quiet
           df -h /
       - name: Follow the guide

@@ -1,0 +1,33 @@
+# The same local helper as the update and return tools. Bot computers keep
+# writing while the site is closed. Enter the mount before tolerating races.
+services:
+  data-init:
+    image: debian:trixie-slim
+    command:
+      - sh
+      - -ec
+      - 'cd /data; exec "$$@"'
+      - sh
+      - find
+      - .
+      - -ignore_readdir_race
+      - "!"
+      - "("
+      - -user
+      - "1000"
+      - -group
+      - "1000"
+      - ")"
+      # Only wrong owners enter a batch. A name can also disappear between
+      # find and lchown. As with chown -h, never follow the final symlink.
+      - -exec
+      - perl
+      - -MPOSIX=lchown
+      - -e
+      - |
+        for (@ARGV) {
+          lchown(1000, 1000, $$_) or ($$_ ne "." && $$!{ENOENT})
+            or die "Cannot change owner of $$_: $$!\n";
+        }
+      - "{}"
+      - "+"

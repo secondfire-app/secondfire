@@ -751,6 +751,8 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 
 **Direct update from 0.41.0.** Keep the four deferred drops in [the return guide](update-and-return.md) out of every restart. The worker copies each nonempty board into its own space. The deferred drop checks the tickets and comments against internal receipts saved with each record. A failed copy or a change after a return prevents deletion. Test with `node --test scripts/checks/secondfire-update.test.mjs` and the guide's trial update.
 
+**Ownership during startup.** The production Docker stack extends the data-init service in our own Compose file. The tools also apply that file over the previous stock ownership command during update and return. Bot computers keep writing, so the single scan tolerates disappeared children at discovery and at ownership change. The mount and other errors remain fatal.
+
 **Ordinary updates.** [update-and-return.md](update-and-return.md) updates an install in place, on the same project, volumes and database, and says until when it can go back. `update-check.mjs` runs the real migrations of the new image twice on a trial copy of the database with the site open, compares what the version in use needs with what is left, new rules and removed rights included (`update-lib-database.mjs`), and stops when going back would lose data. `update-apply.mjs` closes the site, saves the database and the settings, proves the backup with `cutover-check-backup.mjs`, migrates, starts the new version closed, and lists each file from before that changed, was replaced or is gone, from the names it wrote down before the migrations; on any error it goes back and opens again. `update-open.mjs` starts the worker, off until then, and opens. `update-return.mjs` is the one way out from every point, and never deletes a database. While one of them works, a second one is refused: `update-lib-lock.mjs` holds a container that ends with the script. A service that depends on the worker stays off with it while the site is closed. They share `update-lib.mjs` and reuse the helpers of the cutover. The environment file of the new version must hold `RAKAZO_DEPLOYED_MIGRATIONS`, the migrations of the version in use, or a later start would apply a `-- deferred` migration that the version before still needs. Progress is in `update.json` in the volume `<project>-cutover`. `scripts/checks/secondfire-update.test.mjs` covers the decisions without Docker. `.github/workflows/secondfire-update.yml` runs `check-update.mjs`, which tries what goes wrong on a small install and kills the scripts at every change, and `rehearsal/update.mjs`, which follows the guide with the real images of two versions on 424,000 files and measures the closed time; run the workflow by hand before an update of the server, with the commit in use.
 
 **Front door.** `infra/secondfire-app/` holds the Caddy that answers for `secondfire.app` and `doctorbed.secondfire.app`. On `secondfire.app` it serves the public site and passes only the app paths (`@app`, including the one OAuth return the owner approved, `/mcp/oauth/callback`, `/invite/*`, `/computer-screen/*`, and `/novnc/*`) to the stack's Caddy; on `doctorbed.secondfire.app` it passes the full app (including `/invite/*`) to the stack's Caddy with `Host`, `X-Forwarded-Host`, and `X-Forwarded-Proto` set and `Forwarded` stripped. It joins `secondfire_edge` and reaches the stack's Caddy as `stack-caddy`, a network alias that `apps/secondfire/docker-compose.stack-caddy.yml` adds, so recreate the stack's Caddy with that overlay before the front door. On the server, recreate it from that folder with `docker compose -p secondfire-app --env-file <environment file> up -d --force-recreate`, where the environment file sets `SECONDFIRE_SITE_DIR` to the public site folder. The cutover scripts read the folder from there too, and stop when it is missing or empty. `apps/secondfire/docker-compose.pilot.yml` sets the default Compose project name to `secondfire`; it does not change the optional `updater` sidecar.
@@ -767,6 +769,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `packages/secondfire/src/stage-migrations.ts`
 - `apps/secondfire/check-egress.mjs`
 - `apps/secondfire/deployment.sh`
+- `apps/secondfire/docker-compose.data-init.yml`
 - `apps/secondfire/docker-compose.pilot.yml`
 - `apps/secondfire/docker-compose.stack-caddy.yml`
 - `apps/secondfire/server-dockerfile.mjs`
@@ -778,6 +781,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `docs/secondfire/install-and-rollback.md`
 - `infra/secondfire-app/Caddyfile`
 - `infra/secondfire-app/docker-compose.yml`
+- `scripts/checks/secondfire-data-init.test.mjs`
 - `scripts/checks/secondfire-docker-host.test.mjs`
 - `scripts/checks/secondfire-cutover-database.test.mjs`
 - `scripts/checks/secondfire-update.test.mjs`
@@ -867,6 +871,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `apps/mobile/app/sign-in.tsx` — Uses the server's registration capability to select the sign-in form and show the mode switch.
 - `infra/compose/Dockerfile` — Copies the Secondfire workspace package manifests (`apps/secondfire`, `packages/secondfire-brand`, `packages/secondfire`) before `pnpm install` so `Validate app image` resolves workspace dependencies.
 - `infra/compose/docker-compose.images.yml` — Passes the install switches to the API.
+- `infra/compose/docker-compose.prod.docker.yml` — Uses the ownership scan for live bot homes.
 - `infra/compose/docker-compose.prod.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.topology.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.yml` — Passes the install switches to the API.
