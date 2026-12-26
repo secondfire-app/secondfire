@@ -6,7 +6,9 @@ Without configuration, Gmail MCP behavior stays unchanged. With a partial or inv
 
 ### Routine events
 
-The same filter screens Gmail before an event starts a routine. Supported events include the native `message.received`, Composio’s `GMAIL_NEW_GMAIL_MESSAGE` and `GOOGLESUPER_NEW_MESSAGE`, and Pipedream’s `gmail-new-email-received` and `google_mail-new-email`. When screening is enabled, unrecognized Google or Gmail events are discarded, including events from other Google apps. A refused message starts no routine. If the screen is unavailable, the webhook returns 503 so the sender can retry. Without screening configuration these events pass through unchanged.
+With screening enabled, the filter checks every routine event whose app or event name starts with `google` or `gmail`, ignoring case. This includes Gmail, Calendar, Drive and new events from Composio and Pipedream. Clean events can start routines. Screening more events can increase costs. Without screening configuration these events pass through unchanged.
+
+A blocked, oversized or unreadable event starts nothing. Look for `secondfire.gmail_screen.blocked`, `too_large` or `unscreenable` with the fixed tool label `google_app_trigger`. If the filter is unavailable, `secondfire.gmail_screen.event_deferred` records the delay. The webhook returns 503 before advancing the cursor, so the sender can retry. These warnings omit the event name and content.
 
 **Outlook and other mailboxes are outside this Gmail filter**, including when accessed through Composio or Pipedream. Leave their events disconnected if every incoming email must be screened.
 

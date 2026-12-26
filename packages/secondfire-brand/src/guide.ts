@@ -278,6 +278,10 @@ Apri l’accesso salvato nella **Cassaforte**. Se il bot ti indica **Disponibile
 In un’unica scheda controlla **Destinazione**, **Utente** e **Pulsante**. Premi **Apri e accedi** o, se la pagina è già aperta, **Accedi**. Il bot compila i campi e preme il pulsante indicato. Il permesso vale una sola volta.
 
 ## Quando usare Consenti sempre
+Sul tuo computer personale, **Consenti sempre** vale anche per le automazioni. Una routine può usare quello strumento senza chiederti di nuovo il permesso, anche quando sei assente.
+
+On your personal computer, **Always allow** also applies to automations. A routine can use that tool without asking again, even while you’re away.
+
 Per le proposte di Freefall, **Consenti sempre** compare solo per le azioni ammesse, se l’organizzazione lo permette. Come proprietario del bot puoi concederlo nella tua chat privata. Non puoi concederlo in un gruppo o come ospite. La regola vale per quel bot in quello spazio. Può valere anche nelle tue routine.
 
 Con Freefall attivo nell’installazione, anche gli altri bot chiedono ogni volta il permesso per inviare email o messaggi dal Mac, pagare, chiedere o cancellare un segreto, eliminare email, ricordi o competenze e rimuovere un server MCP. Sui bot con Freefall anche i clic fuori dai passaggi di lettura autorizzati e la digitazione richiedono una nuova conferma.

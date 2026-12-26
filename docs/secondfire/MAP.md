@@ -124,7 +124,7 @@ Outgoing arguments, incoming results and thrown Gmail server errors for the offi
 - `packages/adapters/src/mcp/secondfire-linear-growth.test-support.ts`
 - `packages/adapters/src/mcp/secondfire-linear-growth.test.ts`
 - `packages/adapters/src/mcp/secondfire-model-armor.ts`
-- `packages/adapters/src/triggers/secondfire-app-trigger-screen.ts` screens an email that starts a routine. When the filter does not answer, the webhook answers 503 and the sender tries again.
+- `packages/adapters/src/triggers/secondfire-app-trigger-screen.ts` screens all routine events with a Google or Gmail prefix in the app or event name. Refusals use a fixed log label without event content. An outage returns 503 before moving the cursor.
 - `apps/api/src/triggers/secondfire-mail-screen-outage.test.ts`
 
 ### Upstream hooks
@@ -134,7 +134,7 @@ Outgoing arguments, incoming results and thrown Gmail server errors for the offi
 - `packages/adapters/src/mcp/remote-mcp.ts` screens Gmail outgoing arguments, incoming results and elicitation errors on `callRemoteMcpTool`.
 - `packages/adapters/src/integrations/installed-connectors.ts` passes the user actor for localized Gmail screening messages.
 - `packages/adapters/src/mcp/events/event-client.ts` screens Gmail MCP event poll arguments and event batches.
-- `packages/adapters/src/triggers/app-triggers.ts` screens an email before it starts a routine, from Gmail, Composio or Pipedream. The screen rejects unknown Google events when configured.
+- `packages/adapters/src/triggers/app-triggers.ts` screens Google events before routine delivery, including Calendar and Drive through Composio and Pipedream.
 - `packages/adapters/src/index.ts` exports startup config validation for API and worker.
 - `apps/api/src/env.ts` and `apps/worker/src/index.ts` validate Model Armor configuration at startup.
 - `.env.example`, `infra/compose/.env.images.example`, `infra/compose/docker-compose.yml`, `infra/compose/docker-compose.prod.yml`, `infra/compose/docker-compose.images.yml`, `infra/compose/docker-compose.standalone.yml`, and the pilot Compose overlay declare and forward the installation variables.
@@ -751,6 +751,8 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 
 **Direct update from 0.41.0.** Keep the four deferred drops in [the return guide](update-and-return.md) out of every restart. The worker copies each nonempty board into its own space. The deferred drop checks the tickets and comments against internal receipts saved with each record. A failed copy or a change after a return prevents deletion until the worker saves the new version alongside the earlier record. Technical dates, counters and nullable identity links do not invalidate receipts. The update scripts preserve the ticket IDs and recovery instruction even when the runner prints a long trace. Test with `node --test scripts/checks/secondfire-update.test.mjs` and the guide's trial update.
 
+**Ownership during startup.** The production Docker stack extends the data-init service in our own Compose file. The tools also apply that file over the previous stock ownership command during update and return. Bot computers keep writing, so the single scan tolerates disappeared children at discovery and at ownership change. The mount and other errors remain fatal. Both update file lists prune the mounted homes of running bot computers before descent. The final offline volume comparison stays strict.
+
 **Ordinary updates.** [update-and-return.md](update-and-return.md) updates an install in place, on the same project, volumes and database, and says until when it can go back. `update-check.mjs` runs the real migrations of the new image twice on a trial copy of the database with the site open, compares what the version in use needs with what is left, new rules and removed rights included (`update-lib-database.mjs`), and stops when going back would lose data. `update-apply.mjs` closes the site, saves the database and the settings, proves the backup with `cutover-check-backup.mjs`, migrates, starts the new version closed, and lists each file from before that changed, was replaced or is gone, from the names it wrote down before the migrations; on any error it goes back and opens again. `update-open.mjs` starts the worker, off until then, and opens. `update-return.mjs` is the one way out from every point, and never deletes a database. While one of them works, a second one is refused: `update-lib-lock.mjs` holds a container that ends with the script. A service that depends on the worker stays off with it while the site is closed. They share `update-lib.mjs` and reuse the helpers of the cutover. The environment file of the new version must hold `RAKAZO_DEPLOYED_MIGRATIONS`, the migrations of the version in use, or a later start would apply a `-- deferred` migration that the version before still needs. Progress is in `update.json` in the volume `<project>-cutover`. `scripts/checks/secondfire-update.test.mjs` covers the decisions without Docker. `.github/workflows/secondfire-update.yml` runs `check-update.mjs`, which tries what goes wrong on a small install and kills the scripts at every change, and `rehearsal/update.mjs`, which follows the guide with the real images of two versions on 424,000 files and measures the closed time; run the workflow by hand before an update of the server, with the commit in use.
 
 **Front door.** `infra/secondfire-app/` holds the Caddy that answers for `secondfire.app` and `doctorbed.secondfire.app`. On `secondfire.app` it serves the public site and passes only the app paths (`@app`, including the one OAuth return the owner approved, `/mcp/oauth/callback`, `/invite/*`, `/computer-screen/*`, and `/novnc/*`) to the stack's Caddy; on `doctorbed.secondfire.app` it passes the full app (including `/invite/*`) to the stack's Caddy with `Host`, `X-Forwarded-Host`, and `X-Forwarded-Proto` set and `Forwarded` stripped. It joins `secondfire_edge` and reaches the stack's Caddy as `stack-caddy`, a network alias that `apps/secondfire/docker-compose.stack-caddy.yml` adds, so recreate the stack's Caddy with that overlay before the front door. On the server, recreate it from that folder with `docker compose -p secondfire-app --env-file <environment file> up -d --force-recreate`, where the environment file sets `SECONDFIRE_SITE_DIR` to the public site folder. The cutover scripts read the folder from there too, and stop when it is missing or empty. `apps/secondfire/docker-compose.pilot.yml` sets the default Compose project name to `secondfire`; it does not change the optional `updater` sidecar.
@@ -767,6 +769,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `packages/secondfire/src/stage-migrations.ts`
 - `apps/secondfire/check-egress.mjs`
 - `apps/secondfire/deployment.sh`
+- `apps/secondfire/docker-compose.data-init.yml`
 - `apps/secondfire/docker-compose.pilot.yml`
 - `apps/secondfire/docker-compose.stack-caddy.yml`
 - `apps/secondfire/server-dockerfile.mjs`
@@ -778,6 +781,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `docs/secondfire/install-and-rollback.md`
 - `infra/secondfire-app/Caddyfile`
 - `infra/secondfire-app/docker-compose.yml`
+- `scripts/checks/secondfire-data-init.test.mjs`
 - `scripts/checks/secondfire-docker-host.test.mjs`
 - `scripts/checks/secondfire-cutover-database.test.mjs`
 - `scripts/checks/secondfire-update.test.mjs`
@@ -868,6 +872,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `apps/mobile/app/sign-in.tsx` — Uses the server's registration capability to select the sign-in form and show the mode switch.
 - `infra/compose/Dockerfile` — Copies the Secondfire workspace package manifests (`apps/secondfire`, `packages/secondfire-brand`, `packages/secondfire`) before `pnpm install` so `Validate app image` resolves workspace dependencies.
 - `infra/compose/docker-compose.images.yml` — Passes the install switches to the API.
+- `infra/compose/docker-compose.prod.docker.yml` — Uses the ownership scan for live bot homes.
 - `infra/compose/docker-compose.prod.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.topology.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.yml` — Passes the install switches to the API.
@@ -1447,7 +1452,7 @@ Opening panels mounts the pages. Guests checks the tools in the team turn.
 
 Whoever uses Koala opens the Guide and reads the News the install published. The agent can read them too.
 
-The Guide covers queued chat messages, voice calls from the composer, live calls that stop when the caller speaks, messaging voice notes, tool search limits, page routine buttons, routines paused after bot events were removed, memory archive download, the managed Linux desktop (clean desktop, centered bottom bar, preview-only hint and double-density display), temporary Linux computers for space members, teaching on the computer, Mac app updates when configured, saved servers in the computer app, Point and Ask on the computer app, customizable avatars, who can use or edit an agent (including sharing private-per-member bots on web, desktop and mobile), automatic organization member enrollment and guest restrictions in Organization policies, agent and routine models with company model policies and fallbacks in Settings, and app connection cards. A local program in the model list is described only when that install shows it. Send feedback stays out because the account menu hides it.
+The Guide explains in Italian and English that Always allow on a personal computer also applies to automations. It covers queued chat messages, voice calls from the composer, live calls that stop when the caller speaks, messaging voice notes, tool search limits, page routine buttons, routines paused after bot events were removed, memory archive download, the managed Linux desktop (clean desktop, centered bottom bar, preview-only hint and double-density display), temporary Linux computers for space members, teaching on the computer, Mac app updates when configured, saved servers in the computer app, Point and Ask on the computer app, customizable avatars, who can use or edit an agent (including sharing private-per-member bots on web, desktop and mobile), automatic organization member enrollment and guest restrictions in Organization policies, agent and routine models with company model policies and fallbacks in Settings, and app connection cards. A local program in the model list is described only when that install shows it. Send feedback stays out because the account menu hides it.
 
 **Activation.** `SECONDFIRE_PILOT=1` exposes the menu entries. `SECONDFIRE_NEWS_FILE` supplies the news and enables the `read_news` tool. Tickets belong to upstream, are translated, and are limited to insiders by the Guests hooks.
 

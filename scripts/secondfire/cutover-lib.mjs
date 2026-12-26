@@ -10,6 +10,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
 const PROJECT_NAME = /^[a-z0-9][a-z0-9_-]*$/;
 const COMMON_OPTIONS = `
@@ -203,6 +204,16 @@ export function helper(opts, mounts, script, input, { limits = [], show = false 
 
 // Compose
 
+// The first scan and a return both use the earlier checkout. Override only its
+// stock command, leaving custom services and installs without computers alone.
+const legacyOwner = "find /data ! ( -user 1000 -group 1000 ) -exec chown -h 1000:1000 {} +".split(
+  " ",
+);
+const ownerOverlay = path.resolve(
+  import.meta.dirname,
+  "../../apps/secondfire/docker-compose.data-init.yml",
+);
+
 /**
  * Reads the resolved configuration. It holds secrets, and so can the error of a malformed
  * environment file, so neither is ever printed.
@@ -224,6 +235,13 @@ export function loadStack(files, envFile, project) {
     );
   }
   const { name, services, volumes = {}, networks = {}, secrets = {} } = JSON.parse(config.stdout);
+  const init = services["data-init"];
+  if (
+    !init?.entrypoint &&
+    isDeepStrictEqual(init?.command, legacyOwner) &&
+    !files.includes(ownerOverlay)
+  )
+    return loadStack([...files, ownerOverlay], envFile, project);
   const active = lines(runDocker([...base, "config", "--services"]));
   return { base, project: name, services, active, volumes, networks, secrets };
 }
