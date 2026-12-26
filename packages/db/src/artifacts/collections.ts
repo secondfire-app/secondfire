@@ -22,12 +22,12 @@ import {
 } from "@rakazo/contracts";
 import { ClientError, parseRecordValues } from "@rakazo/core";
 import * as z from "zod";
-import { BOARD_COPY_KEY } from "./secondfire-board-copy.js"; // SECONDFIRE: install
 import { readJsonColumn } from "../database/json-column.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 import type { ThreadEvents } from "../threads/events.js";
+import { BOARD_COPY_KEY } from "./secondfire-board-copy.js"; // SECONDFIRE: install
 
 const CollectionFieldsArraySchema = z.array(CollectionFieldSchema);
 const CollectionViewsArraySchema = z.array(CollectionViewSchema);
@@ -722,7 +722,7 @@ export async function saveCollectionRecord(
       let keysToInsert = dedupedKeys;
       if (input.recordId) {
         await tx.collectionRecordKey.deleteMany({
-          where: { spaceId: actor.spaceId, recordId: recordRow.id, kind: {not: BOARD_COPY_KEY} }, // SECONDFIRE: install
+          where: { spaceId: actor.spaceId, recordId: recordRow.id, kind: { not: BOARD_COPY_KEY } }, // SECONDFIRE: install
         });
       } else if (matchedByKey && dedupedKeys.length > 0) {
         const existingKeys = await tx.collectionRecordKey.findMany({

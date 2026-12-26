@@ -16,5 +16,5 @@ export async function boardCopyIds(prisma: PrismaClient) {
       SELECT 1 FROM ticket_comments c WHERE c."ticketId" = t.id AND c."spaceId" <> t."spaceId"
     )
   `;
-  return new Map(rows.map(({id, receipt}) => [id, receipt]));
+  return new Map(rows.map(({ id, receipt }) => [id, receipt]));
 }

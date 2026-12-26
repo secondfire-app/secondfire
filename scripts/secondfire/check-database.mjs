@@ -254,6 +254,27 @@ try {
   assert.ok(installed === schema("late"), "rollback and reinstall changed definitions");
   privacy(current, "late");
 
+  // An interrupted worker must leave a usable source for its next attempt.
+  const dropBoards = "20270316010000_drop_legacy_boards";
+  query(
+    `INSERT INTO boards (id, "spaceId", "updatedAt") VALUES ('pending', 'private', now());
+     INSERT INTO tickets (id, "spaceId", "boardId", number, title, "updatedAt")
+       VALUES ('pending', 'private', 'pending', 1, 'Uncopied', now());
+     INSERT INTO ticket_comments (id, "spaceId", "ticketId", body, "updatedAt")
+       VALUES ('pending', 'private', 'pending', 'Keep me', now());`,
+    "late",
+  );
+  query(apply([dropBoards]), "late", "migrator", /uncopied or changed tickets/);
+  assert.equal(
+    query(
+      `SELECT c.body FROM ticket_comments c JOIN tickets t ON t.id = c."ticketId"
+       JOIN boards b ON b.id = t."boardId" WHERE b.id = 'pending'`,
+      "late",
+    ),
+    "Keep me",
+  );
+  query("DELETE FROM boards WHERE id = 'pending'", "late");
+
   // The install after the window: the deferred ones must still apply, in either order.
   if (deferred.length) {
     for (const db of ["fresh", "late"]) query(apply(deferred), db);
