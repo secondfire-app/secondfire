@@ -12,10 +12,13 @@ import { rpc } from "../api/api";
 import { deviceLanguage, getActiveUiLocale } from "../i18n/i18n";
 import type { CallState } from "./call-state";
 
-import { detectorMic, ordinaryMic } from "./microphone-handoff-secondfire";
+import {
+  detectorMic,
+  dictationReleased,
+  ordinaryMic,
+  turnCapturePolicy,
+} from "./microphone-handoff-secondfire";
 
-// Can be turned off in a JavaScript-only update without changing the native runtime.
-const ENABLE_TURN_INTERRUPTION = true;
 const MAX_RESTARTS = 2;
 const SILENCE_MS = 1_200;
 
@@ -84,6 +87,7 @@ export function turnInterruption(host: Host) {
     if (signal.aborted || status.recipients.some((r) => r.use === "voice" && !r.allowed)) return;
     const locale = recognitionLocaleTag(getActiveUiLocale(), await deviceLanguage());
     if (signal.aborted) return;
+    if (!(await dictationReleased()) || signal.aborted) return;
     if (ordinaryMic.busy && !(await ordinaryMic.released())) return;
     if (detectorMic.busy && !(await detectorMic.released())) return;
     if (signal.aborted || ordinaryMic.busy || detectorMic.busy) return;
@@ -169,9 +173,13 @@ export function turnInterruption(host: Host) {
           };
           clearTimeout(timer);
           interim.hear(caller && !event.final ? text : "");
-          if (caller && matches && !interrupted) {
+          if (caller && !words.includes(" ") && !interrupted && (matches || !event.final)) {
             // Let the next words disambiguate a stop that also occurs in the bot's line.
-            timer = setTimeout(settle, INTERIM_BARGE_IN_MS);
+            timer = setTimeout(() => {
+              if (event.final) return settle();
+              cut();
+              if (!signal.aborted) timer = setTimeout(settle, SILENCE_MS - INTERIM_BARGE_IN_MS);
+            }, INTERIM_BARGE_IN_MS);
           } else if (event.final || (!interrupted && matches && words.includes(" "))) settle();
           else {
             // Revisions of the same background noise must not extend capture indefinitely.
@@ -209,7 +217,7 @@ export function turnInterruption(host: Host) {
       context?: ApiRequestContext,
     ) {
       const state = host.state();
-      if (!ENABLE_TURN_INTERRUPTION || !state || state.muted || !context || interrupted) return;
+      if (!turnCapturePolicy.enabled || !state || state.muted || !context || interrupted) return;
       stop();
       if (!cue) heard.starts(state.exchanges, line);
       const controller = new AbortController();

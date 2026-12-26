@@ -12,7 +12,7 @@ import {
   supportedSpeechTag,
 } from "@rakazo/core";
 import { Platform } from "react-native";
-import { ordinaryMic } from "../calls/microphone-handoff-secondfire"; // SECONDFIRE: call-interrupt
+import { stopCallDictation } from "../calls/microphone-handoff-secondfire"; // SECONDFIRE: call-interrupt
 import { reportMobileError } from "../platform/monitoring";
 // SECONDFIRE: local-voice
 import type { DictationOptions, OnDeviceRecognizer } from "./on-device-language";
@@ -191,14 +191,8 @@ export function stop(): void {
   for (const sub of session.subs) sub.remove();
   try {
     // SECONDFIRE: call-interrupt
-    if (session.call && Platform.OS === "ios" && session.recognizer.getStateAsync) {
-      const release = ordinaryMic.hold();
-      const ended = session.recognizer.addListener("end", () => {
-        ended.remove();
-        release();
-      });
-    }
-    session.recognizer.abort();
+    if (session.call && Platform.OS === "ios") stopCallDictation(session.recognizer);
+    else session.recognizer.abort();
   } catch {
     // already stopped
   }

@@ -97,6 +97,7 @@ it.each([
   }) as typeof rpc);
   const start = vi.fn();
   setSpeechRecognizer({
+    getStateAsync: async () => "inactive",
     start,
     stop: vi.fn(),
     abort: vi.fn(),
@@ -187,6 +188,7 @@ it("keeps mic on-device without querying threads/get on each turn when started w
   });
   const start = vi.fn();
   setSpeechRecognizer({
+    getStateAsync: async () => "inactive",
     start,
     stop: vi.fn(),
     abort: vi.fn(),
@@ -540,8 +542,14 @@ it("keeps ordinary dictation closed while a provider probe lands during a cut", 
   call.words("Partiamo domani", false);
   await tick(INTERIM_BARGE_IN_MS);
   setCallProviderTranscribe(true);
-  await tick();
+  await tick(700);
+  call.words("Partiamo domani mattina", false);
+  await tick(900);
+  expect(getSnapshot()?.muted).toBe(false);
   expect(call.listen).toHaveBeenCalledOnce();
+  call.words("Partiamo domani mattina");
+  await tick();
+  expect(call.sends.at(-1)?.text).toBe("Partiamo domani mattina");
 });
 
 it.each([false, true])(
@@ -638,4 +646,30 @@ it("does not accumulate a running echo before the next question", async () => {
   call.words("Vorrei cambiare giorno");
   await tick();
   expect(call.sends.at(-1)?.text).toBe("Vorrei cambiare giorno");
+});
+
+it("silences the reply after a partial stop but keeps the next words after a 350 ms pause", async () => {
+  const call = await callWithPlayback();
+  call.ready();
+  call.event("speech");
+  call.words("Aspetta", false);
+  await tick(300);
+  expect(getSnapshot()?.phase).toBe("listening");
+  await tick(50);
+  expect(call.audio.stopTurnCapture).not.toHaveBeenCalled();
+  expect(call.sends).toHaveLength(1);
+  call.words("Aspetta cambiamo giorno");
+  await tick();
+  expect(call.sends.map((s) => s.text)).toEqual(["Come va il viaggio?", "Aspetta cambiamo giorno"]);
+});
+
+it("waits the full silence interval to submit an unfinished standalone stop", async () => {
+  const call = await callWithPlayback();
+  call.ready();
+  call.event("speech");
+  call.words("No", false);
+  await tick(1199);
+  expect(call.sends).toHaveLength(1);
+  await tick(1);
+  expect(call.sends.at(-1)?.text).toBe("No");
 });
