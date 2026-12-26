@@ -58,8 +58,6 @@ KEYS = {
 }
 # What a press can send a message with. Ticking a box or opening a list is not that.
 SENDERS = ("button", "link", "menuitem", "drawn", "none", "other")
-# Keys that only move over the page.
-MOVES = ("tab", "shift+tab", "escape", "up", "down", "left", "right", "home", "end", "pageup", "pagedown")
 
 
 class Changed(Exception):
@@ -423,16 +421,16 @@ def act(page, args, check_input):
         elif yes and not talks and not gate.held and page.site in gate.aside:
             # The site tried something, and none of it was the message.
             gate.held.append(page.site)
-        if not gate.held or done == "part":
-            if done == "part" and (yes or gate.stopped):
-                gate.shut()
+        # Nobody knows what came of it, so the page may not go on either.
+        gate.stopped |= yes and done == "part"
+        # From here on nothing of a page that was stopped can try again, whatever the person answers and whenever.
+        ended = gate.end()
+        if done == "part":
             return dict(ok=True, done=done, **aside)
-        if gesture["kind"] == "scroll" or gesture.get("key") in MOVES and facts["role"] not in ("select", "radio"):
-            # A person cannot tell what a page wants to send because it moved. It goes without.
-            return dict(ok=True, done=done, aside=sorted(set(gate.aside + gate.held))[:5])
+        if not gate.held:
+            return dict(dict(ok=True, done=done, **aside), **reopened(gate, ended))
         if gate.stopped:
-            # From here on nothing of the page can try again, whatever the person answers and whenever.
-            if not gate.shut() or gate.sent or gate.lines.spoke or gate.slipped():
+            if not ended or gate.sent or gate.lines.spoke or gate.slipped():
                 return dict(ok=True, done="part", **aside)
             if gate.lines.held and not gate.photo and gate.lines.held == len(gate.held):
                 # There is nothing to keep of it. After a yes the page is opened again, to press once more.
@@ -448,9 +446,19 @@ def act(page, args, check_input):
         undone = page.undo(gate.before)
         # Taking it back is one more change the page may want to save.
         gate.settle()
-        if gate.sent or gate.lines.spoke or gate.slipped() or not undone:
+        if not gate.end() or gate.sent or gate.lines.spoke or gate.slipped() or not undone:
             return dict(ok=True, done="part", **aside)
-        return dict(ok=True, done="held", site=gate.held[0][:200], **aside)
+        return dict(ok=True, done="held", site=gate.held[0][:200], **(dict(closed=True) if gate.stopped else {}), **aside)
+
+
+def reopened(gate, ended):
+    """What the yes was for is done, and something else the page tried was stopped. The page was closed for that, so
+    it is opened again, as anybody would: at the address it had. See `step`."""
+    if not gate.stopped:
+        return {}
+    if not ended or gate.slipped(after=False):
+        return dict(done="part")
+    return dict(closed=True, back=gate.back)
 
 
 def address_seal(url):
@@ -512,7 +520,8 @@ def send(browser, port, args, check_input):
             gate.settle()
             aside = dict(aside=sorted(set(gate.aside))[:5]) if gate.aside else {}
             if gate.slipped() or not photo.found:
-                sure = gate.shut() and not photo.found and not gate.slipped()
+                gate.stopped = True
+                sure = gate.end() and not photo.found and not gate.slipped()
                 aside.update(dict(closed=True, site=page.site) if sure else left(gate) if photo.found else {})
                 return dict(ok=True, done="held" if sure else "part", **aside)
             aside.update(left(gate))
@@ -570,12 +579,14 @@ def login(page, args, check_input):
         finally:
             with contextlib.suppress(Exception):
                 page.ask("unmark")
-        if not gate.sent and not gate.slipped():
+        if not gate.sent and not gate.slipped() and gate.end():
             # The page wanted the login in a way that is not understood, or not at all.
             return dict(ok=True, done="held", site=page.site)
         good = wire.sent and wire.answered and not wire.leaked and not gate.held and not gate.slipped()
         aside = dict(aside=sorted(set(gate.aside))[:5]) if gate.aside else {}
-        return dict(ok=True, done="done" if good else "part", **aside)
+        gate.stopped |= not good
+        ended = gate.end()
+        return dict(dict(ok=True, done="done" if good else "part", **aside), **(reopened(gate, ended) if good else {}))
 
 
 def perform(page, args, check_input, facts, found, gate):
@@ -660,6 +671,9 @@ def step(browser, port, args, check_input):
                 reopen(browser, port, args, check_input)
             with contextlib.closing(PilotPage(browser, port, args["sites"])) as page:
                 result = OPERATIONS[args["op"]](page, args, check_input)
+            back = result.pop("back", None)
+            if back and approved(origin(back), args["sites"]):
+                show(port, page.target, back, lambda: check_input(0))
         check_input(0)
         return dict(result, clock=int(time.time() * 1000))
     except (Changed, Lost):

@@ -18,13 +18,16 @@ export function pilotSendSummary(block?: { text: string; detail?: string }) {
   const said = pilotCardView(block)?.detail.split("\n");
   const start = card.indexOf(wire.draft);
   const enter = card[1] === wire.enter;
-  if (!said || start < 4 || !(enter || card[1] === wire.click)) return;
+  // A page that moved has no line for a control.
+  const moved = card[1] === wire.scroll;
+  const first = moved ? 2 : 3;
+  if (!said || start <= first || !(enter || moved || card[1] === wire.click)) return;
 
   // Nothing is left out but what the title and the button say by themselves.
   const notes: string[] = [];
   let doubt: string | undefined;
   let delicate: string | undefined;
-  for (let at = 3; at < start; at += 1) {
+  for (let at = first; at < start; at += 1) {
     if (card[at] === wire.doubt) doubt = said[at];
     else if (card[at] === wire.delicate) delicate = said[at];
     else if (card[at] === wire.leads) notes.push(`${said[at]} ${said[++at]}`);
@@ -73,7 +76,7 @@ export function pilotSendSummary(block?: { text: string; detail?: string }) {
       ? t({ message: "Send this message?", context: "computer command preview" })
       : t({ message: "Send this?", context: "computer command preview" }),
     // The site first: it is the one part of this line the page cannot choose.
-    place: [said[0]!, ...page, enter ? `${said[1]}: ${said[2]}` : said[2]!].filter(Boolean),
+    place: [said[0]!, ...page, enter ? `${said[1]}: ${said[2]}` : said[first - 1]!].filter(Boolean),
     doubt,
     notes,
     rows,

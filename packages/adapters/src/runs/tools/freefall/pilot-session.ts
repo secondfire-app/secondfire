@@ -42,7 +42,7 @@ import * as z from "zod";
 import type { RunContext } from "../../assembly/run-context.js";
 import { openLogin, siteLogin } from "./login.js";
 import type { PilotEnding } from "./pilot-work.prompt.js";
-import { PILOT_UNSEEN, pilotTask } from "./pilot-work.prompt.js";
+import { PILOT_REOPENED, PILOT_UNSEEN, pilotTask } from "./pilot-work.prompt.js";
 import type { Planner } from "./planner.js";
 import { freefallModel, planner } from "./planner.js";
 import { ownScreen } from "./secondfire-engine.js";
@@ -417,10 +417,13 @@ export async function pressApproved(
       : step.reason === "line"
         ? `. ${PILOT_UNSEEN}`
         : "";
-  await page.note({ what: `${what}${besides(reply.aside)}, allowed by the person${sent}` });
+  await page.note({
+    what: `${what}${besides(reply.aside)}, allowed by the person${sent}${again(reply)}`,
+  });
   return true;
 }
 
+const again = ({ closed }: Pick<Reply, "closed"> = {}) => (closed ? `. ${PILOT_REOPENED}` : "");
 const REFUSED = ". The site answered that it did not accept it: this was not sent";
 
 /** Lets out the one request the card showed. Its page is gone, so nothing of what it does next happens. */
@@ -489,9 +492,9 @@ async function signIn(
   const { values, recordUse } = opened;
   const what = `signed in on ${pilotSite(site)} with the saved login`;
   let left = true;
-  let aside: string[] | undefined;
+  let reply: Reply | undefined;
   try {
-    const reply = await doubted(what, () =>
+    reply = await doubted(what, () =>
       page.record(line, () =>
         page.send({ command, op: "login", gesture, seal, pin, site, values, expiresAt }, signal),
       ),
@@ -499,11 +502,10 @@ async function signIn(
     left = reply?.done === "done";
     if (!reply) return false;
     if (reply.done === "held") throw new PilotStopped("login");
-    ({ aside } = reply);
   } finally {
     if (left) await recordUse();
   }
-  await page.note({ what: what + besides(aside) });
+  await page.note({ what: what + besides(reply.aside) + again(reply) });
   return true;
 }
 

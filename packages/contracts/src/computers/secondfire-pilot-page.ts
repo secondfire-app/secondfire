@@ -93,12 +93,14 @@ const PilotDraftFieldSchema = z.strictObject({
 });
 /**
  * One value beside the message, as it is. `address`: where it goes. `left`: on the card, but the page
- * leaves it out. `token` and `words`: what can be read inside a value. `access` is a key, never shown.
+ * leaves it out. `token` and `words`: what can be read inside a value. `access`: it goes by the name of a key
+ * and is not surely anything else, so the card tells only its `length`.
  */
 const PilotAddSchema = z.strictObject({
   name: z.string().max(200),
   value: z.string().max(12_000),
   what: z.enum(["code", "time", "address", "left", "token", "words", "access"]).optional(),
+  length: z.number().int().positive().optional(),
   /** What a moment is on the bot's computer, where sites write it in another way. */
   local: z.string().max(40).optional(),
 });
@@ -267,7 +269,8 @@ export const PilotPageReplySchema = z.union([
     halfway: z.literal(true).optional(),
     /** The draft left the computer, and the site answered that it does not take it. */
     refused: z.literal(true).optional(),
-    /** With `held`: the page was closed, so nothing of it can try again. */
+    /** With `held`: the page was closed, so nothing of it can try again. With `done`: it was, for something
+     * beside what the yes was for, and then opened again. */
     closed: z.literal(true).optional(),
     /** With `line` and `closed`: the words of the page before it was closed. */
     pin: digest.optional(),
@@ -387,6 +390,7 @@ export const pilotCardTexts = {
   enter: "Press the Enter key",
   key: "Press the key",
   type: "Write",
+  scroll: "Page scrolled",
   nameless: "Something without a readable name",
   delicate: "It may send, pay, delete, sign or sign in.",
   submits: "It sends the form.",
@@ -408,7 +412,9 @@ export const pilotCardTexts = {
   time: "The time of the send",
   token: "Read inside a signed code",
   words: "Read inside a longer technical value",
-  access: "An access key: it is never shown",
+  access:
+    "Hidden value: it looks like a key, but Pilot cannot be sure. If you did not expect it, say no.",
+  length: "Number of characters:",
   left: "The page may leave this out",
   local: "On the bot's computer that is:",
   doubt: "An earlier send on this site may already have gone out. Check before you confirm.",
@@ -418,6 +424,9 @@ export const pilotCardTexts = {
 
 /** The keys Pilot may have to ask about, other than Enter. */
 const pilotKeyNames: Partial<Record<z.infer<typeof PilotKey>, string>> = {
+  tab: "Tab",
+  "shift+tab": "Shift+Tab",
+  escape: "Esc",
   space: "Space",
   backspace: "Backspace",
   delete: "Delete",
@@ -461,10 +470,11 @@ function draftField({ kind, value, said, size }: PilotDraft["fields"][number]) {
 
 /** Values beside the message. What the server says of one has a sign of its own, `◦`. */
 const addLines = (more: PilotAdd[]) =>
-  more.flatMap(({ name, value, what, local }) => [
+  more.flatMap(({ name, value, what, length, local }) => [
     ...quoted(line(name) || "—", "▸"),
     ...(value ? quoted(value) : []),
     ...(what ? [`◦ ${pilotCardTexts[what]}`] : []),
+    ...(length ? [`◦ ${pilotCardTexts.length}`, ...quoted(`${length}`)] : []),
     ...(local ? [`◦ ${pilotCardTexts.local}`, ...quoted(local)] : []),
   ]);
 
@@ -531,13 +541,14 @@ export function pilotCard(work: PilotWork, plan: PilotPlan) {
         ? gesture.key === "enter"
           ? [pilotCardTexts.enter]
           : [pilotCardTexts.key, pilotKeyNames[gesture.key] ?? gesture.key]
-        : [pilotCardTexts.click];
+        : [pilotCardTexts[gesture.kind]];
   return {
     title: pilotCardTexts.step,
     detail: [
       line(pilotSite(step.site)),
       ...what,
-      line(step.name) || pilotCardTexts.nameless,
+      // What happens to be under the pointer says nothing about it.
+      ...(gesture.kind === "scroll" ? [] : [line(step.name) || pilotCardTexts.nameless]),
       ...(step.leads === "null"
         ? [pilotCardTexts.hidden]
         : step.leads

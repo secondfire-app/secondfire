@@ -154,8 +154,10 @@ export async function pilotWork(
   { ask, look }: { ask: Ask; look: () => Promise<unknown> },
 ) {
   const approved = approvedPlan(ctx, call);
-  if (!approved || !pilotWorkRun(ctx) || !ctx.deps.sandbox.pageBrowser)
+  if (!approved || !pilotWorkRun(ctx) || !ctx.deps.sandbox.pageBrowser) {
+    await endPilotWork(ctx.deps.prisma, [ctx.runId]);
     return call.finish(refusal("pilot_work_closed", PILOT_ENDINGS.closed));
+  }
   const { id, work, plan } = approved;
   const { prisma } = ctx.deps;
   const job = plan.job ?? id;

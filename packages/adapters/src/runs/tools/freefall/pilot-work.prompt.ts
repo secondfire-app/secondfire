@@ -40,6 +40,9 @@ export const PILOT_REPORT =
 /** After a yes to a page that talks on a connection it keeps open. */
 export const PILOT_UNSEEN =
   "The press reached the page. Nobody can tell what it then sent, or whether it was delivered: look at the page";
+/** After something the yes was not for was stopped, along with the page. */
+export const PILOT_REOPENED =
+  "The page was closed for that and opened again, so look where it stands";
 export const PILOT_WAITS = "Waiting for the person to allow one action or one more site.";
 export const PILOT_NEEDS_URL =
   "The browser shows no site Pilot could be allowed to work on. Send `url`, the page where the work starts.";

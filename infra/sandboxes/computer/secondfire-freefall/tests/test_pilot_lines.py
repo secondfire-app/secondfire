@@ -259,11 +259,13 @@ class LinesTest(PageTest):
         self.assertEqual((found["done"], found.get("line"), left, self.sent()), ("held", None, [], []), found)
 
     def test_a_yes_to_a_message_lets_nothing_else_go_on_a_line(self):
-        for way, done, halfway in (("message", "part", True), ("before", "done", None), ("mailed", "done", None)):
+        for way, done, halfway, again in (("message", "part", True, None), ("before", "done", None, True), ("mailed", "done", None, None)):
             with self.subTest(way):
                 found, left = self.go(way, target="#send", yes=True)
-                self.assertEqual((found.get("done"), found.get("sent"), found.get("halfway"), left, self.sent()),
-                                 (done, True, halfway, [], ["/send"]), found)
+                self.assertEqual((found.get("done"), found.get("sent"), found.get("halfway"), found.get("closed"), self.lab.said, self.sent()),
+                                 (done, True, halfway, again, [], ["/send"]), found)
+                # A page that is opened again connects as it did the first time, and says nothing of what was stopped.
+                self.assertEqual(set(left), {"/line"} if again else set(), found)
                 self.assertEqual(found.get("aside"), None if way == "mailed" else [self.lab.site], found)
         # A message that goes by a line alone cannot be read there: it does not leave.
         for way, first in (("plain", None), ("channel", "rtc()")):

@@ -3,6 +3,7 @@ import json
 import re
 import time
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from test_pilot import HEAD
@@ -10,6 +11,7 @@ from test_pilot_send import SendTest
 
 # Found by what those load.
 import pilot_gate  # noqa: E402
+import pilot_page  # noqa: E402
 import pilot_photo  # noqa: E402
 
 GO = HEAD + "<button id=go type=button>Invia</button>"
@@ -42,12 +44,56 @@ PAGES = {
       <input type=file name=doc id=doc><input type=hidden name=mark id=mark><button id=go>Invia</button></form>""",
     "/pay": HEAD + """<h1>Totale 50 EUR</h1><button id=go type=button>Paga</button><script>go.onclick = () => fetch('/pay?step=3', { method: 'PUT',
       headers: { 'content-type': 'application/json', authorization: 'Bearer q7Zx2mKr9TfL4vWb8NsJ' }, body: JSON.stringify({ order: 18, amount: 5000 }) })</script>""",
+    # Before the message, something nobody can read. What did not leave is tried again.
+    "/beside": HEAD + f"""<form id=f method=post action=/send/204><label>Testo <input name=text value="Buongiorno Paola"></label><button id=go>Invia</button></form>
+      <script>{SEND} f.onsubmit = () => void fetch('/api', {{ method: 'POST', headers: {{ 'content-type': 'application/octet-stream' }},
+        body: new Uint8Array([1, 2, 255]) }}).catch(() => setTimeout(again, 3000))</script>""",
     "/passed": HEAD + """<button id=go type=button>Paga</button><script>go.onclick = () => fetch('/to/307', { method: 'POST', body: 'x' })</script>""",
 }
 
 
+# Every gesture there is, on what hears it. The server's own list says whether one is missing.
+CONTRACT = Path(__file__).resolve().parents[5] / "packages/contracts/src/computers/secondfire-pilot-page.ts"
+HEARS = {"click": "pointerup", "scroll": "wheel", "type": "input", "press": "keydown"}
+HEARD = HEAD + f"""<input id=go aria-label=Campo value=abc><script>{SEND} const heard = () => {{ if (window.on) return; window.on = 1;
+ fetch('/send', {{ method: 'POST', body: location.search === '?large' ? 'x'.repeat(40e6) : 'ciao' }})
+  .catch(() => setTimeout(again, 3000)) }};
+ for (const type of ['pointerup', 'wheel', 'keydown', 'input']) addEventListener(type, heard, true)</script>"""
+
+
 class PhotoTest(SendTest):
-    pages = PAGES
+    pages = {**PAGES, "/hears": HEARD}
+
+    def test_whatever_the_gesture_a_page_that_was_stopped_is_closed(self):
+        listed = CONTRACT.read_text()
+        kinds = set(re.findall(r'kind: z\.literal\("(\w+)"\)', listed[listed.index("PilotGestureSchema = "):listed.index("export type PilotGesture ")]))
+        keys = re.findall(r'"([^"]+)"', listed[listed.index("const PilotKey = "):listed.index("export const PilotGestureSchema")])
+        self.assertEqual((kinds, sorted(keys)), (HEARS.keys(), sorted(pilot_page.KEYS)))
+        for page in ("/hears", "/hears?large"):
+            for kind in [*(kinds - {"press"}), *(keys if page == "/hears" else ["down"])]:
+                with self.subTest((page, kind)):
+                    self.look(page)
+                    self.lab.js("void go.focus()")
+                    view, at = self.capture(), self.click("#go")
+                    gesture = {"click": at, "scroll": dict(at, kind="scroll", dx=0, dy=200), "type": dict(kind="type", text="a")}.get(
+                        kind, dict(kind="press", key=kind))
+                    self.lab.posts.clear()
+                    found = self.act(gesture, self.check(gesture, view), view)
+                    self.assertEqual(self.lab.browser.front_tab(self.lab.port)[1], "about:blank", found)
+                    self.assertEqual((found.get("done"), found.get("closed")), ("held", True), found)
+        time.sleep(3.5)
+        self.assertEqual(self.lab.posts, [])
+
+    def test_what_else_a_page_tries_beside_the_message_closes_it_too(self):
+        """The message leaves, and the page is opened again as anybody would: what it wanted to repeat is gone."""
+        self.look("/beside")
+        self.lab.posts.clear()
+        self.gesture = self.click("#go")
+        found, _ = self.say_yes(self.check(self.gesture, pin=True))
+        time.sleep(3.5)
+        self.assertEqual((found.get("done"), found.get("sent"), found.get("closed"), found.get("aside"), [path for path, _ in self.lab.posts]),
+                         ("done", True, True, [self.lab.site], ["/send/204"]), found)
+        self.assertEqual(self.lab.browser.front_tab(self.lab.port)[1], self.lab.site + "/beside")
 
     def press(self, path):
         self.lab.show(path)
@@ -135,7 +181,7 @@ class PhotoTest(SendTest):
         self.assertEqual(found["photo"]["draft"]["fields"], [])
         self.assertEqual(found["photo"]["adds"], [
             dict(name="", value="PUT /pay", what="address"), dict(name="step", value="3"),
-            dict(name="authorization", value="", what="access"), dict(name="order", value="18"), dict(name="amount", value="5000")])
+            dict(name="authorization", value="", what="access", length=27), dict(name="order", value="18"), dict(name="amount", value="5000")])
         self.assertNotIn("q7Zx2mKr9TfL4vWb8NsJ", repr(found))
         found, left = self.say_yes_to(found["photo"])
         self.assertEqual((found.get("done"), self.lab.posts), ("done", [("/pay?step=3", '{"order":18,"amount":5000}')]), found)

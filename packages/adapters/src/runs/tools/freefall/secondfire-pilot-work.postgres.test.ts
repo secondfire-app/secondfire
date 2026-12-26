@@ -46,6 +46,7 @@ import {
   PILOT_ARGUMENTS,
   PILOT_ENDINGS,
   PILOT_NEEDS_URL,
+  PILOT_REOPENED,
   PILOT_UNSEEN,
 } from "./pilot-work.prompt.js";
 
@@ -1220,6 +1221,47 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     };
     await answer(runId, "allow");
     expect([page.freed.length, left]).toEqual([1, undefined]);
+  });
+
+  it("forgets the key of what was stopped when the yes finds no computer to go to", async () => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    page.onAct = stopped(pressed(), [{ name: "amount", value: "50000" }]);
+    await answer(runId, "allow");
+    sandbox.pageBrowser = undefined;
+    await answer(runId, "allow");
+    expect(page.freed).toEqual([]);
+    expect(last()).toMatchObject({ error: PILOT_ENDINGS.closed });
+    expect((await planOf(runId)).photo).toBeUndefined();
+  });
+
+  it("asks about what a scroll made the page send", async () => {
+    const scroll = { kind: "scroll", x: 0, y: 5, dx: 0, dy: 90 };
+    engine.session = async (say) => {
+      if (!page.did.length) await say(act(scroll));
+      await say(finished);
+    };
+    page.onAct = stopped({ title: "Ordini", fields: [], unseen: [], seal: seal("") }, [
+      { name: "after", value: "20" },
+    ]);
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect((await pending(runId)).card.detail).toContain(
+      "shop.example\nPage scrolled\nThe page tried",
+    );
+    await answer(runId, "allow");
+    expect(page.freed).toHaveLength(1);
+  });
+
+  it("says when a page was opened again after a send", async () => {
+    mail();
+    const other = await ask();
+    await answer(other, "allow");
+    page.onAct = () => ({ ok: true, clock: page.clock, done: "done", sent: true, closed: true });
+    await answer(other, "allow");
+    expect(JSON.stringify(last().done)).toContain(PILOT_REOPENED);
+    expect((await historyOf(other)).at(-1)).toMatchObject({ action: "send", result: "sent" });
   });
 
   it("asks nobody about a request that could not be read or shown whole", async () => {

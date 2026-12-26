@@ -1601,10 +1601,15 @@
       "context": "computer command preview",
       "translation": "Read inside a longer technical value"
     },
-    "hSM3_K": {
-      "message": "An access key: it is never shown",
+    "t39e7C": {
+      "message": "Hidden value: it looks like a key, but Pilot cannot be sure. If you did not expect it, say no.",
       "context": "computer command preview",
-      "translation": "An access key: it is never shown"
+      "translation": "Hidden value: it looks like a key, but Pilot cannot be sure. If you did not expect it, say no."
+    },
+    "ZvLqvj": {
+      "message": "Number of characters:",
+      "context": "computer command preview",
+      "translation": "Number of characters:"
     },
     "3nzZkN": {
       "message": "A first request left, the next one was stopped: outcome uncertain",
@@ -4821,10 +4826,15 @@
       "context": "computer command preview",
       "translation": "Letto dentro un valore tecnico più lungo"
     },
-    "hSM3_K": {
-      "message": "An access key: it is never shown",
+    "t39e7C": {
+      "message": "Hidden value: it looks like a key, but Pilot cannot be sure. If you did not expect it, say no.",
       "context": "computer command preview",
-      "translation": "Una chiave di accesso: non viene mai mostrata"
+      "translation": "Valore nascosto: sembra una chiave, ma Pilot non può esserne certo. Se non te lo aspetti, rispondi no."
+    },
+    "ZvLqvj": {
+      "message": "Number of characters:",
+      "context": "computer command preview",
+      "translation": "Numero di caratteri:"
     },
     "3nzZkN": {
       "message": "A first request left, the next one was stopped: outcome uncertain",

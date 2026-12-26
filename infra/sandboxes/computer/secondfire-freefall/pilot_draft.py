@@ -37,9 +37,23 @@ TAG = re.compile(r"""<(/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[a-zA-Z-]+(?:="[^"<>]*")?
 BLOCKS = {"p", "div", "br", "blockquote", "pre", "ul", "ol", "li", "h1", "h2", "h3", "h4", "h5", "h6", "table", "tbody",
           "tr", "td", "th", "hr"}
 FORMATS = BLOCKS | {"span", "b", "strong", "i", "em", "u", "s", "a", "font", "sub", "sup", "code"}
-# How sites call the value that opens an account. What looks like a key in it is never shown.
-LOCKED = re.compile(r"authorization|(?:api|access|auth|session|refresh|secret|private|bearer|id|client)[-_]?(?:key|token|secret)$"
-                    r"|(?:^|[-_])x[-_]auth$|session[-_]?id$", re.I)
+# How sites call the value that opens an account, also with a number, a place in a list or a version after it. The
+# mark by which a site knows its own form again opens nothing, and is in most of them.
+LOCKED = re.compile(r"^(?!.*(?:csrf|xsrf|authenticity|requestverification|captcha)).*?(?:authorization|tokens?|secrets?|passw(?:or)?d|passphrase|jwt|(?:api|access|auth|session|private|bearer|client|signing|webhook)[-_]?key"
+                    r"|(?:^|[-_.])x[-_]auth|sess(?:ion)?[-_]?(?:id|cookie))(?:[-_.]?v?\d+)?(?:\[\w*\])*$", re.I)
+CURRENCY = r"(?:[€$£¥]|EUR|USD|GBP|CHF|JPY|CAD|AUD|SEK|NOK|DKK|PLN)"
+SUM = re.compile(rf"{CURRENCY}?\s?[-+]?\d{{1,12}}(?:[.,'\s]\d{{1,3}}){{0,5}}\s?{CURRENCY}?", re.I)
+PHONE = re.compile(r"\+?\(?\d{1,4}\)?(?:[\s./-]?\(?\d{1,4}\)?){1,5}")
+# The pairs of letters that words of our languages are made of. In a code taken by chance most are others.
+PAIRS = frozenset(re.findall("..", (
+    "abacadafagaialamanaparasatauavazbbbebiblbobrcacccechcickclcocrctcudadedidodrdseaecedeeefegeielemeneperesetev"
+    "fafefifofrgagegggiglgngogrguhahehihoiaibicidieifigiliminioipirisitiuivizkelalelillloltlulvlymambmemimmmompna"
+    "ncndnenfngninnnonsntnunvocodogoiolomonoooporosotouovowpapepiplpoppprpuqurarcrdrerirlrmrnrorrrsrtrurvrysascse"
+    "sisksospssstsutatethtitotrtstttuuaudueuiulunuoupurusutvavevivowawewhwizazizz")))
+# How long the number of a bank account is in each country. Of codes taken by chance one in a hundred adds up.
+ACCOUNTS = dict(AT=20, BE=16, BG=22, CH=21, CY=28, CZ=24, DE=22, DK=18, EE=20, ES=24, FI=18, FR=27, GB=22, GR=27, HR=21, HU=28,
+                IE=22, IS=26, IT=27, LI=21, LT=20, LU=20, LV=21, MC=27, MT=31, NL=18, NO=15, PL=28, PT=25, RO=24, SE=24, SI=19,
+                SK=24, SM=27, TR=26, UA=29)
 MONEY = re.compile(r"\D{0,5}\d[\d.,'\s]*\D{0,5}")
 SKEW_S = 120
 
@@ -196,7 +210,7 @@ def turns(text):
 def account(text):
     """Whether this is the number of a bank account, however it is broken up."""
     plain = re.sub(r"[\W_]", "", text).upper()
-    return bool(re.fullmatch(r"[A-Z]{2}\d\d[A-Z0-9]{11,30}", plain)) and int("".join(str(int(one, 36)) for one in plain[4:] + plain[:4])) % 97 == 1
+    return bool(re.fullmatch(r"[A-Z]{2}\d\d[A-Z0-9]{11,30}", plain)) and len(plain) == ACCOUNTS.get(plain[:2]) and int("".join(str(int(one, 36)) for one in plain[4:] + plain[:4])) % 97 == 1
 
 
 def code(text):
@@ -212,36 +226,37 @@ def code(text):
     return turns(text) > 0.4 and not readable(unpacked(text) or b"")
 
 
-def legible(piece):
-    """Whether most of this unbroken piece is words or numbers, and not signs taken by chance."""
-    said = 0
-    for one in re.findall(r"[A-Z]?[a-z]+|[A-Z]+|\d+|[^\W\d_a-zA-Z]+", piece):
-        word = len(one) > 2 and re.search(r"[aeiouy]", one, re.I) and not re.search(r"[^aeiouy]{5}", one, re.I)
-        if len(one) > 3 or piece.isdigit() if one.isdigit() else word or not one.isascii():
-            said += len(one)
-    return said >= len(piece) * 0.7
+def wordy(text):
+    """Whether these are words and numbers from the first letter to the last, and nothing else."""
+    there = missed = 0
+    for one in filter(None, re.split(r"[\W_]+", text)):
+        if SUM.fullmatch(one):
+            continue
+        # A digit among letters, as in a key.
+        if not one.isalpha():
+            return False
+        # No key is written with accents, or in another alphabet.
+        for part in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|[A-Z]", one) if one.isascii() else ():
+            there += len(part) - 1
+            missed += sum(part[at:at + 2].lower() not in PAIRS for at in range(len(part) - 1)) + (len(part) == 1 < len(one))
+    # Rare pairs are in words as well. The shorter the text, the less it proves.
+    return missed <= max(0, there - 6) / 4
 
 
-def covered(text):
-    """A key as a card may show it: with what a person can read in it, and a sign for each piece that is a key.
-    None when no piece is one."""
-    pieces = re.split(r"([\W_]+)", text)
-    if code(text) and not any(len(one) > 3 and one.isalpha() and legible(one) for one in pieces):
-        return ""
-    said = sum(len(one) for one in pieces[::2] if legible(one))
-    if ADDRESS.search(text) or account(text) or readable(unpacked(text) or b"") or said >= sum(map(len, pieces[::2])) * 0.7:
-        return None
-    shown = [one if at % 2 or len(one) < 4 or legible(one) else "…" for at, one in enumerate(pieces)]
-    return "".join(shown) if any(len(one) > 2 and one.isalnum() for one in shown) else ""
-
-
-def signs(value):
-    """What an `Authorization` header says. The word before a key only tells its kind; with `Basic` a name comes along."""
-    kind, _, rest = value.partition(" ")
-    if kind.lower() != "basic":
-        return rest if re.fullmatch(r"\w+ \S+", value) else value, None
-    name, colon, _ = (unpacked(rest) or b"").decode("utf-8", "replace").partition(":")
-    return rest, f"{name}:…" if colon and name.isprintable() else ""
+def plain(text):
+    """What a person reads in a value that goes by the name of a key: all of it, when the whole of it surely is an
+    address, an amount, a phone number, a bank account or words. None otherwise: a piece of a key is never shown."""
+    for _ in range(3):
+        try:
+            text, before = unquote(text, errors="strict"), text
+        except UnicodeDecodeError:
+            return None
+        if text == before:
+            break
+    digits = sum(char.isdigit() for char in text)
+    if ADDRESS.fullmatch(text) or account(text) or SUM.fullmatch(text) or PHONE.fullmatch(text) and digits <= 15:
+        return text
+    return text if text.isprintable() and any(map(str.isalpha, text)) and wordy(text) else None
 
 
 def packed(text):
@@ -325,16 +340,14 @@ def quiet(text):
 
 def told(name, value):
     """One value beside the draft, as a card tells it."""
-    cover = None
-    if name.lower() == "authorization":
-        value, cover = signs(value)
-    signed = token(value)
+    signed = token(value.partition(" ")[2] if name.lower() == "authorization" and value.count(" ") == 1 else value)
     if signed:
         return dict(name=name, value=signed, what="token")
-    if cover is None and LOCKED.search(name) and len(value) > 7:
-        cover = covered(value)
-    if cover is not None:
-        return dict(name=name, value=cover, what="access")
+    if value and LOCKED.search(name):
+        said = plain(value)
+        if said is None:
+            return dict(name=name, value="", what="access", length=len(value))
+        value = said
     if code(value) or now(value):
         return dict(name=name, value=value, what="code" if code(value) else "time")
     at = moment(value)

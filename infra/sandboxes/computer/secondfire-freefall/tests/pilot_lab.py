@@ -99,6 +99,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.gets.append(self.path)
         self.cookies.extend(self.headers.get_all("Cookie", []))
         time.sleep(self.slow.get(path, 0))
+        if path == "/drop":
+            # The line breaks before any answer.
+            self.close_connection = True
+            return self.connection.shutdown(socket.SHUT_RDWR)
         if path in ("/nothing", "/file"):
             # No page comes of either: the browser stays where it is.
             self.send_response(200 if path == "/file" else 204)

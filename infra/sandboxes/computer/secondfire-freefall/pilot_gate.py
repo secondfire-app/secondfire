@@ -34,9 +34,12 @@ ARRIVE_S, STOP_S = 10, 2
 # How long a request may wait for the page to say what it is part of, and all tabs to be watched.
 TELL_S, WATCHED_S = 0.15, 4
 WATCH = {"autoAttach": True, "waitForDebuggerOnStart": True, "flatten": True}
+# How many times what a gesture opened is closed, when closing it brings more.
+MOST_TABS = 3
 # Chromium's answer for a tab that is closed already.
 CLOSED = "'code': -32001"
 PAGES, SHARED = ("page", "iframe"), ("service_worker", "shared_worker")
+PASSWORD = re.compile(r"""<input\b[^>]*\btype\s*=\s*["']?password""", re.I)
 HOLD = [("Fetch.enable", {"patterns": [{"urlPattern": "*"}]}), ("Network.enable", {"maxPostDataSize": 0})]
 HOLD_PAGE = [("Page.enable", {}), ("Network.setBypassServiceWorker", {"bypass": True}), *HOLD]
 # Chromium ends a worker two seconds after its page is gone or let go of it, also in the middle of its work.
@@ -198,7 +201,7 @@ class Gate:
         self.unwatched = False
         # Nothing is anybody's fault before the gesture: what the page was already doing goes on.
         self.started = self.settled = self.closing = self.left = False
-        self.sessions, self.asked, self.opened = {self.main}, {}, {}
+        self.sessions, self.asked, self.opened, self.inside = {self.main}, {}, {}, set()
         # Pages on their way, by the frame they go to. What the page before them sends as it goes away,
         # it sends when they arrive, however long that takes.
         self.coming, self.arrived, self.until = {}, 0, 0
@@ -232,7 +235,11 @@ class Gate:
         # The next page is there, and the one before it says its last words.
         self.going = False
         self.lines = Lines(self, talks)
-        self.astray = False
+        # Where the site sent the browser after it took the message, with the last answer there. `astray`: not to
+        # a page that says it went well. `shutdown`: how closing the page went, once it had to be.
+        self.went, self.onward, self.final, self.astray, self.shutdown = None, None, None, None, None
+        # Pages that stand still behind a question of their own, and the address of the page before it was closed.
+        self.dialogs, self.back = set(), None
 
     def __enter__(self):
         if self.yes:
@@ -319,10 +326,12 @@ class Gate:
                 self.tabs.add(info["targetId"])
                 if self.started:
                     self.opened[info["targetId"]] = child
+                    self.inside.add(child)
             if info["type"] == "service_worker":
                 self.serving[child] = info["targetId"]
-            if session in self.own:
-                self.own.add(child)
+            for family_of in (self.own, self.inside):
+                if session in family_of:
+                    family_of.add(child)
             self.lines.join(child, info, session, info["type"] in SHARED and origin(info["url"]) == self.site)
             self.watch(child, info["type"])
             if params["waitingForDebugger"]:
@@ -357,10 +366,12 @@ class Gate:
                 self.fresh.add(frame["loaderId"])
         elif method == "ServiceWorker.workerRegistrationUpdated":
             self.serves = {*(self.serves or ()), *(one["scopeURL"] for one in params["registrations"] if not one["isDeleted"])}
-        elif method == "Page.javascriptDialogOpening" and self.started and (self.stopped or not self.yes):
-            # The rest of the page's script waits behind it, and would run once nobody holds it any
-            # more. Cancel is the only answer that asks for nothing.
-            self.client.post("Page.handleJavaScriptDialog", {"accept": False}, session)
+        elif method == "Page.javascriptDialogOpening":
+            self.dialogs.add(session)
+            if self.started and (self.stopped or not self.yes):
+                self.cancel(session)
+        elif method == "Page.javascriptDialogClosed":
+            self.dialogs.discard(session)
         elif method == "Page.frameRequestedNavigation":
             asked = self.forms if params["reason"].startswith("formSubmission") else self.plain
             asked.add(params["url"].partition("#")[0])
@@ -368,6 +379,8 @@ class Gate:
         elif method == "Network.requestWillBeSent":
             if params.get("redirectResponse"):
                 self.answer(params["requestId"], params["redirectResponse"]["status"])
+                if self.leads_on(params["requestId"]):
+                    self.onward, self.final = (params["request"]["url"], session, params["requestId"]), None
             # Only what goes to a site: not what a page says to Pilot as it goes.
             sends = params["request"]["method"] not in READS and params["request"]["url"].startswith("http")
             if self.started and sends:
@@ -500,6 +513,8 @@ class Gate:
                 self.leaving.pop(0)
                 self.sent = True
                 self.answers[params.get("networkId")] = None
+                if self.leads_on(params.get("networkId")):
+                    self.went = origin(params["request"]["url"]), params["resourceType"] == "Document"
                 self.until = max(self.until, time.monotonic() + ARRIVE_S)
                 self.limit = max(self.limit, self.until + LEAVES_S)
                 self.client.post("Fetch.continueRequest", dict(requestId=params["requestId"], **more), session)
@@ -510,10 +525,47 @@ class Gate:
         """The site answered, or never will: None is a request that came to nothing."""
         if number in self.answers and self.answers[number] is None:
             self.answers[number] = status or "failed"
-        elif isinstance(self.wire, (Draft, Photo)) and number == self.wire.request and (status or 0) >= 400 and (
-                self.answers.get(number) in range(300, 400)):
-            # The site took it, sent the browser on, and there something went wrong.
-            self.astray = True
+        if status and status // 100 != 3 and self.leads_on(number):
+            self.final = status
+
+    def leads_on(self, number):
+        """Whether this is the message that the card showed."""
+        return isinstance(self.wire, (Draft, Photo)) and self.wire.found and number == self.wire.request
+
+    def strayed(self):
+        """The site took the message and sent the browser on. Only a good answer of that very site says that it went
+        well, and not one that asks for a password: there the message may be lost, with who was signed in."""
+        (url, session, number), (site, page) = self.onward, self.went
+        if self.final not in range(200, 300) or not approved(origin(url), [site]):
+            return True
+        end = time.monotonic() + LEAVES_S
+        while time.monotonic() < end:
+            with contextlib.suppress(RuntimeError, TimeoutError):
+                if not page:
+                    return bool(PASSWORD.search(self.text_of(number, session)))
+                state = self.client.call("Runtime.evaluate", {"expression": "document.readyState"}, session_id=session)
+                if state["result"].get("value") == "complete":
+                    return any(map(self.asks_password, (self.own | self.inside) & self.talking & self.sessions))
+            time.sleep(0.05)
+        return True
+
+    def text_of(self, number, session):
+        found = self.client.call("Network.getResponseBody", {"requestId": number}, session_id=session, timeout_s=2)
+        return base64.b64decode(found["body"]).decode("utf-8", "replace") if found["base64Encoded"] else found["body"]
+
+    def asks_password(self, session):
+        """Whether a field for a password is in view on this page, or in a part of it."""
+        rest = [self.client.call("DOM.getDocument", {"depth": -1, "pierce": True}, session_id=session)["root"]]
+        while rest:
+            node = rest.pop()
+            rest += [*node.get("children", []), *node.get("shadowRoots", []), *filter(None, [node.get("contentDocument")])]
+            said = node.get("attributes", [])
+            if node["nodeName"] == "INPUT" and dict(zip(said[::2], said[1::2])).get("type", "").lower() == "password":
+                # One that is not drawn has no place.
+                with contextlib.suppress(RuntimeError):
+                    self.client.call("DOM.getBoxModel", {"backendNodeId": node["backendNodeId"]}, session_id=session)
+                    return True
+        return False
 
     def refused(self):
         """Whether the site answered that it does not take the message."""
@@ -575,6 +627,7 @@ class Gate:
                 wire = "differs"
             if wire == "differs":
                 self.held.append(site)
+                self.stopped = True
                 return False
         if not self.started or not writes:
             return True
@@ -646,9 +699,24 @@ class Gate:
             self.client.call("Emulation.setScriptExecutionDisabled", {"value": True}, session_id=session, timeout_s=2)
         self.lines.rest()
 
+    def cancel(self, session):
+        """The rest of the page's script waits behind its question, and would run once nobody holds it any more.
+        Cancel is the only answer that asks for nothing."""
+        self.client.post("Page.handleJavaScriptDialog", {"accept": False}, session)
+
+    def end(self):
+        """The one rule for a page that Pilot stopped, whatever the gesture: it is closed, since it would try again
+        what did not leave. Leaving the gate does it as well, for whoever forgets. False when it may still be there."""
+        if self.stopped and self.shutdown is None:
+            self.shutdown = self.shut()
+        return self.shutdown is not False
+
     def shut(self):
         """Close the page and all that works for it, so that nothing of it tries again unseen."""
         try:
+            self.back = page_secrets.main_frame(self.client, self.main)["url"]
+            for session in self.dialogs & self.sessions:
+                self.cancel(session)
             # First of all, so that no script of it can open one more tab while the others close.
             self.hush(self.own & self.talking & self.sessions)
             self.close_opened()
@@ -725,6 +793,9 @@ class Gate:
         self.decide(all_of_them=True)
         self.watched()
         self.settled = True
+        if self.onward and self.astray is None and not self.closing:
+            self.astray = self.strayed()
+            self.decide(all_of_them=True)
 
     def quiet(self, start, until):
         while True:
@@ -785,13 +856,20 @@ class Gate:
 
     def close_opened(self):
         """What the gesture opened goes with it when it is held: asked again, it opens once."""
-        if not self.opened:
-            return
+        # What comes while these close is closed next. A page that never ends opening more is not known to be gone.
+        for _ in range(MOST_TABS):
+            if not self.opened:
+                return
+            self.close_these()
+        self.sent = self.sent or bool(self.opened)
+
+    def close_these(self):
         # A page that was written anew by a script lost everything that listened, also what tells that it is gone.
         self.tell("begin()")
         with contextlib.suppress(RuntimeError, TimeoutError):
-            self.hush(self.opened.values())
-        for session in self.opened.values():
+            self.hush(self.inside & self.talking & self.sessions)
+        closing = dict(self.opened)
+        for session in closing.values():
             # What a page sends while its tab is closed can no longer be held, so the tab is emptied first.
             # One that cannot be emptied is closed all the same: left open, it would go on sending. What it
             # sends then nobody sees, so the outcome is not known.
@@ -800,10 +878,10 @@ class Gate:
             except (RuntimeError, TimeoutError) as error:
                 self.sent = self.sent or CLOSED not in str(error)
         self.settle()
-        for target in self.opened:
+        for target in closing:
             with contextlib.suppress(RuntimeError):
                 self.client.call("Target.closeTarget", {"targetId": target})
-        self.opened = {}
+            del self.opened[target]
 
     def __exit__(self, wrong=None, *_):
         # Leaving lets go of every request still held: hear them all first, also on the way out.
@@ -818,8 +896,9 @@ class Gate:
                 self.refuse(dict(requestId=params["requestId"]), session)
             if self.leaving:
                 self.client.call("Browser.getVersion")
-            if wrong and wrong is not Dialog and self.started and (self.stopped or self.sent or self.leaving):
-                self.shut()
+            if self.started and wrong and wrong is not Dialog and (self.sent or self.leaving):
+                self.stopped = True
+            self.end()
             self.end_workers()
             self.tell("stop()")
         finally:
