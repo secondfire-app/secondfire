@@ -5,7 +5,15 @@ import { selectBuiltinToolsForRun } from "../tools/run-tool-selection.js";
 import { assemblyTiming } from "./assembly-timing.js";
 import { loadRunRecords } from "./run-assembly-records.js";
 
+import { turnDisabledTools } from "./secondfire-turn-choice.js";
+
 afterEach(() => vi.unstubAllEnvs());
+
+function expectListAccess(records: Awaited<ReturnType<typeof loadRunRecords>>, enabled: boolean) {
+  const hidden = turnDisabledTools({ records, connected: { memoryTurn: undefined } }) ?? [];
+  for (const name of ["collections", "save_collection"])
+    expect(!hidden.includes(name)).toBe(enabled);
+}
 
 it("offers temporary Linux sandboxes in app chats to members but not guests", () => {
   function offersSandbox(spaceInsider: boolean) {
@@ -29,7 +37,7 @@ it.each([
   ["team-guest", false],
   ["team-owner", true],
 ])(
-  "offers Calendar and CRM to team-chat sender %s only if they own the bot",
+  "offers Calendar and Lists to team-chat sender %s only if they own the bot",
   async (senderId, enabled) => {
     vi.stubEnv("KOALA_PILOT", "1");
     vi.stubEnv("KOALA_DISABLED_WORKSPACE_APPS", "");
@@ -38,7 +46,7 @@ it.each([
     const owner = { userId: "owner-1", botId: "bot-1" };
     const prisma = {
       bot: { findUniqueOrThrow: async () => owner },
-      user: { findUnique: async () => ({ labs: ["calendar", "collections"] }) },
+      user: { findUnique: async () => ({ labs: ["calendar"] }) },
       thread: { findUniqueOrThrow: async () => ({ externalConversationId: "conversation-1" }) },
       message: {
         findUnique: async () => ({
@@ -48,6 +56,7 @@ it.each([
         }),
         findMany: empty,
       },
+      run: { findUnique: none },
       externalConversation: {
         findUnique: async () => ({ ...owner, provider: "slack", workspaceId: "workspace-1" }),
       },
@@ -96,12 +105,12 @@ it.each([
       messagingChannelRun: false,
       nonOwnerChatRun: !enabled,
       calendarEnabled: enabled,
-      collectionsEnabled: enabled,
     });
+    expectListAccess(records, enabled);
   },
 );
 
-it("disables ticket board and marks spaceInsider false for guest Ivo in Studio Acero Sportello (D4)", async () => {
+it("denies list and calendar tools to a guest in a shared space", async () => {
   vi.stubEnv("KOALA_PILOT", "1");
   try {
     const none = async () => null;
@@ -109,7 +118,7 @@ it("disables ticket board and marks spaceInsider false for guest Ivo in Studio A
     const owner = { userId: "nora-acero", botId: "accoglienza" };
     const prisma = {
       bot: { findUniqueOrThrow: async () => owner },
-      user: { findUnique: async () => ({ labs: ["board", "calendar", "collections"] }) },
+      user: { findUnique: async () => ({ labs: ["calendar"] }) },
       thread: { findUniqueOrThrow: async () => ({ externalConversationId: null }) },
       message: {
         findUnique: async () => ({
@@ -152,10 +161,9 @@ it("disables ticket board and marks spaceInsider false for guest Ivo in Studio A
     );
     expect(records).toMatchObject({
       spaceInsider: false,
-      ticketBoardEnabled: false,
       calendarEnabled: false,
-      collectionsEnabled: false,
     });
+    expectListAccess(records, false);
   } finally {
     vi.unstubAllEnvs();
   }

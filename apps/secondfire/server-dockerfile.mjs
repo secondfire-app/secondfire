@@ -16,11 +16,7 @@ replaceLine(
   `RUN cp -R packages/secondfire/migrations/. packages/db/prisma/migrations/\n${generate}`,
 );
 const build = "RAKAZO_ALLOW_DEV_SECRETS=1 pnpm --parallel \\";
-replaceLine(
-  `RUN ${build}`,
-  `COPY --chmod=755 apps/secondfire apps/secondfire
-RUN . apps/secondfire/deployment.sh && ${build}`,
-);
+replaceLine(`RUN ${build}`, `RUN . apps/secondfire/deployment.sh && ${build}`);
 
 // The model runs beside the server worker. Never expose its socket to the browser.
 const freefall = await readFile(

@@ -7,6 +7,11 @@ import { openWaitingQuestionsPrompt } from "./secondfire-open-question-context.p
 
 const MAX_OPEN_WAITING_RUNS = 5;
 
+// Read this with the thread. Only look up the cards when another turn is waiting.
+export function waitingQuestionCount({ userId, botId }: { userId: string; botId: string }) {
+  return { select: { runs: { where: { userId, botId, status: "waiting_input" as const } } } };
+}
+
 /**
  * Loads unanswered question/approval cards from other paused `waiting_input` runs of the same bot
  * and user in a private chat so a newly started turn (for example after `CHAT_WAIT_MS` elapsed)
@@ -28,6 +33,7 @@ export async function loadOpenWaitingQuestionsNote(
     externalConversationId?: string | null;
     botId?: string | null;
     memberBotId?: string | null;
+    _count?: { runs: number };
   },
   secrets: readonly string[] = [],
 ): Promise<string | undefined> {
@@ -37,7 +43,7 @@ export async function loadOpenWaitingQuestionsNote(
     (thread.helperBotId ?? null) === null &&
     (thread.externalConversationId ?? null) === null &&
     (thread.botId === run.botId || thread.memberBotId === run.botId);
-  if (!isPrivate) return undefined;
+  if (!isPrivate || thread._count?.runs === 0) return undefined;
 
   const waitingRuns = await prisma.run.findMany({
     where: {

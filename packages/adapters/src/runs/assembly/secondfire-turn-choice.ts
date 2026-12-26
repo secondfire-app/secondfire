@@ -28,7 +28,7 @@ export function turnDisabledTools({
   memoryUnavailable,
 }: {
   records: RunRecords;
-  connected: ConnectedRun;
+  connected: Pick<ConnectedRun, "memoryTurn">;
   memoryUnavailable?: boolean;
 }) {
   const disabled = guestRestrictedTools(records.bot.disabledBuiltinTools, records.spaceInsider);

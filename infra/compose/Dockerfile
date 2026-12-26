@@ -70,6 +70,8 @@ COPY --chmod=755 infra infra
 COPY --chmod=755 apps/api apps/api
 COPY --chmod=755 apps/worker apps/worker
 COPY --chmod=755 apps/web apps/web
+# SECONDFIRE: install
+COPY --chmod=755 apps/secondfire apps/secondfire
 RUN pnpm --filter @rakazo/db generate
 RUN RAKAZO_ALLOW_DEV_SECRETS=1 pnpm --parallel \
   --filter @rakazo/api --filter @rakazo/worker --filter @rakazo/web build

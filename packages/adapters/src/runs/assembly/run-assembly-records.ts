@@ -92,6 +92,7 @@ import type { AssemblyTiming } from "./assembly-timing.js";
 import type { HistoryReach } from "./run-instructions.prompt.js";
 import { turnSemanticMemory } from "./secondfire-guest-memory.js"; // SECONDFIRE: guests
 import type { OrganizationMemoryTurn } from "./secondfire-memory-turn.js"; // SECONDFIRE: memory
+import { waitingQuestionCount } from "./secondfire-open-question-context.js"; // SECONDFIRE: single-turn-chat
 
 // A user run cannot have recorded turn state before its first fenced lease.
 // Treat incomplete snapshots conservatively and keep the full resume path.
@@ -266,7 +267,10 @@ export async function loadRunRecords(
   const threadPromise = deps.prisma.thread.findUniqueOrThrow({
     where: { id: run.threadId },
     // Two members are enough to tell a shared Space from a personal one.
-    include: { space: { select: { memberships: { select: { id: true }, take: 2 } } } },
+    include: {
+      _count: waitingQuestionCount(run), // SECONDFIRE: single-turn-chat
+      space: { select: { memberships: { select: { id: true }, take: 2 } } },
+    },
   });
   const historyLimit =
     historyReach === "recent" ? ROUTINE_RECENT_MESSAGES : LEGACY_HISTORY_WINDOW_SIZE;

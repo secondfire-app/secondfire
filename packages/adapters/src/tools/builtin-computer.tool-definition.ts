@@ -183,7 +183,8 @@ export const computerTools: ConnectorTool[] = [
   },
   {
     name: "browser_act",
-    description: `Interact with the current page by ref from browser_snapshot and return the updated page. Actions: click (real mouse click), fill (text or dropdown option label/value), type (keystrokes; omit ref to type into the focused field), scroll (direction up/down/left/right and pixel amount, or ref to scroll an element into view), press (keyboard key such as Enter, Escape, Tab, ArrowDown), wait (ms up to 5000), upload (attach files to a file input), fill_secret (type one field of a saved login by label, only on its sites), fill_card (type an approved purchase's or saved card; leave out ref to find payment-frame fields), fill_code (oneTimeCode or authenticatorCode), fill_pay_token (approved pay token; no ref). Downloads and PDFs are listed in downloads. If the result includes fallback:"computer_act", use computer_act instead.`,
+    // SECONDFIRE: brand
+    description: `Interact with the current page by ref from browser_snapshot and return the updated page. Actions: click (real mouse click), fill (text or dropdown option label/value), type (keystrokes; omit ref to type into the focused field), scroll (direction up/down/left/right and distance in pixels, or ref to scroll an element into view), press (keyboard key such as Enter, Escape, Tab, ArrowDown), wait (ms up to 5000), upload (attach files to a file input), fill_secret (type one field of a saved login by label, only on its sites), fill_card (type an approved purchase's or saved card; leave out ref to find payment-frame fields), fill_code (oneTimeCode or authenticatorCode), fill_pay_token (approved pay token; no ref). Downloads and PDFs are listed in downloads. If the result includes fallback:"computer_act", use computer_act instead.`,
     inputSchema: {
       type: "object",
       properties: {

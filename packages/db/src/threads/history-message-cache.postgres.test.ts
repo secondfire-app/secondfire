@@ -50,6 +50,10 @@ describePostgres("xmin-keyed encrypted history cache (PostgreSQL)", () => {
         organizationId,
       },
     });
+    // SECONDFIRE: guests
+    const membership = { organizationId, userId, role: "owner", createdAt: new Date() };
+    await fixture.member.create({ data: { id: randomUUID(), ...membership } });
+    await fixture.spaceMember.create({ data: { id: randomUUID(), spaceId, ...membership } });
     const bot = await fixture.bot.create({
       data: { spaceId, userId, name: "Cache Bot", color: "#000000" },
     });
