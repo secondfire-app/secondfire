@@ -386,7 +386,8 @@ class Draft:
         self.home = self.place(verb, self.form["url"] if verb == "POST" else self.form["url"].partition("?")[0]) if self.form else None
         self.approved = [*self.idle, *([self.home] if self.home else [])]
         self.on_disk, self.bare = secrets.token_bytes(24), found.get("bare")
-        self.found, self.request, self.adds = False, None, []
+        # `after`: the page wanted to change something more once the draft had left.
+        self.found, self.after, self.request, self.adds = False, False, None, []
         # Whether a card could show all of what was read last.
         self.whole = False
 
@@ -448,6 +449,7 @@ class Draft:
                 raise Unread()
             values = carried(data, header(params, "content-type"), self.on_disk)
         except Unread:
+            self.after |= self.found and not aside
             # It stays, whatever it is. Only a form is surely the message.
             return "differs" if form else "other"
         method, url = params["request"]["method"], params["request"]["url"].split("#")[0]
@@ -462,11 +464,14 @@ class Draft:
         try:
             more, whole, any_of_it = self.compare(values, method, url, params, own)
         except Unread:
+            self.after |= self.found and not aside
             return "differs" if form else "other"
         # Where nobody can write, all that a press sends for good is the message.
         if not (form or any_of_it or self.bare and not aside):
+            self.after |= self.found and not aside
             return "other"
         if self.found:
+            self.after = True
             return "differs"
         # A new card may ask only about a message that is all there.
         more = [one for one in more if one != self.home]

@@ -1,10 +1,8 @@
 """The line to the browser, on which every word it says is heard by the gate, and what can end a step early."""
-import contextlib
 import json
 import re
 import select
 import threading
-import time
 from urllib.parse import urlsplit
 
 import page_secrets
@@ -54,31 +52,6 @@ class Stopped(Exception):
 
 # Set when nobody waits for this step any more.
 STOP = threading.Event()
-
-
-# Sent here, a tab surely holds nothing any more. «about:blank» does not say so: a page can write into such a tab, and
-# there it stays when the tab is sent to that address once more.
-EMPTY = "data:,"
-
-
-def tabs(client):
-    """What the browser says of every tab there is."""
-    return {one["targetId"]: one for one in client.call("Target.getTargets", {"filter": [{"type": "page"}]})["targetInfos"]}
-
-
-def close_tabs(client, targets, within_s):
-    """Those that are surely gone: the browser has them no more. What they held must have left them before."""
-    if targets and not tabs(client).keys() - targets:
-        # A browser ends with its last tab.
-        client.call("Target.createTarget", {"url": "about:blank"})
-    for target in targets:
-        # One that is closed already is not found.
-        with contextlib.suppress(RuntimeError):
-            client.call("Target.closeTarget", {"targetId": target})
-    end = time.monotonic() + within_s
-    while (left := targets & tabs(client).keys()) and time.monotonic() < end:
-        time.sleep(0.02)
-    return targets - left
 
 
 class PilotClient(page_secrets.CdpClient):

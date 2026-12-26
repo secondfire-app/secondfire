@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 import page_secrets
 from pilot_client import Changed, Dialog, Leaving, PilotClient, Stopped, Unwatched, approved, origin
+from pilot_end import BLANK
 from pilot_draft import Draft, fits
 from pilot_hand import cookies, place
 from pilot_own import Own
@@ -510,7 +511,7 @@ def reopen(browser, port, args, check_input, gate):
     entry, there = place(gate.client, session)
     if there != url:
         raise Changed()
-    gate.client.call("Page.navigate", {"url": "about:blank"}, session_id=session)
+    gate.client.call("Page.navigate", {"url": BLANK}, session_id=session)
     with gate.opening(target, url):
         end, opened = time.monotonic() + REOPEN_S, False
         while time.monotonic() < end:

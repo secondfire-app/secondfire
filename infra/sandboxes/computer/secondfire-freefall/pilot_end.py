@@ -6,10 +6,11 @@ import secrets
 import time
 
 import page_secrets
-from pilot_client import EMPTY, close_tabs, origin, tabs
+from pilot_client import origin
 from pilot_draft import Draft
 from pilot_hand import Hand
 
+BLANK = "about:blank"
 # How long the browser may take to say what a site still wants to send later.
 TAGS_S = 2
 # How long what a page asked for may take to be on hold.
@@ -67,39 +68,17 @@ class Ends:
             self.stuck, self.stuck_sites = {}, set()
             if not sites:
                 break
-            for target, site in self.kin(stuck, sites).items():
-                stuck.setdefault(target, set()).add(site)
-                sites.add(site)
             sure &= self.shut(stuck, sites, told)
         else:
             sure = False
         self.end_workers()
-        sure &= not self.lost
-        if sure:
-            # Otherwise something of them may still be there, and all stays on hold until the guard has ended it.
-            self.untell()
-            self.tell("stop()")
-            self.lines.close()
-            self.fresh_connections.__exit__()
-            self.client.call("Browser.getVersion")
+        self.untell()
+        self.tell("stop()")
+        self.lines.close()
+        self.fresh_connections.__exit__()
+        self.client.call("Browser.getVersion")
         told = {name: sorted(site for site in sites if site != "null")[:5] for name, sites in told.items()}
         return dict({name: sites for name, sites in told.items() if sites}, sure=sure and not self.lost)
-
-    def kin(self, stuck, sites):
-        """The tabs that could send what one of these could not, by site: those of the same site, those that opened one
-        of them or were opened by one, and those without an address. A page can write a whole page into such a tab, and
-        what that one sends Chromium tells as sent by the page that opened it, so nobody knows which of them it was."""
-        there, found = tabs(self.client), {}
-        for target in there.keys() & self.at.keys():
-            found[target] = self.sites_of.get(target, "null")
-            if found[target] == "null":
-                with contextlib.suppress(RuntimeError, TimeoutError):
-                    found[target] = origin(page_secrets.main_frame(self.client, self.at[target]).get("securityOrigin", ""))
-        near = stuck.keys() | {one for one, site in found.items() if site in sites or there[one]["url"][:6] in ("", "about:")}
-        pairs = [{one, info["openerId"]} for one, info in there.items() if "openerId" in info]
-        while more := set().union(*(pair for pair in pairs if pair & near)) - near:
-            near |= more
-        return {one: found[one] for one in near & found.keys()}
 
     def shut(self, stuck, sites, told):
         """These pages, and the scripts that live without one on these sites. Whether all of it is surely gone."""
@@ -121,7 +100,7 @@ class Ends:
             self.tell("begin()")
             for target in stuck.keys() & self.at.keys():
                 try:
-                    self.client.call("Page.navigate", {"url": EMPTY}, session_id=self.at[target], timeout_s=5)
+                    self.client.call("Page.navigate", {"url": BLANK}, session_id=self.at[target], timeout_s=5)
                 except RuntimeError as error:
                     if CLOSED not in str(error):
                         raise
@@ -129,16 +108,13 @@ class Ends:
             # turned off just the same.
             self.settle()
             self.client.call("Network.clearBrowserCache", session_id=self.fresh_connections.session)
-            # What a page sends while its tab is closed can not be held, so first each one must be seen to be empty.
-            there = tabs(self.client)
-            full = {target for target in stuck.keys() & there.keys() if there[target]["url"] != EMPTY}
-            gone = close_tabs(self.client, set(stuck), LEAVES_S)
+            left = {one["targetId"] for one in self.client.call("Target.getTargets")["targetInfos"] if one["url"] != BLANK}
             told["dropped"] |= waits & forgotten
-            told["closed"] |= {site for target in gone for site in stuck[target]}
+            told["closed"] |= {site for target in stuck.keys() - left for site in stuck[target]}
             # What was refused while these closed was theirs.
-            for target in gone:
+            for target in stuck.keys() - left:
                 self.stuck.pop(target, None)
-            return not full and gone == stuck.keys() and forgotten >= sites
+            return not stuck.keys() & left and forgotten >= sites
         except (RuntimeError, TimeoutError):
             return False
 
@@ -225,7 +201,7 @@ class Ends:
 
     def twice(self):
         """Who sends something more once the message left may be sending the message in two parts."""
-        return bool(self.message() and self.after)
+        return bool(self.message() and self.message().after)
 
     def unclear(self):
         """Whether nobody knows what came of it: a page never arrived, or something left that could not be held."""
@@ -353,12 +329,11 @@ class Ends:
             # One that cannot be emptied is closed all the same: left open, it would go on sending. What it
             # sends then nobody sees, so the outcome is not known.
             try:
-                self.client.call("Page.navigate", {"url": EMPTY}, session_id=session, timeout_s=WATCHED_S)
+                self.client.call("Page.navigate", {"url": BLANK}, session_id=session, timeout_s=WATCHED_S)
             except (RuntimeError, TimeoutError) as error:
                 self.sent = self.sent or CLOSED not in str(error)
         self.settle()
-        for target in closing.keys() - close_tabs(self.client, set(closing), LEAVES_S):
-            self.sent = True
-            self.mark(closing[target])
         for target in closing:
-            self.opened.pop(target, None)
+            with contextlib.suppress(RuntimeError):
+                self.client.call("Target.closeTarget", {"targetId": target})
+            del self.opened[target]

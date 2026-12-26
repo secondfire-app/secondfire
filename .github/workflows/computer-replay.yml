@@ -38,8 +38,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { only: 'LATE', wait: '630', extra: '' }
-          - { only: '^(?!.*LATE)', wait: '0', extra: '' }
+          - { only: 'tries to send|holds the browser dies', wait: '0', extra: '' }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:

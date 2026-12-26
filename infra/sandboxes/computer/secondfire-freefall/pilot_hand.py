@@ -36,8 +36,8 @@ class Hand:
         # Only the server is told this name, so nobody else can say that a person said yes.
         self.name, self.salt = secrets.token_hex(16), secrets.token_hex(16)
         self.expires = time.time() + WAITS_S
-        # `over`: why it can not leave any more.
-        self.over, self.found = None, False
+        # `over`: why it can not leave any more. `after`: its site wants it passed on to another one.
+        self.over, self.found, self.after = None, False, False
         self.page = self.place = self.front = self.cookies = None
         # A file on the disk is read by the browser only as it leaves. What leaves is what the card was made from.
         parts = params["request"].get("postDataEntries") or []

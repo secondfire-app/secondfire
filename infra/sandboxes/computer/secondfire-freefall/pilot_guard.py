@@ -26,45 +26,33 @@ def processes(client, kind):
     return [one["id"] for one in found if one["type"] == kind]
 
 
-def there(client):
-    """All that a site can be at work in, by its kind. An empty address does not say that a tab is empty."""
-    found = client.call("Target.getTargets", KINDS)["targetInfos"]
-    return {one["targetId"]: one for one in found if not one["url"].startswith("chrome")}
+def web(client):
+    return [one for one in client.call("Target.getTargets", KINDS)["targetInfos"] if one["url"].startswith(("http", "blob:", "data:"))]
 
 
 def clear(port):
     """Close all that could try again, then all that was already handed over."""
     import page_secrets
-    from pilot_client import EMPTY, close_tabs
 
     with contextlib.closing(page_secrets.connect(port)) as client:
         def tell(method, params, session=None):
             with contextlib.suppress(RuntimeError, TimeoutError):
                 return client.call(method, params, session_id=session, timeout_s=GONE_S)
 
-        def shut(one):
+        for one in web(client):
             if one["type"] != "page":
                 tell("Target.closeTarget", {"targetId": one["targetId"]})
-                return
+                continue
             session = (tell("Target.attachToTarget", {"targetId": one["targetId"], "flatten": True}) or {}).get("sessionId")
             tell("Emulation.setScriptExecutionDisabled", {"value": True}, session)
-            frame = (tell("Page.getFrameTree", {}, session) or {}).get("frameTree", {}).get("frame", {})
+            site = "/".join(one["url"].split("/")[:3])
             # The browser would wake these with no page open, to send what did not leave.
-            tell("Storage.clearDataForOrigin", {"origin": frame.get("securityOrigin", ""), "storageTypes": "service_workers"}, session)
-            tell("Page.navigate", {"url": EMPTY}, session)
-
-        # The only tab that stays is one that no page knows.
-        own = client.call("Target.createTarget", {"url": "about:blank"}, timeout_s=GONE_S)["targetId"]
-        end, seen = time.monotonic() + GONE_S, set()
-        while True:
-            left = {target: one for target, one in there(client).items() if target != own}
-            if not left or seen and time.monotonic() >= end:
-                break
-            for target in left.keys() - seen:
-                shut(left[target])
-            close_tabs(client, {target for target, one in left.items() if one["type"] == "page"}, GONE_S)
-            seen |= left.keys()
+            tell("Storage.clearDataForOrigin", {"origin": site, "storageTypes": "service_workers"}, session)
+            tell("Page.navigate", {"url": "about:blank"}, session)
+        end = time.monotonic() + GONE_S
+        while web(client) and time.monotonic() < end:
             time.sleep(0.02)
+        left = web(client)
         for pid in processes(client, "network.mojom.NetworkService") + (processes(client, "browser") if left else []):
             os.kill(pid, signal.SIGKILL)
 
