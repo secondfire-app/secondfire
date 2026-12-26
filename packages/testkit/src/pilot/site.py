@@ -102,6 +102,9 @@ class Site(BaseHTTPRequestHandler):
 
     def do_POST(self):
         job, name, _ = self.place()
+        # Still there once the computer was turned off with this program.
+        with open("/tmp/invented-site-got", "a") as file:
+            file.write(self.path + "\n")
         body = parse_qs(self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode())
         if name == "record":
             JOBS[job]["sent"].append({"id": self.path})

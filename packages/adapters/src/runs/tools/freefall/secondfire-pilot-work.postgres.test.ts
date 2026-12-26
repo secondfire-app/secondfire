@@ -39,8 +39,11 @@ import { InMemoryRealtimeFanout } from "../../../notifications/realtime.js";
 import { FakeSandboxProvider } from "../../../providers/computer/fake/fake-sandbox.js";
 import { ScriptedAgentRuntime } from "../../../runtime/scripted-runtime.js";
 import { LocalAgentHomeStore } from "../../../storage/home.js";
+import type { RunContext } from "../../assembly/run-context.js";
 import { createRunExecutor } from "../../executor/executor.js";
 import { stopThreadRuns } from "../../lifecycle/thread-stop.js";
+import type { ToolCall } from "../run-tool-gate.js";
+import { computerTools } from "../run-tools-computer.js";
 import { readPilotSetting } from "./pilot-receivers.js";
 import { switchPilot } from "./pilot-switch.js";
 import {
@@ -50,6 +53,7 @@ import {
   PILOT_ENDED,
   PILOT_STOPPED,
   PILOT_UNSEEN,
+  PILOT_WORKING,
 } from "./pilot-work.prompt.js";
 
 const url = process.env.DATABASE_URL;
@@ -1269,6 +1273,38 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(page.freed).toHaveLength(1);
     expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.time });
     expect(await lines(runId)).toContain("send answered");
+  });
+
+  it("tells the bot's other tools that Pilot is working until its job is over", async () => {
+    const opened: string[] = [];
+    /** Another task of the bot opens a program while the card waits. */
+    const launch = async (): Promise<unknown> => {
+      const ctx = {
+        deps: { ...deps(), events: { append: async () => {} } },
+        run: { id: "other", ...identity },
+        bot: { id: identity.botId },
+        thread: { id: identity.threadId },
+        secrets: [],
+        context: { signal: new AbortController().signal },
+        state: { screen: { turn: { fence: undefined, mustLook: false } } },
+        computer: {
+          stored: { id: computerId, scope: "dedicated", userId: identity.userId },
+          checkpoint: { markDirty: () => opened.push("a program") },
+          get: async (): Promise<never> => {
+            throw new Error("No program is opened in this test");
+          },
+        },
+      } as unknown as RunContext;
+      const finish = (value: unknown) => value;
+      const call = { name: "launch_app", args: { application: "Files" }, finish };
+      return computerTools.launch_app!(ctx, call as unknown as ToolCall).catch(String);
+    };
+    const runId = await waiting();
+    expect(await launch()).toEqual({ error: PILOT_WORKING });
+    expect(opened).toEqual([]);
+    await answer(runId, "allow");
+    expect(await launch()).not.toEqual({ error: PILOT_WORKING });
+    expect(opened).toEqual(["a program"]);
   });
 
   it("closes nothing while it waits for a yes, and once when the job is over", async () => {

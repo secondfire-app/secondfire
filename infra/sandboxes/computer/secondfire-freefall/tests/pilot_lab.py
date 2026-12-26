@@ -173,7 +173,62 @@ def saying_why(watched):
 pilot_gate.Gate.all_watched = saying_why(pilot_gate.Gate.all_watched)
 
 
-class Lab:
+class Held:
+    """What holds the browser from the first gesture of a job to its end. On the computer that is a process of its
+    own. Here a thread listens between two steps."""
+
+    def __init__(self, browser, port):
+        self.browser, self.port = browser, port
+        self.hold, self.turns, self.ended, self.wrong = None, threading.RLock(), None, None
+
+    def check_input(self, age):
+        """Nobody else is at this screen."""
+
+    def holds(self):
+        """Between two steps, as pilot_hold does it."""
+        while True:
+            time.sleep(0.01)
+            with self.turns:
+                if not self.hold:
+                    return
+                try:
+                    self.hold.turn(0)
+                except Exception as error:
+                    self.wrong = repr(error)
+                    self.hold = None
+
+    def end(self):
+        """The job is over: what the computer says of it. Nothing when no gesture was made."""
+        with self.turns:
+            hold, self.hold = self.hold, None
+            pilot_gate.STOP.clear()
+            assert not self.wrong, self.wrong
+            if hold:
+                self.ended = hold.end()
+                hold.client.close()
+                return self.ended
+
+    def does(self, args):
+        try:
+            if args["op"] not in pilot_hold.GESTURES:
+                return pilot_page.step(self.browser, self.port, args, self.check_input)
+            with self.turns:
+                if not self.hold:
+                    client = pilot_gate.PilotClient(page_secrets.discover_ws_url(self.port))
+                    client.connect()
+                    self.hold = pilot_hold.Hold(self.browser, self.port, client)
+                    threading.Thread(target=self.holds, daemon=True).start()
+                try:
+                    return self.hold.step(args, self.check_input)
+                finally:
+                    if not self.hold.gate.holding:
+                        self.end()
+        except Exception as error:
+            # What the computer answers for anything unexpected.
+            return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), why="".join(traceback.format_exception(error)[-4:]))
+
+
+class Lab(Held):
     """One browser and one site. `step` is what the supervisor would run on the computer."""
 
     def __init__(self, pages, headless=True, flags=BROWSER_FLAGS):
@@ -198,11 +253,9 @@ class Lab:
              "--window-size=1000,700", flags, "--force-device-scale-factor=1", "--lang=it", "about:blank"],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True)
         self.browser_pid = int(self.process.stdout.readline())
-        self.browser = load_browser()
+        super().__init__(load_browser(), self.port)
         self.interrupted = False
         self.touched = None
-        # On the computer a process of its own holds the browser between two steps. Here a thread does.
-        self.hold, self.turns, self.ended, self.wrong = None, threading.RLock(), None, None
         end = time.monotonic() + 20
         while True:
             try:
@@ -233,30 +286,6 @@ class Lab:
         touched = self.touched is not None and (time.time() - self.touched) * 1000 <= age
         if self.interrupted or touched:
             raise ValueError("Screen interrupted")
-
-    def holds(self):
-        """Between two steps, as pilot_hold does it."""
-        while True:
-            time.sleep(0.01)
-            with self.turns:
-                if not self.hold:
-                    return
-                try:
-                    self.hold.turn(0)
-                except Exception as error:
-                    self.wrong = repr(error)
-                    self.hold = None
-
-    def end(self):
-        """The job is over: what the computer says of it. Nothing when no gesture was made."""
-        with self.turns:
-            hold, self.hold = self.hold, None
-            pilot_gate.STOP.clear()
-            assert not self.wrong, self.wrong
-            if hold:
-                self.ended = hold.end()
-                hold.client.close()
-                return self.ended
 
     def show(self, path):
         """A page that was there before the job."""
@@ -330,20 +359,4 @@ class Lab:
         # What the server sends with every look: the sites a person said yes to.
         sites = {} if op in ("open", "where") else dict(sites=self.sites)
         args = {**dict(op=op, **sites), **args}
-        try:
-            if op not in pilot_hold.GESTURES:
-                return pilot_page.step(self.browser, self.port, args, self.check_input)
-            with self.turns:
-                if not self.hold:
-                    client = pilot_gate.PilotClient(page_secrets.discover_ws_url(self.port))
-                    client.connect()
-                    self.hold = pilot_hold.Hold(self.browser, self.port, client)
-                    threading.Thread(target=self.holds, daemon=True).start()
-                try:
-                    return self.hold.step(args, self.check_input)
-                finally:
-                    if not self.hold.gate.holding:
-                        self.end()
-        except Exception as error:
-            # What the computer answers for anything unexpected.
-            return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), why="".join(traceback.format_exception(error)[-4:]))
+        return self.does(args)

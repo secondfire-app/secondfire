@@ -8,9 +8,11 @@ import {
   finishPilotJob,
   markPilotAction,
   notePilotEnd,
+  pilotAtWork,
   pilotHistory,
   pilotJobOpen,
 } from "@rakazo/db";
+import type { RunContext } from "../../assembly/run-context.js";
 import { publishOrReplaceRunBlock } from "../../assembly/run-messages.js";
 import type { ExecutorDeps } from "../../executor/executor-deps.js";
 import type { RunHold } from "../../lifecycle/run-attempt.js";
@@ -113,6 +115,10 @@ export async function settlePilotWork({ deps, run, runId, current }: RunHold) {
     plan.step?.hand ? { id, expired } : undefined,
   );
 }
+
+/** The bot may look, but acts on the screen only when no job of Pilot is on it. */
+export const pilotHasScreen = async ({ deps, computer }: Pick<RunContext, "deps" | "computer">) =>
+  isFreefallEnabled() && pilotAtWork(deps.prisma, computer.stored.id);
 
 /** What the bot has to tell the person about how the last job of this run ended. */
 export async function pilotEndNotes(

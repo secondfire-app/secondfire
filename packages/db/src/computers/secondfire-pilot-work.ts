@@ -134,6 +134,18 @@ export async function keepPilotStep(db: Tx, runId: string, job: string) {
       AND NOT steps->-1 ? 'sent' AND NOT steps->-1 ? 'changed'`;
 }
 
+/**
+ * Whether a job has the browser of this computer. Until it is over, what any page sends there may be stopped.
+ * The computer lets go by itself eleven minutes after the job's own ten, also when nobody told it to.
+ */
+export async function pilotAtWork(db: Tx, computerId: string) {
+  const [row] = await db.$queryRaw<unknown[]>`
+    SELECT 1 FROM pilot_work w JOIN runs r ON r.id = w.run_id
+    WHERE w.computer_id = ${computerId} AND r.status IN ('running', 'waiting_input')
+      AND w.expires_at + interval '11 minutes' > clock_timestamp()`;
+  return Boolean(row);
+}
+
 /** One yes is for one job: once it is over, however it went, the next one asks again. */
 export async function endPilotWork(db: Tx, runIds: string[]) {
   await db.$executeRaw`DELETE FROM pilot_work WHERE run_id = ANY(${runIds})`;

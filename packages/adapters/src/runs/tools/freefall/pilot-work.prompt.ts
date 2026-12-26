@@ -53,6 +53,9 @@ export const PILOT_ENDED = {
   dropped: (sites: string) =>
     `Before this job, ${sites} had left something to be sent later. It was deleted with the page and will not leave any more. Nobody knows what it was. If the person wrote something there while the network was down, they should check on the site and send it again if needed.`,
 } as const;
+/** For any other tool that would act on the screen, in this task or another one of the bot. */
+export const PILOT_WORKING =
+  "Pilot is working in this bot's browser, or waits there for the person's answer. Nothing was done. This is not a network problem: wait until Pilot has finished, then try again.";
 /** After a yes to a page that talks on a connection it keeps open. */
 export const PILOT_UNSEEN =
   "The press reached the page. Nobody can tell what it then sent, or whether it was delivered: look at the page";
