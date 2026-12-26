@@ -95,12 +95,12 @@ it("names who receives the screen from the stored models, backups included, befo
   answers["pilot/get"] = { ...idle, receivers: [receiver("Before")] };
   await shown();
   await act(async () => toggle()!.click());
-  expect(document.body.textContent).not.toContain("images of the bot's screen");
+  expect(document.body.textContent).not.toContain("images of its screen");
   answers["pilot/get"] = idle;
   await act(async () => stored.resolve());
   await vi.waitFor(() =>
     expect(document.body.textContent).toContain(
-      "images of the bot's screen to Acme and, as backup, to Spare.",
+      "images of its screen to Acme and, as backup, to Spare.",
     ),
   );
   expect(writes("pilot/set")).toEqual([]);
@@ -121,7 +121,7 @@ it("shows the notice again when someone else would receive the screen by now", a
   answers["pilot/get"] = { ...idle, receivers: [receiver("Newer")] };
   await press("Turn on");
   await vi.waitFor(() =>
-    expect(document.body.textContent).toContain("images of the bot's screen to Newer."),
+    expect(document.body.textContent).toContain("images of its screen to Newer."),
   );
 });
 

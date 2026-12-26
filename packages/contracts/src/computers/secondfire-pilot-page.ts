@@ -488,7 +488,7 @@ export type PilotWork = z.infer<typeof PilotWorkSchema>;
 
 /** English on the wire: the apps show their own language for these exact texts. */
 export const pilotCardTexts = {
-  job: "Let Pilot do this on the bot's screen?",
+  job: "Let Pilot do this in its own browser?",
   step: "Allow this one action?",
   site: "Let Pilot continue on another site?",
   same: "Same task and same ten minutes. The page led there.",

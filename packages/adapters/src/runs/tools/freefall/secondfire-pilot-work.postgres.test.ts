@@ -631,7 +631,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(offered).toContain("pilot_work");
     const first = await pending(runId);
     expect(first.card).toMatchObject({
-      text: "Let Pilot do this on the bot's screen?",
+      text: "Let Pilot do this in its own browser?",
       actions: [{ id: "allow" }, { id: "deny" }],
     });
     expect(first.card.detail).toContain("Prepara l'ordine 12\nhttps://shop.example/orders");

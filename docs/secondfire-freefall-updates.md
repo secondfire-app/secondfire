@@ -134,7 +134,7 @@ The card also says where it goes, with the whole path of the address. The yes is
 - **A plain form** leaves with the fields, address, method and format it had at the yes, hidden fields included. One field more, one less or another address, and it stays.
 - **A request a script builds** may hold the values of the card. Any other value, in the body, the address or a header, stops it. When the whole message is there, a new card shows what is more, by name and value, and where it goes. So sites that send with a script need two yeses, and so does a button without any field, such as «Pay».
 - **What cannot be read for certain** stays: the same JSON name twice, parts of a form written in an unusual way, packed or encrypted data.
-- A number keeps its own name: an amount cannot take the place of another one. When a number or a date of the card travels under another name or in another form, the new card shows it as it leaves, and for a moment also what it is on the bot's computer.
+- A number keeps its own name: an amount cannot take the place of another one. When a number or a date of the card travels under another name or in another form, the new card shows it as it leaves, and for a moment also what it is on Pilot's computer.
 - A text that an editor sends cut in paragraphs is the same text only when its pieces, in that order and at the same place of the request, are all of it, with none more, twice or missing. Styles and links in it are shown like any other value.
 
 Every value is shown as it is, also a random code or the time. The card adds what it could make of it: «A technical code», «The time of the send», or the words it can read inside a longer or a signed one. Only two things are not written out:
@@ -151,7 +151,7 @@ If the site answers that it does not take the message (400 to 499), Pilot does n
 When a gesture makes the page send something without a yes, Pilot keeps that very request in its hand, in the browser, just before it leaves. The card shows all of it. After the yes it leaves as it is, once, and the page gets the answer as if nothing had happened. Nothing is written again and nothing is pressed again.
 
 - **One at a time.** The first request of a gesture that can be shown waits. The others of the same gesture are refused, and the outcome says so. One that is too large, or that nobody can read for certain, is refused as well.
-- **Ten minutes.** Then the request is refused and the page is closed. The card and the history say that nobody answered and that it did not leave. The time was tried up to fourteen minutes on the bot's computer.
+- **Ten minutes.** Then the request is refused and the page is closed. The card and the history say that nobody answered and that it did not leave. The time was tried up to fourteen minutes on a real computer.
 - **The page has to be the same.** When the yes arrives, Pilot looks again: the same tab in front, the same page and address, the same cookies for where it goes, and the page still waiting for it. If the page gave up, went elsewhere or was closed, the yes does not count any more, nothing leaves and nothing is tried again. The card says so.
 - After a no, a Stop or the end of the ten minutes the request is refused, never let go.
 - The bot's computer stays on until the job is over, also when nobody answers. An idle computer turns itself off after ten minutes, just as the card expires, and then nobody could say that the request did not leave. A Pilot job keeps it on for twenty-one minutes at most.
@@ -297,7 +297,7 @@ What a page can send with as it goes away, and what happens to it:
 
 Alone, it starts a local installation whose model plays a part, to weigh Pilot's own pieces. The numbers do not compare the two ways, because that model never hesitates and the ordinary page tools are played too. Set `SECONDFIRE_FREEFALL_WORKER` and `SECONDFIRE_PILOT_CHROMIUM`.
 
-With `--server`, `--bot`, `--exec "ssh <server>"` and `--address <ip>` it puts the pages on a machine that both the bot's computer and Pilot's reach at that address, and uses a real installation and the bot's saved model, and spends its usage. Turn Pilot on for that bot first and accept who receives the screen: the command never accepts anyone new. It says yes only to cards of its own invented pages, at most eight for each job, and puts Pilot's switch back as it was. Put the session cookie in `SECONDFIRE_MEASURE_COOKIE`; it is never printed. Use a test bot with nothing else to do: the jobs stay in its chat.
+With `--server`, `--bot`, `--exec "ssh <server>"` and `--address <ip>` it puts the pages on a machine that both the bot's computer and Pilot's reach at that address, and uses a real installation and the bot's saved model, and spends its usage. Turn Pilot on for that bot first and accept who receives the images of Pilot's screen: the command never accepts anyone new. It says yes only to cards of its own invented pages, at most eight for each job, and puts Pilot's switch back as it was. Put the session cookie in `SECONDFIRE_MEASURE_COOKIE`; it is never printed. Use a test bot with nothing else to do: the jobs stay in its chat.
 
 ### Try whole jobs on the real computer
 
