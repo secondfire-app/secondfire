@@ -4,6 +4,7 @@ import type { ComputerRef } from "@rakazo/adapter-kit";
 import { FakeSandboxProvider } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { SCREEN_TARGET_ENDPOINT, SCREEN_VISITOR_HEADER } from "@rakazo/core/node/screen-capability";
+import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, createThreadEvents, setBotAccess } from "@rakazo/db";
 import { Hono } from "hono";
@@ -294,16 +295,12 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
       expect(await opens(url)).toBe(200);
       expect((await client(colleague).computer.preview({ botId })).image).toContain("base64");
 
-      let taken = (_: unknown) => {};
-      vi.mocked(sandbox.observe).mockReturnValueOnce(
-        new Promise((resolve) => {
-          taken = resolve;
-        }) as never,
-      );
+      const taken = deferred<never>();
+      vi.mocked(sandbox.observe).mockReturnValueOnce(taken.promise);
       const late = client(colleague).computer.preview({ botId });
       await vi.waitFor(() => expect(sandbox.observe).toHaveBeenCalledTimes(2));
       await restrict([]);
-      taken({ image: "cGljdHVyZQ==", mimeType: "image/png" });
+      taken.resolve({ image: "cGljdHVyZQ==", mimeType: "image/png" } as never);
       expect((await late).image).toBeNull();
       expect(await opens(url)).toBe(403);
       await over();

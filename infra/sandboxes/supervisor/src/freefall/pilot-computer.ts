@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { PilotComputerReply } from "@rakazo/core";
-import { abortableDelay, pollUntil, requestDeadline, retryDelayMs, withAbort } from "@rakazo/core";
+import { pollUntil, requestDeadline, retry, withAbort } from "@rakazo/core";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type Docker from "dockerode";
 import { resolveComputerGpu } from "../computer-gpu.js";
@@ -187,15 +187,15 @@ let more = false;
 function tidy() {
   more = true;
   tidying ??= (async () => {
-    for (let failures = 0; more; ) {
+    while (more) {
       more = false;
-      try {
-        await tidyOnce();
-      } catch (error) {
-        getLogger().warn("Pilot left something on Docker, and it is removed later", { error });
-        more = true;
-        await abortableDelay(Math.min(retryDelayMs(error, 1_000) * 2 ** failures++, 60_000));
-      }
+      await retry(tidyOnce, {
+        attempts: Number.POSITIVE_INFINITY,
+        retryable: () => true,
+        delayMs: [1_000, 2_000, 5_000, 15_000, 60_000],
+        onRetry: (error) =>
+          getLogger().warn("Pilot left something on Docker, and it is removed later", { error }),
+      });
     }
   })().finally(() => {
     tidying = undefined;

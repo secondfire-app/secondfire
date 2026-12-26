@@ -1072,7 +1072,7 @@ export function computerRoutes(ctx: RouterContext) {
         const { ref, holds } = await pilotPictured(deps.prisma, context, bot, computer, own);
         const observation = await deps.sandbox
           .observe(
-            ref,
+            ref, // SECONDFIRE: freefall-engine
             await computerScreenContext(deps.prisma, context.actor, computer.id, bot.id, "screen"),
           )
           .catch(async (error: unknown) => {

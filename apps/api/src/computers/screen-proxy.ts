@@ -3,7 +3,7 @@ import { hasActiveComputerControl } from "@rakazo/adapters";
 import {
   openScreenCapability,
   SCREEN_TARGET_ENDPOINT,
-  SCREEN_VISITOR_HEADER,
+  SCREEN_VISITOR_HEADER, // SECONDFIRE: freefall-engine
 } from "@rakazo/core/node/screen-capability";
 import type { PrismaClient } from "@rakazo/db";
 import { computerServesBot, runAsSystem } from "@rakazo/db";
