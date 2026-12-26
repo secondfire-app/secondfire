@@ -10,10 +10,16 @@ type Run = { id: string; spaceId: string; userId: string; botId: string };
 
 /**
  * Something the job did, for the person to read in `what`: never what was typed. `wrote` is that, only to recognize
- * it in what a page sends. Nobody is shown it, and it goes with the job. `kept`: something its page wanted to send was
- * stopped, so nobody knows whether it went through.
+ * it in what a page sends. Nobody is shown it, and it goes with the job. `sent`: it left once and the site took
+ * it. `kept`: something its page wanted to send was stopped, so nobody knows whether it went through.
  */
-export type PilotWorkStep = { what: string; changed?: true; wrote?: string; kept?: true };
+export type PilotWorkStep = {
+  what: string;
+  changed?: true;
+  wrote?: string;
+  sent?: true;
+  kept?: true;
+};
 /** A job's permission as it is now. `left` is zero or less once its ten minutes are over. */
 type PilotWorkGrant = { left: number; calls: number; sites: string[]; steps: PilotWorkStep[] };
 
@@ -118,6 +124,14 @@ export async function notePilotWork(
     UPDATE pilot_work SET calls = calls + ${calls},
       steps = steps || ${JSON.stringify(step ? [step] : [])}::jsonb
     WHERE run_id = ${runId} AND effect_id = ${job}`;
+}
+
+/** Something was stopped after the last step had ended. One that surely went through stays as it is. */
+export async function keepPilotStep(db: Tx, runId: string, job: string) {
+  await db.$executeRaw`
+    UPDATE pilot_work SET steps = jsonb_set(steps, '{-1,kept}', 'true')
+    WHERE run_id = ${runId} AND effect_id = ${job} AND jsonb_array_length(steps) > 0
+      AND NOT steps->-1 ? 'sent' AND NOT steps->-1 ? 'changed'`;
 }
 
 /** One yes is for one job: once it is over, however it went, the next one asks again. */

@@ -97,17 +97,35 @@ export const notePilotEnd = (
   line: Pick<UnderJob, "id" | "runId" | "job" | "site"> & { action: "closed" | "dropped" },
 ) => insertUnderJob(db, { ...line, control: "" }, "done");
 
+/** Whether a job was allowed and nobody closed it yet. */
+export async function pilotJobOpen(db: Tx, runId: string, job: string) {
+  const rows = await db.$queryRaw<unknown[]>`
+    SELECT 1 FROM pilot_history WHERE id = ${job} AND run_id = ${runId} AND result = 'allowed'`;
+  return rows.length > 0;
+}
+
+/** The job is closed for good. Its line stays where its yes was. */
+export const finishPilotJob = (db: Tx, runId: string, job: string) => db.$executeRaw`
+  UPDATE pilot_history SET result = 'done'
+  WHERE id = ${job} AND run_id = ${runId} AND result = 'allowed'`;
+
 /**
- * Something came of the last action after its gesture had ended. What was already told as sent, or as
- * uncertain, stays.
+ * Something came of the last action of a job after its gesture had ended. What was already told as sent,
+ * or as uncertain, stays.
  */
-export async function amendPilotAction(db: Tx, runId: string, result: "stopped" | "uncertain") {
+export async function amendPilotAction(
+  db: Tx,
+  runId: string,
+  job: string,
+  result: "stopped" | "uncertain",
+) {
   await db.$executeRaw`
     UPDATE pilot_history SET result = ${result}
     WHERE result IN ('done', ${result === "uncertain" ? "held" : "done"}, 'stopped') AND id = (
       SELECT id FROM pilot_history
       WHERE run_id = ${runId} AND action NOT IN ('job', 'site', 'open', 'closed', 'dropped')
         AND result NOT IN ('allowed', 'started', 'refused', 'skipped', 'asked', 'expired', 'moved')
+        AND at >= (SELECT at FROM pilot_history WHERE id = ${job} AND run_id = ${runId})
       ORDER BY at DESC, id DESC LIMIT 1)`;
 }
 
