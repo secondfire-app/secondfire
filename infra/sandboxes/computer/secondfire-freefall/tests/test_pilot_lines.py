@@ -55,7 +55,7 @@ const ways = {{
  both: () => {{ fetch('/order', {{ method: 'POST', body: 'x' }}).catch(() => 0); setTimeout(() => kept.send('x'), 100) }},
  message: () => mail().then(() => kept.send('Paga 50000')), before: () => {{ setTimeout(() => kept.send('Paga 50000')); setTimeout(mail, 100) }}, mailed: () => mail(),
  greets: () => location = '/greets', mailedGreets: () => mail().then(() => location = '/greets'),
- tells: () => {{ said.postMessage(0); kept.send('x') }},
+ tells: () => {{ kept.send('x'); said.postMessage(0) }},
  moves: () => {{ history.pushState(0, '', '?way=moves&total=999'); kept.send('x') }}, greetsAndSends: () => {{
    fetch('/order', {{ method: 'POST', body: 'x' }}).catch(() => 0); setTimeout(() => location = '/greets', 100) }},
 }};

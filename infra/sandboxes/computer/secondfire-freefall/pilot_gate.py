@@ -462,7 +462,9 @@ class Gate:
         target = self.root.get(session) or (frame if frame in self.at else None)
         if target is None and session in self.sites_of:
             self.stuck_sites.add(self.sites_of[session])
-            return
+            if self.sites_of[session] != self.sites_of.get(self.target):
+                return
+            # A worker that lives without a page. The page of the job is the one that would ask it again.
         # What only the browser still tells is of a page that is gone, or going.
         target = target if target in self.at else self.target
         self.stuck.setdefault(target, set()).add(self.sites_of.get(target, "null"))
@@ -587,7 +589,7 @@ class Gate:
             self.here.add((word, page))
         elif method == "Page.frameNavigated":
             frame, self.going = params["frame"], False
-            if session in self.at.values():
+            if session in self.at.values() and not frame.get("parentId"):
                 self.sites_of[self.root.get(session)] = origin(frame["url"])
             if self.ends(frame["loaderId"]):
                 self.last = self.arrived = time.monotonic()

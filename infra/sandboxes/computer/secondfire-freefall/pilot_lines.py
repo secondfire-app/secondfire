@@ -274,7 +274,9 @@ class Lines:
             aux = world.get("auxData") or {}
             # What a tab begins with is empty, and belongs to the page that opened it.
             key, empty = (session, world["id"]), session in self.unborn
-            self.worlds[key] = dict(uniqueId=world["uniqueId"], site=world["origin"], frame=aux.get("frameId"),
+            # Of a shared worker Chromium says the whole address of its script.
+            site = "/".join(world["origin"].split("/")[:3])
+            self.worlds[key] = dict(uniqueId=world["uniqueId"], site=site, frame=aux.get("frameId"),
                                     late=self.gate.during and self.gate.left,
                                     secure=world["origin"].startswith(("https:", "http://localhost", "http://127.0.0.1")))
             if aux.get("isDefault", True):
