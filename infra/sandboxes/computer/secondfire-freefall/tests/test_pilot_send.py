@@ -127,12 +127,12 @@ class SendTest(PageTest):
         self.addCleanup(self.lab.close_other_tabs)
         self.asked()
         self.lab.open_behind(self.lab.site + "/mail")
-        self.lab.js("void (localStorage.go = '')")
         front = self.lab.browser.front_tab(self.lab.port)[0]
         behind = next(tab["id"] for tab in self.lab.browser.page_tabs(self.lab.port) if tab["id"] != front)
         session = self.lab.client.call("Target.attachToTarget", {"targetId": behind, "flatten": True})["sessionId"]
         self.lab.client.call("Runtime.evaluate", {"expression": "void (onstorage = () => mail.submit())"}, session_id=session)
-        self.lab.js("void (mail.onsubmit = () => { localStorage.go = 1; return false })")
+        # Written nowhere before: the other tab hears of an older value late, and would send before the press.
+        self.lab.js("void (mail.onsubmit = () => { localStorage.go = Date.now(); return false })")
         found, left = self.say_yes(self.check(self.gesture, pin=True))
         self.assertEqual((found.get("sent"), left), (None, []), found)
         self.assertIn(self.lab.site, found["aside"])
