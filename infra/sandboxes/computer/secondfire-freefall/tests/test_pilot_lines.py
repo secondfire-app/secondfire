@@ -223,7 +223,7 @@ class LinesTest(PageTest):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as silent:
             silent.bind(("127.0.0.1", 0))
             found, _ = self.go("calm", first=f"void (window.kept2 = new WebTransport('https://127.0.0.1:{silent.getsockname()[1]}/'))")
-            self.assertEqual((found["done"], found.get("line")), ("held", True), found)
+            self.assertEqual((found["done"], found.get("line")), ("asked", True), found)
             self.assertIsNone(found.get("closed"), found)
             found = self.press("#go", yes=True, line=True)
             self.assertEqual(found["done"], "done", found)

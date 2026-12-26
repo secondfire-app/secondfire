@@ -33,11 +33,7 @@ export async function answerPilotWork(
   const { data: plan } = PilotPlanSchema.safeParse(isRecord(request) ? request.pilot : undefined);
   if (plan) await recordPilotAnswer(tx, run, { id, plan, by, allowed });
   if (!allowed) {
-    await tx.$executeRaw`DELETE FROM pilot_work WHERE run_id = ${run.id}`;
-    // Without its key nobody can read, or send, what the computer still keeps for this card.
-    await tx.$executeRaw`
-      UPDATE external_effects SET request = request #- '{pilot,step,photo}' WHERE id = ${id}`;
-    return;
+    return endPilotWork(tx, [run.id]);
   }
   if (!plan) throw new ClientError("CONFLICT", "This permission for Pilot is no longer available.");
   if (plan.job) {
@@ -117,4 +113,12 @@ export async function notePilotWork(
 /** One yes is for one job: once it is over, however it went, the next one asks again. */
 export async function endPilotWork(db: Tx, runIds: string[]) {
   await db.$executeRaw`DELETE FROM pilot_work WHERE run_id = ANY(${runIds})`;
+  await dropPilotPhotos(db, runIds);
+}
+
+/** Without its key nobody can read, or send, what the computer still keeps for a card. */
+export async function dropPilotPhotos(db: Tx, runIds: string[]) {
+  await db.$executeRaw`
+    UPDATE external_effects SET request = request #- '{pilot,step,photo}'
+    WHERE "runId" = ANY(${runIds}) AND request #> '{pilot,step,photo}' IS NOT NULL`;
 }

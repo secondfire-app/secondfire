@@ -639,6 +639,7 @@ class Gate:
     def shut(self):
         """Close the page and all that works for it, so that nothing of it tries again unseen."""
         try:
+            # First of all, so that no script of it can open one more tab while the others close.
             self.hush(self.own & self.talking & self.sessions)
             self.close_opened()
             sites = {self.site, *self.held}
@@ -692,6 +693,8 @@ class Gate:
         for session in (None, *self.sessions):
             self.client.post("Fetch.failRequest", dict(requestId=request, errorReason="Aborted"), session)
         self.held.append(self.site)
+        # What it could not send it would send again, as with any other.
+        self.stopped = True
         # A second yes would end the same way, so there is nothing left to ask.
         self.sent = self.sent or self.yes
 

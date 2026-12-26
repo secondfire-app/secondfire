@@ -1479,6 +1479,26 @@
       "context": "Pilot history",
       "translation": "Stopped before leaving"
     },
+    "Ke03Lt": {
+      "message": "Done on the page",
+      "context": "Pilot history",
+      "translation": "Done on the page"
+    },
+    "ClQS69": {
+      "message": "The message left once, and the site answered",
+      "context": "Pilot history",
+      "translation": "The message left once, and the site answered"
+    },
+    "a8XqYv": {
+      "message": "The request you approved left once, and the site answered",
+      "context": "Pilot history",
+      "translation": "The request you approved left once, and the site answered"
+    },
+    "qT4_0V": {
+      "message": "Asked before doing it",
+      "context": "Pilot history",
+      "translation": "Asked before doing it"
+    },
     "1Zqqmc": {
       "message": "In progress",
       "context": "Pilot history",
@@ -1581,11 +1601,6 @@
       "message": "A first request left, the next one was stopped: outcome uncertain",
       "context": "Pilot history",
       "translation": "A first request left, the next one was stopped: outcome uncertain"
-    },
-    "w0r99v": {
-      "message": "The request on the card left once, and the site answered",
-      "context": "Pilot history",
-      "translation": "The request on the card left once, and the site answered"
     },
     "58whG2": {
       "message": "The page tried to send something. It was stopped, and the page was closed.",
@@ -4675,6 +4690,26 @@
       "context": "Pilot history",
       "translation": "Fermato prima di partire"
     },
+    "Ke03Lt": {
+      "message": "Done on the page",
+      "context": "Pilot history",
+      "translation": "Eseguito sulla pagina"
+    },
+    "ClQS69": {
+      "message": "The message left once, and the site answered",
+      "context": "Pilot history",
+      "translation": "Il messaggio è partito una volta e il sito ha risposto"
+    },
+    "a8XqYv": {
+      "message": "The request you approved left once, and the site answered",
+      "context": "Pilot history",
+      "translation": "La richiesta che hai approvato è partita una volta e il sito ha risposto"
+    },
+    "qT4_0V": {
+      "message": "Asked before doing it",
+      "context": "Pilot history",
+      "translation": "Ha chiesto prima di farlo"
+    },
     "1Zqqmc": {
       "message": "In progress",
       "context": "Pilot history",
@@ -4777,11 +4812,6 @@
       "message": "A first request left, the next one was stopped: outcome uncertain",
       "context": "Pilot history",
       "translation": "Una prima richiesta è partita, quella dopo è stata fermata: esito incerto"
-    },
-    "w0r99v": {
-      "message": "The request on the card left once, and the site answered",
-      "context": "Pilot history",
-      "translation": "La richiesta mostrata sulla scheda è partita una volta, e il sito ha risposto"
     },
     "58whG2": {
       "message": "The page tried to send something. It was stopped, and the page was closed.",

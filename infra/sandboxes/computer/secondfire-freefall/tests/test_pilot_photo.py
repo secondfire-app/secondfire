@@ -29,6 +29,10 @@ RETRIES = {
 PAGES = {
     **{"/" + name: f"{GO}<script>{script}</script>" for name, script in RETRIES.items()},
     "/tab": GO + "<script>go.onclick = () => open('/opened')</script>",
+    # Too large to read whose it is.
+    "/large": GO + f"<script>{SEND} go.onclick = () => fetch('/send', {{ method: 'POST', body: 'x'.repeat(40e6) }}).catch(() => setTimeout(again, 3000))</script>",
+    # It opens its tab a moment later, while Pilot is closing what there was.
+    "/lateTab": GO + f"<script>{SEND} go.onclick = () => send().catch(() => setInterval(() => document.title === 'late' && open('/opened', 'late'), 50))</script>",
     "/opened": HEAD + f"<script>{SEND} send().catch(again)</script>",
     "/worker.js": SEND + "onmessage = () => send().catch(again)",
     # What a shared worker sends cannot be held: this one waits until nobody looks any more.
@@ -37,7 +41,7 @@ PAGES = {
     "/form": HEAD + """<form method=post action=/send enctype=multipart/form-data onsubmit="mark.value = 'n. ' + Math.random()"><label>Testo <input name=a value="è 1"></label>
       <input type=file name=doc id=doc><input type=hidden name=mark id=mark><button id=go>Invia</button></form>""",
     "/pay": HEAD + """<h1>Totale 50 EUR</h1><button id=go type=button>Paga</button><script>go.onclick = () => fetch('/pay?step=3', { method: 'PUT',
-      headers: { 'content-type': 'application/json', authorization: 'Bearer chiave-di-prova-1' }, body: JSON.stringify({ order: 18, amount: 5000 }) })</script>""",
+      headers: { 'content-type': 'application/json', authorization: 'Bearer q7Zx2mKr9TfL4vWb8NsJ' }, body: JSON.stringify({ order: 18, amount: 5000 }) })</script>""",
     "/passed": HEAD + """<button id=go type=button>Paga</button><script>go.onclick = () => fetch('/to/307', { method: 'POST', body: 'x' })</script>""",
 }
 
@@ -71,6 +75,31 @@ class PhotoTest(SendTest):
         # Nor does the browser wake a service worker for it later.
         self.lab.show("/timer")
         self.assertEqual(self.lab.js("navigator.serviceWorker.getRegistrations().then((all) => all.length)"), 0)
+
+    def test_a_page_that_sent_too_much_to_be_read_never_tries_again(self):
+        self.lab.show("/large")
+        self.lab.posts.clear()
+        view, self.gesture = self.capture(), self.click("#go")
+        found = self.act(self.gesture, self.check(self.gesture, view), view)
+        time.sleep(5)
+        self.assertEqual((found.get("done"), found.get("closed"), self.lab.posts), ("held", True, []), found)
+
+    def test_a_page_opens_no_tab_while_it_is_closed(self):
+        """Neither while Pilot closes what the press opened, nor while it closes the page itself."""
+        close_opened = pilot_gate.Gate.close_opened
+
+        def slowly(gate):
+            closed = close_opened(gate)
+            self.lab.js("void (document.title = 'late')")
+            time.sleep(0.5)
+            return closed
+
+        self.addCleanup(self.lab.close_other_tabs)
+        with patch.object(pilot_gate.Gate, "close_opened", slowly):
+            self.stopped(*self.press("/lateTab"))
+        time.sleep(1)
+        tabs = self.lab.client.call("Target.getTargets", {"filter": [{"type": "page"}]})["targetInfos"]
+        self.assertEqual(([one["url"] for one in tabs], self.lab.posts), (["about:blank"], []))
 
     def test_a_photo_leaves_as_it_was_and_once(self):
         found, left = self.press("/timer")
@@ -107,7 +136,7 @@ class PhotoTest(SendTest):
         self.assertEqual(found["photo"]["adds"], [
             dict(name="", value="PUT /pay", what="address"), dict(name="step", value="3"),
             dict(name="authorization", value="", what="access"), dict(name="order", value="18"), dict(name="amount", value="5000")])
-        self.assertNotIn("chiave-di-prova-1", repr(found))
+        self.assertNotIn("q7Zx2mKr9TfL4vWb8NsJ", repr(found))
         found, left = self.say_yes_to(found["photo"])
         self.assertEqual((found.get("done"), self.lab.posts), ("done", [("/pay?step=3", '{"order":18,"amount":5000}')]), found)
 

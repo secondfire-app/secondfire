@@ -29,6 +29,7 @@ import {
 } from "@rakazo/core";
 import type { PilotWorkStep } from "@rakazo/db";
 import {
+  dropPilotPhotos,
   markPilotAction,
   notePilotWork,
   pilotLoginTried,
@@ -41,7 +42,7 @@ import * as z from "zod";
 import type { RunContext } from "../../assembly/run-context.js";
 import { openLogin, siteLogin } from "./login.js";
 import type { PilotEnding } from "./pilot-work.prompt.js";
-import { pilotTask } from "./pilot-work.prompt.js";
+import { PILOT_UNSEEN, pilotTask } from "./pilot-work.prompt.js";
 import type { Planner } from "./planner.js";
 import { freefallModel, planner } from "./planner.js";
 import { ownScreen } from "./secondfire-engine.js";
@@ -283,7 +284,7 @@ export async function pilotPage(job: Job) {
         await mark(pilotEnding(error) === "uncertain" ? "uncertain" : "skipped");
       throw error;
     }
-    const { done = "done", refused, halfway } = reply ?? {};
+    const { done = "done", refused, halfway, sent } = reply ?? {};
     await mark(
       !reply || refused
         ? "skipped"
@@ -291,9 +292,11 @@ export async function pilotPage(job: Job) {
           ? halfway
             ? "halfway"
             : "uncertain"
-          : done === "done"
-            ? ended
-            : done,
+          : done !== "done"
+            ? done
+            : sent && ended === "done"
+              ? "sent"
+              : ended,
     );
     return reply;
   };
@@ -403,7 +406,7 @@ export async function pressApproved(
     ),
   );
   if (!reply) return false;
-  if (reply.done === "held")
+  if (reply.done === "held" || reply.done === "asked")
     return askHeld(page, { gesture, seal, step: async () => step }, reply, signal);
   const sent = reply.refused
     ? REFUSED
@@ -411,7 +414,9 @@ export async function pressApproved(
       ? reply.sent
         ? ". Sent once"
         : ". Nothing was sent"
-      : "";
+      : step.reason === "line"
+        ? `. ${PILOT_UNSEEN}`
+        : "";
   await page.note({ what: `${what}${besides(reply.aside)}, allowed by the person${sent}` });
   return true;
 }
@@ -431,7 +436,11 @@ async function sendPhoto(
   const reply = await doubted(what, () =>
     page.record(
       { card },
-      () => page.send({ command, op: "send", photo, expiresAt }, signal),
+      async () => {
+        const { ctx } = page.job;
+        await dropPilotPhotos(ctx.deps.prisma, [ctx.runId]);
+        return page.send({ command, op: "send", photo, expiresAt }, signal);
+      },
       "answered",
     ),
   );
@@ -447,7 +456,7 @@ async function sendPhoto(
 async function doubted(what: string, press: () => Promise<Reply | undefined>) {
   try {
     const reply = await press();
-    if (reply && reply.done !== "done" && reply.done !== "held") {
+    if (reply && !["done", "held", "asked"].includes(reply.done ?? "")) {
       const next = reply.aside?.map(pilotSite).join(", ");
       throw new PilotStopped(
         "uncertain",
@@ -620,8 +629,10 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
       );
       if (!pressed) return asked ? "again" : "stale_target";
       const what = name + besides(pressed.aside);
-      if (pressed.done === "held") {
-        await page.note({ what: `${what}. What it then tried to send was stopped` });
+      if (pressed.done === "held" || pressed.done === "asked") {
+        // Before a press there is nothing to tell yet.
+        if (pressed.done === "held")
+          await page.note({ what: `${what}. What it then tried to send was stopped` });
         const { facts, seal, site } = reply.target;
         // The page it was pinned to is gone.
         const target = { facts, seal, site, pin: seal };

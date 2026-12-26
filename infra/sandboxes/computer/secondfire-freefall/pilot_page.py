@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 import page_secrets
 from pilot_gate import Dialog, Gate, PilotClient, Unwatched, approved, origin
 from pilot_draft import Draft, fits
-from pilot_photo import BLANK, Lost, Photo, Stage, cookies, forget
+from pilot_photo import BLANK, Lost, Photo, Stage, cookies
 from pilot_send import Login, Repeats
 
 PAGE = "async function (...args) {{\n{}\n{}\nreturn _pilot(...args);\n}}".format(
@@ -389,7 +389,7 @@ def act(page, args, check_input):
               wire=wire if yes else None, clear=clearance(args, check_input), draft=wire, talks=talks) as gate:
         if gate.lines.keeps and not talks and not (yes and draft):
             # Nothing could be seen of what this gesture says there, so a person is asked first.
-            return dict(ok=True, done="held", site=page.site[:200], line=True)
+            return dict(ok=True, done="asked", site=page.site[:200], line=True)
         done = perform(page, args, check_input, facts, found, gate)
         gate.settle()
         # Nothing of a page that moved on to another site is asked here: the next look tells.
@@ -408,7 +408,6 @@ def act(page, args, check_input):
         if gesture["kind"] == "scroll" or gesture.get("key") in MOVES and facts["role"] not in ("select", "radio"):
             # A person cannot tell what a page wants to send because it moved. It goes without.
             return dict(ok=True, done=done, aside=sorted(set(gate.aside + gate.held))[:5])
-        gate.close_opened()
         if gate.stopped:
             # From here on nothing of the page can try again, whatever the person answers and whenever.
             if not gate.shut() or gate.sent or gate.lines.spoke or gate.slipped():
@@ -422,6 +421,7 @@ def act(page, args, check_input):
                 salt=(salt := secrets.token_hex(16)), cookies=cookies(page.client, page.session, gate.photo.all["url"], salt))
             shown = dict(photo=dict(kept, draft=wire.card, adds=gate.adds)) if kept else {}
             return dict(ok=True, done="held", closed=True, site=to[:200], **aside, **shown)
+        gate.close_opened()
         undone = page.undo(gate.before)
         # Taking it back is one more change the page may want to save.
         gate.settle()
@@ -624,9 +624,6 @@ def step(browser, port, args, check_input):
             result = open_page(browser, port, args, check_input)
         elif args["op"] == "send":
             result = send(browser, port, args, check_input)
-        elif args["op"] == "forget":
-            forget()
-            result = dict(ok=True)
         elif args["op"] == "where":
             result = dict(ok=True, site=front_site(browser, port)[2][:200])
         else:
