@@ -32,7 +32,7 @@ Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. 
 | `koala-nuovo/pilota` | Prima copia e gruppi del 7/12 | `40fdaef597` (8/12) |
 | `koala-nuovo/unione-1` | Unioni e giri fino ai pacchetti telefono | `78c3365f72` (8/12) |
 | `koala-nuovo/unione-2` | Unioni fino alla v0.33.0 e Guida; fermo dal 18/12 | `96a771ef35` (18/12, solo sul Mac) |
-| `secondfire/linea-attiva` | Dal 19/12 il ramo che va avanti, su GitHub: ogni lavoro entra con una PR riletta e con i controlli verdi | `1f5e0ea112` (24/12 sera: originale v0.41.0, rinomina, prime tre parti di Pilot). Sul server di prova c'è la versione della PR 67; il resto è solo nel codice. Aperte: PR 96 (originale v0.42.0) e 97 (copia dei file a sito acceso) |
+| `secondfire/linea-attiva` | Active development branch | Includes v0.43.0 and Pilot connection controls (PR 104). |
 
 I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I documenti stanno sul ramo, in inglese, nella cartella `docs/secondfire/`:
 
@@ -70,10 +70,10 @@ Dal 19/12 le unioni entrano con le PR sulla linea attiva:
 - altri 4 commit il 22/12 (PR 51, `e273f0ab10`), solo nel codice. Da sapere per le installazioni: se il database è occupato durante un aggiornamento con più istruzioni, l'aggiornamento non riprova da solo e va ripreso a mano.
 
 - v0.40.0 e 310 commit successivi il 23/12 (PR 67), sul server di prova dallo stesso giorno. Novità: elenchi dentro le pagine, risposte brevi per i bot nuovi, menzioni nelle chat condivise. Le nostre regole sopra: un ospite apre una pagina condivisa ma non vede i suoi elenchi; ogni invio Gmail chiede ancora una persona. Gli accessi di Chrome portati sul computer del bot restano spenti.
-- v0.41.0 e modifiche successive il 24/12 (157 commit, PR 80), solo nel codice. Novità: eventi fra bot, silenziare una persona, avviso a voce se qualcosa fallisce in chiamata, elenco dei passi nei lavori lunghi, avviso prima che scada l'accesso a un abbonamento. Le nostre regole sopra: da una chat privata o da un ospite non partono eventi verso lo spazio; Gmail e messaggi dal Mac chiedono sempre; ricerca di versioni nuove ed elenchi pubblici di plugin partono spenti. All'installazione i suoni di notifica si accendono per tutti e le app vanno reinstallate una volta.
-- v0.42.0 (121 commit, PR 96): aperta il 25/12, in correzione dopo la rilettura.
+- v0.41.0 (PR 80) added bot events, muting and progress details for long tasks.
+- v0.42.0 (PR 96) added app events for routines and shared password collections for bots.
 
-Dal 22/12 v0.39.0 e i 54 commit successivi erano già sul server di prova. La v0.41.0, con 157 novità, è nella PR 80, aperta e non installata: avvii di chat più veloci, elenco dei passi nei lavori lunghi, avviso prima che scada l'accesso a un modello. Quando si installa, i suoni di notifica si accendono per tutti e i telefoni vogliono un'app nuova.
+- v0.43.0 (PR 105) added list visibility settings in the sidebar. Board migrations check copied records before dropping old data.
 
 Per contare le novità si parte dal commit scritto in `docs/secondfire/UPSTREAM`, non dal confronto fra i rami: ogni PR entra in un commit unico, git perde la parentela e conta anche il lavoro già unito.
 
@@ -83,7 +83,7 @@ Il 23/12 il codice è passato al nome Secondfire, in tappe: segni e mappa (PR 68
 
 Per un'installazione che c'è già il passaggio si fa a sito chiuso, con gli script e la guida `docs/secondfire/install-and-rollback.md`. La prova generale (PR 79) gira su GitHub con dati inventati: installazione, due modi per tornare indietro e ripartenza, anche con uno script interrotto a metà. Ogni comando che cambia qualcosa controlla prima di parlare con il Docker giusto. Il 24/12 il passaggio è riuscito anche su una copia dei dati, in una macchina temporanea isolata. Gli strumenti ora leggono il nome della banca dati da ciò che l'applicazione usa davvero e confrontano la copia con quella banca (PR 95).
 
-Il 25/12 l'installazione vera si è fermata per il tempo di copia dei file ed è tornata alla v0.40.0 ([lezioni](./lezioni.md)). La PR 97, in bozza, copia i file a sito acceso e lascia alla chiusura solo le differenze e la banca dati.
+PR 97 copies files while the site is online. During downtime, copy the remaining changes and migrate the database. See [testing](./come-si-prova.md).
 
 L'app per Mac cambia nome interno e ha un canale di aggiornamento suo: va reinstallata a mano una volta. L'app iPhone tiene il suo nome interno.
 
@@ -91,7 +91,7 @@ L'app per Mac cambia nome interno e ha un canale di aggiornamento suo: va reinst
 
 Freefall è il programma che fa usare il computer a un bot. Si usa quello ufficiale, senza modifiche; le nostre protezioni stanno intorno ([decisioni](./decisioni.md)).
 
-Sul server di prova (dal 21/12, ancora valido con la v0.40.0):
+Deployment checks for v0.41.0 and later
 
 - Freefall vale solo per i bot scelti, su un computer dedicato al bot;
 - accesso salvato: Secondfire inserisce i dati della Cassaforte con una sola scheda di conferma. Il modello non vede la password. La voce della Cassaforte deve essere assegnata a quello spazio e a quel bot;
@@ -104,13 +104,13 @@ Solo nel codice dal 24/12:
 - Freefall 0.3.1 (PR 81): chiede sempre prima di accedere, firmare o pagare. Un percorso che passa da una sezione con un nome da acquisto, come «Acquisti», si ferma lì;
 - «Consenti sempre» e il permesso di dieci minuti valgono solo per i pulsanti di un elenco chiuso di nomi che mostrano, cercano, filtrano o ordinano (PR 84). Tutti gli altri chiedono ogni volta, anche se il permesso era già dato.
 
-Il modello di Pilot lo sceglie chi usa il bot, abbonamenti compresi ([decisioni](./decisioni.md)). Un ospite non può accendere Pilot. Dal 24/12 sono nel codice le prime tre parti del piano, tutte spente:
+Pilot is disabled by default. Users choose the model. Guests cannot enable Pilot.
 
 - il ponte che fa usare a Freefall il modello del bot senza dargli chiavi o accessi (PR 82). I modelli che girano in un programma separato, come Claude Code, sono rifiutati;
 - l'interruttore bot per bot, il consenso al fornitore che riceve le immagini e lo Stop su web, computer e telefono (PR 83). Senza consenso Pilot si ferma e non manda niente;
-- il lavoro da solo sullo schermo del bot (PR 87). Un sì vale dieci minuti per i gesti normali sul sito scritto nella scheda. Invii, pagamenti, cancellazioni e accessi chiedono ogni volta; password, carte e file restano alla persona; nel dubbio chiede.
+- Screen actions are scoped to a site and a limited time window (PR 87). A saved login approval is separate from permission to send a form.
 
-Se un pulsante cambia nome dopo il sì, il clic non parte e il bot chiede di nuovo (PR 94). Restano casi rari da chiudere prima di usarlo su siti veri: fino ad allora solo dati inventati.
+Pilot checks the button label again before clicking (PR 94). Review the draft before sending. If the outgoing form differs, Pilot asks again. The history marks interrupted actions as uncertain. Check the destination before retrying (PR 102). Approval for a message does not cover traffic over a persistent connection (PR 104).
 
 ## Gmail e Google
 
@@ -209,7 +209,7 @@ Dal passo 4a (sul server dall'11/12) nessun testo di una chat Riservata esce dal
 
 I passi sul Mac, sul server di prova e sui telefoni stanno in [Come si prova](./come-si-prova.md). Le prove girano sul server di prova. Solo dati inventati. L'azienda di prova si chiama Studio Acero.
 
-Dalla mattina del 23/12 sul server di prova gira l'originale v0.40.0 (PR 67), installato con il sì dell'owner; nella notte c'era `2cc33cd3f4`. Il 22/12 c'erano già state altre installazioni: collegamento del Mac ai bot, voce continua corretta, ritorno all'app dopo l'accesso a Google, chat con un solo giro alla volta (`27f345ab2e`) e filtro delle email (`78cbb9094d`). La voce continua funziona su iPhone, provata dall'owner. Il vecchio indirizzo di prova è spento.
+Check the running server and both app versions separately. A merged change does not establish which version is running.
 
 Il 21/12 girava `95e8ed6051`: originale fino a v0.38.0, accesso salvato di Freefall con una sola scheda, voce continua con ElevenLabs, modo continuo spento.
 

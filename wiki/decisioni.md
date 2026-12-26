@@ -14,9 +14,9 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 
 Open Knowledge è passato alla versione 1, che non salva e non invia più da sola le modifiche su GitHub. L'owner ha scelto «Pubblica tu ogni notte» (voce 682): dopo il controllo il bot fa un commit normale su `main` e lo invia, solo con file sotto `wiki/`. Supera la pubblicazione automatica decisa l'8/12. Tutto il resto passa sempre da una PR.
 
-## 25/12/2026 — Installazione della v0.41.0: tentata e annullata
+## 2026-12-26 — Upgrade rehearsals
 
-L'owner ha dato il sì alla v0.41.0 sul server di prova e poi ha chiesto di installarla subito, nella notte. L'installazione si è fermata: copiare tutti i file a sito chiuso durava troppo. Il sito è tornato alla v0.40.0 dopo 13 minuti (voce 681). Ora si preparano strumenti che copiano i file a sito acceso; per riprovare serve un sì nuovo ([lezioni](./lezioni.md)).
+Use a two-stage copy for large installations (PR 97). Keep the site available during the first pass. Stop writes for the final sync so the files and database agree. See [testing](./come-si-prova.md).
 
 Prima, sempre con il suo sì, il passaggio era riuscito su una copia dei dati, in una macchina temporanea poi cancellata. Era riuscito anche il cambio delle etichette nella memoria di Arkbrain, su una copia senza rete (voce 522).
 

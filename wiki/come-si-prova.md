@@ -18,7 +18,7 @@ Dal 24/12 tutte le prove sul database girano ogni notte su GitHub, oltre a quell
 
 Il passaggio al nome nuovo è riuscito su una copia dei dati, ma l'installazione vera del 25/12 si è fermata per il tempo di copia dei file. La prossima prova deve avere almeno 416.000 file, come il server ([lezioni](./lezioni.md)).
 
-Dal 23/12 mattina sul server di prova c'è l'originale v0.40.0 (PR 67); ciò che è entrato dopo si prova solo dal codice. Le prove generali del passaggio al nome nuovo si fanno su GitHub con dati inventati, mai accanto al sito vero ([lezioni](./lezioni.md)).
+Rehearse upgrades on an isolated machine with synthetic data (PR 103). Match both the file count and total size. Run the initial copy online, change a sample file, then verify the final sync and database migration. Test recovery before upgrading. For routine updates, follow the server update guide introduced in PR 101.
 
 Nella notte del 23/12 girava `2cc33cd3f4`. Si entra da secondfire.app; il vecchio indirizzo di prova è spento dal 22/12. Provati dall'owner il 22/12: collegamento del Mac ai bot, lettura di Gmail anche con il filtro acceso, voce continua su iPhone, una sola domanda per volta in Mexal. Per Gmail, nel progetto Google del collegamento devono essere attive sia Gmail API sia Gmail MCP API. Il filtro si prova solo con email inventate: una normale deve passare, una con istruzioni ingannevoli deve essere trattenuta. Se il controllo di Google non risponde, l'email viene trattenuta e il bot deve rileggerla. Su iPhone la versione dell'aggiornamento si legge in Impostazioni → Account, sotto il numero dell'app, che non cambia.
 

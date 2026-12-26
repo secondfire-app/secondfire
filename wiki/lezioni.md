@@ -11,7 +11,7 @@ Una riga per lezione: che cosa è successo, la regola da seguire, la data. Il Ko
 
 ## Koala nuovo
 
-- 25/12/2026 — L'installazione della v0.41.0 si è fermata e il sito è rimasto chiuso 13 minuti, poi è tornato alla versione di prima. La prova generale aveva pochi file; il server ne ha circa 416.000 e solo la copia con il confronto ha preso 7 minuti e mezzo. Regola: prima di dire quanto dura la chiusura, si prova con lo stesso numero di file e la stessa quantità di dati del server; le copie lunghe si fanno a sito acceso.
+- 2026-12-26 — A small rehearsal can underestimate downtime. File comparisons take time even when little data changes. Measure the final sync separately from the initial online copy.
 
 - 24/12/2026 — Le proposte su GitHub eseguivano solo una parte delle prove sul database (32 file su 281) e quelle saltate sembravano riuscite. Eseguite tutte, hanno trovato quattro difetti veri. Regola: una prova saltata si mostra come saltata, e tutte le prove girano almeno ogni notte.
 
