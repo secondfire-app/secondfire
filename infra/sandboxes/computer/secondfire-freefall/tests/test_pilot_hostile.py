@@ -188,7 +188,7 @@ class HostileTest(PageTest):
             self.assertEqual((found["done"], len(found["aside"])), ("done", 1))
         # One of the site itself may be what really does something.
         for _, found in self.ways("beacon"):
-            self.assertEqual(found["done"], "held")
+            self.assertEqual((found["done"], found["kept"]), ("done", True))
             self.closes()
         self.assertEqual(self.sent(), [])
 

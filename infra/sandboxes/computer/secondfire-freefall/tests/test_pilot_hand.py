@@ -263,7 +263,9 @@ class HandTest(SendTest):
             self.lab.client.call("Target.closeTarget", {"targetId": self.lab.hold.gate.hand.page.target})
 
         for change in (account, gives_up, closed, lambda: self.lab.goes("/timer"), lambda: self.lab.js("void (location.hash = 'altrove')"),
-                       lambda: self.lab.js("void history.pushState(0, '', '/altrove')"), lambda: self.lab.js("void location.reload()")):
+                       lambda: self.lab.js("void history.pushState(0, '', '/altrove')"), lambda: self.lab.js("void location.reload()"),
+                       # Another step of the same site can have the same address.
+                       lambda: self.lab.js("void history.pushState(0, '')")):
             with self.subTest(change):
                 found, _ = self.press("/gives")
                 change()

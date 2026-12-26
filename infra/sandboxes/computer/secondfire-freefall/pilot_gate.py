@@ -446,6 +446,12 @@ class Gate:
     def leaves(self, target):
         return bool(self.hand) and self.hand.leaves == target
 
+    @staticmethod
+    def site_of(url, opener):
+        """An empty page is of the site that opened it."""
+        site = origin(url)
+        return opener or site if site == "null" else site
+
     def silent(self, session):
         """This page goes as soon as a person says yes, and says nothing before."""
         return bool(self.hand) and self.hand.leaves is not None and self.at.get(self.hand.leaves) == session
@@ -543,7 +549,7 @@ class Gate:
             target = info["targetId"]
             if info["type"] == "page":
                 self.at[target], self.root[child] = child, target
-                self.sites_of[target] = origin(info["url"])
+                self.sites_of[target] = self.site_of(info["url"], self.sites_of.get(info.get("openerId")))
                 if self.during:
                     self.opened[target] = child
                 elif self.target is not None:
@@ -590,7 +596,7 @@ class Gate:
         elif method == "Page.frameNavigated":
             frame, self.going = params["frame"], False
             if session in self.at.values() and not frame.get("parentId"):
-                self.sites_of[self.root.get(session)] = origin(frame["url"])
+                self.sites_of[self.root.get(session)] = self.site_of(frame["url"], origin(frame.get("securityOrigin", "")))
             if self.ends(frame["loaderId"]):
                 self.last = self.arrived = time.monotonic()
                 self.called = None

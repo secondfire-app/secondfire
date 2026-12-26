@@ -357,6 +357,9 @@ class PilotPage:
         except (RuntimeError, TimeoutError):
             # A page about to be replaced may not answer until the next one is there.
             gate.settle()
+            if gate.left and gate.silent(gate.main):
+                # The next one is there, and a form of its own waits for a yes.
+                return "done"
             frame = page_secrets.main_frame(self.client, self.session)
             # The page left because of the gesture: only an accepted one can do that.
             if frame["loaderId"] != self.loader:
