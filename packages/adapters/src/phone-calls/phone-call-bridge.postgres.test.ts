@@ -16,6 +16,7 @@ import {
 } from "./phone-call.test-support.js";
 import { PhoneCallBridge } from "./phone-call-bridge.js";
 import { phoneCallTopic } from "./phone-call-service.js";
+import { checkPhoneModelOutcome } from "./secondfire-phone-model.test-support.js"; // SECONDFIRE: phone-model
 import { twilioMediaCodec } from "./twilio-wire-format.js";
 
 const postgres = postgresOnly ? describe : describe.skip;
@@ -421,6 +422,9 @@ postgres("phone call bridge (PostgreSQL)", () => {
     await bridge.drain();
     expect(telephony.calls.get(externalId)?.status).toBe("completed");
   });
+
+  // SECONDFIRE: phone-model
+  it("shows a model refusal in the call outcome", () => checkPhoneModelOutcome(connect, db.card));
 
   it("transfers a live call when voice setup fails during drain", async () => {
     const { bridge, telephony, externalId, start } = await connect(async () => {

@@ -316,6 +316,13 @@ function connector() {
   }));
   const deps = {
     prisma: {
+      spaceSettingOverride: { findUnique: async () => null },
+      userVoicePreference: {
+        findFirst: async () => ({
+          credential: { provider: "google" },
+          realtimeModel: "gemini-live-1",
+        }),
+      },
       space: { findFirst: async () => null },
       spacePolicy: { findUnique: async () => null },
       connection: { findMany: async () => [account] },
@@ -395,7 +402,10 @@ it("allows only an entire owner-written line as the human follow-up", async () =
   vi.stubEnv("SECONDFIRE_PHONE_CALLBACKS", "1");
   const reply = "A person will contact you tomorrow.";
   const ctx = {
-    deps: { phoneCalls: { needsLine: async () => false, limits: { maxCallMinutes: 5 } } },
+    deps: {
+      ...connector().deps,
+      phoneCalls: { needsLine: async () => false, limits: { maxCallMinutes: 5 } },
+    },
     run: owner,
     bot: owner,
     source: { ownerStartedRun: true },

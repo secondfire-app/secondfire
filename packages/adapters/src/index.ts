@@ -247,6 +247,7 @@ export {
   PHONE_LINE_INBOUND_MESSAGE,
   PhoneCallService,
 } from "./phone-calls/phone-call-service.js";
+export { phoneModelError } from "./phone-calls/secondfire-phone-model.js"; // SECONDFIRE: phone-model
 export { configuredPhoneCalls } from "./phone-calls/telephony-provider.js";
 export { AppStoreBillingProvider } from "./providers/billing/app-store/app-store-billing.js";
 export { AppStoreEmulator } from "./providers/billing/app-store/app-store-emulator.js";

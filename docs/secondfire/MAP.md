@@ -254,7 +254,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_slow.py` — Pages that answer late, or never.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_window.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_login.py`
-- `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_closing.py` — Tabs a page wrote into are gone before a job calls its pages closed.
+- `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_closing.py` — Tabs a page wrote into are gone before a job calls its pages closed, and tabs that have nothing to do with it stay.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_draft.py` — The rule on invented requests, without a browser.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_hand.py` — A request that waits: it leaves once and as it was shown, or never.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_hold.py` — The real process and its guard, ended in every way.
@@ -3349,3 +3349,19 @@ A signed-in browser or installed Home Screen site can receive and test private b
 - The four Compose configurations under `infra/compose` pass server settings. `docs/self-host-clients.md` links the guide. The adapters and i18n manifests and lockfile register the library, types and catalog.
 
 Run `pnpm exec vitest run packages/adapters/src/providers/notifications/web-push apps/web/src/pwa/secondfire-web-push.test.ts packages/adapters/src/notifications/expo-push.test.ts apps/web/src/pages/shell/use-browser-notifications.test.tsx` with the [local test database](LOCAL-DATABASE.md) and `VERIFY_DATABASE=1`. No test contacts a push service.
+
+## `phone-model` — Outbound voice selection
+
+### Secondfire files
+
+- `packages/adapters/src/phone-calls/secondfire-phone-model.ts` and `packages/adapters/src/phone-calls/secondfire-phone-model.test.ts` reject unavailable and app-only choices before line acquisition. An app-only provider requires switching providers.
+- `apps/api/src/calls/voice-secondfire.test.ts` verifies the selected model reaches the live session.
+- `packages/adapters/src/phone-calls/secondfire-phone-model.test-support.ts` checks the stored call card after a model refusal.
+
+### Upstream hooks
+
+- `packages/adapters/src/voice/voice-provider-descriptor.ts`, `packages/adapters/src/providers/voice/openai/openai-voice.ts` and `packages/adapters/src/providers/voice/google/google-voice.ts` declare app-only models.
+- `packages/adapters/src/phone-calls/phone-call-bridge.postgres.test.ts` runs the model outcome check with the phone emulator.
+- `packages/adapters/src/runs/tools/run-tools-phone-calls.ts` checks before approval. `packages/adapters/src/phone-calls/phone-call-bridge.ts` preserves only the safe model refusal if the choice changes at answer or handover. `docs/voice-and-calls.md` lists compatible choices.
+- `packages/adapters/src/phone-calls/phone-call-service.ts` checks the current choice after replay detection. `packages/adapters/src/phone-calls/phone-call.test-support.ts` seeds a compatible preference through the credential relation.
+- `packages/adapters/src/index.ts` and `apps/api/src/phone-calls/phone-call-voice.ts` recheck the loaded connection and pass its model.

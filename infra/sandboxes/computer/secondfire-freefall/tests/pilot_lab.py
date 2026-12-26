@@ -307,9 +307,13 @@ class Lab(Held):
 
     def shown(self, path):
         end = time.monotonic() + 10
-        while self.js("document.readyState") != "complete" or self.js("location.href") != self.site + path:
-            assert time.monotonic() < end
+        while time.monotonic() < end:
+            # Between one page and the next there is nothing to ask.
+            with contextlib.suppress(RuntimeError):
+                if self.js("document.readyState") == "complete" and self.js("location.href") == self.site + path:
+                    return
             time.sleep(0.02)
+        raise AssertionError(f"{path} was never shown")
 
     def show_in_front(self, path, known=True):
         """In a tab of its own: the page shown before stays open behind it. They may know each other."""
@@ -333,6 +337,8 @@ class Lab(Held):
             time.sleep(0.02)
         time.sleep(0.5)
         self.client.call("Target.activateTarget", {"targetId": target})
+        # On a busy computer the page is in front before it is drawn again, and a picture of it is not yet the same.
+        self.js("new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(() => go(1))))")
         while self.browser.front_tab(self.port)[0] != target:
             assert time.monotonic() < end
             time.sleep(0.02)

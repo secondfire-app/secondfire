@@ -205,6 +205,7 @@ class LinesTest(PageTest):
             time.sleep(1.2)
             self.lab.said.clear()
 
+        self.lab.said.clear()
         self.keeps("plain")
         self.lab.open_behind(at + "/bank")
         end = time.monotonic() + 10
