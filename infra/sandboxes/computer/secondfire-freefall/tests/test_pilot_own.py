@@ -116,7 +116,7 @@ class BesideTest(PageTest):
     def test_a_button_that_deletes_in_passing_never_does_it_without_a_yes(self):
         """It says only a number, that anybody can read, and nothing of the job."""
         found, _ = self.go("/?way=delete")
-        self.assertEqual((found.get("done"), self.quiet()), ("held", []), found)
+        self.assertEqual((found.get("done"), found.get("kept"), self.quiet()), ("done", True, []), found)
         self.closed_at_the_end()
 
     def test_a_page_stays_only_when_what_it_tells_others_is_not_of_the_job(self):

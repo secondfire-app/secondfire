@@ -20,6 +20,7 @@ from pathlib import Path
 
 import page_secrets
 import pilot_gate
+import pilot_guard
 import pilot_page
 
 HERE = Path(__file__).resolve().parent
@@ -30,6 +31,10 @@ STARTS_S, MORE_S, BEAT_S = 10, 60, 0.5
 # How long the screen may go without a look at who touches it.
 LOOK_S = 0.2
 MOST = 8 * 1024 * 1024
+
+
+# What a step hears when nothing of it was done.
+STOPPED = dict(ok=False, stopped=True, uncertain=False, error="freefall_stopped")
 
 
 class Alone(Exception):
@@ -158,7 +163,7 @@ def serve(browser, args):
         server.bind(str(place / "hold.new"))
         server.listen(2)
         (place / "hold.new").rename(place / "hold")
-        answer = None
+        answers = []
         try:
             with input_guard() as idle:
                 def check_input(age_ms):
@@ -181,10 +186,14 @@ def serve(browser, args):
                         continue
                     asking, _ = server.accept()
                     asked = read(asking)
-                    if asked is None or asked["job"] != job:
+                    if asked is None:
+                        # They were stopped before they could say what they wanted.
+                        break
+                    if asked["job"] != job:
+                        write(asking, STOPPED)
                         asking.close()
                     elif asked["op"] == "end":
-                        answer = asking
+                        answers.append(asking)
                         break
                     else:
                         reply = attempt(hold, asked, check_input)
@@ -196,21 +205,31 @@ def serve(browser, args):
         except Exception:  # noqa: BLE001 - whatever it was, what is on hold is put away first.
             pass
         asking = None
-        with contextlib.suppress(FileNotFoundError):
-            (place / "hold").unlink()
         gone_well = hold.end()
         if not gone_well["sure"]:
             # The guard does it the hard way, and leaves its own word.
             beside.process.stdin.close()
-            beside.process.wait()
+            if beside.process.wait() != 0:
+                # It was gone already.
+                pilot_guard.put_away(port, process)
+                leave_word(place, job, dict(sure=False))
         else:
             if hold.gate.holding:
                 leave_word(place, job, gone_well)
             beside.dismiss()
         client.close()
-        if answer:
-            write(answer, dict(ok=True, ended=last_word(place, job) or gone_well))
-            answer.close()
+        with contextlib.suppress(FileNotFoundError):
+            (place / "hold").unlink()
+        word = dict(ok=True, ended=last_word(place, job) or gone_well)
+        for line in answers:
+            write(line, word)
+            line.close()
+        # Whoever came while the pages were being closed has waited for this.
+        while select.select([server], [], [], 0)[0]:
+            line, _ = server.accept()
+            asked = read(line)
+            write(line, word if asked and asked["job"] == job and asked["op"] == "end" else STOPPED)
+            line.close()
 
 
 def attempt(hold, args, check_input):
@@ -275,15 +294,15 @@ def ask(browser, args, stops):
             return dict(ok=True, ended=word or dict(sure=False, none=True))
         if word or args["op"] == "send":
             # What this job was at is closed. It never goes on as if nothing had happened.
-            return dict(ok=False, stopped=True, uncertain=False, error="freefall_stopped")
+            return STOPPED
         try:
             line = launch(browser, job, place)
         except (RuntimeError, OSError):
             # Without somebody to hold the browser, and to clean up after them, nothing is pressed.
-            return dict(ok=False, stopped=True, uncertain=False, error="freefall_stopped")
+            return STOPPED
     with contextlib.closing(line):
         stops(lambda: line.shutdown(socket.SHUT_WR))
-        line.sendall(json.dumps(args).encode() + b"\n")
+        write(line, args)
         line.settimeout(None)
         with line.makefile("rb") as heard:
             reply = heard.readline()

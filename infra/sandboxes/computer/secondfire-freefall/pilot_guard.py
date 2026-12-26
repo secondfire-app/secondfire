@@ -57,6 +57,15 @@ def clear(port):
             os.kill(pid, signal.SIGKILL)
 
 
+def put_away(port, browser):
+    try:
+        clear(port)
+    except Exception:  # noqa: BLE001
+        # Without an answer nobody knows what is still open, so nothing of the browser stays.
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(browser, signal.SIGKILL)
+
+
 def guard(port, line, pid, place, job):
     import page_secrets
 
@@ -75,12 +84,7 @@ def guard(port, line, pid, place, job):
             return
         if not word:
             break
-    try:
-        clear(port)
-    except Exception:  # noqa: BLE001
-        # Without an answer nobody knows what is still open, so nothing of the browser stays.
-        with contextlib.suppress(ProcessLookupError):
-            os.kill(browser, signal.SIGKILL)
+    put_away(port, browser)
     from pilot_hold import leave_word
 
     with contextlib.suppress(OSError):
