@@ -860,7 +860,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     });
   }
   if (messagingInstallations) mountSlackInstallCallback(app, env.webOrigin);
-  mountRpcRoute(app, router, requestSession, env, readPendingAliasUser); // SECONDFIRE: web-alias-access
+  mountRpcRoute(app, router, requestSession, env, readPendingAliasUser, readSession); // SECONDFIRE: web-push // SECONDFIRE: web-alias-access
   // SECONDFIRE: install
   if (process.env.BOT_ACCESS_ENABLED !== "false")
     await mountBotAccess(app, { ...routerDeps, router, encryptionKey: env.encryptionKey }, mcpAuth);

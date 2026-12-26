@@ -3227,6 +3227,9 @@ A signed-in browser or installed Home Screen site can receive and test private b
 
 ### Secondfire files
 
+- `apps/api/src/account/secondfire-web-push.ts`
+- `apps/api/src/account/secondfire-web-push.postgres.test.ts`
+- `apps/api/src/http/secondfire-web-push.test.ts`
 - `apps/web/public/web-push/worker.js`
 - `apps/web/src/lib/platform/secondfire-web-push.ts`
 - `apps/web/src/pages/settings/SecondfireWebPush.tsx`
@@ -3252,6 +3255,9 @@ A signed-in browser or installed Home Screen site can receive and test private b
 
 ### Upstream hooks
 
+- `apps/api/src/app.ts`, `apps/api/src/http/rpc-route.ts` and `apps/api/src/routes/context.ts` pass the browser login to the open-request check without selecting a default Space. The channel checks membership in the delivery’s own Space.
+- `apps/api/src/account/account-status.ts` and `apps/api/src/cli/admin/account-password-reset.ts` remove registrations on administrative revocation, with fixtures in `apps/api/src/account/account-status.test.ts` and `apps/api/src/cli/admin/account-password-reset.test.ts`.
+- `packages/db/src/threads/events.ts` marks the final reply so the page can still announce intermediate files and messages.
 - `packages/adapter-kit/src/background-jobs.ts` and `packages/adapters/src/runs/wakeups/background-job-handlers.ts` carry the opaque delivery ID. The keyed job covers interruption and temporary failures. The fixtures in `packages/adapter-kit/src/background-jobs.test.ts`, `packages/adapters/src/runs/wakeups/wakeup-graphile-host.test-support.ts`, `packages/adapters/src/runs/wakeups/wakeup.postgres.test.ts` and `packages/adapters/src/runs/wakeups/wakeup.test.ts` include the handler.
 - `packages/contracts/src/threads/thread.ts` and `packages/adapters/src/runs/lifecycle/run-notifications.ts` mark live alerts covered by Web Push. `packages/adapters/src/runs/lifecycle/run-notifications.test.ts` and `apps/web/src/pages/shell/use-browser-notifications.test.tsx` cover browser coexistence.
 - `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/account.ts` expose authenticated controls. The Space transfer skip list omits browser devices.

@@ -195,6 +195,25 @@ afterEach(() => {
 
 describe("useBrowserNotifications chat alerts", () => {
   // SECONDFIRE: web-push
+  it("keeps mid-run messages and files while push covers questions and final replies", async () => {
+    visible = false;
+    await open({ botId: "bot-b" });
+    localStorage.setItem("web-push-active", "yes");
+    try {
+      for (const kind of ["text", "file", "ask", "tool_question", "mcp_approval", "final"]) {
+        const event = {
+          ...reply(kind, [{ kind, text: "fixture", status: "pending" }]),
+          runId: "running",
+        };
+        if (kind === "final") Object.assign(event.payload, { webPushCompletion: true });
+        act(() => hook.notifyBrowserForEvent(event, "thread-b", 4, true, "Scout", true, undefined));
+      }
+      expect(FakeNotification.shown).toHaveLength(2);
+    } finally {
+      localStorage.removeItem("web-push-active");
+    }
+  });
+  // SECONDFIRE: web-push
   it("keeps colleague and suggestion alerts when web push owns task alerts", async () => {
     await open({ botId: "bot-a" });
     localStorage.setItem("web-push-active", "yes");

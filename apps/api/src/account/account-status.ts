@@ -10,6 +10,7 @@ import {
 } from "@rakazo/db";
 import type { DeviceStore } from "../auth/user-devices.js";
 import { revokeUserDevices } from "../auth/user-devices.js";
+import { revokeBrowserPush } from "./secondfire-web-push.js"; // SECONDFIRE: web-push
 
 export interface AccountStatusDeps {
   prisma: PrismaClient;
@@ -123,6 +124,7 @@ export async function endDeactivatedAccess(deps: AccountStatusDeps, userId: stri
     () => prisma.session.deleteMany({ where: { userId } }),
     () => revokeUserDevices(deps.devices, userId),
     () => deps.pushTokens.remove(userId),
+    () => revokeBrowserPush(prisma, userId), // SECONDFIRE: web-push
     async () => deps.meetingCalendar?.disconnectUser(userId),
     () => prisma.desktopPushDevice.deleteMany({ where: { userId } }),
     () => prisma.callPushDevice.deleteMany({ where: { userId } }),

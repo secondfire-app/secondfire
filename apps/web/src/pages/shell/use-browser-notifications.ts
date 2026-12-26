@@ -18,7 +18,7 @@ import {
   hasComputerProposal,
   proposalMessageId,
 } from "../../lib/platform/secondfire-proposal-notice"; // SECONDFIRE: command-lab
-import { inspectPush, usesWebPush } from "../../lib/platform/secondfire-web-push"; // SECONDFIRE: web-push
+import { coveredByWebPush, inspectPush, usesWebPush } from "../../lib/platform/secondfire-web-push"; // SECONDFIRE: web-push
 import { queryClient } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import {
@@ -59,7 +59,7 @@ function iconFor(bot: Bot, icons: NotificationIcons | undefined) {
 }
 
 type PendingBrowserNotification = {
-  event: Pick<ProductEvent, "id" | "type" | "threadId" | "botId" | "payload" | "runId">; // SECONDFIRE: web-push
+  event: Pick<ProductEvent, "id" | "type" | "threadId" | "botId" | "payload">;
   botId: string;
   botName: string;
   groupId: string | undefined;
@@ -353,7 +353,7 @@ export function useBrowserNotifications(
       usesWebPush() &&
       pending.event.type === "thread.message.created" &&
       pending.event.payload.role === "bot" &&
-      (pending.event.runId || messageAsks(pending.event))
+      coveredByWebPush(pending.event.payload)
     )
       return true; // SECONDFIRE: web-push
     const chat = chatFor(pending);

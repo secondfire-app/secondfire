@@ -18,7 +18,6 @@ async function closed(id) {
       body: JSON.stringify({ json: { id } }),
       signal: AbortSignal.timeout(1800),
     });
-    if (response.status === 401 || response.status === 403) return true;
     return response.ok && (await response.json()).json === false;
   } catch {
     return false;

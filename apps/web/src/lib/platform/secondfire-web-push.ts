@@ -88,3 +88,15 @@ export async function changePush(action: "enable" | "disable" | "test", publicKe
   if (action === "disable") await sub.unsubscribe();
   return result;
 }
+
+export function coveredByWebPush(payload: Record<string, unknown>) {
+  return (
+    payload.webPushCompletion === true ||
+    (Array.isArray(payload.blocks) &&
+      payload.blocks.some(
+        (block) =>
+          block?.status === "pending" &&
+          ["ask", "tool_question", "mcp_approval"].includes(block.kind),
+      ))
+  );
+}

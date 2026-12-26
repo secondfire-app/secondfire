@@ -1,4 +1,4 @@
--- Additive. A browser subscription cannot outlive its login.
+-- Additive. Delivery requires a live login. Password changes may replace that login.
 CREATE TABLE pilot_web_push_devices (
   id text PRIMARY KEY,
   "userId" text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,

@@ -45,7 +45,7 @@ it.each([
   if (valid) expect(signInNext(path)).toBe(path);
 });
 
-it.each(["open", "closed", "offline", "unauthorized"])(
+it.each(["open", "closed", "offline", "unauthorized", "forbidden", "failed"])(
   "shows one visible push when the card is %s",
   async (state) => {
     const shown: unknown[] = [];
@@ -68,7 +68,16 @@ it.each(["open", "closed", "offline", "unauthorized"])(
         if (state === "offline") throw new Error("offline");
         return Response.json(
           { json: state === "open" },
-          { status: state === "unauthorized" ? 401 : 200 },
+          {
+            status:
+              state === "unauthorized"
+                ? 401
+                : state === "forbidden"
+                  ? 403
+                  : state === "failed"
+                    ? 500
+                    : 200,
+          },
         );
       },
     });
@@ -88,8 +97,6 @@ it.each(["open", "closed", "offline", "unauthorized"])(
       cache: "no-store",
       body: JSON.stringify({ json: { id: "opaque" } }),
     });
-    expect(shown).toEqual([
-      state === "closed" || state === "unauthorized" ? ["closed", true] : ["question", false],
-    ]);
+    expect(shown).toEqual([state === "closed" ? ["closed", true] : ["question", false]]);
   },
 );
