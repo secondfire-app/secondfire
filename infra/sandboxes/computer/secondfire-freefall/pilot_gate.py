@@ -245,6 +245,8 @@ class Gate:
         # Frames of other sites that an earlier look already joined are not announced again.
         for session in (self.main, *self.client._frame_sessions):
             self.own.add(session)
+            if self.lines.talks:
+                self.lines.free.add(session)
             self.watch(session, "page")
         everywhere = [{"type": kind} for kind in ("page", *SHARED)]
         self.client.call("Target.setAutoAttach", {**WATCH, "filter": everywhere})
@@ -301,7 +303,7 @@ class Gate:
             wrong = answer and "error" in answer and method != "Target.setAutoAttach"
             if wrong and session in self.sessions and answer["error"].get("code") != -32001:
                 raise Unwatched()
-        return not self.asked and self.lines.ready()
+        return not self.asked and self.lines.ready() and (self.started or not self.lines.unsure())
 
     def hear(self, method, params, session):
         self.lines.hear(method, params, session)
@@ -321,6 +323,7 @@ class Gate:
                 self.serving[child] = info["targetId"]
             if session in self.own:
                 self.own.add(child)
+            self.lines.join(child, info, session, info["type"] in SHARED and origin(info["url"]) == self.site)
             self.watch(child, info["type"])
             if params["waitingForDebugger"]:
                 self.lines.begin(child, info)
@@ -609,12 +612,19 @@ class Gate:
             self.picture(params, session, form)
         return False
 
+    def shows(self):
+        """Whether the card showed a message, or a request, and the yes is for that."""
+        return isinstance(self.wire, Photo) or isinstance(self.wire, Draft) and not self.wire.bare
+
     def stop_line(self, site, later):
         """The page was about to say something to this site on a line it keeps open."""
+        if self.lines.talks:
+            # Another tab, that nobody was asked about. The one that was goes on.
+            self.aside.append(site)
+            return
         known = approved(site, [*self.sites, *self.covered]) or family(site) == family(self.site)
-        shown = isinstance(self.wire, Photo) or isinstance(self.wire, Draft) and not self.wire.bare
         # A yes to a message or to a login is for that request, and nobody can read here whether this is it.
-        asks = known and not later and not shown and not isinstance(self.wire, Login)
+        asks = known and not later and not self.shows() and not isinstance(self.wire, Login)
         if isinstance(self.wire, (Draft, Photo)):
             self.wire.after |= self.wire.found
         # What it could not say it would say again, as with a request.
@@ -684,7 +694,7 @@ class Gate:
         # What a page says on a line it keeps open cannot be held: a message may have left that way.
         # And who sends something more once the message left may be sending the message in two parts.
         draft = self.wire if isinstance(self.wire, (Draft, Photo)) else None
-        aloud = draft and (self.astray or after and draft.after or not draft.found and self.frames and self.lines.holds)
+        aloud = draft and (self.astray or after and draft.after or not draft.found and self.frames and not self.lines.talks)
         return self.lost or unanswered or aloud or self.lines.slipped() or any(
             number not in self.paused for number in self.seen)
 

@@ -177,8 +177,8 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
       draft: digest.optional(),
       /** The card said that the page speaks on a connection it keeps open. */
       line: z.literal(true).optional(),
-      /** That page was closed: open it again first. `pin` then seals its words alone. */
-      reopen: z.literal(true).optional(),
+      /** That page was closed: open it again first, at the address with this seal. `pin` then seals its words. */
+      reopen: digest.optional(),
       expiresAt: z.number().int().positive(),
       sites,
       since,
@@ -271,6 +271,8 @@ export const PilotPageReplySchema = z.union([
     closed: z.literal(true).optional(),
     /** With `line` and `closed`: the words of the page before it was closed. */
     pin: digest.optional(),
+    /** With them: the seal of its address, which is compared before the page is opened again. */
+    reopen: digest.optional(),
     /** What it tried to send, for a card. None when it could not be read or shown whole: then nobody can
      * be asked. `adds` are the parts that the draft does not tell. */
     photo: PilotPhotoSchema.extend({ draft: PilotDraftSchema, adds }).optional(),
@@ -331,8 +333,9 @@ const PilotStepSchema = z.strictObject({
   downloads: z.literal(true).optional(),
   draft: PilotDraftSchema.optional(),
   adds: adds.optional(),
-  /** Its page was closed after something it said on a connection. The yes opens it again and presses once more. */
-  reopen: z.literal(true).optional(),
+  /** Its page was closed after something it said on a connection. The yes opens the
+   * address with this seal again, and presses once. */
+  reopen: digest.optional(),
   /** The yes is for this one request, as it was stopped. Nothing is pressed again. */
   photo: PilotPhotoSchema.optional(),
   /** Something sent on this site lately ended without anyone knowing whether it left. */
@@ -392,6 +395,8 @@ export const pilotCardTexts = {
   sends: "The page tried to send something. It was stopped.",
   line: "The site sends something over a connection it keeps open. Pilot cannot see what.",
   closed: "The page tried to send something. It was stopped, and the page was closed.",
+  reopens:
+    "If you say yes, the page opens again and Pilot presses once. What the page sends while it opens is not stopped.",
   leads: "It leads to this site:",
   hidden: "The page hides which site it leads to.",
   downloads: "It downloads a file.",
@@ -547,6 +552,7 @@ export function pilotCard(work: PilotWork, plan: PilotPlan) {
             ? "closed"
             : step.reason
       ],
+      ...(step.reopen ? [pilotCardTexts.reopens] : []),
       ...(step.doubt ? [pilotCardTexts.doubt] : []),
       ...draftLines(step),
     ].join("\n"),

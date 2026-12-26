@@ -20,6 +20,8 @@ STOPS = (SOCKET, CHANNEL, *OPENS, PEER, f"{PEER}.prototype.setConfiguration")
 # How long a call may wait to be judged, all of them to end, and Chromium to count.
 JUDGE_S, END_S, COUNT_S = 1, 3, 3
 ONLINE = {"latency": 0, "downloadThroughput": -1, "uploadThroughput": -1}
+# The pages of one process share these functions: where one of them is stopped already, so is this one.
+EXISTS = "already exists"
 NATIVE = "function WebTransport() { [native code] }"
 CLOSE = "function() { for (const one of this) try { one.close() } catch {} }"
 # A frame that comes while the page around it stands still does not stop itself. It does so once more when
@@ -87,19 +89,28 @@ class Lines:
         self.keeps = self.slip = self.closing = False
         # How much of what the gate held was to be said on a line.
         self.held = 0
-        # Only a yes to a card that told of it lets the page talk. Any other is for the press or the request it showed.
-        self.holds = not talks
+        # Only a yes to a card that told of it lets the page talk, with its own workers and the tabs it opens. Any
+        # other yes is for the press or the request it showed, and the other tabs of the browser had none at all.
+        self.talks, self.free, self.family = talks, set(), {gate.target}
+        # The worlds where Chromium did not say that it stops at a call.
+        self.blind, self.over = set(), set()
 
     # -------------------------------------------------------------------------------- what is watched
     def __enter__(self):
-        if self.holds:
+        if not self.talks:
             self.calls = Calls(self.client).__enter__()
             self.before = self.calls.counts(all_of_them=False) or {}
         return self
 
+    def join(self, child, info, parent, helps):
+        """What just came is of the page that a person let talk, or it is not. `helps`: a worker of its site."""
+        if self.talks and (parent in self.free or info.get("openerId") in self.family or helps):
+            self.free.add(child)
+            self.family.add(info["targetId"])
+
     def watch(self, session, kind):
         needs = [("Network.enable", {"maxPostDataSize": 0})] if kind == "worker" else []
-        if self.holds:
+        if session not in self.free:
             # The worlds there are already are only told to whoever begins to listen.
             needs += [("Runtime.disable", {}), ("Debugger.enable", {}), ("Runtime.enable", {})]
             if kind in ("page", "iframe"):
@@ -111,7 +122,7 @@ class Lines:
 
     def begin(self, session, info):
         """A new worker, or a tab that the page can reach into, runs once the world it already has is watched."""
-        if not self.holds or info["type"] in ("page", "iframe") and not info.get("canAccessOpener"):
+        if session in self.free or info["type"] in ("page", "iframe") and not info.get("canAccessOpener"):
             return self.post(session, "Runtime.runIfWaitingForDebugger")
         self.unborn[session] = time.monotonic() + JUDGE_S
 
@@ -124,6 +135,10 @@ class Lines:
 
     def ready(self):
         return not self.arming and not self.standing and not self.unborn
+
+    def unsure(self):
+        """Whether a page that is still there may make a call unseen."""
+        return bool(self.blind & self.worlds.keys() - self.over)
 
     def arm(self, key, late=False):
         """Stop at each of these calls in this world. What a page put in their place is stopped just the same."""
@@ -139,6 +154,8 @@ class Lines:
 
         def found(name, reply):
             function = reply.get("result", {}).get("result", {})
+            if "result" not in reply:
+                self.blind.add(key)
             if name == "WebTransport" and function.get("description") != NATIVE and self.worlds.get(key, {}).get("secure"):
                 # A page that put something else in its place may hide one that is open.
                 self.keeps |= not self.gate.started
@@ -157,6 +174,8 @@ class Lines:
             def stopped(reply):
                 if "breakpointId" in reply.get("result", {}):
                     self.stops[session, reply["result"]["breakpointId"]] = name, key
+                elif late or EXISTS not in reply.get("error", {}).get("message", ""):
+                    self.blind.add(key)
                 if name == "WebTransport" and not self.gate.started:
                     return self.every(key, name, ALIVE, told)
                 one_less()
@@ -225,7 +244,7 @@ class Lines:
                     and frame["url"].startswith("http")):
                 self.arrived.add(frame["id"])
                 self.turn()
-        elif not self.holds:
+        elif session in self.free:
             return
         elif method == "Runtime.executionContextCreated":
             world = params["context"]
@@ -258,6 +277,7 @@ class Lines:
     def forget(self, gone):
         for key in [key for key in self.worlds if gone(key)]:
             self.arming.pop(key, None)
+            self.over.add(key)
             if not self.gate.started:
                 del self.worlds[key]
         self.turn()
@@ -268,7 +288,7 @@ class Lines:
         if what in ("webSocketCreated", "webTransportCreated"):
             if self.take(session, "open"):
                 self.own.add(number)
-            elif gate.started and self.holds:
+            elif gate.started and session not in self.free:
                 self.strange.add(number)
         elif what in ("webSocketClosed", "webTransportClosed", "webSocketFrameError"):
             self.strange.discard(number)
@@ -277,7 +297,7 @@ class Lines:
         elif what in ("webSocketWillSendHandshakeRequest", "webTransportConnectionEstablished"):
             self.slip |= number in self.strange
         elif what == "webSocketFrameSent" and not self.take(session, "say") and gate.started:
-            if not self.holds:
+            if session in self.free:
                 self.spoke.add(number)
             else:
                 self.slip |= number not in self.own or bool(gate.held)
@@ -299,7 +319,7 @@ class Lines:
             # Newer ones are back at the first line, older ones at the call once more, where it is too late to end.
             # Told to end and then to begin again, the function ends as it begins.
             was["why"] = "over"
-            self.post(session, "Runtime.terminateExecution", lambda _: self.ended(session, was))
+            self.post(session, "Runtime.terminateExecution", lambda reply: self.ended(session, was, reply))
             self.restart(session, was, top["callFrameId"])
         elif was and was["why"] == "over" and stop:
             self.fail(session, was)
@@ -316,7 +336,8 @@ class Lines:
             # A stop of the page's own.
             self.go_on(session)
 
-    def ended(self, session, one):
+    def ended(self, session, one, reply):
+        self.slip |= "error" in reply
         if self.standing.get(session) is one and one["why"] == "over":
             del self.standing[session]
             self.turn()
@@ -355,10 +376,12 @@ class Lines:
     def new_page(self, key):
         """Whether this is the main page that the gesture brought, talking on its own. Such a page greets its
         server at once: the site was let answer with that page, and could do as much by itself. Not for its
-        frames, not for the page before it, and not once anything was held. None while it is not known.
+        frames, not for the page before it, and not once anything was held. After a yes to a message only once
+        that left: before, this could be the message. None while it is not known.
         """
+        message = self.gate.shows() and not self.gate.wire.found
         world = self.worlds.get(key)
-        if not world or not world["fresh"] or world["frame"] not in self.gate.tabs or self.gate.held:
+        if not world or not world["fresh"] or world["frame"] not in self.gate.tabs or self.gate.held or message:
             return False
         return True if world["frame"] in self.arrived else None
 
@@ -391,7 +414,8 @@ class Lines:
             worlds = {one["world"], one["of"]} & self.worlds.keys()
             left = [len(worlds)]
 
-            def closed(_):
+            def closed(reply):
+                self.slip |= "error" in reply
                 left[0] -= 1
                 if not left[0]:
                     self.go_on(session)
@@ -400,7 +424,12 @@ class Lines:
                 self.every(world, name.split(".")[0], CLOSE, closed)
         elif name in OPENS:
             self.offline.add(session)
-            self.post(session, "Network.emulateNetworkConditions", lambda _: self.go_on(session), offline=True, **ONLINE)
+
+            def offline(reply):
+                self.slip |= "error" in reply
+                self.go_on(session)
+
+            self.post(session, "Network.emulateNetworkConditions", offline, offline=True, **ONLINE)
         else:
             self.slip = True
             self.go_on(session)
@@ -412,15 +441,17 @@ class Lines:
     # -------------------------------------------------------------------------------- how it ended
     def pause(self):
         """How long to wait before looking again: a page that stands still must not do so for long."""
-        return 0.002 if self.holds else 0.02
+        return 0.02 if self.talks else 0.002
 
     def settled(self):
         self.turn()
         return not self.standing and not self.unborn and not (self.strange and self.offline)
 
     def slipped(self):
-        if not self.holds:
-            return self.slip
+        if self.unsure():
+            return True
+        if self.talks:
+            return self.slip or bool(self.strange)
         if not self.slip:
             now = self.calls.counts()
             let = sum(count for (_, what), count in self.let.items() if what == PEER)
@@ -443,10 +474,9 @@ class Lines:
         try:
             self.rest()
         finally:
-            if self.holds:
-                for session in self.gate.sessions:
-                    self.post(session, "Debugger.disable")
-                for session in self.offline:
-                    self.post(session, "Network.emulateNetworkConditions", offline=False, **ONLINE)
+            for session in self.gate.sessions - self.free:
+                self.post(session, "Debugger.disable")
+            for session in self.offline:
+                self.post(session, "Network.emulateNetworkConditions", offline=False, **ONLINE)
             if self.calls:
                 self.calls.__exit__()

@@ -52,6 +52,11 @@ const says = (): Record<string, string> => ({
     message: "The page tried to send something. It was stopped, and the page was closed.",
     context: "computer command preview",
   }),
+  [wire.reopens]: t({
+    message:
+      "If you say yes, the page opens again and Pilot presses once. What the page sends while it opens is not stopped.",
+    context: "computer command preview",
+  }),
   [wire.leads]: t({ message: "It leads to this site:", context: "computer command preview" }),
   [wire.hidden]: t({
     message: "The page hides which site it leads to.",

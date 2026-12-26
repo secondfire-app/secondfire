@@ -826,9 +826,9 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     ["before the press, when nobody can see into one", { done: "asked" }, TALKS, {}],
     [
       "once stopped, and opens its page again after the yes",
-      { closed: true, pin: "b".repeat(64) },
-      `The page tried to send something. It was stopped, and the page was closed.\n${TALKS}`,
-      { reopen: true, pin: "b".repeat(64) },
+      { closed: true, pin: "b".repeat(64), reopen: "c".repeat(64) },
+      `The page tried to send something. It was stopped, and the page was closed.\n${TALKS}\nIf you say yes, the page opens again and Pilot presses once. What the page sends while it opens is not stopped.`,
+      { reopen: "c".repeat(64), pin: "b".repeat(64) },
     ],
   ])("says that a site talks on an open connection %s", async (_name, stopped, detail, again) => {
     engine.session = async (say) => {

@@ -232,19 +232,41 @@ class PilotPage:
 
     def likeness(self, gesture, facts, found):
         """What must be the same when the page was opened again since: the control, where it is, and all the words.
-        Its picture and the numbers Chromium gives to its parts are new ones then."""
+        Its picture and the numbers Chromium gives to its parts are new ones then. None when a frame cannot be read:
+        nobody could tell that it is the same one."""
         stays = {key: value for key, value in found.items() if key not in ("node", "behind")}
-        words = [self.ask("text"), sorted(json.dumps(one) for _, one in self.others(UNDRAWN))]
+        try:
+            words = [self.ask("text"), self.frames()]
+        except (RuntimeError, TimeoutError):
+            return None
         return hashlib.sha256(json.dumps([self.url, gesture, facts, stays, words], sort_keys=True).encode()).hexdigest()
 
-    def others(self, words=WORDS):
+    def frames(self):
+        """Every frame: its address without what follows the question mark, where it is, and its words."""
+        there, told = page_secrets.all_frames(self.client, self.session, complete=True), []
+        homes = {frame: session for session, frame, _ in there}
+        for session, frame, parent in there:
+            place = None
+            if parent:
+                owner = self.client.call("DOM.getFrameOwner", {"frameId": frame}, session_id=homes[parent])["backendNodeId"]
+                # One that is not drawn has no place.
+                with contextlib.suppress(RuntimeError):
+                    box = self.client.call("DOM.getBoxModel", {"backendNodeId": owner}, session_id=homes[parent])["model"]
+                    place = [round(one) for one in box["border"]]
+            told.append(json.dumps([place, self.words(session, frame, f"[location.origin + location.pathname, {UNDRAWN}]")]))
+        return sorted(told)
+
+    def words(self, session, frame, words):
+        world = self.client.call("Page.createIsolatedWorld", dict(
+            frameId=frame, worldName="secondfire-pilot-words"), session_id=session)["executionContextId"]
+        return page_secrets.eval_json(self.client, session, words, context_id=world)
+
+    def others(self):
         """The words in the frames of other sites, those below the edge of the picture included."""
         said = []
         for session, frame, _ in sorted(page_secrets.all_frames(self.client, self.session), key=lambda one: one[1]):
             with contextlib.suppress(RuntimeError):
-                world = self.client.call("Page.createIsolatedWorld", dict(
-                    frameId=frame, worldName="secondfire-pilot-words"), session_id=session)["executionContextId"]
-                said.append([frame, page_secrets.eval_json(self.client, session, words, context_id=world)])
+                said.append([frame, self.words(session, frame, WORDS)])
         return said
 
     def draft(self, gesture, facts):
@@ -398,7 +420,7 @@ def act(page, args, check_input):
             done = "part"
         if yes and wire.found:
             aside.update(left(gate))
-        elif yes and not gate.held and page.site in gate.aside:
+        elif yes and not talks and not gate.held and page.site in gate.aside:
             # The site tried something, and none of it was the message.
             gate.held.append(page.site)
         if not gate.held or done == "part":
@@ -414,7 +436,8 @@ def act(page, args, check_input):
                 return dict(ok=True, done="part", **aside)
             if gate.lines.held and not gate.photo and gate.lines.held == len(gate.held):
                 # There is nothing to keep of it. After a yes the page is opened again, to press once more.
-                return dict(ok=True, done="held", closed=True, line=True, pin=likeness, site=page.site[:200], **aside)
+                again = dict(pin=likeness, reopen=address_seal(page.url)) if likeness else {}
+                return dict(ok=True, done="held", closed=True, line=True, site=page.site[:200], **again, **aside)
             to = origin(gate.photo.all["url"]) if gate.photo else gate.held[0]
             kept = gate.photo and gate.photo.keep(
                 args["expiresAt"], here=page.url, target=page.target, leads=to,
@@ -430,8 +453,13 @@ def act(page, args, check_input):
         return dict(ok=True, done="held", site=gate.held[0][:200], **aside)
 
 
+def address_seal(url):
+    return hashlib.sha256(url.encode()).hexdigest()
+
+
 def reopen(browser, port, args, check_input):
-    """The page that was closed, as Chromium itself remembers it, once it is again what the person read about."""
+    """The page that was closed, as Chromium itself remembers it, once it is again what the person read about.
+    What it sends as it opens leaves as with any page: only its address can be compared before that."""
     target, url = browser.front_tab(port)
     if url != BLANK:
         raise Changed()
@@ -440,7 +468,8 @@ def reopen(browser, port, args, check_input):
         session = page_secrets.attach(client, target)
         known = client.call("Page.getNavigationHistory", session_id=session)
         before = known["entries"][:known["currentIndex"]][-1:]
-        if not before or not approved(origin(before[0]["url"]), args["sites"]):
+        url = before[0]["url"] if before else ""
+        if address_seal(url) != args["reopen"] or not approved(origin(url), args["sites"]):
             raise Changed()
         clearance(args, check_input)()
         client.call("Page.navigateToHistoryEntry", {"entryId": before[0]["id"]}, session_id=session)

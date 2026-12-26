@@ -344,13 +344,13 @@ export async function openPilotPage(page: Page, url: string, signal: AbortSignal
 async function askHeld(
   page: Page,
   { gesture, seal, step }: { gesture: PilotGesture; seal: string; step: () => Promise<PilotStep> },
-  { site, closed, photo, line, pin }: Reply,
+  { site, closed, photo, line, pin, reopen }: Reply,
   signal: AbortSignal,
 ): Promise<PilotStep> {
   if (closed) {
     const { adds: _, reopen: __, ...asked } = await step();
-    if (line && pin && !asked.draft)
-      return shown(page.job.work, { ...asked, reason: "line", reopen: true, pin });
+    if (line && pin && reopen && !asked.draft)
+      return shown(page.job.work, { ...asked, reason: "line", reopen, pin });
     if (!photo) throw new PilotStopped("held");
     const { draft, adds, ...kept } = photo;
     return shown(page.job.work, {
@@ -398,7 +398,7 @@ export async function pressApproved(
           ...(step.leads && step.leads !== "null" && { leads: step.leads }),
           ...(draft && { draft: draft.seal }),
           ...(step.reason === "line" && { line: true }),
-          ...(step.reopen && { reopen: true }),
+          ...(step.reopen && { reopen: step.reopen }),
           expiresAt,
         },
         signal,
