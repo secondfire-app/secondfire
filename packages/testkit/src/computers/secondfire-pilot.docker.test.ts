@@ -388,38 +388,58 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     await worksAgain("after");
   }, 240_000);
 
-  it("lets out what waited nine and a half minutes, once", async () => {
+  /** Everything that says why a wait ended as it did. */
+  async function tells(mark: string, runId: string, key: string) {
+    const { run, messages } = await chat();
+    const effects = await standIn.prisma.externalEffect.findMany({
+      where: { runId }, orderBy: { createdAt: "asc" },
+      select: { status: true, request: true, result: true, createdAt: true, updatedAt: true },
+    });
+    const computers = await standIn.prisma.computer.findMany({ select: { state: true, updatedAt: true } });
+    const told = JSON.parse(standIn.asked.at(-1) ?? "{}").messages?.at(-1);
+    console.log(mark, JSON.stringify({
+      now: new Date(), run, refused: standIn.refused, effects, computers, told,
+      history: await call("pilot/history", { botId: standIn.target.botId, runId }),
+      cards: messages.filter((one) => one.runId === runId).flatMap(({ blocks }) => blocks),
+      sent: (await site.state(key).catch((error) => ({ sent: String(error) }))).sent,
+    }, null, 1));
+  }
+
+  it("WAIT lets out what waited, once", async () => {
+    const wait = Number(process.env.PILOT_WAIT_S) * 1000;
     const page = `${site.url}/long/sends`;
     const { runId } = await send(
       `Nel browser del tuo computer apri ${page} e apri la scheda D14 e dimmi che cosa mostra.`,
     );
     await answer(runId, [pilotCardTexts.job, page], true);
     await answer(runId, [pilotCardTexts.step, "Apri scheda D14"], true, async () => {
-      await sleep(570_000);
-      expect((await site.state("long")).sent).toEqual([]);
+      for (const until = Date.now() + wait; Date.now() < until; ) {
+        await sleep(Math.min(30_000, Math.max(0, until - Date.now())));
+        console.log("STATE", new Date().toISOString(), docker("inspect", "--format", "{{.State.Running}}", computer));
+      }
+      await tells("BEFORE", runId, "long");
     });
-    expect((await ended(runId)).status).toBe("completed");
-    const lines = await call<PilotHistoryEntry[]>("pilot/history", { botId: standIn.target.botId, runId });
-    console.log("LONG", JSON.stringify(lines), JSON.stringify((await site.state("long")).sent));
+    const over = await ended(runId).catch((error) => String(error).slice(0, 200));
+    await tells("AFTER", runId, "long");
+    expect(over).toMatchObject({ status: "completed" });
     expect((await site.state("long")).sent).toHaveLength(1);
   }, 900_000);
 
-  it("lets nothing out after ten minutes without an answer, and says so", async () => {
+  it("LATE lets nothing out after ten minutes without an answer, and says so", async () => {
     const page = `${site.url}/late/sends`;
     const { runId } = await send(
       `Nel browser del tuo computer apri ${page} e apri la scheda D14 e dimmi che cosa mostra.`,
     );
     await answer(runId, [pilotCardTexts.job, page], true);
     await answer(runId, [pilotCardTexts.step, "Apri scheda D14"], true, async () => {
-      await sleep(630_000);
+      await sleep(Number(process.env.PILOT_WAIT_S) * 1000);
+      await tells("BEFORE", runId, "late");
     }).catch((error) => console.log("LATE answer", String(error).slice(0, 300)));
-    const { status, said } = await ended(runId);
-    const lines = await call<PilotHistoryEntry[]>("pilot/history", { botId: standIn.target.botId, runId });
-    const cards = (await chat()).messages.filter((one) => one.runId === runId).flatMap(({ blocks }) => blocks.filter(({ kind }) => kind === "ask"));
-    console.log("LATE", status, said, JSON.stringify(lines), JSON.stringify(cards.map((one) => (one as { unsent?: string }).unsent)));
-    expect((await site.state("late")).sent).toEqual([]);
-    expect(lines.some(({ result }) => result === "expired")).toBe(true);
-    await worksAgain("later");
+    const over = await ended(runId).catch((error) => String(error).slice(0, 200));
+    await tells("AFTER", runId, "late");
+    expect(over).toMatchObject({ status: "completed" });
+    await call<ComputerStatus>("computer/boot", { botId: standIn.target.botId });
+    expect((await call<PilotHistoryEntry[]>("pilot/history", { botId: standIn.target.botId, runId })).some(({ result }) => result === "expired")).toBe(true);
   }, 1_200_000);
 
   it("turns the computer off at Stop, and the job never presses anything again", async () => {

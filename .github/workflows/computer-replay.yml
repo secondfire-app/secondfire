@@ -34,6 +34,17 @@ jobs:
     runs-on: ubuntu-latest
     # SECONDFIRE: freefall-engine
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { only: 'WAIT', wait: '60', idle: '' }
+          - { only: 'WAIT', wait: '200', idle: '' }
+          - { only: 'WAIT', wait: '400', idle: '' }
+          - { only: 'WAIT', wait: '570', idle: '' }
+          - { only: 'WAIT', wait: '90', idle: '40000' }
+          - { only: 'LATE', wait: '630', idle: '' }
+          - { only: 'nobody knows|holds the browser dies|Stop', wait: '', idle: '' }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -50,9 +61,11 @@ jobs:
         shell: bash
         env:
           RUN_PILOT_COMPUTER_DOCKER: "1"
+          PILOT_WAIT_S: ${{ matrix.wait }}
+          SANDBOX_IDLE_MS: ${{ matrix.idle || '600000' }}
           SECONDFIRE_FREEFALL_WORKER: ${{ runner.temp }}/freefall
         run: |
           docker buildx build --file infra/sandboxes/computer/secondfire-freefall/worker.Dockerfile \
             --target freefall-worker --output "type=local,dest=$SECONDFIRE_FREEFALL_WORKER" .
           bash .github/actions/start-postgres/wait.sh
-          pnpm exec vitest run packages/testkit/src/computers/secondfire-pilot.docker.test.ts
+          pnpm exec vitest run packages/testkit/src/computers/secondfire-pilot.docker.test.ts -t '${{ matrix.only }}'
