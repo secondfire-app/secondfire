@@ -27,9 +27,16 @@ page_secrets.MAX_FRAME_BYTES = 32 * 1024 * 1024
 MAX_CLOSED = 200
 MAX_UNSEEN = 60
 MAX_LOOKS = 12
+# How long a page that is opened again may take to be the one it was.
+REOPEN_S = 8
 # What another site's frame says, for a comparison that never leaves this computer.
 WORDS = """[document.documentElement?.innerText,
  ...Array.from(document.querySelectorAll('input,textarea,select'), (field) => field.value)]"""
+# The same for a page that was opened again. Until such a frame is drawn, Chromium counts its scripts as words.
+UNDRAWN = WORDS.replace("document.documentElement?.innerText", """(() => {
+  const all = document.createTreeWalker(document, NodeFilter.SHOW_TEXT), said = [];
+  while (all.nextNode()) if (!all.currentNode.parentElement?.closest('script,style')) said.push(all.currentNode.data);
+  return said.join('') })()""")
 
 KEYS = {
     "enter": ("Enter", 13, "\r"),
@@ -223,14 +230,21 @@ class PilotPage:
         looks = [self.picture("crop", box=box) for box in (places if len(places) <= MAX_LOOKS else [None])]
         return hashlib.sha256(json.dumps([looks, self.ask("text"), self.others()]).encode()).hexdigest()
 
-    def others(self):
+    def likeness(self, gesture, facts, found):
+        """What must be the same when the page was opened again since: the control, where it is, and all the words.
+        Its picture and the numbers Chromium gives to its parts are new ones then."""
+        stays = {key: value for key, value in found.items() if key not in ("node", "behind")}
+        words = [self.ask("text"), sorted(json.dumps(one) for _, one in self.others(UNDRAWN))]
+        return hashlib.sha256(json.dumps([self.url, gesture, facts, stays, words], sort_keys=True).encode()).hexdigest()
+
+    def others(self, words=WORDS):
         """The words in the frames of other sites, those below the edge of the picture included."""
         said = []
         for session, frame, _ in sorted(page_secrets.all_frames(self.client, self.session), key=lambda one: one[1]):
             with contextlib.suppress(RuntimeError):
                 world = self.client.call("Page.createIsolatedWorld", dict(
                     frameId=frame, worldName="secondfire-pilot-words"), session_id=session)["executionContextId"]
-                said.append([frame, page_secrets.eval_json(self.client, session, WORDS, context_id=world)])
+                said.append([frame, page_secrets.eval_json(self.client, session, words, context_id=world)])
         return said
 
     def draft(self, gesture, facts):
@@ -355,23 +369,27 @@ def check(page, args, check_input):
 def act(page, args, check_input):
     gesture = args["gesture"]
     facts, found, seal = page.read(gesture)
-    if seal != args["seal"]:
+    likeness = page.likeness(gesture, facts, found)
+    if likeness != args["pin"] if args.get("reopen") else seal != args["seal"]:
         raise Changed()
     if facts.get("secret"):
         # The server never asks for this. It is refused here as well.
         raise ValueError("Secret field")
     if args.get("pin"):
-        if page.pin(facts, found) != args["pin"]:
+        if not args.get("reopen") and page.pin(facts, found) != args["pin"]:
             raise Changed()
     elif not page.ask("same", gesture=gesture, revision=args["revision"], data=page.shot()):
         raise Changed()
-    yes = bool(args.get("pin"))
+    yes, talks = bool(args.get("pin")), bool(args.get("line"))
     draft, wire = page.draft(gesture, facts)
     # The card and the page must agree on whether there is a draft, and on every word of it.
-    if yes and ((draft or {}).get("seal") != args.get("draft") or not wire):
+    if yes and ((draft or {}).get("seal") != args.get("draft") or not wire or draft and talks):
         raise Changed()
     with Gate(page, yes=yes, submits=args["submits"], leads=args.get("leads"), link=found["opens"],
-              wire=wire if yes else None, clear=clearance(args, check_input), draft=wire) as gate:
+              wire=wire if yes else None, clear=clearance(args, check_input), draft=wire, talks=talks) as gate:
+        if gate.lines.keeps and not talks and not (yes and draft):
+            # Nothing could be seen of what this gesture says there, so a person is asked first.
+            return dict(ok=True, done="held", site=page.site[:200], line=True)
         done = perform(page, args, check_input, facts, found, gate)
         gate.settle()
         # Nothing of a page that moved on to another site is asked here: the next look tells.
@@ -393,8 +411,11 @@ def act(page, args, check_input):
         gate.close_opened()
         if gate.stopped:
             # From here on nothing of the page can try again, whatever the person answers and whenever.
-            if not gate.shut() or gate.sent or gate.slipped():
+            if not gate.shut() or gate.sent or gate.lines.spoke or gate.slipped():
                 return dict(ok=True, done="part", **aside)
+            if gate.lines.held and not gate.photo and gate.lines.held == len(gate.held):
+                # There is nothing to keep of it. After a yes the page is opened again, to press once more.
+                return dict(ok=True, done="held", closed=True, line=True, pin=likeness, site=page.site[:200], **aside)
             to = origin(gate.photo.all["url"]) if gate.photo else gate.held[0]
             kept = gate.photo and gate.photo.keep(
                 args["expiresAt"], here=page.url, target=page.target, leads=to,
@@ -404,9 +425,34 @@ def act(page, args, check_input):
         undone = page.undo(gate.before)
         # Taking it back is one more change the page may want to save.
         gate.settle()
-        if gate.sent or gate.slipped() or not undone:
+        if gate.sent or gate.lines.spoke or gate.slipped() or not undone:
             return dict(ok=True, done="part", **aside)
         return dict(ok=True, done="held", site=gate.held[0][:200], **aside)
+
+
+def reopen(browser, port, args, check_input):
+    """The page that was closed, as Chromium itself remembers it, once it is again what the person read about."""
+    target, url = browser.front_tab(port)
+    if url != BLANK:
+        raise Changed()
+    with contextlib.closing(PilotClient(page_secrets.discover_ws_url(port))) as client:
+        client.connect()
+        session = page_secrets.attach(client, target)
+        known = client.call("Page.getNavigationHistory", session_id=session)
+        before = known["entries"][:known["currentIndex"]][-1:]
+        if not before or not approved(origin(before[0]["url"]), args["sites"]):
+            raise Changed()
+        clearance(args, check_input)()
+        client.call("Page.navigateToHistoryEntry", {"entryId": before[0]["id"]}, session_id=session)
+    end = time.monotonic() + REOPEN_S
+    while time.monotonic() < end:
+        with contextlib.suppress(Changed, NoPage, Elsewhere, RuntimeError), contextlib.closing(
+                PilotPage(browser, port, args["sites"])) as page:
+            facts, found, _ = page.read(args["gesture"])
+            if page.likeness(args["gesture"], facts, found) == args["pin"]:
+                return
+        time.sleep(0.2)
+    raise Changed()
 
 
 def left(gate):
@@ -584,6 +630,8 @@ def step(browser, port, args, check_input):
         elif args["op"] == "where":
             result = dict(ok=True, site=front_site(browser, port)[2][:200])
         else:
+            if args.get("reopen"):
+                reopen(browser, port, args, check_input)
             with contextlib.closing(PilotPage(browser, port, args["sites"])) as page:
                 result = OPERATIONS[args["op"]](page, args, check_input)
         check_input(0)

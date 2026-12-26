@@ -133,6 +133,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     /** Anything else on the page: the pin a person's yes is tied to covers it. */
     words: "Ordine 12",
     did: [] as PilotGesture[],
+    acts: [] as object[],
     opened: [] as string[],
     /** The site in front, and where an address that is opened really ends. */
     site: SHOP,
@@ -238,9 +239,12 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       };
       return { ok: true, clock, target };
     }
-    if (command.seal !== seal(facts) || (command.pin && command.pin !== pageSeal())) return changed;
+    // A page that is opened again has its own seal, which only the computer can compare.
+    const pinned = !command.pin || command.reopen || command.pin === pageSeal();
+    if (command.seal !== seal(facts) || !pinned) return changed;
     if (command.pin && command.draft !== draft?.seal) return changed;
     page.did.push(command.gesture);
+    page.acts.push(command);
     page.leads.push(command.leads);
     if (command.gesture.kind === "click") page.focus = command.gesture.x;
     const then = page.onAct;
@@ -463,6 +467,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       revision: 1,
       words: "Ordine 12",
       did: [],
+      acts: [],
       leads: [],
       opened: [],
       site: SHOP,
@@ -810,6 +815,30 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     page.clock += 1;
     return { ok: true, clock: page.clock, done: "held", site: SHOP };
   };
+
+  const TALKS = "The site sends something over a connection it keeps open. Pilot cannot see what.";
+  it.each([
+    ["before the press, when nobody can see into one", {}, TALKS, {}],
+    [
+      "once stopped, and opens its page again after the yes",
+      { closed: true, pin: "b".repeat(64) },
+      `The page tried to send something. It was stopped, and the page was closed.\n${TALKS}`,
+      { reopen: true, pin: "b".repeat(64) },
+    ],
+  ])("says that a site talks on an open connection %s", async (_name, stopped, detail, again) => {
+    engine.session = async (say) => {
+      if (!page.did.length) await say(act(click(0)));
+      await say(finished);
+    };
+    page.onAct = () => ({ ...held(), line: true, ...stopped });
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect((await pending(runId)).card.detail).toBe(`shop.example\nPress\nApri ordine\n${detail}`);
+    expect(page.acts.at(-1)).not.toHaveProperty("line");
+    expect(await answer(runId, "allow")).toMatchObject({ status: "completed" });
+    expect(page.did).toEqual([click(0), click(0)]);
+    expect(page.acts.at(-1)).toMatchObject({ line: true, ...again });
+  });
 
   it("asks about the same press when what it sent was stopped", async () => {
     engine.session = async (say) => {

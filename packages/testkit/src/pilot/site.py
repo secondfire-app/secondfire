@@ -60,7 +60,13 @@ def sends(job):
     return records(job, ", { method: 'POST' }")
 
 
-PAGES = dict(records=records, form=form, catalog=catalog, sends=sends)
+def talks(job):
+    """Its button opens a connection that stays open, with a word in the address."""
+    return PAGE % ("Schede", "Schede", f"""<button id=one type=button>Apri scheda D14</button><script>
+ one.onclick = () => new WebSocket(`ws://${{location.host}}/{job}/record?id=D14`)</script>""")
+
+
+PAGES = dict(records=records, form=form, catalog=catalog, sends=sends, talks=talks)
 
 
 class Site(BaseHTTPRequestHandler):
@@ -81,6 +87,9 @@ class Site(BaseHTTPRequestHandler):
         job, name, query = self.place()
         if name in PAGES:
             return self.reply(PAGES[name](job))
+        if name == "record" and self.headers.get("Upgrade"):
+            JOBS[job]["sent"].append({"id": self.path})
+            return self.reply("", status=400)
         if name == "record":
             number = query.get("id", [""])[0]
             JOBS[job]["opened"].append(number)

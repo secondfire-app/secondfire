@@ -175,12 +175,17 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
       leads: origin.optional(),
       /** The seal of the draft the card showed. */
       draft: digest.optional(),
+      /** The card said that the page speaks on a connection it keeps open. */
+      line: z.literal(true).optional(),
+      /** That page was closed: open it again first. `pin` then seals its words alone. */
+      reopen: z.literal(true).optional(),
       expiresAt: z.number().int().positive(),
       sites,
       since,
     })
     .refine((act) => Boolean(act.pin) !== Boolean(act.revision))
-    .refine((act) => !(act.leads || act.draft) || act.pin),
+    .refine((act) => !(act.leads || act.draft || act.line) || act.pin)
+    .refine((act) => !act.reopen || act.line),
   /** Lets out once what the card showed, and nothing else. */
   z.strictObject({
     command,
@@ -255,12 +260,16 @@ export const PilotPageReplySchema = z.union([
     done: z.enum(["done", "part", "held"]).optional(),
     /** The draft left the computer, once. */
     sent: z.literal(true).optional(),
+    /** All that was held was to be said on a connection the page keeps open, or nobody could see into one. */
+    line: z.literal(true).optional(),
     /** With `part`: the draft left and the site answered. Only what the page wanted to send next stayed. */
     halfway: z.literal(true).optional(),
     /** The draft left the computer, and the site answered that it does not take it. */
     refused: z.literal(true).optional(),
     /** With `held`: the page was closed, so nothing of it can try again. */
     closed: z.literal(true).optional(),
+    /** With `line` and `closed`: the words of the page before it was closed. */
+    pin: digest.optional(),
     /** What it tried to send, for a card. None when it could not be read or shown whole: then nobody can
      * be asked. `adds` are the parts that the draft does not tell. */
     photo: PilotPhotoSchema.extend({ draft: PilotDraftSchema, adds }).optional(),
@@ -312,7 +321,7 @@ const PilotStepSchema = z.strictObject({
   seal: digest,
   pin: digest,
   site: origin,
-  reason: z.enum(["delicate", "unsure", "engine", "sends"]),
+  reason: z.enum(["delicate", "unsure", "engine", "sends", "line"]),
   submits: z.boolean(),
   role: z.string().max(24),
   name: z.string().max(PILOT_NAME_MAX),
@@ -321,6 +330,8 @@ const PilotStepSchema = z.strictObject({
   downloads: z.literal(true).optional(),
   draft: PilotDraftSchema.optional(),
   adds: adds.optional(),
+  /** Its page was closed after something it said on a connection. The yes opens it again and presses once more. */
+  reopen: z.literal(true).optional(),
   /** The yes is for this one request, as it was stopped. Nothing is pressed again. */
   photo: PilotPhotoSchema.optional(),
   /** Something sent on this site lately ended without anyone knowing whether it left. */
@@ -378,6 +389,7 @@ export const pilotCardTexts = {
   unsure: "Pilot cannot tell what this does.",
   engine: "Freefall asks before this one.",
   sends: "The page tried to send something. It was stopped.",
+  line: "The site sends something over a connection it keeps open. Pilot cannot see what.",
   closed: "The page tried to send something. It was stopped, and the page was closed.",
   leads: "It leads to this site:",
   hidden: "The page hides which site it leads to.",
@@ -526,6 +538,7 @@ export function pilotCard(work: PilotWork, plan: PilotPlan) {
           ? [pilotCardTexts.leads, line(pilotSite(step.leads))]
           : []),
       ...(step.downloads ? [pilotCardTexts.downloads] : []),
+      ...(step.reopen ? [pilotCardTexts.closed] : []),
       pilotCardTexts[
         step.submits && (step.reason === "unsure" || step.reason === "engine")
           ? "submits"

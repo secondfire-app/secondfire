@@ -72,11 +72,6 @@ jobs:
             'import sys,unittest; sys.path[:0]=[sys.argv.pop(1),"infra/sandboxes/computer/secondfire-freefall/tests"]; unittest.main(module=None)' \
             "$worker" test_bridge test_continuous
           pnpm --dir packages/testkit exec playwright install chromium
-          # The bot's computer has a real screen: which window is in front is read from it.
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends xvfb fluxbox python3-xlib
-          SECONDFIRE_PILOT_CHROMIUM="$(cd packages/testkit && node -p 'require("@playwright/test").chromium.executablePath()')" \
-            xargs -P 4 -n 1 /usr/bin/python3 -B < <(ls infra/sandboxes/computer/secondfire-freefall/tests/test_pilot*.py)
           node packages/testkit/secondfire-navigation.mjs "$worker"
           node packages/testkit/secondfire-login.mjs "$worker"
       - run: pnpm db:generate
@@ -84,6 +79,41 @@ jobs:
           DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
       - name: Run the packaged planner on a local model through the bridge
         run: SECONDFIRE_FREEFALL_WORKER="$RUNNER_TEMP/freefall" pnpm exec vitest run packages/adapters/src/runs/tools/freefall/planner.test.ts
+
+  pilot:
+    name: Pilot in ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The one in the bot's computer, and a newer one: each stops a page in its own way.
+        browser: [Chrome, Chromium]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          playwright: "true"
+      - name: Try the page helper on invented pages
+        shell: bash
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+          # The bot's computer has a real screen: which window is in front is read from it.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb fluxbox python3-xlib
+          if [ "$BROWSER" = Chrome ]; then
+            SECONDFIRE_PILOT_CHROMIUM="$(command -v google-chrome-stable)"
+          else
+            pnpm --dir packages/testkit exec playwright install chromium
+            SECONDFIRE_PILOT_CHROMIUM="$(cd packages/testkit && node -p 'require("@playwright/test").chromium.executablePath()')"
+          fi
+          export SECONDFIRE_PILOT_CHROMIUM
+          "$SECONDFIRE_PILOT_CHROMIUM" --version
+          xargs -P 4 -n 1 /usr/bin/python3 -B < <(ls infra/sandboxes/computer/secondfire-freefall/tests/test_pilot*.py)
 
   unit-tests:
     name: Unit tests (${{ matrix.shard }}/4)

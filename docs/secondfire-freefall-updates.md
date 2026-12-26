@@ -121,6 +121,8 @@ A page can try again by itself, seconds after its request was stopped and with n
 
 Before that Pilot keeps the one request that the card will show, exactly as it was stopped: method, address, headers and body, with the content of attached files. After the yes that request leaves, once, from an empty document of the same site, and then the page is opened again. Nothing is pressed a second time, so no value can change in between.
 
+What a page wanted to say on a connection it keeps open (WebSocket, WebTransport, WebRTC) cannot be kept or shown: it is not a request that anybody else could send. There the card says that the page talks where nobody can read. After a yes to that card, and to no other, Pilot opens the page again, checks that the control and all the words are the same as before, presses once more and lets the page talk during that press.
+
 The kept request can hold keys and private words. It stays in the memory of the bot's computer, scrambled with a key that only the server has, and the server also keeps its fingerprint. The bot, which can run commands on that computer, can neither read it nor put another one in its place. It never reaches the model, the logs, the history or the database. It is good for one send, that page and that site, within the ten minutes. It is removed when it is used, the server forgets its key at a no, and it goes at the end of the ten minutes or with the computer. If the cookies for that address changed in the meantime, for example because another account signed in, nothing leaves.
 
 **Never twice.** Chromium can repeat a request by itself when a kept connection breaks, so each approved send leaves on a new one. If the site does not answer, answers with an error of its own, or the server restarts in the middle, the outcome is uncertain: the job ends, nothing is sent again, and the bot says that it does not know. For a day, a new card for the same site says that an earlier send may already have gone out.
@@ -146,7 +148,8 @@ Under the last message of a job, one line opens the list of what Pilot did: time
 - Something stopped without a question, such as a visit counter, what a scroll sets off, or what a page that came after the gesture wants to send. That page stays open, and may try again when no gesture is in progress.
 - A site that saves the unsent message in the browser and sends it the next time it is opened, and another tab of the same site that was open already. Pilot closes the page it worked on, and nothing else.
 - What the site made of a request let out after a second yes. Its page is gone, so Pilot says that the request left once and that the site answered, never that the message was sent. A site that needs a second request to finish does not get it.
-- Messages on a connection of another kind (WebSocket, WebRTC, WebTransport).
+- What a new page says during the step that opened it, on the connections it opens itself. Example: Pilot follows «Orders», the page of the orders opens a connection to its server and says hello, and Pilot does not ask. This holds only for the main page of an address that Pilot let through, not for its frames, its workers or the page before it, and never once something was held in that step. From the next step on that connection is one like any other.
+- Whether the site accepted what left on a connection. After a yes to the press, the outcome only says that nothing broke while Pilot looked.
 - A request of a shared worker cannot always be held. Pilot sees that it left, stops the job and says so.
 - The technical reports that Chromium itself sends to a site that asks for them (`Reporting-Endpoints`).
 - What a request that only reads tells a site, also another one: a picture, data that a script fetches, a frame, or an address without a question mark.
@@ -160,7 +163,8 @@ Under the last message of a job, one line opens the list of what Pilot did: time
 - In a draft, some sites cannot be used at all: data packed by the page, a text whose pieces cannot be put together for certain, a date in words that travels as a number. Pilot stops and leaves the send to the person.
 - In a plain form that leaves at the first yes, a file on the computer's disk is compared by its name while it leaves, not by its content.
 - A helper that the computer kills in the very moment it holds a request: Chromium then lets that request go. Stop, a lost line and an error of Pilot's own do not end this way.
-- Whether a message left on a connection of another kind. When a page has a WebRTC or WebTransport connection, or speaks on a WebSocket, and the approved request was not seen, the outcome is uncertain. Pilot never says then that nothing was sent.
+- A message that a site sends only on a connection it keeps open, as many chats do. Nobody can read there whether it is the one on the card, so a yes to a message never lets it go: Pilot stops it and leaves the send to the person.
+- What is said on a WebTransport that is open already. Pilot asks before every press on such a page. When a message was to be sent and was not seen to leave, the outcome is uncertain.
 - Card numbers written in the text of a page: they are left out of the final text, but they can be seen in the picture.
 
 And where it asks more than needed:
@@ -169,6 +173,10 @@ And where it asks more than needed:
 - A button whose script opens an address with a question mark, a reload of one, or a step back to one.
 - Many sites search, or load their next page, in the background with a request that looks like a change. Pilot cannot tell it from one: it closes the page and asks. After the yes the request leaves, but its answer reaches no page, so such a site cannot be used this way. The same goes for a site that saves while one writes and does not bring back the draft.
 - A page that sends something by itself all the time makes Pilot ask at any gesture, because nobody can tell whose request it is. A tab of the same site in the background counts too.
+- A page that writes all the time on a connection it keeps open, such as a chat that says every second that it is there, makes Pilot ask, and open the page again, at nearly every press. There is no exception for regular beats: a message can look like one.
+- After something was stopped on a connection, what was typed on the page and not saved is lost, as with a request. A page that comes back with other words, such as a new message in a list, ends the job.
+- A WebRTC call that the gesture begins in a tab it just opened cannot be taken back: the outcome is uncertain.
+- Watching connections adds a little less than a second to each press without a yes, measured on a small invented page.
 - Pages that load their content with a request that looks like a change, right after a link, stay without it.
 - Pages that change all the time around a control: Pilot asks again, then gives up.
 - A page that is not done within the time above although nothing was wrong: a worker that computes for long, a frame that rewrites itself as the link is followed, a computer with too much to do. The outcome is then uncertain.
@@ -187,7 +195,9 @@ What a page can send with as it goes away, and what happens to it:
 | A service worker | Waited for, then ended together with its request. It starts again when the site needs it |
 | A frame, also of another site, sandboxed, or taken out of the page | As a page of its own |
 | A tab behind or one the gesture closes | As a page of its own |
-| WebSocket, WebRTC, WebTransport, reports of Chromium itself | Not held |
+| WebSocket, WebRTC and WebTransport, when a script of the page opens one or speaks on it | Held at the call itself, then the page is closed. After a yes to a card that says so, the page is opened and pressed again |
+| The same, when the browser makes the call by itself, for example a timer on the `send` function alone | Leaves, and the outcome is uncertain |
+| Reports of Chromium itself | Not held |
 
 ### Compare Pilot with the ordinary tools
 
@@ -199,7 +209,7 @@ With `--server`, `--bot` and `--exec "docker exec -i <computer>"` it uses a real
 
 ### Try whole jobs on the real computer
 
-`RUN_PILOT_COMPUTER_DOCKER=1 pnpm exec vitest run packages/testkit/src/computers/secondfire-pilot.docker.test.ts` runs whole jobs with the product, PostgreSQL, the supervisor, the built computer image (`pnpm sandbox:build`) and the packaged Freefall (`SECONDFIRE_FREEFALL_WORKER`). Only the model and the site are invented. One job sends a form after its card, one has a hidden send held and refused, one is stopped half way. Three write a message on an invented mail that needs a sign-in: one sends it once and then looks for the password in everything the model was sent, every table, the logs and the browser's files; one has its recipient changed by the page after the yes; one has the line cut after the message left. GitHub runs it in **Docker computer replay**.
+`RUN_PILOT_COMPUTER_DOCKER=1 pnpm exec vitest run packages/testkit/src/computers/secondfire-pilot.docker.test.ts` runs whole jobs with the product, PostgreSQL, the supervisor, the built computer image (`pnpm sandbox:build`) and the packaged Freefall (`SECONDFIRE_FREEFALL_WORKER`). Only the model and the site are invented. One job sends a form after its card, one has a hidden send held and refused, one the same on a connection, one is stopped half way. Three write a message on an invented mail that needs a sign-in: one sends it once and then looks for the password in everything the model was sent, every table, the logs and the browser's files; one has its recipient changed by the page after the yes; one has the line cut after the message left. GitHub runs it in **Docker computer replay**.
 
 ## Remote desktop on a canvas
 

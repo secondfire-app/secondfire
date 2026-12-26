@@ -44,6 +44,10 @@ const says = (): Record<string, string> => ({
     message: "The page tried to send something. It was stopped.",
     context: "computer command preview",
   }),
+  [wire.line]: t({
+    message: "The site sends something over a connection it keeps open. Pilot cannot see what.",
+    context: "computer command preview",
+  }),
   [wire.closed]: t({
     message: "The page tried to send something. It was stopped, and the page was closed.",
     context: "computer command preview",
