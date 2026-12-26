@@ -3,6 +3,7 @@
 One rule is held here: a form, or a request that can change something, leaves only for the site that
 the card of this very action showed, whatever tab it comes from and however its page got there.
 """
+import contextlib
 import re
 import time
 import unittest
@@ -10,9 +11,9 @@ from unittest.mock import patch
 
 from test_pilot import HEAD, PageTest
 
-import pilot_guard
 from pilot_client import PilotClient
 from pilot_gate import Gate
+from pilot_lab import Lab
 
 SENDS = "const post = (path, site = location.origin) => fetch(site + path, { method: 'POST', body: 'x' });"
 WAYS = HEAD + f"""<button id=go type=button>Apri scheda</button>
@@ -218,7 +219,6 @@ class GateTest(PageTest):
 
         self.look("/ways")
         self.lab.js(f"void (window.way = '{way}')")
-        self.addCleanup(self.lab.close_other_tabs)
         found = self.press("#go")
         self.assertEqual((found["ok"], found.get("done")), (True, "held"), found)
         with patch.object(PilotClient, "call", changed):
@@ -233,10 +233,10 @@ class GateTest(PageTest):
             raise TimeoutError("CDP call timed out: Page.navigate")
 
         for way, ending in (("closes", refused), ("popup", refused), ("closes", silent)):
-            with self.subTest(way, ending=ending.__name__):
+            # Nobody knows what such a browser still does, so each has its own.
+            with self.subTest(way, ending=ending.__name__), contextlib.closing(Lab(self.pages)) as self.lab:
                 ended = self.press_and_close(way, ending)
                 self.assertEqual((ended["sure"], ended.get("closed")), (False, None), ended)
-                pilot_guard.clear(self.lab.port)
 
     def test_a_tab_that_closed_by_itself_leaves_nothing_uncertain(self):
         def closed(client, target):
@@ -244,6 +244,7 @@ class GateTest(PageTest):
             while target in client.gate.at:
                 client.call("Browser.getVersion")
 
+        self.addCleanup(self.lab.close_other_tabs)
         ended = self.press_and_close("popup", closed)
         self.assertEqual((ended["sure"], ended.get("closed"), self.sent()), (True, [self.lab.site], []), ended)
 
