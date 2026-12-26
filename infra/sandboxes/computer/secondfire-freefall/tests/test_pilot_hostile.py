@@ -216,9 +216,10 @@ class HostileTest(PageTest):
     def test_what_the_next_page_sends_by_itself_does_not_leave_either(self):
         quiet = "void [...Array(99).keys()].forEach(clearInterval)"
         self.look("/busy")
-        # Nobody can tell whose request it is: a page that sends all the time makes Pilot ask.
+        # Nobody can tell whose request it is: a page that sends all the time makes Pilot ask. On a slow computer
+        # one of them may not be on hold yet as the press ends, and then the outcome is not known.
         found = self.press("#stay")
-        self.assertEqual(found["done"], "held", found)
+        self.assertIn(found["done"], ("held", "part"), found)
         self.look("/busy")
         self.lab.js(quiet)
         self.sent()

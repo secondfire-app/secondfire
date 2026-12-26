@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 from test_pilot import HEAD, PageTest
 
+import pilot_guard
 from pilot_client import PilotClient
 from pilot_gate import Gate
 
@@ -235,6 +236,7 @@ class GateTest(PageTest):
             with self.subTest(way, ending=ending.__name__):
                 ended = self.press_and_close(way, ending)
                 self.assertEqual((ended["sure"], ended.get("closed")), (False, None), ended)
+                pilot_guard.clear(self.lab.port)
 
     def test_a_tab_that_closed_by_itself_leaves_nothing_uncertain(self):
         def closed(client, target):
