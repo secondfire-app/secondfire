@@ -352,7 +352,8 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
       const { runId } = await send(
         request({ id: "own", kind: "records", way, round: 1 }, site.url),
       );
-      if (way === "pilot") await answer(runId, [pilotCardTexts.job], true);
+      // Without Pilot the bot asks before it opens an address, as it always did.
+      await answer(runId, [way === "pilot" ? pilotCardTexts.job : `${site.url}/own`], true);
       expect((await ended(runId)).status).toBe("completed");
       return (await site.state("own")).known;
     };
