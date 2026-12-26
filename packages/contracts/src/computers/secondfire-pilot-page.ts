@@ -456,6 +456,7 @@ export const pilotCardTexts = {
   leads: "It leads to this site:",
   hidden: "The page hides which site it leads to.",
   downloads: "It downloads a file.",
+  plain: "This site is not secure: others on the network could read what you send.",
   draft: "Only this can leave, once:",
   address: "It goes to this address of the site:",
   adds: "The page also sends this without showing it:",
@@ -558,6 +559,7 @@ function draftLines({ draft, adds: more = [] }: PilotStep) {
 
 /** A site as a person reads it. Only one without a lock shows how it is reached. */
 export const pilotSite = (site: string) => site.replace(/^https:\/\//, "");
+const plain = (site: string) => (site.startsWith("http:") ? [pilotCardTexts.plain] : []);
 
 /**
  * What the person reads. For one gesture: the site, what it does, what it writes or the key, the
@@ -568,12 +570,17 @@ export function pilotCard(work: PilotWork, plan: PilotPlan) {
   if (!step && plan.job)
     return {
       title: pilotCardTexts.site,
-      detail: [pilotSite(plan.site!), pilotCardTexts.same].join("\n"),
+      detail: [pilotSite(plan.site!), ...plain(plan.site!), pilotCardTexts.same].join("\n"),
     };
   if (!step)
     return {
       title: pilotCardTexts.job,
-      detail: [work.task, work.url ?? pilotSite(plan.site!), pilotCardTexts.minutes].join("\n"),
+      detail: [
+        work.task,
+        work.url ?? pilotSite(plan.site!),
+        ...plain(plan.site!),
+        pilotCardTexts.minutes,
+      ].join("\n"),
     };
   const { gesture, login } = step;
   if (login)
@@ -607,6 +614,7 @@ export function pilotCard(work: PilotWork, plan: PilotPlan) {
           ? [pilotCardTexts.leads, line(pilotSite(step.leads))]
           : []),
       ...(step.downloads ? [pilotCardTexts.downloads] : []),
+      ...(step.draft || step.submits ? plain(step.leads ?? step.site) : []),
       ...(step.reopen ? [pilotCardTexts.sends] : []),
       pilotCardTexts[
         step.submits && (step.reason === "unsure" || step.reason === "engine")

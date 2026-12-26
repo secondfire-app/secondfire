@@ -1384,6 +1384,11 @@
       "context": "computer command preview",
       "translation": "It downloads a file."
     },
+    "8ynRE-": {
+      "message": "This site is not secure: others on the network could read what you send.",
+      "context": "computer command preview",
+      "translation": "This site is not secure: others on the network could read what you send."
+    },
     "bB-ajx": {
       "message": "Only this can leave, once:",
       "context": "computer command preview",
@@ -4480,6 +4485,11 @@
       "message": "It downloads a file.",
       "context": "computer command preview",
       "translation": "Scarica un file."
+    },
+    "8ynRE-": {
+      "message": "This site is not secure: others on the network could read what you send.",
+      "context": "computer command preview",
+      "translation": "Questo sito non è protetto: altri sulla rete potrebbero leggere ciò che invii."
     },
     "qoCDUu": {
       "message": "{0, plural, one {{1} credit} other {{2} credits}}",

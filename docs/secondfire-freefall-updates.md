@@ -97,6 +97,10 @@ After the yes to a job the supervisor turns on a second computer, beside the bot
 
 It needs a Docker server where every computer has its own network. With `SANDBOX_SCREEN_NETWORK=internal`, where all share one, Pilot does no job.
 
+### A site without https
+
+It counts as a site of its own: a yes to `https://example.com` is no yes to `http://example.com`. A saved login never goes to one. What Pilot writes there after a yes travels in the clear, so the card that opens such a site and the one that sends something say: "This site is not secure: others on the network could read what you send."
+
 ### A saved login
 
 When Pilot meets a password field it looks for a login in the vault. It uses one only when the person chose it for this bot in this space, it is the only one, and it was saved for exactly this address: scheme, name and port, read from the browser at the moment of the press. A site that looks the same, another port, a page without a lock or a frame never gets it. The rules of the vault for spaces, guests, chosen bots and «Block» stay as they are. Everything else about signing in, such as a one-time code or a check against robots, is for the person.
