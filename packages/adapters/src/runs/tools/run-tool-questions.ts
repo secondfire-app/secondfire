@@ -75,6 +75,7 @@ async function askInRun(
   await bestEffort(
     "tool question notification",
     notifyRun(deps, run, {
+      webMessageId: message.id, // SECONDFIRE: web-push
       kind: "help",
       title: `${displayName(ctx.bot.name, "Bot")} needs an answer`,
       body: question.source,

@@ -236,6 +236,9 @@ export class ExpoPushProvider implements NotificationProvider {
       ))
     )
       return true;
+    // SECONDFIRE: web-push
+    if (await bestEffort("check browser recipients", this.tokens.web?.has(userId, spaceId)))
+      return true;
     return (await this.deliverableTokens(userId)).length > 0;
   }
 
@@ -356,6 +359,7 @@ export class ExpoPushProvider implements NotificationProvider {
     return deliveryResult([
       this.deliverPhones(message, context, urgent, sound),
       this.deliverDesktop(message, context, sound),
+      ...(this.tokens.web ? [this.tokens.web.deliver(message, context, sound)] : []), // SECONDFIRE: web-push
     ]);
   }
 

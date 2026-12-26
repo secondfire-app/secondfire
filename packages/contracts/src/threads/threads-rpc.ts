@@ -22,6 +22,7 @@ import {
 } from "./external-conversations.js";
 import { MessageReactionSchema } from "./reactions.js";
 import { SEARCH_QUERY_MAX_LENGTH, SearchQueryOutputSchema } from "./search.js";
+import { webPush } from "./secondfire-web-push.js"; // SECONDFIRE: web-push
 import { ChatAlertSchema, ThreadMessagePageSchema, ThreadSnapshotSchema } from "./thread.js";
 import { CartItemSchema, PinnedMessageSchema } from "./thread-message.js";
 import {
@@ -328,6 +329,7 @@ export const threadsRpc = {
       .output(z.object({ ok: z.literal(true) })),
   },
   notifications: {
+    webPush, // SECONDFIRE: web-push
     /**
      * Run alerts for the signed-in user's chats in this space, live while connected. `roster`
      * says `spaces.list` may have changed, `computerUpdates` that `computer.updates` may have,

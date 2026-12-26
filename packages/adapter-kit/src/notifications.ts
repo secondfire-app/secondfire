@@ -18,6 +18,7 @@ export interface NotificationMessage {
   threadId: string;
   /** Saved message whose preview this notification shows, when there is one. */
   messageId?: string;
+  webMessageId?: string; // SECONDFIRE: web-push
   /** The finished run, so a device that also polls for finished work does not alert twice. */
   runId?: string;
   /** Group chat that owns threadId, so a tap does not open the bot's direct thread. */

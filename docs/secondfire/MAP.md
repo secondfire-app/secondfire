@@ -3220,3 +3220,37 @@ Users with a personal Claude (Anthropic) or Grok (xAI) subscription automaticall
 - `packages/adapters/src/runs/turn/run-model.ts` and `packages/adapters/src/messaging/team-chat/team-chat-judge.ts` — Look the model up before a run or a team chat decision, keep the installation's key and credits away from it, and stop a run whose model has no card.
 - `packages/adapters/src/model-credits/funding.test.ts` — Uses a real Claude model, because one without a card no longer runs on a personal API key.
 - `packages/adapters/src/index.ts`, `apps/api/src/index.ts`, and `apps/worker/src/index.ts` — Export and start the non-blocking 6-hour background refresh, which never keeps a stopping process alive.
+
+## `web-push` — Web notifications
+
+A signed-in browser or installed Home Screen site can receive and test private bot alerts when the tab is closed. [Setup and rollback](web-push.md) cover the VAPID pair, contact and separate push-only service worker. Nothing is enabled without all three settings. The additive migration `20270317000000_web_push` binds encrypted devices to a login and applies system-only row security. The 0.43.0 server ignores it.
+
+### Secondfire files
+
+- `apps/web/public/web-push/worker.js`
+- `apps/web/src/lib/platform/secondfire-web-push.ts`
+- `apps/web/src/pages/settings/SecondfireWebPush.tsx`
+- `apps/web/src/pwa/secondfire-web-push.test.ts`
+- `docs/secondfire/web-push.md`
+- `docs/secondfire/web-push/desktop-dark.png`
+- `docs/secondfire/web-push/desktop-light.png`
+- `docs/secondfire/web-push/iphone-dark.png`
+- `docs/secondfire/web-push/iphone-light.png`
+- `packages/adapters/src/providers/notifications/web-push/channel.postgres.test.ts`
+- `packages/adapters/src/providers/notifications/web-push/channel.ts`
+- `packages/adapters/src/providers/notifications/web-push/transport.test.ts`
+- `packages/adapters/src/providers/notifications/web-push/transport.ts`
+- `packages/contracts/src/threads/secondfire-web-push.ts`
+- `packages/db/prisma/migrations/20270317000000_web_push/migration.sql`
+- `packages/i18n/src/secondfire-web-push.ts`
+- `scripts/secondfire/web-push-keys.mjs`
+
+### Upstream hooks
+
+- `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/account.ts` expose authenticated controls. The Space transfer skip list omits browser devices.
+- `packages/adapter-kit/src/notifications.ts`, `packages/adapters/src/runs/turn/run-turn-pause.ts`, `packages/adapters/src/runs/tools/run-tool-questions.ts`, `packages/adapters/src/runs/tools/run-tools-secrets.ts` and `packages/adapters/src/runs/tools/freefall/card.ts` identify the exact card to recheck without changing native payloads.
+- `packages/adapters/src/notifications/push-token-store.ts` and `packages/adapters/src/notifications/expo-push.ts` share the existing API and worker delivery decisions. The new channel generates VAPID headers and ciphertext with a lazy import and posts through the checked server transport.
+- `apps/web/src/pages/settings/AccountSettingsOverlay.tsx`, `apps/web/src/pages/shell/use-browser-notifications.ts` and `apps/web/src/lib/auth/sign-in-next.ts` add the device controls, avoid duplicate browser alerts and preserve group destinations after login.
+- The four Compose configurations under `infra/compose` pass server settings. `docs/self-host-clients.md` links the guide. The adapters and i18n manifests and lockfile register the library, types and catalog.
+
+Run `pnpm exec vitest run packages/adapters/src/providers/notifications/web-push apps/web/src/pwa/secondfire-web-push.test.ts packages/adapters/src/notifications/expo-push.test.ts apps/web/src/pages/shell/use-browser-notifications.test.tsx` with the [local test database](LOCAL-DATABASE.md) and `VERIFY_DATABASE=1`. No test contacts a push service.

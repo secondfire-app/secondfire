@@ -666,6 +666,11 @@ export function accountRoutes(ctx: RouterContext) {
         }
         return { ok: true as const };
       }),
+      // SECONDFIRE: web-push
+      webPush: authed.notifications.webPush.handler(
+        ({ context, input }) =>
+          deps.pushTokens.web?.manage(context, input) ?? { publicKey: null, active: false },
+      ),
       registerDesktopPush: authed.notifications.registerDesktopPush.handler(({ context, input }) =>
         registerDesktopPush(deps, context, input.token),
       ),

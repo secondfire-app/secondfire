@@ -3,6 +3,8 @@ import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem, withTransactionRetry } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { advisoryLock } from "../locks/advisory-lock.js";
+import type { WebPushChannel } from "../providers/notifications/web-push/channel.js"; // SECONDFIRE: web-push
+import { webPushChannel } from "../providers/notifications/web-push/channel.js"; // SECONDFIRE: web-push
 import { credentialDigest } from "../secrets/credential-digest.js";
 import { EncryptedSecretStore } from "../secrets/secrets.js";
 
@@ -33,6 +35,7 @@ export type DesktopPushTarget = { id: string; token: string; revision: string };
 
 /** Per-device registrations, shared by API replicas and notification workers. */
 export interface PushTokenStore {
+  web?: WebPushChannel; // SECONDFIRE: web-push
   /** False when the session ended before the registration could commit, as on sign-out. */
   saveDesktop?(userId: string, token: string, sessionId: string): Promise<boolean>;
   /** The desktop tokens to push to, leaving out apps showing this Space's alerts themselves. */
@@ -82,6 +85,7 @@ export class PushSessionEndedError extends Error {
 }
 
 export class PrismaPushTokenStore implements PushTokenStore {
+  readonly web: WebPushChannel | undefined; // SECONDFIRE: web-push
   private readonly encryption: EncryptedSecretStore;
 
   constructor(
@@ -89,6 +93,7 @@ export class PrismaPushTokenStore implements PushTokenStore {
     encryptionKey: string,
   ) {
     this.encryption = new EncryptedSecretStore(encryptionKey);
+    this.web = webPushChannel(prisma, this.encryption); // SECONDFIRE: web-push
   }
 
   async saveDevice(
@@ -539,6 +544,9 @@ export class PrismaPushTokenStore implements PushTokenStore {
         this.prisma.$transaction(async (tx) => {
           await advisoryLock(tx, "push-user", userId, "joined");
           const where = { userId, sessionId };
+          // SECONDFIRE: web-push
+          if (this.web)
+            await tx.$executeRaw`DELETE FROM web_push_devices WHERE "sessionId"=${sessionId} AND "userId"=${userId}`;
           // Password changes may retarget a live installation; sign-out revokes every transport.
           if (!nextSessionId) {
             await tx.callPushDevice.deleteMany({ where });
