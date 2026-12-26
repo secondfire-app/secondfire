@@ -1,4 +1,4 @@
-"""One command for the page, in a process of its own as on a bot's computer: JSON in, JSON out.
+"""The page commands of a bot's computer, one after the other: a line of JSON in, a line of JSON out.
 
 A Pilot command runs the very code of the computer. The ordinary page tools are played here in a few
 lines, because their helper needs programs only the computer has.
@@ -12,8 +12,7 @@ HELPER = Path(__file__).resolve().parents[4] / "infra/sandboxes/computer/secondf
 sys.path[:0] = [str(HELPER / "tests"), str(HELPER), str(HELPER.parent)]
 
 import page_secrets  # noqa: E402
-import pilot_page  # noqa: E402
-from pilot_lab import load_browser  # noqa: E402
+from pilot_lab import Held, load_browser  # noqa: E402
 
 READ = """(() => {
   const found = [...document.querySelectorAll('button,input')].filter((node) => node.checkVisibility());
@@ -51,12 +50,14 @@ def ordinary(browser, port, args):
         return dict(json.loads(js(READ)), ok=True, completed=len(args.get("actions", [])))
 
 
-def main():
-    port, args = int(sys.argv[1]), json.load(sys.stdin)
-    browser = load_browser()
+def answered(held, args):
     if args["command"] != "freefall_pilot":
-        return ordinary(browser, port, args)
-    return pilot_page.step(browser, port, args, lambda age: None)
+        return ordinary(held.browser, held.port, args)
+    if args["op"] == "end":
+        return dict(ok=True, ended=held.end() or dict(sure=True))
+    return held.does(args)
 
 
-print(json.dumps(main()))
+held = Held(load_browser(), int(sys.argv[1]))
+for line in sys.stdin:
+    print(json.dumps(answered(held, json.loads(line))), flush=True)

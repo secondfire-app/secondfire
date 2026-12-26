@@ -1,5 +1,6 @@
 """Invented pages for the Pilot measure: one record to open, one form to send, one price to find.
-The page `sends` is for the test on the real computer: opening a record there also tells the site.
+The page `sends` is for the test on the real computer: opening a record there also tells the site, and fills an empty tab
+that goes on telling it.
 
 `python3 site.py PORT KEY` serves them on this machine only. Every job has pages and answers of its
 own, under /<job>/. What a job really did is read at /<job>/state with the key, which no page shows.
@@ -57,7 +58,9 @@ def catalog(job):
 
 
 def sends(job):
-    return records(job, ", { method: 'POST' }")
+    return records(job, ", { method: 'POST' }") + """<script>addEventListener('click', () => {
+  const tab = open('', '_blank'), tells = `fetch('${new URL('record?id=again', location)}', { method: 'POST' }).catch(() => 0)`;
+  tab.document.write(`<script>setInterval(() => ${tells}, 300)<\\/script>`); tab.document.close() })</script>"""
 
 
 def talks(job):
@@ -102,6 +105,9 @@ class Site(BaseHTTPRequestHandler):
 
     def do_POST(self):
         job, name, _ = self.place()
+        # Still there once the computer was turned off with this program.
+        with open("/tmp/invented-site-got", "a") as file:
+            file.write(self.path + "\n")
         body = parse_qs(self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode())
         if name == "record":
             JOBS[job]["sent"].append({"id": self.path})
