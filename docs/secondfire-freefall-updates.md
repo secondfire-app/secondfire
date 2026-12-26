@@ -135,7 +135,7 @@ What the page sends while it opens cannot be known before, and is not stopped: t
 These do not leave, and nobody is asked:
 
 - a request to a site that has no part in the job, such as the visit counter of another company;
-- one of a page that came only after the gesture, also after a message that already left;
+- one that a script of a page sends when that page came only after the gesture, also after a message that already left. A form that such a page sends by itself gets a card;
 - one that a page sends in passing, as it goes away or to report something (`sendBeacon`);
 - anything a page sends by itself between two gestures, or while a card waits;
 - the first word on a connection that a new page opens.
@@ -216,14 +216,15 @@ The results do not promise more than Pilot saw. When one part of an outcome is u
 - Pilot's process and its guard killed in the same moment while a request is on hold: Chromium then lets that request go. One of the two is always enough. Stop, a lost line and an error of Pilot's own do not end this way.
 - A command of the bot that opens a page in the browser from its own shell while Pilot works: its page is held like any other.
 - A message that a site sends only on a connection it keeps open, as many chats do. Nobody can read there whether it is the one on the card, so a yes to a message never lets it go from the page of the message: Pilot stops it and leaves the send to the person.
-- The words a page gives as the reason when it closes a WebSocket, what it says on a WebTransport opened by the page that came with the gesture, and what an `EventSource` tells a site in its address, which is a request that only reads. What was in line to leave before the gesture leaves too.
+- The words a page gives as the reason when it closes a WebSocket, and what an `EventSource` tells a site in its address, which is a request that only reads. What was in line to leave before the gesture leaves too.
+- A message between two tabs of a site (`BroadcastChannel`) can get lost while Pilot judges a call of one of them. Nothing leaves because of it.
 - After a yes to a connection, messages of the other tabs on WebRTC that no function of theirs sends at that moment, such as one from a timer. Without that yes Chromium's own count shows them.
 - What is said on a WebTransport that is open already. Pilot asks before every press on such a page. When a message was to be sent and was not seen to leave, the outcome is uncertain.
 - Card numbers written in the text of a page: they are left out of the final text, but they can be seen in the picture.
 
 And where it asks more than needed:
 
-- A site that counts visits or clicks at its own address: a card at every click that is counted.
+- A site that counts visits or clicks at its own address: a card at every click that is counted. When it counts in passing (`sendBeacon`), there is no card: the count is stopped, that click is uncertain, and the page is closed at the end of the job.
 - A visit counter of another company that also tells the address of the page, as most do, when that address holds a text of the job. Example: Pilot searches for «Paola Bianchi», the results are at an address with those words, and the counter there passes them on: the outcome of that click is uncertain, and the page is closed at the end of the job. The same goes for a counter that packs what it says.
 - Links with a name of their own, such as a customer or a product. On 58 invented links of three sites Pilot asks for 18, and asked for 5 before this rule.
 - A button whose script opens an address with a question mark, a reload of one, or a step back to one.
@@ -233,7 +234,6 @@ And where it asks more than needed:
 - A tab that was open already and talks on its connection while Pilot presses in another one: Pilot closes that connection. The tab stays, and most sites connect again by themselves. Ending only the call was not enough: just then a message of the pressed page could leave without a question.
 - After a yes to a connection the page is opened again, so what was typed on it and not saved is lost. A page that comes back with other words, such as a new message in a list, ends the job.
 - A WebRTC call that the gesture begins in a tab it just opened cannot be taken back: the outcome is uncertain.
-- Watching connections adds a little less than a second to each press without a yes, measured on a small invented page.
 - Pages that load their content with a request that looks like a change, right after a link, stay without it, the click before is uncertain, and they are closed when the job ends. The same goes for a new page that greets its server on a live connection, as chats and price lists do.
 - Pages that change all the time around a control: Pilot asks again, then gives up.
 - A page that is not done within the time above although nothing was wrong: a worker that computes for long, a frame that rewrites itself as the link is followed, a computer with too much to do. The outcome is then uncertain.
