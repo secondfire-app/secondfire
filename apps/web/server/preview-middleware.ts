@@ -190,14 +190,16 @@ export function attachNovncProxy(server: WebServerHost, settings: WebServerSetti
     // A status-only probe is answered here, after the same access check, and never forwarded.
     const probe = screenProbePath(req.url);
     let refusal: ScreenTargetFailure | undefined;
-    const target = await resolveNovncTarget(probe ?? req.url, secret, api, (reason) => {
+    const rejected = (reason: ScreenTargetFailure) => {
       refusal = reason;
       log.warn("screen.proxy.target_rejected", {
         ...bindings,
         "screen.transport": "http",
         reason,
       });
-    });
+    };
+    const visitor = req.headers.cookie; // SECONDFIRE: freefall-engine
+    const target = await resolveNovncTarget(probe ?? req.url, secret, api, rejected, visitor);
     if (res.destroyed) return;
     if (probe) {
       // Only a connection attempt reaches the computer; the proxy writes the whole answer.
@@ -338,7 +340,7 @@ export function attachNovncProxy(server: WebServerHost, settings: WebServerSetti
       else req.pipe(upstream);
     };
     stopChecking = watchScreenAuthorization(
-      () => checkScreenAuthorization(req.url, secret, api, target),
+      () => checkScreenAuthorization(req.url, secret, api, target, visitor),
       (reason) => {
         log.warn("screen.proxy.http_revoked", {
           ...bindings,

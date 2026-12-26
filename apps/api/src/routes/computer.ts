@@ -991,8 +991,8 @@ export function computerRoutes(ctx: RouterContext) {
         );
         const interactive = holder && !input.viewOnly;
         // SECONDFIRE: freefall-engine
-        const pilot = !interactive && (await pilotScreenLink(deps, context.actor, bot, computer));
-        if (pilot) return pilot;
+        const pilot = interactive ? {} : await pilotScreenLink(deps, context, bot, computer);
+        if (pilot.link) return pilot.link;
         const screenRef = await wakeableComputerRef(deps.prisma, computer);
         const screenCtx = computerContext(context.actor, bot.id, "screen");
         await hydrateComputerBrowserSync(deps, screenRef, screenCtx, bot.id);
@@ -1026,7 +1026,7 @@ export function computerRoutes(ctx: RouterContext) {
             botGeneration: bot.screenGeneration,
             computerGeneration: computer.screenGeneration,
             controlLeaseId: computer.controlLeaseId,
-            viewer: context.actor.userId, // SECONDFIRE: freefall-engine
+            pilot: pilot.scope, // SECONDFIRE: freefall-engine
           },
           undefined,
           session.headers,
@@ -1068,7 +1068,8 @@ export function computerRoutes(ctx: RouterContext) {
           );
         if (!(await stillWaiting())) return { image: null };
         const own = await wakeableComputerRef(deps.prisma, computer);
-        const ref = await pilotPictured(deps.prisma, context.actor, computer, own); // SECONDFIRE: freefall-engine
+        // SECONDFIRE: freefall-engine
+        const { ref, holds } = await pilotPictured(deps.prisma, context, bot, computer, own);
         const observation = await deps.sandbox
           .observe(
             ref,
@@ -1081,7 +1082,8 @@ export function computerRoutes(ctx: RouterContext) {
             else getLogger().warn("computer.preview_failed", { error });
             return null;
           });
-        if (!observation || !(await stillWaiting())) return { image: null };
+        // SECONDFIRE: freefall-engine
+        if (!observation || !(await stillWaiting()) || !(await holds())) return { image: null };
         const data = Buffer.from(observation.image).toString("base64");
         return { image: `data:${observation.mimeType};base64,${data}` };
       }),

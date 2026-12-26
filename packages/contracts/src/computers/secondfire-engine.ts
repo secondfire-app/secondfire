@@ -343,6 +343,10 @@ export const FreefallStopReplySchema = z.strictObject({
 // The computer of Pilot alone, beside the bot's: one job has it, and it goes with the job.
 export const PilotComputerCommandSchema = z.strictObject({
   command: z.literal("freefall_computer"),
+  /** The one it is for. Asked again for the same job, the answer is the same computer. */
+  job: z.string().min(1).max(200),
+  /** Turns off the one this job may have got, when nobody heard which it is. */
+  off: z.literal(true).optional(),
 });
 /** Where a job's requests go. `botId`: the name this computer is known by, which is no bot's. */
 export const PilotComputerSchema = z.strictObject({

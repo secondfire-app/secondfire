@@ -120,6 +120,11 @@ const pilots = () =>
   docker("ps", "--all", "--quiet", "--no-trunc", "--filter", "label=secondfire.pilot")
     .split("\n")
     .filter(Boolean);
+/** The networks made for the computers of Pilot. */
+const lines = () =>
+  docker("network", "ls", "--quiet", "--filter", "name=rakazo-computer-pilot-")
+    .split("\n")
+    .filter(Boolean);
 const within = (computer: string, program: string) =>
   docker("exec", "--user", "0", computer, "python3", "-I", "-c", program);
 
@@ -262,8 +267,11 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
   afterAll(async () => {
     for (const close of closing.reverse()) await close();
   }, 60_000);
-  // Whatever became of a job, its computer went with it.
-  afterEach(() => vi.waitFor(() => expect(pilots()).toEqual([]), { timeout: 20_000 }), 30_000);
+  // Whatever became of a job, its computer went with it, and so did its network.
+  afterEach(
+    () => vi.waitFor(() => expect([pilots(), lines()]).toEqual([[], []]), { timeout: 20_000 }),
+    30_000,
+  );
 
   /** Pilot's computer of the job that is on. */
   const pilot = () => {
@@ -671,6 +679,76 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     expect(sent).toEqual([{ to: "paola@posta.example", text: TEXT }]);
     expect(said).toContain(receipt);
   }, 300_000);
+
+  /** What a server says to the supervisor about the bot's own computer. */
+  async function tell(body: object) {
+    const [space, start] = [
+      '{{index .Config.Labels "rakazo.spaceId"}}',
+      "{{.State.StartedAt}}",
+    ].map((format) => docker("inspect", "--format", format, computer)) as [string, string];
+    const reply = await fetch(`${supervisor.url}/computers/${computer}/freefall`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${process.env.SANDBOX_SUPERVISOR_TOKEN}`,
+        "content-type": "application/json",
+        "x-rakazo-bot-id": standIn.target.botId,
+        "x-rakazo-space-id": space,
+        "x-rakazo-pilot-boot": start,
+      },
+      body: JSON.stringify(body),
+    });
+    return (await reply.json()) as { ok: boolean; computer?: { id: string } };
+  }
+
+  it("turns off only what is of the job that asks, on a Docker that others use too", async () => {
+    await boot();
+    await waiting("shared");
+    const own = pilot();
+    const start = docker("inspect", "--format", "{{.State.StartedAt}}", computer);
+    const running = (one: string) => docker("inspect", "--format", "{{.State.Running}}", one);
+    // A server of a version where Pilot worked in the bot's own browser.
+    const old = { command: "freefall_pilot", op: "end", job: "old" };
+    expect(await tell(old)).toMatchObject({ ok: false, error: "freefall_stopped" });
+    // A Stop that only asks.
+    expect(await tell({ command: "freefall_stop", boot: start, check: true })).toMatchObject({
+      ok: false,
+    });
+    expect([running(computer), running(own)]).toEqual(["true", "true"]);
+
+    // The same bot and start, on another installation.
+    const labels = JSON.parse(docker("inspect", "--format", "{{json .Config.Labels}}", own));
+    const theirs = docker(
+      ...["run", "--detach", "--rm", "--entrypoint", "sleep"],
+      ...Object.entries({ ...labels, "secondfire.pilotOwner": "somebody-else" }).flatMap(
+        ([name, value]) => ["--label", `${name}=${value}`],
+      ),
+      ...[IMAGE, "600"],
+    );
+    try {
+      const { botId } = standIn.target;
+      await call("threads/stop", { botId, stopId: randomUUID() });
+      expect(pilots()).toEqual([theirs]);
+      await supervisor.kill();
+      await supervisor.start();
+      await sleep(3_000);
+      expect(running(theirs)).toBe("true");
+    } finally {
+      docker("rm", "--force", theirs);
+    }
+  }, 300_000);
+
+  it("finds the computer of a job when nobody heard which one it got", async () => {
+    await boot();
+    const asked = { command: "freefall_computer", job: "lost" };
+    expect(await tell(asked)).toMatchObject({ ok: true });
+    const own = pilot();
+    // The same job asks again, and gets the one it has.
+    expect(await tell(asked)).toMatchObject({ ok: true, computer: { id: own } });
+    await tell({ ...asked, job: "another", off: true });
+    expect(pilots()).toEqual([own]);
+    await tell({ ...asked, off: true });
+    expect(pilots()).toEqual([]);
+  }, 120_000);
 
   it("is gone when the supervisor dies, and nothing it held leaves", async () => {
     const { runId } = await waiting("orphan");

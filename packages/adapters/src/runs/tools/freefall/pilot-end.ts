@@ -12,11 +12,12 @@ import {
   pilotHistory,
   pilotJobOpen,
 } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
 import type { RunContext } from "../../assembly/run-context.js";
 import { publishOrReplaceRunBlock } from "../../assembly/run-messages.js";
 import type { ExecutorDeps } from "../../executor/executor-deps.js";
 import type { RunHold } from "../../lifecycle/run-attempt.js";
-import { endPilotBrowser } from "./pilot-browser.js";
+import { dropPilotBrowser, endPilotBrowser } from "./pilot-browser.js";
 import { PILOT_ENDED } from "./pilot-work.prompt.js";
 
 /** Longer than the computer takes to close every page, and then to do it the hard way. */
@@ -65,20 +66,31 @@ async function askEnd(
   run: Run,
   job: string,
 ): Promise<PilotEnded> {
-  const [own] = await prisma.$queryRaw<Array<{ computer: ComputerRef; browser: PilotComputer }>>`
-    SELECT computer, browser - 'job' AS browser FROM secondfire_pilot_runs
+  const [own] = await prisma.$queryRaw<
+    Array<{ computer: ComputerRef; boot: string; browser: PilotComputer | { id: null } }>
+  >`
+    SELECT computer, boot, browser - 'job' AS browser FROM secondfire_pilot_runs
     WHERE run_id = ${run.id} AND browser->>'job' = ${job}`;
   if (!own) return { sure: false, none: true };
+  const { computer, boot, browser } = own;
+  const context = {
+    operationId: "pilot-end",
+    traceId: run.id,
+    spaceId: run.spaceId,
+    userId: run.userId,
+    botId: run.botId,
+    runId: run.id,
+    signal: AbortSignal.timeout(END_MS),
+  };
+  if (!browser.id) {
+    await bestEffort(
+      "turn off a computer of Pilot that never answered",
+      dropPilotBrowser({ sandbox }, computer, job, { ...context, pilotBoot: boot }),
+    );
+    return { sure: false, none: true };
+  }
   try {
-    const ended = await endPilotBrowser({ sandbox }, own.computer, own.browser, job, {
-      operationId: "pilot-end",
-      traceId: run.id,
-      spaceId: run.spaceId,
-      userId: run.userId,
-      botId: run.botId,
-      runId: run.id,
-      signal: AbortSignal.timeout(END_MS),
-    });
+    const ended = await endPilotBrowser({ sandbox }, computer, browser, job, context);
     if (ended) return ended;
   } catch {
     // Nobody knows how it ended, and that is what is told.

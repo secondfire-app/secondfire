@@ -3,9 +3,9 @@ import { createRouterClient } from "@orpc/server";
 import type { ComputerRef } from "@rakazo/adapter-kit";
 import { FakeSandboxProvider } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
-import { SCREEN_TARGET_ENDPOINT } from "@rakazo/core/node/screen-capability";
+import { SCREEN_TARGET_ENDPOINT, SCREEN_VISITOR_HEADER } from "@rakazo/core/node/screen-capability";
 import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, createThreadEvents } from "@rakazo/db";
+import { asSystem, createDb, createThreadEvents, setBotAccess } from "@rakazo/db";
 import { Hono } from "hono";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
@@ -38,6 +38,19 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
     const sandbox = new FakeSandboxProvider();
     const screens = new Hono();
 
+    /** The sign-in each person asks with. */
+    const signIn = (userId: string) => `${userId}-session`;
+    const signedIn = (userId: string) =>
+      system.session.upsert({
+        where: { id: signIn(userId) },
+        update: {},
+        create: {
+          id: signIn(userId),
+          userId,
+          token: signIn(userId),
+          expiresAt: new Date(Date.now() + 3_600_000),
+        },
+      });
     const client = (userId: string) => {
       const actor: Actor = {
         spaceId,
@@ -53,7 +66,7 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
           jobs: { enqueue: async () => {}, cancel: async () => {} },
           sandbox,
         } as unknown as RouterDeps),
-        { context: { actor } },
+        { context: { actor, sessionId: signIn(userId), browserSessionCookie: signIn(userId) } },
       );
     };
     const look = async (userId: string, bot = botId) => {
@@ -61,16 +74,24 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
       const { url } = await client(userId).computer.screenUrl({ botId: bot, viewOnly: true });
       return { url, asked };
     };
-    const opens = async (url: string | null) => {
+    /** What the web server is told, for the connection that stays open or for a page opened with `cookie`. */
+    const opens = async (url: string | null, cookie?: string) => {
+      const { pathname } = new URL(url!);
+      const socket = pathname.replace(/[^/]+$/, "websockify");
       const reply = await screens.request(SCREEN_TARGET_ENDPOINT, {
         method: "POST",
-        headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
-        body: JSON.stringify({ path: new URL(url!).pathname }),
+        headers: {
+          authorization: `Bearer ${secret}`,
+          "content-type": "application/json",
+          ...(cookie && { [SCREEN_VISITOR_HEADER]: cookie }),
+        },
+        body: JSON.stringify({ path: cookie === undefined ? socket : pathname }),
       });
       return reply.status;
     };
+    const ON = { id: PILOT, botId: `pilot-${botId}`, boot: "on-1" };
     /** A job of `userId` that has its own computer, as it is while it works. */
-    async function working(userId: string) {
+    async function working(userId: string, starting = false) {
       const scope = { spaceId, userId, botId };
       const thread = await system.thread.findFirst({ where: { botId } });
       const at = { ...scope, threadId: thread!.id };
@@ -95,7 +116,7 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
         INSERT INTO secondfire_pilot_runs
           (run_id, space_id, user_id, bot_id, computer_id, computer, boot, browser)
         VALUES (${run.id}, ${spaceId}, ${userId}, ${botId}, ${computerId}, '{}', 'start-1',
-          ${JSON.stringify({ id: PILOT, botId: `pilot-${botId}`, boot: "on-1", job })}::jsonb)`;
+          ${JSON.stringify({ ...(!starting && ON), job })}::jsonb)`;
       await system.$executeRaw`
         INSERT INTO pilot_work
           (run_id, effect_id, space_id, user_id, bot_id, computer_id, boot, activation, sites,
@@ -156,9 +177,12 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
         INSERT INTO secondfire_pilot_bots (space_id, bot_id, user_id)
         VALUES (${spaceId}, ${botId}, ${owner})`;
       await system.thread.create({ data: { spaceId, userId: owner, botId } });
-      mountScreenTarget(screens, app.prisma, secret);
+      // Its cookie is its sign-in's own name here.
+      mountScreenTarget(screens, app.prisma, secret, async (cookie) => cookie || undefined);
     });
-    beforeEach(() => {
+    beforeEach(async () => {
+      await signedIn(owner);
+      await signedIn(colleague);
       vi.stubEnv("SECONDFIRE_PILOT", "1");
       vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
       vi.spyOn(sandbox, "connectScreen").mockImplementation(async ({ id }: ComputerRef) => {
@@ -212,11 +236,86 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
       expect((await look(owner)).asked).toEqual([shared]);
     });
 
+    it("shows the bot's while the computer of the job is still being turned on", async () => {
+      const over = await working(owner, true);
+      expect((await look(owner)).asked).toEqual([shared]);
+      await over();
+    });
+
     it("never shows the bot's screen in place of one that does not answer", async () => {
       const over = await working(owner);
       vi.mocked(sandbox.connectScreen).mockRejectedValueOnce(new Error("No answer"));
       expect((await look(owner)).url).toBeNull();
       await over();
+    });
+
+    it("opens the page only in the browser of the sign-in that got the link", async () => {
+      const over = await working(owner);
+      const { url } = await look(owner);
+      expect(await opens(url, signIn(owner))).toBe(200);
+      expect(await opens(url, signIn(colleague))).toBe(403);
+      expect(await opens(url, "")).toBe(403);
+      await over();
+    });
+
+    it("closes it once its person signed out or moved to another account", async () => {
+      const over = await working(owner);
+      const { url } = await look(owner);
+      expect(await opens(url)).toBe(200);
+      // As the switch writes it on the account it leaves.
+      await system.session.update({
+        where: { id: signIn(owner) },
+        data: { updatedAt: new Date() },
+      });
+      expect(await opens(url)).toBe(403);
+
+      const again = await look(owner);
+      expect(await opens(again.url)).toBe(200);
+      await system.session.delete({ where: { id: signIn(owner) } });
+      expect(await opens(again.url)).toBe(403);
+      expect((await look(owner)).url).toBeNull();
+      await over();
+    });
+
+    it("closes it, and keeps a late picture, once its person may not use that bot any more", async () => {
+      const restrict = (userIds: string[]) =>
+        setBotAccess(
+          system,
+          { spaceId, userId: owner },
+          {
+            botId,
+            access: "selected",
+            members: userIds.map((userId) => ({ userId, role: "user" as const })),
+          },
+        );
+      await restrict([colleague]);
+      const over = await working(colleague);
+      const { url } = await look(colleague);
+      expect(await opens(url)).toBe(200);
+      expect((await client(colleague).computer.preview({ botId })).image).toContain("base64");
+
+      let taken = (_: unknown) => {};
+      vi.mocked(sandbox.observe).mockReturnValueOnce(
+        new Promise((resolve) => {
+          taken = resolve;
+        }) as never,
+      );
+      const late = client(colleague).computer.preview({ botId });
+      await vi.waitFor(() => expect(sandbox.observe).toHaveBeenCalledTimes(2));
+      await restrict([]);
+      taken({ image: "cGljdHVyZQ==", mimeType: "image/png" });
+      expect((await late).image).toBeNull();
+      expect(await opens(url)).toBe(403);
+      await over();
+      await system.bot.update({ where: { id: botId }, data: { access: "space" } });
+    });
+
+    it("asks nothing more of the database for a bot that has Pilot off", async () => {
+      const asks = vi.spyOn(app.prisma, "$queryRaw");
+      const { url } = await look(owner, otherBot);
+      asks.mockClear();
+      expect(await opens(url)).toBe(200);
+      expect(asks).not.toHaveBeenCalled();
     });
 
     it("closes it to a person who lost the right to that bot", async () => {

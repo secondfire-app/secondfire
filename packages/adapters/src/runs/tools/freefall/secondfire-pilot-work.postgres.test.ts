@@ -27,6 +27,8 @@ import {
   asSystem,
   createDb,
   createThreadEvents,
+  keepPilotBrowser,
+  pilotBrowser,
   pilotHistory,
   pilotLogins,
   pilotWorkGrant,
@@ -294,8 +296,13 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     ) {
       switch (command.command) {
         case "freefall_computer": {
+          if (pilotBoot !== machine.boot) throw new Error("Not the start of the bot's computer");
+          if (command.off) {
+            machine.on = machine.on.filter((one) => one !== `pilot-${command.job}`);
+            return { ok: false, error: "off" };
+          }
           if (machine.refuses) return { ok: false, error: machine.refuses };
-          const id = `pilot-${randomUUID()}`;
+          const id = `pilot-${command.job}`;
           machine.on.push(id);
           await machine.onStart?.();
           return { ok: true, computer: { id, botId: `pilot-${computer.botId}`, boot: `on-${id}` } };
@@ -784,6 +791,15 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(JSON.stringify(last())).not.toContain(page.words);
   });
 
+  it("ends the links to the bot's screen from before it was turned on", async () => {
+    await switchTo(false);
+    const links = async () =>
+      (await system.bot.findUniqueOrThrow({ where: { id: identity.botId } })).screenGeneration;
+    const before = await links();
+    await switchTo(true);
+    expect(await links()).toBeGreaterThan(before);
+  });
+
   it("asks for the site of every job, since its browser starts empty", async () => {
     calls = [{ task: "Prepara l'ordine 12" }];
     const runId = await ask();
@@ -809,6 +825,71 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     await answer(runId, "allow");
     expect(machine.on).toEqual([]);
     expect([page.opened, page.did, engine.tasks]).toEqual([[], [], []]);
+  });
+
+  it("finds the computer of a job when nobody heard which one it got, and turns it off", async () => {
+    const runId = await ask();
+    machine.onStart = async () => {
+      // Written before it is asked for, or a server that ends right now would leave it on.
+      const [row] = await system.$queryRaw<unknown[]>`
+        SELECT browser FROM secondfire_pilot_runs WHERE run_id = ${runId}`;
+      expect(row).toEqual({ browser: { job: expect.any(String) } });
+      throw new Error("The answer was lost");
+    };
+    expect(await answer(runId, "allow")).toMatchObject({ status: "completed" });
+    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.off });
+    expect([machine.on, page.opened, await permits()]).toEqual([[], [], []]);
+  });
+
+  it("finds it also when this server ended before it could write which one it was", async () => {
+    const runId = await ask();
+    const { messageId, card } = await pending(runId);
+    const job = card.approvalEffectId!;
+    const { spaceId, threadId, userId } = identity;
+    const yes = { spaceId, threadId, runId, messageId, approvalEffectId: job, answer: "allow" };
+    await answerRunInput(system, { ...yes, answeredByUserId: userId });
+    // What a server that ended there leaves behind.
+    await system.externalEffect.update({ where: { id: job }, data: { status: "executing" } });
+    expect(await keepPilotBrowser(system, runId, job)).toBe(true);
+    expect(await pilotBrowser(system, runId, job)).toBeUndefined();
+    machine.on = [`pilot-${job}`];
+    calls = [];
+    await work(runId);
+    expect([machine.on, page.opened, await permits()]).toEqual([[], [], []]);
+  });
+
+  it("never goes on with a job of a version where Pilot worked in the bot's own browser", async () => {
+    const runId = await upToSend();
+    const did = [...page.did];
+    const { card } = await pending(runId);
+    const start = JSON.stringify(machine.boot);
+    expect(JSON.stringify(await permits())).not.toContain(start);
+    await system.$executeRaw`
+      UPDATE external_effects SET request = jsonb_set(request, '{pilot,boot}', ${start}::jsonb)
+      WHERE id = ${card.approvalEffectId}`;
+    await system.$executeRaw`UPDATE pilot_work SET boot = ${machine.boot} WHERE run_id = ${runId}`;
+    await system.$executeRaw`UPDATE secondfire_pilot_runs SET browser = NULL WHERE run_id = ${runId}`;
+    const job = (await permits())[0]!.effect_id;
+    const { spaceId, userId, botId } = identity;
+    await system.run.update({ where: { id: runId }, data: { status: "running" } });
+    const run = { id: runId, spaceId, userId, botId };
+    expect(await pilotWorkGrant(system, run, job, machine.boot)).toBeUndefined();
+    await system.run.update({ where: { id: runId }, data: { status: "waiting_input" } });
+    expect(await answer(runId, "allow")).toMatchObject({ status: "completed" });
+    expect([page.did, page.sent, page.freed]).toEqual([did, [], []]);
+    expect(last()).toMatchObject({ ok: false, uncertain: true });
+    expect(await permits()).toEqual([]);
+  });
+
+  it("takes no yes to a first card of such a version", async () => {
+    const runId = await ask();
+    const { card } = await pending(runId);
+    await system.$executeRaw`
+      UPDATE external_effects
+      SET request = jsonb_set(request, '{pilot,boot}', ${JSON.stringify(machine.boot)}::jsonb)
+      WHERE id = ${card.approvalEffectId}`;
+    await expect(answer(runId, "allow")).rejects.toThrow("no longer available");
+    expect([await permits(), page.opened, machine.on]).toEqual([[], [], []]);
   });
 
   it("lets one gesture reach the site on its card, and asks before going on there", async () => {

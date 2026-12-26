@@ -9,7 +9,12 @@ import { runContainerCommand } from "../exec.js";
 import { managedContainer } from "../identity.js";
 import type { supervisorApp } from "../routes.js";
 import { managedScreen } from "../screens.js";
-import { endPilotBrowser, startPilotBrowser } from "./pilot-computer.js";
+import {
+  dropPilotBrowser,
+  endPilotBrowser,
+  isPilotComputer,
+  startPilotBrowser,
+} from "./pilot-computer.js";
 import { pilotBoot, stopPilotComputer } from "./stop-gate.js";
 
 // Register after the supervisor's authentication and body limits. The ordinary
@@ -32,8 +37,15 @@ export function registerFreefall(app: typeof supervisorApp) {
     }
     if (bot && space && FreefallBootCommandSchema.safeParse(request).success)
       return c.json(await pilotBoot(id, bot, space).catch(() => ({ ok: false })));
-    if (bot && space && PilotComputerCommandSchema.safeParse(request).success)
-      return c.json(await startPilotBrowser(id, bot, space, signal));
+    const { data: computer } = PilotComputerCommandSchema.safeParse(request);
+    if (bot && space && computer) {
+      const { job, off } = computer;
+      return c.json(
+        off
+          ? await dropPilotBrowser(id, bot, space, job)
+          : await startPilotBrowser(id, bot, space, job, signal),
+      );
+    }
     const pilot = PilotPageCommandSchema.safeParse(request);
     const parsed = pilot.success ? pilot : FreefallBrowserCommandSchema.safeParse(request);
     // The end of a job only closes what it held. It must work also once the screen is somebody else's.
@@ -74,6 +86,10 @@ export function registerFreefall(app: typeof supervisorApp) {
       return JSON.parse(result.stdout);
     };
     try {
+      // Pilot works only in a computer of its own. Asked of any other one, as the server of an earlier version
+      // does, nothing runs and nothing is turned off.
+      const job = "job" in body ? body.job : undefined;
+      if (pilot.success && !(await isPilotComputer(id, bot, space, job))) return c.json(failure);
       const said = await answer().catch(() => failure);
       if (end) await endPilotBrowser(id);
       return c.json(said);

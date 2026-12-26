@@ -5,9 +5,14 @@ import {
   isPrivateNetworkAddress,
 } from "@rakazo/contracts/network-host";
 import { AES_GCM_NONCE_BYTES, openAesGcm, sealAesGcm } from "@rakazo/core/node/aes-gcm";
+import type { PilotScreenScope } from "./secondfire-pilot-screen.js"; // SECONDFIRE: freefall-engine
+
+export type { PilotScreenScope }; // SECONDFIRE: freefall-engine
 
 export const SCREEN_PROXY_TTL_MS = 60 * 60_000;
 export const SCREEN_TARGET_ENDPOINT = "/api/internal/screen-target";
+/** Who opens the page of a screen, told by the web server. What the page loads next has no cookie. */
+export const SCREEN_VISITOR_HEADER = "x-secondfire-screen-visitor"; // SECONDFIRE: freefall-engine
 export const SCREEN_RECHECK_MS = 1_000;
 /**
  * An open screen rides out an authority it can't reach (a timeout, a dropped connection, a
@@ -28,8 +33,7 @@ export interface ScreenCapabilityScope {
   botGeneration: number;
   computerGeneration: number;
   controlLeaseId: string | null;
-  viewer?: string; // SECONDFIRE: freefall-engine
-  pilot?: string; // SECONDFIRE: freefall-engine
+  pilot?: PilotScreenScope; // SECONDFIRE: freefall-engine
 }
 
 export interface ScreenProxyTarget {

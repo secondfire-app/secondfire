@@ -9,7 +9,7 @@ import { withBotLifecycleLock } from "../locks.js";
 import { inspectNetworkIfPresent, reconnectBotComputer } from "../networks.js";
 import { computerScreenBoots, computerScreens } from "../screens.js";
 import { clearComputerScreenRegistry } from "../supervisor-logic.js";
-import { stopPilotBrowser } from "./pilot-computer.js";
+import { pilotBrowserBeside, stopPilotBrowser } from "./pilot-computer.js";
 import {
   CHECK_ANSWER_MS,
   endPilotRequests,
@@ -122,8 +122,8 @@ export async function pilotBoot(id: string, bot: string, space: string) {
  * computer that is not this bot's, the answer is not ok and Stop can be asked again. With
  * `check`, nothing is turned off: the answer only says whether the start already ended. With
  * `force`, Docker turns it off from outside, which needs no process in the computer; its
- * network stays connected. Pilot's own computer beside that start goes first, whatever became of
- * the bot's: without the proof that it is gone nothing is called stopped.
+ * network stays connected. Pilot's own computer beside that start goes first, also when the bot's is
+ * gone: without the proof that it is off nothing is called stopped.
  */
 export async function stopPilotComputer(
   id: string,
@@ -138,11 +138,13 @@ export async function stopPilotComputer(
   const ended = (info: Docker.ContainerInspectInfo | undefined) =>
     info ? !runs(info, boot) : FULL_ID.test(id);
   const turnOff = async (signal: AbortSignal) => {
-    await withAbort(stopPilotBrowser(id, bot, boot), signal);
     const before = await inspect(container, signal);
     if (before && !isRakazoContainer(before, bot, space)) return false;
+    const beside = { id, boot, bot, space };
+    if (check) return ended(before) && !(await withAbort(pilotBrowserBeside(beside), signal));
+    await withAbort(stopPilotBrowser(beside), signal);
     if (ended(before)) return true;
-    if (check || !before) return false;
+    if (!before) return false;
     if (force) {
       // Not given up at the time limit: under the bot's lock, so a stop Docker is late to
       // carry out never reaches a later start.

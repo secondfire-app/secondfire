@@ -8,7 +8,13 @@ import {
   SECONDFIRE_FREEFALL_EXPIRY_MS,
 } from "@rakazo/core";
 import type { PilotWorkStep, PrismaClient } from "@rakazo/db";
-import { endPilotWork, finishPilotJob, freefallAccess, pilotWorkSteps } from "@rakazo/db";
+import {
+  endPilotWork,
+  finishPilotJob,
+  freefallAccess,
+  inOwnBrowser,
+  pilotWorkSteps,
+} from "@rakazo/db";
 import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
 import type { ToolCall } from "../run-tool-gate.js";
@@ -118,7 +124,7 @@ async function propose(ctx: RunContext, request: ToolRequest, ask: Ask) {
     return refusal("pilot_work_closed", PILOT_ENDINGS.closed);
   const pilot: PilotPlan = {
     computerId: ctx.computer.stored.id,
-    boot,
+    boot: inOwnBrowser(boot),
     expiresAt: Date.now() + SECONDFIRE_FREEFALL_EXPIRY_MS,
     site: new URL(url).origin,
   };
@@ -190,7 +196,9 @@ export async function pilotWork(
       return await call.finish(refused);
     }
     const computer = await ctx.computer.get("tool", call.name);
-    const here = plan.computerId === ctx.computer.stored.id && plan.boot === ctx.context.pilotBoot;
+    // A card from a version where Pilot worked in the bot's own browser names another start: that job is over.
+    const start = inOwnBrowser(ctx.context.pilotBoot ?? "");
+    const here = plan.computerId === ctx.computer.stored.id && plan.boot === start;
     // A person used the screen meanwhile: the bot looks before anything else.
     if (here && ctx.state.screen.turn.mustLook) await look();
     const failed =
