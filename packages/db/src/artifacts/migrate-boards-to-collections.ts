@@ -157,8 +157,8 @@ export async function migrateBoardsToCollections(
       LEFT JOIN "bots" ab ON ab."id" = tc."authorBotId"
       LEFT JOIN "user" au ON au."id" = tc."authorUserId"
       WHERE t."boardId" = ${board.id}
-      ORDER BY tc."createdAt" ASC
-    `;
+      ORDER BY tc."createdAt" ASC, tc."id" ASC
+    `; // SECONDFIRE: install
     for (const comment of comments) {
       const list = commentsByTicket.get(comment.ticketId);
       if (list) list.push(comment);
@@ -190,7 +190,8 @@ export async function migrateBoardsToCollections(
       boardsMigrated += 1;
     }
 
-    const existingKeys = new Set(
+    const existingKeys = new Map(
+      // SECONDFIRE: install
       (
         await prisma.collectionRecordKey.findMany({
           where: {
@@ -198,17 +199,19 @@ export async function migrateBoardsToCollections(
             collectionId: collection.id,
             kind: BOARD_COPY_KEY, // SECONDFIRE: install
           },
-          select: { value: true },
+          select: { id: true, value: true }, // SECONDFIRE: install
         })
-      ).map((k) => k.value),
+      ).map((k) => [k.value, k.id] as const), // SECONDFIRE: install
     );
 
     for (const ticket of tickets) {
       // SECONDFIRE: install
       const sourceKey = ticket.id;
       const receipt = receipts.get(ticket.id);
-      if (!receipt) throw new Error("Cannot verify the space of a legacy ticket or comment");
-      if (existingKeys.has(sourceKey)) continue;
+      if (!receipt)
+        throw new Error(`Check the space of ticket ${sourceKey} and its comments before retrying`);
+      const previous = existingKeys.get(sourceKey);
+      if (previous === receipt) continue;
 
       const values: Record<string, unknown> = {
         ticket_id: `${board.ticketPrefix}-${ticket.number}`,
@@ -237,6 +240,9 @@ export async function migrateBoardsToCollections(
           },
           select: { id: true },
         });
+        // Keep the earlier record, including any edits in the list.
+        // SECONDFIRE: install
+        if (previous) await tx.collectionRecordKey.delete({ where: { id: previous } });
         await tx.collectionRecordKey.create({
           data: {
             spaceId: board.spaceId,

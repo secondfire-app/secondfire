@@ -5,6 +5,7 @@ import type { RunContext } from "../runs/assembly/run-context.js";
 import { recordOutsideText } from "../runs/assembly/run-context.js";
 import { PASSED_EFFECT_STATUSES } from "../runs/lifecycle/run-effects.js";
 import { cancelThreadRuns, finishThreadStop } from "../runs/lifecycle/thread-stop.js";
+import { recordFreefallRead } from "../runs/tools/secondfire-freefall-content.js"; // SECONDFIRE: command-lab
 import type { StoppedHelperStep } from "./background-helpers.prompt.js";
 import {
   helperFinishedNote,
@@ -87,6 +88,9 @@ export async function stopBackgroundHelper(ctx: RunContext, id: string) {
     }),
   );
   // A helper's requests can repeat what it read outside the chat.
-  if (alreadyDone.length) recordOutsideText(ctx, alreadyDone);
+  if (alreadyDone.length) {
+    await recordFreefallRead(ctx, "other", "stop_subagent"); // SECONDFIRE: command-lab
+    recordOutsideText(ctx, alreadyDone);
+  }
   return { stopped: true, already_done: alreadyDone, note: stoppedHelperNote(alreadyDone) };
 }

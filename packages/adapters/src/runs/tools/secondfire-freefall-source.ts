@@ -44,6 +44,7 @@ const standardNames = new Set([
   "reflect_memory",
   "read_email",
   "save_page",
+  "stop_subagent",
   "mcp",
   "connector",
   "code_mode",

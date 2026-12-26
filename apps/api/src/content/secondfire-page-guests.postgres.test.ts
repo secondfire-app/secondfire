@@ -19,6 +19,8 @@ import { followPageCollections, pageCollections } from "./page-collections.js";
 import { storedPageBinding } from "./page-source.js";
 import { setPageVisibility } from "./pages.js";
 
+import { listSidebarPins, pinSidebarTarget } from "./sidebar-pins.js";
+
 const databaseUrl = process.env.DATABASE_URL;
 const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(databaseUrl);
 
@@ -224,6 +226,23 @@ describe.skipIf(!enabled)("guests and pages shared with the Space (PostgreSQL)",
     for (const change of changes())
       await expect(write(guest, change)).rejects.toThrow(GUEST_PAGE_LISTS_REFUSAL);
     await expect(firstSignal(guest)).rejects.toThrow(GUEST_PAGE_LISTS_REFUSAL);
+  });
+
+  it("hides an existing pin's list title as soon as the member becomes a guest", async () => {
+    vi.stubEnv("SECONDFIRE_DISABLED_WORKSPACE_APPS", "");
+    const actor = inOwnerSpace((await teammate()).actor);
+    const pins = () =>
+      runAsTenant(actor, () => listSidebarPins(prisma, actor, { includeCollections: true }));
+    await runAsTenant(actor, () => pinSidebarTarget(prisma, actor, { collectionId: listId }));
+    expect(await pins()).toMatchObject([{ collection: { name: "Expenses" } }]);
+    await becomeGuest(actor);
+    expect(await pins()).toEqual([]);
+    // Exercise the service check independently of row-level security.
+    expect(
+      await runAsSystem("read pins with database visibility", () =>
+        listSidebarPins(prisma, actor, { includeCollections: true }),
+      ),
+    ).toEqual([]);
   });
 
   it("ends a member's access at once when they become a guest", async () => {
