@@ -172,6 +172,7 @@ export class OpenAIVoiceProvider implements VoiceProvider {
 }
 
 export const openaiVoice: VoiceProviderDefinition = {
+  appOnlyModel: (model) => Boolean(openAILiveModel(model)), // SECONDFIRE: phone-model
   liveRate: {
     model: OPENAI_REALTIME_MODEL,
     microsPerUnit: 1650,
