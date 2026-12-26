@@ -189,6 +189,9 @@ class Ends:
             told["aside"] = sorted(set(aside))[:5]
         if self.stopped and done == "done":
             told["kept"] = True
+            if self.only_opened():
+                told["opened"] = True
+        self.told_end = True
         return dict(told, ok=True, done="part" if doubt else done)
 
     def message(self):
@@ -213,9 +216,10 @@ class Ends:
         self.mark(self.main)
         if not self.during:
             self.late.append(self.site)
+            self.next.others = True
             return
         self.held.append(self.site)
-        self.stopped = True
+        self.stops(self.site, False)
         # A second yes would end the same way, so there is nothing left to ask.
         self.sent = self.sent or self.yes
 
@@ -234,6 +238,11 @@ class Ends:
                     self.client.call("Page.stopLoading", session_id=session)
             self.quiet(start, time.monotonic() + STOP_S)
         self.decide(all_of_them=True)
+        # The page of a link is only said to be there once all of it is.
+        end = time.monotonic() + LEAVES_S
+        while self.stopped and self.next.coming and not self.closing and time.monotonic() < end:
+            self.client.call("Browser.getVersion")
+            time.sleep(0.02)
         self.watched()
         self.settled = True
         if self.onward and self.astray is None and not self.closing:

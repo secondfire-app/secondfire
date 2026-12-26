@@ -12,6 +12,7 @@ type Run = { id: string; spaceId: string; userId: string; botId: string };
  * Something the job did, for the person to read in `what`: never what was typed. `wrote` is that, only to recognize
  * it in what a page sends. Nobody is shown it, and it goes with the job. `sent`: it left once and the site took
  * it. `kept`: something its page wanted to send was stopped, so nobody knows whether it went through.
+ * `opened`: a link opened its page, and only what that page wanted to send was stopped.
  */
 export type PilotWorkStep = {
   what: string;
@@ -19,6 +20,7 @@ export type PilotWorkStep = {
   wrote?: string;
   sent?: true;
   kept?: true;
+  opened?: true;
 };
 /** A job's permission as it is now. `left` is zero or less once its ten minutes are over. */
 type PilotWorkGrant = { left: number; calls: number; sites: string[]; steps: PilotWorkStep[] };
@@ -127,9 +129,9 @@ export async function notePilotWork(
 }
 
 /** Something was stopped after the last step had ended. One that surely went through stays as it is. */
-export async function keepPilotStep(db: Tx, runId: string, job: string) {
+export async function keepPilotStep(db: Tx, runId: string, job: string, opened?: true) {
   await db.$executeRaw`
-    UPDATE pilot_work SET steps = jsonb_set(steps, '{-1,kept}', 'true')
+    UPDATE pilot_work SET steps = jsonb_set(steps, ${[-1, opened ? "opened" : "kept"].map(String)}, 'true')
     WHERE run_id = ${runId} AND effect_id = ${job} AND jsonb_array_length(steps) > 0
       AND NOT steps->-1 ? 'sent' AND NOT steps->-1 ? 'changed'`;
 }

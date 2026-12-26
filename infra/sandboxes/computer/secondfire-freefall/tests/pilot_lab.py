@@ -57,6 +57,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     # How long the site takes to answer for a page, and what else it says along with one.
     slow = {}
     says = {}
+    # The pages that come with an error.
+    errors = {}
 
     def end_headers(self):
         for name, value in self.says.get(self.path.split("?")[0], {}).items():
@@ -118,7 +120,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_response(302)
             self.send_header("Location", f"http://127.0.0.1:{port}/other")
             return self.end_headers()
-        self.reply(self.pages.get(path, "Missing"), 200 if path in self.pages else 404)
+        self.reply(self.pages.get(path, "Missing"), self.errors.get(path, 200) if path in self.pages else 404)
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
@@ -234,12 +236,12 @@ class Lab(Held):
     """One browser and one site. `step` is what the supervisor would run on the computer."""
 
     def __init__(self, pages, headless=True, flags=BROWSER_FLAGS):
-        self.pages, self.posts, self.gets, self.cookies, self.slow, self.says = dict(pages), [], [], [], {}, {}
+        self.pages, self.posts, self.gets, self.cookies, self.slow, self.says, self.errors = dict(pages), [], [], [], {}, {}, {}
         self.said, self.lines = [], []
         handler = type("Site", (Handler,), dict(
             said=self.said, lines=self.lines,
             pages=self.pages, posts=self.posts, gets=self.gets, cookies=self.cookies, slow=self.slow,
-            says=self.says))
+            says=self.says, errors=self.errors))
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.site = f"http://localhost:{self.server.server_address[1]}"

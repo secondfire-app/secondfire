@@ -40,6 +40,9 @@ export const PILOT_REPORT =
 /** When something of the site itself was stopped, whatever Freefall says of the task. */
 export const PILOT_STOPPED =
   "What `unsure` names reached the page, which then tried to send something more. Pilot stopped that. Never say that it was done, saved or sent. Say what was pressed or written, that the page tried to send something more and it was stopped, that you do not know whether it worked, and where to check. Some pages do this by themselves: they read their content that way as they open, renew their sign-in, save drafts on their own, or keep a live connection. If that explains what is missing on the page, say so in plain words.";
+/** When all that was stopped is what the page behind a link wanted to send by itself. */
+export const PILOT_OPENED =
+  "What `opened` names opened its page. Pilot stopped what that page then wanted to send by itself, so parts of it may be missing. Say that the page is open and that parts of it may be missing. Never say that the page is complete, or that anything was saved or sent. If what was asked is not in `page`, say that it may be one of those parts.";
 /** What the end of a job did to its pages, for the bot to tell. */
 export const PILOT_ENDED = {
   expired:

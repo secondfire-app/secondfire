@@ -368,6 +368,12 @@ it("tells what Pilot did, how it ended and who said yes", () => {
     result: "Premuto. La pagina voleva mandare anche altro e Pilot l'ha fermato: esito incerto",
     uncertain: true,
   });
+  // The page of a link is there. It is neither done nor uncertain, and what is missing is said.
+  expect(line({ action: "click", result: "opened" })).toMatchObject({
+    result:
+      "Pagina aperta. Alcune parti possono mancare: Pilot ha fermato quello che la pagina voleva mandare da sola.",
+    uncertain: false,
+  });
   // Nobody pressed anything here.
   expect(line({ action: "scroll", result: "stopped" }).result).not.toContain("Premuto");
   expect(line({ result: "expired" }).result).toBe("Scaduta senza risposta: non è partita");

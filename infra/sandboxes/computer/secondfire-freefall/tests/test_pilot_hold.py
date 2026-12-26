@@ -49,7 +49,8 @@ class HoldTest(PageTest):
         place = tempfile.TemporaryDirectory(prefix="ph", dir="/tmp")
         self.addCleanup(place.cleanup)
         self.touched = Path(place.name) / "touched"
-        self.job = "job-1"
+        # On the computers of the bots all of them find each other in one place, whatever folder this test has.
+        self.job = self._testMethodName
         more = dict(RAKAZO_CDP_PORT=str(self.lab.port), PILOT_LAB_TOUCHED=str(self.touched), SECONDFIRE_PILOT_STUCK_S="3",
                     PYTHONPATH=os.pathsep.join((str(HERE), str(HERE.parent), str(HERE.parent.parent))), TMPDIR=place.name)
         for patched in (patch.dict(os.environ, more), patch.object(self.lab.browser, "__file__", str(HERE / "hold_here.py")),

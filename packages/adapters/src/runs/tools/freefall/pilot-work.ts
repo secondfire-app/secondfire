@@ -33,6 +33,7 @@ import {
   PILOT_ARGUMENTS,
   PILOT_ENDINGS,
   PILOT_NEEDS_URL,
+  PILOT_OPENED,
   PILOT_REPORT,
   PILOT_STOPPED,
   PILOT_UNAVAILABLE,
@@ -258,8 +259,8 @@ export async function pilotWork(
   }
   const { ending, said, what } = outcome;
   const seen = page && (await finalPage(page, ctx.context.signal));
-  const { late, sure, none, leaked } = await end();
-  if (late) keptLast(steps);
+  const { late, lateOpened, sure, none, leaked } = await end();
+  if (late) keptLast(steps, lateOpened);
   // A job that ends before its first action has nothing to be sure of.
   const lost = leaked || !(sure || (none && !steps.length));
   return call.finish({
@@ -272,9 +273,9 @@ export async function pilotWork(
 }
 
 /** What was stopped after the last step had ended makes that step one nobody can call done. */
-function keptLast(steps: PilotWorkStep[]) {
+function keptLast(steps: PilotWorkStep[], opened?: true) {
   const last = steps.at(-1);
-  if (last && !last.sent && !last.changed) last.kept = true;
+  if (last && !last.sent && !last.changed) last[opened ? "opened" : "kept"] = true;
 }
 
 async function also(ctx: RunContext) {
@@ -283,14 +284,22 @@ async function also(ctx: RunContext) {
 }
 
 function report(ending: PilotEnding, steps: PilotWorkStep[]) {
-  const unsure = steps.filter((step) => step.kept).map((step) => step.what);
-  const whole = ending === "done" && !unsure.length;
+  const told = (which: (step: PilotWorkStep) => unknown) =>
+    steps.filter(which).map((step) => step.what);
+  const unsure = told((step) => step.kept);
+  const opened = told((step) => step.opened && !step.kept);
+  const whole = ending === "done" && !unsure.length && !opened.length;
+  const stopped = unsure.length ? PILOT_STOPPED : PILOT_OPENED;
   return {
     ok: whole,
     ...(ending === "uncertain" && { uncertain: true, stopped: true }),
-    ended: whole || ending !== "done" ? PILOT_ENDINGS[ending] : PILOT_STOPPED,
-    done: steps.filter((step) => !step.changed && !step.kept).map((step) => step.what),
+    ended: whole || ending !== "done" ? PILOT_ENDINGS[ending] : stopped,
+    done: told((step) => !step.changed && !step.kept && !step.opened),
     ...(unsure.length && { unsure, ...(ending !== "done" && { about_unsure: PILOT_STOPPED }) }),
+    ...(opened.length && {
+      opened,
+      ...((unsure.length || ending !== "done") && { about_opened: PILOT_OPENED }),
+    }),
     next: PILOT_REPORT,
   };
 }

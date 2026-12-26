@@ -17,14 +17,16 @@ def draft(found, after):
 
 
 def ended(done, sure, answer, wire, held, *, lost=False, astray=False, slips=False, spoke=False, sent=False,
-          hand=None, stopped=False, late=None):
+          hand=None, stopped=False, late=None, opens=False):
     """A gate at the end of a step, as each of its parts left it. `late`: what comes as somebody listens for the
-    last time. `hand`: a request waits for a yes, or its page gave it up. The gate, and what it said."""
+    last time. `hand`: a request waits for a yes, or its page gave it up. `opens`: only the page of a link was stopped.
+    The gate, and what it said."""
     gate = object.__new__(Gate)
     lines = SimpleNamespace(slipped=lambda: bool(late and late(gate)) or slips, spoke={1} if spoke else set(), talks=False)
     gate.__dict__.update(yes=True, stopped=stopped, wire=wire, lines=lines, held=held[:], aside=[], sent=sent, lost=lost, astray=astray,
                          answers={} if answer == "nothing" else {"1": answer}, seen={}, paused=set(), frames=0, main="page", marked=[],
                          hand=SimpleNamespace(over="moved" if hand == "over" else None, site="https://a.example") if hand else None)
+    gate.only_opened = lambda: opens
     gate.mark = lambda session, frame=None: gate.marked.append(session)
 
     def drop(_why):
@@ -36,7 +38,7 @@ def ended(done, sure, answer, wire, held, *, lost=False, astray=False, slips=Fal
 
 class OutcomeTest(unittest.TestCase):
     def test_one_part_in_doubt_is_a_doubt_about_all_of_it(self):
-        flags = ("lost", "astray", "slips", "spoke", "sent", "stopped")
+        flags = ("lost", "astray", "slips", "spoke", "sent", "stopped", "opens")
         mixes = 0
         for done, sure, answer, message, held, hand in itertools.product(
                 ("done", "held", "part"), (True, False), ("nothing", None, "failed", 200, 302, 403, 500),
@@ -57,7 +59,8 @@ class OutcomeTest(unittest.TestCase):
                 self.assertEqual("sent" in told or "refused" in told, found)
                 # In doubt nobody is asked and the page is closed in the end. What was stopped is always told.
                 self.assertEqual((bool(gate.hand), bool(gate.marked)), (hand == "waits" and not doubt, bool(doubt)), at)
-                self.assertEqual("kept" in told, now["stopped"] and done == "done" and not stays, at)
+                kept = now["stopped"] and done == "done" and not stays
+                self.assertEqual(("kept" in told, "opened" in told), (kept, kept and now["opens"]), at)
         self.assertGreater(mixes, 40_000)
 
     def test_what_comes_while_somebody_listens_for_the_last_time_counts(self):

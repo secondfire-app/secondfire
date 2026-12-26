@@ -440,7 +440,8 @@ def act(page, args, check_input):
     if yes and ((draft or {}).get("seal") != args.get("draft") or not wire or draft and talks):
         raise Changed()
     with page.gate.gesture(page, yes=yes, submits=args["submits"], leads=args.get("leads"), link=found["opens"],
-                           wire=wire if yes else None, clear=clearance(args, check_input), draft=wire, talks=talks, own=own(args)) as gate:
+                           wire=wire if yes else None, clear=clearance(args, check_input), draft=wire, talks=talks, own=own(args),
+                           follows=gesture["kind"] == "click" and not yes) as gate:
         if gate.lines.keeps and not talks and not (yes and draft):
             # Nothing could be seen of what this gesture says there, so a person is asked first.
             return dict(ok=True, done="asked", site=page.site[:200], line=True)

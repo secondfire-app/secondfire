@@ -31,9 +31,9 @@ type Asked = { id: string; expired?: boolean };
 export async function endPilotJob(deps: ExecutorDeps, run: Run, job: string, card?: Asked) {
   const { prisma } = deps;
   const ended = await askEnd(deps, run, job);
-  const { sure, closed = [], dropped = [], late, leaked, unsent } = ended;
+  const { sure, closed = [], dropped = [], late, lateOpened, leaked, unsent } = ended;
   if (!sure || leaked) await amendPilotAction(prisma, run.id, job, "uncertain");
-  else if (late) await amendPilotAction(prisma, run.id, job, "stopped");
+  else if (late) await amendPilotAction(prisma, run.id, job, lateOpened ? "opened" : "stopped");
   if (card) {
     const why =
       unsent === "moved" ? "moved" : card.expired && unsent ? "expired" : unsent && "skipped";

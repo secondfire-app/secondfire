@@ -239,6 +239,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_hand.py` — The one request that waits in the browser for a yes, and what must still be true when the yes comes.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_hold.py` — The process that holds the browser for a whole job, and the socket each step asks it through.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_lines.py` — Stops what a page would say on WebSocket, WebRTC and WebTransport, and tells what could not be stopped.
+- `infra/sandboxes/computer/secondfire-freefall/pilot_opened.py` — Whether a click did nothing but open the page of its link, so that what was stopped is only of that page.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_own.py` — Whether a stopped request carries something of the job, or cannot be read. Then its page is closed, whoever it was for.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_page.py` — One look, check or gesture of Pilot on the managed page.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_send.py` — The saved login in the one request that signs in, and Chromium's own pages that Pilot asks about connections.
@@ -259,6 +260,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/computer/secondfire-freefall/tests/hold_here.py` — Starts that process on this machine for its test.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_send.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_lines.py`
+- `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_opened.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_own.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_outcome.py` — Every mix of what can go well, wrong or unknown in one step, without a browser.
 - `infra/sandboxes/computer/secondfire-freefall/input_guard.py`

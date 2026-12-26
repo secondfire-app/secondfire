@@ -303,8 +303,10 @@ export async function pilotPage(job: Job) {
     if (reply.ok) {
       // Of the action before this one, once nobody looked at it any more.
       if (reply.leaked || reply.late) {
-        await amendPilotAction(prisma, ctx.runId, id, reply.leaked ? "uncertain" : "stopped");
-        await keepPilotStep(prisma, ctx.runId, id);
+        const opened = !reply.leaked && reply.lateOpened;
+        const result = reply.leaked ? "uncertain" : opened ? "opened" : "stopped";
+        await amendPilotAction(prisma, ctx.runId, id, result);
+        await keepPilotStep(prisma, ctx.runId, id, opened || undefined);
       }
       if (reply.leaked) throw new PilotStopped("uncertain", "what the page did after an action");
       return reply;
@@ -340,7 +342,7 @@ export async function pilotPage(job: Job) {
         await mark(pilotEnding(error) === "uncertain" ? "uncertain" : none);
       throw error;
     }
-    const { done = "done", refused, halfway, sent, kept } = reply ?? {};
+    const { done = "done", refused, halfway, sent, kept, opened } = reply ?? {};
     await mark(
       !reply || refused
         ? reply
@@ -357,7 +359,9 @@ export async function pilotPage(job: Job) {
                 ? "sent"
                 : ended
               : kept
-                ? "stopped"
+                ? opened
+                  ? "opened"
+                  : "stopped"
                 : ended,
     );
     return reply;
@@ -498,8 +502,8 @@ export async function pressApproved(
 }
 
 /** Whether a step surely went through, or nobody can say so. */
-const went = ({ sent, kept }: Pick<Reply, "sent" | "kept">) => ({
-  ...(sent ? ({ sent } as const) : kept && ({ kept } as const)),
+const went = ({ sent, kept, opened }: Pick<Reply, "sent" | "kept" | "opened">) => ({
+  ...(sent ? { sent } : opened ? { opened } : kept && { kept }),
 });
 const REFUSED = ". The site answered that it did not accept it: this was not sent";
 

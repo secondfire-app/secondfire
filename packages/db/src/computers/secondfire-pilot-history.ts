@@ -115,17 +115,22 @@ export const finishPilotJob = (db: Tx, runId: string, job: string) => db.$execut
 
 /**
  * Something came of the last action of a job after its gesture had ended. What was already told as sent,
- * or as uncertain, stays.
+ * or as uncertain, stays. `opened`: only the page that a link had opened was stopped.
  */
 export async function amendPilotAction(
   db: Tx,
   runId: string,
   job: string,
-  result: "stopped" | "uncertain",
+  result: "opened" | "stopped" | "uncertain",
 ) {
+  const from = {
+    opened: ["done"],
+    stopped: ["done", "opened"],
+    uncertain: ["done", "opened", "stopped", "held"],
+  }[result];
   await db.$executeRaw`
     UPDATE pilot_history SET result = ${result}
-    WHERE result IN ('done', ${result === "uncertain" ? "held" : "done"}, 'stopped') AND id = (
+    WHERE result = ANY(${from}) AND id = (
       SELECT id FROM pilot_history
       WHERE run_id = ${runId} AND action NOT IN ('job', 'site', 'open', 'closed', 'dropped')
         AND result NOT IN ('allowed', 'started', 'refused', 'skipped', 'asked', 'expired', 'moved')

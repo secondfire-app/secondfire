@@ -83,6 +83,7 @@ const PilotHistoryEntrySchema = z.object({
    * message left, and what the page wanted to send next was stopped, so nobody knows what the site made of it.
    * `sent`: the message of the card left once and the site took it. `answered`: the same for a request
    * that waited for its yes. `stopped`: the page got the gesture and wanted to send something more, which was stopped.
+   * `opened`: a link opened its page, and only what that page wanted to send by itself was stopped.
    * `expired` and `moved`: a request that waited surely did not leave, since nobody answered or its page changed.
    */
   result: z.enum([
@@ -98,6 +99,7 @@ const PilotHistoryEntrySchema = z.object({
     "sent",
     "answered",
     "stopped",
+    "opened",
     "expired",
     "moved",
   ]),

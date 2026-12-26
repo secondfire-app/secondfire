@@ -19,6 +19,7 @@ from pilot_draft import Draft
 from pilot_end import WATCHED_S, Ends
 from pilot_hand import Hand
 from pilot_lines import Lines
+from pilot_opened import Opened
 from pilot_own import Own
 from pilot_send import FreshConnections, Login
 
@@ -97,7 +98,7 @@ class Gate(Ends):
     `leads` is the other site that the card of this action showed, if any. `link` is the whole address
     of the link under the gesture. `wire` is what that card said would leave: a draft, a saved login, or the request
     in hand. `draft` reads what a press without a yes tries to send, for the card that will ask about it.
-    `talks`: that card said that the page speaks on a connection it keeps open. `own` knows what is of this job.
+    `follows`: it is a click on that link that needed no yes. `talks`: that card said that the page speaks on a connection it keeps open. `own` knows what is of this job.
     `clear` raises when nothing may leave any more: a Stop, a person at the screen, the time that is over.
     """
 
@@ -146,7 +147,7 @@ class Gate(Ends):
         self.lines = Lines(self)
         self.nothing_yet()
 
-    def nothing_yet(self, page=None, yes=False, submits=False, leads=None, link=None, wire=None, clear=None, draft=None, own=None):
+    def nothing_yet(self, page=None, yes=False, submits=False, leads=None, link=None, wire=None, clear=None, draft=None, own=None, follows=False):
         """How a gesture begins."""
         self.site, self.sites, self.loader = (origin(page.url), page.sites, page.loader) if page else ("null", [], None)
         self.target, self.frame = (page.target, page.frame) if page else (None, None)
@@ -159,6 +160,8 @@ class Gate(Ends):
         # Only the pressed link says where a tab may go: a script that sends one to an address with a question
         # mark can put anything there, or make the site do something.
         self.link = link
+        # `told`: how the gesture ended was said already.
+        self.next, self.told_end = Opened(link if follows else None), False
         # The other tabs that were there before the gesture, with all that is in them. No yes is for them.
         self.elders = self.at.keys() - {self.target}
         self.opened = {}
@@ -224,7 +227,11 @@ class Gate(Ends):
     def begin(self, page, talks, **how):
         self.client.call("Browser.getVersion")
         self.decide(all_of_them=True)
-        self.earlier = {**self.earlier, **self.between()}
+        now = self.between()
+        sure = all(one.get("lateOpened") for one in (self.earlier, now) if "late" in one)
+        self.earlier = {**self.earlier, **now}
+        if not sure:
+            self.earlier.pop("lateOpened", None)
         self.nothing_yet(page, **how)
         if self.hand is not self.wire:
             self.drop("refused")
@@ -254,7 +261,16 @@ class Gate(Ends):
         """What was stopped, or left, since the gesture before. It is told once."""
         self.leaks()
         late, leaked, self.late, self.leaked = sorted(set(self.late))[:5], self.leaked, [], False
-        return {**({"late": late} if late else {}), **({"leaked": True} if leaked else {})}
+        return {**({"late": late} if late else {}), **({"lateOpened": True} if late and self.only_opened() else {}),
+                **({"leaked": True} if leaked else {})}
+
+    def only_opened(self):
+        """Whether the gesture opened the page of its link, and all that was stopped since is of that page."""
+        return self.next.surely({*([self.target] if self.left else []), *self.opened})
+
+    def of_next(self, params, session):
+        """Whether the page of the link surely sent this. As the job ends only that page can still be going away."""
+        return self.parts.get(params.get("networkId")) in self.fresh or self.over and params["frameId"] in self.next.landed
 
     def told_before(self):
         earlier, self.earlier = self.earlier, {}
@@ -416,6 +432,8 @@ class Gate(Ends):
             self.readers.discard(params["sessionId"])
             return
         self.lines.hear(method, params, session)
+        tab = self.root.get(session)
+        self.next.hear(method, params, tab if self.at.get(tab) == session else None)
         if session in self.workers and method.startswith("Network."):
             # The page tells of its workers' requests.
             return
@@ -427,6 +445,8 @@ class Gate(Ends):
                 self.sites_of[target] = self.site_of(info["url"], self.sites_of.get(info.get("openerId")))
                 if self.during:
                     self.opened[target] = child
+                    if info.get("canAccessOpener"):
+                        self.next.tied.add(target)
                 elif self.target is not None:
                     self.elders |= {target}
             elif info["type"] in SHARED:
@@ -478,7 +498,7 @@ class Gate(Ends):
             if (session == self.main and not frame.get("parentId") and frame["loaderId"] != self.loader
                     and origin(frame["url"]) != "null"):
                 self.left = True
-            if self.left and session == self.main:
+            if self.left and session == self.main or tab in self.next.landed and session == self.at.get(tab):
                 self.fresh.add(frame["loaderId"])
             if self.hand and self.hand.page and session == self.at.get(self.hand.page.target) and not frame.get("parentId"):
                 self.hand.over = "moved"
@@ -756,7 +776,8 @@ class Gate(Ends):
     def known(self, params, session):
         """Whether the page said which part of it sends this. Only one that went away leaves a doubt."""
         reads = params["request"]["method"] in READS
-        return reads or not self.left or not self.during or session != self.main or params.get("networkId") in self.parts
+        new = self.left and session == self.main or self.root.get(session) in self.next.landed
+        return reads or not new or params.get("networkId") in self.parts
 
     def form(self, params, late):
         """Whether the browser sends a form, or an address a script made up for a tab, which can say
@@ -800,6 +821,7 @@ class Gate(Ends):
             # Nobody is at work, so nobody is asked.
             if known or whole or self.own_words.within(params):
                 self.late.append(site)
+                self.next.others |= not self.of_next(params, session)
                 self.mark(session, params["frameId"])
             return False
         # Of what a page that is gone sends, only the browser still tells, and not under any number. A yes was
@@ -843,8 +865,15 @@ class Gate(Ends):
         return False
 
     def stop(self, params, session):
-        self.stopped = True
+        self.stops(origin(params["request"]["url"]), self.of_next(params, session))
         self.mark(session, params["frameId"])
+
+    def stops(self, site, new):
+        """`new`: surely of the page that the gesture opened."""
+        self.stopped = True
+        self.next.others |= not new
+        if self.told_end:
+            self.late.append(site)
 
     def shows(self):
         """Whether the card showed a message, or a request, and the yes is for that."""
@@ -853,8 +882,11 @@ class Gate(Ends):
     def stop_line(self, site, later, session):
         """The page was about to say something to this site on a line it keeps open."""
         self.mark(session)
+        root = self.root.get(session)
+        new = root in self.next.landed and (later or root != self.target)
         if not self.during:
             self.late.append(site)
+            self.next.others |= not new
             return
         if self.lines.talks:
             # Another tab, that nobody was asked about. The one that was goes on.
@@ -864,7 +896,7 @@ class Gate(Ends):
         asks = not later and not self.shows() and not isinstance(self.wire, Login)
         if isinstance(self.wire, Draft):
             self.wire.after |= self.wire.found
-        self.stopped = True
+        self.stops(site, new)
         self.lines.held += bool(asks)
         (self.held if asks else self.aside).append(site)
 
@@ -876,6 +908,7 @@ class Gate(Ends):
             return False
         hand = Hand(params, session, origin(params["request"]["url"]), form, self.draft)
         # On hold is not refused: this page tries nothing else because of it, and stays if a person says yes.
-        self.stopped |= hand.whole
+        if hand.whole:
+            self.stops(hand.site, False)
         self.hand, self.void = hand if hand.whole else None, None
         return hand.whole

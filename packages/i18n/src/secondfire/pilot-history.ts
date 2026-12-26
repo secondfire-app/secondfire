@@ -74,6 +74,12 @@ function ended({ action, result }: PilotHistoryEntry) {
           "Pressed. The page wanted to send something more and Pilot stopped it: outcome uncertain",
         context: "Pilot history",
       });
+    case "opened":
+      return t({
+        message:
+          "Page opened. Some parts may be missing: Pilot stopped what the page wanted to send by itself.",
+        context: "Pilot history",
+      });
     case "expired":
       return t({
         message: "Expired without an answer: it did not leave",

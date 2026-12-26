@@ -51,6 +51,7 @@ import {
   PILOT_ENDED,
   PILOT_ENDINGS,
   PILOT_NEEDS_URL,
+  PILOT_OPENED,
   PILOT_STOPPED,
   PILOT_UNSEEN,
   PILOT_WORKING,
@@ -1355,6 +1356,50 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       unsure: [expect.stringContaining('pressed "Apri ordine"')],
     });
     expect(await lines(runId)).toEqual(["job done", "open done", "click stopped", "closed done"]);
+  });
+
+  it.each([
+    [
+      "with the action",
+      (): object => ({ ok: true, clock: page.clock, done: "done", kept: true, opened: true }),
+      {},
+    ],
+    ["later", (): undefined => undefined, { late: [SHOP], lateOpened: true }],
+  ] as const)(
+    "says that parts may be missing when only the page of a link was stopped %s",
+    async (_name, reply, ended) => {
+      engine.session = async (say) => {
+        await say(act(click(0)));
+        await say(finished);
+      };
+      page.onAct = reply;
+      page.ended = () => ({ ...ended, closed: [SHOP] }) as Partial<PilotEnded>;
+      const runId = await ask();
+      await answer(runId, "allow");
+      expect(last()).toMatchObject({
+        ok: false,
+        ended: PILOT_OPENED,
+        done: [expect.stringContaining("opened")],
+        opened: [expect.stringContaining('pressed "Apri ordine"')],
+      });
+      expect(last()).not.toHaveProperty("unsure");
+      expect(await lines(runId)).toEqual(["job done", "open done", "click opened", "closed done"]);
+    },
+  );
+
+  it("calls an opened page uncertain once something else was stopped after it", async () => {
+    engine.session = async (say) => {
+      page.onAct = () => ({ ok: true, clock: page.clock, done: "done", kept: true, opened: true });
+      await say(act(click(0)));
+      page.onAct = () => ({ ok: true, clock: page.clock, done: "done", late: [SHOP] });
+      await say(act(click(1)));
+      await say(finished);
+    };
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(await lines(runId)).toEqual(["job done", "open done", "click stopped", "click done"]);
+    expect(last()).toMatchObject({ ok: false, unsure: [expect.stringContaining("Apri ordine")] });
+    expect(last()).not.toHaveProperty("opened");
   });
 
   it("tells of the action before when the page was stopped only later", async () => {

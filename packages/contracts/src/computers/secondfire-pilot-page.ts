@@ -265,6 +265,7 @@ const PilotEndedSchema = z.strictObject({
   /** Nothing was held for this job. */
   none: z.literal(true).optional(),
   late: few.optional(),
+  lateOpened: z.literal(true).optional(),
   leaked: z.literal(true).optional(),
 });
 export type PilotEnded = z.infer<typeof PilotEndedSchema>;
@@ -318,8 +319,12 @@ export const PilotPageReplySchema = z.union([
         .optional(),
       /** Something of this site, or of the job, was stopped: nobody knows whether the action went through. */
       kept: z.literal(true).optional(),
+      /** With `kept`: a plain click opened the page of its link, and only that page was stopped. */
+      opened: z.literal(true).optional(),
       /** Where something was stopped after the gesture before had ended. */
       late: few.optional(),
+      /** With `late`: that gesture opened the page of a link, and only that page was stopped. */
+      lateOpened: z.literal(true).optional(),
       /** Something left while no gesture had a yes. */
       leaked: z.literal(true).optional(),
       /** Where what was held back was going, or the site in front. */
@@ -335,7 +340,8 @@ export const PilotPageReplySchema = z.union([
         .optional(),
     })
     /** An outcome with one part in doubt is in doubt. A reply that says otherwise is not believed at all. */
-    .refine(({ done, halfway, refused, sent }) => {
+    .refine(({ done, halfway, refused, sent, kept, opened, late, lateOpened }) => {
+      if ((opened && !kept) || (lateOpened && !late)) return false;
       if (halfway) return done === "part";
       if (refused) return done === "done";
       return done !== "held" || !sent;
