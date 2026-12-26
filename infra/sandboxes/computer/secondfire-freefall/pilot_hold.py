@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 import page_secrets
+import pilot_client
 import pilot_gate
 import pilot_guard
 import pilot_page
@@ -150,10 +151,10 @@ def serve(browser, args):
         beside.beat()
         # Whoever asked for this step does not wait for it any more: that is how a Stop reaches here.
         if asking and select.select([asking], [], [], 0)[0] and not asking.recv(1, socket.MSG_PEEK):
-            pilot_gate.STOP.set()
+            pilot_client.STOP.set()
 
     with contextlib.closing(socket.socket(socket.AF_UNIX)) as server, contextlib.closing(
-            pilot_gate.PilotClient(page_secrets.discover_ws_url(port))) as client:
+            pilot_client.PilotClient(page_secrets.discover_ws_url(port))) as client:
         with contextlib.suppress(FileNotFoundError):
             (place / "ended").unlink()
         client.connect()
@@ -174,7 +175,7 @@ def serve(browser, args):
                         raise pilot_page.OtherWindow()
 
                 hold.until, looked = time.time() + STARTS_S, 0
-                while time.time() < hold.until + MORE_S and not (beside.over or pilot_gate.STOP.is_set()):
+                while time.time() < hold.until + MORE_S and not (beside.over or pilot_client.STOP.is_set()):
                     if select.select([server, client._sock], [], [], 0.05 if hold.gate.restless else LOOK_S)[0] or hold.gate.restless:
                         hold.turn(0)
                     beside.beat()

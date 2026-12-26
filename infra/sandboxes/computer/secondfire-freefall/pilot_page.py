@@ -16,7 +16,8 @@ from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 import page_secrets
-from pilot_gate import Changed, BLANK, Dialog, Leaving, PilotClient, Stopped, Unwatched, approved, origin
+from pilot_client import Changed, Dialog, Leaving, PilotClient, Stopped, Unwatched, approved, origin
+from pilot_end import BLANK
 from pilot_draft import Draft, fits
 from pilot_hand import cookies, place
 from pilot_own import Own

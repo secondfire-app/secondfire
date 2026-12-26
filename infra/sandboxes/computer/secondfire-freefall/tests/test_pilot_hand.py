@@ -11,6 +11,7 @@ from test_pilot import HEAD
 from test_pilot_send import SendTest
 
 # Found by what those load.
+import pilot_client  # noqa: E402
 import pilot_gate  # noqa: E402
 import pilot_hand  # noqa: E402
 import pilot_page  # noqa: E402
@@ -159,7 +160,7 @@ class HandTest(SendTest):
         def hear(gate, method, params, session):
             heard(gate, method, params, session)
             if method == "Fetch.requestPaused" and params["request"]["method"] == "POST":
-                pilot_gate.STOP.set()
+                pilot_client.STOP.set()
         for name in ("timer", "tab"):
             with self.subTest(name):
                 self.look("/" + name)

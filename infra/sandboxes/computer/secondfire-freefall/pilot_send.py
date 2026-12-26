@@ -5,7 +5,6 @@ place in the one request that may carry them.
 """
 import base64
 import contextlib
-import hashlib
 import html
 import json
 import secrets

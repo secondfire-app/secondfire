@@ -29,6 +29,8 @@ sys.path[:0] = [str(HERE.parent), str(COMPUTER)]
 BROWSER_FLAGS = re.search(r"--disable-features=\S+", (COMPUTER / "rakazo-browser").read_text())[0].strip('"') + ",LocalNetworkAccessChecks"
 
 import page_secrets  # noqa: E402
+import pilot_client  # noqa: E402
+import pilot_end  # noqa: E402
 import pilot_gate  # noqa: E402
 import pilot_hold  # noqa: E402
 import pilot_page  # noqa: E402
@@ -156,7 +158,7 @@ def saying_why(watched):
         began = time.monotonic()
         try:
             return watched(gate)
-        except pilot_gate.Unwatched:
+        except pilot_client.Unwatched:
             lines, answers = gate.lines, gate.client._pending
             print("Not watched:", gate.unwatched, [(session[:4], method, answers.get(number)) for number, (session, method)
                   in gate.asked.items()], list(lines.arming.values()), [one["why"] for one in lines.standing.values()],
@@ -164,7 +166,7 @@ def saying_why(watched):
             raise
         finally:
             took = time.monotonic() - began
-            if took > pilot_gate.WATCHED_S / 4:
+            if took > pilot_end.WATCHED_S / 4:
                 print(f"Watched after {took:.1f}s, load {os.getloadavg()[0]:.1f} on {os.cpu_count()}", file=sys.stderr)
 
     return told
@@ -201,7 +203,7 @@ class Held:
         """The job is over: what the computer says of it. Nothing when no gesture was made."""
         with self.turns:
             hold, self.hold = self.hold, None
-            pilot_gate.STOP.clear()
+            pilot_client.STOP.clear()
             assert not self.wrong, self.wrong
             if hold:
                 self.ended = hold.end()
@@ -214,7 +216,7 @@ class Held:
                 return pilot_page.step(self.browser, self.port, args, self.check_input)
             with self.turns:
                 if not self.hold:
-                    client = pilot_gate.PilotClient(page_secrets.discover_ws_url(self.port))
+                    client = pilot_client.PilotClient(page_secrets.discover_ws_url(self.port))
                     client.connect()
                     self.hold = pilot_hold.Hold(self.browser, self.port, client)
                     threading.Thread(target=self.holds, daemon=True).start()

@@ -230,9 +230,11 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/computer/secondfire-freefall/navigation.js`
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_continuous.py`
 - `infra/sandboxes/computer/secondfire-freefall/pilot.js` — Reads and seals what is under a gesture, and lets only that gesture through.
+- `infra/sandboxes/computer/secondfire-freefall/pilot_client.py` — The line to the browser, the names of sites, and what can end a step early.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_draft.js` — Reads in the page what a press would send: what a person sees, what the page hides and the form as the browser would send it.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_draft.py` — Reads the request that leaves, against the draft a person said yes to. The rule is closed: what was not shown or told stops it.
-- `infra/sandboxes/computer/secondfire-freefall/pilot_gate.py` — Holds what the pages send from the first gesture of a job to its end, and closes every page where something was stopped before it lets go. When it cannot be sure, the outcome is uncertain.
+- `infra/sandboxes/computer/secondfire-freefall/pilot_end.py` — How a step ends and how the job does: which pages are closed, and whether that is sure.
+- `infra/sandboxes/computer/secondfire-freefall/pilot_gate.py` — Holds what the pages send, from the first gesture of a job to its end.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_guard.py` — Closes everything when what holds the browser dies or is silent.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_hand.py` — The one request that waits in the browser for a yes, and what must still be true when the yes comes.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_hold.py` — The process that holds the browser for a whole job, and the socket each step asks it through.

@@ -11,40 +11,25 @@ import contextlib
 import json
 import re
 import secrets
-import select
-import threading
 import time
-from urllib.parse import urlsplit
 
-import page_secrets
+import pilot_end
+from pilot_client import Changed, Dialog, Unwatched, approved, family, origin
 from pilot_draft import Draft
-from pilot_lines import Lines
+from pilot_end import WATCHED_S, Ends
 from pilot_hand import Hand
+from pilot_lines import Lines
 from pilot_own import Own
 from pilot_send import FreshConnections, Login
 
 READS = ("GET", "HEAD", "OPTIONS")
-BLANK = "about:blank"
 # What a site asks the browser to do later, also with no page of it open. Nobody could hold that.
 LATER = ("background-sync", "periodic-background-sync", "background-fetch")
-# How long the browser may take to say what a site still wants to send later.
-TAGS_S = 2
-# How long what a page asked for may take to be on hold.
-ASKED_S = 1
-# How long the page must send nothing new, and how long to wait for that at most.
-QUIET_S, MOST_S = 0.3, 1.5
-# How long a page that is going away may take to say that it is done with that.
-LEAVES_S = 3
-# How long after the gesture a page may still be on its way, and how long its loading may take to end once
-# it was told to stop. The supervisor gives the whole step 25 seconds.
-ARRIVE_S, STOP_S = 10, 2
-# How long a request may wait for the page to say what it is part of, and all tabs to be watched.
-TELL_S, WATCHED_S = 0.15, 4
+# How long after the gesture a page may still be on its way. The supervisor gives the whole step 25 seconds.
+ARRIVE_S = 10
+# How long a request may wait for the page to say what it is part of.
+TELL_S = 0.15
 WATCH = {"autoAttach": True, "waitForDebuggerOnStart": True, "flatten": True}
-# How many times pages are closed, when closing them brings more.
-MOST_TABS = 3
-# Chromium's answer for a tab that is closed already.
-CLOSED = "'code': -32001"
 PAGES, SHARED = ("page", "iframe"), ("service_worker", "shared_worker")
 PASSWORD = re.compile(r"""<input\b[^>]*\btype\s*=\s*["']?password""", re.I)
 HOLD = [("Fetch.enable", {"patterns": [{"urlPattern": "*"}]}), ("Network.enable", {"maxPostDataSize": 0})]
@@ -105,117 +90,7 @@ LEAVING = """((token) => {
 })"""
 
 
-class Leaving(Exception):
-    """The page waits for a yes to go to the next one, and answers nothing before."""
-
-
-class Changed(Exception):
-    """The page is no longer what was read. Nothing reached it."""
-
-
-class Dialog(Exception):
-    """The page opened a question of its own. It is left for the person."""
-
-
-class Unwatched(Exception):
-    """Some tab of the browser could send something without being seen."""
-
-
-def origin(address):
-    parts = urlsplit(address)
-    return f"{parts.scheme}://{parts.netloc.lower()}" if parts.scheme in ("http", "https") else "null"
-
-
-def approved(site, sites):
-    """Whether a person said yes to this site: that very one, its secure address, or its www name."""
-    def names(one):
-        parts = urlsplit(one)
-        host = parts.netloc.removeprefix("www.")
-        # The same address with a lock. A port of its own is another service.
-        return {(parts.scheme, host), ("https", host)} if parts.port is None else {(parts.scheme, host)}
-
-    parts = urlsplit(site)
-    return (parts.scheme, parts.netloc.removeprefix("www.")) in set().union(*map(names, sites))
-
-
-def family(site):
-    """Sites with the same last two labels are taken as one owner's, only to choose what to say."""
-    return (urlsplit(site).hostname or "").split(".")[-2:]
-
-
-class Stopped(Exception):
-    """A person pressed Stop while something was on its way."""
-
-
-# Set when nobody waits for this step any more.
-STOP = threading.Event()
-
-
-class PilotClient(page_secrets.CdpClient):
-    gate = None
-
-    def __init__(self, url, beat=lambda: None):
-        super().__init__(url)
-        # `beat`: says that somebody is still here, each time that the browser is asked something.
-        # `reads`: the tab whose page is asked something just now.
-        self._then, self.beat, self.reads = {}, beat, None
-
-    def call(self, *args, **more):
-        self.beat()
-        if STOP.is_set() and not (self.gate and self.gate.closing):
-            raise Stopped()
-        return super().call(*args, **more)
-
-    def listen(self, seconds):
-        """Hear what the browser says, without asking it anything. Waits for the first word at most this long."""
-        self.beat()
-        while self._buf or select.select([self._sock], [], [], seconds)[0]:
-            self._sock.settimeout(10)
-            message, seconds = json.loads(self._read_frame()), 0
-            if not isinstance(message, dict):
-                continue
-            if message.get("id") in self._pending:
-                self._pending[message["id"]] = message
-            elif message.get("method"):
-                self._handle_event(message)
-
-    def post(self, method, params, session, then=None):
-        """A command nobody waits the answer of, sent while another one is still running. `then` gets the answer."""
-        number = self._next_id
-        self._next_id += 1
-        if then:
-            self._then[number] = then
-        to = dict(sessionId=session) if session else {}
-        self._send(1, json.dumps(dict(id=number, method=method, params=params, **to)).encode())
-        return number
-
-    def _read_frame(self):
-        frame = super()._read_frame()
-        answer = self._then and re.match(rb'\{"id":\s*(\d+)', frame)
-        then = answer and self._then.pop(int(answer.group(1)), None)
-        if not then:
-            return frame
-        then(json.loads(frame))
-        return frame
-
-    def _handle_event(self, message):
-        if self.gate:
-            self.gate.hear(message.get("method"), message.get("params") or {}, message.get("sessionId"))
-            if self.reads and self.gate.leaves(self.reads):
-                raise Leaving()
-        if message.get("method") == "Page.javascriptDialogOpening" and (
-                not self.gate or self.gate.active and not self.gate.closing and not self.gate.stopped):
-            raise Dialog()
-        super()._handle_event(message)
-
-    def _skipped_event(self, head):
-        super()._skipped_event(head)
-        found = re.match(rb'\{"method":"Fetch\.requestPaused","params":\{"requestId":"([^"]+)"', head)
-        if self.gate and found:
-            self.gate.refuse_unread(found.group(1).decode())
-
-
-class Gate:
+class Gate(Ends):
     """All that the browser sends, from the first gesture of a job to its end, and one gesture at a time in it.
 
     `gesture` says what the next one may let out. `yes` is a person's own yes to it, `submits` one to sending a form.
@@ -736,7 +611,7 @@ class Gate:
 
     def end_workers(self):
         """Its request is gone only once the worker is. One that does not end is refused like any other."""
-        end = time.monotonic() + LEAVES_S
+        end = time.monotonic() + pilot_end.LEAVES_S
         while self.ending() and time.monotonic() < end:
             time.sleep(0.02)
         for worker in self.ending():
@@ -763,7 +638,7 @@ class Gate:
                 if self.leads_on(params.get("networkId")):
                     self.went = origin(params["request"]["url"]), params["resourceType"] == "Document"
                 self.until = max(self.until, time.monotonic() + ARRIVE_S)
-                self.limit = max(self.limit, self.until + LEAVES_S)
+                self.limit = max(self.limit, self.until + pilot_end.LEAVES_S)
                 self.client.post("Fetch.continueRequest", dict(requestId=params["requestId"], **more), session)
         finally:
             self.releasing = False
@@ -787,7 +662,7 @@ class Gate:
         if self.went[1] and hand.session is not None:
             self.coming[params["frameId"]] = number, hand.session
         self.until = max(self.until, time.monotonic() + ARRIVE_S)
-        self.limit = max(self.limit, self.until + LEAVES_S)
+        self.limit = max(self.limit, self.until + pilot_end.LEAVES_S)
         try:
             self.client.call("Fetch.continueRequest", dict(requestId=params["requestId"], **hand.filled()), session_id=hand.session)
         except RuntimeError as error:
@@ -824,7 +699,7 @@ class Gate:
         (url, session, number), (site, page) = self.onward, self.went
         if self.final not in range(200, 300) or not approved(origin(url), [site]):
             return True
-        end = time.monotonic() + LEAVES_S
+        end = time.monotonic() + pilot_end.LEAVES_S
         while time.monotonic() < end:
             with contextlib.suppress(RuntimeError, TimeoutError):
                 if not page:
@@ -1004,299 +879,3 @@ class Gate:
         self.stopped |= hand.whole
         self.hand, self.void = hand if hand.whole else None, None
         return hand.whole
-
-    def hush(self, sessions):
-        """No script of these begins any more, and none is left in the middle of a call: see `Lines.gone`."""
-        for session in sessions:
-            self.client.call("Emulation.setScriptExecutionDisabled", {"value": True}, session_id=session, timeout_s=2)
-        self.lines.rest()
-
-    def cancel(self, session):
-        """The rest of the page's script waits behind its question, and would run once nobody holds it any more.
-        Cancel is the only answer that asks for nothing."""
-        self.client.post("Page.handleJavaScriptDialog", {"accept": False}, session)
-
-    # -------------------------------------------------------------------------------- how the job ends
-    def finish(self):
-        """Close every page where something was stopped, with all that works for it, so that nothing of it tries
-        again once nobody looks. Then the browser is free. What was closed, and what else that took along."""
-        self.closing, self.over, told = True, True, dict(closed=set(), dropped=set())
-        if not self.fresh_connections:
-            return dict(sure=True)
-        self.lost = self.sent = False
-        self.drop("refused")
-        sure = True
-        for _ in range(MOST_TABS):
-            self.client.call("Browser.getVersion")
-            # A page that stands still at a call right now is one to close as well.
-            end = time.monotonic() + ASKED_S
-            while not self.lines.settled() and time.monotonic() < end:
-                self.client.call("Browser.getVersion")
-                time.sleep(0.02)
-            sure &= self.lines.settled()
-            self.decide(all_of_them=True)
-            stuck = {target: sites & {self.sites_of.get(target)} for target, sites in self.stuck.items() if target in self.at}
-            stuck = {target: sites for target, sites in stuck.items() if sites}
-            sites = self.stuck_sites | set().union(*self.stuck.values())
-            self.stuck, self.stuck_sites = {}, set()
-            if not sites:
-                break
-            sure &= self.shut(stuck, sites, told)
-        else:
-            sure = False
-        self.end_workers()
-        self.untell()
-        self.tell("stop()")
-        self.lines.close()
-        self.fresh_connections.__exit__()
-        self.client.call("Browser.getVersion")
-        told = {name: sorted(site for site in sites if site != "null")[:5] for name, sites in told.items()}
-        return dict({name: sites for name, sites in told.items() if sites}, sure=sure and not self.lost)
-
-    def shut(self, stuck, sites, told):
-        """These pages, and the scripts that live without one on these sites. Whether all of it is surely gone."""
-        try:
-            for session in self.dialogs & self.of(*stuck):
-                self.cancel(session)
-            waits = {site for target in stuck for site in stuck[target] if self.wants_later(target)}
-            # First of all, so that no script of it can open one more tab while the others close.
-            self.hush(self.of(*stuck) & self.talking)
-            for one in self.client.call("Target.getTargets", {"filter": [{"type": "shared_worker"}]})["targetInfos"]:
-                if origin(one["url"]) in sites:
-                    self.client.call("Target.closeTarget", {"targetId": one["targetId"]})
-            forgotten = self.unregister(sites)
-            # What the page asked for last may not be on hold yet. Closed now, nobody would know that it stayed.
-            end = time.monotonic() + ASKED_S
-            while not self.paused.issuperset(self.seen) and time.monotonic() < end:
-                self.client.call("Browser.getVersion")
-                time.sleep(0.02)
-            self.tell("begin()")
-            for target in stuck.keys() & self.at.keys():
-                try:
-                    self.client.call("Page.navigate", {"url": BLANK}, session_id=self.at[target], timeout_s=5)
-                except RuntimeError as error:
-                    if CLOSED not in str(error):
-                        raise
-            # What each part of it sends as it goes away is held, and waited for: that runs with the scripts
-            # turned off just the same.
-            self.settle()
-            self.client.call("Network.clearBrowserCache", session_id=self.fresh_connections.session)
-            left = {one["targetId"] for one in self.client.call("Target.getTargets")["targetInfos"] if one["url"] != BLANK}
-            told["dropped"] |= waits & forgotten
-            told["closed"] |= {site for target in stuck.keys() - left for site in stuck[target]}
-            # What was refused while these closed was theirs.
-            for target in stuck.keys() - left:
-                self.stuck.pop(target, None)
-            return not stuck.keys() & left and forgotten >= sites
-        except (RuntimeError, TimeoutError):
-            return False
-
-    def wants_later(self, target):
-        """Whether this site had asked for something to be sent later. Since the first gesture none can, so it is older."""
-        session = self.at.get(target)
-        with contextlib.suppress(RuntimeError, TimeoutError, KeyError):
-            frame = page_secrets.main_frame(self.client, session)["id"]
-            world = self.client.call("Page.createIsolatedWorld", dict(frameId=frame, worldName=self.token), session_id=session)
-            found = self.client.call("Runtime.evaluate", dict(
-                expression="""(async () => {
-                  for (const one of await navigator.serviceWorker.getRegistrations())
-                    if ((await one.sync?.getTags())?.length) return true;
-                  return false })()""",
-                contextId=world["executionContextId"], awaitPromise=True, returnByValue=True), session_id=session, timeout_s=TAGS_S)
-            return found["result"].get("value") is True
-        return False
-
-    def unregister(self, sites):
-        """The browser itself wakes a service worker, with no page open, to send what did not leave. The sites that
-        surely have none any more."""
-        session = self.fresh_connections.session
-        self.serves = None
-        self.client.call("ServiceWorker.enable", session_id=session)
-
-        def wait(ready):
-            end = time.monotonic() + LEAVES_S
-            while not ready() and time.monotonic() < end:
-                self.client.call("Browser.getVersion")
-                time.sleep(0.02)
-            return ready()
-
-        def left():
-            return {origin(scope) for scope, there in self.serves.items() if there} & sites
-
-        if not wait(lambda: self.serves is not None):
-            return set()
-        for scope, there in list(self.serves.items()):
-            if there and origin(scope) in sites:
-                self.client.call("ServiceWorker.unregister", {"scopeURL": scope}, session_id=session)
-        wait(lambda: not left())
-        self.client.call("ServiceWorker.disable", session_id=session)
-        return sites - left()
-
-    def outcome(self, done, sure=True):
-        """How a step ended, whatever the step was. This is the only place that says it, and has one rule: when nobody
-        can tell how one part of it went, nobody can tell how it went. `sure`: what only that step can know."""
-        loose = done == "part" or not sure
-        # The last time that anybody listens to the browser. What is read after it is all from the same moment.
-        loose |= self.lines.slipped()
-        loose |= self.unclear()
-        found, after = bool(self.message() and self.message().found), self.twice()
-        if self.hand and self.hand.over:
-            # The page gave it up at once.
-            self.aside.append(self.hand.site)
-            self.drop("moved")
-        done = "held" if self.held or self.hand else done
-        # What stayed and what left cannot both be the whole story.
-        doubt = loose or after or done == "held" and (self.sent or bool(self.lines.spoke) or found)
-        if doubt:
-            # Nobody knows what came of it, so there is nothing to ask, and the page may not go on when nobody looks.
-            self.drop("refused")
-            self.mark(self.main)
-        aside, told = self.aside, {}
-        if self.hand:
-            # One is asked about. The others of the same gesture go without.
-            aside = aside + self.held
-        if found and after and not loose and self.answers.get(self.wire.request) in range(200, 400):
-            # The message surely left, and only what the page wanted to send after it stayed.
-            aside, told = aside + self.held, dict(sent=True, halfway=True)
-        elif found:
-            told = {"refused" if self.refused() and not doubt else "sent": True}
-        if aside:
-            told["aside"] = sorted(set(aside))[:5]
-        if self.stopped and done == "done":
-            told["kept"] = True
-        return dict(told, ok=True, done="part" if doubt else done)
-
-    def message(self):
-        return self.wire if isinstance(self.wire, (Draft, Hand)) else None
-
-    def twice(self):
-        """Who sends something more once the message left may be sending the message in two parts."""
-        return bool(self.message() and self.message().after)
-
-    def unclear(self):
-        """Whether nobody knows what came of it: a page never arrived, or something left that could not be held."""
-        unanswered = any(one is None or one == "failed" or one >= 500 for one in self.answers.values())
-        # What a page says on a line it keeps open cannot be held: a message may have left that way.
-        draft = self.message()
-        aloud = draft and (self.astray or not draft.found and self.frames and not self.lines.talks)
-        return bool(self.lost or unanswered or aloud or any(number not in self.paused for number in self.seen))
-
-    def refuse_unread(self, request):
-        """Too large to read whose it is, so every tab is told to stop it."""
-        for session in (None, *self.sessions):
-            self.client.post("Fetch.failRequest", dict(requestId=request, errorReason="Aborted"), session)
-        self.mark(self.main)
-        if not self.during:
-            self.late.append(self.site)
-            return
-        self.held.append(self.site)
-        self.stopped = True
-        # A second yes would end the same way, so there is nothing left to ask.
-        self.sent = self.sent or self.yes
-
-    def settle(self):
-        """Wait until the page has sent nothing new for a moment, and what was on its way is there."""
-        self.last = start = time.monotonic()
-        self.called, self.limit = None, max(self.until, start) + LEAVES_S
-        self.quiet(start, self.until)
-        if self.coming:
-            # Let go now, the page would still be replaced later, with nobody to hold what it sends then.
-            # Its site was asked already, so what came of that is not known.
-            self.sent = self.lost = True
-            # A frame of another site stops only along with the page around it.
-            for session in {self.main, *(session for _, session in self.coming.values())} & self.sessions:
-                with contextlib.suppress(RuntimeError):
-                    self.client.call("Page.stopLoading", session_id=session)
-            self.quiet(start, time.monotonic() + STOP_S)
-        self.decide(all_of_them=True)
-        self.watched()
-        self.settled = True
-        if self.onward and self.astray is None and not self.closing:
-            self.astray = self.strayed()
-            self.decide(all_of_them=True)
-
-    def quiet(self, start, until):
-        while True:
-            now = time.monotonic()
-            still = now >= min(self.last + QUIET_S, max(start, self.arrived) + MOST_S)
-            until = max(until, self.until) if not self.lost else until
-            waits = self.coming or None in self.answers.values()
-            still = self.lines.settled() and still or now >= until + LEAVES_S
-            if still and (now >= until if waits else self.all_said(now)):
-                return
-            self.client.call("Browser.getVersion")
-            self.decide()
-            time.sleep(self.lines.pause())
-
-    def all_said(self, now):
-        """Whether each page is still there or said that it is gone. The wait for that ends with a doubt."""
-        if self.lost:
-            return True
-        if now >= self.limit:
-            self.sent = self.lost = True
-            return True
-        if self.called is None:
-            self.word, self.called = secrets.token_hex(4), now
-            self.calls = {number: session for number, session in self.tell(f"say('{self.word}')").items() if not self.silent(session)}
-            # A worker only has to be free again: what it was given to do, it did.
-            for session in self.sessions - self.talking:
-                self.calls[self.client.post("Runtime.evaluate", {"expression": "0"}, session)] = session
-            for number in self.calls:
-                self.client._pending[number] = None
-            return False
-        if now < self.working or self.ending():
-            return False
-        for number, session in list(self.calls.items()):
-            # One that is busy answers late: it may well be one of its frames that is going away.
-            if self.client._pending[number] is not None or session not in self.sessions:
-                del self.calls[number], self.client._pending[number]
-                self.called = now
-                if session not in self.talking:
-                    # What it sent just before may still be on its way here.
-                    self.last = self.arrived = now
-        if not self.unheard() and self.talking.issuperset(self.calls.values()):
-            return True
-        if not self.calls and now >= self.called + LEAVES_S:
-            self.sent = self.lost = True
-            return True
-        return False
-
-    def unheard(self):
-        """Pages that may still be busy with going away."""
-        left, free = set(), set()
-        for page, session in self.pages.items():
-            if (self.word, page) in self.here or self.silent(session):
-                free.add(session)
-            # A frame shares one thread with the page around it, which is older: that one is not busy any more.
-            elif page not in self.gone and session not in free:
-                left.add(page)
-        return left
-
-    def close_opened(self):
-        """What the gesture opened goes with it when it is held: asked again, it opens once."""
-        # What comes while these close is closed next. A page that never ends opening more is not known to be gone.
-        for _ in range(MOST_TABS):
-            if not self.opened:
-                return
-            self.close_these()
-        self.sent = self.sent or bool(self.opened)
-
-    def close_these(self):
-        # A page that was written anew by a script lost everything that listened, also what tells that it is gone.
-        self.tell("begin()")
-        with contextlib.suppress(RuntimeError, TimeoutError):
-            self.hush(self.of(*self.opened) & self.talking)
-        closing = dict(self.opened)
-        for session in closing.values():
-            # What a page sends while its tab is closed can no longer be held, so the tab is emptied first.
-            # One that cannot be emptied is closed all the same: left open, it would go on sending. What it
-            # sends then nobody sees, so the outcome is not known.
-            try:
-                self.client.call("Page.navigate", {"url": BLANK}, session_id=session, timeout_s=WATCHED_S)
-            except (RuntimeError, TimeoutError) as error:
-                self.sent = self.sent or CLOSED not in str(error)
-        self.settle()
-        for target in closing:
-            with contextlib.suppress(RuntimeError):
-                self.client.call("Target.closeTarget", {"targetId": target})
-            del self.opened[target]

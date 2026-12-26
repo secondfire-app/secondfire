@@ -10,7 +10,7 @@ from pathlib import Path
 
 from test_pilot import HEAD, PageTest
 
-from pilot_gate import approved
+from pilot_client import approved
 
 FACTS = json.loads((Path(__file__).resolve().parent / "pilot_facts.json").read_text(encoding="utf-8"))
 POST = "fetch('/hit',{method:'POST'})"

@@ -11,6 +11,7 @@ from unittest.mock import patch
 from pilot_lab import Lab
 from test_pilot import HEAD, PageTest
 
+import pilot_end
 import pilot_gate
 
 LEAVES = """addEventListener('pagehide', () => { %s; fetch('http://localhost:' + location.port + '/leaving',
@@ -187,14 +188,14 @@ class SlowTest(PageTest):
         # be cut off as the page is closed: that is a doubt.
         found, left = self.go("toFar", "/busy?frame=1500", wait=2.5)
         self.assertEqual((found["ok"], found.get("done") in ("held", "part"), left), (True, True, []), found)
-        with patch.object(pilot_gate, "LEAVES_S", 0.5):
+        with patch.object(pilot_end, "LEAVES_S", 0.5):
             for way, who in (("away", "top"), ("fromFar", "frame"), ("farToBlank", "frame")):
                 with self.subTest(way):
                     found, _ = self.go(way, f"/busy?{who}=1500")
                     self.assertEqual((found["ok"], found.get("done")), (True, "part"), found)
 
     def test_a_page_cannot_make_itself_look_gone(self):
-        with patch.object(pilot_gate, "LEAVES_S", 0.5):
+        with patch.object(pilot_end, "LEAVES_S", 0.5):
             for name in TRICKS:
                 with self.subTest(name):
                     found, _ = self.go("away", f"/{name}?top=1500")

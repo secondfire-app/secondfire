@@ -10,7 +10,8 @@ from unittest.mock import patch
 
 from test_pilot import HEAD, PageTest
 
-from pilot_gate import Gate, PilotClient
+from pilot_client import PilotClient
+from pilot_gate import Gate
 
 SENDS = "const post = (path, site = location.origin) => fetch(site + path, { method: 'POST', body: 'x' });"
 WAYS = HEAD + f"""<button id=go type=button>Apri scheda</button>

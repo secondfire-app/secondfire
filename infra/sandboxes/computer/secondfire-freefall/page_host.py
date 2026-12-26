@@ -555,12 +555,12 @@ def browser_process(port):
 
 
 def pilot_session(browser, args):
-    import pilot_gate
+    import pilot_client
     import pilot_hold
     import pilot_page
     from input_guard import front_window, input_guard
 
-    over, stops = threading.Event(), [pilot_gate.STOP.set]
+    over, stops = threading.Event(), [pilot_client.STOP.set]
 
     def stop():
         # Whoever holds the browser puts away first what this step was at.
