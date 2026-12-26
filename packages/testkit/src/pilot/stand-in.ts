@@ -7,6 +7,7 @@ import { syncBuiltinESMExports } from "node:module";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { createInterface } from "node:readline";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
@@ -202,14 +203,24 @@ async function read(request: IncomingMessage) {
 const pieceOf = (command: PageBrowserCommand) =>
   command.command === "freefall_pilot" ? `pilot ${command.op}` : "classic page";
 
-/** The bot's screen, played by a Chromium of this machine: one new process for each command. */
+/** The bot's screen, played by a Chromium of this machine and one process that has its commands. */
 class Computer extends FakeSandboxProvider {
   private readonly boot = randomUUID();
+  private readonly page;
+  private readonly replies;
+  private last: Promise<unknown> = Promise.resolve();
   constructor(
     private readonly pieces: Pieces,
-    private readonly port: number,
+    port: number,
   ) {
     super();
+    this.page = childProcess.spawn("python3", ["-B", PAGE, String(port)], {
+      stdio: ["pipe", "pipe", "inherit"],
+    });
+    this.replies = createInterface({ input: this.page.stdout })[Symbol.asyncIterator]();
+  }
+  endPage() {
+    this.page.stdin.end();
   }
   override async provision(...args: Parameters<FakeSandboxProvider["provision"]>) {
     return { ...(await super.provision(...args)), kind: "docker" } as ComputerRef;
@@ -219,25 +230,16 @@ class Computer extends FakeSandboxProvider {
     if (command.command === "freefall_stop") return { ok: true, stopped: true };
     if (command.command === "purchase_check")
       return { ok: true, url: "http://127.0.0.1/", title: "" };
-    return timed(
-      this.pieces,
-      pieceOf(command),
-      () =>
-        new Promise<never>((resolve, reject) => {
-          const child = childProcess.spawn("python3", ["-B", PAGE, String(this.port)], {
-            stdio: ["pipe", "pipe", "inherit"],
-          });
-          let out = "";
-          child.stdout.on("data", (chunk) => {
-            out += chunk;
-          });
-          child.on("error", reject);
-          child.on("close", (code) =>
-            code === 0 ? resolve(JSON.parse(out) as never) : reject(new Error(`Exit ${code}`)),
-          );
-          child.stdin.end(JSON.stringify(command));
-        }),
+    const turn = this.last.then(() =>
+      timed(this.pieces, pieceOf(command), async () => {
+        this.page.stdin.write(`${JSON.stringify(command)}\n`);
+        const { value } = await this.replies.next();
+        if (!value) throw new Error("The page process ended");
+        return JSON.parse(value) as never;
+      }),
     );
+    this.last = turn.catch(() => undefined);
+    return turn;
   }
 }
 
@@ -287,7 +289,7 @@ async function openChromium(binary: string) {
       "--no-sandbox",
       "--no-first-run",
       // As `rakazo-browser` starts it: Pilot presses nothing in a browser that sends for a page later.
-      "--disable-features=BackForwardCache,FetchLaterAPI",
+      "--disable-features=BackForwardCache,FetchLaterAPI,BackgroundFetch",
       "--window-size=1000,700",
       "--force-device-scale-factor=1",
       "about:blank",
@@ -395,6 +397,7 @@ export async function openStandIn(
     close: async () => {
       await handles.stop().catch(() => undefined);
       await new Promise((resolve) => listener.close(resolve));
+      if (sandbox instanceof Computer) sandbox.endPage();
       await browser?.close();
       model.close();
       if (!real) rmSync(dataDir, { recursive: true, force: true });

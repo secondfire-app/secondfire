@@ -106,6 +106,8 @@ export async function verifyEngineRoute(
   const act = {
     ...check,
     op: "act",
+    job: "job-1",
+    own: { wrote: [], shown: [] },
     seal: "a".repeat(64),
     pin: "b".repeat(64),
     submits: false,
@@ -129,4 +131,12 @@ export async function verifyEngineRoute(
     expect(await (await send(body, "run:2")).json()).toMatchObject({ stopped: true, uncertain });
   }
   expect(mock.exec).toHaveBeenCalledTimes(2);
+
+  // The screen may be somebody else's by the time a job is over, and its pages still have to be closed.
+  const end = { command: "freefall_pilot", op: "end", job: "job-1" };
+  expect((await send(check, "")).status).toBe(400);
+  expect(await (await send(end, "")).json()).toMatchObject({ ok: true });
+  expect(JSON.parse(mock.stdin.at(-1)!)).toEqual(end);
+  mock.exec.mockRejectedValueOnce(new Error("interrupted"));
+  expect(await (await send(end, "")).json()).toMatchObject({ stopped: true, uncertain: true });
 }

@@ -137,6 +137,7 @@ export function forAnswer(
         await answerPilotWork(tx, { ...run, spaceId }, effect, {
           allowed: answer !== "deny",
           by: userId,
+          expired: input.expired,
         });
       if (login) await savePilotLogin(tx, run, login);
       if (temporary && !(await saveTemporaryGrant(tx, input, run, effect, card)))

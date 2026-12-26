@@ -93,11 +93,19 @@ class PageTest(unittest.TestCase):
         target = self.check(gesture, view, **(dict(pin=True) if yes else {}))
         return self.act(gesture, target, view, submits=submits, **more)
 
-    def say_yes_to(self, photo, **more):
-        """The second card, with all that the page tried to send."""
-        kept = {name: photo[name] for name in ("name", "key", "hash")}
-        found = self.lab.step("send", **{"photo": kept, "expiresAt": time.time() * 1000 + 60_000, **more})
+    def say_yes_to(self, hand, **more):
+        """The second card, with all of the request that waits in the browser."""
+        found = self.lab.step("send", **{"hand": hand["name"], "expiresAt": time.time() * 1000 + 60_000, **more})
         return found, self.sent()
+
+    def closes(self, *sites):
+        """The job ends: every page where something was stopped goes, and nothing it wanted to say leaves then."""
+        before = self.lab.posts[:]
+        ended = self.lab.end()
+        self.assertEqual((ended["sure"], ended.get("closed")), (True, sorted(sites or [self.lab.site])), ended)
+        self.assertEqual(self.lab.browser.front_tab(self.lab.port)[1], "about:blank")
+        time.sleep(0.3)
+        self.assertEqual(self.lab.posts, before)
 
     def sent(self):
         """What reached the site, also a moment after the last gesture ended."""

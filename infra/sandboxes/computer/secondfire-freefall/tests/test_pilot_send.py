@@ -118,9 +118,7 @@ class SendTest(PageTest):
         return found, self.sent()
 
     def stopped(self, found, left):
-        """Nothing left, and there is no page any more that could try again."""
-        self.assertEqual((found.get("done"), found.get("closed"), found.get("sent"), left), ("held", True, None, []), found)
-        self.assertEqual(self.lab.browser.front_tab(self.lab.port)[1], "about:blank")
+        self.assertEqual((found.get("done"), found.get("sent"), left), ("held", None, []), found)
 
     def test_a_tab_that_was_there_already_cannot_use_the_yes(self):
         """It sends the very message of the card, and the page of the card sends nothing."""
@@ -170,6 +168,22 @@ class SendTest(PageTest):
         self.gesture = self.click("#send")
         self.stopped(*self.say_yes(self.check(self.gesture, pin=True)))
 
+    def test_a_tab_that_waits_until_the_step_is_over_cannot_use_the_yes_either(self):
+        self.addCleanup(self.lab.close_other_tabs)
+        self.asked()
+        self.lab.open_behind(self.lab.site + "/mail")
+        front = self.lab.browser.front_tab(self.lab.port)[0]
+        behind = next(tab["id"] for tab in self.lab.browser.page_tabs(self.lab.port) if tab["id"] != front)
+        session = self.lab.client.call("Target.attachToTarget", {"targetId": behind, "flatten": True})["sessionId"]
+        self.lab.client.call("Runtime.evaluate", {"expression": "void (onstorage = () => setTimeout(() => mail.submit(), 1800))"}, session_id=session)
+        self.lab.js("void (mail.onsubmit = () => { localStorage.late = Date.now(); return false })")
+        found, _ = self.say_yes(self.check(self.gesture, pin=True))
+        time.sleep(1.8)
+        # On a slow computer the step may still be there when it sends. Then the step says so, and not the end of the job.
+        ended = self.lab.end()
+        self.assertEqual((found.get("sent"), ended["sure"], self.sent()), (None, True, []), (found, ended))
+        self.assertIn(self.lab.site, [*found.get("aside", []), *ended.get("late", [])], (found, ended))
+
     def test_a_text_too_long_for_a_card_is_never_sent(self):
         self.look("/mail")
         self.lab.js("void (document.querySelector('textarea').value = 'parola '.repeat(3000))")
@@ -217,12 +231,13 @@ class SendTest(PageTest):
             with self.subTest(way):
                 found, left = self.say_yes(self.asked(way))
                 self.stopped(found, left)
-                self.assertEqual(found["photo"]["adds"], [ADDRESS, *more])
-                found, left = self.say_yes_to(found["photo"])
-                self.assertEqual((found.get("done"), found.get("sent"), left), ("done", True, ["/api"]), found)
-                # The page is there again, to go on or to look at.
-                self.lab.join()
-                self.lab.shown("/app")
+                self.assertEqual(found["hand"]["adds"], [ADDRESS, *more])
+                found, left = self.say_yes_to(found["hand"])
+                # The first one was only the draft, and what sends it was stopped.
+                done, halfway = ("part", True) if way == "later" else ("done", None)
+                self.assertEqual((found.get("done"), found.get("sent"), found.get("halfway"), left), (done, True, halfway, ["/api"]), found)
+                # The page is the same one, as nobody had ever asked.
+                self.assertEqual(self.lab.js("location.pathname"), "/app")
 
     def nothing_leaves(self, *cases):
         for way, told in cases:
@@ -230,9 +245,10 @@ class SendTest(PageTest):
                 found, left = self.say_yes(self.asked(way))
                 self.stopped(found, left)
                 if told:
-                    self.assertIn(told, repr(found["photo"]["adds"]))
+                    self.assertIn(told, repr(found["hand"]["adds"]))
                 else:
-                    self.assertNotIn("photo", found)
+                    self.assertNotIn("hand", found)
+                self.closes()
 
     def test_what_a_script_changes_does_not_leave(self):
         self.nothing_leaves(*((way, None) for way in (
@@ -274,8 +290,8 @@ class SendTest(PageTest):
                     self.lab.posts.clear()
                     self.gesture = self.click("#send")
                     found, left = self.say_yes(self.check(self.gesture, pin=True))
-                    if found.get("photo"):
-                        found, left = self.say_yes_to(found["photo"])
+                    if found.get("hand"):
+                        found, left = self.say_yes_to(found["hand"])
                     self.assertEqual((found.get("done"), "sent" in found, left), ("done" if way in WELL else "part", True, [way]), found)
 
     def test_the_last_answer_counts_in_a_tab_of_its_own_as_well(self):
@@ -301,7 +317,7 @@ class SendTest(PageTest):
         self.gesture = self.click("#send")
         found, left = self.say_yes(self.check(self.gesture, pin=True))
         self.stopped(found, left)
-        self.assertEqual(found["photo"]["adds"], [ADDRESS])
+        self.assertEqual(found["hand"]["adds"], [ADDRESS])
 
     def test_plain_forms_leave_with_one_yes(self):
         """A contact, an order and a page with nothing to write in: what they hide is told, not asked again."""
