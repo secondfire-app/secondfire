@@ -121,14 +121,14 @@ it("says a Pilot card in the person's language and leaves the page's own words a
     "Scorsa la pagina",
     "La pagina ha provato a inviare qualcosa. L'invio è stato fermato.",
   ]);
-  // Only a site without https says that others could read it, where it is allowed and where it sends.
+  // Only a site without https says that others could read it, on every card about it.
   const open = "Questo sito non è protetto: altri sulla rete potrebbero leggere ciò che invii.";
   const http = "http://records.example.test";
   const there = (more: object) =>
     shown(pilotCard({ task: "x" }, { ...plan, site: http, ...more })).detail.split("\n");
   expect([there({}).at(-2), there({ job: "j" }).at(-2)]).toEqual([open, open]);
   expect(there({ job: "j", step: { ...step, submits: true, leads: http } })).toContain(open);
-  expect(there({ job: "j", step: { ...step, site: http } })).not.toContain(open);
+  expect(there({ job: "j", step: { ...step, site: http } })).toContain(open);
   english();
   expect(shown(one)).toEqual({ text: one.title, detail: one.detail });
 });
