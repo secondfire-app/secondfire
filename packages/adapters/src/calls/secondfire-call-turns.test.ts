@@ -139,7 +139,12 @@ it("logs how long the server took for a turn, under a key that names nobody", ()
         logCallTurn({ clientNonce, createdAt: new Date() }, { endedAt: 0 });
       logCallTurn(null, { endedAt: 0 });
     });
-    expect(sink.events).toHaveLength(1);
+    expect(sink.events).toHaveLength(2);
+    expect(sink.events[1]).toMatchObject({
+      message: "voice.live.work",
+      key: callTurnKey(`call:${CALL}:live-n1`),
+    });
+    expect(JSON.stringify(sink.events[1])).not.toMatch(/user-1|run-1|n1|11111111/);
     expect(sink.events[0]).toMatchObject({
       message: "voice.turn",
       key: callTurnKey(nonce),

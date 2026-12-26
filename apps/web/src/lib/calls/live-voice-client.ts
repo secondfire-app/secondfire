@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import type { LiveScreenTarget, ScreenApproval } from "@rakazo/contracts/voice-live";
 import { buildLiveVoiceWsUrl, VOICE_LIVE_SAMPLE_RATE } from "@rakazo/contracts/voice-live";
 import type { LiveVoiceLinkMessage } from "@rakazo/core";
-import { bytesToBase64, LiveVoiceLink, takeVoiceStop, voiceTiming } from "@rakazo/core"; // SECONDFIRE: continuous-voice
+import { bytesToBase64, LiveVoiceLink, liveSound, takeVoiceStop, voiceTiming } from "@rakazo/core"; // SECONDFIRE: continuous-voice
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { analyticsSurface } from "../platform/desktop.js";
 import { createSpaceRpc } from "../query/rpc.js";
@@ -256,7 +256,9 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
     }
   };
 
+  const sound = liveSound((event) => link.send(event)); // SECONDFIRE: live-speed
   const flushPlayback = () => {
+    sound.cancel(); // SECONDFIRE: live-speed
     for (const node of playingSources) {
       try {
         node.stop();
@@ -317,6 +319,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       playingSources.delete(node);
       if (closed) return;
       if (playingSources.size === 0) {
+        sound.drained(); // SECONDFIRE: live-speed
         if (drainingReason) {
           teardown(drainingReason);
         } else {
@@ -325,6 +328,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       }
     };
     node.start(startAt);
+    sound.started((startAt - now) * 1000); // SECONDFIRE: live-speed
   };
 
   async function recognize(pcm: Uint8Array, prompt?: ScreenApproval) {
@@ -540,6 +544,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
         return;
       case "audio":
         timing?.mark("firstAudioReceivedMs");
+        sound.received(msg.sound); // SECONDFIRE: live-speed
         schedulePlayback(msg.payload);
         return;
       case "active_app":

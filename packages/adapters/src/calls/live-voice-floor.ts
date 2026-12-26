@@ -1,4 +1,5 @@
 import { audioMs } from "../voice/pcm-duration.js";
+import { floorReason } from "./secondfire-live-pace.js"; // SECONDFIRE: live-speed
 
 /** A pause between the caller's words can be this long while they still have the floor. */
 const CALLER_PAUSE_MS = 1_000;
@@ -10,6 +11,7 @@ const SPEAK_DELAY_MS = 2_000;
 const UNENDED_SPEECH_MS = 15_000;
 
 interface Waiting {
+  direct?: boolean; // SECONDFIRE: live-speed
   say: () => void;
   /** Brought up on its own, rather than in reply to what the caller just said. */
   unprompted: boolean;
@@ -24,6 +26,23 @@ interface Waiting {
 export class LiveVoiceFloor {
   private callerUntil = 0;
   private modelUntil = 0;
+  // SECONDFIRE: live-speed
+  private startingUntil = 0;
+  private cueUntil = 0;
+  cue(ms: number) {
+    this.cueUntil = ms ? Date.now() + ms : 0;
+    this.next();
+  }
+  reason() {
+    return floorReason(this.held, {
+      caller: this.callerUntil,
+      catch_up: this.catchUpUntil,
+      cue: this.cueUntil,
+      held_audio: this.mutedUntil,
+      startup: this.startingUntil,
+      playback: this.modelUntil,
+    });
+  }
   /** The model still has to hear what the caller said while the connection was gone. */
   private catchUpUntil = 0;
   /** The device plays what the caller missed, so it is behind the model. */
@@ -47,6 +66,7 @@ export class LiveVoiceFloor {
     this.callerUntil = Date.now() + UNENDED_SPEECH_MS;
     // The model falls silent when the caller speaks.
     this.modelUntil = 0;
+    this.startingUntil = 0; // SECONDFIRE: live-speed
     this.mutedUntil = 0; // SECONDFIRE: call-answer
   }
 
@@ -65,7 +85,10 @@ export class LiveVoiceFloor {
   /** Audio of the model, which can arrive faster than it plays. */
   modelSpoke(payload: string): void {
     if (this.held) return;
+    const starting = this.startingUntil > 0; // SECONDFIRE: live-speed
+    this.startingUntil = 0;
     this.modelUntil = Math.max(this.modelUntil, Date.now()) + audioMs(payload);
+    if (starting) this.next(); // SECONDFIRE: live-speed
   }
 
   /** The caller is out of reach: what there is to say waits for `release`. */
@@ -117,6 +140,8 @@ export class LiveVoiceFloor {
       this.callerUntil,
       this.catchUpUntil,
       this.modelUntil,
+      this.startingUntil,
+      this.cueUntil, // SECONDFIRE: live-speed
       this.mutedUntil, // SECONDFIRE: call-answer
     );
     const free = busyUntil + (first.unprompted ? LULL_MS : 0);
@@ -125,8 +150,8 @@ export class LiveVoiceFloor {
       return;
     }
     this.waiting.splice(this.waiting.indexOf(first), 1);
+    if (!first.direct) this.startingUntil = now + SPEAK_DELAY_MS; // SECONDFIRE: live-speed
     first.say();
-    this.modelUntil = Math.max(this.modelUntil, now + SPEAK_DELAY_MS);
     this.next();
   };
 }

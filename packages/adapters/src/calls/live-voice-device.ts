@@ -55,7 +55,7 @@ interface LiveVoiceReturn {
 }
 
 interface LiveVoiceDeviceHost {
-  audio(payload: string): void;
+  audio(payload: string, voiced?: boolean): void; // SECONDFIRE: live-speed
   /** Anything else a device says, such as about the screen. */
   other?(message: LiveVoiceClientMessage): void;
   /** The device is out of reach, and may come back. */
@@ -137,7 +137,9 @@ export class LiveVoiceDevice {
   send(message: LiveVoiceCallMessage, awaited = false): void {
     if (this.ended) return;
     // Don't let transient captions evict audio or final words from the reconnect buffer.
-    if (message.type === "caption") {
+    // SECONDFIRE: live-speed
+    // A wait must never be replayed after reconnection.
+    if (message.type === "caption" || (message.type === "audio" && message.sound?.kind === "cue")) {
       if (!this.returning && this.ws.bufferedAmount <= MAX_CLIENT_BUFFERED_BYTES)
         this.transmit(message);
       return;
@@ -248,15 +250,16 @@ export class LiveVoiceDevice {
       if (seq <= this.received) return;
       this.received = seq;
     }
+    const voiced = this.loudness.isSpeech(Buffer.from(payload, "base64")); // SECONDFIRE: live-speed
     if (this.resumable) {
-      this.endedLoud = this.loudness.isSpeech(Buffer.from(payload, "base64"));
+      this.endedLoud = voiced;
       if (this.endedLoud) {
         const now = Date.now();
         this.hearsUntil = Math.max(this.hearsUntil, now) + audioMs(payload);
         if (this.hearsUntil - now > CUT_OFF_MS) this.heardOutAt = this.hearsUntil + HEARD_MS;
       }
     }
-    this.host.audio(payload);
+    this.host.audio(payload, voiced); // SECONDFIRE: live-speed
   }
 
   private beat(): void {

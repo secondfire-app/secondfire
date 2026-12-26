@@ -30,6 +30,7 @@ import {
 } from "../voice/deployment-config.js";
 import { hasDeploymentVoiceConsent } from "../voice/deployment-consent.js";
 import { includedBotVoice } from "./bot-voice.js";
+import { waitCache } from "./secondfire-live-cache.js"; // SECONDFIRE: live-speed
 import type { voiceStopFor } from "./secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
 import type { VoiceDeps } from "./voice.js";
 import {
@@ -176,6 +177,11 @@ export async function openInAppRealtime(
           provider.openRealtimeSession!(
             {
               ...request,
+              // SECONDFIRE: live-speed
+              cacheWait:
+                !screen && !backup && "id" in loaded.cred && request.delegation
+                  ? waitCache(deps.prisma, actor, loaded.cred.id)
+                  : undefined,
               apiKey: modelConnection?.apiKey ?? backup?.connection.plaintext ?? loaded.apiKey,
               voiceId,
               // GPT Live cannot act on the screen. On a key, such a call takes the key's standard

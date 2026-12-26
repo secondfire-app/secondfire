@@ -73,8 +73,7 @@ export function logCallTurn(
   },
 ): void {
   if (!turn?.clientNonce || !isCallClientNonce(turn.clientNonce)) return;
-  // A live call has no turns to wait for: its voice answers by itself.
-  if (isLiveCallClientNonce(turn.clientNonce)) return;
+
   const { clientNonce, createdAt } = turn;
   const after = (at: number) => Math.max(0, at - createdAt.getTime());
   const { startedAt, fields = {} } = run;
@@ -83,7 +82,7 @@ export function logCallTurn(
     return offset === undefined || startedAt === undefined ? undefined : after(startedAt + offset);
   };
   withoutLogContext(() =>
-    getLogger().info("voice.turn", {
+    getLogger().info(isLiveCallClientNonce(clientNonce) ? "voice.live.work" : "voice.turn", {
       key: callTurnKey(clientNonce),
       startMs: startedAt === undefined ? undefined : after(startedAt),
       modelRequestMs: stage("model_request"),

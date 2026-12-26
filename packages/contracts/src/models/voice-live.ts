@@ -73,7 +73,17 @@ export type LiveScreenTarget = {
 };
 
 export type ScreenApproval = { switchApp?: boolean; id: string; control: string; value?: string };
+// SECONDFIRE: live-speed
+export type LiveSound = { key: string; kind: "cue" | "answer" | "update" };
 export type LiveVoiceClientMessage =
+  // SECONDFIRE: live-speed
+  | {
+      type: "sound";
+      sound: LiveSound;
+      event: "started" | "scheduled" | "drained";
+      delayMs: number;
+      sinceVoiceMs?: number;
+    }
   /** Playback is ready even when the caller has muted the microphone. */
   | { type: "playback_ready" }
   /**
@@ -112,7 +122,7 @@ export type LiveVoiceCallMessage =
    * server held this chunk back and left out so much silence before it, so that much of the wait
    * was the speaker's pause and not a late network. It is `LIVE_VOICE_LONGEST_PAUSE_MS` at most.
    */
-  | { type: "audio"; payload: string; pauseMs?: number }
+  | { type: "audio"; payload: string; pauseMs?: number; sound?: LiveSound } // SECONDFIRE: live-speed
   /** Caller began speaking; flush queued playback audio immediately. */
   | { type: "speech_started" }
   /** Ephemeral text replaced by later previews or a finished utterance. */

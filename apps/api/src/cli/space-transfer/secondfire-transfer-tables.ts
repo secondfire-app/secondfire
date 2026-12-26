@@ -102,6 +102,10 @@ export const SECONDFIRE_TABLE_PLANS: Readonly<Record<string, SkippedTable>> = {
   secondfire_pilot_stops: { skip: ENDED, leaves: SPACE },
   secondfire_pilot_stop_runs: { skip: ENDED, leaves: SPACE },
   secondfire_pilot_burned_starts: { skip: ENDED, leaves: SPACE },
+  pilot_voice_cues: {
+    skip: "fixed speech belongs to the personal voice connection",
+    count: '"userId" = ANY($2)',
+  },
   pilot_web_push_devices: {
     skip: "a browser registers again at the destination",
     count: '"userId" = ANY($2)',
