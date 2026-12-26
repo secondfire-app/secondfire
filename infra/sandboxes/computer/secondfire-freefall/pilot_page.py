@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 import page_secrets
+import pilot_kept
 from pilot_client import Changed, Dialog, Leaving, PilotClient, Stopped, Unwatched, approved, origin
 from pilot_draft import Draft, fits
 from pilot_hand import cookies, place
@@ -663,6 +664,8 @@ def report(page, args, check_input):
 def open_page(browser, port, args, check_input):
     """Bring the page the person approved with the job to the front tab."""
     browser.check_url(args["url"])
+    if args.get("signIns"):
+        pilot_kept.put(port, args["signIns"])
     target, url = browser.front_tab(port)
     if url == args["url"]:
         return dict(ok=True)

@@ -3,6 +3,7 @@ import {
   FreefallBrowserCommandSchema,
   FreefallStopCommandSchema,
   PilotComputerCommandSchema,
+  PilotFilesSchema,
   PilotPageCommandSchema,
 } from "@rakazo/core";
 import { runContainerCommand } from "../exec.js";
@@ -10,6 +11,7 @@ import { managedContainer } from "../identity.js";
 import type { supervisorApp } from "../routes.js";
 import { managedScreen } from "../screens.js";
 import { endPilotBrowser, startPilotBrowser } from "./pilot-computer.js";
+import { passPilotFiles } from "./pilot-files.js";
 import { pilotBoot, stopPilotComputer } from "./stop-gate.js";
 
 // Register after the supervisor's authentication and body limits. The ordinary
@@ -65,7 +67,8 @@ export function registerFreefall(app: typeof supervisorApp) {
             "RAKAZO_BROWSER_WATCH_STDIN=1",
             "RAKAZO_BROWSER_ARGS_STDIN=1",
           ],
-          timeoutMs: 25_000,
+          // The end also closes the browser, and may wait for a file.
+          timeoutMs: end ? 40_000 : 25_000,
           signal,
           stdin: `${JSON.stringify(body)}\n`,
         },
@@ -75,6 +78,8 @@ export function registerFreefall(app: typeof supervisorApp) {
     };
     try {
       const said = await answer().catch(() => failure);
+      const files = PilotFilesSchema.safeParse(said.ended?.files);
+      if (files.success) said.ended.files = await passPilotFiles(id, files.data);
       if (end) await endPilotBrowser(id);
       return c.json(said);
     } catch {

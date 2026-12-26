@@ -17,10 +17,11 @@ import { publishOrReplaceRunBlock } from "../../assembly/run-messages.js";
 import type { ExecutorDeps } from "../../executor/executor-deps.js";
 import type { RunHold } from "../../lifecycle/run-attempt.js";
 import { endPilotBrowser } from "./pilot-browser.js";
+import { keepPilotSignIns, pilotLinks } from "./pilot-sign-ins.js";
 import { PILOT_ENDED } from "./pilot-work.prompt.js";
 
-/** Longer than the computer takes to close every page, and then to do it the hard way. */
-const END_MS = 60_000;
+/** Longer than the computer takes to close every page, to do it the hard way, and to pass the files. */
+const END_MS = 90_000;
 type Run = Parameters<typeof publishOrReplaceRunBlock>[1] & { userId: string };
 type Asked = { id: string; expired?: boolean };
 
@@ -29,9 +30,16 @@ type Asked = { id: string; expired?: boolean };
  * browser. `card`: the one that asked about a request which waits there. The history says only what the
  * computer confirmed, and the card says why its request did not leave.
  */
-export async function endPilotJob(deps: ExecutorDeps, run: Run, job: string, card?: Asked) {
+export async function endPilotJob(
+  deps: ExecutorDeps,
+  run: Run,
+  job: string,
+  card?: Asked,
+  /** Somebody tells the person of the files. */
+  files?: true,
+) {
   const { prisma } = deps;
-  const ended = await askEnd(deps, run, job);
+  const ended = await askEnd(deps, run, job, files);
   const { sure, closed = [], dropped = [], late, lateOpened, leaked, unsent } = ended;
   if (!sure || leaked) await amendPilotAction(prisma, run.id, job, "uncertain");
   else if (late) await amendPilotAction(prisma, run.id, job, lateOpened ? "opened" : "stopped");
@@ -59,27 +67,42 @@ export async function endPilotJob(deps: ExecutorDeps, run: Run, job: string, car
   return ended;
 }
 
-/** The job's own computer is asked, and goes off. A job that never had one has nothing to close. */
+/**
+ * The job's own computer is asked, and goes off. A job that never had one has nothing to close. How the sites
+ * know the saved logins is kept here, and goes no further.
+ */
 async function askEnd(
-  { prisma, sandbox }: ExecutorDeps,
+  { prisma, sandbox, secretStore }: ExecutorDeps,
   run: Run,
   job: string,
-): Promise<PilotEnded> {
+  files?: true,
+): Promise<Omit<PilotEnded, "kept">> {
   const [own] = await prisma.$queryRaw<Array<{ computer: ComputerRef; browser: PilotComputer }>>`
     SELECT computer, browser - 'job' AS browser FROM secondfire_pilot_runs
     WHERE run_id = ${run.id} AND browser->>'job' = ${job}`;
   if (!own) return { sure: false, none: true };
+  const context = {
+    operationId: "pilot-end",
+    traceId: run.id,
+    spaceId: run.spaceId,
+    userId: run.userId,
+    botId: run.botId,
+    runId: run.id,
+    signal: AbortSignal.timeout(END_MS),
+  };
   try {
-    const ended = await endPilotBrowser({ sandbox }, own.computer, own.browser, job, {
-      operationId: "pilot-end",
-      traceId: run.id,
-      spaceId: run.spaceId,
-      userId: run.userId,
-      botId: run.botId,
-      runId: run.id,
-      signal: AbortSignal.timeout(END_MS),
+    const source = { deps: { prisma, secretStore }, run, context };
+    const links = await pilotLinks(source).catch(() => []);
+    const ended = await endPilotBrowser({ sandbox }, own.computer, own.browser, job, context, {
+      ...(links.length && { keep: links.map(({ site }) => site) }),
+      ...(files && { files }),
     });
-    if (ended) return ended;
+    if (ended) {
+      const { kept, ...told } = ended;
+      if (kept && (told.sure || told.none) && !told.leaked)
+        await keepPilotSignIns(source, links, kept);
+      return told;
+    }
   } catch {
     // Nobody knows how it ended, and that is what is told.
   }

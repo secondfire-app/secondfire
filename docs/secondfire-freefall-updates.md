@@ -54,7 +54,7 @@ This is a test of a controlled document. An arbitrary application can run its ow
 
 ## Pilot work
 
-**Do not turn Pilot on for real sites yet.** Until now it was tried only on invented pages. It has [a computer of its own](#a-computer-of-its-own), but that browser is empty at every job: a site where the person signs in by hand, or that asks for a code on every new browser, does not work with it yet.
+**Do not turn Pilot on for real sites yet.** Until now it was tried only on invented pages. It has [a computer of its own](#a-computer-of-its-own), and the person cannot sign in there by hand yet: a site that wants a code, a check against robots or the button of another company, such as Google, does not work with it.
 
 In a private chat, a bot with Pilot on can do a whole job by itself, in a browser made for that job. The person says yes once to the job, then once more to each delicate action.
 
@@ -89,7 +89,8 @@ Freefall receives a picture of the page and the names of its visible controls. F
 After the yes to a job the supervisor turns on a second computer, beside the bot's and from the same image. Pilot works only there, and it goes off with the job. With Pilot off nothing of this exists, and the bot's computer starts and browses as before.
 
 - **Out of reach of the bot.** The second computer has a network of its own, no folder in common with the bot's computer or with the server, and a name that no request of a bot can give. A command of the bot finds neither its control port nor its screen, its processes or its cookies. It can end or fill only its own computer.
-- **Empty.** The browser starts with no history and no sign-in, and all of it is deleted at the end. The bot gets no file from it: a download is lost with the computer. A saved login works as told [below](#a-saved-login).
+- **Empty, but for how sites know the saved logins.** The browser starts with no history, and all of it is deleted at the end. Only what is told in [Staying signed in](#staying-signed-in) goes from one job to the next.
+- **Files.** What a job downloads goes to the Downloads folder of the bot's computer when the job ends, up to ten files of 25 MB each. The browser is closed first. Each file is passed alone, as a new file beside those that are there. A link, a file with a second name elsewhere, and a name that leads out of the folder are refused. The bot is told which files came and which did not, and why. After a no, an expired card or a Stop no file is passed. A file never goes the other way: Pilot attaches none.
 - **Never the bot's browser in its place.** When the second computer does not start, stops answering or ends, the job ends and the bot says so.
 - **What the person sees.** While a job is open, the window that shows the bot's screen shows Pilot's browser, to look at, only to the person whose job it is. The server checks that at every request and again every second. Anybody else who may look at the bot goes on seeing the bot's own screen. Whoever takes control gets the bot's computer, and the job ends.
 - **It always goes off.** Stop turns both off before it answers. So does the end of the bot's computer. When the supervisor dies, the second computer notices within a moment and turns itself off, and a supervisor that starts turns off any that is left. In any case it goes off by itself after twenty-five minutes. None is ever turned on again.
@@ -112,6 +113,17 @@ The card names the site and the login. «Always allow» exists here and nowhere 
 The yes, also «Always allow», is for that one request. Anything else that the site then wants to change, even on the same address, is stopped and named in the final report. If it needs a gesture, Pilot asks for that gesture.
 
 Pilot signs in once on each site in a job. A refused login goes to the person.
+
+#### Staying signed in
+
+A job opens a new browser. So that it need not sign in each time, Secondfire keeps the cookies of a site for which the bot has a saved login, and gives them to the browser of the next job.
+
+- **Whose they are.** Each saved login has its own for each bot that was chosen for it. Neither another bot nor another person gets them, and the bot's own browser neither has them nor sees them. An address gets only the cookies a browser would send there. Two saved logins on addresses of one company, such as its mail and its calendar, can both hold the cookies that the company shares between them.
+- **Where they are.** In the database, sealed like the login itself. They are never in a log, an error, a message to a model, an answer of the server, not even to an administrator, an export or a move of a space. A backup of the database holds them sealed, as it holds the logins. They travel only with https. An installation that keeps its secrets in an outside store keeps no cookies, and Pilot signs in at every job.
+- **When they change.** Only at the end of a job that Pilot is sure of. After a Stop, or an end nobody is sure of, what was there before stays. Cookies that a site means to end with the browser are kept too, as the bot's own browser does today. A site with more than 150 KB of them starts anew each time.
+- **When they go.** As soon as the login is removed, changed or taken from the bot, the bot is deleted, or Pilot is turned off for it. This does not sign out on the site itself: for that, use the site's own list of devices.
+
+Some sites keep the sign-in outside the cookies, in the page's own storage. Pilot does not keep that, so it signs in there at every job, with the saved login and the yes it needs. It never tries and tries again, because that could lock the account: one try in a job, and «Always allow» ends as soon as the site refuses the login or still shows a password field after it. The next time the card comes back.
 
 ### A draft, one yes, one send
 
@@ -226,7 +238,7 @@ The results do not promise more than Pilot saw. When one part of an outcome is u
 - A request of a shared worker cannot always be held. Pilot sees that it left, stops the job and says so.
 - The technical reports that Chromium itself sends to a site that asks for them (`Reporting-Endpoints`).
 - What a request that only reads tells a site, also another one: a picture, data that a script fetches, a frame, or an address without a question mark.
-- A download that a script starts by opening an address.
+- A download that a script starts by opening an address. The file goes to the bot like any other.
 - A saved login where the name comes on one page and the password on the next, where the page scrambles the password itself before it sends it, or where the form is in a frame, in a closed part of the page or made for files. A password field that becomes readable while Pilot writes ends the same way. All of these go to the person.
 - A site that says the password back later, on another page. Pilot covers the words it knows in what it reads, but not in a picture.
 - A real key made only of letters that happens to read like words, or a short one made only of digits. On 20,000 invented keys of each kind, none of the usual long ones passed, and at most 2 in 1,000 of those with eight letters: the card then shows it to the person. A key under an ordinary name is shown as a code, as any value is.

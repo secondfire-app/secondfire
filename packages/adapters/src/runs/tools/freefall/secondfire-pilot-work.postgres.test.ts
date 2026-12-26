@@ -9,6 +9,7 @@ import type {
   ComputerRef,
   PageBrowserCommand,
   SandboxProvider,
+  SecretStore,
 } from "@rakazo/adapter-kit";
 import type {
   MessageBlock,
@@ -18,6 +19,7 @@ import type {
   PilotGesture,
   PilotOwn,
   PilotPageCommand,
+  PilotSignIn,
 } from "@rakazo/contracts";
 import { encodeLoginSecret, PILOT_SITES_MAX } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
@@ -46,11 +48,14 @@ import { stopThreadRuns } from "../../lifecycle/thread-stop.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import { computerTools } from "../run-tools-computer.js";
 import { readPilotSetting } from "./pilot-receivers.js";
+import { readPilotSignIns } from "./pilot-sign-ins.js";
 import { switchPilot } from "./pilot-switch.js";
 import {
   PILOT_ARGUMENTS,
   PILOT_ENDED,
   PILOT_ENDINGS,
+  PILOT_FILES,
+  PILOT_MISSING,
   PILOT_NEEDS_URL,
   PILOT_OPENED,
   PILOT_STOPPED,
@@ -167,6 +172,12 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     /** Each job the computer was told is over, and what it answers beside what is always so. */
     ends: [] as string[],
     ended: undefined as (() => Partial<PilotEnded>) | undefined,
+    /** What the last end was asked for, what the browser holds by then, and what each new one got. */
+    asked: {} as { keep?: string[]; files?: true },
+    holds: undefined as PilotSignIn[] | undefined,
+    got: [] as Array<PilotSignIn[] | undefined>,
+    /** The page at the end shows a password field. */
+    asks: false,
     /** The control that signs in, when the page has a plain form for it. */
     signs: undefined as number | undefined,
     logins: [] as Array<{ site: string; values: { username: string; password: string } }>,
@@ -194,15 +205,18 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     const changed = { ok: false, error: "freefall_page_changed", clock };
     if (command.op === "open") {
       page.opened.push(command.url);
+      page.got.push(command.signIns);
       page.site = page.lands ?? new URL(command.url).origin;
       return { ok: true, clock };
     }
     const { site } = page;
     if (command.op === "end") {
       page.ends.push(command.job);
+      page.asked = { keep: command.keep, files: command.files };
+      const holds = command.keep && page.holds && { kept: page.holds };
       const waited = page.hand && { closed: [SHOP], unsent: "refused" };
       page.hand = undefined;
-      return { ok: true, ended: { sure: true, ...waited, ...page.ended?.() } };
+      return { ok: true, ended: { sure: true, ...waited, ...holds, ...page.ended?.() } };
     }
     if (!command.sites.includes(site))
       return { ok: false, error: "freefall_elsewhere", site, clock };
@@ -211,7 +225,12 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       return {
         ok: true,
         clock,
-        page: { url: `${site}/orders`, title: "Ordini", text: page.words },
+        page: {
+          url: `${site}/orders`,
+          title: "Ordini",
+          text: page.words,
+          ...(page.asks && { asks: true }),
+        },
       };
     if (command.op === "capture") {
       const frame = Buffer.from("picture").toString("base64");
@@ -326,6 +345,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
   let calls: Array<Record<string, unknown>>;
   let results: unknown[];
   let offered: string[];
+  let sentToModel: string[] = [];
   const runtime: AgentRuntime = {
     describe: () => ({
       ...new ScriptedAgentRuntime().describe(),
@@ -333,6 +353,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     }),
     abort: async () => undefined,
     async *run(request: AgentRunRequest, _context: AdapterContext) {
+      sentToModel.push(JSON.stringify(request));
       offered = request.tools?.map(({ name }) => name) ?? [];
       for (const args of calls) {
         const result = await request.executeTool!("pilot_work", args, randomUUID());
@@ -342,10 +363,31 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       yield { type: "done" as const, text: "Fatto." };
     },
   };
+  /** Seals a value to the row it is for. What the fixtures save is not sealed. */
+  const secretStore = {
+    describe: () => ({
+      id: "app-encrypted",
+      contractVersion: "1",
+      adapterVersion: "1",
+      capabilities: { rotate: false },
+    }),
+    load: async (value: string, row?: string | { recordId?: string }) => {
+      const [mark, id, text] = value.split("|");
+      if (mark !== "sealed") return value;
+      if (id !== (typeof row === "string" ? row : row?.recordId)) throw new Error("Another row");
+      return Buffer.from(text!, "base64").toString();
+    },
+    put: async (value: string, _context: AdapterContext, { recordId = "" } = {}) => ({
+      id: recordId,
+      ref: recordId,
+      ciphertext: `sealed|${recordId}|${Buffer.from(value).toString("base64")}`,
+    }),
+    delete: async () => {},
+  } as Partial<SecretStore> as SecretStore;
   const deps = () => ({
     prisma: system,
     sandbox,
-    secretStore: { load: async (value: string) => value, store: async () => "" },
+    secretStore,
     events: createThreadEvents(system, realtime),
     mcpAllowPrivateEndpoint: true,
   });
@@ -514,6 +556,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     sandbox = new Computer() as unknown as SandboxProvider;
     calls = [{ task: "Prepara l'ordine 12", url: "https://shop.example/orders" }];
     results = [];
+    sentToModel = [];
     Object.assign(engine, { calls: 0, tasks: [], session: undefined });
     Object.assign(page, {
       controls: [button("Apri ordine"), field("Note"), button("Invia ordine")],
@@ -535,6 +578,10 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       freed: [],
       ends: [],
       ended: undefined,
+      asked: {},
+      holds: undefined,
+      got: [],
+      asks: false,
       signs: undefined,
       logins: [],
     });
@@ -1910,6 +1957,189 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await offers(runId)).toBe(false);
     await answer(runId, "always").catch(() => undefined);
     expect(page.logins).toEqual([]);
+  });
+
+  /** What the browser of a job holds by its end: the site knows by it that somebody signed in. */
+  const COOKIE = "biscotto-finto-7261";
+  const session = (value = COOKIE): PilotSignIn[] => [
+    {
+      site: SHOP,
+      cookies: [{ name: "sid", value, domain: "shop.example", path: "/", httpOnly: true }],
+    },
+  ];
+  /** Every row that holds a text, whatever its table. */
+  const tablesWith = async (text: string) => {
+    const tables = await system.$queryRaw<Array<{ name: string }>>`
+      SELECT c.relname AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public' AND c.relkind = 'r'
+        AND has_table_privilege(c.oid, 'SELECT')`;
+    const found: string[] = [];
+    for (const { name } of tables) {
+      const rows = await system.$queryRawUnsafe<unknown[]>(
+        `SELECT 1 FROM "${name}" t WHERE strpos(t::text, $1) > 0 LIMIT 1`,
+        text,
+      );
+      if (rows.length) found.push(name);
+    }
+    return found;
+  };
+  /** One job from its yes to its end, signing in when the page asks for it. */
+  const signedJob = async () => {
+    Object.assign(page, { did: [], logins: [] });
+    const runId = await ask();
+    await answer(runId, "allow");
+    if (await pending(runId)) await answer(runId, "allow");
+    return runId;
+  };
+
+  it("gives the next job how the site knows the saved login, and nobody else", async () => {
+    await save();
+    signInPage();
+    page.holds = session();
+    const said: unknown[] = [];
+    const spies = (["stdout", "stderr"] as const).map((stream) =>
+      vi
+        .spyOn(process[stream], "write")
+        .mockImplementation((chunk) => said.push(String(chunk)) > 0),
+    );
+    const first = await signedJob();
+    const second = await signedJob();
+    for (const spy of spies) spy.mockRestore();
+    expect(page.got).toEqual([undefined, session()]);
+    expect(page.asked.keep).toEqual([SHOP]);
+    const told = JSON.stringify([said, sentToModel, await kept(first), await kept(second)]);
+    expect(told).toContain("shop.example");
+    expect(told).not.toContain(COOKIE);
+    expect(await tablesWith(COOKIE)).toEqual([]);
+    const sealed = Buffer.from(JSON.stringify(session()[0]!.cookies)).toString("base64");
+    expect(told).not.toContain(sealed);
+    expect(await tablesWith(sealed)).toEqual(["pilot_sign_ins"]);
+  });
+
+  it.each<[string, (id: string) => Promise<unknown>]>([
+    [
+      "the login is taken from the bot",
+      (id) => system.vaultCredentialBot.deleteMany({ where: { credentialId: id } }),
+    ],
+    ["the login is removed", (id) => system.vaultCredential.delete({ where: { id } })],
+    [
+      "the login changes",
+      (id) => system.vaultCredential.update({ where: { id }, data: { title: "Negozio nuovo" } }),
+    ],
+    ["Pilot is turned off", async () => switchTo(false)],
+  ])("forgets how a site knows the login once %s", async (_name, end) => {
+    const id = await save();
+    signInPage();
+    page.holds = session();
+    await signedJob();
+    expect(await tablesWith("sealed|sign-in:")).toEqual(["pilot_sign_ins"]);
+    await end(id);
+    await switchTo(true);
+    page.holds = undefined;
+    await signedJob();
+    expect(page.got.at(-1)).toBeUndefined();
+    expect(await tablesWith("sealed|sign-in:")).toEqual([]);
+  });
+
+  it("shows the sign-in of one person and bot to no other", async () => {
+    const id = await save();
+    signInPage();
+    page.holds = session();
+    await signedJob();
+    const { userId, spaceId, botId } = identity;
+    const read = (more: Partial<typeof identity>) =>
+      readPilotSignIns({
+        deps: deps(),
+        run: { userId, spaceId, botId, ...more },
+        context: {} as AdapterContext,
+      });
+    expect(await read({})).toEqual(session());
+    expect(await read({ userId: randomUUID() })).toEqual([]);
+    expect(await read({ spaceId: randomUUID() })).toEqual([]);
+    // Another bot may use the very same login, and still signs in on its own.
+    const { id: other } = await system.bot.create({
+      data: { spaceId, userId, name: "Altro", color: "gray" },
+    });
+    await system.vaultCredentialBot.create({
+      data: { credentialId: id, userId, spaceId, botId: other },
+    });
+    expect(await read({ botId: other })).toEqual([]);
+    await system.bot.delete({ where: { id: other } });
+    expect(await read({})).toEqual(session());
+  });
+
+  it.each<[string, Partial<PilotEnded>]>([
+    ["nobody knows how the job ended", { sure: false }],
+    ["something left on its way", { leaked: true }],
+  ])("keeps the sign-in from before when %s", async (_name, ended) => {
+    await save();
+    signInPage();
+    page.holds = session("prima");
+    await signedJob();
+    page.holds = session("dopo");
+    page.ended = () => ended;
+    await signedJob();
+    page.ended = undefined;
+    await signedJob();
+    expect(page.got).toEqual([undefined, session("prima"), session("prima")]);
+  });
+
+  it.each<[string, () => void]>([
+    ["shows a password field at the end", () => (page.asks = true)],
+    [
+      "asks again in the same job",
+      () => {
+        engine.session = async (say) => {
+          await say(act(click(0)));
+          await say(finished);
+        };
+      },
+    ],
+    [
+      "refuses the login",
+      () => {
+        page.onAct = () => ({ ok: true, clock: page.clock, done: "done", refused: true });
+      },
+    ],
+  ])("asks before the saved login goes again to a site that %s", async (_name, wrong) => {
+    await save();
+    signInPage();
+    const first = await ask();
+    await answer(first, "allow");
+    wrong();
+    await answer(first, "always");
+    expect(page.logins).toHaveLength(1);
+    expect(await pilotLogins(system, actor())).toEqual([]);
+    page.asks = false;
+    signInPage();
+    Object.assign(page, { did: [], logins: [] });
+    const second = await ask();
+    await answer(second, "allow");
+    expect(page.logins).toEqual([]);
+    expect((await pending(second)).card.detail).toContain("Sign in with the saved login");
+  });
+
+  it("tells the bot which files of the job reached it, and which did not", async () => {
+    engine.session = async (say) => {
+      await say(act(click(0)));
+      await say(finished);
+    };
+    page.ended = () => ({
+      files: [
+        { name: "fattura.pdf" },
+        { name: `${SECRET}.pdf` },
+        { name: "film.mp4", why: "large" },
+      ],
+    });
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(page.asked.files).toBe(true);
+    expect(last()).toMatchObject({
+      ok: true,
+      files: ["Downloads/fattura.pdf", expect.not.stringContaining(SECRET)],
+      files_missing: [{ name: "film.mp4", why: PILOT_MISSING.large }],
+      about_files: PILOT_FILES,
+    });
   });
 
   it("shows the history of a conversation only as a part of that conversation", async () => {

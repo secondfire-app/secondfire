@@ -701,7 +701,9 @@ async function _pilot(operation, spec) {
     let text = "";
     const fields = [];
     const hide = [];
+    let asks = false;
     for (const { node } of everything()) {
+      asks ||= node.type === "password" && node.checkVisibility();
       if (is(node, "body")) text += `${node.innerText}\n`;
       if (node.shadowRoot)
         for (const el of node.shadowRoot.children) text += `${el.innerText ?? ""}\n`;
@@ -722,6 +724,7 @@ async function _pilot(operation, spec) {
       url: location.href.slice(0, 2000),
       title: tidy(document.title).slice(0, 200),
       text: text.slice(0, 12000),
+      ...(asks && { asks }),
     };
   }
 

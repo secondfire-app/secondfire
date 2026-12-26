@@ -31,6 +31,7 @@ import {
 import type { PilotWorkStep } from "@rakazo/db";
 import {
   amendPilotAction,
+  endPilotLogin,
   keepPilotStep,
   markPilotAction,
   notePilotWork,
@@ -46,6 +47,7 @@ import * as z from "zod";
 import type { RunContext } from "../../assembly/run-context.js";
 import { openLogin, siteLogin } from "./login.js";
 import { pilotRef } from "./pilot-browser.js";
+import { readPilotSignIns } from "./pilot-sign-ins.js";
 import type { PilotEnding } from "./pilot-work.prompt.js";
 import { PILOT_UNSEEN, pilotTask } from "./pilot-work.prompt.js";
 import type { Planner } from "./planner.js";
@@ -378,12 +380,25 @@ type Page = Awaited<ReturnType<typeof pilotPage>>;
 /** What an approved site says at the end, also once the ten minutes are over. Never another one. */
 export async function finalPage(page: Page, signal: AbortSignal) {
   try {
-    return (await page.send({ command, op: "report" }, signal))?.page;
+    const found = (await page.send({ command, op: "report" }, signal))?.page;
+    if (!found) return;
+    const { asks, ...told } = found;
+    if (asks) await notSignedIn(page.job, new URL(told.url).origin);
+    return told;
   } catch (error) {
     if (error instanceof PilotElsewhere) return { elsewhere: pilotSite(error.site) };
     if (error instanceof PilotStopped) return;
     throw error;
   }
+}
+
+/**
+ * The site asks again after the saved login went there. A yes for good would send it at every job, until the site
+ * locks the account: it ends here, and the next time the person is asked.
+ */
+async function notSignedIn({ ctx }: Job, site: string) {
+  const { prisma } = ctx.deps;
+  if (await pilotLoginTried(prisma, ctx.runId, site)) await endPilotLogin(prisma, ctx.run, site);
 }
 
 /** Passwords, codes and cards never pass through Pilot, not even when the model already has them. */
@@ -393,9 +408,12 @@ const unwritable = (ctx: RunContext, gesture: PilotGesture) =>
 
 /** Opens the page the person approved together with the job. */
 export async function openPilotPage(page: Page, url: string, signal: AbortSignal) {
+  const { ctx } = page.job;
+  // Without them the job starts all the same, and signs in again.
+  const signIns = await readPilotSignIns(ctx).catch(() => []);
   const line = { action: "open", control: "", site: new URL(url).origin } as const;
-  if (!(await page.record(line, () => page.send({ command, op: "open", url }, signal))))
-    throw new PilotStopped("engine");
+  const open = { command, op: "open", url, ...(signIns.length && { signIns }) } as const;
+  if (!(await page.record(line, () => page.send(open, signal)))) throw new PilotStopped("engine");
   await page.note({ what: `opened ${JSON.stringify(url)}` });
 }
 
@@ -572,6 +590,7 @@ async function signIn(
   const { values, recordUse } = opened;
   const what = `signed in on ${pilotSite(site)} with the saved login`;
   let left = true;
+  let doubt = true;
   let reply: Reply | undefined;
   try {
     reply = await doubted(what, () =>
@@ -580,10 +599,12 @@ async function signIn(
       ),
     );
     left = reply?.done === "done";
+    doubt = Boolean(reply?.refused);
     if (!reply) return false;
     if (reply.done === "held") throw new PilotStopped("login");
   } finally {
     if (left) await recordUse();
+    if (doubt) await endPilotLogin(page.job.ctx.deps.prisma, page.job.ctx.run, site);
   }
   page.signed(values.username);
   await page.note({ what: what + besides(reply), ...went(reply) });
@@ -748,7 +769,10 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
     const { target, login: press } = found;
     if (!target?.pin || !press) throw new PilotStopped("login");
     const { site } = target;
-    if (await pilotLoginTried(ctx.deps.prisma, ctx.runId, site)) throw new PilotStopped("signed");
+    if (await pilotLoginTried(ctx.deps.prisma, ctx.runId, site)) {
+      await notSignedIn(job, site);
+      throw new PilotStopped("signed");
+    }
     const login = await siteLogin(ctx, site);
     if (!login) throw new PilotStopped("login");
     const ask = await stepOf(job, press, { ...target, pin: target.pin }, "delicate", { login });

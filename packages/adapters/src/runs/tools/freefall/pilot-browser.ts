@@ -1,5 +1,5 @@
 import type { ComputerRef } from "@rakazo/adapter-kit";
-import type { PilotComputer } from "@rakazo/contracts";
+import type { PilotComputer, PilotPageCommand } from "@rakazo/contracts";
 import { PilotComputerReplySchema, PilotPageReplySchema } from "@rakazo/contracts";
 import { keepPilotBrowser } from "@rakazo/db";
 import type { RunContext } from "../../assembly/run-context.js";
@@ -44,11 +44,12 @@ export async function endPilotBrowser(
   browser: PilotComputer,
   job: string,
   context: RunContext["context"],
+  wanted: Pick<Extract<PilotPageCommand, { op: "end" }>, "keep" | "files"> = {},
 ) {
   const reply = PilotPageReplySchema.parse(
     await sandbox.pageBrowser!(
       pilotRef(computer, browser),
-      { command: "freefall_pilot", op: "end", job },
+      { command: "freefall_pilot", op: "end", job, ...wanted },
       { ...context, pilotBoot: browser.boot },
     ),
   );

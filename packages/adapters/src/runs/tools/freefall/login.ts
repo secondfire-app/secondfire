@@ -65,13 +65,16 @@ export async function loginRefusal(ctx: RunContext, site: string, name: string) 
 }
 
 // Freefall needs an explicit choice in this space, even for an account-wide item.
-async function chosenHere({ deps: { prisma }, run }: LoginSource, site: string) {
+export async function chosenHere(
+  { deps, run }: { deps: Pick<LoginSource["deps"], "prisma">; run: Owner },
+  site?: string,
+) {
   const { botId, spaceId, userId } = run;
   return {
-    ...(await usableVaultFields(prisma, run)),
+    ...(await usableVaultFields(deps.prisma, run)),
     limits: { some: { spaceId, userId } },
     bots: { some: { spaceId, userId, botId } },
-    origin: site,
+    origin: site ?? { startsWith: "https://" },
   };
 }
 

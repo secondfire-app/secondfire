@@ -102,3 +102,14 @@ export async function removePilotLogin(
     DELETE FROM pilot_logins WHERE id = ${id} AND space_id = ${scope.spaceId}
       AND user_id = ${scope.userId} AND bot_id = ${scope.botId}`;
 }
+
+/** The yes for good to sign in on this site ends, whoever gave it for this bot and person. */
+export async function endPilotLogin(
+  db: Pick<Tx, "$executeRaw">,
+  scope: { spaceId: string; userId: string; botId: string },
+  site: string,
+) {
+  await db.$executeRaw`
+    DELETE FROM pilot_logins WHERE space_id = ${scope.spaceId} AND user_id = ${scope.userId}
+      AND bot_id = ${scope.botId} AND site = ${site}`;
+}

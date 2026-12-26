@@ -15,6 +15,7 @@ import type {
   PilotHistoryEntry,
   PilotStop,
   RunsListOutput,
+  SecondfirePilot,
   ThreadSnapshot,
 } from "@rakazo/contracts";
 import { encodeLoginSecret, pilotCardTexts } from "@rakazo/contracts";
@@ -83,10 +84,10 @@ async function openSupervisor() {
   await new Promise((done) => probe.close(done));
   const folder = fileURLToPath(new URL("../../../../infra/sandboxes/supervisor/", import.meta.url));
   let process_: ChildProcess;
-  const start = async () => {
+  const start = async (more: NodeJS.ProcessEnv = {}) => {
     process_ = spawn(process.execPath, ["--import", "tsx", path.join(folder, "src/index.ts")], {
       cwd: folder,
-      env: { ...process.env, SUPERVISOR_PORT: String(port) },
+      env: { ...process.env, SUPERVISOR_PORT: String(port), ...more },
       stdio: ["ignore", "ignore", "inherit"],
     });
     await vi.waitFor(async () => expect(await answers("127.0.0.1", port)).toBe(true), {
@@ -341,6 +342,43 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
       { timeout: 60_000, interval: 250 },
     );
 
+  it("leaves the bot's own browser signed in, through another image of its computer and back", async () => {
+    const { botId } = standIn.target;
+    const { receivers } = await call<SecondfirePilot>("pilot/get", { botId });
+    const turn = (on: boolean) =>
+      call("pilot/set", { botId, on, ...(on && { receivers: receivers.map(({ key }) => key) }) });
+    const visit = async (way: Job["way"]) => {
+      await turn(way === "pilot");
+      const { runId } = await send(
+        request({ id: "own", kind: "records", way, round: 1 }, site.url),
+      );
+      if (way === "pilot") await answer(runId, [pilotCardTexts.job], true);
+      expect((await ended(runId)).status).toBe("completed");
+      return (await site.state("own")).known;
+    };
+    expect(await visit("classic")).toEqual([false]);
+    // Pilot's browser is another one: it neither has what the bot's has, nor changes it.
+    expect(await visit("pilot")).toEqual([false, false]);
+    // The browser writes it to its profile within half a minute.
+    await vi.waitFor(
+      () => docker("exec", "--user", "0", computer, "grep", "-rqa", "invented-account", "/home"),
+      { timeout: 60_000, interval: 1_000 },
+    );
+    const other = await mkdtemp(path.join(tmpdir(), "image-"));
+    await writeFile(path.join(other, "Dockerfile"), `FROM ${IMAGE}\nLABEL invented=other\n`);
+    docker("build", "--quiet", "--tag", `${IMAGE}-other`, other);
+    for (const [at, image] of [`${IMAGE}-other`, IMAGE].entries()) {
+      await supervisor.kill();
+      docker("rm", "--force", computer);
+      await supervisor.start({ RAKAZO_COMPUTER_IMAGE: image });
+      await boot();
+      computer = docker("ps", "--quiet", "--no-trunc", "--filter", `label=rakazo.botId=${botId}`);
+      expect(docker("inspect", "--format", "{{.Config.Image}}", computer)).toBe(image);
+      expect(await visit("classic")).toEqual([false, false, ...Array(at + 1).fill(true)]);
+    }
+    await turn(true);
+  }, 300_000);
+
   it("fills a form, asks before it sends it, and tells what the page answered", async () => {
     const job: Job = { id: "whole", kind: "form", way: "pilot", round: 1 };
     const { runId } = await send(request(job, site.url));
@@ -454,6 +492,32 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
       }
     };
     expect(files()).toBe("");
+
+    // The site knows the browser of the next job, which starts as empty as this one did.
+    const again = await write("whole");
+    await answer(again.runId, [pilotCardTexts.job, MAIL], true);
+    await answer(again.runId, draft, true);
+    expect((await ended(again.runId)).said).toContain(receipt);
+    expect(await mail("whole")).toMatchObject({ logins: [true], sent: [{}, {}] });
+    expect(await history(again.runId)).toEqual([["send", MAIL, "sent", "step"]]);
+  }, 300_000);
+
+  it("passes what the site lets Pilot download to the bot", async () => {
+    const there = () =>
+      docker("exec", "--user", "0", computer, "find", "/home", "-name", "scheda*.txt")
+        .split("\n")
+        .filter(Boolean);
+    const page = `${site.url}/given/gives`;
+    const { runId } = await send(
+      `Nel browser del tuo computer apri ${page} e apri la scheda D14 e dimmi il codice di ritiro che mostra.`,
+    );
+    await answer(runId, [pilotCardTexts.job, page], true);
+    const { status, said } = await ended(runId);
+    const { told } = await site.state("given");
+    expect([status, said]).toEqual(["completed", expect.stringContaining(told.records)]);
+    expect(standIn.asked.at(-1)).toContain("Downloads/scheda.txt");
+    expect(there()).toEqual([expect.stringMatching(/\/Downloads\/scheda\.txt$/)]);
+    expect(docker("exec", "--user", "0", computer, "cat", there()[0]!)).toBe(told.file);
   }, 240_000);
 
   it("sends nothing when the page writes to someone else after the yes", async () => {

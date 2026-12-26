@@ -557,6 +557,7 @@ def browser_process(port):
 def pilot_session(browser, args):
     import pilot_client
     import pilot_hold
+    import pilot_kept
     import pilot_page
     from input_guard import front_window, input_guard
 
@@ -569,6 +570,8 @@ def pilot_session(browser, args):
 
     browser.before_exit = stop
     try:
+        if args["op"] == "end":
+            return pilot_kept.leave(browser, args, pilot_hold.ask(browser, args, stops.append))
         if args["op"] in pilot_hold.GESTURES:
             return pilot_hold.ask(browser, args, stops.append)
         port = browser.cdp_port()
