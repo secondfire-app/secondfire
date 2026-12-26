@@ -3233,7 +3233,7 @@ Pi 1.11.0 supplies current chat models. Existing choices keep their model, endpo
 
 ### Secondfire files
 
-- `packages/adapters/src/phone-calls/secondfire-destinations.ts` keeps the default calling plan unless the operator lists countries. Only ordinary Italian geographic and mobile ranges pass the independent server policy and full number metadata.
+- `packages/adapters/src/phone-calls/secondfire-destinations.ts` keeps the default calling plan unless the operator lists countries. Only ordinary Italian geographic and mobile ranges pass the independent server policy and full number metadata. Recheck the approved number before voice preflight and line acquisition.
 - `packages/adapters/src/phone-calls/secondfire-destinations.tool-definition.ts` and `packages/adapters/src/phone-calls/secondfire-destinations.test.ts` describe and test the policy.
 
 ### Upstream hooks
@@ -3339,3 +3339,17 @@ A signed-in browser or installed Home Screen site can receive and test private b
 - The four Compose configurations under `infra/compose` pass server settings. `docs/self-host-clients.md` links the guide. The adapters and i18n manifests and lockfile register the library, types and catalog.
 
 Run `pnpm exec vitest run packages/adapters/src/providers/notifications/web-push apps/web/src/pwa/secondfire-web-push.test.ts packages/adapters/src/notifications/expo-push.test.ts apps/web/src/pages/shell/use-browser-notifications.test.tsx` with the [local test database](LOCAL-DATABASE.md) and `VERIFY_DATABASE=1`. No test contacts a push service.
+
+## `phone-model` — Outbound voice selection
+
+### Secondfire files
+
+- `packages/adapters/src/phone-calls/secondfire-phone-model.ts` and `packages/adapters/src/phone-calls/secondfire-phone-model.test.ts` reject unavailable and app-only choices before line acquisition.
+- `apps/api/src/calls/voice-secondfire.test.ts` verifies the selected model reaches the live session.
+
+### Upstream hooks
+
+- `packages/adapters/src/voice/voice-provider-descriptor.ts`, `packages/adapters/src/providers/voice/openai/openai-voice.ts` and `packages/adapters/src/providers/voice/google/google-voice.ts` declare app-only models.
+- `packages/adapters/src/runs/tools/run-tools-phone-calls.ts` checks before approval. `packages/adapters/src/phone-calls/phone-call-bridge.ts` preserves only the safe model refusal if the choice changes at answer or handover. `docs/voice-and-calls.md` lists compatible choices.
+- `packages/adapters/src/phone-calls/phone-call-service.ts` checks the current choice after replay detection. `packages/adapters/src/phone-calls/phone-call.test-support.ts` seeds a compatible preference through the credential relation.
+- `packages/adapters/src/index.ts` and `apps/api/src/phone-calls/phone-call-voice.ts` recheck the loaded connection and pass its model.

@@ -268,6 +268,7 @@ export class GoogleVoiceProvider implements VoiceProvider {
 }
 
 export const googleVoice: VoiceProviderDefinition = {
+  appOnlyModel: (model) => model === DUPLEX_MODEL, // SECONDFIRE: phone-model
   customRealtime: true,
   validateConnection({ realtimeModel }) {
     if (realtimeModel && !googleVoice.catalog.realtimeModels?.some((m) => m.id === realtimeModel))
