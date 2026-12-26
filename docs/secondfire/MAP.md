@@ -3287,6 +3287,7 @@ The server setting `SECONDFIRE_PHONE_CALLBACKS=1` opts into a per-call plan. Lea
 
 ### Secondfire files
 
+- `apps/api/src/cli/space-transfer/secondfire-transfer-tables.ts` blocks transfers that would discard owner opt-outs or active booking claims.
 - `packages/adapters/src/phone-calls/callback/plan.ts` validates at most five optional answers and six proposed times. A planned call keeps the approved plan, answers and booking outcome in the sealed facts column. Only the original shareable facts reach the voice briefing.
 - `packages/adapters/src/phone-calls/callback/calendar.ts` resolves a writable personal calendar, binds it to the owner, Space and account, and rechecks access for each operation. Incomplete results fail closed. Device and organization calendars are excluded.
 - `packages/adapters/src/phone-calls/callback/session.ts` checks playback of the exact date, clock, zone and offset. The immediately following final transcript must repeat the clock in HH:mm format within 30 seconds. The voice model interprets affirmative intent. If the transcription does not preserve those details, repeat the readback or defer. Unconstrained speech outside the muted confirmation interval still needs live evaluation.
