@@ -93,15 +93,27 @@ class Ends:
         of them or were opened by one, and those without an address. A page can write a whole page into such a tab, and
         what that one sends Chromium tells as sent by the page that opened it, so nobody knows which of them it was."""
         there, found = tabs(self.client), {}
+        empty = {one for one, info in there.items() if info["url"][:6] in ("", "about:")}
         for target in there.keys() & self.at.keys():
             found[target] = self.sites_of.get(target, "null")
-            if found[target] == "null":
+            # The page that wrote an empty one may have gone on to another site since.
+            if target in empty or found[target] == "null":
+                found[target] = "null"
                 with contextlib.suppress(RuntimeError, TimeoutError):
                     found[target] = origin(page_secrets.main_frame(self.client, self.at[target]).get("securityOrigin", ""))
-        near = stuck.keys() | {one for one, site in found.items() if site in sites or there[one]["url"][:6] in ("", "about:")}
-        pairs = [{one, info["openerId"]} for one, info in there.items() if "openerId" in info]
-        while more := set().union(*(pair for pair in pairs if pair & near)) - near:
-            near |= more
+        pairs = [(one, info["openerId"]) for one, info in there.items() if "openerId" in info]
+
+        def linked(near, pairs):
+            while more := {one for pair in pairs if near & {*pair} for one in pair} - near:
+                near = near | more
+            return near
+
+        near = linked(stuck.keys() | {one for one, site in found.items() if site in sites}, pairs)
+        # An empty one that is still of the page that opened it is told as that one, and nothing of that one was stopped.
+        # Of any other nobody knows whose it is, which says nothing against the page that opened it.
+        alone = {one for one in (empty & found.keys()) - near
+                 if found[one] == "null" or found[one] != found.get(there[one].get("openerId"))}
+        near |= linked(alone, [pair for pair in pairs if pair[0] not in alone])
         return {one: found[one] for one in near & found.keys()}
 
     def shut(self, stuck, sites, told):
@@ -115,7 +127,9 @@ class Ends:
             for one in self.client.call("Target.getTargets", {"filter": [{"type": "shared_worker"}]})["targetInfos"]:
                 if origin(one["url"]) in sites:
                     self.client.call("Target.closeTarget", {"targetId": one["targetId"]})
-            forgotten = self.unregister(sites, ASKED_S)
+            # A page without an address has no service worker, and the browser's own extensions, which have one, are no site.
+            serving = sites - {"null"}
+            forgotten = self.unregister(serving, ASKED_S)
             # What the page asked for last may not be on hold yet. Closed now, nobody would know that it stayed.
             end = time.monotonic() + ASKED_S
             while not self.paused.issuperset(self.seen) and time.monotonic() < end:
@@ -136,14 +150,14 @@ class Ends:
             there = tabs(self.client)
             full = {target for target in stuck.keys() & there.keys() if there[target]["url"] != EMPTY}
             gone = close_tabs(self.client, set(stuck), LEAVES_S)
-            if not forgotten >= sites:
-                forgotten |= self.unregister(sites - forgotten, FORGETS_S)
+            if not forgotten >= serving:
+                forgotten |= self.unregister(serving - forgotten, FORGETS_S)
             told["dropped"] |= waits & forgotten
             told["closed"] |= {site for target in gone for site in stuck[target]}
             # What was refused while these closed was theirs.
             for target in gone:
                 self.stuck.pop(target, None)
-            return not full and gone == stuck.keys() and forgotten >= sites
+            return not full and gone == stuck.keys() and forgotten >= serving
         except (RuntimeError, TimeoutError):
             return False
 

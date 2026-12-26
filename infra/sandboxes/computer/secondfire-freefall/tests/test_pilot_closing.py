@@ -3,8 +3,11 @@ Chromium: nobody calls it closed because of what its address says."""
 import json
 import time
 import unittest
+from types import SimpleNamespace
 
 from test_pilot import HEAD, PageTest
+
+from pilot_end import Ends
 
 RETRY = "const retry = () => fetch(at + '/again', { method: 'POST', body: 'x' }).catch(() => setTimeout(retry, 200)); retry();"
 TICKS = "setInterval(() => fetch(at + '/again', { method: 'POST', body: 'x' }).catch(() => 0), 200);"
@@ -34,6 +37,39 @@ if (location.search.endsWith('listens')) { let last; between.onmessage = () => {
 const way = new URLSearchParams(location.search).get('way'), ready = 1;
 go.onclick = () => ways[way]();</script>""" % json.dumps(dict(retry=RETRY, ticks=TICKS, leaves=LEAVES, form=FORM)).replace("</", "<\\/")
 TABS, PARTS = ("retry", "ticks", "leaves", "named", "window", "deep", "waiting", "moved"), ("blob", "empty", "srcdoc")
+
+
+A, B = "https://a.example", "https://b.example"
+
+
+class KinTest(unittest.TestCase):
+    def closed(self, **there):
+        """Something of `a`, of site A, was stopped. Each other tab: its address, what opened it, whose page is in it."""
+        there = {"a": (A + "/", None, A), **there}
+
+        def call(method, _params=None, session_id=None, **_):
+            if method == "Target.getTargets":
+                return dict(targetInfos=[dict(targetId=one, url=url, **(dict(openerId=opener) if opener else {})) for one, (url, opener, _) in there.items()])
+            return dict(frameTree=dict(frame=dict(id=session_id, securityOrigin=there[session_id][2])))
+
+        gate = object.__new__(Ends)
+        # Of an empty tab the browser says only what opened it, and that one may be of another site by now.
+        said = {one: B if url == "about:blank" and opener in there else page for one, (url, opener, page) in there.items()}
+        gate.__dict__.update(client=SimpleNamespace(call=call), at={one: one for one in there}, sites_of=said)
+        return gate.kin({"a": {A}}, {A})
+
+    def test_an_empty_tab_is_closed_unless_it_is_surely_of_a_page_that_stays(self):
+        other, blank = (B + "/", None, B), "about:blank"
+        for name, there, closed in (
+                ("of the other site", dict(b=other, c=(blank, "b", B), d=(blank, "c", B)), {}),
+                ("nobody knows whose", dict(b=other, c=(blank, "b", "://")), dict(c="null")),
+                ("opened with no link", dict(b=other, c=(blank, None, "://")), dict(c="null")),
+                ("its opener is gone", dict(b=other, c=(blank, "x", B)), dict(c=B)),
+                ("it opened one in turn", dict(b=other, c=(blank, None, "://"), d=(B + "/", "c", B)), dict(c="null", d=B)),
+                ("written before its opener went on", dict(b=other, c=(blank, "b", A)), dict(b=B, c=A)),
+                ("written by the stopped one", dict(b=other, c=(blank, "a", A)), dict(c=A))):
+            with self.subTest(name):
+                self.assertEqual(self.closed(**there), {"a": A, **closed})
 
 
 class ClosingTest(PageTest):
@@ -77,13 +113,16 @@ class ClosingTest(PageTest):
     def test_a_page_with_no_address_of_its_own_is_closed(self):
         self.closes_each(PARTS)
 
-    def beside(self, address, script=None):
-        """The job is in a new tab in front, which nothing links to the one there was, or which that one opened."""
+    def beside(self, address, script=None, opened=None):
+        """The job is in a new tab in front, which nothing links to the one there was, or which that one opened.
+        `opened`: what the one there was opened before."""
         self.look("/?way=nothing")
         client, session = self.lab.client, self.lab.session
         [first] = self.tabs()
         client.call("Page.navigate", {"url": address}, session_id=session)
         time.sleep(0.5)
+        if opened:
+            client.call("Runtime.evaluate", {"expression": f"void ({opened})", "userGesture": True}, session_id=session)
         if script:
             client.call("Runtime.evaluate", {"expression": script, "userGesture": True}, session_id=session)
         else:
@@ -110,10 +149,16 @@ class ClosingTest(PageTest):
                 self.lab.close_other_tabs()
 
     def test_a_tab_of_another_site_that_has_nothing_to_do_with_it_stays(self):
-        other = self.beside(self.lab.other + "/plain")
-        self.press()
-        self.assertEqual(self.lab.end()["closed"], [self.lab.site])
-        self.assertEqual(list(self.tabs()), [other])
+        """Also when it has an empty tab of its own, such as one to print from."""
+        for script in (None, "window.w = open('', '_blank')", "window.w = into(open('', '_blank'), '')"):
+            with self.subTest(script):
+                self.beside(self.lab.other + "/?way=nothing", opened=script)
+                before = {one for one, url in self.tabs().items() if not url.startswith(self.lab.site)}
+                self.assertEqual(len(before), 2 if script else 1)
+                self.press()
+                self.assertEqual(self.lab.end()["closed"], [self.lab.site])
+                self.assertEqual(self.tabs().keys(), before)
+                self.lab.close_other_tabs()
 
     def test_written_tabs_that_were_there_before_the_job_are_closed(self):
         """One that the page wrote, one that this one wrote in turn. The first of them is in front."""
