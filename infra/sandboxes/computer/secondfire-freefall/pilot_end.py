@@ -127,7 +127,9 @@ class Ends:
             for one in self.client.call("Target.getTargets", {"filter": [{"type": "shared_worker"}]})["targetInfos"]:
                 if origin(one["url"]) in sites:
                     self.client.call("Target.closeTarget", {"targetId": one["targetId"]})
-            forgotten = self.unregister(sites, ASKED_S)
+            # A page without an address has no service worker, and the browser's own extensions, which have one, are no site.
+            serving = sites - {"null"}
+            forgotten = self.unregister(serving, ASKED_S)
             # What the page asked for last may not be on hold yet. Closed now, nobody would know that it stayed.
             end = time.monotonic() + ASKED_S
             while not self.paused.issuperset(self.seen) and time.monotonic() < end:
@@ -148,14 +150,14 @@ class Ends:
             there = tabs(self.client)
             full = {target for target in stuck.keys() & there.keys() if there[target]["url"] != EMPTY}
             gone = close_tabs(self.client, set(stuck), LEAVES_S)
-            if not forgotten >= sites:
-                forgotten |= self.unregister(sites - forgotten, FORGETS_S)
+            if not forgotten >= serving:
+                forgotten |= self.unregister(serving - forgotten, FORGETS_S)
             told["dropped"] |= waits & forgotten
             told["closed"] |= {site for target in gone for site in stuck[target]}
             # What was refused while these closed was theirs.
             for target in gone:
                 self.stuck.pop(target, None)
-            return not full and gone == stuck.keys() and forgotten >= sites
+            return not full and gone == stuck.keys() and forgotten >= serving
         except (RuntimeError, TimeoutError):
             return False
 
