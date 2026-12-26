@@ -23,11 +23,15 @@ export async function openPhoneCallRealtime(
     // SECONDFIRE: local-voice
     await assertPilotThreadExportAllowed(deps.prisma, actor, owner.threadId);
     const loaded = await loadDefaultVoiceCredential(deps, actor, undefined, request.signal);
+    // SECONDFIRE: phone-model
+    const error = await phoneModelError(
+      deps.prisma,
+      actor.userId,
+      loaded && !loaded.deployment ? loaded.cred : null,
+    );
+    if (error) throw error;
     if (!loaded || loaded.deployment) throw new Error("No voice connection of the user's own");
     const { provider: providerId } = loaded.cred;
-    // SECONDFIRE: phone-model
-    const error = phoneModelError(loaded.cred);
-    if (error) throw new Error(error);
     const provider = await voiceProviderFor(deps, providerId);
     if (!provider.openRealtimeSession) throw new Error("The voice provider has no live sessions");
     return withVoiceConnection(providerId, loaded.linked, () =>

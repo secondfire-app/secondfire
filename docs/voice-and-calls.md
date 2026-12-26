@@ -47,7 +47,12 @@ With an **OpenAI** API key, **Call model** picks the model that talks during liv
   document this route for apps like Rakazo, so it is unofficial and can stop working at any time.
   It has its own voices. A call never moves to your key: when the sign-in has expired, or your
   plan has no voice time left, the call ends and says why. Dictation, replies read aloud, voice
-  samples and phone calls still use the key. Your server must be able to send UDP traffic out.
+  samples still use the key. Your server must be able to send UDP traffic out.
+
+<!-- SECONDFIRE: phone-model -->
+For outbound phone calls, use a personal connection and choose **GPT Realtime**, **Gemini Live 1**
+or the xAI default under **Call model**. GPT Live (including ChatGPT), Gemini Live Duplex 1 and
+ElevenLabs are for in-app calls only. An incompatible choice stops the call before approval.
 
 Voice settings apply to every [space](./spaces.md). A space can customize them in its settings.
 

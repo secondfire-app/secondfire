@@ -82,6 +82,9 @@ describe("Koala voice classification", () => {
     mountVoiceHttpRoutes(app, deps, async () => actor, voiceOriginEnv);
     return {
       deps,
+      selectModel: (value: string) => {
+        realtimeModel = value;
+      },
       setLevel: (value: string) => {
         level = value;
       },
@@ -168,6 +171,25 @@ describe("Koala voice classification", () => {
       expect.objectContaining({ text }),
       expect.anything(),
     );
+  });
+
+  it("rejects a switch to an app-only model when the line answers", async () => {
+    const { deps, setLevel, selectModel } = await fixture("it", "gemini-live-1");
+    setLevel("privato");
+    const openRealtimeSession = vi.fn(async () => ({ close: vi.fn() }));
+    vi.spyOn(adapters, "createVoiceProvider").mockReturnValue({ openRealtimeSession } as never);
+    selectModel("gemini-live-duplex-1");
+    await expect(
+      openPhoneCallRealtime(
+        deps,
+        { ...actor, botId: "bot-1", threadId: "thread-1" },
+        { instructions: "Example call.", tools: [], onEvent: vi.fn() },
+      ),
+    ).rejects.toMatchObject({
+      code: "PHONE_MODEL_UNAVAILABLE",
+      message: expect.stringContaining("Gemini Live Duplex 1"),
+    });
+    expect(openRealtimeSession).not.toHaveBeenCalled();
   });
 
   it("refuses voice notes and realtime phone calls for a Riservato thread", async () => {

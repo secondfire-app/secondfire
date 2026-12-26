@@ -1,6 +1,7 @@
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import type { PlaceCallInput } from "../../phone-calls/phone-call-service.js";
 import { canonicalPlaceCall, placeCallCardSummary } from "../../phone-calls/phone-call-service.js";
+import { checkPhoneModel } from "../../phone-calls/secondfire-phone-model.js"; // SECONDFIRE: phone-model
 import type { RunContext } from "../assembly/run-context.js";
 import { refusal } from "../turn/tool-refusal.js";
 import type { ToolHandlers } from "./run-tool-gate.js";
@@ -14,6 +15,9 @@ export async function preparePlaceCall(
   if (!phoneCalls) return refusal("phone_calls_unavailable", "Phone calls are not available.");
   const canonical = canonicalPlaceCall(args);
   if ("error" in canonical) return refusal("place_call_invalid", canonical.error);
+  // SECONDFIRE: phone-model
+  const incompatible = await checkPhoneModel(ctx.deps.prisma, ctx.run);
+  if (incompatible) return refusal("phone_model_unavailable", incompatible.error);
   return {
     args: canonical,
     summary: placeCallCardSummary(
