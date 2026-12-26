@@ -28,6 +28,8 @@ export interface ScreenCapabilityScope {
   botGeneration: number;
   computerGeneration: number;
   controlLeaseId: string | null;
+  viewer?: string; // SECONDFIRE: freefall-engine
+  pilot?: string; // SECONDFIRE: freefall-engine
 }
 
 export interface ScreenProxyTarget {

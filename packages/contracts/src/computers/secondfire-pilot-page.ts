@@ -151,8 +151,6 @@ const PilotStart = z
 
 export const PilotPageCommandSchema = z.discriminatedUnion("op", [
   z.strictObject({ command, op: z.literal("open"), url: PilotStart, since }),
-  /** Which site the page in front belongs to, and nothing else of it. */
-  z.strictObject({ command, op: z.literal("where"), since }),
   z.strictObject({ command, op: z.literal("capture"), edge: z.literal(1280), sites, since }),
   /** The words of the page at the end of the job, for the bot to check the result. */
   z.strictObject({ command, op: z.literal("report"), sites, since }),

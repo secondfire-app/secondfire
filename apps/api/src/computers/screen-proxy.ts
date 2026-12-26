@@ -5,6 +5,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { computerServesBot, runAsSystem } from "@rakazo/db";
 import type { Hono } from "hono";
 import { requestBodyLimit } from "../http/request-body-limit.js";
+import { pilotLinkHolds } from "./secondfire-pilot-screen.js"; // SECONDFIRE: freefall-engine
 
 export function mountScreenTarget(app: Hono, prisma: PrismaClient, secret: string) {
   app.post(SCREEN_TARGET_ENDPOINT, requestBodyLimit(16 * 1024), async (c) => {
@@ -64,6 +65,8 @@ export function mountScreenTarget(app: Hono, prisma: PrismaClient, secret: strin
           computer.controlBotId !== scope.botId))
     )
       return c.body(null, 403);
+    // SECONDFIRE: freefall-engine
+    if (!target.interactive && !(await pilotLinkHolds(prisma, scope))) return c.body(null, 403);
     return c.json(target);
   });
 }

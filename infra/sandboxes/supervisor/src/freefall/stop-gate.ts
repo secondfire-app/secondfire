@@ -9,6 +9,7 @@ import { withBotLifecycleLock } from "../locks.js";
 import { inspectNetworkIfPresent, reconnectBotComputer } from "../networks.js";
 import { computerScreenBoots, computerScreens } from "../screens.js";
 import { clearComputerScreenRegistry } from "../supervisor-logic.js";
+import { stopPilotBrowser } from "./pilot-computer.js";
 import {
   CHECK_ANSWER_MS,
   endPilotRequests,
@@ -19,17 +20,12 @@ import {
   runs,
   START_GUARD,
   startIdentity,
+  TURN_OFF,
 } from "./pilot-work.js";
 
 const BOOT_HEADER = "x-rakazo-pilot-boot";
 /** "<container id> <start>" a Pilot Stop turned off, which starts again as it is. */
 const KEEP_HEADER = "x-rakazo-pilot-keep";
-/**
- * Ends the computer's start from inside it: its first process shuts down as Docker's stop
- * would ask, and whatever ignores that is killed after a short grace. It runs behind the
- * start guard, so Docker launching it late never reaches a later start.
- */
-const TURN_OFF = 'trap "" TERM; kill -TERM 1; sleep 2; kill -KILL -1';
 /** How long Stop takes in all from when it arrives, waiting for the bot's lock included. */
 const STOP_ANSWER_MS = 12_000;
 const STOP_LOOK_MS = 250;
@@ -126,7 +122,8 @@ export async function pilotBoot(id: string, bot: string, space: string) {
  * computer that is not this bot's, the answer is not ok and Stop can be asked again. With
  * `check`, nothing is turned off: the answer only says whether the start already ended. With
  * `force`, Docker turns it off from outside, which needs no process in the computer; its
- * network stays connected.
+ * network stays connected. Pilot's own computer beside that start goes first, whatever became of
+ * the bot's: without the proof that it is gone nothing is called stopped.
  */
 export async function stopPilotComputer(
   id: string,
@@ -141,6 +138,7 @@ export async function stopPilotComputer(
   const ended = (info: Docker.ContainerInspectInfo | undefined) =>
     info ? !runs(info, boot) : FULL_ID.test(id);
   const turnOff = async (signal: AbortSignal) => {
+    await withAbort(stopPilotBrowser(id, bot, boot), signal);
     const before = await inspect(container, signal);
     if (before && !isRakazoContainer(before, bot, space)) return false;
     if (ended(before)) return true;
@@ -156,6 +154,7 @@ export async function stopPilotComputer(
     }
     const identity = await startIdentity(container, boot, signal);
     const exec = await withAbort(
+      // Behind the start guard, so Docker launching it late never reaches a later start.
       // No library the bot's files can change is loaded into the shutdown.
       container.exec({
         Cmd: ["/bin/sh", "-c", START_GUARD, identity, "/bin/sh", "-c", TURN_OFF],

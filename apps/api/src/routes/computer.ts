@@ -103,6 +103,7 @@ import { executeConfirmedComputerCommand } from "../computers/secondfire-command
 import { secondfireComputerDefaultRoutes } from "../computers/secondfire-computer-default-routes.js";
 import { restartPilotComputer } from "../computers/secondfire-pilot-restart.js"; // SECONDFIRE: freefall-engine
 import { secondfireComputerRoutes } from "../computers/secondfire-pilot-routes.js"; // SECONDFIRE: command-lab
+import { pilotPictured, pilotScreenLink } from "../computers/secondfire-pilot-screen.js"; // SECONDFIRE: freefall-engine
 import { recordTeachingInputBatch } from "../computers/secondfire-teaching-input.js"; // SECONDFIRE: teach-fast-input
 import { secondfireWindowWatchRoutes } from "../computers/secondfire-window-watch-routes.js"; // SECONDFIRE: own-window-watch
 import { hydrateComputerBrowserSync } from "./browser-sync.js";
@@ -989,6 +990,9 @@ export function computerRoutes(ctx: RouterContext) {
           input.controlLeaseId,
         );
         const interactive = holder && !input.viewOnly;
+        // SECONDFIRE: freefall-engine
+        const pilot = !interactive && (await pilotScreenLink(deps, context.actor, bot, computer));
+        if (pilot) return pilot;
         const screenRef = await wakeableComputerRef(deps.prisma, computer);
         const screenCtx = computerContext(context.actor, bot.id, "screen");
         await hydrateComputerBrowserSync(deps, screenRef, screenCtx, bot.id);
@@ -1022,6 +1026,7 @@ export function computerRoutes(ctx: RouterContext) {
             botGeneration: bot.screenGeneration,
             computerGeneration: computer.screenGeneration,
             controlLeaseId: computer.controlLeaseId,
+            viewer: context.actor.userId, // SECONDFIRE: freefall-engine
           },
           undefined,
           session.headers,
@@ -1062,12 +1067,15 @@ export function computerRoutes(ctx: RouterContext) {
             await waitingTakeoverRun(deps, context.actor.spaceId, bot.id, computer, input.runId),
           );
         if (!(await stillWaiting())) return { image: null };
+        const own = await wakeableComputerRef(deps.prisma, computer);
+        const ref = await pilotPictured(deps.prisma, context.actor, computer, own); // SECONDFIRE: freefall-engine
         const observation = await deps.sandbox
           .observe(
-            await wakeableComputerRef(deps.prisma, computer),
+            ref,
             await computerScreenContext(deps.prisma, context.actor, computer.id, bot.id, "screen"),
           )
           .catch(async (error: unknown) => {
+            if (ref !== own) return null; // SECONDFIRE: freefall-engine
             if (isSandboxGoneError(error) || isSandboxPausedError(error))
               await recordFailure(context.actor, bot.id, computer, error);
             else getLogger().warn("computer.preview_failed", { error });

@@ -2,12 +2,14 @@ import {
   FreefallBootCommandSchema,
   FreefallBrowserCommandSchema,
   FreefallStopCommandSchema,
+  PilotComputerCommandSchema,
   PilotPageCommandSchema,
 } from "@rakazo/core";
 import { runContainerCommand } from "../exec.js";
 import { managedContainer } from "../identity.js";
 import type { supervisorApp } from "../routes.js";
 import { managedScreen } from "../screens.js";
+import { endPilotBrowser, startPilotBrowser } from "./pilot-computer.js";
 import { pilotBoot, stopPilotComputer } from "./stop-gate.js";
 
 // Register after the supervisor's authentication and body limits. The ordinary
@@ -30,6 +32,8 @@ export function registerFreefall(app: typeof supervisorApp) {
     }
     if (bot && space && FreefallBootCommandSchema.safeParse(request).success)
       return c.json(await pilotBoot(id, bot, space).catch(() => ({ ok: false })));
+    if (bot && space && PilotComputerCommandSchema.safeParse(request).success)
+      return c.json(await startPilotBrowser(id, bot, space, signal));
     const pilot = PilotPageCommandSchema.safeParse(request);
     const parsed = pilot.success ? pilot : FreefallBrowserCommandSchema.safeParse(request);
     // The end of a job only closes what it held. It must work also once the screen is somebody else's.
@@ -47,7 +51,7 @@ export function registerFreefall(app: typeof supervisorApp) {
           : body.permission !== "preview",
       error: "freefall_stopped",
     };
-    try {
+    const answer = async () => {
       const { container, layout } = end
         ? { ...(await managedContainer(id, bot, space)), layout: undefined }
         : await managedScreen(id, bot, space, screen, lease, true, true);
@@ -66,9 +70,13 @@ export function registerFreefall(app: typeof supervisorApp) {
           stdin: `${JSON.stringify(body)}\n`,
         },
       );
-      if (result.code !== 0 || Buffer.byteLength(result.stdout) > 512 * 1024)
-        return c.json(failure);
-      return c.json(JSON.parse(result.stdout));
+      if (result.code !== 0 || Buffer.byteLength(result.stdout) > 512 * 1024) return failure;
+      return JSON.parse(result.stdout);
+    };
+    try {
+      const said = await answer().catch(() => failure);
+      if (end) await endPilotBrowser(id);
+      return c.json(said);
     } catch {
       return c.json(failure);
     }

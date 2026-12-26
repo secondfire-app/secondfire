@@ -1,3 +1,4 @@
+import type { PilotComputer } from "@rakazo/contracts";
 import { PILOT_SITES_MAX, PilotPlanSchema } from "@rakazo/contracts";
 import { ClientError, isRecord } from "@rakazo/core";
 import type { Prisma } from "../database/client.js";
@@ -150,6 +151,39 @@ export async function pilotAtWork(db: Tx, computerId: string, runId: string | nu
       AND NOT EXISTS (SELECT 1 FROM pilot_work own WHERE own.run_id = ${runId}
         AND (own.expires_at, own.run_id) < (w.expires_at, w.run_id))`;
   return Boolean(row);
+}
+
+/** The computer Pilot has for this job. False when the job ended while it was starting. */
+export async function keepPilotBrowser(db: Tx, runId: string, job: string, browser: PilotComputer) {
+  const kept = await db.$executeRaw`
+    UPDATE secondfire_pilot_runs p SET browser = ${JSON.stringify({ ...browser, job })}::jsonb
+    WHERE p.run_id = ${runId}
+      AND EXISTS (SELECT 1 FROM pilot_work w WHERE w.run_id = p.run_id AND w.effect_id = ${job})`;
+  return kept === 1;
+}
+
+/** Also once the job has no permission any more: its end has to find it. */
+export async function pilotBrowser(db: Tx, runId: string, job: string) {
+  const [row] = await db.$queryRaw<Array<{ browser: PilotComputer }>>`
+    SELECT browser - 'job' AS browser FROM secondfire_pilot_runs
+    WHERE run_id = ${runId} AND browser->>'job' = ${job}`;
+  return row?.browser;
+}
+
+/** Where Pilot works right now for this person, while they may use it, beside this computer of the bot. */
+export async function pilotBrowserOn(db: Tx, computerId: string, userId: string) {
+  const [row] = await db.$queryRaw<
+    Array<{ browser: PilotComputer; activation: string; spaceId: string; botId: string }>
+  >`
+    SELECT p.browser - 'job' AS browser, w.activation, w.space_id AS "spaceId", w.bot_id AS "botId"
+    FROM pilot_work w JOIN secondfire_pilot_runs p ON p.run_id = w.run_id
+    JOIN runs r ON r.id = w.run_id
+    WHERE w.computer_id = ${computerId} AND w.user_id = ${userId}
+      AND r.status IN ('running', 'waiting_input') AND p.browser->>'job' = w.effect_id
+      AND w.expires_at + interval '11 minutes' > clock_timestamp()
+    ORDER BY w.expires_at LIMIT 1`;
+  if (row && (await pilotActivation(db, { ...row, userId }))?.id === row.activation)
+    return row.browser;
 }
 
 /** One yes is for one job: once it is over, however it went, the next one asks again. */

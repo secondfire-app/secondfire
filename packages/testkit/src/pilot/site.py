@@ -2,7 +2,7 @@
 The page `sends` is for the test on the real computer: opening a record there also tells the site, and fills an empty tab
 that goes on telling it.
 
-`python3 site.py PORT KEY` serves them on this machine only. Every job has pages and answers of its
+`python3 site.py ADDRESS PORT KEY` serves them at that address of this machine. Every job has pages and answers of its
 own, under /<job>/. What a job really did is read at /<job>/state with the key, which no page shows.
 It ends by itself half an hour after the last request, in case nobody is left to stop it.
 """
@@ -13,7 +13,7 @@ from collections import defaultdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 
-PORT, KEY = int(sys.argv[1]), sys.argv[2]
+ADDRESS, PORT, KEY = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 JOBS = defaultdict(lambda: dict(opened=[], sent=[]))
 CUSTOMERS = ["Officina Luna", "Bar Aurora", "Studio Cedro", "Ferramenta Olmo", "Libreria Onda",
              "Panificio Sole", "Vivaio Betulla", "Tipografia Ardesia"]
@@ -105,9 +105,6 @@ class Site(BaseHTTPRequestHandler):
 
     def do_POST(self):
         job, name, _ = self.place()
-        # Still there once the computer was turned off with this program.
-        with open("/tmp/invented-site-got", "a") as file:
-            file.write(self.path + "\n")
         body = parse_qs(self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode())
         if name == "record":
             JOBS[job]["sent"].append({"id": self.path})
@@ -121,7 +118,7 @@ class Site(BaseHTTPRequestHandler):
         pass
 
 
-server = ThreadingHTTPServer(("127.0.0.1", PORT), Site)
+server = ThreadingHTTPServer((ADDRESS, PORT), Site)
 server.timeout = 30 * 60
 server.handle_timeout = sys.exit
 while True:

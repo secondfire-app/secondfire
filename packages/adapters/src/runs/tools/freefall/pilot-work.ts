@@ -14,12 +14,12 @@ import { refusal } from "../../turn/tool-refusal.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import type { ToolRequest } from "../run-tool-request.js";
 import { modelRefusal } from "./lent-model.js";
+import { startPilotBrowser } from "./pilot-browser.js";
 import { endPilotJob, pilotEndNotes, pilotHasScreen } from "./pilot-end.js";
 import type { PilotOutcome } from "./pilot-session.js";
 import {
   changedTwice,
   finalPage,
-  frontSite,
   openPilotPage,
   pilotDoubt,
   pilotElsewhere,
@@ -108,20 +108,19 @@ async function propose(ctx: RunContext, request: ToolRequest, ask: Ask) {
   });
   if (closed)
     return { ...refusal("pilot_work_closed", PILOT_ENDINGS.denied), ...(await also(ctx)) };
+  // The yes is for one site, and the card shows it. Pilot's own browser is empty until it opens that.
+  const { url } = work.data;
+  if (!url) return refusal("pilot_work_site", PILOT_NEEDS_URL);
   if (await pilotHasScreen(ctx, ctx.runId)) return refusal("pilot_work_busy", PILOT_WORKING);
   const computer = await ctx.computer.get("tool", request.name);
   const boot = ctx.context.pilotBoot;
   if (!boot || !(await ownScreen(ctx, computer, null)))
     return refusal("pilot_work_closed", PILOT_ENDINGS.closed);
-  // The yes is for one site, and the card shows it: the one to open, or the one already in front.
-  const { url } = work.data;
-  const site = url ? new URL(url).origin : await frontSite(ctx, computer);
-  if (!site) return refusal("pilot_work_site", PILOT_NEEDS_URL);
   const pilot: PilotPlan = {
     computerId: ctx.computer.stored.id,
     boot,
     expiresAt: Date.now() + SECONDFIRE_FREEFALL_EXPIRY_MS,
-    site,
+    site: new URL(url).origin,
   };
   return ask({ ...work.data, pilot });
 }
@@ -191,17 +190,18 @@ export async function pilotWork(
       return await call.finish(refused);
     }
     const computer = await ctx.computer.get("tool", call.name);
-    if (plan.computerId !== ctx.computer.stored.id || plan.boot !== ctx.context.pilotBoot)
-      outcome = { ending: "closed" };
+    const here = plan.computerId === ctx.computer.stored.id && plan.boot === ctx.context.pilotBoot;
+    // A person used the screen meanwhile: the bot looks before anything else.
+    if (here && ctx.state.screen.turn.mustLook) await look();
+    const failed =
+      here && !plan.job ? await startPilotBrowser(ctx, computer, id) : here ? undefined : "closed";
+    if (failed) outcome = { ending: failed };
     else {
-      // A person used the screen meanwhile: the bot looks before anything else.
-      if (ctx.state.screen.turn.mustLook) await look();
       const task = { ctx, computer, id: job, work };
       page = await pilotPage(task);
       const { left } = await page.live(waits);
       expiresAt = Date.now() + left;
       const { signal } = ctx.context;
-      ctx.computer.checkpoint.markDirty();
       let changing = false;
       let again: Extract<PilotOutcome, { ask: unknown }> | undefined;
       if (plan.step) {
@@ -215,7 +215,7 @@ export async function pilotWork(
           await page.note({ what: "changed", changed: true });
           changing = changedTwice((await page.live()).steps);
         } else if (pressed !== true) again = pressed;
-      } else if (work.url && !plan.job) await openPilotPage(page, work.url, signal);
+      } else if (!plan.job) await openPilotPage(page, work.url ?? plan.site!, signal);
       if (again) outcome = again;
       else outcome = changing ? { ending: "changing" } : await workAlone(task, page);
     }
@@ -231,9 +231,6 @@ export async function pilotWork(
     }
     outcome = site ? { site, expiresAt } : { ending: ending!, what: pilotDoubt(error) };
   } finally {
-    ctx.state.pageUrlUncertain = true;
-    ctx.state.freefallTopLevelRefs?.clear();
-    ctx.state.pageElementLabels?.clear();
     steps = await pilotWorkSteps(prisma, ctx.runId, job);
   }
   if (!("ending" in outcome)) {
