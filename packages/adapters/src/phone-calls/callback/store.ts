@@ -22,7 +22,7 @@ export async function blockedCall(
 }
 
 export type Change =
-  | { kind: "human" | "stop" }
+  | { kind: "human" | "stop" | "doubt" }
   | { kind: "answer"; index: number; value: State["answers"][number] }
   | { kind: "claim" | "booked"; slot: Slot };
 
@@ -55,10 +55,15 @@ export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease
           case "answer":
             state.answers[change.index] = change.value;
             break;
+          case "doubt":
+            if ((state.doubts ?? 0) >= 2 || state.booking) return false;
+            state.doubts = (state.doubts ?? 0) + 1;
+            break;
           case "claim": {
             const key = state.plan.binding;
             if (
               !key ||
+              (state.doubts ?? 0) >= 2 ||
               state.booking ||
               state.human ||
               state.optedOut ||

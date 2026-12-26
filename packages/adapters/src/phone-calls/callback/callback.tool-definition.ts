@@ -92,13 +92,34 @@ export function callbackTools(plan: Plan): RealtimeVoiceTool[] {
     add("available_times", "Check approved times. Offer only these free options.");
     add(
       "read_back",
-      "Select one free option. First ask for an explicit yes repeating the local time after the readback. Then call this tool and speak only its exact label, including date, time, zone and offset.",
-      { start: { type: "string" } },
+      "Select one free option. Use the conversation language. Set sameZone only when both parties are known to share the schedule zone.",
+      {
+        start: { type: "string" },
+        language: { type: "string", enum: ["it", "en"] },
+        sameZone: { type: "boolean" },
+      },
     );
     add(
       "confirm_time",
-      "Only for an unambiguous affirmative repeating the time immediately after the full readback. Never for a correction. Quote the complete answer exactly.",
-      { start: { type: "string" }, quote: { type: "string" }, affirmative: { type: "boolean" } },
+      "Quote the complete reply verbatim with the last question's turn. Use accept for an unconditional yes without a time, clock or period for clear agreement referring to the matching time or part of day, change for any correction or different time, decline for refusal, unrelated for another topic, speaker_changed for a different person. Use unclear for qualification, hesitation, noise or any uncertainty.",
+      {
+        start: { type: "string" },
+        turn: { type: "string" },
+        quote: { type: "string" },
+        decision: {
+          type: "string",
+          enum: [
+            "accept",
+            "clock",
+            "period",
+            "change",
+            "decline",
+            "unrelated",
+            "speaker_changed",
+            "unclear",
+          ],
+        },
+      },
     );
   }
   return tools;

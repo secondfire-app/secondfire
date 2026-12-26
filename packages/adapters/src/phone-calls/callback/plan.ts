@@ -56,6 +56,7 @@ export const PlanState = z.object({
   facts: z.array(PhoneCallFact),
   plan: CallbackPlan,
   answers: z.array(z.union([z.string().max(200), z.number(), z.boolean(), z.null()])),
+  doubts: z.number().int().min(0).max(2).optional(),
   human: z.boolean(),
   optedOut: z.boolean(),
   booking: z.object({ start: z.string(), status: z.enum(["uncertain", "booked"]) }).optional(),

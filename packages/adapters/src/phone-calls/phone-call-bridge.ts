@@ -31,6 +31,7 @@ import {
 } from "./call-agent.prompt.js";
 import { CALL_AGENT_TOOLS } from "./call-agent.tool-definition.js";
 import type { CalendarDeps } from "./callback/calendar.js"; // SECONDFIRE: phone-callbacks
+import { silenceInstruction } from "./callback/readback.prompt.js"; // SECONDFIRE: phone-callbacks
 import { openCallback } from "./callback/session.js"; // SECONDFIRE: phone-callbacks
 import { phoneCallTokenMatches } from "./phone-call-identity.js";
 import { readPhoneCallFacts, readPhoneCallLines } from "./phone-call-readers.js";
@@ -426,6 +427,7 @@ export class PhoneCallBridge {
       call,
       lease,
       AbortSignal.any([signal, done.signal, stopped]),
+      (result) => session?.instruct(silenceInstruction(result)), // SECONDFIRE: phone-callbacks
     );
     const stop = () => {
       if (done.signal.aborted) return;
@@ -541,6 +543,7 @@ export class PhoneCallBridge {
             (event.itemId === undefined || !droppedAudio.has(event.itemId)) &&
             socket.readyState === socket.OPEN
           ) {
+            callback?.agentAudio(); // SECONDFIRE: phone-callbacks
             send(codec.audio(streamId, event.payload));
             sentAudio.add(event.itemId);
           } else droppedAudio.add(event.itemId);
@@ -564,8 +567,8 @@ export class PhoneCallBridge {
           const now = atMs();
           let at = now;
           if (event.speaker === "party") {
-            callback?.party(event.text); // SECONDFIRE: phone-callbacks
             at = Math.min(now, speechStarts.get(event.itemId) ?? now);
+            callback?.party(event.text, startedAt + at); // SECONDFIRE: phone-callbacks
             speechStarts.delete(event.itemId);
           } else {
             const played = sentAudio.delete(event.itemId);
@@ -726,6 +729,9 @@ export class PhoneCallBridge {
             earlier,
             onHold,
           ),
+          onCaption: (speaker) => {
+            if (speaker === "party") callback?.caption();
+          }, // SECONDFIRE: phone-callbacks
           tools: callback ? [...CALL_AGENT_TOOLS, ...callback.tools] : CALL_AGENT_TOOLS, // SECONDFIRE: phone-callbacks
           language: call.language ?? undefined,
           onEvent,
