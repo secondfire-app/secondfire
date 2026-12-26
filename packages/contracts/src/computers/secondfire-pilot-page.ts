@@ -116,15 +116,8 @@ const PilotDraftSchema = z.strictObject({
 type PilotDraft = z.infer<typeof PilotDraftSchema>;
 /** What the page would send beside the draft. Each one is read on a card of its own first. */
 const adds = z.array(PilotAddSchema).max(20);
-/**
- * What a press tried to send, kept as it was on the computer, where only this key makes it readable. The
- * page is closed by then. `hash` is its fingerprint: what a yes lets out is the very one the card showed.
- */
-const PilotPhotoSchema = z.strictObject({
-  name: z.string().regex(/^[0-9a-f]{32}$/),
-  key: digest,
-  hash: digest,
-});
+/** The one request that waits on the computer, exactly as its page made it. Only the server knows this name. */
+const hand = z.string().regex(/^[0-9a-f]{32}$/);
 /** The sites a person said yes to for this job. Nothing of any other one is read or touched. */
 const sites = z.array(origin).min(1).max(PILOT_SITES_MAX);
 /**
@@ -139,6 +132,8 @@ export type PilotOwn = z.infer<typeof PilotOwnSchema>;
 /** The computer's own time at the end of the step before: nobody may have touched it since. */
 const since = z.number().int().positive().optional();
 const command = z.literal("freefall_pilot");
+/** The confirmation that started the job. The computer holds what its pages send until this very job ends. */
+const job = z.string().min(1).max(64);
 /** Only an address the person can read whole, without credentials. */
 const PilotStart = z
   .string()
@@ -177,6 +172,7 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     .strictObject({
       command,
       op: z.literal("act"),
+      job,
       gesture: PilotGestureSchema,
       seal: digest,
       revision: revision.optional(),
@@ -188,7 +184,7 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
       draft: digest.optional(),
       /** The card said that the page speaks on a connection it keeps open. */
       line: z.literal(true).optional(),
-      /** That page was closed: open it again first, at the address with this seal. `pin` then seals its words. */
+      /** Open that page again first, at the address with this seal. `pin` then seals its words. */
       reopen: digest.optional(),
       expiresAt: z.number().int().positive(),
       own: PilotOwnSchema,
@@ -202,7 +198,8 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
   z.strictObject({
     command,
     op: z.literal("send"),
-    photo: PilotPhotoSchema,
+    job,
+    hand,
     expiresAt: z.number().int().positive(),
     own: PilotOwnSchema,
     sites,
@@ -212,6 +209,7 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
   z.strictObject({
     command,
     op: z.literal("login"),
+    job,
     gesture: PilotGestureSchema,
     seal: digest,
     pin: digest,
@@ -225,6 +223,8 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     sites,
     since,
   }),
+  /** The job is over: every page where something was stopped is closed, and then the browser is free. */
+  z.strictObject({ command, op: z.literal("end"), job }),
 ]);
 export type PilotPageCommand = z.infer<typeof PilotPageCommandSchema>;
 
@@ -251,7 +251,25 @@ const PilotTargetSchema = z.strictObject({
 });
 export type PilotTarget = z.infer<typeof PilotTargetSchema>;
 const clock = z.number().int().positive();
+const few = z.array(z.string().max(200)).max(5);
+/** How the hold of a job ended. What the computer cannot be `sure` of is told as uncertain. */
+const PilotEndedSchema = z.strictObject({
+  /** Every page where something was stopped is closed, and nothing left on the way. */
+  sure: z.boolean(),
+  /** The sites of those pages. */
+  closed: few.optional(),
+  /** Sites that had asked the browser, before this job, to send something later. That went with their pages. */
+  dropped: few.optional(),
+  /** Why the request that waited for a yes did not leave. */
+  unsent: z.enum(["expired", "moved", "refused"]).optional(),
+  /** Nothing was held for this job. */
+  none: z.literal(true).optional(),
+  late: few.optional(),
+  leaked: z.literal(true).optional(),
+});
+export type PilotEnded = z.infer<typeof PilotEndedSchema>;
 export const PilotPageReplySchema = z.union([
+  z.strictObject({ ok: z.literal(true), ended: PilotEndedSchema }),
   z
     .strictObject({
       ok: z.literal(true),
@@ -282,24 +300,32 @@ export const PilotPageReplySchema = z.union([
       halfway: z.literal(true).optional(),
       /** The draft left the computer, and the site answered that it does not take it. */
       refused: z.literal(true).optional(),
-      /** With `held`: the page was closed, so nothing of it can try again. With `done`: it was, for something
-       * beside what the yes was for, and then opened again. */
-      closed: z.literal(true).optional(),
-      /** With both: it was not opened again, since it would send what was stopped as it opens. */
-      gone: z.literal(true).optional(),
-      /** With `line` and `closed`: the words of the page before it was closed. */
+      /** With `held`: the page had the gesture and was stopped, so the same gesture is not asked about again. */
+      stays: z.literal(true).optional(),
+      /** With `line`: the words of the page. */
       pin: digest.optional(),
       /** With them: the seal of its address, which is compared before the page is opened again. */
       reopen: digest.optional(),
-      /** What it tried to send, for a card. None when it could not be read or shown whole: then nobody can
-       * be asked. `adds` are the parts that the draft does not tell. */
-      photo: PilotPhotoSchema.extend({ draft: PilotDraftSchema, adds }).optional(),
+      /** With `held`: the request that waits for a yes. None when it could not be read or shown whole: then nobody
+       * can be asked. `adds` are the parts that the draft does not tell. */
+      hand: z
+        .strictObject({
+          name: hand,
+          draft: PilotDraftSchema,
+          adds,
+          expiresAt: z.number().int().positive(),
+        })
+        .optional(),
+      /** Something of this site, or of the job, was stopped: nobody knows whether the action went through. */
+      kept: z.literal(true).optional(),
+      /** Where something was stopped after the gesture before had ended. */
+      late: few.optional(),
+      /** Something left while no gesture had a yes. */
+      leaked: z.literal(true).optional(),
       /** Where what was held back was going, or the site in front. */
       site: z.string().max(200).optional(),
       /** Sites the page tried to tell something in passing: it was stopped, and nobody is asked. */
-      aside: z.array(z.string().max(200)).max(5).optional(),
-      /** A page that came after the gesture spoke, or tried to, on a connection it keeps open. */
-      unheard: z.literal(true).optional(),
+      aside: few.optional(),
       page: z
         .strictObject({
           url: z.string().max(2000),
@@ -359,11 +385,11 @@ const PilotStepSchema = z.strictObject({
   downloads: z.literal(true).optional(),
   draft: PilotDraftSchema.optional(),
   adds: adds.optional(),
-  /** Its page was closed after something it said on a connection. The yes opens the
+  /** Its page was stopped at something it said on a connection. The yes opens the
    * address with this seal again, and presses once. */
   reopen: digest.optional(),
-  /** The yes is for this one request, as it was stopped. Nothing is pressed again. */
-  photo: PilotPhotoSchema.optional(),
+  /** The yes is for this one request, which waits on the computer. Nothing is pressed again. */
+  hand: hand.optional(),
   /** Something sent on this site lately ended without anyone knowing whether it left. */
   doubt: z.literal(true).optional(),
   /** The saved login this one press uses, exactly as it was when the card was made. */
@@ -421,7 +447,6 @@ export const pilotCardTexts = {
   engine: "Freefall asks before this one.",
   sends: "The page tried to send something. It was stopped.",
   line: "The site sends something over a connection it keeps open. Pilot cannot see what.",
-  closed: "The page tried to send something. It was stopped, and the page was closed.",
   reopens:
     "If you say yes, the page opens again and Pilot presses once. What the page sends while it opens is not stopped.",
   leads: "It leads to this site:",
@@ -578,13 +603,11 @@ export function pilotCard(work: PilotWork, plan: PilotPlan) {
           ? [pilotCardTexts.leads, line(pilotSite(step.leads))]
           : []),
       ...(step.downloads ? [pilotCardTexts.downloads] : []),
-      ...(step.reopen ? [pilotCardTexts.closed] : []),
+      ...(step.reopen ? [pilotCardTexts.sends] : []),
       pilotCardTexts[
         step.submits && (step.reason === "unsure" || step.reason === "engine")
           ? "submits"
-          : step.photo
-            ? "closed"
-            : step.reason
+          : step.reason
       ],
       ...(step.reopen ? [pilotCardTexts.reopens] : []),
       ...(step.doubt ? [pilotCardTexts.doubt] : []),

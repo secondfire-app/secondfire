@@ -160,10 +160,12 @@ class LoginTest(PageTest):
     def test_what_else_a_page_tries_as_it_signs_in_is_not_tried_again(self):
         found, _ = self.sign_in("/again")
         time.sleep(3.5)
-        self.assertEqual((found.get("done"), found.get("closed"), [path for path, _ in self.lab.posts]), ("done", True, ["/session"]), found)
+        self.assertEqual((found.get("done"), found.get("kept"), [path for path, _ in self.lab.posts]), ("done", True, ["/session"]), found)
+        self.closes()
         # The same where the login itself was stopped.
         found, _ = self.sign_in("/hash")
-        self.assertEqual((found.get("done"), self.lab.posts, self.lab.browser.front_tab(self.lab.port)[1]), ("held", [], "about:blank"), found)
+        self.assertEqual((found.get("done"), self.lab.posts), ("held", []), found)
+        self.closes()
 
     def test_a_page_that_copies_what_is_written_gets_only_a_mark(self):
         found, posts = self.sign_in("/copy")

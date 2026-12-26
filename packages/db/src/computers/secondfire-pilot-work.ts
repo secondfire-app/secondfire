@@ -2,17 +2,18 @@ import { PILOT_SITES_MAX, PilotPlanSchema } from "@rakazo/contracts";
 import { ClientError, isRecord } from "@rakazo/core";
 import type { Prisma } from "../database/client.js";
 import { pilotActivation } from "./secondfire-freefall-access.js";
+import type { PilotAnswer } from "./secondfire-pilot-history.js";
 import { recordPilotAnswer } from "./secondfire-pilot-history.js";
 
 type Tx = Pick<Prisma.TransactionClient, "$queryRaw" | "$executeRaw">;
 type Run = { id: string; spaceId: string; userId: string; botId: string };
-type Answer = { allowed: boolean; by: string };
 
 /**
  * Something the job did, for the person to read in `what`: never what was typed. `wrote` is that, only to recognize
- * it in what a page sends. Nobody is shown it, and it goes with the job.
+ * it in what a page sends. Nobody is shown it, and it goes with the job. `kept`: something its page wanted to send was
+ * stopped, so nobody knows whether it went through.
  */
-export type PilotWorkStep = { what: string; changed?: true; wrote?: string };
+export type PilotWorkStep = { what: string; changed?: true; wrote?: string; kept?: true };
 /** A job's permission as it is now. `left` is zero or less once its ten minutes are over. */
 type PilotWorkGrant = { left: number; calls: number; sites: string[]; steps: PilotWorkStep[] };
 
@@ -31,13 +32,11 @@ export async function answerPilotWork(
   tx: Tx,
   run: Run & { threadId: string },
   { id, request }: { id: string; request: Prisma.JsonValue },
-  { allowed, by }: Answer,
+  answer: PilotAnswer,
 ) {
   const { data: plan } = PilotPlanSchema.safeParse(isRecord(request) ? request.pilot : undefined);
-  if (plan) await recordPilotAnswer(tx, run, { id, plan, by, allowed });
-  if (!allowed) {
-    return endPilotWork(tx, [run.id]);
-  }
+  if (plan) await recordPilotAnswer(tx, run, { id, plan, ...answer });
+  if (!answer.allowed) return endPilotWork(tx, [run.id]);
   if (!plan) throw new ClientError("CONFLICT", "This permission for Pilot is no longer available.");
   if (plan.job) {
     if (plan.site)
@@ -124,12 +123,4 @@ export async function notePilotWork(
 /** One yes is for one job: once it is over, however it went, the next one asks again. */
 export async function endPilotWork(db: Tx, runIds: string[]) {
   await db.$executeRaw`DELETE FROM pilot_work WHERE run_id = ANY(${runIds})`;
-  await dropPilotPhotos(db, runIds);
-}
-
-/** Without its key nobody can read, or send, what the computer still keeps for a card. */
-export async function dropPilotPhotos(db: Tx, runIds: string[]) {
-  await db.$executeRaw`
-    UPDATE external_effects SET request = request #- '{pilot,step,photo}'
-    WHERE "runId" = ANY(${runIds}) AND request #> '{pilot,step,photo}' IS NOT NULL`;
 }

@@ -12,12 +12,13 @@ import json
 import secrets
 import time
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 import page_secrets
-from pilot_gate import BLANK, Dialog, PilotClient, Stopped, Unwatched, approved, origin
+from pilot_gate import Changed, BLANK, Dialog, Leaving, PilotClient, Stopped, Unwatched, approved, origin
 from pilot_draft import Draft, fits
-from pilot_hand import cookies
+from pilot_hand import cookies, place
 from pilot_own import Own
 from pilot_send import Login, Repeats
 
@@ -60,10 +61,6 @@ KEYS = {
 }
 # What a press can send a message with. Ticking a box or opening a list is not that.
 SENDERS = ("button", "link", "menuitem", "drawn", "none", "other")
-
-
-class Changed(Exception):
-    """The page is no longer what was read. Nothing reached it."""
 
 
 class NoPage(Exception):
@@ -168,11 +165,17 @@ class PilotPage:
             raise Changed()
 
     def ask(self, operation, value=True, **spec):
-        result = self.cdp("Runtime.callFunctionOn", {
-            "functionDeclaration": PAGE, "executionContextId": self.client.context_id,
-            "arguments": [{"value": operation}, {"value": spec}],
-            "awaitPromise": True, "returnByValue": value,
-        })
+        if self.gate and self.gate.leaves(self.target):
+            raise Leaving()
+        self.client.reads = self.target
+        try:
+            result = self.cdp("Runtime.callFunctionOn", {
+                "functionDeclaration": PAGE, "executionContextId": self.client.context_id,
+                "arguments": [{"value": operation}, {"value": spec}],
+                "awaitPromise": True, "returnByValue": value,
+            })
+        finally:
+            self.client.reads = None
         return page_secrets.page_value(result) if value else result
 
     def shot(self):
@@ -348,6 +351,9 @@ class PilotPage:
         """What of the gesture reached the page: all, part or nothing of it."""
         try:
             seen = self.ask("disarm")
+        except Leaving:
+            # Its form is there, waiting: only a press that was accepted sends one.
+            return "done"
         except (RuntimeError, TimeoutError):
             # A page about to be replaced may not answer until the next one is there.
             gate.settle()
@@ -463,14 +469,12 @@ def act(page, args, check_input):
 
 def in_hand(page, hand):
     """What the card needs of the request that waits, and what must still be true when a yes comes."""
-    hand.page = page.target, page.frame, *place(page)
+    hand.page = SimpleNamespace(**{name: getattr(page, name) for name in ("target", "frame", "loader", "url", "site", "sites")})
+    # What is in front: this page, or the tab that its form goes to.
+    hand.front = page.browser.front_tab(page.port)
+    hand.place = place(page.client, page.session)
     hand.cookies = cookies(page.client, page.session, hand.url, hand.salt)
     return dict(name=hand.name, draft=hand.card, adds=hand.adds, expiresAt=int(hand.expires * 1000))
-
-
-def place(page):
-    frame = page_secrets.main_frame(page.client, page.session)
-    return frame["loaderId"], frame["url"] + frame.get("urlFragment", "")
 
 
 def own(args, *more):
@@ -491,15 +495,20 @@ def reopen(browser, port, args, check_input, gate):
         raise Changed()
     session = gate.at.get(target)
     clearance(args, check_input)()
-    known = gate.client.call("Page.getNavigationHistory", session_id=session)
-    entry = known["entries"][known["currentIndex"]]
-    if entry["url"] != url:
+    entry, there = place(gate.client, session)
+    if there != url:
         raise Changed()
     gate.client.call("Page.navigate", {"url": BLANK}, session_id=session)
     with gate.opening(target, url):
-        gate.client.call("Page.navigateToHistoryEntry", {"entryId": entry["id"]}, session_id=session)
-        end = time.monotonic() + REOPEN_S
+        end, opened = time.monotonic() + REOPEN_S, False
         while time.monotonic() < end:
+            if not opened:
+                # Refused as long as the empty page is not there yet.
+                with contextlib.suppress(RuntimeError):
+                    gate.client.call("Page.navigateToHistoryEntry", {"entryId": entry}, session_id=session)
+                    opened = True
+                gate.turn(0.02)
+                continue
             with contextlib.suppress(Changed, NoPage, Elsewhere, RuntimeError), contextlib.closing(
                     PilotPage(browser, port, args["sites"], gate)) as page:
                 facts, found, _ = page.read(args["gesture"])
@@ -509,18 +518,26 @@ def reopen(browser, port, args, check_input, gate):
     raise Changed()
 
 
-def send(page, args, check_input):
-    """Let out the request in hand, once, if the page and the browser are what they were when the card was made."""
-    gate, hand = page.gate, page.gate.hand
+def send(browser, port, args, check_input, gate):
+    """Let out the request in hand, once, if the page and the browser are what they were when the card was made. Only
+    the browser is asked: a page that waits to go to the next one answers nothing."""
+    hand = gate.hand
     if not hand or not secrets.compare_digest(hand.name, args["hand"]):
         raise Changed()
-    clear = clearance(dict(args, expiresAt=min(args["expiresAt"], hand.expires * 1000)), check_input)
-    if (hand.over or hand.page != (page.target, page.frame, *place(page))
-            or hand.cookies != cookies(page.client, page.session, hand.url, hand.salt)):
-        gate.drop("moved")
-        raise Changed()
+    page, clear = hand.page, clearance(dict(args, expiresAt=min(args["expiresAt"], hand.expires * 1000)), check_input)
+
+    def stays():
+        session = gate.at.get(page.target)
+        if (hand.over or not session or browser.front_tab(port) != hand.front or place(gate.client, session) != hand.place
+                or hand.cookies != cookies(gate.client, session, hand.url, hand.salt)):
+            gate.drop("moved")
+            raise Changed()
+
+    if not approved(page.site, args["sites"]):
+        raise Elsewhere(page.site)
+    stays()
     with gate.gesture(page, yes=True, submits=True, leads=hand.site, wire=hand, clear=clear, own=own(args)) as gate:
-        page.same_place()
+        stays()
         clear()
         gate.start()
         args["started"] = True
@@ -647,7 +664,7 @@ def open_page(browser, port, args, check_input):
 
 
 # Those that send something need the browser held: see pilot_hold.
-LOOKS, GESTURES = dict(capture=capture, check=check, report=report), dict(act=act, login=login, send=send)
+LOOKS, GESTURES = dict(capture=capture, check=check, report=report), dict(act=act, login=login)
 
 
 def step(browser, port, args, check_input, gate=None):
@@ -664,8 +681,11 @@ def step(browser, port, args, check_input, gate=None):
                 gate.open()
             if args.get("reopen"):
                 reopen(browser, port, args, check_input, gate)
-            with contextlib.closing(PilotPage(browser, port, args["sites"], gate)) as page:
-                result = (GESTURES if gate else LOOKS)[args["op"]](page, args, check_input)
+            if args["op"] == "send":
+                result = send(browser, port, args, check_input, gate)
+            else:
+                with contextlib.closing(PilotPage(browser, port, args["sites"], gate)) as page:
+                    result = (GESTURES if gate else LOOKS)[args["op"]](page, args, check_input)
         check_input(0)
         return dict(result, clock=int(time.time() * 1000))
     except Changed:

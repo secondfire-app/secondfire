@@ -179,8 +179,7 @@ class HostileTest(PageTest):
                                      "near", "popup", "popfetch", "later"):
             with self.subTest(name):
                 self.assertEqual((found["ok"], found.get("done"), found.get("site")), (True, "held", self.lab.site))
-                # Nothing of the page is left that could try again.
-                self.assertEqual(self.lab.browser.front_tab(self.lab.port)[1], "about:blank")
+                self.closes()
         self.assertEqual(self.sent(), [])
         self.assertEqual([path for path in self.lab.gets if path.startswith("/reads")], [])
 
@@ -189,7 +188,8 @@ class HostileTest(PageTest):
             self.assertEqual((found["done"], len(found["aside"])), ("done", 1))
         # One of the site itself may be what really does something.
         for _, found in self.ways("beacon"):
-            self.assertEqual((found["done"], found["closed"]), ("held", True))
+            self.assertEqual(found["done"], "held")
+            self.closes()
         self.assertEqual(self.sent(), [])
 
     def test_a_dialog_does_not_let_go_of_what_was_held(self):
@@ -203,7 +203,7 @@ class HostileTest(PageTest):
             for _, found in self.ways(name, yes=True, submits=True):
                 self.assertEqual(found["done"], "held")
             self.assertEqual(self.sent(), [])
-            self.assertEqual(self.say_yes_to(found["photo"])[1], [path])
+            self.assertEqual(self.say_yes_to(found["hand"])[1], [path])
             self.lab.posts.clear()
         # The same yes does not reach a site the card never showed.
         self.lab.posts.clear()
@@ -243,8 +243,8 @@ class HostileTest(PageTest):
         found = self.act(gesture, self.check(gesture, view), view)
         self.assertEqual(found["done"], "held")
         self.assertEqual(self.sent(), [])
-        self.assertIn("Rossa", repr(found["photo"]["adds"]))
-        self.assertEqual(self.say_yes_to(found["photo"])[1], ["/save"])
+        self.assertIn("Rossa", repr(found["hand"]["adds"]))
+        self.assertEqual(self.say_yes_to(found["hand"])[1], ["/save"])
 
     # ---------------------------------------------------------------- between the yes and the press
     def test_after_a_yes_nothing_behind_the_button_may_change(self):

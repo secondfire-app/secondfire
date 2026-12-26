@@ -13,6 +13,13 @@ import time
 WAITS_S = 600
 
 
+def place(client, session):
+    """Where a tab is, as the browser itself remembers it: another visit to the same address is another place."""
+    known = client.call("Page.getNavigationHistory", session_id=session)
+    entry = known["entries"][known["currentIndex"]]
+    return entry["id"], entry["url"]
+
+
 def cookies(client, session, url, salt):
     """Which cookies the browser would send there, as a fingerprint: whoever is signed in is in them."""
     found = client.call("Network.getCookies", {"urls": [url]}, session_id=session)["cookies"]
@@ -31,11 +38,16 @@ class Hand:
         self.expires = time.time() + WAITS_S
         # `over`: why it can not leave any more. `after`: its site wants it passed on to another one.
         self.over, self.found, self.after = None, False, False
-        self.page = self.cookies = None
+        self.page = self.place = self.front = self.cookies = None
         # A file on the disk is read by the browser only as it leaves. What leaves is what the card was made from.
         parts = params["request"].get("postDataEntries") or []
         self.files = None if all("bytes" in part for part in parts) else draft.on_paper(params)
         self.whole = all("bytes" in part for part in parts) or self.files is not None
+
+    @property
+    def leaves(self):
+        """The tab that is on its way to another page as long as this waits. Its page answers nothing until then."""
+        return self.params["frameId"] if self.params["resourceType"] == "Document" else None
 
     @property
     def url(self):

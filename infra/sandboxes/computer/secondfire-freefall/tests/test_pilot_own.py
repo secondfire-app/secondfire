@@ -109,53 +109,43 @@ class BesideTest(PageTest):
         time.sleep(seconds)
         return [path.partition("?")[0] for path, _ in self.lab.posts]
 
+    def closed_at_the_end(self, *sites, sent=()):
+        self.closes(*sites)
+        self.assertEqual(self.quiet(1), list(sent))
+
     def test_a_button_that_deletes_in_passing_never_does_it_without_a_yes(self):
         """It says only a number, that anybody can read, and nothing of the job."""
-        found, at = self.go("/?way=delete")
-        self.assertEqual((found.get("done"), found.get("closed"), at, self.quiet()), ("held", True, "about:blank", []), found)
+        found, _ = self.go("/?way=delete")
+        self.assertEqual((found.get("done"), self.quiet()), ("held", []), found)
+        self.closed_at_the_end()
 
     def test_a_page_stays_only_when_what_it_tells_others_is_not_of_the_job(self):
-        for way in ("typed", "packed", "shown", "signed", "bytes"):
-            with self.subTest(way):
-                found, at = self.go("/?way=" + way)
-                self.assertEqual((found.get("done"), found.get("closed"), at, self.quiet(1)), ("held", True, "about:blank", []), found)
-        with self.subTest("the address of the page"):
-            found, at = self.go("/?way=page&q=Ciao+Paola%2C+ci+vediamo")
-            self.assertEqual((found.get("done"), found.get("closed"), at, self.quiet(1)), ("held", True, "about:blank", []), found)
+        for path in (*(f"/?way={way}" for way in ("typed", "packed", "shown", "signed", "bytes")), "/?way=page&q=Ciao+Paola%2C+ci+vediamo"):
+            with self.subTest(path):
+                found, at = self.go(path)
+                self.assertEqual((found.get("done"), found.get("kept"), found.get("aside"), at), ("done", True, [self.lab.other], path), found)
+                self.closed_at_the_end()
 
     def test_a_common_counter_of_visits_does_not_stop_pilot(self):
         found, at = self.go("/?way=visit")
-        self.assertEqual((found.get("done"), found.get("closed"), found.get("aside"), at), ("done", None, [self.lab.other], "/?way=visit"), found)
+        self.assertEqual((found.get("done"), found.get("kept"), found.get("aside"), at), ("done", None, [self.lab.other], "/?way=visit"), found)
+        ended = self.lab.end()
+        self.assertEqual((ended["sure"], ended.get("closed")), (True, None), ended)
 
-    def test_a_page_that_comes_after_the_gesture_stays_only_on_the_same_terms(self):
+    def test_a_page_that_reads_with_a_post_as_it_opens_is_stopped(self):
         for way in ("orders", "typed", "bytes"):
             with self.subTest(way):
                 found, at = self.go("/link?way=" + way)
-                stays = way == "orders"
-                self.assertEqual((found.get("done"), found.get("closed"), at),
-                                 ("done", None, "/loads?way=orders") if stays else ("held", True, "about:blank"), found)
-                self.assertTrue(stays or self.quiet() == [], self.lab.posts)
+                self.assertEqual((found.get("done"), found.get("kept"), at), ("done", True, "/loads?way=" + way), found)
+                self.closed_at_the_end()
 
-    def test_the_page_after_a_message_stays_on_the_same_terms_too(self):
-        """What it wants to send may be the rest of the message, so nobody knows whether that was sent."""
+    def test_the_page_after_a_message_may_want_to_send_the_rest_of_it(self):
+        """So nobody knows whether all of the message was sent."""
         for way in ("orders", "typed", "bytes"):
             with self.subTest(way):
-                found, at = self.go("/form?to=" + way, yes=True, submits=True)
-                stays = way == "orders"
-                self.assertEqual((found.get("done"), found.get("sent"), found.get("halfway"), found.get("aside"), at),
-                                 (*(("done", True, None) if stays else ("part", True, True)), [self.lab.site], "/loads?way=orders" if stays else "about:blank"), found)
-                self.assertTrue(stays or self.quiet() == ["/to/" + way], self.lab.posts)
-
-    def test_a_page_is_not_opened_again_where_that_would_send_what_was_stopped(self):
-        for name, before, path in (("the page after it", "navigator.sendBeacon('/seen', '7')", "/form?to=orders"),
-                                   ("its own address", "void count('en=click')", "/form?to=204&q=Ciao+Paola%2C+ci+vediamo")):
-            with self.subTest(name):
-                self.look(path)
-                self.lab.js("void (mail.action = mail.action.split('&')[0], mail.addEventListener('submit', () => { " + before + " }))")
-                self.lab.posts.clear()
-                found = self.press("#go", yes=True, submits=True, own=OWN)
-                self.assertEqual((found.get("done"), found.get("sent"), found.get("closed"), found.get("gone")), ("done", True, True, True), found)
-                self.assertEqual((self.lab.browser.front_tab(self.lab.port)[1], len(self.quiet())), ("about:blank", 1))
+                found, _ = self.go("/form?to=" + way, yes=True, submits=True)
+                self.assertEqual((found.get("done"), found.get("sent"), found.get("halfway"), found.get("aside")), ("part", True, True, [self.lab.site]), found)
+                self.closed_at_the_end(sent=["/to/" + way])
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@ import pilot_page
 
 HERE = Path(__file__).resolve().parent
 # Those that need the browser held, and the word that ends it.
-GESTURES = (*pilot_page.GESTURES, "end")
+GESTURES = (*pilot_page.GESTURES, "send", "end")
 # How long it may take to be there, how much longer than its job it stays, and how often it says that it is alive.
 STARTS_S, MORE_S, BEAT_S = 10, 60, 0.5
 # How long the screen may go without a look at who touches it.
@@ -276,7 +276,11 @@ def ask(browser, args, stops):
         if word or args["op"] == "send":
             # What this job was at is closed. It never goes on as if nothing had happened.
             return dict(ok=False, stopped=True, uncertain=False, error="freefall_stopped")
-        line = launch(browser, job, place)
+        try:
+            line = launch(browser, job, place)
+        except (RuntimeError, OSError):
+            # Without somebody to hold the browser, and to clean up after them, nothing is pressed.
+            return dict(ok=False, stopped=True, uncertain=False, error="freefall_stopped")
     with contextlib.closing(line):
         stops(lambda: line.shutdown(socket.SHUT_WR))
         line.sendall(json.dumps(args).encode() + b"\n")

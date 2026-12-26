@@ -105,6 +105,14 @@ LEAVING = """((token) => {
 })"""
 
 
+class Leaving(Exception):
+    """The page waits for a yes to go to the next one, and answers nothing before."""
+
+
+class Changed(Exception):
+    """The page is no longer what was read. Nothing reached it."""
+
+
 class Dialog(Exception):
     """The page opened a question of its own. It is left for the person."""
 
@@ -149,7 +157,8 @@ class PilotClient(page_secrets.CdpClient):
     def __init__(self, url, beat=lambda: None):
         super().__init__(url)
         # `beat`: says that somebody is still here, each time that the browser is asked something.
-        self._then, self.beat = {}, beat
+        # `reads`: the tab whose page is asked something just now.
+        self._then, self.beat, self.reads = {}, beat, None
 
     def call(self, *args, **more):
         self.beat()
@@ -192,6 +201,8 @@ class PilotClient(page_secrets.CdpClient):
     def _handle_event(self, message):
         if self.gate:
             self.gate.hear(message.get("method"), message.get("params") or {}, message.get("sessionId"))
+            if self.reads and self.gate.leaves(self.reads):
+                raise Leaving()
         if message.get("method") == "Page.javascriptDialogOpening" and (
                 not self.gate or self.gate.active and not self.gate.closing and not self.gate.stopped):
             raise Dialog()
@@ -219,8 +230,8 @@ class Gate:
         self.client = client
         # `holding`: since the first gesture, for good. `during`: from the moment of a gesture until it ended.
         self.holding = self.during = self.closing = self.unwatched = False
-        # `active`: a step is at work, and a question of a page is in its way.
-        self.active = self.opened_once = False
+        # `active`: a step is at work, and a question of a page is in its way. `over`: the job is, so nobody answers one.
+        self.active = self.opened_once = self.over = False
         # What happened between the gesture before and this one.
         self.earlier = {}
         self.fresh_connections, self.releasing = None, False
@@ -347,9 +358,9 @@ class Gate:
         self.lines.begin(talks)
         self.all_watched()
         # Whoever is there says so again: a page that went without a word is nobody to wait for.
-        self.pages, self.gone, self.here = {}, set(), set()
+        self.pages, self.gone, self.here = {page: session for page, session in self.pages.items() if self.silent(session)}, set(), set()
         self.untell()
-        asked = self.tell("begin()")
+        asked = {number: session for number, session in self.tell("begin()").items() if not self.silent(session)}
         self.client._pending.update(dict.fromkeys(asked))
         end = time.monotonic() + WATCHED_S
         while any(self.client._pending[number] is None and session in self.sessions for number, session in asked.items()):
@@ -407,7 +418,8 @@ class Gate:
                 self.decide(all_of_them=True)
                 for params, session in self.leaving:
                     self.refuse(dict(requestId=params["requestId"]), session)
-                if wrong and not isinstance(wrong, Dialog) and (self.sent or self.leaving):
+                # Stopped halfway, nobody knows what the page still does.
+                if wrong and (self.sent or self.leaving or not isinstance(wrong, (Changed, Dialog))):
                     self.mark(self.main)
                 self.leaving = []
                 if wrong:
@@ -430,6 +442,13 @@ class Gate:
             self.unwatched = True
         if self.hand and time.time() >= self.hand.expires:
             self.drop("expired")
+
+    def leaves(self, target):
+        return bool(self.hand) and self.hand.leaves == target
+
+    def silent(self, session):
+        """This page goes as soon as a person says yes, and says nothing before."""
+        return bool(self.hand) and self.hand.leaves is not None and self.at.get(self.hand.leaves) == session
 
     def elder(self, session, frame=None):
         return self.root.get(session) in self.elders or frame in self.elders
@@ -536,10 +555,10 @@ class Gate:
                 self.lines.wake(child, info)
         elif method == "Target.detachedFromTarget":
             self.sessions.discard(params["sessionId"])
+            if self.hand and (self.hand.session == params["sessionId"] or self.silent(params["sessionId"])):
+                self.hand.over = "moved"
             for target in [target for target, at in self.at.items() if at == params["sessionId"]]:
                 del self.at[target]
-            if self.hand and self.hand.session == params["sessionId"]:
-                self.hand.over = "moved"
             self.last = self.arrived = time.monotonic()
             if params["sessionId"] in self.workers:
                 self.working = self.last + WORKER_S
@@ -575,13 +594,13 @@ class Gate:
                 self.left = True
             if self.left and session == self.main:
                 self.fresh.add(frame["loaderId"])
-            if self.hand and session in self.at.values() and self.hand.params["frameId"] == frame["id"] and self.hand.page:
+            if self.hand and self.hand.page and session == self.at.get(self.hand.page.target) and not frame.get("parentId"):
                 self.hand.over = "moved"
         elif method == "ServiceWorker.workerRegistrationUpdated":
             self.serves = dict(self.serves or {}, **{one["scopeURL"]: not one["isDeleted"] for one in params["registrations"]})
         elif method == "Page.javascriptDialogOpening":
             self.dialogs.add(session)
-            if self.during and (self.stopped or not self.yes):
+            if self.over or self.during and (self.stopped or not self.yes):
                 self.cancel(session)
         elif method == "Page.javascriptDialogClosed":
             self.dialogs.discard(session)
@@ -913,10 +932,9 @@ class Gate:
             # The yes to a login is for the one request that signs in, and for nothing the site does after it.
             if self.wire is None and not elder or wire == "send":
                 return True
-            if wire != "differs":
-                self.aside.append(site)
-            elif not self.take(params, session, form):
-                self.held.append(site)
+            if wire == "differs" and self.take(params, session, form):
+                return False
+            (self.held if wire == "differs" else self.aside).append(site)
             self.stop(params, session)
             return False
         # Telling another company about a visit is no reason to ask a person. Nor can they be asked for a page that
@@ -935,7 +953,7 @@ class Gate:
         asks = self.draft and not self.yes and self.draft.judge(params, form, asks=True) != "other"
         if not (asks and self.take(params, session, form)):
             (self.aside if self.hand else self.held).append(site)
-        self.stop(params, session)
+            self.stop(params, session)
         return False
 
     def stop(self, params, session):
@@ -971,7 +989,9 @@ class Gate:
         if self.hand or not whole or not mine or self.sent:
             return False
         hand = Hand(params, session, origin(params["request"]["url"]), form, self.draft)
-        self.hand = hand if hand.whole else None
+        # On hold is not refused: this page tries nothing else because of it, and stays if a person says yes.
+        self.stopped |= hand.whole
+        self.hand, self.void = hand if hand.whole else None, None
         return hand.whole
 
     def hush(self, sessions):
@@ -989,7 +1009,7 @@ class Gate:
     def finish(self):
         """Close every page where something was stopped, with all that works for it, so that nothing of it tries
         again once nobody looks. Then the browser is free. What was closed, and what else that took along."""
-        self.closing, told = True, dict(closed=set(), dropped=set())
+        self.closing, self.over, told = True, True, dict(closed=set(), dropped=set())
         if not self.fresh_connections:
             return dict(sure=True)
         self.lost = self.sent = False
@@ -1034,8 +1054,12 @@ class Gate:
                 self.client.call("Browser.getVersion")
                 time.sleep(0.02)
             self.tell("begin()")
-            for target in stuck:
-                self.client.call("Page.navigate", {"url": BLANK}, session_id=self.at[target], timeout_s=5)
+            for target in stuck.keys() & self.at.keys():
+                try:
+                    self.client.call("Page.navigate", {"url": BLANK}, session_id=self.at[target], timeout_s=5)
+                except RuntimeError as error:
+                    if CLOSED not in str(error):
+                        raise
             # What each part of it sends as it goes away is held, and waited for: that runs with the scripts
             # turned off just the same.
             self.settle()
@@ -1043,13 +1067,16 @@ class Gate:
             left = {one["targetId"] for one in self.client.call("Target.getTargets")["targetInfos"] if one["url"] != BLANK}
             told["dropped"] |= waits & forgotten
             told["closed"] |= {site for target in stuck.keys() - left for site in stuck[target]}
+            # What was refused while these closed was theirs.
+            for target in stuck.keys() - left:
+                self.stuck.pop(target, None)
             return not stuck.keys() & left and forgotten >= sites
         except (RuntimeError, TimeoutError):
             return False
 
     def wants_later(self, target):
         """Whether this site had asked for something to be sent later. Since the first gesture none can, so it is older."""
-        session = self.at[target]
+        session = self.at.get(target)
         with contextlib.suppress(RuntimeError, TimeoutError, KeyError):
             frame = page_secrets.main_frame(self.client, session)["id"]
             world = self.client.call("Page.createIsolatedWorld", dict(frameId=frame, worldName=self.token), session_id=session)
@@ -1193,7 +1220,7 @@ class Gate:
             return True
         if self.called is None:
             self.word, self.called = secrets.token_hex(4), now
-            self.calls = self.tell(f"say('{self.word}')")
+            self.calls = {number: session for number, session in self.tell(f"say('{self.word}')").items() if not self.silent(session)}
             # A worker only has to be free again: what it was given to do, it did.
             for session in self.sessions - self.talking:
                 self.calls[self.client.post("Runtime.evaluate", {"expression": "0"}, session)] = session
@@ -1221,7 +1248,7 @@ class Gate:
         """Pages that may still be busy with going away."""
         left, free = set(), set()
         for page, session in self.pages.items():
-            if (self.word, page) in self.here:
+            if (self.word, page) in self.here or self.silent(session):
                 free.add(session)
             # A frame shares one thread with the page around it, which is older: that one is not busy any more.
             elif page not in self.gone and session not in free:

@@ -583,7 +583,7 @@ def pilot_session(browser, args):
     except Exception:
         # Before the first event reached the page nothing happened, and that can be said.
         # A gesture is done by another process: nobody here knows how far it was.
-        uncertain = args.get("started") or args["op"] in pilot_page.GESTURES
+        uncertain = args.get("started") or args["op"] in pilot_hold.GESTURES
         return dict(ok=False, stopped=True, uncertain=bool(uncertain), error="freefall_stopped")
     finally:
         over.set()

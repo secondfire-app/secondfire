@@ -16,6 +16,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 import urllib.request
 from pathlib import Path
 
@@ -338,10 +339,11 @@ class Lab:
                     client.connect()
                     self.hold = pilot_hold.Hold(self.browser, self.port, client)
                     threading.Thread(target=self.holds, daemon=True).start()
-                reply = pilot_hold.attempt(self.hold, args, self.check_input)
-                if not self.hold.gate.holding:
-                    self.end()
-                return reply
+                try:
+                    return self.hold.step(args, self.check_input)
+                finally:
+                    if not self.hold.gate.holding:
+                        self.end()
         except Exception as error:
-            # What page_host.py answers for anything unexpected.
-            return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), why=repr(error))
+            # What the computer answers for anything unexpected.
+            return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), why="".join(traceback.format_exception(error)[-4:]))
