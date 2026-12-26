@@ -59,6 +59,15 @@ export function phoneCallFixture() {
       await prismaOf().user.create({
         data: { id: userId, name: CALLER_NAME, email: `${id}@rakazo.test` },
       });
+      // SECONDFIRE: phone-model
+      await prismaOf().userVoiceCredential.create({
+        data: {
+          userId,
+          provider: "google",
+          secretId: id,
+          userPreferences: { create: { userId, isDefault: true } },
+        },
+      });
       await prismaOf().organization.create({
         data: { id: organizationId, name: "Call tests", slug: id, createdAt: new Date() },
       });

@@ -66,6 +66,7 @@ import {
   settleLateHangup,
 } from "./phone-call-recovery.js";
 import { createCallWake } from "./phone-call-wakes.js";
+import { checkPhoneModel } from "./secondfire-phone-model.js"; // SECONDFIRE: phone-model
 
 const NO_PENDING_HANGUP = { endReason: null, userHangupPending: false } as const;
 
@@ -222,6 +223,9 @@ export class PhoneCallService {
       this.deps.prisma.phoneCall.findUnique({ where: { id: callId }, select: { status: true } }),
     );
     if (existing) return { ok: true, callId, status: existing.status as PhoneCallStatus };
+    // SECONDFIRE: phone-model
+    const incompatible = await checkPhoneModel(this.deps.prisma, run);
+    if (incompatible) return incompatible;
     // Checked again under the lock below; this keeps a refused call from buying a number.
     const refused = await runAsSystem("count a user's calls today", () =>
       this.dailyLimitRefusal(this.deps.prisma, run.userId),

@@ -41,7 +41,7 @@ describe("Koala voice classification", () => {
     ).rejects.toMatchObject({ message: "L’azienda ha disattivato i modelli personali." });
   });
 
-  async function fixture(locale = "en") {
+  async function fixture(locale = "en", realtimeModel = "") {
     vi.stubEnv("KOALA_PILOT", "1");
     vi.stubEnv("AGENT_RUNTIME", "scripted");
     const secrets = new adapters.EncryptedSecretStore("test-only-encryption-key");
@@ -71,7 +71,8 @@ describe("Koala voice classification", () => {
       userVoicePreference: {
         findFirst: async () => ({
           voiceId: "alloy-test",
-          credential: { provider: "scripted", secretId: secret.id },
+          realtimeModel,
+          credential: { provider: realtimeModel ? "google" : "scripted", secretId: secret.id },
         }),
       },
       secret: { findFirst: async () => secret },
@@ -170,7 +171,7 @@ describe("Koala voice classification", () => {
   });
 
   it("refuses voice notes and realtime phone calls for a Riservato thread", async () => {
-    const { deps, setLevel } = await fixture();
+    const { deps, setLevel } = await fixture("en", "gemini-live-1");
     const transcribe = vi.fn(async () => ({ text: "Example transcript." }));
     const session = { close: vi.fn() };
     const openRealtimeSession = vi.fn(async () => session);
@@ -197,6 +198,10 @@ describe("Koala voice classification", () => {
     setLevel("privato");
     await expect(transcribeInboundVoice(deps, actor, note)).resolves.toBe("Example transcript.");
     await expect(openPhoneCallRealtime(deps, owner, call)).resolves.toBe(session);
+    expect(openRealtimeSession).toHaveBeenCalledWith(
+      expect.objectContaining({ model: "gemini-live-1" }),
+      expect.anything(),
+    );
   });
 
   it("refuses to synthesize text from a thread with a Riservato attachment", async () => {
