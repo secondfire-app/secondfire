@@ -362,6 +362,7 @@ The official engine proposes opening a document in an enrolled test application.
 ### Upstream hooks
 
 - `packages/adapters/src/runs/lifecycle/thread-stop.ts` — Stops a bot's Pilot work in one chat, for turning Pilot off.
+- `packages/adapters/src/computers/computer-idle.ts` — Keeps the computer on while a Pilot job has its browser.
 - `packages/adapters/src/runs/lifecycle/run-attempt.ts` — Marks a Pilot run as it starts.
 - `packages/adapters/src/runs/lifecycle/run-lifecycle.ts` — Leaves the start of a run that would begin with Pilot unwritten when it is claimed, until its mark is.
 - `packages/adapters/src/routines/routine-failure-pause.ts` and `packages/adapters/src/runs/lifecycle/run-lifecycle.ts` — A routine waiting for consent is not failing: it is never paused for it and notifies once.

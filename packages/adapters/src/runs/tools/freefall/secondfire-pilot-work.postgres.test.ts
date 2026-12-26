@@ -35,6 +35,7 @@ import {
   runAsSystem,
 } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { sleepComputerIfIdle } from "../../../computers/computer-idle.js";
 import { InMemoryRealtimeFanout } from "../../../notifications/realtime.js";
 import { FakeSandboxProvider } from "../../../providers/computer/fake/fake-sandbox.js";
 import { ScriptedAgentRuntime } from "../../../runtime/scripted-runtime.js";
@@ -1306,6 +1307,25 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     await answer(runId, "allow");
     expect(await launch()).not.toEqual({ error: PILOT_WORKING });
     expect(opened).toEqual(["a program"]);
+  });
+
+  it("keeps the computer on while a request waits for a yes, and lets it sleep once the job is over", async () => {
+    const jobs = { enqueue: job, enqueueIn: job, cancel: job, cancelIn: job };
+    const home = new LocalAgentHomeStore(dataDir);
+    const sleep = async () => {
+      await runAsSystem("idle job", () =>
+        sleepComputerIfIdle(
+          { ...deps(), home, jobs } as unknown as Parameters<typeof sleepComputerIfIdle>[0],
+          computerId,
+        ),
+      );
+      return (await system.computer.findUniqueOrThrow({ where: { id: computerId } })).state;
+    };
+    const runId = await waiting();
+    expect(await sleep()).toBe("running");
+    await answer(runId, "allow");
+    expect(page.freed).toHaveLength(1);
+    expect(await sleep()).toBe("suspended");
   });
 
   it("starts no second job while one has the browser, whichever card came first", async () => {
