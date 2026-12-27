@@ -10,6 +10,7 @@ import pilot_guard
 from pilot_client import EMPTY, close_tabs, origin, tabs
 from pilot_draft import Draft
 from pilot_hand import Hand
+from pilot_send import Login
 
 # How long the browser may take to say what a site still wants to send later.
 TAGS_S = 2
@@ -317,6 +318,8 @@ class Ends:
             aside, told = aside + self.held, dict(sent=True, halfway=True)
         elif found:
             told = {"refused" if self.refused() and not doubt else "sent": True}
+        elif isinstance(self.wire, Login) and self.wire.refused and not doubt:
+            told = dict(refused=True)
         if aside:
             told["aside"] = sorted(set(aside))[:5]
         if self.stopped and done == "done":

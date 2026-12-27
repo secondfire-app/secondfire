@@ -41,7 +41,7 @@ class FirstPageTest(PageTest):
             time.sleep(0.02)
         ready()
         self.lab.posts.clear()
-        found = self.lab.step("start", url=at or self.lab.site + path, expiresAt=int(time.time() * 1000) + 60_000, **more)
+        found = self.lab.step("start", url=at or self.lab.site + path, expiresAt=int(time.time() * 1000) + 60_000, slow=True, **more)
         self.lab.join()
         return found
 
@@ -49,7 +49,7 @@ class FirstPageTest(PageTest):
         """What the computer says of the page, once it is sure that nothing reached the site."""
         found = self.start(path)
         self.assertEqual((found["ok"], found.get("done"), self.sent()), (True, "done", []), found)
-        return {key for key in ("kept", "opened", "empty", "leaked") if key in found}
+        return {key for key in ("kept", "opened", "empty", "leaked", "slow") if key in found}
 
     def test_content_that_is_asked_for_with_a_send_does_not_come(self):
         self.assertEqual(self.how("/app"), {"kept", "opened", "empty"})
@@ -130,13 +130,32 @@ class FirstPageTest(PageTest):
         found = self.start("/nobody")
         self.assertEqual((found["ok"], found.get("uncertain")), (False, True), found)
 
-    def test_a_page_that_never_comes_to_rest_is_open_in_part(self):
+    def test_a_page_that_never_comes_to_rest_is_not_whole_and_nothing_of_it_was_stopped(self):
         self.lab.slow["/late"] = 3
         with patch.object(pilot_page, "LOADS_S", 1):
-            self.assertEqual(self.how("/waits"), {"kept", "opened"})
+            self.assertEqual(self.how("/waits"), {"slow"})
+            # Unless something was.
+            self.assertEqual(self.how("/tries"), {"kept", "opened"})
         # Nor is one whole that was ready only as the time was over.
         with patch.object(pilot_page, "LOADS_S", 1), patch.object(pilot_page, "QUIET_S", 1.5):
-            self.assertEqual(self.how("/reads"), {"kept", "opened"})
+            self.assertEqual(self.how("/reads"), {"slow"})
+
+    def test_an_answer_that_came_after_the_time_makes_no_page_whole(self):
+        frame = pilot_page.page_secrets.main_frame
+
+        def late(client, session):
+            found = frame(client, session)
+            time.sleep(1.2 if found["url"].endswith("/reads") else 0)
+            return found
+        with patch.object(pilot_page, "LOADS_S", 1), patch.object(pilot_page, "QUIET_S", 0), patch.object(
+                pilot_page.page_secrets, "main_frame", late):
+            self.assertEqual(self.how("/reads"), {"slow"})
+
+    def test_the_rest_of_one_page_does_not_count_for_the_next(self):
+        frame, times = pilot_page.page_secrets.main_frame, iter(range(1000))
+        with patch.object(pilot_page, "LOADS_S", 1.5), patch.object(
+                pilot_page.page_secrets, "main_frame", lambda *at: dict(frame(*at), loaderId=str(next(times)))):
+            self.assertEqual(self.how("/reads"), {"slow"})
 
 
 if __name__ == "__main__":

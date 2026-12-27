@@ -12,11 +12,11 @@ type Run = Parameters<typeof freefallStandingRun>[1];
 type Login = Pick<NonNullable<PilotStep["login"]>, "credentialId" | "savedAt">;
 
 /**
- * A saved login as a job used it on a site. `given`: when the person had said yes for good, if they had: only that
- * yes ends when the site refuses. `back`: only what was kept of an earlier job was given back. `works`: the job then
+ * A saved login as a job used it on a site. `grant`: the yes for good that the person had given, if they had: only
+ * that very one ends when the site refuses. `back`: only what was kept of an earlier job was given back. `works`: the job then
  * did something there, and the page after that asked for no password.
  */
-export type PilotUsedLogin = Login & { site: string; given?: string; back?: true; works?: true };
+export type PilotUsedLogin = Login & { site: string; grant?: string; back?: true; works?: true };
 
 /** Only an ordinary saved login card can offer or record a standing permission. */
 export function pilotCardLogin(request: Prisma.JsonValue) {
@@ -131,15 +131,14 @@ export async function endPilotLogin(
   db: Pick<Tx, "$executeRaw">,
   scope: { spaceId: string; userId: string; botId: string },
   job: string,
-  { site, credentialId, savedAt, given }: PilotUsedLogin,
+  { site, credentialId, grant }: PilotUsedLogin,
 ) {
-  if (!given) return;
+  if (!grant) return;
   const used = Prisma.sql`FROM pilot_logins WHERE space_id = ${scope.spaceId}
     AND user_id = ${scope.userId} AND bot_id = ${scope.botId} AND site = ${site}
-    AND credential_id = ${credentialId} AND saved_at = ${new Date(savedAt)}
-    AND date_trunc('milliseconds', created_at) = ${new Date(given)}`;
+    AND credential_id = ${credentialId} AND grant_id = ${grant}`;
   await db.$executeRaw`
     UPDATE pilot_work SET handed = NULL
-    WHERE effect_id = ${job} AND handed IN (SELECT grant_id ${used})`;
+    WHERE effect_id = ${job} AND handed = ${grant} AND EXISTS (SELECT 1 ${used})`;
   await db.$executeRaw`DELETE ${used}`;
 }

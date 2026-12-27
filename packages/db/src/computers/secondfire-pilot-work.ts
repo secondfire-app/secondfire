@@ -15,7 +15,8 @@ type Run = { id: string; spaceId: string; userId: string; botId: string };
  * Something the job did, for the person to read in `what`: never what was typed. `wrote` is that, only to recognize
  * it in what a page sends. Nobody is shown it, and it goes with the job. `sent`: it left once and the site took
  * it. `kept`: something its page wanted to send was stopped, so nobody knows whether it went through.
- * `opened`: a link opened its page, and only what that page wanted to send was stopped.
+ * `opened`: a link opened its page, and only what that page wanted to send was stopped. `slow`: the first page was not
+ * all there in time. `refused`: the site did not take the saved login.
  * `person`: here the person used the browser. What was on the page before is gone.
  * `login`: it signed in with this one. `on`: the site where it did something.
  */
@@ -26,6 +27,8 @@ export type PilotWorkStep = {
   sent?: true;
   kept?: true;
   opened?: true;
+  slow?: true;
+  refused?: true;
   person?: true;
   login?: PilotUsedLogin;
   on?: string;
@@ -209,8 +212,10 @@ export async function keepPilotStep(db: Tx, runId: string, job: string, opened?:
  * person had the browser: how the site knows them from then on is their own doing.
  */
 export async function pilotUsedLogin(db: Tx, runId: string, job: string, site: string) {
-  const [row] = await db.$queryRaw<Array<{ login: PilotUsedLogin; acted: boolean }>>`
-    SELECT s.step->'login' AS login, EXISTS (
+  const [row] = await db.$queryRaw<
+    Array<{ login: PilotUsedLogin; refused: boolean; acted: boolean }>
+  >`
+    SELECT s.step->'login' AS login, s.step ? 'refused' AS refused, EXISTS (
       SELECT 1 FROM jsonb_array_elements(steps) WITH ORDINALITY later(step, at)
       WHERE later.at > s.at AND later.step->>'on' = ${site}) AS acted
     FROM pilot_work, jsonb_array_elements(steps) WITH ORDINALITY s(step, at)
@@ -218,7 +223,7 @@ export async function pilotUsedLogin(db: Tx, runId: string, job: string, site: s
       AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(steps) WITH ORDINALITY later(step, at)
         WHERE later.at > s.at AND later.step ? 'person')
     ORDER BY s.at DESC LIMIT 1`;
-  return row && { ...row.login, acted: row.acted };
+  return row && { ...row.login, refused: row.refused, acted: row.acted };
 }
 
 /** After the last login on a site something was done there, and its page still asked for no password. */

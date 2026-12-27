@@ -17,6 +17,7 @@ import { encodeLoginSecret, pilotCardTexts } from "@rakazo/contracts";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { startPostgres } from "../cli/postgres.js";
 import { openHand, screenTarget } from "../pilot/hand.js";
+import { FILL, KILL_ALL, KILL_HOLD, PORTS, REACHED } from "../pilot/inside.js";
 import type { Job } from "../pilot/jobs.js";
 import { request, wrong } from "../pilot/jobs.js";
 import { openSite } from "../pilot/measure.js";
@@ -49,84 +50,6 @@ const lines = () =>
     .filter(Boolean);
 const within = (computer: string, program: string) =>
   docker("exec", "--user", "0", computer, "python3", "-I", "-c", program);
-
-/** Kills what holds the browser for Pilot, and says which process this computer would end first without memory. */
-const KILL_HOLD = `
-import glob, json, os, signal
-def found(words):
-    all_of_them = []
-    for place in glob.glob("/proc/[0-9]*/cmdline"):
-        pid = int(place.split("/")[2])
-        try:
-            if pid != os.getpid() and words in open(place).read().replace(chr(0), " "):
-                all_of_them.append(pid)
-        except OSError:
-            pass
-    return all_of_them
-def score(pids):
-    return max(int(open(f"/proc/{pid}/oom_score").read()) for pid in pids)
-hold, guard = found("page-browser freefall"), found("pilot_guard.py")
-said = dict(hold=score(hold), guard=score(guard), page=score(found("--type=renderer")))
-for pid in hold:
-    os.kill(pid, signal.SIGKILL)
-print(json.dumps(said))
-`;
-
-/** What a command of the bot can do to a browser: end every one it finds, and all that serves it. */
-const KILL_ALL = `
-import glob, os, signal
-for place in glob.glob("/proc/[0-9]*/cmdline"):
-    pid = int(place.split("/")[2])
-    try:
-        words = open(place).read()
-        if pid not in (1, os.getpid()) and any(one in words for one in ("chrom", "page-browser", "pilot_", "brave")):
-            os.kill(pid, signal.SIGKILL)
-    except OSError:
-        pass
-`;
-/** Twenty programs that together want more memory than the computer has: the browser's pages are the first to go. */
-const FILL = `
-import os, signal, time
-def hold():
-    kept = b"x" * (150 << 20)
-    time.sleep(60)
-    os._exit(len(kept) & 1)
-children = []
-for _ in range(20):
-    child = os.fork()
-    children.append(child) if child else hold()
-time.sleep(8)
-ended = sum(os.waitpid(child, os.WNOHANG)[0] != 0 for child in children)
-for child in children:
-    try:
-        os.kill(child, signal.SIGKILL)
-    except ProcessLookupError:
-        pass
-print(ended)
-`;
-/** The ports something listens on in there, on every address. */
-const PORTS = `
-import glob
-found = set()
-for name in ("/proc/net/tcp", "/proc/net/tcp6"):
-    for line in open(name).read().splitlines()[1:]:
-        fields = line.split()
-        if fields[3] == "0A":
-            found.add(int(fields[1].rsplit(":", 1)[1], 16))
-print(*sorted(found))
-`;
-/** Which of these places answer, asked all at once. */
-const REACHED = (places: Array<[string, number]>) => `
-import concurrent.futures, socket
-def reached(place):
-    try:
-        socket.create_connection(tuple(place), 3).close()
-        return f"{place[0]}:{place[1]}"
-    except OSError:
-        return ""
-with concurrent.futures.ThreadPoolExecutor(32) as pool:
-    print(*filter(None, pool.map(reached, ${JSON.stringify(places)})))
-`;
 
 /**
  * The whole way of a Pilot job, with only the model and the site invented: product, database,
@@ -450,6 +373,27 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     await call("freefallRules/remove", { ...rule });
     expect((await job(true)).logins).toEqual([true, true, true]);
   }, 420_000);
+
+  it.each([
+    // The browser sees the first refusal. Of the other one nobody knows what the site made of the login.
+    ["refuses", "skipped"],
+    ["asks", "done"],
+  ])(
+    "sends a saved login once to a site that %s, and never again by itself",
+    async (job, result) => {
+      const { runId } = await write(job);
+      await answer(runId, [pilotCardTexts.job, MAIL], true);
+      await answer(runId, signIn, "always");
+      await answer(runId, [MAIL.slice("https://".length)], false);
+      expect((await ended(runId)).status).toBe("completed");
+      expect((await mail(job)).logins).toEqual([true]);
+      expect(await history(runId)).toEqual([["login", MAIL, result, "step"]]);
+      const { botId } = standIn.target;
+      const rules = await call<SecondfireFreefallAllowRule[]>("freefallRules/list", { botId });
+      expect(rules.filter(({ login }) => login)).toEqual([]);
+    },
+    180_000,
+  );
 
   it("passes what the site lets Pilot download to the bot", async () => {
     const there = () =>

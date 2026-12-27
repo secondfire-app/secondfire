@@ -56,6 +56,7 @@ PAGES = {
     "/framed": HEAD + "<iframe id=inner src='https://127.0.0.1:PORT/login' width=500 height=300></iframe>",
     "/near": HEAD + "<iframe id=inner src=/login width=500 height=300></iframe>",
     "/told": HEAD + FORM.replace("/session", "/echo"), "/moved": HEAD + FORM.replace("/session", "/keep"),
+    "/wrong": HEAD + FORM.replace("/session", "/refuses"), "/asks": HEAD + FORM.replace("/session", "/form"),
     "/redirect": HEAD + FORM.replace("/session", "/found"), "/fail": HEAD + FORM.replace("/session", "/broken"),
 }
 
@@ -69,7 +70,8 @@ class Site(pilot_lab.Handler):
             self.send_header("Location", "/again" if self.path == "/keep" else "/home")
             self.send_header("Content-Length", "0")
             return self.end_headers()
-        self.reply(f"<p>{body}</p>" if self.path == "/echo" else HEAD + "<h1>Benvenuta</h1>", 503 if self.path == "/broken" else 200)
+        self.reply(f"<p>{body}</p>" if self.path == "/echo" else HEAD + (FORM if self.path == "/form" else "<h1>Benvenuta</h1>"),
+                   {"/broken": 503, "/refuses": 401}.get(self.path, 200))
 
 
 class Daemon:
@@ -187,6 +189,12 @@ class LoginTest(PageTest):
             with self.subTest(path):
                 found, posts = self.sign_in(path)
                 self.assertEqual((found.get("done"), [one for one, _ in posts]), ("part", [first]), found)
+
+    def test_a_site_that_refuses_the_login_is_told_from_one_that_only_answers(self):
+        for path, refused in (("/wrong", True), ("/asks", None), ("/login", None)):
+            with self.subTest(path):
+                found, posts = self.sign_in(path)
+                self.assertEqual((found.get("done"), found.get("refused"), len(posts)), ("done", refused, 1), found)
 
     def test_only_a_plain_form_of_this_very_site_is_for_a_saved_login(self):
         for path in ("/elsewhere", "/new", "/two", "/code", "/only"):

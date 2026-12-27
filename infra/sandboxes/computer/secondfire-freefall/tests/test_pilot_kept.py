@@ -1,13 +1,14 @@
 """What outlives the browser of a job: how a site knows that somebody signed in, and the files it gave."""
 import json
 import os
+import re
 import tempfile
 import threading
 import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 import pilot_lab
 import test_pilot_login
@@ -135,9 +136,26 @@ class KeptTest(PageTest):
                          dict(title="Conto •••", seal="biscotto-finto-1234"))
 
     def test_a_short_value_that_is_no_word_or_number_is_told_to_nobody_either(self):
-        told = dict(text="Codice a7f3b2, lotto xa7f3b2 del 2027, tema scuro")
+        told = dict(text="Codice a7f3b2, lotto xa7f3b2 del 2027, tema scuro", url="https://posta.example/xa7f3b2/a7f3b2")
         self.assertEqual(pilot_kept.hidden(self.lab.client, told, {"a7f3b2", "2027", "scuro", "x1"}),
-                         dict(text="Codice •••, lotto xa7f3b2 del 2027, tema scuro"))
+                         dict(text="Codice •••, lotto xa7f3b2 del 2027, tema scuro", url="https://posta.example/xa7f3b2/•••"))
+
+    def test_a_short_value_is_found_by_one_rule_in_a_text_an_address_and_a_name(self):
+        for value in ("a7f3b", "a7f3b2", "a7f3b2c", "a+7/b", "%6197b2", "a7%2Bb29"):
+            with self.subTest(value):
+                plain, address = unquote(value), quote(value, safe="")
+                named = re.sub(r"[/%]", "_", plain)
+                told = dict(text=f"Ordine {plain}. Pratica 12-{plain}-9, lotto x{plain} e {plain}9",
+                            url=f"https://posta.example/r/{address}?da=%3D{address}")
+                self.assertEqual(pilot_kept.hidden(self.lab.client, told, {value}),
+                                 dict(text=f"Ordine •••. Pratica 12-•••-9, lotto x{plain} e {plain}9",
+                                      url=f"https://posta.example/r/•••?da=%3D•••"))
+                self.assertEqual([pilot_kept.named(f"{name}.pdf", {value}) for name in (named, f"estratto_{named}_2027", f"x{named}")],
+                                 ["download.pdf", "download.pdf", f"x{named}.pdf"])
+        # Only a few letters are left of these, and they are words and numbers of any page.
+        for value in ("%41%42", "%31%32%33"):
+            told = dict(text="AB, 123")
+            self.assertEqual(pilot_kept.hidden(self.lab.client, told, {value}), told)
 
     def test_a_site_with_more_than_is_kept_starts_anew(self):
         self.fill(self.lab.site, *(dict(name=f"n{one}", value="x" * 4000) for one in range(40)))

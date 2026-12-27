@@ -46,6 +46,7 @@ import {
   PILOT_NEEDS_URL,
   PILOT_OPENED,
   PILOT_REPORT,
+  PILOT_SLOW,
   PILOT_STOPPED,
   PILOT_TURN,
   PILOT_UNAVAILABLE,
@@ -345,7 +346,8 @@ function keptLast(steps: PilotWorkStep[], opened?: true) {
 /** When nobody knows how the job ended, nobody knows it of its last action either, unless that was told before. */
 function lastInDoubt(steps: PilotWorkStep[]) {
   const last = steps.at(-1);
-  return last && !last.sent && !last.changed && !last.kept && !last.opened ? last : undefined;
+  const told = last && (last.sent || last.changed || last.kept || last.opened || last.refused);
+  return told ? undefined : last;
 }
 
 async function also(ctx: RunContext) {
@@ -358,13 +360,22 @@ function report(ending: PilotEnding, steps: PilotWorkStep[]) {
     steps.filter(which).map((step) => step.what);
   const unsure = told((step) => step.kept);
   const opened = told((step) => step.opened && !step.kept);
-  const whole = ending === "done" && !unsure.length && !opened.length;
-  const stopped = unsure.length ? PILOT_STOPPED : PILOT_OPENED;
+  const slow = told((step) => step.slow && !step.kept && !step.opened);
+  const refused = told((step) => step.refused);
+  const whole = ending === "done" && !unsure.length && !opened.length && !slow.length;
+  const stopped = unsure.length ? PILOT_STOPPED : opened.length ? PILOT_OPENED : PILOT_SLOW;
   return {
     ok: whole,
     ...(ending === "uncertain" && { uncertain: true, stopped: true }),
     ended: whole || ending !== "done" ? PILOT_ENDINGS[ending] : stopped,
-    done: told((step) => !step.changed && !step.kept && !step.opened),
+    done: told(
+      (step) => !step.changed && !step.kept && !step.opened && !step.slow && !step.refused,
+    ),
+    ...(refused.length && { refused }),
+    ...(slow.length && {
+      slow,
+      ...((unsure.length || opened.length || ending !== "done") && { about_slow: PILOT_SLOW }),
+    }),
     ...(unsure.length && { unsure, ...(ending !== "done" && { about_unsure: PILOT_STOPPED }) }),
     ...(opened.length && {
       opened,

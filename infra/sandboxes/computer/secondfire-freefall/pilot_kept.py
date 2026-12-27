@@ -115,15 +115,27 @@ def written(values):
 
 
 def code(value):
-    """Too short to look for inside a word, but no word or number of a page either."""
+    """Too short to look for inside a word, but no word or number of a page either: five to seven signs, with a letter and
+    a digit among them."""
     return 5 <= len(value) < 8 and any(one.isalpha() for one in value) and any(one.isdigit() for one in value)
+
+
+def coded(values):
+    """Finds those in a text, an address or the name of a file, where no letter or digit goes on with it. Each other sign
+    counts as it is, as an address writes it and as the browser does in a name."""
+    def sign(one):
+        return one if one.isalnum() else f"(?:{re.escape(one)}|(?i:{re.escape(quote(one, safe=''))})|_)"
+
+    short = sorted({form for value in values for form in (value, unquote(value)) if code(form)})
+    # What an address writes with three signs can end with a letter or a digit, and goes on with nothing.
+    return short and re.compile(rf"(?:(?<![^\W_])|(?<=%[0-9A-Fa-f][0-9A-Fa-f]))(?:{'|'.join(''.join(map(sign, one)) for one in short)})(?![^\W_])")
 
 
 def hidden(client, reply, known):
     """What a step tells, without any cookie that a site meant for the browser alone. A page may still say it, also one
     that has another value by now: `known` has those of the whole job, and gets the ones of this moment."""
     known |= now(client)
-    forms, codes = written(known), "|".join(re.escape(value) for value in sorted(known) if code(value))
+    forms, codes = written(known), coded(known)
 
     def clean(told, key=None):
         if isinstance(told, str):
@@ -134,7 +146,7 @@ def hidden(client, reply, known):
                 # A text that was cut may end with the beginning of one.
                 cut = next((n for n in range(min(len(form), len(told)), 7, -1) if told.endswith(form[:n])), 0)
                 told = told[:len(told) - cut] + "•••" if cut else told
-            return re.sub(rf"(?<!\w)(?:{codes})(?!\w)", "•••", told) if codes else told
+            return codes.sub("•••", told) if codes else told
         if isinstance(told, dict):
             return {name: clean(one, name) for name, one in told.items()}
         return [clean(one, key) for one in told] if isinstance(told, list) else told
@@ -159,7 +171,9 @@ def named(name, known):
         return re.sub(r"[\W_]+", "", text).lower()
 
     if known is not None and not any(form in name or plain(form) and plain(form) in plain(name) for form in written(known)):
-        return name
+        codes = coded(known)
+        if not (codes and codes.search(name)):
+            return name
     return "download" + re.sub(r"[^.a-z0-9]", "", Path(name).suffix.lower())[:6]
 
 

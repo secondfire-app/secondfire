@@ -1,8 +1,8 @@
 import { execFile } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { pollUntil } from "@rakazo/core";
-import { createPool } from "@rakazo/db";
+import { createPool, LocalKeyProvider, masterKeysFromEnv } from "@rakazo/db";
 import { expect, it } from "vitest";
 
 const cli = fileURLToPath(new URL("./content-encryption.ts", import.meta.url));
@@ -28,6 +28,8 @@ databaseTest(
     await admin.query(`CREATE DATABASE "${name}" TEMPLATE "${template}"`);
     const pool = createPool(at(name));
     try {
+      const env = { ENCRYPTION_KEY: "test-encryption-key-test-encryption-key" };
+      let said = "";
       const run = (...words: string[]) =>
         new Promise<number>((done) =>
           execFile(
@@ -37,10 +39,13 @@ databaseTest(
               env: {
                 PATH: process.env.PATH,
                 DATABASE_URL: at(name),
-                ENCRYPTION_KEY: "test-encryption-key-test-encryption-key",
+                ...env,
               },
             },
-            (error) => done(error ? 1 : 0),
+            (error, out) => {
+              said = out;
+              done(error ? 1 : 0);
+            },
           ),
         );
       const keep = `SET LOCAL session_replication_role = replica;
@@ -93,11 +98,52 @@ databaseTest(
       expect(await left("migrate")).toEqual([1, 0]);
       await pool.query("DELETE FROM vault_credentials");
 
+      // The key of one Space changes, and the command ends at that of the next one.
+      const wrap = (spaceId: string) =>
+        new LocalKeyProvider(masterKeysFromEnv(env)).wrap(randomBytes(32), { spaceId, version: 1 });
+      await pool.query("DELETE FROM space_keys");
+      for (const [id, space] of [
+        ["a", "a"],
+        // It is that of another Space.
+        ["b", "c"],
+      ] as const) {
+        const { masterKeyId, wrappedKey } = await wrap(space);
+        await pool.query(
+          `INSERT INTO space_keys (id, "spaceId", version, "masterKeyId", "wrappedKey") VALUES ($1, $1, 1, $2, $3)`,
+          [id, masterKeyId, wrappedKey],
+        );
+      }
+      // One job was given what is kept, and one was not.
+      await pool.query(`SET LOCAL session_replication_role = replica;
+        INSERT INTO pilot_work (run_id, effect_id, space_id, user_id, bot_id, computer_id, boot,
+          activation, sites, expires_at, handed)
+        SELECT job, job, 's', 'u', 'b', 'c', 'boot', 'a', '{https://shop.example}', now() + interval '1 minute', handed
+        FROM (VALUES ('given', 'yes'), ('not', NULL)) AS work (job, handed)`);
+      Object.assign(env, { ENCRYPTION_MASTER_KEYS: `next:${randomBytes(32).toString("hex")}` });
+      const closed = async () => (await pool.query("SELECT 1 FROM pilot_key_changes")).rowCount;
+      expect(await left("rotate")).toEqual([1, 2]);
+      const { rows: keys } = await pool.query(
+        `SELECT "masterKeyId" = 'next' AS changed FROM space_keys ORDER BY id`,
+      );
+      expect(keys).toEqual([{ changed: true }, { changed: false }]);
+      expect(await closed()).toBe(1);
+      const { rows: jobs } = await pool.query("SELECT handed FROM pilot_work ORDER BY effect_id");
+      expect(jobs).toEqual([{ handed: "left" }, { handed: null }]);
+      expect(await run("status")).toBe(0);
+      expect(said).toContain("by a key change that did not end");
+      expect(await run("rotate", "--dry-run")).toBe(1);
+      expect(await closed()).toBe(1);
+      await pool.query("DELETE FROM space_keys WHERE id = 'b'");
+      expect(await left("rotate")).toEqual([0, 0]);
+      expect(await closed()).toBe(0);
+      await run("status");
+      expect(said).not.toContain("by a key change that did not end");
+
       await pool.query("ALTER TABLE space_keys RENAME TO away");
       expect(await left("rotate")).toEqual([1, 2]);
       await pool.query("ALTER TABLE away RENAME TO space_keys");
       // Before their tables are there, the command works as it always did.
-      for (const table of ["pilot_person_sign_ins", "pilot_sign_ins"]) {
+      for (const table of ["pilot_key_changes", "pilot_person_sign_ins", "pilot_sign_ins"]) {
         await pool.query(`DROP TABLE ${table}`);
         expect(await run("rotate"), table).toBe(0);
       }

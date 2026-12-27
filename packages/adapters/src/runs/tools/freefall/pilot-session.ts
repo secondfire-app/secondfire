@@ -242,6 +242,14 @@ function shown(work: PilotWork, step: PilotStep) {
   return step;
 }
 
+/** Whether a saved login went to this site already, also one that was refused there. */
+async function loginTried({ ctx, id }: Job, site: string) {
+  const { prisma } = ctx.deps;
+  if (await pilotLoginTried(prisma, ctx.runId, site)) return true;
+  const used = await pilotUsedLogin(prisma, ctx.runId, id, site);
+  return used !== undefined && !used.back;
+}
+
 /** The page of the job, in Pilot's own computer, for one stretch with nobody waiting on a card. */
 export async function pilotPage(job: Job) {
   const { ctx, computer, id } = job;
@@ -259,7 +267,7 @@ export async function pilotPage(job: Job) {
   const names = new Set<string>();
   const signed = (name: string) => names.add(name);
   for (const site of (await pilotWorkGrant(prisma, run, id, ctx.context.pilotBoot))?.sites ?? []) {
-    if (!(await pilotLoginTried(prisma, ctx.runId, site))) continue;
+    if (!(await loginTried(job, site))) continue;
     const login = await siteLogin(ctx, site);
     const opened = login && (await openLogin(ctx, "pilot_work", site, login));
     if (opened) signed(opened.values.username);
@@ -276,10 +284,14 @@ export async function pilotPage(job: Job) {
     if (grant.left <= 0 && !late) throw new PilotStopped("time");
     return grant;
   };
-  /** One request to the page. Undefined when the page is not the one that was looked at. */
-  const send = async (request: Request, signal: AbortSignal) => {
+  /**
+   * One request to the page. Undefined when the page is not the one that was looked at. `stands`: a yes that this one
+   * request needs beside the job's own, asked for last. Without it nothing leaves, and the answer is the same.
+   */
+  const send = async (request: Request, signal: AbortSignal, stands?: () => Promise<boolean>) => {
     // What waited for a yes has a time of its own.
     const { sites, steps } = await live(request.op === "report" || request.op === "send");
+    if (stands && !(await stands())) return;
     signal.throwIfAborted();
     const holds = HOLDS.includes(request.op);
     let reply: PilotPageReply;
@@ -388,7 +400,7 @@ export async function pilotPage(job: Job) {
    */
   const works = async (site: string, signal: AbortSignal) => {
     const used = await pilotUsedLogin(prisma, ctx.runId, id, site);
-    if (!used?.acted || used.works) return;
+    if (!used?.acted || used.works || used.refused) return;
     const page = (await send({ command, op: "report" }, signal))?.page;
     if (page && !page.asks && new URL(page.url).origin === site)
       await markPilotLoginWorks(prisma, ctx.runId, id, site);
@@ -444,16 +456,19 @@ async function knownThere({ ctx, id: job }: Job, site: string, signal: AbortSign
     const run = { ...ctx.run, id: ctx.runId };
     const known = await takeSignIn({ ...ctx, run, job }, site, login);
     if (!known) return;
-    const { signIn, hands, given } = known;
-    if (!given || !login) return { signIn, hands };
+    const { signIn, hands, grant } = known;
+    if (!grant || !login) return { signIn, hands };
     const { credentialId, savedAt } = login;
-    const used = { site, credentialId, savedAt, given: given.toISOString(), back: true } as const;
+    const used = { site, credentialId, savedAt, grant, back: true } as const;
     return { signIn, hands, login: used };
   } catch {
     // The job signs in again.
     signal.throwIfAborted();
   }
 }
+
+/** One of a version before calls a page that is late one where something was stopped. */
+const asksSlow = (page: Page) => (page.knows("slow") ? { slow: true as const } : {});
 
 /** Opens the page the person approved together with the job. Nothing it wants to send by itself leaves. */
 export async function openPilotPage(page: Page, url: string, signal: AbortSignal) {
@@ -462,7 +477,7 @@ export async function openPilotPage(page: Page, url: string, signal: AbortSignal
   const known = page.knows("sign-ins") ? await knownThere(page.job, site, signal) : undefined;
   const { left } = await page.live();
   const expiresAt = Date.now() + left;
-  const start = { command, op: "start", url, expiresAt } as const;
+  const start = { command, op: "start", url, expiresAt, ...asksSlow(page) } as const;
   const what = `opened ${JSON.stringify(url)}`;
   const used: { login?: PilotUsedLogin } = {};
   const reply = await doubted(what, () =>
@@ -502,7 +517,14 @@ export async function openAfterPerson(
   const { ctx, id: job } = page.job;
   const site = new URL(url).origin;
   const { left } = await page.live();
-  const start = { command, op: "start", url, theirs, expiresAt: Date.now() + left } as const;
+  const start = {
+    command,
+    op: "start",
+    url,
+    theirs,
+    expiresAt: Date.now() + left,
+    ...asksSlow(page),
+  } as const;
   const line = { action: "open", control: "", site } as const;
   const what = pilotPersonStep(pilotSite(site));
   let reply: Reply | undefined;
@@ -618,8 +640,8 @@ export async function pressApproved(
 }
 
 /** Whether a step surely went through, or nobody can say so. */
-const went = ({ sent, kept, opened }: Pick<Reply, "sent" | "kept" | "opened">) => ({
-  ...(sent ? { sent } : opened ? { opened } : kept && { kept }),
+const went = ({ sent, kept, opened, slow }: Pick<Reply, "sent" | "kept" | "opened" | "slow">) => ({
+  ...(sent ? { sent } : opened ? { opened } : kept ? { kept } : slow && { slow }),
 });
 const REFUSED = ". The site answered that it did not accept it: this was not sent";
 
@@ -676,11 +698,12 @@ async function doubted(what: string, press: () => Promise<Reply | undefined>) {
 
 /**
  * Signs in once with the saved login the card named, on its own site. The values go from the vault
- * to the computer in this one request, and nothing of them comes back.
+ * to the computer in this one request, and nothing of them comes back. `grant`: nobody was asked, so it leaves only
+ * while this very yes for good is still there.
  */
 async function signIn(
   page: Page,
-  line: Parameters<Page["record"]>[0],
+  { grant, ...line }: Parameters<Page["record"]>[0] & { grant?: string },
   { gesture, seal, pin, site }: PilotStep,
   login: NonNullable<PilotStep["login"]>,
   expiresAt: number,
@@ -692,14 +715,16 @@ async function signIn(
   const opened = await openLogin(ctx, "pilot_work", site, login);
   if (!opened) throw new PilotStopped("login");
   const { values, recordUse } = opened;
-  const what = `signed in on ${pilotSite(site)} with the saved login`;
+  const what = `sent the saved login to ${pilotSite(site)} once`;
   const { credentialId, savedAt } = login;
-  const given = await prisma.$transaction((tx) => standingPilotLogin(tx, run, { ...login, site }));
+  const standing = () =>
+    prisma.$transaction((tx) => standingPilotLogin(tx, run, { ...login, site }));
+  const given = grant ?? (await standing())?.grant;
   const used: PilotUsedLogin = {
     site,
     credentialId,
     savedAt,
-    ...(given && { given: given.since.toISOString() }),
+    ...(given && { grant: given }),
   };
   let left = true;
   // The next time the person is asked: the site refused the login, or nobody knows what it made of it.
@@ -708,7 +733,11 @@ async function signIn(
   try {
     reply = await doubted(what, () =>
       page.record(line, () =>
-        page.send({ command, op: "login", gesture, seal, pin, site, values, expiresAt }, signal),
+        page.send(
+          { command, op: "login", gesture, seal, pin, site, values, expiresAt },
+          signal,
+          grant ? async () => (await standing())?.grant === grant : undefined,
+        ),
       ),
     );
     left = reply?.done === "done";
@@ -725,8 +754,13 @@ async function signIn(
     if (asks) await pilotLoginFailed(prisma, ctx.run, job, site, used);
   }
   page.signed(values.username);
-  await page.note({ what: what + besides(reply), ...went(reply), login: used });
-  if (!asks) await claimSignIn({ ...ctx, run, job }, used);
+  const { refused } = reply;
+  await page.note({
+    what: `${what}${besides(reply)}. ${refused ? "The site refused it" : "Only the page can show whether it got in"}`,
+    ...(refused ? { refused } : went(reply)),
+    login: used,
+  });
+  if (!refused) await claimSignIn({ ...ctx, run, job }, used);
   return true;
 }
 
@@ -751,7 +785,7 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
   const task = pilotTask(
     work.task,
     steps
-      .filter((step, index) => !step.changed && (index >= from || step.sent))
+      .filter((step, index) => !step.changed && !step.refused && (index >= from || step.sent))
       .map((step) => step.what),
   );
   const open = await connectPilot(ctx, signal, () => done.abort(), {
@@ -769,6 +803,8 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
       const packet = PacketSchema.parse(JSON.parse(line));
       if (packet.status === "stopped") break;
       if (packet.status === "finished") {
+        // What was taken back while it thought counts for this too.
+        await page.live();
         return { ending: ENDED.get(packet.ending) ?? "engine", said: packet.said };
       }
       if (packet.status === "capture") {
@@ -895,10 +931,7 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
     const { site } = target;
     // Once the person had their turn no login goes there either: each try more can lock the account.
     const { prisma } = ctx.deps;
-    if (
-      (await pilotLoginTried(prisma, ctx.runId, site)) ||
-      (await pilotTurnTaken(prisma, ctx.runId, id))
-    )
+    if ((await loginTried(job, site)) || (await pilotTurnTaken(prisma, ctx.runId, id)))
       throw new PilotStopped((await notSignedIn(job, site)) ? "again" : "signed");
     // What was kept from before, by a login or by the person, is worth nothing here any more. Nothing of this login is
     // written in its place, and the person is asked.
@@ -918,7 +951,9 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
       standingPilotLogin(tx, run, { ...login, site }),
     );
     if (!standing) return { ask, expiresAt };
-    const line = { action: "login", control: "", site, standing: standing.since } as const;
+    const { since, grant } = standing;
+    const line = { action: "login", control: "", site, standing: since, grant } as const;
+    // When the yes went meanwhile, the next look finds none and the person is asked.
     await signIn(page, line, ask, login, expiresAt, signal);
     return "again";
   }

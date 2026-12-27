@@ -39,6 +39,7 @@ import {
   answerRunInput,
   asSystem,
   claimPilotSignIn,
+  closePilotSignIns,
   createDb,
   createThreadEvents,
   endPilot,
@@ -82,6 +83,7 @@ import {
   PILOT_MISSING,
   PILOT_NEEDS_URL,
   PILOT_OPENED,
+  PILOT_SLOW,
   PILOT_STOPPED,
   PILOT_TURN,
   PILOT_UNSEEN,
@@ -184,6 +186,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     /** What their browser says of itself as it goes, and what the next one of the job was given of it. */
     theirs: [] as PilotTheirs | undefined,
     handed: [] as PilotTheirs[],
+    /** The first page is not all there in time. */
+    late: false,
     /** What the computer stopped as the first page opened. */
     starts: undefined as object | (() => Promise<unknown>) | undefined,
     /** The site in front, and where an address that is opened really ends. */
@@ -213,6 +217,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     asks: false,
     /** The control that signs in, when the page has a plain form for it. */
     signs: undefined as number | undefined,
+    /** How often it was asked for that form. */
+    forms: 0,
     logins: [] as Array<{ site: string; values: { username: string; password: string } }>,
   };
   const draftOf = (gesture: PilotGesture) =>
@@ -249,7 +255,9 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       page.got.push(command.signIn);
       page.site = page.lands ?? new URL(command.url).origin;
       const said = typeof page.starts === "function" ? await page.starts() : page.starts;
-      return { ok: true, clock, done: "done", ...(said as object | undefined) };
+      // Who does not ask is told what a version before said of it.
+      const slow = page.late && (command.slow ? { slow: true } : { kept: true, opened: true });
+      return { ok: true, clock, done: "done", ...slow, ...(said as object | undefined) };
     }
     const { site } = page;
     if (command.op === "end") {
@@ -309,6 +317,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     }
     if (command.revision && command.revision !== revision) return changed;
     if (command.op === "check" && command.login) {
+      page.forms += 1;
       if (page.signs === undefined) return { ok: true, clock };
       const press = { kind: "click", x: page.signs, y: 5 } as const;
       const on = targetOf(press);
@@ -674,6 +683,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       onBack: undefined,
       theirs: [],
       handed: [],
+      late: false,
       starts: undefined,
       site: SHOP,
       lands: undefined,
@@ -691,6 +701,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       got: [],
       asks: false,
       signs: undefined,
+      forms: 0,
       logins: [],
     });
     Object.assign(machine, {
@@ -713,6 +724,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       await system.userActionAutoReviewPreference.deleteMany({
         where: { userId: identity.userId },
       });
+      await system.$executeRaw`DELETE FROM pilot_key_changes`;
     });
     vi.unstubAllEnvs();
   });
@@ -1739,6 +1751,29 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(last()).toMatchObject({ ok: false, ended: PILOT_OPENED, opened: [expect.any(String)] });
   });
 
+  it.each([
+    ["apart from what was stopped", PILOT_KNOWS, ["slow"], PILOT_SLOW],
+    ["as a supervisor of before does", [], ["opened"], PILOT_OPENED],
+  ])("tells of a first page that was late %s", async (_name, knows, lists, ended) => {
+    Object.assign(machine, { knows });
+    page.late = true;
+    engine.session = async (say) => {
+      await say(act(click(0)));
+      await say(finished);
+    };
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(last()).toMatchObject({ ok: false, ended });
+    expect(["slow", "opened", "unsure"].filter((list) => list in last())).toEqual(lists);
+    expect(last()[lists[0]!]).toEqual(['opened "https://shop.example/orders"']);
+    expect(JSON.stringify(last().done)).not.toContain("https://shop.example/orders");
+    expect(await lines(runId)).toEqual([
+      "job done",
+      `open ${lists[0] === "slow" ? "done" : "opened"}`,
+      "click done",
+    ]);
+  });
+
   it("ends before anything is pressed when that left the first page empty, and says why", async () => {
     page.starts = { kept: true, opened: true, empty: true };
     const runId = await ask();
@@ -2071,7 +2106,10 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       { site: SHOP, values: { username: "mario@studio.example", password: PASSWORD } },
     ]);
     expect(page.did).toEqual([click(2)]);
-    expect(last().done).toContain("signed in on shop.example with the saved login");
+    // What the site made of it only its page can show, so nobody is told that it got in.
+    expect(last().done).toContain(
+      "sent the saved login to shop.example once. Only the page can show whether it got in",
+    );
     expect(await kept(runId)).not.toContain(PASSWORD);
     expect((await historyOf(runId)).map(({ action, result }) => [action, result])).toEqual([
       ["job", "done"],
@@ -2094,6 +2132,47 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(page.logins).toHaveLength(1);
     expect((await pending(runId)).card.pilotSignIn).toEqual({ site: SHOP });
   });
+
+  it("sends a login the site refused no more, also after a yes to something else there", async () => {
+    await save();
+    signInPage();
+    page.controls.push(button("Elimina ordine"));
+    page.onAct = () => ({ ok: true, clock: page.clock, done: "done", refused: true });
+    engine.session = async (say) => {
+      if (!page.logins.length) await say(act(click(0)));
+      if (!page.did.length) await say(act(click(3)));
+      if (page.did.length === 1) await say(act(click(2)));
+      if (page.did.length === 2) await say(act(click(2)));
+      await say(act(click(0)));
+      await say(finished);
+    };
+    const runId = await ask();
+    for (let card = 0; card < 3; card += 1) await answer(runId, "allow");
+    expect(page.did).toEqual([click(3), click(2), click(2)]);
+    expect(page.logins).toHaveLength(1);
+    // What was done there says nothing of the login, so its person is asked to sign in.
+    expect((await pending(runId)).card.pilotSignIn).toEqual({ site: SHOP });
+  });
+
+  it.each([false, true])(
+    "never says that a login the site refused got in: for good %s",
+    async (standing) => {
+      await save();
+      signInPage();
+      if (standing) await signedJob();
+      const tasks = engine.tasks.length;
+      page.onAct = () => ({ ok: true, clock: page.clock, done: "done", refused: true });
+      const runId = await signedJob("allow");
+      expect(page.logins).toHaveLength(1);
+      const [step] = last().refused as string[];
+      expect(step).toBe("sent the saved login to shop.example once. The site refused it");
+      expect(JSON.stringify(last().done)).not.toContain("saved login");
+      expect(engine.tasks.slice(tasks).join("\n")).not.toContain("sent the saved login");
+      expect(await historyOf(runId)).toContainEqual(
+        expect.objectContaining({ action: "login", result: "skipped" }),
+      );
+    },
+  );
 
   it.each([
     ["none is saved", async () => {}],
@@ -2524,6 +2603,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       },
     ],
     ["the person stops it", async () => endPilotWork(system, [(await permits())[0]!.run_id])],
+    ["the keys of the vault change", async () => system.$transaction(closePilotSignIns)],
     [
       "the person takes the yes for good back",
       async () => system.$executeRaw`DELETE FROM pilot_logins`,
@@ -2568,49 +2648,112 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     return { run: { ...run, userId: run.userId! }, job, login };
   };
 
-  it.each([
+  it.each<[string, (id: string) => Promise<unknown>, string[]?]>([
     ...meanwhile.filter(([name]) => /^the (login|person takes)/.test(name)),
     [
       "the login is taken from the bot",
       (id: string) => system.vaultCredentialBot.deleteMany({ where: { credentialId: id } }),
-    ] as const,
+    ],
     [
       "the person leaves the site",
       () => system.$transaction((tx) => leavePilotSite(tx, identity, SHOP)),
-    ] as const,
-  ])("does nothing more once %s after its browser was given the sign-in", async (_name, change) => {
-    const id = await save();
+    ],
+    [
+      "a change of the keys begins",
+      () => system.$transaction(closePilotSignIns),
+      // What was kept is still there, for nobody: whoever changes the keys removes it at the end.
+      ["pilot_sign_ins"],
+    ],
+  ])(
+    "does nothing more once %s after its browser was given the sign-in",
+    async (_name, change, still = []) => {
+      const id = await save();
+      shop();
+      await signedJob();
+      // The last check is over, and the browser is being given what was kept.
+      page.starts = async () => void (await change(id));
+      await signedJob("allow");
+      expect(page.got.at(-1)).toEqual(session());
+      expect([page.did, page.logins]).toEqual([[], []]);
+      expect(last()).toMatchObject({ ended: PILOT_ENDINGS.closed });
+      expect(await tablesWith(sealedAs(COOKIE))).toEqual(still);
+    },
+  );
+
+  it("tells nothing of a job as done whose person left the site before its last word", async () => {
+    await save();
     shop();
     await signedJob();
-    // The last check is over, and the browser is being given what was kept.
-    page.starts = async () => void (await change(id));
+    engine.session = async (say) => {
+      await say(act(click(2)));
+      await system.$transaction((tx) => leavePilotSite(tx, identity, SHOP));
+      await say(finished);
+    };
     await signedJob("allow");
     expect(page.got.at(-1)).toEqual(session());
-    expect([page.did, page.logins]).toEqual([[], []]);
-    expect(last()).toMatchObject({ ended: PILOT_ENDINGS.closed });
-    expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
+    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.closed });
+  });
+
+  const permanent = async (allowPermanentApprovals: boolean) => {
+    const where = { id: identity.spaceId };
+    const { organizationId: id } = await system.space.findUniqueOrThrow({ where });
+    await system.organization.update({ where: { id }, data: { allowPermanentApprovals } });
+  };
+
+  it.each<[string, (id: string) => Promise<unknown>, number]>([
+    ["is taken back", async () => system.$executeRaw`DELETE FROM pilot_logins`, 0],
+    ["is allowed no more by the organization", () => permanent(false), 0],
+    // The new one counts from the next look on.
+    [
+      "is given anew",
+      async (id) => {
+        const { run, login } = await atWork(id);
+        await system.$transaction((tx) => savePilotLogin(tx, run, login));
+      },
+      1,
+    ],
+  ])("sends no saved login by itself once the yes for good %s", async (_name, change, later) => {
+    const id = await save();
+    signInPage();
+    await signedJob();
+    Object.assign(page, { did: [], logins: [], forms: 0 });
+    // From the form on: once to know whose it is, and then, when the yes was found, to send it.
+    const [load, opened] = [secretStore.load.bind(secretStore), vi.fn()];
+    let sent: number | undefined;
+    vi.spyOn(secretStore, "load").mockImplementation(async (value, ...more) => {
+      if (page.forms && value.includes(PASSWORD)) {
+        opened();
+        if (opened.mock.calls.length === 2) await change(id);
+        if (opened.mock.calls.length === 3) sent = page.logins.length;
+      }
+      return load(value, ...more);
+    });
+    try {
+      const runId = await ask();
+      await answer(runId, "allow");
+      // It was read once more only after nothing had left.
+      expect(sent).toBe(0);
+      expect(page.logins).toHaveLength(later);
+      if (!later)
+        expect((await pending(runId)).card.detail).toContain("Sign in with the saved login");
+    } finally {
+      vi.mocked(secretStore.load).mockRestore();
+      await permanent(true);
+    }
   });
 
   it("goes no further with a sign-in once the organization allows no yes for good", async () => {
     await save();
     shop();
     await signedJob();
-    const { organizationId } = await system.space.findUniqueOrThrow({
-      where: { id: identity.spaceId },
-    });
-    const allows = (allowPermanentApprovals: boolean) =>
-      system.organization.update({
-        where: { id: organizationId },
-        data: { allowPermanentApprovals },
-      });
-    page.starts = async () => void (await allows(false));
+    page.starts = () => permanent(false);
     try {
       await signedJob("allow");
       expect(page.got.at(-1)).toEqual(session());
       expect([page.did, page.logins]).toEqual([[], []]);
       expect(last()).toMatchObject({ ended: PILOT_ENDINGS.closed });
     } finally {
-      await allows(true);
+      await permanent(true);
     }
   });
 
@@ -2621,8 +2764,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     let left: unknown;
     page.onAct = async () => {
       const { run, job, login } = await atWork(id);
-      const [{ given } = { given: "" }] = await system.$queryRaw<Array<{ given: string }>>`
-        SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS given FROM pilot_logins`;
+      const [{ grant } = { grant: "" }] = await system.$queryRaw<Array<{ grant: string }>>`
+        SELECT grant_id AS grant FROM pilot_logins`;
       const handed = () => system.$queryRaw`
         SELECT w.handed = l.grant_id AS yes, s.ciphertext IS NOT NULL AS kept
         FROM pilot_work w, pilot_logins l JOIN pilot_sign_ins s ON s.yes_id = l.id
@@ -2650,7 +2793,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
           run,
           job,
           SHOP,
-          { ...login, given },
+          { ...login, grant },
         ),
       ).rejects.toThrow("gone");
       left = [before, await handed()];
@@ -2849,7 +2992,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await tablesWith(sealedAs(COOKIE))).toEqual(["pilot_sign_ins"]);
   });
 
-  it.each(["{not json", ""])(
+  it.each(["{not json", "", "[]"])(
     "forgets what is kept in a way it does not know: «%s»",
     async (text) => {
       await save();
@@ -2948,7 +3091,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(page.asked).toEqual({});
     expect(page.ends).toHaveLength(2);
     expect(machine.on).toEqual([]);
-    expect(last().done).toContain("signed in on shop.example with the saved login");
+    expect(JSON.stringify(last().done)).toContain("sent the saved login to shop.example");
     expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "click", result: "done" });
   });
 
@@ -2998,10 +3141,16 @@ describePostgres("A Pilot job on PostgreSQL", () => {
   });
 
   it("leaves a yes for good that the person gave after the login a site then refused", async () => {
-    await save();
+    const id = await save();
     signInPage();
     page.onAct = async () => {
-      await system.$executeRaw`UPDATE pilot_logins SET created_at = clock_timestamp() + interval '1 second'`;
+      const { run, login } = await atWork(id);
+      const [before] = await system.$queryRaw<
+        Array<{ at: Date }>
+      >`SELECT created_at AS at FROM pilot_logins`;
+      await system.$transaction((tx) => savePilotLogin(tx, run, login));
+      // Both in the same moment: only their names tell them apart.
+      await system.$executeRaw`UPDATE pilot_logins SET created_at = ${before!.at}`;
       return { ok: true, clock: page.clock, done: "done", refused: true };
     };
     await signedJob();

@@ -77,6 +77,9 @@ export const PILOT_STOPPED =
 /** When all that was stopped is what the page behind a link wanted to send by itself. */
 export const PILOT_OPENED =
   "What `opened` names opened its page. Pilot stopped what that page then wanted to send by itself, so parts of it may be missing. Say that the page is open and that parts of it may be missing. Never say that the page is complete, or that anything was saved or sent. If what was asked is not in `page`, say that it may be one of those parts.";
+/** When the first page of the job was not all there in time, and nothing of it was stopped. */
+export const PILOT_SLOW =
+  "What `slow` names opened its page, which was still loading when the time for that was over. Pilot stopped nothing of it, so never say that it did. Say that the page is open and that parts of it may be missing. If what was asked is not in `page`, say that it may be one of those parts.";
 /** What the end of a job did to its pages, for the bot to tell. */
 export const PILOT_ENDED = {
   expired:

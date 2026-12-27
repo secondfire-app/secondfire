@@ -18,11 +18,13 @@ import { loadRootEnv } from "@rakazo/core/node/load-root-env";
 import { resolveContentEncryption, resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
 import type { ContentMigrationMode } from "@rakazo/db";
 import {
+  closePilotSignIns, // SECONDFIRE: freefall-engine
   contentEncryptionStatus,
   createDb,
   emptyPilotSignIns, // SECONDFIRE: freefall-engine
   exportContent,
   migrateContent,
+  pilotSignInsClosed, // SECONDFIRE: freefall-engine
   rewrapSpaceKeys,
   rotateSpaceDataKeys,
   runAsSystem,
@@ -227,6 +229,9 @@ async function moveMcpArgs() {
 // Reads or rewrites every tenant's content, so it runs across Spaces.
 try {
   await runAsSystem("content encryption maintenance", async () => {
+    // SECONDFIRE: freefall-engine
+    const changesKeys = !dryRun && !["status", "export"].includes(command);
+    if (changesKeys) await prisma.$transaction(closePilotSignIns);
     if (command === "status") {
       const status = await contentEncryptionStatus(prisma);
       for (const table of status.tables)
@@ -256,6 +261,12 @@ try {
             }`
           : "artifacts: no artifact directory under DATA_DIR; run where the data volume is mounted",
       );
+      // SECONDFIRE: freefall-engine
+      const closed = await prisma.$transaction(pilotSignInsClosed);
+      if (closed)
+        write(
+          `kept sign-ins of Pilot: closed since ${closed.toISOString()} by a key change that did not end (run it again)`,
+        );
     } else if (command === "migrate") {
       if (!resolveContentEncryption(process.env))
         write("CONTENT_ENCRYPTION is off: new content is still stored in plaintext");
@@ -300,7 +311,7 @@ try {
       await rewriteVaultValues("decrypt");
     }
     // SECONDFIRE: freefall-engine
-    if (!dryRun && !["status", "export"].includes(command))
+    if (changesKeys)
       write(`kept sign-ins of Pilot: ${await prisma.$transaction(emptyPilotSignIns)} removed`);
   });
 } catch (error) {

@@ -257,6 +257,11 @@ Rotate the master key:
 4. `status` should list space keys only under `k2`. Remove `k1` once backups
    that depend on it have expired.
 
+<!-- SECONDFIRE: freefall-engine -->
+While any of these commands changes keys, Pilot uses none of the sign-ins it
+kept, and they are gone at the end. After one that broke off, `status` says that
+they are still closed: run the command again.
+
 Rotate data keys too (for example after suspected key exposure):
 `content-encryption rotate --reencrypt` adds a new key version to every space
 and every vault key (members' and Spaces' own), and re-encrypts messages,

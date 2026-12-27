@@ -197,6 +197,8 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
       signIn: PilotSignInSchema.optional(),
       /** The person signed in there by themselves, in another browser that is gone: what it knew for this address. */
       theirs: theirs.optional(),
+      /** Asks to be told when the page was not all there in time, apart from what was stopped. */
+      slow: z.literal(true).optional(),
       expiresAt: z.number().int().positive(),
       own: PilotOwnSchema,
       sites,
@@ -418,7 +420,7 @@ export const PilotPageReplySchema = z.union([
       line: z.literal(true).optional(),
       /** With `part`: the draft left and the site answered. Only what the page wanted to send next stayed. */
       halfway: z.literal(true).optional(),
-      /** The draft left the computer, and the site answered that it does not take it. */
+      /** The draft, or the saved login, left the computer, and the site answered that it does not take it. */
       refused: z.literal(true).optional(),
       /** With `held`: the page had the gesture and was stopped, so the same gesture is not asked about again. */
       stays: z.literal(true).optional(),
@@ -442,6 +444,8 @@ export const PilotPageReplySchema = z.union([
       opened: z.literal(true).optional(),
       /** With `opened`: that left the first page of the job with nothing to read and nothing to press. */
       empty: z.literal(true).optional(),
+      /** The first page of the job was not all there when the time for it was over. That says nothing of a stop. */
+      slow: z.literal(true).optional(),
       /** Where something was stopped after the gesture before had ended. */
       late: few.optional(),
       /** With `late`: that gesture opened the page of a link, and only that page was stopped. */

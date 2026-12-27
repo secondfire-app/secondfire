@@ -5,7 +5,7 @@ its own certificate. One port up is the mail that only a person can enter, which
 another address of this machine, the company that some sign in with. Every job has pages of its own under /<job>/. What the site really received is read at
 /<job>/state with the key. The job's name says what goes wrong: `changed` has a page that writes
 something else once the person said yes, `cut` breaks the line after it took the message, `slow` takes it
-and answers much later, `script` sends
+and answers much later, `refuses` and `asks` show the form again after a sign-in, the first one says why, `script` sends
 with a program that adds a copy for someone, tries again every second until the site took it and then
 shows the receipt. By hand: `company` signs in with the other company, and `outbox` puts aside what it could not send.
 """
@@ -19,6 +19,8 @@ from collections import defaultdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 
+# What the site answers a sign-in with when it shows the form again.
+AGAIN = dict(refuses=401, asks=200)
 ADDRESS, PORT, KEY, PASSWORD, CERTIFICATE, COMPANY, CODE = sys.argv[1], int(sys.argv[2]), *sys.argv[3:8]
 JOBS = defaultdict(lambda: dict(logins=[], sent=[], codes=[], shown=[], keys=0, company=[]))
 PAGE = """<!doctype html><html lang=it><meta charset=utf-8><title>%s</title>
@@ -103,6 +105,8 @@ class Mail(BaseHTTPRequestHandler):
         if name == "session":
             right = given == dict(username="mario@posta.example", password=PASSWORD)
             JOBS[job]["logins"].append(right)
+            if job in AGAIN:
+                return self.reply(PAGE % ("Accesso", "Accedi alla posta", LOGIN), AGAIN[job])
             if right:
                 known = f"{session(job)}; Path=/{job}; Secure; HttpOnly"
                 return self.reply("", 303, Location="write", Set_Cookie=known)

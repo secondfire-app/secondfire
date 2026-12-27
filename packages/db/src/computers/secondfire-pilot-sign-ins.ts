@@ -14,11 +14,14 @@ export const PILOT_HANDED = { person: "person", left: "left" } as const;
 
 /**
  * The job, held until the transaction ends, and its turn. Undefined once it is over, or its person left a site of it:
- * a job never writes again what they took away while it was going on. Pilot of the bot comes first, as turning it off
- * ends what is kept before the job.
+ * a job never writes again what they took away while it was going on. Undefined too while the keys of the vault change:
+ * nobody then writes, takes or hands over what is kept. Pilot of the bot comes first, as turning it off ends what is
+ * kept before the job.
  */
 async function going(tx: Tx, run: Run, job: string) {
   if (!(await lockPilot(tx, run, "start"))) return;
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock_shared(hashtext('pilot_key_changes'))::text`;
+  if ((await tx.$queryRaw<unknown[]>`SELECT 1 FROM pilot_key_changes`).length) return;
   const [work] = await tx.$queryRaw<Array<{ turn: bigint }>>`
     SELECT turn FROM pilot_work WHERE run_id = ${run.id} AND effect_id = ${job}
       AND handed IS DISTINCT FROM ${PILOT_HANDED.left} FOR NO KEY UPDATE`;
@@ -102,7 +105,7 @@ export async function takePilotSignIn(tx: Tx, run: Run, job: string, login: Logi
     UPDATE pilot_sign_ins s SET job = ${job}, turn = ${hold.turn}
     ${same(run, job, login, hold)} AND s.ciphertext IS NOT NULL AND s.turn <= ${hold.turn}
     RETURNING s.link_id AS link, s.ciphertext`;
-  return row && { ...row, since: hold.since, grant: hold.grant };
+  return row && { ...row, grant: hold.grant };
 }
 
 /**
@@ -301,14 +304,43 @@ export async function leavePilotSite(tx: Tx, run: Whose, site: string) {
   await tx.$executeRaw`DELETE FROM pilot_person_sign_ins s WHERE ${theirs(run, site)}`;
 }
 
+const tables = async (tx: Tx) => {
+  const [found] = await tx.$queryRaw<
+    Array<{ logins: boolean; persons: boolean; changes: boolean }>
+  >`
+    SELECT to_regclass('pilot_sign_ins') IS NOT NULL AS logins,
+      to_regclass('pilot_person_sign_ins') IS NOT NULL AS persons,
+      to_regclass('pilot_key_changes') IS NOT NULL AS changes`;
+  return found;
+};
+
+/**
+ * Before the keys of the vault change: from here on no job keeps, takes or is given what is kept, and one whose browser
+ * was given some ends at its next step. It lasts until `emptyPilotSignIns`, also when whoever changes the keys goes
+ * away in between. Whoever is about to hand one over is waited for, and is then among those that end.
+ */
+export async function closePilotSignIns(tx: Tx) {
+  if (!(await tables(tx))?.changes) return;
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('pilot_key_changes'))::text`;
+  await tx.$executeRaw`INSERT INTO pilot_key_changes DEFAULT VALUES ON CONFLICT DO NOTHING`;
+  await tx.$executeRaw`
+    UPDATE pilot_work SET handed = ${PILOT_HANDED.left} WHERE handed IS NOT NULL`;
+}
+
+/** Since when they are closed, if they are: a change of the keys that is going on, or that never came to its end. */
+export async function pilotSignInsClosed(tx: Tx) {
+  if (!(await tables(tx))?.changes) return;
+  const [row] = await tx.$queryRaw<Array<{ since: Date }>>`SELECT since FROM pilot_key_changes`;
+  return row?.since;
+}
+
 /**
  * When the keys of the vault changed: every site is signed in to anew, and nothing stays under an old key. A job that
- * is about to write waits, and then finds nothing to write to. Before a table is there, nothing is under any key.
+ * is about to write waits, and then finds nothing to write to. Only with all of it gone may jobs keep some again.
+ * Before a table is there, nothing is under any key.
  */
 export async function emptyPilotSignIns(tx: Tx) {
-  const [found] = await tx.$queryRaw<Array<{ logins: boolean; persons: boolean }>>`
-    SELECT to_regclass('pilot_sign_ins') IS NOT NULL AS logins,
-      to_regclass('pilot_person_sign_ins') IS NOT NULL AS persons`;
+  const found = await tables(tx);
   let gone = 0;
   if (found?.logins) {
     await tx.$executeRaw`LOCK TABLE pilot_sign_ins IN SHARE ROW EXCLUSIVE MODE`;
@@ -318,5 +350,6 @@ export async function emptyPilotSignIns(tx: Tx) {
     await tx.$executeRaw`LOCK TABLE pilot_person_sign_ins IN SHARE ROW EXCLUSIVE MODE`;
     gone += await tx.$executeRaw`DELETE FROM pilot_person_sign_ins`;
   }
+  if (found?.changes) await tx.$executeRaw`DELETE FROM pilot_key_changes`;
   return gone;
 }

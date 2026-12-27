@@ -794,7 +794,7 @@ class Gate(Ends):
                 good = not login.told(text)
             except (RuntimeError, TimeoutError):
                 good = False
-        login.answered = True
+        login.answered, login.refused = True, 400 <= status < 500
         if good:
             self.client.post("Fetch.continueRequest", asked, session)
         else:

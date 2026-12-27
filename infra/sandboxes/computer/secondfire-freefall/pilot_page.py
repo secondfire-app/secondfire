@@ -588,14 +588,20 @@ def first_page(browser, port, args, check_input, gate):
     end, calm, rests = time.monotonic() + LOADS_S, None, False
     while time.monotonic() < end and not rests:
         gate.turn(0.05)
-        there = False
+        there = None
         # Between one page and the next there is nothing to ask.
         with contextlib.suppress(RuntimeError, TimeoutError):
             state = gate.client.call("Runtime.evaluate", {"expression": "document.readyState"}, session_id=session, timeout_s=1)
-            there = state["result"].get("value") == "complete"
-        # One that is there may still send the browser on.
-        calm = (calm or time.monotonic()) if there and not gate.coming else None
-        rests = bool(calm) and time.monotonic() >= calm + QUIET_S
+            if state["result"].get("value") == "complete":
+                there = page_secrets.main_frame(gate.client, session)["loaderId"]
+        now = time.monotonic()
+        # One that is there may still send the browser on, and the next one begins anew.
+        if not there or gate.coming:
+            calm = None
+        elif not calm or calm[0] != there:
+            calm = there, now
+        # An answer that came too late says nothing of the time before.
+        rests = bool(calm) and calm[1] + QUIET_S <= now < end
     site = front_site(browser, port)[2]
     # One that nobody said yes to is asked about at the next look, which reads nothing of it either. After the person
     # signed in there is nobody to ask: it is not where they were to.
@@ -606,8 +612,10 @@ def first_page(browser, port, args, check_input, gate):
     stopped = gate.between()
     if stopped.get("leaked"):
         return dict(ok=True, leaked=True, done="done")
-    return dict(ok=True, done="done", **(dict(kept=True, opened=True) if stopped or empty or not rests else {}),
-                **(dict(empty=True) if empty else {}))
+    # A server of before knows of nothing but what was stopped.
+    slow = not rests and args.get("slow")
+    return dict(ok=True, done="done", **(dict(kept=True, opened=True) if stopped or empty or not (rests or slow) else {}),
+                **(dict(empty=True) if empty else {}), **(dict(slow=True) if slow else {}))
 
 
 def stays_empty(browser, port, args, gate):
