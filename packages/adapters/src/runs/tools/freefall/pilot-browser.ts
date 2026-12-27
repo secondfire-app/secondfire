@@ -23,7 +23,7 @@ export async function startPilotBrowser(
   ctx: RunContext,
   computer: ComputerRef,
   job: string,
-): Promise<"full" | "off" | undefined> {
+): Promise<"full" | "yours" | "off" | undefined> {
   const { sandbox, prisma } = ctx.deps;
   const person = ctx.run.userId;
   // Before it is asked for: when this server ends in between, the end of the job still finds it.

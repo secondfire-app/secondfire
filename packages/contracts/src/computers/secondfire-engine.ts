@@ -359,10 +359,10 @@ export const PilotComputerSchema = z.strictObject({
   boot: z.string().min(1).max(64),
 });
 export type PilotComputer = z.infer<typeof PilotComputerSchema>;
-/** `full`: as many are on as this installation allows, for everyone or for this person. `off`: it did not start, and nothing is on. */
+/** `full`: as many are on as this installation allows. `yours`: this person has as many on as one person may. `off`: it did not start, and nothing is on. */
 export const PilotComputerReplySchema = z.union([
   z.strictObject({ ok: z.literal(true), computer: PilotComputerSchema }),
-  z.strictObject({ ok: z.literal(false), error: z.enum(["full", "off"]) }),
+  z.strictObject({ ok: z.literal(false), error: z.enum(["full", "yours", "off"]) }),
 ]);
 export type PilotComputerReply = z.infer<typeof PilotComputerReplySchema>;
 // `nothing`: no Pilot run had a computer to stop.

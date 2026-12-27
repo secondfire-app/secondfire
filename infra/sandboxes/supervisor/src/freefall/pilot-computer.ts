@@ -409,9 +409,10 @@ async function start(asked: Job, signal: AbortSignal): Promise<PilotComputerRepl
   const theirs = [...taken.values()].filter((one) => one === person).length;
   const limit = resolvePilotComputerLimit();
   // One place is always left for somebody else, where there is more than one.
-  if (taken.size >= limit || theirs >= Math.max(1, limit - 1)) {
+  const yours = theirs >= Math.max(1, limit - 1);
+  if (yours || taken.size >= limit) {
     void tidy();
-    return { ok: false, error: "full" };
+    return { ok: false, error: yours ? "yours" : "full" };
   }
   const mine: { work: string; person: string; id?: string } = { work, person };
   jobs.set(key, mine);

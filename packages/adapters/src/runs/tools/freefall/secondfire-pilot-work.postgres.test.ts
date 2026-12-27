@@ -314,7 +314,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     boot: "start-1",
     /** Every computer that was turned on for a job, and why one is not. */
     on: [] as string[],
-    refuses: undefined as "full" | "off" | undefined,
+    refuses: undefined as "full" | "yours" | "off" | undefined,
     onStart: undefined as (() => Promise<unknown>) | undefined,
   };
   /** Each time the keyboard and mouse of its screen were taken from the person, and what Pilot had asked it by then. */
@@ -877,7 +877,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect([await cards(runId), machine.on]).toEqual([[], []]);
   });
 
-  it.each(["full", "off"] as const)(
+  it.each(["full", "yours", "off"] as const)(
     "ends the job when its own computer is %s, and never takes the bot's browser",
     async (why) => {
       machine.refuses = why;

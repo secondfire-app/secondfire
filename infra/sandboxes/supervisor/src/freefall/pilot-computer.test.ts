@@ -240,21 +240,26 @@ describe("the computer of Pilot alone", () => {
 
   it("never lets one person have every place", async () => {
     vi.stubEnv("SECONDFIRE_PILOT_COMPUTERS", "3");
-    const full = { ok: false, error: "full" };
+    const [full, yours] = [
+      { ok: false, error: "full" },
+      { ok: false, error: "yours" },
+    ];
     const mine = [bot("bot-1"), bot("bot-2"), bot("bot-3")];
     const begun = await Promise.all(mine.map((one) => one.begin(undefined, "person-1")));
     expect(begun.filter((one) => one.ok)).toHaveLength(2);
-    expect(begun).toContainEqual(full);
+    expect(begun).toContainEqual(yours);
     expect(await bot("bot-4").begin(undefined, "person-2")).toMatchObject({ ok: true });
+    expect(await bot("bot-5").begin(undefined, "person-2")).toEqual(full);
     vi.stubEnv("SECONDFIRE_PILOT_COMPUTERS", "2");
     for (const { id } of beside()) await endPilotBrowser(id);
     expect(await mine[0]!.begin("again", "person-1")).toMatchObject({ ok: true });
-    expect(await mine[1]!.begin("again", "person-1")).toEqual(full);
+    expect(await mine[1]!.begin("again", "person-1")).toEqual(yours);
     expect(await bot("bot-4").begin("again", "person-2")).toMatchObject({ ok: true });
     // Where there is one place, nobody can leave it to others.
     vi.stubEnv("SECONDFIRE_PILOT_COMPUTERS", "1");
     for (const { id } of beside()) await endPilotBrowser(id);
     expect(await mine[0]!.begin("alone", "person-1")).toMatchObject({ ok: true });
+    expect(await mine[1]!.begin("alone", "person-1")).toEqual(yours);
   });
 
   it("goes with a Stop of that very start, and says nothing when Docker does not", async () => {
