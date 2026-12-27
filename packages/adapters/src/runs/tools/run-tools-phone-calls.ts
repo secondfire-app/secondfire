@@ -1,4 +1,5 @@
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
+import { callbackApproval } from "../../phone-calls/callback/calendar.js"; // SECONDFIRE: phone-callbacks
 import type { PlaceCallInput } from "../../phone-calls/phone-call-service.js";
 import { canonicalPlaceCall, placeCallCardSummary } from "../../phone-calls/phone-call-service.js";
 import { checkPhoneModel } from "../../phone-calls/secondfire-phone-model.js"; // SECONDFIRE: phone-model
@@ -18,14 +19,18 @@ export async function preparePlaceCall(
   // SECONDFIRE: phone-model
   const incompatible = await checkPhoneModel(ctx.deps.prisma, ctx.run);
   if (incompatible) return refusal("phone_model_unavailable", incompatible.error);
-  return {
-    args: canonical,
-    summary: placeCallCardSummary(
-      canonical,
-      phoneCalls.limits.maxCallMinutes,
-      await phoneCalls.needsLine(ctx.run.userId),
-    ),
-  };
+  // SECONDFIRE: phone-callbacks
+  const blocked = await phoneCalls.checkBlocked(ctx.run.spaceId, canonical.to);
+  if (blocked) return refusal("place_call_invalid", blocked.error);
+  const summary = placeCallCardSummary(
+    canonical,
+    phoneCalls.limits.maxCallMinutes,
+    await phoneCalls.needsLine(ctx.run.userId),
+  );
+  // SECONDFIRE: phone-callbacks
+  return canonical.callback
+    ? callbackApproval(ctx, canonical, summary)
+    : { args: canonical, summary };
 }
 
 /** Calls the bot places to phone numbers for its user. */

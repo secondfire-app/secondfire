@@ -36,6 +36,8 @@ MAX_LOOKS = 12
 REOPEN_S = 8
 # How long the site of the job may take to answer, its page to be all there, and an empty one to show something.
 ANSWERS_S, LOADS_S, EMPTY_S = 12, 8, 2
+# And how long the page that the browser begins with may take to go.
+BLANK_S = 3
 # What Chromium says when it found nobody to ask for a page. After anything else the site may have heard of it.
 NEVER_ASKED = {f"net::ERR_{why}" for why in (
     "NAME_NOT_RESOLVED", "CONNECTION_REFUSED", "ADDRESS_UNREACHABLE", "ADDRESS_INVALID", "INTERNET_DISCONNECTED", "NETWORK_ACCESS_DENIED",
@@ -538,6 +540,20 @@ def reopen(browser, port, args, check_input, gate):
     raise Changed()
 
 
+def leave_start(gate, target, session):
+    """The page that a browser begins with sends things to its maker. It goes before the hold starts, so what it sent
+    until then is not of the job. All that is sent from then on is, whoever it is from. While it is still there no
+    address is asked for."""
+    end = time.monotonic() + BLANK_S
+    with contextlib.suppress(TimeoutError):
+        gate.client.call("Page.navigate", {"url": "about:blank"}, session_id=session, timeout_s=BLANK_S)
+    while page_secrets.main_frame(gate.client, session)["url"] != "about:blank" or gate.of(target) != {session}:
+        if time.monotonic() >= end:
+            raise Unwatched()
+        gate.turn(0.02)
+    gate.decide(all_of_them=True)
+
+
 def first_page(browser, port, args, check_input, gate):
     """The page of the job, in a browser that is empty until then. All of it is held from the very first request on:
     what was stopped while it opened is told with the step."""
@@ -545,6 +561,7 @@ def first_page(browser, port, args, check_input, gate):
     target, _ = browser.front_tab(port)
     session, url = gate.at[target], args["url"].partition("#")[0]
     clearance(args, check_input)()
+    leave_start(gate, target, session)
     gate.holding = True
     gate.nothing_yet(SimpleNamespace(url=url, sites=args["sites"], loader=None, target=target, frame=None),
                      link=url, own=own(args), follows=True, first=True)

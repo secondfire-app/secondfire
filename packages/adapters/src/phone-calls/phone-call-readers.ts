@@ -5,6 +5,7 @@ import {
 } from "@rakazo/contracts";
 import { readJsonColumn } from "@rakazo/db";
 import { z } from "zod";
+import { PlanState } from "./callback/plan.js"; // SECONDFIRE: phone-callbacks
 
 export function readPhoneCallLines(call: { id: string; transcript: unknown }): PhoneCallLine[] {
   return readJsonColumn(
@@ -18,7 +19,7 @@ export function readPhoneCallLines(call: { id: string; transcript: unknown }): P
 export function readPhoneCallFacts(call: { id: string; facts: unknown }): PhoneCallFact[] {
   return readJsonColumn(
     z.array(PhoneCallFactSchema),
-    call.facts,
+    PlanState.safeParse(call.facts).data?.facts ?? call.facts, // SECONDFIRE: phone-callbacks
     { table: "phone_calls", column: "facts", id: call.id },
     { fallback: [] },
   );
