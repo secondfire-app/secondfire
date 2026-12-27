@@ -260,7 +260,7 @@ class LeaveTest(unittest.TestCase):
 
     def test_the_browser_of_a_person_passes_on_how_the_site_knows_them_and_none_of_their_files(self):
         self.folder.joinpath("estratto.pdf").write_text("x")
-        self.lab.client.call("Storage.setCookies", {"cookies": [dict(url=self.lab.site, name="sid", value="biscotto-finto-1234")]})
+        self.lab.client.call("Storage.setCookies", {"cookies": [dict(url=self.lab.site, name="sid", value="biscotto-finto-1234", httpOnly=True)]})
         ended = self.leave(dict(SURE, ended=dict(sure=True, none=True)), theirs=self.lab.site + "/two")["ended"]
         self.assertTrue(self.gone())
         self.assertEqual([(one["name"], one["value"]) for one in ended.pop("theirs")], [("sid", "biscotto-finto-1234")])
