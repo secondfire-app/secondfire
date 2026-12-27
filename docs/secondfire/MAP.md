@@ -3331,7 +3331,7 @@ The server setting `SECONDFIRE_PHONE_CALLBACKS=1` enables per-call plans. Stop c
 ### Secondfire files
 
 - `packages/contracts/src/spaces/secondfire-blocked-numbers.ts` and `apps/api/src/routes/phone/secondfire-blocked-numbers.ts` expose Space-bound list and change operations.
-- `packages/adapters/src/phone-calls/callback/blocked-numbers.ts` checks membership and reuses encrypted suppression. Run `packages/adapters/src/phone-calls/callback/blocked-numbers.postgres.test.ts` with the disposable database.
+- `packages/adapters/src/phone-calls/callback/blocked-numbers.ts` checks membership and reuses encrypted suppression. Run `packages/adapters/src/phone-calls/callback/secondfire-blocked-numbers.postgres.test.ts` with the disposable database.
 - `packages/i18n/src/phone/secondfire-blocked-numbers.ts` and `packages/i18n/src/phone/secondfire-blocked-numbers.test.ts` share copy and search across settings pages.
 - `apps/web/src/pages/settings/phone/SecondfireBlockedNumbers.tsx` provides the browser and desktop page.
 - `docs/secondfire/blocked-numbers/desktop-light.png`, `docs/secondfire/blocked-numbers/desktop-dark.png`, `docs/secondfire/blocked-numbers/mobile-light.png` and `docs/secondfire/blocked-numbers/mobile-dark.png` show local previews with invented contacts and simulated native chrome.
