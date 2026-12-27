@@ -1407,7 +1407,7 @@ it("waits for the pending change before the session hands over", async () => {
 it.each([true, false])(
   "ends the third interrupted question once with speech event %s",
   async (hasStart) => {
-    const { session, tool, ask, notify, changes, write } = fixture();
+    const { session, tool, ask, notify, changes, write, state } = fixture();
     await tool("available_times");
     for (let i = 0; i < 3; i++) {
       await ask();
@@ -1421,6 +1421,7 @@ it.each([true, false])(
       if (i < 2) expect(notify).not.toHaveBeenCalled();
     }
     expect(changes).toContainEqual({ kind: "human" });
+    expect(callbackOutcome({ ...state, human: true })).toContain("Follow-up requested");
     expect(notify).toHaveBeenCalledOnce();
     expect(JSON.parse(notify.mock.calls[0]![0]).outcome).toBe(
       "Non ho prenotato l'appuntamento. Segnalo la sua richiesta.",
@@ -1495,3 +1496,45 @@ it("shares the three-question limit between short and sustained interruptions", 
   expect(changes).toContainEqual({ kind: "human" });
   expect(JSON.parse(notify.mock.calls.at(-1)![0]).result).toBe("call_back");
 });
+
+it.each(["split", "other", "old"])(
+  "checks the origin of delayed reconfirmation text: %s",
+  async (mode) => {
+    const { session, tool, ready, write, judge, undo } = fixture();
+    await ready();
+    write.mockImplementationOnce(async () => {
+      session.speaking("long");
+      return { id: "new", calendar };
+    });
+    const pending = tool("confirm_time", confirmation);
+    await vi.advanceTimersByTimeAsync(3300);
+    const retry = JSON.parse((await pending)!);
+    session.played(retry.question);
+    session.speaking("first");
+    if (mode === "split") {
+      session.speaking("second");
+      session.party("Sì", Date.now(), "first");
+      session.party("va bene", Date.now(), "second");
+      const result = tool("confirm_time", { ...confirmation, turn: retry.turn });
+      await vi.advanceTimersByTimeAsync(1200);
+      expect(await result).toBe("booked");
+      expect(judge).toHaveBeenLastCalledWith(
+        expect.objectContaining({ answer: "Sì va bene" }),
+        expect.anything(),
+      );
+      return;
+    }
+    judge.mockImplementationOnce(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      return "withdraw";
+    });
+    session.party(
+      "No, annulli",
+      Date.now() - (mode === "old" ? 500 : 0),
+      mode === "other" ? "long" : "first",
+    );
+    const closed = session.finish(false).then(() => undo.mock.calls.length);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(await closed).toBe(1);
+  },
+);

@@ -99,7 +99,7 @@ describe.each([
     };
   }
 
-  it.each(["invalid_request_error", "conversation_already_has_active_response"])(
+  it.each(["invalid_request_error"])(
     "ignores untagged %s before a successful result",
     async (code) => {
       const c = await call([
@@ -303,3 +303,26 @@ it("releases an outcome if the callback voice never acknowledges the waiting req
     vi.useRealTimers();
   }
 });
+
+import { HeldReply } from "./secondfire-held-reply.js";
+
+it.each(["busy", "unknown", "tagged busy", "started"])(
+  "handles a result rejection once: %s",
+  (mode) => {
+    vi.useFakeTimers();
+    try {
+      const send = vi.fn();
+      const queue = HeldReply.forCallbacks({ tools: [{ name: "confirm_time" }] }, send)!;
+      queue.request(true);
+      const busy = mode.includes("busy");
+      queue.rejected(mode === "tagged busy" ? send.mock.calls[0]![0] : undefined, busy);
+      if (busy || mode === "started") queue.started();
+      vi.advanceTimersByTime(900);
+      expect(send).toHaveBeenCalledTimes(mode === "unknown" ? 2 : 1);
+      queue.finished("completed", []);
+      expect(send).toHaveBeenCalledTimes(mode === "started" ? 1 : 2);
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+);

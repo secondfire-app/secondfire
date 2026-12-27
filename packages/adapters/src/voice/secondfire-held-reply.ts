@@ -15,6 +15,7 @@ export class HeldReply {
   private events: RealtimeVoiceEvent[] = [];
   private heldChars = 0;
   private active = false;
+  private grace?: ReturnType<typeof setTimeout>;
   private requestId?: string;
   private retryResult = false;
   private release?: ReturnType<typeof setTimeout>;
@@ -56,7 +57,14 @@ export class HeldReply {
     return queue;
   }
 
+  private acknowledged() {
+    clearTimeout(this.grace);
+    this.grace = undefined;
+    this.requestId = undefined;
+  }
+
   started(): void {
+    this.acknowledged();
     if (!this.replyWanted) this.retryResult = false;
     clearTimeout(this.release);
     this.active = true;
@@ -71,6 +79,7 @@ export class HeldReply {
 
   /** The caller speaks: the service drops this reply and makes a new one after their words. */
   callerSpeaks(): void {
+    this.acknowledged();
     clearTimeout(this.release);
     this.active = false;
     this.replyWanted = false;
@@ -79,7 +88,15 @@ export class HeldReply {
 
   // Retry only before response.created. Retrying after audio could repeat the result.
   rejected(id?: string, alreadyActive = false) {
-    if (!id || id !== this.requestId) return;
+    const pending = this.requestId;
+    if (!pending || (id && id !== pending)) return;
+    // Untagged errors may concern another message. Give response.created priority.
+    if (!id && !alreadyActive) {
+      if (this.retryResult && !this.replyWanted)
+        this.grace ??= setTimeout(() => this.rejected(pending), 600);
+      return;
+    }
+    this.acknowledged();
     if (alreadyActive) return this.refused();
     if (this.retryResult && !this.replyWanted) {
       this.retryResult = false;

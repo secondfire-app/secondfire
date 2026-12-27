@@ -408,7 +408,7 @@ export class CallbackSession {
       text.trim() &&
       this.reconfirm &&
       (!this.pending?.started ||
-        (item && item !== this.pending.item) ||
+        (item && !this.pending.fragments?.has(item)) ||
         began + (item ? 300 : 0) < this.pending.heardAt!)
     ) {
       const saved = this.reconfirm;
