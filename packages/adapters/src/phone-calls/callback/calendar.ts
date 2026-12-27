@@ -114,11 +114,12 @@ async function prepareCallback(
     (await ctx.trust.receivedOutsideMessage())
   )
     return { error: "Callbacks require the owner's private chat." };
-  if (
-    plan.humanReply &&
-    !(await ctx.trust.loadOwnerWords()).split("\n").some((line) => line.trim() === plan.humanReply)
-  )
-    return { error: "Use the owner's exact standalone follow-up statement or omit it." };
+  const replies = [plan.humanReply, plan.noiseReply, plan.changeReply];
+  if (replies.some(Boolean)) {
+    const lines = (await ctx.trust.loadOwnerWords()).split("\n").map((line) => line.trim());
+    if (replies.some((reply) => reply && !lines.includes(reply)))
+      return { error: "Use the owner's exact standalone follow-up statement or omit it." };
+  }
   const lines = [
     italian
       ? "Richiamo richiesto. Registra eventuali richieste di blocco o di parlare con una persona."
@@ -190,6 +191,18 @@ async function prepareCallback(
       italian
         ? `Se chiede una persona: ${plan.humanReply}`
         : `If they request a person: ${plan.humanReply}`,
+    );
+  if (plan.noiseReply)
+    lines.push(
+      italian
+        ? `Se il rumore impedisce la conferma: ${plan.noiseReply}`
+        : `If noise prevents confirmation: ${plan.noiseReply}`,
+    );
+  if (plan.changeReply)
+    lines.push(
+      italian
+        ? `Se chiede modifiche dopo la conferma: ${plan.changeReply}`
+        : `For changes after confirmation: ${plan.changeReply}`,
     );
   return { lines };
 }

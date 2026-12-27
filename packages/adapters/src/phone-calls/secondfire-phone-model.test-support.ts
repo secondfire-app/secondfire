@@ -95,3 +95,41 @@ export async function checkReviewEnd(
     ),
   ).toBeUndefined();
 }
+
+export async function checkBookingHandover(
+  connect: Parameters<typeof checkReviewEnd>[0],
+  db: ReturnType<typeof phoneCallFixture>,
+) {
+  vi.stubEnv("SECONDFIRE_PHONE_CALLBACKS", "1");
+  try {
+    const review = vi.fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1150));
+      return "withdraw";
+    });
+    const { run, callId, calls, started, bridge } = await connect(undefined, review);
+    await db.fixture(() =>
+      db.prisma.phoneCall.update({
+        where: { id: callId },
+        data: {
+          facts: {
+            facts: [],
+            plan: { fields: [] },
+            answers: [],
+            human: false,
+            optedOut: false,
+            booking: { start: "2090-05-01T10:00:00Z", status: "booked" },
+          },
+        },
+      }),
+    );
+    const session = await started();
+    session.emit({ type: "transcript", speaker: "party", text: "Devo disdire" });
+    await bridge.drain();
+    expect(review).toHaveBeenCalledOnce();
+    expect(await calls.readForBot(run, callId)).toMatchObject({
+      callback: { booking: { status: "booked", changeRequested: true } },
+    });
+  } finally {
+    vi.unstubAllEnvs();
+  }
+}

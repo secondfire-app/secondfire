@@ -1,4 +1,5 @@
 import type { RealtimeVoiceEvent } from "@rakazo/adapter-kit";
+import { newClientId } from "@rakazo/core";
 
 /** The tool that hands the caller's question to the bot. */
 const HANDS_OVER = "ask_bot";
@@ -14,6 +15,8 @@ export class HeldReply {
   private events: RealtimeVoiceEvent[] = [];
   private heldChars = 0;
   private active = false;
+  private requestId?: string;
+  private retryResult = false;
   private release?: ReturnType<typeof setTimeout>;
   /** Something new to say came in during a reply. The service takes one reply at a time. */
   private replyWanted = false;
@@ -34,7 +37,7 @@ export class HeldReply {
 
   // Phone audio streams directly. Serialize only response requests, including
   // the interval before the provider acknowledges the waiting line.
-  static forCallbacks(session: Record<string, unknown>, send: () => void) {
+  static forCallbacks(session: Record<string, unknown>, send: (id: string) => void) {
     if (
       !Array.isArray(session.tools) ||
       !session.tools.some((tool) => tool?.name === "confirm_time")
@@ -43,15 +46,18 @@ export class HeldReply {
     const queue: HeldReply = new HeldReply(
       () => {},
       () => {
-        queue.started();
+        queue.active = true;
+        clearTimeout(queue.release);
         queue.release = setTimeout(() => queue.finished("cancelled", []), 5000);
-        send();
+        queue.requestId = newClientId();
+        send(queue.requestId);
       },
     );
     return queue;
   }
 
   started(): void {
+    if (!this.replyWanted) this.retryResult = false;
     clearTimeout(this.release);
     this.active = true;
     this.clear();
@@ -71,8 +77,20 @@ export class HeldReply {
     this.clear();
   }
 
+  // Retry only before response.created. Retrying after audio could repeat the result.
+  rejected(id?: string, alreadyActive = false) {
+    if (!id || id !== this.requestId) return;
+    if (alreadyActive) return this.refused();
+    if (this.retryResult && !this.replyWanted) {
+      this.retryResult = false;
+      this.createReply();
+      return;
+    }
+    this.finished("cancelled", []);
+  }
   /** Asks for a reply now, or after the one under way. */
-  request(): void {
+  request(result = false): void {
+    this.retryResult = result;
     if (this.active) this.replyWanted = true;
     else this.createReply();
   }
@@ -85,6 +103,7 @@ export class HeldReply {
 
   finished(status: string | undefined, output: { name?: string }[]): void {
     const { events, replyWanted } = this;
+    if (!replyWanted) this.retryResult = false;
     const guess = output.some(({ name }) => name === HANDS_OVER);
     this.callerSpeaks();
     // A reply begun before the news it was waiting for is already out of date.
