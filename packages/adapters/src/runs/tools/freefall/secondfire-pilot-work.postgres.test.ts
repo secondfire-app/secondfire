@@ -52,7 +52,7 @@ import { stopThreadRuns } from "../../lifecycle/thread-stop.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import { computerTools } from "../run-tools-computer.js";
 import { readPilotSetting } from "./pilot-receivers.js";
-import { takeSignIn } from "./pilot-sign-ins.js";
+import { heldSignIns, keepSignIns, takeSignIn } from "./pilot-sign-ins.js";
 import { switchPilot } from "./pilot-switch.js";
 import {
   PILOT_ARGUMENTS,
@@ -2224,6 +2224,56 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await tablesWith(COOKIE)).toEqual([]);
     expect(told).not.toContain(sealedAs(COOKIE));
     expect(await tablesWith(sealedAs(COOKIE))).toEqual(["pilot_sign_ins"]);
+  });
+
+  it("never sends a Pilot sign-in to an external secret store, even with a prepared list", async () => {
+    await save();
+    shop();
+    const id = await signedJob();
+    const [row] = await system.$queryRaw<Array<{ job: string }>>`
+      SELECT job FROM pilot_sign_ins WHERE bot_id = ${identity.botId}`;
+    const source = {
+      deps: deps(),
+      run: { ...identity, id, trigger: "user", routineId: null },
+      job: row!.job,
+      context: {} as AdapterContext,
+    };
+    const held = await heldSignIns(source);
+    expect(held).toHaveLength(1);
+    const remote = {
+      ...secretStore,
+      describe: () => ({ ...secretStore.describe(), id: "external" }),
+      put: vi.fn(secretStore.put),
+      load: vi.fn(secretStore.load),
+    };
+    const other = { ...source, deps: { ...source.deps, secretStore: remote } };
+    expect(await heldSignIns(other)).toEqual([]);
+    expect(await takeSignIn(other, held[0]!)).toBeUndefined();
+    await keepSignIns(other, held, [session()]);
+    expect(remote.load).not.toHaveBeenCalled();
+    expect(remote.put).not.toHaveBeenCalled();
+  });
+
+  it("deletes Pilot sign-ins with the person, bot, space or login", async () => {
+    const credentialId = await save();
+    shop();
+    await signedJob();
+    const { userId, botId, spaceId } = identity;
+    await system.$transaction(async (tx) => {
+      const rows = () => tx.$queryRaw`SELECT 1 FROM pilot_sign_ins WHERE bot_id = ${botId}`;
+      for (const remove of [
+        () => tx.user.delete({ where: { id: userId } }),
+        () => tx.bot.delete({ where: { id: botId } }),
+        () => tx.space.delete({ where: { id: spaceId } }),
+        () => tx.vaultCredential.delete({ where: { id: credentialId } }),
+      ]) {
+        expect(await rows()).toHaveLength(1);
+        await tx.$executeRaw`SAVEPOINT before_removal`;
+        await remove();
+        expect(await rows()).toHaveLength(0);
+        await tx.$executeRaw`ROLLBACK TO SAVEPOINT before_removal`;
+      }
+    });
   });
 
   it("gives a job only the sign-in of the site it was allowed on", async () => {
