@@ -154,7 +154,25 @@ describe.runIf(postgresOnly)("callback persistence with the phone emulator", () 
           },
         ),
       );
-    expect((await Promise.all([claim(first), claim(second)])).sort()).toEqual([false, true]);
+    const claims = await Promise.all([claim(first), claim(second)]);
+    const winner = claims[0] ? first : second;
+    expect(claims.sort()).toEqual([false, true]);
+    await db.fixture(() =>
+      withLease(
+        db.prisma,
+        phoneCallLeaseKey(winner),
+        { ttlMs: PHONE_CALL_LEASE_MS },
+        async (lease) => {
+          const save = callbackStore(db.prisma, winner, lease);
+          expect(await save({ kind: "change_requested" })).toBe(false);
+          expect(await save({ kind: "booked", slot })).toBe(true);
+          expect(await save({ kind: "change_requested" })).toBe(true);
+        },
+      ),
+    );
+    expect(await calls.readForBot(owner, winner)).toMatchObject({
+      callback: { humanRequested: true, booking: { status: "booked", changeRequested: true } },
+    });
     expect(await withoutClaims(db.prisma, callback.binding, [slot])).toEqual([]);
     await db.fixture(() =>
       withLease(

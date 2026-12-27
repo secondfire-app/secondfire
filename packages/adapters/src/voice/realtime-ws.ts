@@ -484,7 +484,9 @@ export function openOpenAiStyleRealtimeSession(
             }
             // SECONDFIRE: call-answer
             if (code === "conversation_already_has_active_response") held?.refused();
-            if (code === "conversation_already_has_active_response") phone?.refused(); // SECONDFIRE: phone-callbacks
+            // SECONDFIRE: phone-callbacks
+            if (code === "conversation_already_has_active_response") phone?.refused();
+            else phone?.finished("cancelled", []);
             handle.failBeforeOpen(
               message || code || "The voice service refused the call.",
               openAiErrorStatus(event.error),
@@ -494,6 +496,7 @@ export function openOpenAiStyleRealtimeSession(
         }
       },
       onClose: (closedOnPurpose, error) => {
+        phone?.callerSpeaks(); // SECONDFIRE: phone-callbacks
         emit(closedOnPurpose ? { type: "closed" } : { type: "closed", error });
       },
     },

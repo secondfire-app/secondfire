@@ -28,13 +28,37 @@ export async function review(judge: Judge | undefined, input: Review, stop?: Abo
   }
 }
 
-// Check incoming G.711 frames before provider captions arrive. Ignore isolated clicks.
-export function voiced(payload: string) {
-  const frame = Buffer.from(payload, "base64");
-  let loud = 0;
-  for (const byte of frame)
-    if ((byte & 127) < 64 && ++loud >= Math.max(8, frame.length / 10)) return true;
-  return false;
+// G.711 mu-law magnitude table. Keep energy only, never raw caller samples.
+const power = Array.from({ length: 128 }, (_, code) => {
+  const u = 127 - code;
+  const amplitude = (((u & 15) * 8 + 132) << (u >> 4)) - 132;
+  return amplitude * amplitude;
+});
+export class SpeechWindow {
+  private peak = 0;
+  private frames: { at: number; samples: number }[] = [];
+  samples = 0;
+  clear() {
+    this.frames = [];
+    this.samples = 0;
+  }
+  add(payload: string, checking: boolean) {
+    const frame = Buffer.from(payload, "base64");
+    const now = Date.now();
+    while (this.frames.length && this.frames[0]!.at <= now - 800)
+      this.samples -= this.frames.shift()!.samples;
+    let energy = 0;
+    for (const byte of frame) energy += power[byte & 127]!;
+    const rms = Math.sqrt(energy / Math.max(1, frame.length));
+    // Track the caller's recent peak with a slow decay and a floor for line noise.
+    this.peak = Math.max(rms, this.peak * 0.99);
+    if (rms < Math.max(200, Math.min(1400, this.peak * 0.1))) return false;
+    if (checking) {
+      this.frames.push({ at: now, samples: frame.length });
+      this.samples += frame.length;
+    }
+    return true;
+  }
 }
 
 export async function suppressionReview(judge: Judge | undefined, answer: string) {
