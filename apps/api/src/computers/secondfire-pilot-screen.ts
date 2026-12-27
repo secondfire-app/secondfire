@@ -127,8 +127,8 @@ export async function pilotScreenLink(
 }
 
 /**
- * The computer to take a still picture of, for this person. None while they sign in there. `holds`: whether
- * the picture may still be handed over once it is there, since taking it can last.
+ * The computer to take a still picture of, for this person. None of one they signed in on, from the first moment until
+ * it is gone. `holds`: whether the picture may still be handed over once it is there, since taking it can last.
  */
 export async function pilotPictured(
   prisma: PrismaClient,
@@ -138,8 +138,8 @@ export async function pilotPictured(
   ref: ComputerRef,
 ) {
   const place = { botId, computerId };
-  const { browser, turn, lease } = await browserOn(prisma, place, actor.userId);
-  if (turn) return {};
+  const { browser, theirs, lease } = await browserOn(prisma, place, actor.userId);
+  if (theirs) return {};
   if (!browser) return { ref, lease, holds: async () => true };
   const session = await signInNow(prisma, sessionId, actor.userId);
   const pilot = { viewer: actor.userId, browser: browser.id, session };
@@ -150,14 +150,14 @@ export async function pilotPictured(
   };
 }
 
-/** What a person does to sign in is never recorded to be taught. */
+/** What a person does to sign in is never recorded to be taught, nor what it left on the screen. */
 export async function assertNoPilotTurn(
   prisma: PrismaClient,
   { userId }: Actor,
   botId: string,
   computerId: string,
 ) {
-  if ((await browserOn(prisma, { botId, computerId }, userId)).turn)
+  if ((await browserOn(prisma, { botId, computerId }, userId)).theirs)
     throw new ORPCError("CONFLICT", { message: "Computer is busy" });
 }
 
@@ -180,8 +180,8 @@ const stillTheirs = (
 /**
  * Whether a link to watch still leads where its person should look now, and is still theirs. Asked again every
  * second. `visitor`: the sign-in of the browser that opens the page of the screen. `use`: whether it also carries
- * their keyboard and mouse, which reach Pilot's browser only while it is theirs, or is a picture, which is taken
- * only while it is not.
+ * their keyboard and mouse, which reach Pilot's browser only while it is theirs, or is a picture, which is never taken
+ * of one they had.
  */
 export async function pilotLinkHolds(
   prisma: PrismaClient,
@@ -192,9 +192,8 @@ export async function pilotLinkHolds(
   if (!pilot) return true;
   return runAsSystem("check whose screen link this is", async () => {
     const { viewer, session } = pilot;
-    const { spaceId, browser, turn } = await browserOn(prisma, place, viewer);
-    if (browser?.id !== pilot.browser || (use && (use === "picture") === Boolean(turn)))
-      return false;
+    const { spaceId, browser, turn, theirs } = await browserOn(prisma, place, viewer);
+    if (browser?.id !== pilot.browser || (use === "picture" ? theirs : use && !turn)) return false;
     if (!browser) return true;
     if (!session || !spaceId) return false;
     const [id] = session.split(" ");

@@ -351,7 +351,7 @@ export const PilotComputerCommandSchema = z.strictObject({
   says: z.literal(true).optional(),
 });
 /** What a supervisor knows beside the pages of a job. It is only told, or asked for, what it said it knows. */
-export const PILOT_KNOWS = ["sign-ins", "files"];
+export const PILOT_KNOWS = ["sign-ins", "files", "person"];
 /** Where a job's requests go. `botId`: the name this computer is known by, which is no bot's. */
 export const PilotComputerSchema = z.strictObject({
   id: z.string().min(1).max(64),

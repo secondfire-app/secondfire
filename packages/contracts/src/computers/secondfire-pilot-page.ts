@@ -170,6 +170,20 @@ const PilotSignInSchema = z.strictObject({
 export type PilotSignIn = z.infer<typeof PilotSignInSchema>;
 export const PilotCookiesSchema = PilotSignInSchema.shape.cookies;
 const signIns = z.array(PilotSignInSchema).max(PILOT_SITES_MAX);
+/**
+ * A cookie of the browser that the person had, as it goes to the site of the job. Some companies sign in once for all
+ * the sites under one name: `domain` is that name then, with its dot. These go from that computer to the next one of
+ * the very same job and are kept nowhere: what is kept at its end is a `PilotCookieSchema`, which none of them fits.
+ */
+const PilotTheirCookieSchema = PilotCookieSchema.extend({
+  domain: z.string().startsWith(".").max(255).optional(),
+  secure: z.boolean(),
+  httpOnly: z.boolean(),
+});
+const theirs = z.array(PilotTheirCookieSchema).max(200);
+export type PilotTheirs = z.infer<typeof theirs>;
+/** How long the person has the browser to themselves. */
+export const PILOT_TURN_MS = 10 * 60_000;
 
 export const PilotPageCommandSchema = z.discriminatedUnion("op", [
   /** Opens the page of the job in its empty browser, with the hold on before the first request. */
@@ -181,6 +195,8 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
       url: PilotStart,
       /** How the site of that address knows the saved login from a job before. */
       signIn: PilotSignInSchema.optional(),
+      /** The person signed in there by themselves, in another browser that is gone: what it knew for this address. */
+      theirs: theirs.optional(),
       expiresAt: z.number().int().positive(),
       own: PilotOwnSchema,
       sites,
@@ -188,6 +204,11 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     .refine(
       ({ signIn, url, sites }) =>
         !signIn || (signIn.site === new URL(url).origin && sites.includes(signIn.site)),
+    )
+    .refine(
+      ({ signIn, theirs = [], url }) =>
+        !(signIn && theirs.length) &&
+        theirs.every(({ domain }) => !domain || `.${new URL(url).hostname}`.endsWith(domain)),
     ),
   z.strictObject({ command, op: z.literal("capture"), edge: z.literal(1280), sites, since }),
   /** The words of the page at the end of the job, for the bot to check the result. */
@@ -260,19 +281,14 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     since,
   }),
   /** Opens the page of the job for its person, in an empty browser that Pilot does not go on with. */
-  z.strictObject({ command, op: z.literal("open"), url: PilotStart, sites, since }),
-  /**
-   * The person had the browser to themselves and gave it back. Their pages are closed unread, only what this one site
-   * knows of them stays, and the page of the job opens with the hold on.
-   */
   z.strictObject({
     command,
-    op: z.literal("back"),
-    job,
+    op: z.literal("open"),
     url: PilotStart,
-    expiresAt: z.number().int().positive(),
-    own: PilotOwnSchema,
+    /** The supervisor turns this computer off after that, also when nobody asks it to. */
+    left: z.number().int().positive().max(PILOT_TURN_MS),
     sites,
+    since,
   }),
   /**
    * The job is over: every page where something was stopped is closed, and then the browser is free. What a later
@@ -284,6 +300,8 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     job,
     /** The sites whose sign-in the server keeps for the next job. */
     keep: z.array(origin).max(PILOT_SITES_MAX).optional(),
+    /** The person had this browser: say what it would send to that address, for the next one of this job alone. */
+    theirs: PilotStart.optional(),
     /** Pass what the job downloaded to the bot. Only when somebody will be told of it. */
     files: z.literal(true).optional(),
   }),
@@ -365,6 +383,8 @@ const PilotEndedSchema = z.strictObject({
   why: z.array(z.enum(PILOT_DOUBTS)).max(PILOT_DOUBTS.length).optional(),
   /** For the server alone, and only at a sure end. A site that is missing had more than is kept. */
   kept: signIns.optional(),
+  /** For the server alone, which passes it on to the next computer of the job and forgets it. */
+  theirs: theirs.optional(),
   files: PilotFilesSchema.optional(),
 });
 export type PilotEnded = z.infer<typeof PilotEndedSchema>;
@@ -540,10 +560,14 @@ export const PilotPlanSchema = z
     step || signIn ? job && !site && !(step && signIn) : site,
   );
 export type PilotPlan = z.infer<typeof PilotPlanSchema>;
-/** On a card that asks the person to sign in by themselves. `again`: the site still asks after they did, and the job is over. */
+/**
+ * On a card that asks the person to sign in by themselves. `again`: the site still asks after they did, and the job is
+ * over. `closed`: they did not, and their browser is surely gone.
+ */
 export const PilotSignInCardSchema = z.object({
   site: z.string().max(200),
   again: z.literal(true).optional(),
+  closed: z.literal(true).optional(),
 });
 
 export const PILOT_TASK_MAX = 1500;

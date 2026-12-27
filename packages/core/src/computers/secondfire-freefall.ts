@@ -12,6 +12,7 @@ export {
   PILOT_FILES_FOLDER,
   PILOT_FILES_MAX,
   PILOT_KNOWS,
+  PILOT_TURN_MS,
   PilotComputerCommandSchema,
   PilotFilesSchema,
   PilotPageCommandSchema,

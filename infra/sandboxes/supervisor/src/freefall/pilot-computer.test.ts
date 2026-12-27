@@ -32,6 +32,8 @@ const host = vi.hoisted(() => ({
   mute: false,
   /** What the computer answers to whatever is run in it. */
   said: undefined as object | undefined,
+  /** What whatever is run in a computer waits for. */
+  slow: undefined as Promise<void> | undefined,
   /** What a creation waits for before it does anything, and what one fails with once its network is there. */
   creating: undefined as Promise<void> | undefined,
   full: false,
@@ -63,6 +65,7 @@ function container(id: string) {
     },
     exec: async ({ Tty }: { Tty?: boolean } = {}) => {
       host.calls.push(`exec ${id}`);
+      await host.slow;
       if (host.mute) throw new Error("no such process");
       if (!host.said) return { start: async () => new PassThrough() };
       // What tells this start of it apart.
@@ -195,6 +198,7 @@ const reset = {
   stuck: false,
   mute: false,
   said: undefined,
+  slow: undefined,
   creating: undefined,
   full: false,
   busy: 0,
@@ -442,7 +446,10 @@ describe("a server and a supervisor of different versions", () => {
     const reply = await pilotRequest.run({ id, boot, signal }, () =>
       app.request(`/computers/${id}/freefall`, {
         method: "POST",
-        headers: { "x-rakazo-bot-id": name, "x-rakazo-space-id": "space" },
+        headers: {
+          ...{ "x-rakazo-bot-id": name, "x-rakazo-space-id": "space" },
+          ...{ "x-rakazo-screen-id": "screen", "x-rakazo-screen-lease-id": "run:1" },
+        },
         body: JSON.stringify(body),
       }),
     );
@@ -459,7 +466,7 @@ describe("a server and a supervisor of different versions", () => {
     });
     expect(await ask("bot-1", "bot-1", { ...start, says: true })).toEqual({
       ok: true,
-      computer: { ...before.computer, knows: ["sign-ins", "files"] },
+      computer: { ...before.computer, knows: ["sign-ins", "files", "person"] },
     });
   });
 
@@ -474,6 +481,92 @@ describe("a server and a supervisor of different versions", () => {
       later: { version: 2 },
     });
     expect(beside()).toEqual([]);
+  });
+
+  const site = "https://shop.example";
+  const open = {
+    ...{ command: "freefall_pilot", op: "open", url: `${site}/`, sites: [site] },
+    left: 10 * 60_000,
+  };
+  const minutes = (count: number) => vi.advanceTimersByTimeAsync(count * 60_000);
+
+  it("takes the browser from its person after ten minutes, with nobody left to ask, until it is gone", async () => {
+    bot("bot-1");
+    const { computer } = await ask("bot-1", "bot-1", start);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await ask(computer.id, computer.botId, open);
+    await minutes(10);
+    // What they gave back at the last moment still finds it.
+    expect(beside()).toHaveLength(1);
+    host.stuck = true;
+    await minutes(1);
+    expect(beside()).toHaveLength(1);
+    host.stuck = false;
+    await minutes(1);
+    expect(beside()).toEqual([]);
+  });
+
+  it("lets the end that was asked for in time finish", async () => {
+    bot("bot-1");
+    const { computer } = await ask("bot-1", "bot-1", start);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await ask(computer.id, computer.botId, open);
+    host.said = { ok: true, ended: { sure: true, none: true } };
+    const closed = deferred<void>();
+    host.slow = closed.promise;
+    await minutes(10);
+    const command = { command: "freefall_pilot", op: "end", job: "job-1", theirs: `${site}/` };
+    const end = ask(computer.id, computer.botId, command, `${computer.id}-start`);
+    await minutes(0.5);
+    expect(beside()).toHaveLength(1);
+    closed.resolve();
+    expect(await end).toMatchObject({ ended: { sure: true } });
+    expect(beside()).toEqual([]);
+  });
+
+  it("takes nothing from the job that goes on in another one", async () => {
+    bot("bot-1");
+    const first = await ask("bot-1", "bot-1", start);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await ask(first.computer.id, first.computer.botId, open);
+    await ask(first.computer.id, first.computer.botId, {
+      ...{ command: "freefall_pilot", op: "end", job: "job-1", theirs: `${site}/` },
+    });
+    expect(beside()).toEqual([]);
+    await ask("bot-1", "bot-1", start);
+    await minutes(12);
+    expect(beside()).toHaveLength(1);
+  });
+
+  it("passes on what the site knew of its person, and writes none of it in a log", async () => {
+    const log = Object.fromEntries(
+      ["error", "warn", "info", "debug"].map((level) => [level, vi.fn()]),
+    );
+    vi.spyOn(logging, "getLogger").mockReturnValue(log as never);
+    bot("bot-1");
+    const { computer } = await ask("bot-1", "bot-1", start);
+    const cookie = {
+      ...{ name: "sso", value: "biscotto-comune-1", path: "/" },
+      domain: ".example",
+    };
+    const ended = { sure: true, none: true, theirs: [{ ...cookie, secure: true, httpOnly: true }] };
+    host.said = { ok: true, ended };
+    const end = { command: "freefall_pilot", op: "end", job: "job-1", theirs: `${site}/` };
+    const reply = await ask(computer.id, computer.botId, end, `${computer.id}-start`);
+    expect(reply).toEqual({ ok: true, ended });
+    const next = await ask("bot-1", "bot-1", start);
+    host.said = undefined;
+    host.mute = true;
+    // The next computer does not take them: whatever is told of it is not told with them.
+    const begun = {
+      ...{ command: "freefall_pilot", op: "start", job: "job-1", url: `${site}/`, sites: [site] },
+      ...{ theirs: ended.theirs, own: { wrote: [], shown: [] }, expiresAt: Date.now() + 60_000 },
+    };
+    expect(await ask(next.computer.id, next.computer.botId, begun)).toMatchObject({ ok: false });
+    expect(JSON.stringify(Object.values(log).flatMap(({ mock }) => mock.calls))).not.toContain(
+      cookie.value,
+    );
+    vi.mocked(logging.getLogger).mockRestore();
   });
 
   it("turns the computer off also when its files cannot be passed, and says so", async () => {

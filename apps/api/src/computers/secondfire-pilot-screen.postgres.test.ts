@@ -12,6 +12,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
 import { mountScreenTarget } from "./screen-proxy.js";
+import { assertNoPilotTurn } from "./secondfire-pilot-screen.js";
 
 const runtimeUrl = process.env.DATABASE_URL;
 const migrationUrl = process.env.DATABASE_MIGRATION_URL;
@@ -94,7 +95,7 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
     };
     const ON = { id: PILOT, botId: `pilot-${botId}`, boot: "on-1" };
     /** A job of `userId` that has its own computer, as it is while it works. */
-    async function working(userId: string, starting = false) {
+    async function working(userId: string, starting = false, person?: true) {
       const scope = { spaceId, userId, botId };
       const thread = await system.thread.findFirst({ where: { botId } });
       const at = { ...scope, threadId: thread!.id };
@@ -119,7 +120,7 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
         INSERT INTO secondfire_pilot_runs
           (run_id, space_id, user_id, bot_id, computer_id, computer, boot, browser)
         VALUES (${run.id}, ${spaceId}, ${userId}, ${botId}, ${computerId}, '{}', 'start-1',
-          ${JSON.stringify({ ...(!starting && ON), job })}::jsonb)`;
+          ${JSON.stringify({ ...(!starting && ON), job, person })}::jsonb)`;
       await system.$executeRaw`
         INSERT INTO pilot_work
           (run_id, effect_id, space_id, user_id, bot_id, computer_id, boot, activation, sites,
@@ -132,7 +133,7 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
 
     /** The same job once it asked its person to sign in: Pilot's browser is theirs until they answer the card. */
     async function theirTurn(userId: string, minutes = 10) {
-      const over = await working(userId);
+      const over = await working(userId, false, true);
       const { id: runId, threadId } = await system.run.findFirstOrThrow({
         where: { botId, userId },
         orderBy: { createdAt: "desc" },
@@ -466,6 +467,33 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
       expect(turn).toBeTruthy();
       await over();
     });
+
+    it.each([
+      ["they gave it back", 10],
+      ["their time is over", -1],
+    ])(
+      "takes no picture and records nothing once %s, until their browser is gone",
+      async (_name, minutes) => {
+        const { over, runId } = await theirTurn(owner, minutes);
+        const api = client(owner);
+        const work = { where: { id: runId }, data: { status: "running" } };
+        const records = () =>
+          assertNoPilotTurn(system, { spaceId, userId: owner } as Actor, botId, own("computer"));
+        // The run goes on, and closing that browser takes a while.
+        if (minutes > 0) await api.computer.release({ botId, reason: "done" });
+        await system.run.update(work);
+        asked = [];
+        expect((await api.computer.preview({ botId })).image).toBeNull();
+        expect(asked).toEqual([]);
+        await expect(records()).rejects.toMatchObject({ code: "CONFLICT" });
+        await system.$executeRaw`
+        UPDATE secondfire_pilot_runs SET browser = browser - 'person' WHERE run_id = ${runId}`;
+        expect((await api.computer.preview({ botId })).image).toContain("base64");
+        expect(asked).toEqual([PILOT]);
+        await records();
+        await over();
+      },
+    );
 
     it("skips it from the window, and answers nothing for anybody else", async () => {
       const { over, runId, answered } = await theirTurn(owner);

@@ -31,11 +31,16 @@ export function pilotTurnCard({ pilotSignIn, status, answer, expired }: PilotTur
       }),
     },
     note: expired
-      ? t({
-          message:
-            "Ten minutes went by and Pilot's browser was closed. To try again, ask the bot again.",
-          context: "Pilot sign-in",
-        })
+      ? pilotSignIn.closed
+        ? t({
+            message:
+              "Ten minutes went by and Pilot's browser was closed. To try again, ask the bot again.",
+            context: "Pilot sign-in",
+          })
+        : t({
+            message: "Ten minutes went by. To try again, ask the bot again.",
+            context: "Pilot sign-in",
+          })
       : pilotSignIn.again
         ? t({
             message: `${site} still asks to sign in. Pilot has stopped.`,

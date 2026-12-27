@@ -12,8 +12,10 @@ import { managedContainer } from "../identity.js";
 import type { supervisorApp } from "../routes.js";
 import { managedScreen } from "../screens.js";
 import {
+  beginPilotTurn,
   dropPilotBrowser,
   endPilotBrowser,
+  endPilotTurn,
   isPilotComputer,
   startPilotBrowser,
 } from "./pilot-computer.js";
@@ -65,7 +67,7 @@ export function registerFreefall(app: typeof supervisorApp) {
       stopped: true,
       uncertain:
         body.command === "freefall_pilot"
-          ? ["start", "back", "open", "act", "login", "send", "end"].includes(body.op)
+          ? ["start", "open", "act", "login", "send", "end"].includes(body.op)
           : body.permission !== "preview",
       error: "freefall_stopped",
     };
@@ -97,6 +99,9 @@ export function registerFreefall(app: typeof supervisorApp) {
       // does, nothing runs and nothing is turned off.
       const job = "job" in body ? body.job : undefined;
       if (pilot.success && !(await isPilotComputer(id, bot, space, job))) return c.json(failure);
+      // Before it opens: should nobody hear that it did, it goes off all the same.
+      if (pilot.success && pilot.data.op === "open") beginPilotTurn(id, pilot.data.left);
+      if (end) endPilotTurn(id);
       const said = await answer().catch(() => failure);
       const files = PilotFilesSchema.safeParse(said?.ended?.files);
       // Whatever becomes of its files, the computer of the job goes off.

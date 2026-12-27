@@ -36,7 +36,7 @@ import {
   pressApproved,
   workAlone,
 } from "./pilot-session.js";
-import { personTurn, takeBack } from "./pilot-turn.js";
+import { afterPerson, personTurn, takeBack } from "./pilot-turn.js";
 import type { PilotEnding } from "./pilot-work.prompt.js";
 import {
   PILOT_ARGUMENTS,
@@ -186,11 +186,15 @@ export async function pilotWork(
   const { id, work, plan } = approved;
   const job = plan.job ?? id;
   const waits = Boolean(plan.step?.hand);
+  /** The browser of the job is still the one that its person had to themselves. */
+  let theirs = Boolean(plan.signIn);
   const end = (how: { files?: true } = {}) =>
-    endPilotJob(ctx.deps, { ...ctx.run, id: ctx.runId }, job, {
-      ...how,
-      ...(waits && { card: { id } }),
-    });
+    endPilotJob(
+      ctx.deps,
+      { ...ctx.run, id: ctx.runId },
+      job,
+      theirs ? { person: true } : { ...how, ...(waits && { card: { id } }) },
+    );
   if (!pilotWorkRun(ctx) || !ctx.deps.sandbox.pageBrowser) {
     await end();
     return call.finish(refusal("pilot_work_closed", PILOT_ENDINGS.closed));
@@ -202,7 +206,6 @@ export async function pilotWork(
   }
   let steps: PilotWorkStep[] = [];
   let outcome: PilotOutcome;
-  let theirs = Boolean(plan.signIn);
   let page: Awaited<ReturnType<typeof pilotPage>> | undefined;
   let expiresAt = 0;
   try {
@@ -218,11 +221,14 @@ export async function pilotWork(
     const here = plan.computerId === ctx.computer.stored.id && plan.boot === start;
     // A person used the screen meanwhile: the bot looks before anything else.
     if (here && ctx.state.screen.turn.mustLook) await look();
+    const task = { ctx, computer, id: job, work };
     const failed =
       here && !plan.job ? await startPilotBrowser(ctx, computer, id) : here ? undefined : "closed";
+    const after = !failed && plan.signIn ? await afterPerson(task) : undefined;
     if (failed) outcome = { ending: failed };
+    else if (after && "ending" in after) outcome = after;
     else {
-      const task = { ctx, computer, id: job, work };
+      theirs = false;
       page = await pilotPage(task);
       const { left } = await page.live(waits);
       expiresAt = Date.now() + left;
@@ -240,10 +246,8 @@ export async function pilotWork(
           await page.note({ what: "changed", changed: true });
           changing = changedTwice((await page.live()).steps);
         } else if (pressed !== true) again = pressed;
-      } else if (plan.signIn) {
-        await openAfterPerson(page, work.url!, signal);
-        theirs = false;
-      } else if (!plan.job) await openPilotPage(page, work.url ?? plan.site!, signal);
+      } else if (after) await openAfterPerson(page, work.url!, after.theirs, signal);
+      else if (!plan.job) await openPilotPage(page, work.url ?? plan.site!, signal);
       if (again) outcome = again;
       else outcome = changing ? { ending: "changing" } : await workAlone(task, page);
     }
@@ -257,20 +261,15 @@ export async function pilotWork(
       else await end();
       throw error;
     }
-    if (site) theirs = false;
     outcome = site ? { site, expiresAt } : { ending: ending!, what: pilotDoubt(error) };
   } finally {
     steps = await pilotWorkSteps(prisma, ctx.runId, job);
   }
   let seen: Seen = {};
   let ended: Awaited<ReturnType<typeof end>> | undefined;
-  if ("ending" in outcome && page && !theirs) {
+  if ("ending" in outcome && page) {
     seen = await finalPage(page, ctx.context.signal);
-    const turn = await personTurn(
-      { ctx, computer: page.job.computer, id: job, work },
-      outcome,
-      seen,
-    );
+    const turn = await personTurn(page, outcome, seen);
     if (turn) ({ outcome, ended } = { ended: undefined, ...turn });
   }
   if (!("ending" in outcome)) {
@@ -299,17 +298,21 @@ export async function pilotWork(
     return answer;
   }
   const { ending, said, what } = outcome;
-  // What the person downloaded while the browser was theirs is not the job's.
-  ended ??= await end(theirs ? {} : { files: true });
+  ended ??= await end({ files: true });
   if (ending === "still") await tellAgain(ctx.deps, { ...ctx.run, id: ctx.runId });
   const { late, lateOpened, sure, none, leaked, files } = ended;
   if (late) keptLast(steps, lateOpened);
   // A job that ends before its first action has nothing to be sure of.
   const lost = leaked || !(sure || (none && !steps.length));
+  const doubt = lost ? lastInDoubt(steps) : undefined;
+  const unknown = [doubt?.what, what].filter(Boolean).join("; ");
   return call.finish({
-    ...report(lost ? "uncertain" : ending, steps),
+    ...report(
+      lost ? "uncertain" : ending,
+      steps.filter((step) => step !== doubt),
+    ),
     ...(await also(ctx)),
-    ...(what && { unknown: what }),
+    ...(unknown && { unknown }),
     ...(said && { said }),
     ...(seen.page && { page: seen.page }),
     ...downloaded(ctx, files),
@@ -337,6 +340,12 @@ function downloaded(ctx: RunContext, files: PilotFile[] = []) {
 function keptLast(steps: PilotWorkStep[], opened?: true) {
   const last = steps.at(-1);
   if (last && !last.sent && !last.changed) last[opened ? "opened" : "kept"] = true;
+}
+
+/** When nobody knows how the job ended, nobody knows it of its last action either, unless that was told before. */
+function lastInDoubt(steps: PilotWorkStep[]) {
+  const last = steps.at(-1);
+  return last && !last.sent && !last.changed && !last.kept && !last.opened ? last : undefined;
 }
 
 async function also(ctx: RunContext) {

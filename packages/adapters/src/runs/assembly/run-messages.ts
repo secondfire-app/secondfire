@@ -139,7 +139,7 @@ type CommittedRunMessage<T> = {
  * then notifies realtime listeners once committed.
  */
 async function commitAndNotifyRunMessage<T>(
-  deps: ExecutorDeps,
+  deps: Pick<ExecutorDeps, "prisma" | "events">, // SECONDFIRE: freefall-engine
   threadId: string,
   write: (tx: Prisma.TransactionClient) => Promise<CommittedRunMessage<T>>,
 ): Promise<T> {
@@ -220,7 +220,7 @@ export async function publishMessage(
  * tool calls in one run serialize instead of posting duplicates.
  */
 export async function publishOrReplaceRunBlock(
-  deps: ExecutorDeps,
+  deps: Pick<ExecutorDeps, "prisma" | "events" | "runLease">, // SECONDFIRE: freefall-engine
   run: { id: string; spaceId: string; threadId: string; botId: string; trigger: string },
   block: MessageBlock,
   matches: (existing: MessageBlock) => boolean,

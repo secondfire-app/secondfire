@@ -1676,6 +1676,11 @@
       "context": "Pilot sign-in",
       "translation": "Ten minutes went by and Pilot's browser was closed. To try again, ask the bot again."
     },
+    "bSL7NK": {
+      "message": "Ten minutes went by. To try again, ask the bot again.",
+      "context": "Pilot sign-in",
+      "translation": "Ten minutes went by. To try again, ask the bot again."
+    },
     "4duoOv": {
       "message": "{site} still asks to sign in. Pilot has stopped.",
       "context": "Pilot sign-in",
@@ -5091,6 +5096,11 @@
       "message": "Ten minutes went by and Pilot's browser was closed. To try again, ask the bot again.",
       "context": "Pilot sign-in",
       "translation": "Sono passati dieci minuti e il browser di Pilot è stato chiuso. Per riprovare, chiedilo di nuovo al bot."
+    },
+    "bSL7NK": {
+      "message": "Ten minutes went by. To try again, ask the bot again.",
+      "context": "Pilot sign-in",
+      "translation": "Sono passati dieci minuti. Per riprovare, chiedilo di nuovo al bot."
     },
     "4duoOv": {
       "message": "{site} still asks to sign in. Pilot has stopped.",

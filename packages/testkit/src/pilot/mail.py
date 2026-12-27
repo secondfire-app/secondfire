@@ -40,6 +40,9 @@ SCRIPT = """<script>const form = document.forms[0], send = () => fetch('send', {
   () => setTimeout(send, 1000));
 form.onsubmit = (event) => { event.preventDefault(); send() }</script>"""
 
+# In a browser where a page of before left something, nobody can write.
+LEFT = "<script>if (localStorage.length) document.forms[0].remove()</script>"
+
 # Who clicks anywhere on the page begins to write in its first field.
 CLICK = "<script>onclick = () => document.querySelector('input').focus()</script>"
 CODE_FORM = """<form method=post action=code><label>Codice <input name=code autocomplete=one-time-code></label>
@@ -146,7 +149,7 @@ class ByHand(Mail):
         if name == "entered" and query == receipt(job):
             return self.enter(job)
         if known:
-            return self.reply(PAGE % ("Posta", "Nuovo messaggio", (RECORD if job == "outbox" else WRITE) + TELLS))
+            return self.reply(PAGE % ("Posta", "Nuovo messaggio", (RECORD if job == "outbox" else WRITE + LEFT) + TELLS))
         page = dict(company=LOGIN + WITH_COMPANY, outbox=OUTBOX).get(job, LOGIN + CLICK)
         self.reply(PAGE % ("Accesso", "Accedi alla posta", page + TELLS))
 

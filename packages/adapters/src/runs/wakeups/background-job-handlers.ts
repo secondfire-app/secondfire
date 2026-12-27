@@ -91,6 +91,7 @@ import {
 } from "../assembly/run-computer.js";
 import type { createRunExecutor } from "../executor/executor.js";
 import { releaseDuePendingSteering } from "../lifecycle/secondfire-pending-steering.js"; // SECONDFIRE: single-turn-chat
+import { closePilotBrowserLater } from "../tools/freefall/pilot-end.js"; // SECONDFIRE: freefall-engine
 
 type Tenant = { spaceId: string; userId: string };
 
@@ -496,6 +497,10 @@ export function createBackgroundJobHandlers(deps: {
     "approval.expire": spaceWork(run, async (payload) => {
       await expireApprovalCard(deps, payload);
     }),
+    // SECONDFIRE: freefall-engine
+    "pilot.close-browser": asOwner(run, (payload: BackgroundJobPayloads["pilot.close-browser"]) =>
+      closePilotBrowserLater(deps, payload),
+    ),
     // A settlement, never new work, so a paused Space does not hold it.
     "device.invocation-expire": asOwner(
       ({ invocationId }: { invocationId: string }) =>
