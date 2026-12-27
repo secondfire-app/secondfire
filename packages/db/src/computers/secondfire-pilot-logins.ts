@@ -13,10 +13,20 @@ type Login = Pick<NonNullable<PilotStep["login"]>, "credentialId" | "savedAt">;
 
 /**
  * A saved login as a job used it on a site. `grant`: the yes for good that the person had given, if they had: only
- * that very one ends when the site refuses. `back`: only what was kept of an earlier job was given back. `works`: the job then
- * did something there, and the page after that asked for no password.
+ * that very one ends when the site refuses. `back`: only what was kept of an earlier job was given back.
+ * `came`: what came of it, once it left.
  */
-export type PilotUsedLogin = Login & { site: string; grant?: string; back?: true; works?: true };
+export type PilotUsedLogin = Login & {
+  site: string;
+  grant?: string;
+  back?: true;
+  came?: PilotLoginEnd;
+};
+/**
+ * `tried`: the site answered, and nothing says whether it let the login in. `refused`: it said that it does not take it.
+ * `unknown`: nobody knows what the site heard or answered. `confirmed`: it then gave what it had turned away before.
+ */
+export type PilotLoginEnd = "tried" | "refused" | "unknown" | "confirmed";
 
 /** Only an ordinary saved login card can offer or record a standing permission. */
 export function pilotCardLogin(request: Prisma.JsonValue) {
@@ -84,16 +94,26 @@ export async function standingPilotLogin(tx: Tx, run: Run, login: Login & { site
   return row && (await pilotLoginMayStand(tx, run, login)) ? row : undefined;
 }
 
-/** Listed with the other standing permissions. `grantId` is what takes one of these back. */
+/**
+ * The one yes for good with this name. Each yes has a name of its own, also one for the same login, so whoever saw or
+ * used an earlier one never ends a later one: not a list that was open for a while, and not the refusal of a site.
+ * Whoever ends a yes by name does it through this. What else ends one ends the login, the bot or Pilot with it.
+ */
+const thisYes = (scope: Required<YesScope>, grant: string) => Prisma.sql`
+  FROM pilot_logins WHERE grant_id = ${grant} AND space_id = ${scope.spaceId}
+    AND user_id = ${scope.userId} AND bot_id = ${scope.botId}`;
+type YesScope = { spaceId: string; userId: string; botId?: string };
+
+/** Listed with the other standing permissions. `grantId` names the yes that is shown, and takes that one back. */
 export async function pilotLogins(
   db: Pick<Tx, "$queryRaw" | "space">,
-  scope: { spaceId: string; userId: string; botId?: string },
+  scope: YesScope,
 ): Promise<SecondfireFreefallAllowRule[]> {
   if (!(await organizationPolicyForSpace(db, scope.spaceId)).allowPermanentApprovals) return [];
   const rows = await db.$queryRaw<
-    Array<{ id: string; bot_id: string; bot_name: string; site: string; created_at: Date }>
+    Array<{ grant_id: string; bot_id: string; bot_name: string; site: string; created_at: Date }>
   >`
-    SELECT l.id, l.bot_id, b.name AS bot_name, l.site, l.created_at
+    SELECT l.grant_id, l.bot_id, b.name AS bot_name, l.site, l.created_at
     FROM pilot_logins l JOIN bots b ON b.id = l.bot_id
     JOIN secondfire_pilot_bots p ON p.space_id = l.space_id AND p.bot_id = l.bot_id
       AND p.activation = l.activation
@@ -106,7 +126,7 @@ export async function pilotLogins(
     botName: row.bot_name,
     actionKind: "browser_act",
     login: true,
-    grantId: row.id,
+    grantId: row.grant_id,
     site: row.site,
     createdAt: row.created_at.toISOString(),
   }));
@@ -114,13 +134,11 @@ export async function pilotLogins(
 
 export async function removePilotLogin(
   db: Pick<Tx, "$executeRaw">,
-  scope: { spaceId: string; userId: string; botId: string },
-  id: string,
+  scope: Required<YesScope>,
+  grant: string,
 ) {
   // What was kept of it goes along.
-  await db.$executeRaw`
-    DELETE FROM pilot_logins WHERE id = ${id} AND space_id = ${scope.spaceId}
-      AND user_id = ${scope.userId} AND bot_id = ${scope.botId}`;
+  await db.$executeRaw`DELETE ${thisYes(scope, grant)}`;
 }
 
 /**
@@ -129,16 +147,13 @@ export async function removePilotLogin(
  */
 export async function endPilotLogin(
   db: Pick<Tx, "$executeRaw">,
-  scope: { spaceId: string; userId: string; botId: string },
+  scope: Required<YesScope>,
   job: string,
-  { site, credentialId, grant }: PilotUsedLogin,
+  { grant }: PilotUsedLogin,
 ) {
   if (!grant) return;
-  const used = Prisma.sql`FROM pilot_logins WHERE space_id = ${scope.spaceId}
-    AND user_id = ${scope.userId} AND bot_id = ${scope.botId} AND site = ${site}
-    AND credential_id = ${credentialId} AND grant_id = ${grant}`;
   await db.$executeRaw`
     UPDATE pilot_work SET handed = NULL
-    WHERE effect_id = ${job} AND handed = ${grant} AND EXISTS (SELECT 1 ${used})`;
-  await db.$executeRaw`DELETE ${used}`;
+    WHERE effect_id = ${job} AND handed = ${grant} AND EXISTS (SELECT 1 ${thisYes(scope, grant)})`;
+  await removePilotLogin(db, scope, grant);
 }

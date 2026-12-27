@@ -2,7 +2,14 @@ import { execFile } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { pollUntil } from "@rakazo/core";
-import { createPool, LocalKeyProvider, masterKeysFromEnv } from "@rakazo/db";
+import {
+  asSystem,
+  beginPilotKeyChange,
+  createDb,
+  LocalKeyProvider,
+  masterKeysFromEnv,
+  pilotKeysStay,
+} from "@rakazo/db";
 import { expect, it } from "vitest";
 
 const cli = fileURLToPath(new URL("./content-encryption.ts", import.meta.url));
@@ -24,15 +31,18 @@ databaseTest(
       url.pathname = `/${database}`;
       return url.href;
     };
-    const admin = createPool(at("postgres"));
+    const admin = createDb(at("postgres")).pool;
     await admin.query(`CREATE DATABASE "${name}" TEMPLATE "${template}"`);
-    const pool = createPool(at(name));
+    const { prisma, pool } = createDb(at(name));
+    const system = asSystem(prisma);
+    const stays = () => system.$transaction(pilotKeysStay);
     try {
       const env = { ENCRYPTION_KEY: "test-encryption-key-test-encryption-key" };
       let said = "";
+      let child: ReturnType<typeof execFile> | undefined;
       const run = (...words: string[]) =>
-        new Promise<number>((done) =>
-          execFile(
+        new Promise<number>((done) => {
+          child = execFile(
             process.execPath,
             ["--import", "tsx", cli, ...words],
             {
@@ -42,11 +52,22 @@ databaseTest(
                 ...env,
               },
             },
-            (error, out) => {
-              said = out;
+            (error, out, wrong) => {
+              said = out + wrong;
               done(error ? 1 : 0);
             },
-          ),
+          );
+        });
+      /** Once a statement on this table waits for whoever holds it. */
+      const waits = (table: string) =>
+        pollUntil(
+          async () =>
+            (
+              await pool.query(
+                `SELECT 1 FROM pg_locks WHERE relation = '${table}'::regclass AND NOT granted`,
+              )
+            ).rowCount || undefined,
+          { intervalMs: 50, timeoutMs: 60_000, onTimeout: () => undefined },
         );
       const keep = `SET LOCAL session_replication_role = replica;
         INSERT INTO pilot_sign_ins (link_id, space_id, bot_id, user_id, saved_at, activation, job)
@@ -68,28 +89,33 @@ databaseTest(
       for (const words of ["rotate", "rotate --reencrypt", "migrate", "decrypt"])
         expect(await left(...words.split(" ")), words).toEqual([0, 0]);
 
-      // A job that is writing one when the keys change.
-      const job = await pool.connect();
+      // One change of the keys is going on: another one is refused, and neither changes nor removes anything.
+      const first = await beginPilotKeyChange(system, pool, () => undefined);
+      expect(await left("rotate")).toEqual([1, 2]);
+      expect(said).toContain("another command is changing the keys");
+      expect(await stays()).toBe(false);
+      first.leave();
+      expect(await left("rotate")).toEqual([0, 0]);
+
+      // One is killed halfway. Whoever makes it again, in another process, finds nothing closed and nothing kept.
+      const holds = await pool.connect();
       try {
-        await job.query("BEGIN");
-        await job.query(keep);
+        await holds.query("BEGIN; LOCK TABLE space_keys IN ACCESS EXCLUSIVE MODE");
+        await pool.query(keep);
         const over = run("rotate");
-        const waits = async () => {
-          const { rowCount } = await pool.query(
-            "SELECT 1 FROM pg_locks WHERE relation = 'pilot_sign_ins'::regclass AND NOT granted",
-          );
-          return rowCount || undefined;
-        };
-        await Promise.race([
-          over,
-          pollUntil(waits, { intervalMs: 50, timeoutMs: 60_000, onTimeout: () => undefined }),
-        ]);
-        await job.query("COMMIT");
-        expect(await over).toBe(0);
+        await waits("space_keys");
+        expect([await stays(), await rows()]).toEqual([false, 0]);
+        child?.kill("SIGKILL");
+        expect(await over).toBe(1);
+        await pollUntil(async () => (await stays()) || undefined, {
+          ...{ intervalMs: 50, timeoutMs: 10_000, onTimeout: () => undefined },
+        });
+        expect(await stays()).toBe(true);
+        await holds.query("COMMIT");
       } finally {
-        job.release();
+        holds.release();
       }
-      expect(await rows()).toBe(0);
+      expect(await left("rotate")).toEqual([0, 0]);
 
       // One item that does not open: the command does the others, whose keys did change, and ends badly.
       await pool.query(`SET LOCAL session_replication_role = replica;
@@ -120,30 +146,19 @@ databaseTest(
         SELECT job, job, 's', 'u', 'b', 'c', 'boot', 'a', '{https://shop.example}', now() + interval '1 minute', handed
         FROM (VALUES ('given', 'yes'), ('not', NULL)) AS work (job, handed)`);
       Object.assign(env, { ENCRYPTION_MASTER_KEYS: `next:${randomBytes(32).toString("hex")}` });
-      const closed = async () => (await pool.query("SELECT 1 FROM pilot_key_changes")).rowCount;
-      expect(await left("rotate")).toEqual([1, 2]);
+      // It broke off, and what was kept went before the first key changed.
+      expect(await left("rotate")).toEqual([1, 0]);
       const { rows: keys } = await pool.query(
         `SELECT "masterKeyId" = 'next' AS changed FROM space_keys ORDER BY id`,
       );
       expect(keys).toEqual([{ changed: true }, { changed: false }]);
-      expect(await closed()).toBe(1);
+      expect(await stays()).toBe(true);
       const { rows: jobs } = await pool.query("SELECT handed FROM pilot_work ORDER BY effect_id");
       expect(jobs).toEqual([{ handed: "left" }, { handed: null }]);
-      expect(await run("status")).toBe(0);
-      expect(said).toContain("by a key change that did not end");
-      expect(await run("rotate", "--dry-run")).toBe(1);
-      expect(await closed()).toBe(1);
       await pool.query("DELETE FROM space_keys WHERE id = 'b'");
       expect(await left("rotate")).toEqual([0, 0]);
-      expect(await closed()).toBe(0);
-      await run("status");
-      expect(said).not.toContain("by a key change that did not end");
-
-      await pool.query("ALTER TABLE space_keys RENAME TO away");
-      expect(await left("rotate")).toEqual([1, 2]);
-      await pool.query("ALTER TABLE away RENAME TO space_keys");
       // Before their tables are there, the command works as it always did.
-      for (const table of ["pilot_key_changes", "pilot_person_sign_ins", "pilot_sign_ins"]) {
+      for (const table of ["pilot_person_sign_ins", "pilot_sign_ins"]) {
         await pool.query(`DROP TABLE ${table}`);
         expect(await run("rotate"), table).toBe(0);
       }

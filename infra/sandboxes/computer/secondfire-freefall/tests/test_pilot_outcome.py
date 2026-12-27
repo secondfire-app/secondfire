@@ -21,9 +21,9 @@ def message(kind, found):
     return wire
 
 
-def login():
+def login(refused=False):
     wire = object.__new__(Login)
-    wire.refused = False
+    wire.refused = refused
     return wire
 
 
@@ -66,8 +66,11 @@ class OutcomeTest(unittest.TestCase):
                 self.assertEqual(told["done"], "part" if doubt else "held" if stays else done, at)
                 # What is said along with it never says the opposite.
                 self.assertTrue(told["done"] == "part" or "halfway" not in told, told)
-                self.assertTrue(told["done"] == "done" or "refused" not in told, told)
-                self.assertEqual("sent" in told or "refused" in told, found)
+                self.assertEqual(("sent" in told, "refused" in told), (found and answer != 403, found and answer == 403), at)
+                if not left:
+                    # What the site said for certain of a login stays, whatever else is in doubt.
+                    refused = ended(done, sure, answer, login(True), held, hand=hand, after=after, **now)[1]
+                    self.assertEqual(refused, dict(told, refused=True), at)
                 # In doubt nobody is asked and the page is closed in the end. What was stopped is always told.
                 self.assertEqual((bool(gate.hand), bool(gate.marked)), (hand == "waits" and not doubt, bool(doubt)), at)
                 kept = now["stopped"] and done == "done" and not stays

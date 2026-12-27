@@ -6,6 +6,7 @@ from unittest.mock import patch
 from pilot_lab import free_port
 from test_pilot import HEAD, PageTest
 
+import pilot_gate
 import pilot_page
 
 ASKS = "fetch('/send', { method: 'POST', body: '{ orders { id } }' })"
@@ -54,6 +55,11 @@ class FirstPageTest(PageTest):
     def test_content_that_is_asked_for_with_a_send_does_not_come(self):
         self.assertEqual(self.how("/app"), {"kept", "opened", "empty"})
         self.closes()
+
+    def test_a_page_with_nothing_on_it_is_called_empty_however_slow_the_look_at_it_is(self):
+        close = pilot_page.PilotPage.close
+        with patch.object(pilot_page.PilotPage, "close", lambda page: (close(page), time.sleep(pilot_page.EMPTY_S))):
+            self.assertEqual(self.how("/app"), {"kept", "opened", "empty"})
 
     def test_a_page_that_still_has_something_to_use_is_not_called_empty(self):
         self.assertEqual(self.how("/menu"), {"kept", "opened"})
@@ -150,6 +156,25 @@ class FirstPageTest(PageTest):
         with patch.object(pilot_page, "LOADS_S", 1), patch.object(pilot_page, "QUIET_S", 0), patch.object(
                 pilot_page.page_secrets, "main_frame", late):
             self.assertEqual(self.how("/reads"), {"slow"})
+
+    def test_a_page_that_takes_over_as_the_last_one_is_read_has_to_come_to_rest_too(self):
+        self.lab.slow["/late"] = 3
+        for where, name in ((pilot_page, "front_site"), (pilot_gate.Gate, "between")):
+            real = getattr(where, name)
+            for then, slow in (("/waits", True), ("/data", name == "between")):
+                moves = []
+
+                def moved(*at, real=real, then=then, moves=moves):
+                    if not moves:
+                        gate = self.lab.hold.gate
+                        moves.append(gate.client.call("Page.navigate", {"url": self.lab.site + then}, session_id=gate.at[gate.target]))
+                    return real(*at)
+
+                with self.subTest(name, then=then), patch.object(pilot_page, "LOADS_S", 2), patch.object(where, name, moved):
+                    # The job before this one ends first.
+                    moves.append(None)
+                    found = self.start("/reads", ready=moves.clear)
+                    self.assertEqual((found.get("done"), "slow" in found, len(moves)), ("done", slow, 1), found)
 
     def test_the_rest_of_one_page_does_not_count_for_the_next(self):
         frame, times = pilot_page.page_secrets.main_frame, iter(range(1000))

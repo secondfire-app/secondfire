@@ -466,7 +466,7 @@ describe("a server and a supervisor of different versions", () => {
     });
     expect(await ask("bot-1", "bot-1", { ...start, says: true })).toEqual({
       ok: true,
-      computer: { ...before.computer, knows: ["sign-ins", "files", "person", "slow"] },
+      computer: { ...before.computer, knows: ["sign-ins", "files", "person", "slow", "entry"] },
     });
   });
 

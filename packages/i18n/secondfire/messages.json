@@ -1513,6 +1513,16 @@
       "context": "Pilot history",
       "translation": "The page changed while I waited for your answer. The yes does not count any more, and this request did not leave."
     },
+    "eex4uY": {
+      "message": "Page opened, but not fully loaded: the time ran out. Some parts may be missing.",
+      "context": "Pilot history",
+      "translation": "Page opened, but not fully loaded: the time ran out. Some parts may be missing."
+    },
+    "rwOs-D": {
+      "message": "Page opened, but not fully loaded: the time ran out. Some parts may be missing. Pilot also stopped data the page wanted to send by itself.",
+      "context": "Pilot history",
+      "translation": "Page opened, but not fully loaded: the time ran out. Some parts may be missing. Pilot also stopped data the page wanted to send by itself."
+    },
     "lG9XqP": {
       "message": "Page opened. Some parts may be missing: Pilot stopped what the page wanted to send by itself.",
       "context": "Pilot history",
@@ -5051,6 +5061,16 @@
       "message": "The page wanted to send something more and Pilot stopped it: outcome uncertain",
       "context": "Pilot history",
       "translation": "La pagina voleva mandare anche altro e Pilot l'ha fermato: esito incerto"
+    },
+    "eex4uY": {
+      "message": "Page opened, but not fully loaded: the time ran out. Some parts may be missing.",
+      "context": "Pilot history",
+      "translation": "Pagina aperta, ma non del tutto caricata: il tempo è finito. Può mancare qualche parte."
+    },
+    "rwOs-D": {
+      "message": "Page opened, but not fully loaded: the time ran out. Some parts may be missing. Pilot also stopped data the page wanted to send by itself.",
+      "context": "Pilot history",
+      "translation": "Pagina aperta, ma non del tutto caricata: il tempo è finito. Può mancare qualche parte. Pilot ha anche fermato dati che la pagina voleva inviare da sola."
     },
     "lG9XqP": {
       "message": "Page opened. Some parts may be missing: Pilot stopped what the page wanted to send by itself.",

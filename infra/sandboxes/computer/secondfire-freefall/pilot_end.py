@@ -292,7 +292,8 @@ class Ends:
 
     def outcome(self, done, sure=True):
         """How a step ended, whatever the step was. This is the only place that says it, and has one rule: when nobody
-        can tell how one part of it went, nobody can tell how it went. `sure`: what only that step can know."""
+        can tell how one part of it went, nobody can tell how it went. What the site said for certain is told all the
+        same. `sure`: what only that step can know."""
         loose = done == "part" or not sure or bool(self.unasked())
         # The last time that anybody listens to the browser. What is read after it is all from the same moment.
         loose |= self.lines.slipped()
@@ -317,8 +318,8 @@ class Ends:
             # The message surely left, and only what the page wanted to send after it stayed.
             aside, told = aside + self.held, dict(sent=True, halfway=True)
         elif found:
-            told = {"refused" if self.refused() and not doubt else "sent": True}
-        elif isinstance(self.wire, Login) and self.wire.refused and not doubt:
+            told = {"refused" if self.refused() else "sent": True}
+        elif isinstance(self.wire, Login) and self.wire.refused:
             told = dict(refused=True)
         if aside:
             told["aside"] = sorted(set(aside))[:5]

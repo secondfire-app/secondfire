@@ -1,6 +1,7 @@
 """A tab without an address of its own can hold a whole page. When a job ends it is gone like any other, on a real
 Chromium: nobody calls it closed because of what its address says."""
 import json
+import threading
 import time
 import unittest
 from types import SimpleNamespace
@@ -26,7 +27,9 @@ const ways = {
   leaves: () => into(open('', '_blank'), said.leaves), named: () => into(open('about:blank', 'one'), said.retry),
   window: () => into(open('', '_blank', 'width=300,height=300'), said.ticks),
   deep: () => into(open('', '_blank'), `const f = document.createElement('iframe'); document.documentElement.append(f); f.contentWindow.eval("const at = '" + at + "';" + ${JSON.stringify(said.retry)});`),
-  waiting: () => into(open('http://localhost:9/none'), said.ticks),
+  waiting: () => into(open(there), said.ticks),
+  asked: () => { const w = open(there); fetch('/came').then(() => into(w, said.ticks)) },
+  beside: () => { open(there); fetch('/came').then(again) },
   moved: () => { into(open('', '_blank'), said.ticks); setTimeout(() => location = '/plain', 300) },
   blob: () => open(URL.createObjectURL(new Blob([page(said.retry)], { type: 'text/html' }))),
   empty: () => into(frame({}).contentWindow, said.retry), srcdoc: () => frame({ srcdoc: page(said.retry) }),
@@ -34,6 +37,7 @@ const ways = {
   tells: () => { setInterval(() => between.postMessage(1), 100); fetch('/again', { method: 'POST', body: 'x' }) },
   nothing: () => document.title = 'Fatto',
 };
+const there = location.origin.replace('localhost', '127.0.0.1') + '/none';
 const again = () => fetch('/again', { method: 'POST', body: 'x' }), between = new BroadcastChannel('one');
 // Sends what the other page of its site could not, once that one is silent.
 if (location.search.endsWith('listens')) { let last; between.onmessage = () => { clearTimeout(last); last = setTimeout(again, 1500) } }
@@ -88,6 +92,10 @@ class ClosingTest(PageTest):
 
     def setUp(self):
         self.addCleanup(self.lab.close_other_tabs)
+        # The other site answers only when a test says so. A page of this one can wait until it was asked.
+        self.answers, came = threading.Event(), threading.Event()
+        self.lab.waits.update({"/came": came, "/none": SimpleNamespace(wait=lambda most: came.set() or self.answers.wait(most))})
+        self.addCleanup(self.answers.set)
 
     def tabs(self):
         return {one["targetId"]: one["url"] for one in self.lab.client.call("Target.getTargets", {"filter": [{"type": "page"}]})["targetInfos"]}
@@ -120,6 +128,27 @@ class ClosingTest(PageTest):
 
     def test_nor_does_one_stay_that_is_something_else_or_whose_page_went_on(self):
         self.closes_each(TABS[4:])
+
+    def test_a_tab_goes_and_its_site_gets_nothing_whatever_its_own_address_does(self):
+        """What the step can say of itself hangs on that. That the tab goes, and what reaches the site, does not."""
+        for way, answers, done, asked in (("waiting", False, "held", 0), ("asked", False, "held", 1),
+                                          ("beside", True, "held", 1), ("beside", False, "part", 1)):
+            with self.subTest(way, answers=answers):
+                self.setUp()
+                self.look(f"/?way={way}")
+                self.lab.posts.clear()
+                self.lab.gets.clear()
+                if answers:
+                    self.answers.set()
+                self.assertEqual(self.press().get("done"), done)
+                [opened] = [one for one, url in self.tabs().items() if "/?way=" not in url]
+                ended = self.lab.end()
+                self.assertTrue(ended["sure"], ended)
+                self.assertNotIn(opened, self.tabs())
+                self.answers.set()
+                time.sleep(0.8)
+                self.assertEqual((self.lab.posts, self.lab.gets.count("/none")), ([], asked))
+                self.lab.close_other_tabs()
 
     def test_a_page_with_no_address_of_its_own_is_closed(self):
         self.closes_each(PARTS)

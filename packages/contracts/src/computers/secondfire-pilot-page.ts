@@ -277,6 +277,8 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
       username: z.string().min(1).max(256),
       password: z.string().min(1).max(4096),
     }),
+    /** Asks to be told when the site surely let it in. */
+    entry: z.literal(true).optional(),
     expiresAt: z.number().int().positive(),
     own: PilotOwnSchema,
     sites,
@@ -446,6 +448,8 @@ export const PilotPageReplySchema = z.union([
       empty: z.literal(true).optional(),
       /** The first page of the job was not all there when the time for it was over. That says nothing of a stop. */
       slow: z.literal(true).optional(),
+      /** Of a login: its site then gave the very page that it had turned away to the one that asks for a password. */
+      entered: z.literal(true).optional(),
       /** Where something was stopped after the gesture before had ended. */
       late: few.optional(),
       /** With `late`: that gesture opened the page of a link, and only that page was stopped. */
@@ -467,10 +471,12 @@ export const PilotPageReplySchema = z.union([
         .optional(),
     })
     /** An outcome with one part in doubt is in doubt. A reply that says otherwise is not believed at all. */
-    .refine(({ done, halfway, refused, sent, kept, opened, empty, late, lateOpened }) => {
+    .refine(({ done, halfway, refused, entered, sent, kept, opened, empty, late, lateOpened }) => {
       if ((opened && !kept) || (empty && !opened) || (lateOpened && !late)) return false;
       if (halfway) return done === "part";
-      if (refused) return done === "done";
+      // What the site said for certain stays, also when something else is in doubt.
+      if (refused) return !entered && !sent && (done === "done" || done === "part");
+      if (entered) return done === "done";
       return done !== "held" || !sent;
     }),
   z.strictObject({

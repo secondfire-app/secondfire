@@ -60,7 +60,8 @@ This is a test of a controlled document. An arbitrary application can run its ow
 - Pilot's computer can reach any address the server can, also on a private network.
 - One person can take all the places for the computers of Pilot.
 - On the web a link to Pilot's screen is tied to the browser that got it, but not yet the connection which that page opens.
-- Whether a site asks for a second password because it refused the first is a guess, made from what Pilot did there in between.
+- Pilot knows that a login got in only on a site that sends the browser from the address of the job to a page that asks for the password, and then gives that very address. On any other site a second question for the password, for example before a payment, ends «Always allow» and what was kept, and the person signs in by themselves.
+- A site that says in its page that the login was wrong, with an answer that looks good and no field for the password, is told as one that nobody knows got in, not as a refusal.
 - A value that a site gave just now and that looks like a word or a number of the page, such as `scuro` or `2027`, is not hidden in what the bot reads. The sign-in it belongs to is not kept.
 - A server that stops right as a site refuses a saved login leaves «Always allow» as it was, so the next job tries that login once more.
 
@@ -120,13 +121,35 @@ When Pilot meets a password field it looks for a login in the vault. It uses one
 
 The card names the site and the login. When Freefall itself asks, Pilot ignores any standing permission for this login and offers a single use only. «Always allow» exists here and nowhere else in Pilot: for that person, bot, site and login, in the person's own private chat. It ends when the login changes, when the person takes it back in the list of permissions, or when the login is set to ask each time.
 
+Each yes for good has a name of its own (`grant_id`), new each time one is given, also for the same login and site. These are all the ways in which one ends:
+
+| Way | What tells which yes |
+| --- | --- |
+| The person takes it back in the settings | The name of the yes that the list showed. An old page takes back nothing that was given since |
+| The site refuses the login, or nobody knows what it made of it | The name of the yes the job went by |
+| The person says «Always allow» again | The new one takes the place of the old one, with a new name |
+| The login is changed, removed, taken from the bot or set to ask each time | The login and its last change |
+| The organization allows no «Always allow» | All of them stop counting |
+| Pilot is turned off, or the bot is deleted | The bot |
+
+The first two go through one place in the code (`thisYes`), and a job looks at its own yes by the same name before each step. «Esci» for a site does not end the yes: it takes away what was kept, and the next job signs in again.
+
 **The page never holds the password.** Pilot writes two random marks in the fields and presses. The browser stops the request as it leaves, and only there, outside the page, the marks become the real name and password. That happens once, for a plain form or JSON sent with POST to that same address by the page itself. A mark that goes anywhere else stops everything. The answer is read before the page gets it: one that says the password back, or passes the request on to another address, is not shown. No picture is taken between the first mark and the end, and the fields are emptied. So a page that copies, shows or stores what is written gets only a mark. The password never reaches the model, a picture, the text read from the page, logs, errors or the history.
 
 The yes, also «Always allow», is for that one request. Anything else that the site then wants to change, even on the same address, is stopped and named in the final report. If it needs a gesture, Pilot asks for that gesture.
 
 With «Always allow» nobody is asked, so that very yes is looked at once more right before the request with the login leaves the server. When it was taken back meanwhile, given anew, or the organization allows none any more, nothing is sent, and Pilot looks at the page again.
 
-Pilot signs in once on each site in a job. A refused login goes to the person. What the bot is told is only that the login was sent, and either that the site refused it or that only the page can show whether it got in.
+Pilot signs in once on each site in a job. A refused login goes to the person. What came of it is decided in one place (`loginCame`), from the answer to that very request, and stays with the step until the report:
+
+| State | When | What the bot may say |
+| --- | --- | --- |
+| Tried | It left once, the site answered, and nothing proves more | That it was sent, and what the page shows |
+| Refused | The answer to it had a number from 400 to 499, also when the rest of the step is in doubt | That the site refused it |
+| Unknown | It may have left, and no sure answer came | That nobody knows |
+| Confirmed | The site had turned the address of the job away to a page that asks for a password. After the login the browser asked for that very address again, and the site gave it, with no such field | That it got in |
+
+A login that did not leave has none of them. The report never counts a login among what was done unless it is confirmed. A good answer, a page with no password field, or something Pilot did there afterwards confirm nothing: a page that says «wrong password» can have all three. A sign-in kept from another job is never called confirmed.
 
 #### The person signs in
 
@@ -160,19 +183,31 @@ A job opens a new browser. So that nobody need sign in each time, Secondfire can
 - **What is kept.** Only the cookies of that exact name, for https, which no script of the page can read. Those shared with the other names of a company, those that scripts can read, those tied to another site around the page, and what a page keeps in its own storage are left out. When one of those cookies is too short to be hidden in a text without spoiling it, nothing of that site is kept. Many sites therefore forget the browser, and Pilot signs in again, or asks the person again. This is wanted for now: it gets wider only after trials with real sites.
 - **Whose it is.** Each saved login has its own for each bot that was chosen for it. What the person did by themselves is for that person, that bot and that site. Neither another bot nor another person gets it, and the bot's own browser neither has it nor sees it. Pages that share one name are one site to a browser, also when they belong to different people, sit in different folders or answer at different ports: do not save a login for a name where somebody else can publish pages.
 - **Where it is.** In the database, sealed like the login itself. It is never in a log, an error, an answer of the server, not even to an administrator, an export or a move of a space. A backup of the database holds it sealed, as it holds the logins. An installation that keeps its secrets in an outside store keeps none, and Pilot signs in at every job. A site with more than 150 KB of such cookies starts anew each time.
-- **When it goes.** At once, in the same step, when the login is removed, changed in any way or taken from the bot, «Always allow» is taken back, or the bot is deleted. When Pilot is turned off for the bot, it is not given to any job any more. The person sees the sites, never what is kept, under «Siti dove Pilot è entrato» in the bot's settings, and «Esci» takes one away. A job that is going on does not bring it back. A job that is over, or was allowed before the last one that used it, neither writes nor deletes it. The database numbers the jobs, so two of the same instant have an order as well. One that cannot be opened any more, because its key is gone or its form is not known, is deleted. The commands that change the keys of the installation (`content-encryption`) first close all of them: from then on no job keeps, gets or uses one, and a job whose browser was already given one does nothing more. Once the keys are changed they delete all of them and open the way again, also when some value of the vault could not be changed. A command that broke off before that leaves them closed, and Pilot signs in at every job: `content-encryption status` says so, and running the command again ends it. This does not sign out on the site itself: for that, use the site's own list of devices.
+- **When it goes.** At once, in the same step, when the login is removed, changed in any way or taken from the bot, «Always allow» is taken back, or the bot is deleted. When Pilot is turned off for the bot, it is not given to any job any more. The person sees the sites, never what is kept, under «Siti dove Pilot è entrato» in the bot's settings, and «Esci» takes one away. A job that is going on does not bring it back. A job that is over, or was allowed before the last one that used it, neither writes nor deletes it. The database numbers the jobs, so two of the same instant have an order as well. One that cannot be opened any more, because its key is gone or its form is not known, is deleted. The commands that change the keys of the installation delete all of them [before the first key changes](#when-the-keys-of-the-installation-change). This does not sign out on the site itself: for that, use the site's own list of devices.
 
 When a page says a cookie that scripts cannot read in its text, the bot and the models read «•••» in its place. That holds for every value a site gave during the job, also one it replaced since. Pilot knows them as they are and as an address writes them, not scrambled or cut in pieces. One of five to seven characters is hidden where it stands alone, in a text, an address or the name of a file, and only when it has both letters and digits. A word or a reference of the page that is the same as such a code is hidden with it. A shorter one is not, nor is one of up to fifteen letters alone or up to seven digits. A file whose name has such a value, also without its signs, is called `download`, with its ending. **A picture of the page and a file it gives are passed as they are**: a site that draws such a value, or writes it in a file, shows it.
 
-Pilot never tries a login again and again, because that could lock the account: it tries once in a job. When the site asks for a password again after that, there are three cases:
+Pilot never tries a login again and again, because that could lock the account: it tries once in a job. When the site asks for a password again after that, it depends on [what came of the login](#a-saved-login):
 
-- **The site refused the login**, and the browser saw it: the answer to that very request had a number from 400 to 499. A site that answers as if all went well and shows the form once more is not one of these. «Always allow» and what was kept end, and the person is told that the site refused it.
-- **The login had worked**: Pilot did something there afterwards, and the page asked for no password. The site asks once more, for example before a payment. Nothing ends, the job stops there and the person goes on.
-- **Nobody knows.** «Always allow» and what was kept end, so that the next time the person is asked. It is not told as a refusal.
+- **Refused.** A site that answers as if all went well and shows the form once more is not one of these. «Always allow» and what was kept end, and the person is told that the site refused it.
+- **Confirmed.** The site asks once more, for example before a payment. Nothing ends, the job stops there and the person goes on.
+- **Tried or unknown.** «Always allow» and what was kept end, so that the next time the person is asked. It is not told as a refusal.
 
 In the first and the last case the person is asked to [sign in by themselves](#the-person-signs-in). In the second they are not: signing in is not what the site asks for.
 
 When a site does not take the kept sign-in any more and asks for the password, that sign-in and the «Always allow» it came from end, and the card comes back in the same job. Many sites end a sign-in after some days, so the card comes back then.
+
+##### When the keys of the installation change
+
+The commands that change keys are `content-encryption migrate`, `rotate`, `rotate --reencrypt`, `reencrypt` and `decrypt`. A trial run (`--dry-run`) changes nothing here.
+
+What uses a kept sign-in, or writes one, is all of this: a job that ties a sign-in to its login, one that takes a kept one, one that unseals it and gives it to its browser, one that keeps a new one at its end, and one that puts back or forgets the one it had. All of them hold the same lock of the database while they do it, from the unsealing until the browser has it. A key change takes that lock for itself alone, so:
+
+- It first waits for the uses already under way, five minutes at most for each. A use that comes later does not wait: that job goes on without a kept sign-in and signs in again.
+- Then, before the first key changes, it deletes all of them, and every job whose browser was already given one does nothing more.
+- One command at a time. A second one is refused and changes nothing.
+- The lock belongs to the connection of the command, and no row says «closed». When the command ends or breaks off, also by force, the lock is gone with it: Pilot works again, and the same command can run again and finish the keys. When only that connection is lost, the command stops.
+- After a command that broke off or failed the kept sign-ins are gone as well, and each site asks once more.
 
 ### A draft, one yes, one send
 
@@ -230,6 +265,8 @@ There is one exception. A request to a company that has no part in the job, whic
 #### The first page
 
 Pilot takes hold of its empty browser before it opens the address of the job. The page may read whatever it likes, and nothing that can change something leaves while it opens. All that is stopped before the first gesture is of that page, because nothing else was there. So the history says «Page opened. Some parts may be missing: Pilot stopped what the page wanted to send by itself», and the bot does not call the job whole.
+
+The page gets eight seconds to be all there and to stay still for a moment. Whole, still and the page that Pilot reads must be the same one: when another takes its place meanwhile, the look at it begins anew. If the time ends first, the history says «Page opened, but not fully loaded: the time ran out. Some parts may be missing.» When something was stopped as well, also later, before the first gesture, it says both.
 
 What this costs:
 

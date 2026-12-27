@@ -121,8 +121,6 @@ export const SECONDFIRE_TABLE_PLANS: Readonly<Record<string, SkippedTable>> = {
   pilot_logins: { skip: AGAIN, ...leftWith(SPACE) },
   pilot_sign_ins: { skip: AGAIN, ...leftWith(SPACE) },
   pilot_person_sign_ins: { skip: AGAIN, ...leftWith(SPACE) },
-  // Of the whole install, whose keys are its own.
-  pilot_key_changes: { skip: ENDED },
   secondfire_johnny_review_receipts: { skip: HISTORY, leaves: SPACE },
   // Memory in use stops the export in `requireLocalSpaceMemory`. A connection turned on again after
   // it is not named here, so the organization it belongs to cannot be deleted.

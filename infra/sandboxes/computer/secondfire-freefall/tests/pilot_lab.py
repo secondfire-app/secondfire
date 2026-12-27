@@ -57,6 +57,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     # How long the site takes to answer for a page, and what else it says along with one.
     slow = {}
     says = {}
+    # The pages that come only once the test lets them, each with the event it waits for.
+    waits = {}
     # The pages that come with an error.
     errors = {}
 
@@ -104,6 +106,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.gets.append(self.path)
         self.cookies.extend(self.headers.get_all("Cookie", []))
         time.sleep(self.slow.get(path, 0))
+        if path in self.waits:
+            self.waits[path].wait(30)
         if path == "/drop":
             # The line breaks before any answer.
             self.close_connection = True
@@ -244,9 +248,9 @@ class Lab(Held):
 
     def __init__(self, pages, headless=True, flags=BROWSER_FLAGS):
         self.pages, self.posts, self.gets, self.cookies, self.slow, self.says, self.errors = dict(pages), [], [], [], {}, {}, {}
-        self.said, self.lines = [], []
+        self.said, self.lines, self.waits = [], [], {}
         handler = type("Site", (Handler,), dict(
-            said=self.said, lines=self.lines,
+            said=self.said, lines=self.lines, waits=self.waits,
             pages=self.pages, posts=self.posts, gets=self.gets, cookies=self.cookies, slow=self.slow,
             says=self.says, errors=self.errors))
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)

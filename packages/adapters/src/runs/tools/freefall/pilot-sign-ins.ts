@@ -10,6 +10,7 @@ import {
   handPilotSignIn,
   keepPilotPersonSignIn,
   keepPilotSignIn,
+  pilotKeysStay,
   pilotSignInsOf,
   returnPilotSignIn,
   takePilotPersonSignIn,
@@ -36,6 +37,10 @@ type Source = {
 };
 type Login = Parameters<typeof takePilotSignIn>[3];
 type Held = Awaited<ReturnType<typeof pilotSignInsOf>>;
+/** Undefined when nothing was given. */
+type Hands = <T>(give: () => Promise<T>) => Promise<{ given: T } | undefined>;
+/** Longer than a computer takes to say that it opened the first page. */
+const GIVES_MS = 5 * 60_000;
 
 /** Another store would keep a copy that nothing takes away again. */
 const keeps = ({ deps }: Source) => deps.secretStore.describe().id === "app-encrypted";
@@ -64,14 +69,15 @@ export async function claimPersonSignIn(source: Source, site: string) {
 
 /**
  * What the browser of this job gets for one site the person said yes to. `grant`: the yes for good
- * it hangs on, when it is of a saved login. `hands` is asked right before it is handed over: a no, a Stop or a change may have come
- * while it was opened. One that comes after it ends the job, so it is asked for nothing else.
+ * it hangs on, when it is of a saved login. `hands` looks again right before it is handed over: a no, a Stop or a change may have
+ * come while it was opened, and then it gives nothing. One that comes later ends the job, but for a change of the
+ * keys, which waits until `give` is over.
  */
 export async function takeSignIn(
   source: Source,
   site: string,
   login?: Omit<Login, "site">,
-): Promise<{ signIn: PilotSignIn; grant?: string; hands: () => Promise<boolean> } | undefined> {
+): Promise<{ signIn: PilotSignIn; grant?: string; hands: Hands } | undefined> {
   if (!keeps(source)) return;
   const { run, job, context } = source;
   const { prisma, secretStore } = source.deps;
@@ -87,17 +93,28 @@ export async function takeSignIn(
     text = await openVaultValue(prisma, secretStore, value, context.signal);
     // What another version wrote in a way this one does not know goes too, and so does what is empty.
     const cookies = PilotCookiesSchema.safeParse(JSON.parse(text)).data;
-    const hands = async () => {
+    const allowed = () =>
+      prisma.$transaction((tx) =>
+        row.grant && login
+          ? handPilotSignIn(tx, run, job, { ...login, site }, row.grant)
+          : handPilotPersonSignIn(tx, run, job, site),
+      );
+    const hands: Hands = async (give) => {
+      let given: ReturnType<typeof give> | undefined;
       try {
-        return await prisma.$transaction((tx) =>
-          row.grant && login
-            ? handPilotSignIn(tx, run, job, { ...login, site }, row.grant)
-            : handPilotPersonSignIn(tx, run, job, site),
+        // It holds nothing but the keys, so whoever takes a yes back or stops the job never waits for a browser.
+        await prisma.$transaction(
+          async (tx) => {
+            if (!(await pilotKeysStay(tx)) || !(await allowed())) return;
+            given = give();
+            await given;
+          },
+          { timeout: GIVES_MS },
         );
       } catch {
-        lost("read");
-        return false;
+        if (!given) lost("read");
       }
+      return given && { given: await given };
     };
     if (cookies?.length)
       return { signIn: { site, cookies }, ...(row.grant && { grant: row.grant }), hands };

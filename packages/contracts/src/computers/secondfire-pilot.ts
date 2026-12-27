@@ -77,6 +77,8 @@ const PilotHistoryEntrySchema = z.object({
   control: z.string(),
   /** The person had the browser to themselves. With `open`, which is what an older app shows. */
   byPerson: z.literal(true).optional(),
+  /** With `open`: the page was not all there when the time for it was over. That says nothing of a stop. */
+  slow: z.literal(true).optional(),
   /**
    * `allowed`: a yes nothing was done with yet. `started`: happening now. `done`: the page got
    * the gesture, and nothing more is known. `held`: stopped before it left the computer. `asked`: a

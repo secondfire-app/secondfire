@@ -47,13 +47,19 @@ function did({ action, control, byPerson }: PilotHistoryEntry) {
 
 const GESTURES: PilotHistoryEntry["action"][] = ["click", "press", "type", "scroll", "send"];
 
-function ended({ action, result, byPerson }: PilotHistoryEntry) {
+function ended({ action, result, byPerson, slow }: PilotHistoryEntry) {
   // These lines say all of it by themselves.
   if (byPerson || action === "closed" || action === "dropped") return "";
   const start = action === "job" || action === "site";
   switch (result) {
     case "done":
       if (start) return t({ message: "Allowed", context: "Pilot history" });
+      if (slow)
+        return t({
+          message:
+            "Page opened, but not fully loaded: the time ran out. Some parts may be missing.",
+          context: "Pilot history",
+        });
       // The page got it. What it did with it is not known.
       if (GESTURES.includes(action))
         return t({ message: "Done on the page", context: "Pilot history" });
@@ -66,7 +72,7 @@ function ended({ action, result, byPerson }: PilotHistoryEntry) {
         context: "Pilot history",
       });
     case "stopped":
-      if (action === "type" || action === "scroll")
+      if (action === "type" || action === "scroll" || action === "open")
         return t({
           message: "The page wanted to send something more and Pilot stopped it: outcome uncertain",
           context: "Pilot history",
@@ -77,6 +83,12 @@ function ended({ action, result, byPerson }: PilotHistoryEntry) {
         context: "Pilot history",
       });
     case "opened":
+      if (slow)
+        return t({
+          message:
+            "Page opened, but not fully loaded: the time ran out. Some parts may be missing. Pilot also stopped data the page wanted to send by itself.",
+          context: "Pilot history",
+        });
       return t({
         message:
           "Page opened. Some parts may be missing: Pilot stopped what the page wanted to send by itself.",

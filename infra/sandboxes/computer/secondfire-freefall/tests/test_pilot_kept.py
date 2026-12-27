@@ -278,6 +278,18 @@ class LeaveTest(unittest.TestCase):
             self.assertTrue(pilot_kept.written({value}))
             self.assertEqual((pilot_kept.named(name, {value}), pilot_kept.named("fattura.pdf", {value})), ("download.pdf", "fattura.pdf"))
 
+    def test_the_end_of_a_name_tells_it_as_little_as_the_rest(self):
+        for value in ("a7f3b", "a7f3b2", "A7f3b2c", "primo.a7f3", "biscotto-finto.1234"):
+            for name in (f"report.{value}", f"{value}.{value}", f"report.pdf.{value}"):
+                self.folder.joinpath(name).write_text("x")
+            self.folder.joinpath("report.2027").write_text("x")
+            with self.subTest(value):
+                found = [one["name"] for one in pilot_kept.files(self.lab.browser, self.folder, {value})]
+                self.assertEqual(sorted(found), ["download", "download (1)", "download (2)", "report.2027"])
+                self.assertEqual([pilot_kept.named(name, None) for name in (f"report.{value}", "report.PDF")], ["download", "download.pdf"])
+            for one in self.folder.iterdir():
+                one.unlink()
+
     def test_nor_like_anything_when_whoever_knew_that_is_gone(self):
         self.folder.joinpath("fattura.pdf").write_text("x")
         self.assertEqual([one["name"] for one in self.leave(dict(SURE, ended=dict(sure=True)), files=True)["ended"]["files"]], ["download.pdf"])
