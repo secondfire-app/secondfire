@@ -250,13 +250,26 @@ When a site does not take the kept sign-in any more and asks for the password, t
 
 The commands that change keys are `content-encryption migrate`, `rotate`, `rotate --reencrypt`, `reencrypt` and `decrypt`. A trial run (`--dry-run`) changes nothing here.
 
-What uses a kept sign-in, or writes one, is all of this: a job that ties a sign-in to its login, one that takes a kept one, one that unseals it and gives it to its browser, one that keeps a new one at its end, and one that puts back or forgets the one it had. All of them hold the same lock of the database while they do it, from the unsealing until the browser has it. A key change takes that lock for itself alone, so:
+This is all that a key change waits for, and nothing else. Each holds the same lock of the database until it is over:
 
-- It first waits for the uses already under way, five minutes at most for each. A use that comes later does not wait: that job goes on without a kept sign-in and signs in again.
+| Use | Held from | Until |
+| --- | --- | --- |
+| A job ties a sign-in to its login, or to what the person did | The first look at the job | The row is written |
+| A job takes a kept one | It is taken | It is unsealed |
+| Its browser gets it | The last look at the yes | The first page has opened |
+| A gesture in a browser that was given one: a press, a text, a login, a send that got its yes | The last look at the job | The computer said how it ended |
+| A job keeps a new one at its end | It is sealed | The row is written |
+
+A look at the page, the time between two gestures and the end of a job hold nothing: they send nothing for Pilot. A page can still ask its site for something by itself in that time, as in any browser, until the job is over. What was sealed for other parts of Secondfire has rules of its own, which this does not change.
+
+A key change takes the lock for itself alone, so:
+
+- It first waits for the uses already under way, five minutes at most for each. A use that comes later does not wait: a job that has no kept sign-in yet goes on without one and signs in again, and one whose browser was given one ends.
 - Then, before the first key changes, it deletes all of them, and every job whose browser was already given one does nothing more.
 - One command at a time. A second one is refused and changes nothing.
 - The lock belongs to the connection of the command, and no row says «closed». When the command ends or breaks off, also by force, the lock is gone with it: Pilot works again, and the same command can run again and finish the keys. When only that connection is lost, the command stops.
 - After a command that broke off or failed the kept sign-ins are gone as well, and each site asks once more.
+- A command of a version from before does not know this lock, and so waits for nothing and stops nobody. While you update or go back, run one of these commands at a time, from the version that is in service, with no Pilot job open.
 
 ### A draft, one yes, one send
 
