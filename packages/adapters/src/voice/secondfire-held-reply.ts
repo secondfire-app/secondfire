@@ -17,6 +17,8 @@ export class HeldReply {
   private active = false;
   private grace?: ReturnType<typeof setTimeout>;
   private requestId?: string;
+  private responseStarted = false;
+  private speculative = false;
   private retryResult = false;
   private release?: ReturnType<typeof setTimeout>;
   /** Something new to say came in during a reply. The service takes one reply at a time. */
@@ -50,6 +52,7 @@ export class HeldReply {
         queue.active = true;
         clearTimeout(queue.release);
         queue.release = setTimeout(() => queue.finished("cancelled", []), 5000);
+        queue.responseStarted = false;
         queue.requestId = newClientId();
         send(queue.requestId);
       },
@@ -61,10 +64,14 @@ export class HeldReply {
     clearTimeout(this.grace);
     this.grace = undefined;
     this.requestId = undefined;
+    this.speculative = false;
   }
 
   started(): void {
-    this.acknowledged();
+    // An unsolicited response can start before our busy rejection arrives.
+    clearTimeout(this.grace);
+    this.grace = undefined;
+    this.responseStarted = true;
     if (!this.replyWanted) this.retryResult = false;
     clearTimeout(this.release);
     this.active = true;
@@ -86,18 +93,30 @@ export class HeldReply {
     this.clear();
   }
 
-  // Retry only before response.created. Retrying after audio could repeat the result.
+  // A busy rejection identifies a competing response even after response.created.
   rejected(id?: string, alreadyActive = false) {
     const pending = this.requestId;
     if (!pending || (id && id !== pending)) return;
+    if (alreadyActive) {
+      // The original request may already be speaking when its speculative retry loses.
+      if (!this.speculative) this.refused();
+      this.acknowledged();
+      return;
+    }
+    if (this.responseStarted) return;
     // Untagged errors may concern another message. Give response.created priority.
-    if (!id && !alreadyActive) {
+    if (!id) {
       if (this.retryResult && !this.replyWanted)
-        this.grace ??= setTimeout(() => this.rejected(pending), 600);
+        this.grace ??= setTimeout(() => {
+          if (this.replyWanted) return;
+          this.acknowledged();
+          this.speculative = true;
+          this.retryResult = false;
+          this.createReply();
+        }, 600);
       return;
     }
     this.acknowledged();
-    if (alreadyActive) return this.refused();
     if (this.retryResult && !this.replyWanted) {
       this.retryResult = false;
       this.createReply();

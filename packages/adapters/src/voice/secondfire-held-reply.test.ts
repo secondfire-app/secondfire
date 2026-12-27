@@ -326,3 +326,53 @@ it.each(["busy", "unknown", "tagged busy", "started"])(
     }
   },
 );
+
+it.each([true, false])(
+  "recovers a result when another response starts before the busy error (tagged: %s)",
+  (tagged) => {
+    const send = vi.fn();
+    const queue = HeldReply.forCallbacks({ tools: [{ name: "confirm_time" }] }, send)!;
+    queue.request(true);
+    queue.started();
+    queue.rejected(tagged ? send.mock.calls[0]![0] : undefined, true);
+    expect(send).toHaveBeenCalledOnce();
+    queue.finished("completed", []);
+    expect(send).toHaveBeenCalledTimes(2);
+    queue.started();
+    queue.finished("completed", []);
+    expect(send).toHaveBeenCalledTimes(2);
+  },
+);
+it.each([true, false])(
+  "does not repeat a late result when the speculative retry is busy (started: %s)",
+  (started) => {
+    vi.useFakeTimers();
+    try {
+      const send = vi.fn();
+      const queue = HeldReply.forCallbacks({ tools: [{ name: "confirm_time" }] }, send)!;
+      queue.request(true);
+      queue.rejected();
+      vi.advanceTimersByTime(700);
+      expect(send).toHaveBeenCalledTimes(2);
+      if (started) queue.started();
+      queue.rejected(undefined, true);
+      if (!started) queue.started();
+      queue.finished("completed", []);
+      expect(send).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+);
+it("keeps a speaking response active after a late unrelated refusal", () => {
+  const send = vi.fn();
+  const queue = HeldReply.forCallbacks({ tools: [{ name: "confirm_time" }] }, send)!;
+  queue.request(true);
+  queue.started();
+  queue.rejected(send.mock.calls[0]![0]);
+  queue.request(true);
+  expect(send).toHaveBeenCalledOnce();
+  queue.finished("completed", []);
+  expect(send).toHaveBeenCalledTimes(2);
+  queue.callerSpeaks();
+});
