@@ -546,7 +546,11 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     await answer(runId, [pilotCardTexts.job, page], true);
     const { status, said } = await ended(runId);
     const { told } = await site.state("given");
-    expect([status, said]).toEqual(["completed", expect.stringContaining(told.records)]);
+    // What the model was told last says why a job ended early.
+    expect([status, said], standIn.asked.at(-1)).toEqual([
+      "completed",
+      expect.stringContaining(told.records),
+    ]);
     expect(standIn.asked.at(-1)).toContain("Downloads/Pilot/scheda.txt");
     expect(there()).toEqual([expect.stringMatching(/\/Downloads\/Pilot\/scheda\.txt$/)]);
     expect(docker("exec", computer, "cat", there()[0]!)).toBe(told.file);

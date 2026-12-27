@@ -102,6 +102,20 @@ class HoldTest(PageTest):
         self.job = "job-2"
         self.assertEqual(self.press("nothing").get("done"), "done")
 
+    def test_it_tells_a_look_what_only_the_browser_may_have_and_nobody_else_can(self):
+        """The site gives a value, and then another one. Both are known to the end."""
+        self.assertEqual(pilot_hold.known(), set())
+        self.lab.pages.update({"/gives": "x", "/turns": "x"})
+        for path, value in (("/gives", "primo-biscotto-1234"), ("/turns", "secondo-biscotto-5678")):
+            self.lab.says[path] = {"Set-Cookie": f"sid={value}; HttpOnly; Path=/"}
+        self.assertEqual(self.press("nothing").get("done"), "done")
+        self.assertEqual(self.lab.js("fetch('/gives').then(() => fetch('/turns')).then(() => 1)"), 1)
+        values = {"primo-biscotto-1234", "secondo-biscotto-5678"}
+        self.assertLessEqual(values, pilot_hold.known())
+        self.assertLessEqual(values, set(self.ask("end")["known"]))
+        # It is over: what it knew is gone, and a look that comes now tells nothing.
+        self.assertRaises(RuntimeError, pilot_hold.known)
+
     def test_the_end_closes_what_was_stopped_and_says_so_twice_alike(self):
         self.assertEqual(self.press("one").get("done"), "held")
         ended = self.ask("end")["ended"]

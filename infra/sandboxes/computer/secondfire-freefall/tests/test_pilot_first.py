@@ -1,8 +1,11 @@
 """The first page of a job opens in an empty browser that is held already: it reads what it likes, and sends nothing."""
 import time
 import unittest
+from unittest.mock import patch
 
 from test_pilot import HEAD, PageTest
+
+import pilot_page
 
 ASKS = "fetch('/send', { method: 'POST', body: '{ orders { id } }' })"
 SHOWS = "document.body.insertAdjacentHTML('beforeend', '<p>Ordine 12, consegnato<p><button id=again>Ordina di nuovo</button>')"
@@ -16,6 +19,7 @@ PAGES = {
                       f" () => document.body.insertAdjacentHTML('beforeend', `{LOGIN}`))</script>",
     "/reads": f"<!doctype html><title>Ordini</title><script>fetch('/data').then((r) => r.text()).then(() => {SHOWS})</script>",
     "/data": "12",
+    "/waits": HEAD + "<p>Ordine 12</p><img src=/late>",
     "/blank": "<!doctype html><title>Ordini</title>",
     "/counted": "<!doctype html><title>Ordini</title><script>navigator.sendBeacon('/visit', '1')</script>",
     "/leads": "<!doctype html><script>location.replace('/tries')</script>",
@@ -26,14 +30,14 @@ PAGES = {
 class FirstPageTest(PageTest):
     pages = PAGES
 
-    def start(self, path, **more):
+    def start(self, path, at=None, **more):
         self.lab.end()
         self.lab.join()
         self.lab.client.call("Page.navigate", {"url": "about:blank"}, session_id=self.lab.session)
         while self.lab.browser.front_tab(self.lab.port)[1] != "about:blank":
             time.sleep(0.02)
         self.lab.posts.clear()
-        found = self.lab.step("start", url=self.lab.site + path, expiresAt=int(time.time() * 1000) + 60_000, **more)
+        found = self.lab.step("start", url=at or self.lab.site + path, expiresAt=int(time.time() * 1000) + 60_000, **more)
         self.lab.join()
         return found
 
@@ -76,8 +80,23 @@ class FirstPageTest(PageTest):
         found = self.lab.step("capture", edge=1280)
         self.assertEqual((found["error"], found["site"]), ("freefall_elsewhere", self.lab.other))
 
-    def test_a_site_that_does_not_answer_opens_nothing(self):
-        self.assertEqual(self.start("/drop")["error"], "freefall_no_page")
+    def test_an_address_that_was_asked_for_is_never_called_not_opened(self):
+        """The site heard of it, and only the answer is missing."""
+        found = self.start("/drop")
+        self.assertEqual((found["ok"], found.get("uncertain")), (False, True), found)
+        # The same when whoever is at the screen comes in between.
+        with patch.object(self.lab, "check_input", side_effect=[None, None, ValueError("Screen interrupted")]) as asked:
+            found = self.start("/reads")
+        self.assertEqual((asked.call_count, found["ok"], found.get("uncertain")), (3, False, True), found)
+
+    def test_a_site_that_nobody_could_ask_opens_nothing(self):
+        found = self.start("", at="http://localhost:9/")
+        self.assertEqual((found["error"], found.get("uncertain")), ("freefall_no_page", None))
+
+    def test_a_page_that_never_comes_to_rest_is_open_in_part(self):
+        self.lab.slow["/late"] = 3
+        with patch.object(pilot_page, "LOADS_S", 1):
+            self.assertEqual(self.how("/waits"), {"kept", "opened"})
 
 
 if __name__ == "__main__":

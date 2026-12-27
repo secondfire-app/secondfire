@@ -6,6 +6,7 @@ import {
   claimPilotSignIn,
   forgetPilotSignIn,
   keepPilotSignIn,
+  pilotSignInStands,
   pilotSignInsOf,
   takePilotSignIn,
 } from "@rakazo/db";
@@ -48,29 +49,43 @@ export async function claimSignIn(source: Source, login: Login) {
   await source.deps.prisma.$transaction((tx) => claimPilotSignIn(tx, run, job, login));
 }
 
-/** What the browser of this job gets for one site the person said yes to. */
-export async function takeSignIn(source: Source, login: Login): Promise<PilotSignIn | undefined> {
+/**
+ * What the browser of this job gets for one site the person said yes to, and since when they allow it for good.
+ * `stands` is asked right before it is handed over: a no, a Stop or a change may have come while it was opened.
+ */
+export async function takeSignIn(
+  source: Source,
+  login: Login,
+): Promise<{ signIn: PilotSignIn; given: Date; stands: () => Promise<boolean> } | undefined> {
   if (!keeps(source)) return;
   const { run, job, context } = source;
   const { prisma, secretStore } = source.deps;
   const { site } = login;
   const row = await prisma.$transaction((tx) => takePilotSignIn(tx, run, job, login));
   if (!row) return;
-  const { link, ciphertext } = row;
+  const { link, ciphertext, given } = row;
   const value = { ...sealed(source, link), ciphertext };
   let text = "";
   try {
     text = await openVaultValue(prisma, secretStore, value, context.signal);
+    // What another version wrote in a way this one does not know goes too.
+    const cookies = PilotCookiesSchema.safeParse(JSON.parse(text)).data;
+    const stands = async () => {
+      try {
+        return await prisma.$transaction((tx) => pilotSignInStands(tx, run, job, login));
+      } catch {
+        lost("read");
+        return false;
+      }
+    };
+    if (cookies) return { signIn: { site, cookies }, given, stands };
   } catch (error) {
     // A key that cannot be asked just now may open it the next time. One that is gone never does.
-    if (!isUnreadableVaultValue(error)) {
+    if (!text && !isUnreadableVaultValue(error)) {
       lost("read");
       return;
     }
   }
-  // What another version wrote in a way this one does not know goes too.
-  const cookies = text && PilotCookiesSchema.safeParse(JSON.parse(text)).data;
-  if (cookies) return { site, cookies };
   await forgetPilotSignIn(prisma, job, site);
 }
 

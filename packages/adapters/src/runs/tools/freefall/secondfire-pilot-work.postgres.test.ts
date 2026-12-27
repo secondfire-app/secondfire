@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
 import type {
   AdapterContext,
   AgentRunRequest,
@@ -2283,11 +2284,12 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     await signedJob();
     expect(await tablesWith(sealedAs(COOKIE))).toEqual(["pilot_sign_ins"]);
     await end(id);
+    // At once, not only when a job asks for it.
+    if (!stays) expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
     await switchTo(true);
     page.holds = undefined;
     await signedJob("allow");
     expect(page.got.at(-1)).toBeUndefined();
-    if (!stays) expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
   });
 
   it("shows the sign-in of one person and bot to no other, and to no job that is over", async () => {
@@ -2299,7 +2301,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       const { savedAt } = {
         savedAt: (await system.vaultCredential.findUniqueOrThrow({ where: { id } })).updatedAt,
       };
-      return takeSignIn(
+      const taken = await takeSignIn(
         {
           deps: deps(),
           run: { ...run, userId: run.userId! },
@@ -2308,6 +2310,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
         },
         { site: SHOP, credentialId: id, savedAt: savedAt.toISOString() },
       );
+      return taken?.signIn;
     };
     // Another bot may use the very same login, and still signs in on its own.
     const { userId, spaceId } = identity;
@@ -2381,6 +2384,133 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
   });
 
+  it.each(meanwhile)("hands nothing over when %s while it is opened", async (_name, change) => {
+    const id = await save();
+    shop();
+    await signedJob();
+    const [load, opened] = [secretStore.load.bind(secretStore), vi.fn()];
+    vi.spyOn(secretStore, "load").mockImplementation(async (value, ...more) => {
+      if (value.startsWith("sealed|sign-in:")) {
+        opened();
+        await change(id);
+      }
+      return load(value, ...more);
+    });
+    await signedJob("allow");
+    vi.mocked(secretStore.load).mockRestore();
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(page.got.slice(1).filter(Boolean)).toEqual([]);
+  });
+
+  /** A change that is under way, and not yet visible to anyone, when the job goes on. */
+  const underWay = async (change: (tx: Prisma.TransactionClient) => Promise<unknown>) => {
+    const begun = deferred<void>();
+    const ends = system.$transaction(async (tx) => {
+      await change(tx);
+      begun.resolve();
+      await pause(400);
+    });
+    await Promise.race([begun.promise, ends]);
+    return { ends };
+  };
+  const changes: Array<[string, (tx: Prisma.TransactionClient, id: string) => Promise<unknown>]> = [
+    ["Stop", async (tx) => endPilotWork(tx, [(await permits())[0]!.run_id])],
+    ["a no to the yes for good", (tx) => tx.$executeRaw`DELETE FROM pilot_logins`],
+    [
+      "a change of the login",
+      (tx, id) => tx.vaultCredential.update({ where: { id }, data: { title: "Negozio nuovo" } }),
+    ],
+  ];
+  it.each(changes)("hands nothing over beside %s that is under way", async (_name, change) => {
+    const id = await save();
+    shop();
+    await signedJob();
+    const [load, given] = [secretStore.load.bind(secretStore), page.got.length];
+    let going: { ends: Promise<unknown> } | undefined;
+    vi.spyOn(secretStore, "load").mockImplementation(async (value, ...more) => {
+      if (value.startsWith("sealed|sign-in:")) going = await underWay((tx) => change(tx, id));
+      return load(value, ...more);
+    });
+    await signedJob("allow");
+    vi.mocked(secretStore.load).mockRestore();
+    await going!.ends;
+    expect(page.got.slice(given).filter(Boolean)).toEqual([]);
+  });
+
+  it.each(changes)("writes nothing beside %s that is under way", async (_name, change) => {
+    const id = await save();
+    shop();
+    for (const moment of ["the end", "the login"]) {
+      await system.$executeRaw`DELETE FROM pilot_sign_ins`;
+      let going: { ends: Promise<unknown> } | undefined;
+      const begin = async () => {
+        going = await underWay((tx) => change(tx, id));
+      };
+      if (moment === "the end")
+        page.ended = async () => {
+          await begin();
+          return {};
+        };
+      else {
+        page.ended = undefined;
+        page.onAct = async () => {
+          await begin();
+          return undefined;
+        };
+      }
+      await signedJob();
+      await going!.ends;
+      expect(page.logins, moment).toHaveLength(1);
+      expect(
+        (await keptRows()).filter((row) => row.ciphertext),
+        moment,
+      ).toEqual([]);
+    }
+  });
+
+  it("keeps the sign-in from before until the new one is there, and never a later job's", async () => {
+    await save();
+    shop();
+    await signedJob();
+    const load = secretStore.load.bind(secretStore);
+    vi.spyOn(secretStore, "load").mockImplementation(async (value, ...more) => {
+      if (value.startsWith("sealed|sign-in:")) throw new Error("The key manager did not answer");
+      return load(value, ...more);
+    });
+    page.holds = [session("biscotto-dopo-1")];
+    page.ended = () => ({ sure: false });
+    await signedJob();
+    // It signed in on its own, and nobody knows how that ended.
+    expect(page.logins).toHaveLength(1);
+    expect(await tablesWith(sealedAs(COOKIE))).toEqual(["pilot_sign_ins"]);
+    page.ended = undefined;
+    page.onAct = async () => {
+      await system.$executeRaw`UPDATE pilot_sign_ins SET job = 'later',
+        job_at = clock_timestamp() + interval '1 minute'`;
+      return undefined;
+    };
+    await signedJob();
+    vi.mocked(secretStore.load).mockRestore();
+    expect(page.logins).toHaveLength(1);
+    expect(await tablesWith(sealedAs(COOKIE))).toEqual(["pilot_sign_ins"]);
+  });
+
+  it("forgets what is kept in a way it does not know", async () => {
+    await save();
+    shop();
+    await signedJob();
+    await system.$executeRaw`UPDATE pilot_sign_ins
+      SET ciphertext = 'sealed|sign-in:' || link_id || '|' || ${Buffer.from("{not json").toString("base64")}`;
+    let left: unknown[] | undefined;
+    page.onAct = async () => {
+      left = await keptRows();
+      return undefined;
+    };
+    await signedJob();
+    expect(page.logins).toHaveLength(1);
+    expect(left).toEqual([]);
+  });
+
   it.each<[string, PilotSignIn[]]>([
     ["other cookies", [session("biscotto-vecchio-1")]],
     ["none", [{ site: SHOP, cookies: [] }]],
@@ -2397,17 +2527,22 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await keptRows()).toEqual([{ ciphertext: "newer" }]);
   });
 
-  it("signs in anew where the site does not know the browser any more", async () => {
+  it.each([
+    ["asks for a password", () => signInPage()],
+    ["shows a password field at the end", () => (page.asks = true)],
+  ])("asks the person again once a site that knew the browser %s", async (_name, wrong) => {
     await save();
     shop();
     await signedJob();
-    signInPage();
+    wrong();
     page.holds = undefined;
-    await signedJob();
+    page.logins = [];
+    const runId = await ask();
+    await answer(runId, "allow");
     expect(page.got.at(-1)).toEqual(session());
-    expect(page.logins).toHaveLength(1);
-    expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
-    expect(await pilotLogins(system, actor())).toHaveLength(1);
+    expect(page.logins).toEqual([]);
+    expect(await keptRows()).toEqual([]);
+    expect(await pilotLogins(system, actor())).toEqual([]);
   });
 
   it("leaves nothing of a job before once the site refuses the login", async () => {
@@ -2460,21 +2595,47 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "click", result: "done" });
   });
 
-  it("takes nothing back when a site that took the login asks for a password once more", async () => {
+  it.each([
+    // The page that led there may have been one that only said that something went wrong.
+    ["asks again after one step", 1, PILOT_ENDINGS.signed, 0],
+    ["worked for a while, then asks once more", 2, PILOT_ENDINGS.again, 1],
+  ])("tells a site that %s from one that refuses", async (_name, steps, ended, left) => {
     await save();
     signInPage();
     page.holds = [session()];
     engine.session = async (say) => {
       if (!page.logins.length) await say(act(click(0)));
-      await say(act(click(2)));
+      for (let step = 0; step < steps; step += 1) await say(act(click(2)));
       await say(act(click(0)));
       await say(finished);
     };
     await signedJob();
     expect(page.logins).toHaveLength(1);
-    expect(last().ended).toBe(PILOT_ENDINGS.signed);
-    expect(await pilotLogins(system, actor())).toHaveLength(1);
-    expect(await tablesWith(sealedAs(COOKIE))).toEqual(["pilot_sign_ins"]);
+    expect(last().ended).toBe(ended);
+    expect(await pilotLogins(system, actor())).toHaveLength(left);
+    expect(await keptRows()).toHaveLength(left);
+  });
+
+  it("turns its computer off also when the supervisor is an earlier version by then", async () => {
+    await save();
+    shop();
+    page.onAct = async () => {
+      machine.old = true;
+      return undefined;
+    };
+    await signedJob();
+    expect(page.logins).toHaveLength(1);
+    expect(page.ends).toHaveLength(1);
+    expect(machine.on).toEqual([]);
+  });
+
+  it("does not know whether the first page opened when its answer is missing", async () => {
+    page.starts = { ok: false, stopped: true, uncertain: true, error: "freefall_stopped" } as never;
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(last().ended).toBe(PILOT_ENDINGS.uncertain);
+    expect(last().unknown).toContain("opened");
+    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "open", result: "uncertain" });
   });
 
   it("leaves a yes for good that the person gave after the login a site then refused", async () => {

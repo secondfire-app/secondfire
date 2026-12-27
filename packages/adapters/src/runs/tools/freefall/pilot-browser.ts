@@ -76,18 +76,22 @@ export async function endPilotBrowser(
   const { keep, files } = wanted;
   // Only what the supervisor said it knows: one that refuses the end would leave the computer on.
   const known = (what: string) => browser.knows?.includes(what);
-  const reply = PilotPageReplySchema.parse(
-    await sandbox.pageBrowser!(
+  const more = {
+    ...(keep && known("sign-ins") && { keep }),
+    ...(files && known("files") && { files }),
+  };
+  const end = (asks: typeof more) =>
+    sandbox.pageBrowser!(
       pilotRef(computer, browser),
-      {
-        command: "freefall_pilot",
-        op: "end",
-        job,
-        ...(keep && known("sign-ins") && { keep }),
-        ...(files && known("files") && { files }),
-      },
+      { command: "freefall_pilot", op: "end", job, ...asks },
       { ...context, pilotBoot: browser.boot },
-    ),
+    );
+  const reply = PilotPageReplySchema.parse(
+    await end(more).catch((error: unknown) => {
+      // It has given way to an earlier version since then, which refused the question and did nothing.
+      if (error instanceof SandboxRequestRejectedError && Object.keys(more).length) return end({});
+      throw error;
+    }),
   );
   return "ended" in reply ? reply.ended : undefined;
 }

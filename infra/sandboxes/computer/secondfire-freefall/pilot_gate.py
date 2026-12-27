@@ -14,6 +14,7 @@ import secrets
 import time
 
 import pilot_end
+import pilot_kept
 from pilot_client import Changed, Dialog, Unwatched, approved, family, origin
 from pilot_draft import Draft
 from pilot_end import WATCHED_S, Ends
@@ -110,6 +111,8 @@ class Gate(Ends):
         self.holding = self.during = self.closing = self.unwatched = False
         # `active`: a step is at work, and a question of a page is in its way. `over`: the job is, so nobody answers one.
         self.active = self.opened_once = self.over = False
+        # What the sites gave the browser alone since the job began, also what they replaced since: see pilot_kept.hidden.
+        self.secrets = set()
         # What happened between the gesture before and this one.
         self.earlier = {}
         self.fresh_connections, self.releasing = None, False
@@ -429,6 +432,8 @@ class Gate(Ends):
         return not waits and self.lines.ready() and (self.during or not self.lines.unsure())
 
     def hear(self, method, params, session):
+        if method == "Network.responseReceivedExtraInfo":
+            self.secrets |= pilot_kept.given(params["headers"])
         if session in self.readers:
             if method == "Target.attachedToTarget":
                 self.readers.add(params["sessionId"])
