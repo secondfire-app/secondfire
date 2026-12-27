@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { hasActiveComputerControl } from "@rakazo/adapters";
 import {
+  needsScreenVisitor, // SECONDFIRE: freefall-engine
   openScreenCapability,
   SCREEN_TARGET_ENDPOINT,
   SCREEN_VISITOR_HEADER, // SECONDFIRE: freefall-engine
@@ -76,7 +77,7 @@ export function mountScreenTarget(
       return c.body(null, 403);
     // SECONDFIRE: freefall-engine
     const visitor = async () => signedIn?.(c.req.header(SCREEN_VISITOR_HEADER) ?? "");
-    const page = /\.html(\?|$)/.test(body.path) ? visitor : undefined;
+    const page = needsScreenVisitor(body.path, scope.pilot) ? visitor : undefined;
     if (!target.interactive && !(await pilotLinkHolds(prisma, scope, page)))
       return c.body(null, 403);
     return c.json(target);

@@ -34,6 +34,8 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
     let migrator: ReturnType<typeof createDb>;
     let app: ReturnType<typeof createDb>;
     let system: PrismaClient;
+    /** Every statement the server ran on the database. */
+    let statements = 0;
     /** Each computer a screen or a picture was asked of. */
     let asked: string[];
     const sandbox = new FakeSandboxProvider();
@@ -130,7 +132,7 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
 
     beforeAll(async () => {
       migrator = createDb(migrationUrl!);
-      app = createDb(runtimeUrl!, { poolMax: 4 });
+      app = createDb(runtimeUrl!, { poolMax: 4, onQuerySuccess: () => (statements += 1) });
       system = asSystem(migrator.prisma);
       const createdAt = new Date();
       await system.organization.create({
@@ -308,11 +310,51 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
     });
 
     it("asks nothing more of the database for a bot that has Pilot off", async () => {
-      const asks = vi.spyOn(app.prisma, "$queryRaw");
-      const { url } = await look(owner, otherBot);
-      asks.mockClear();
-      expect(await opens(url)).toBe(200);
-      expect(asks).not.toHaveBeenCalled();
+      const costs = async (lab: string) => {
+        vi.stubEnv("SECONDFIRE_COMPUTER_LAB", lab);
+        const counted = async <T>(act: () => Promise<T>) => {
+          statements = 0;
+          return [await act(), statements] as const;
+        };
+        const [{ url }, link] = await counted(() => look(owner, otherBot));
+        const [status, recheck] = await counted(() => opens(url));
+        const [{ image }, picture] = await counted(() =>
+          client(owner).computer.preview({ botId: otherBot }),
+        );
+        expect([status, image]).toEqual([200, expect.stringContaining("base64")]);
+        return { link, recheck, picture };
+      };
+      const without = await costs("0");
+      for (const count of Object.values(without)) expect(count).toBeGreaterThan(0);
+      expect(await costs("1")).toEqual(without);
+    });
+
+    it("still names the run that has the bot's computer, read together with Pilot", async () => {
+      const lease = { computerId: own("computer-2"), botId: otherBot, runId: own("run"), fence: 7 };
+      const names = async (lab: string, expiresAt: number) => {
+        vi.stubEnv("SECONDFIRE_COMPUTER_LAB", lab);
+        await system.computerExecutionLease.deleteMany({ where: { botId: otherBot } });
+        await system.computerExecutionLease.create({
+          data: { ...lease, expiresAt: new Date(expiresAt) },
+        });
+        await look(owner, otherBot);
+        await client(owner).computer.preview({ botId: otherBot });
+        return [sandbox.connectScreen, sandbox.observe].map(
+          (ask) => vi.mocked(ask).mock.lastCall?.at(-1) as { screenLeaseId?: string },
+        );
+      };
+      const soon = Date.now() + 60_000;
+      const [link, picture] = await names("0", soon);
+      expect(link?.screenLeaseId).toBeDefined();
+      expect((await names("1", soon)).map((context) => context.screenLeaseId)).toEqual([
+        link?.screenLeaseId,
+        picture?.screenLeaseId,
+      ]);
+      expect((await names("1", Date.now() - 1000)).map((one) => one.screenLeaseId)).toEqual([
+        undefined,
+        undefined,
+      ]);
+      await system.computerExecutionLease.deleteMany({ where: { botId: otherBot } });
     });
 
     it("closes it to a person who lost the right to that bot", async () => {

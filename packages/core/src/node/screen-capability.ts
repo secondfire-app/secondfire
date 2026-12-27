@@ -7,6 +7,7 @@ import {
 import { AES_GCM_NONCE_BYTES, openAesGcm, sealAesGcm } from "@rakazo/core/node/aes-gcm";
 import type { PilotScreenScope } from "./secondfire-pilot-screen.js"; // SECONDFIRE: freefall-engine
 
+export { needsScreenVisitor } from "./secondfire-pilot-screen.js"; // SECONDFIRE: freefall-engine
 export type { PilotScreenScope }; // SECONDFIRE: freefall-engine
 
 export const SCREEN_PROXY_TTL_MS = 60 * 60_000;

@@ -24,11 +24,15 @@ type Watched = Parameters<typeof wakeableComputerRef>[1] & {
 type Viewer = { actor: Actor; sessionId?: string; browserSessionCookie?: string };
 type Place = Pick<ScreenCapabilityScope, "botId" | "computerId">;
 
+type Found = Awaited<ReturnType<typeof pilotBrowserOn>>;
+/** What `computerScreenContext` needs, when it was read here. */
+type Read = { lease?: Found["lease"] };
+
 const browserOn = async (
   prisma: PrismaClient,
   { botId, computerId }: Place,
   userId: string,
-): Promise<Awaited<ReturnType<typeof pilotBrowserOn>>> =>
+): Promise<Omit<Found, "lease"> & Read> =>
   isFreefallEnabled() ? pilotBrowserOn(prisma, { botId, computerId, userId }) : { on: false };
 
 /**
@@ -48,25 +52,25 @@ async function signInNow(prisma: PrismaClient, id: string | undefined, userId: s
 /**
  * While a job of Pilot is on, the person whose job it is watches Pilot's browser where they always watch the
  * bot's screen. Without `link` there is none: then it is the bot's screen, as ever, and `scope` goes with
- * its link. Nobody else sees Pilot's.
+ * its link. Nobody else sees Pilot's. This takes the place of the read before a look at the bot's screen.
  */
 export async function pilotScreenLink(
   { prisma, sandbox, env }: Pick<RouterDeps, "prisma" | "sandbox" | "env">,
   { actor, sessionId, browserSessionCookie }: Viewer,
   bot: { id: string; screenGeneration: number },
   computer: Watched,
-): Promise<{ link?: { url: string | null }; scope?: PilotScreenScope }> {
+): Promise<{ link?: { url: string | null }; scope?: PilotScreenScope } & Read> {
   const place = { botId: bot.id, computerId: computer.id };
-  const { on, browser } = await browserOn(prisma, place, actor.userId);
+  const { on, browser, lease } = await browserOn(prisma, place, actor.userId);
   const scope = on ? { viewer: actor.userId } : undefined;
-  if (!browser) return { scope };
+  if (!browser) return { scope, lease };
   const signIn = await signInNow(prisma, sessionId, actor.userId);
   const session = signIn
     ? await sandbox
         .connectScreen(
           pilotRef(await wakeableComputerRef(prisma, computer), browser),
           { view: "stream", interactive: false },
-          await computerScreenContext(prisma, actor, computer.id, bot.id, "screen"),
+          await computerScreenContext(prisma, actor, computer.id, bot.id, "screen", lease),
         )
         .catch((error: unknown) => {
           getLogger().warn("computer.pilot_screen_failed", { error });
@@ -98,9 +102,8 @@ export async function pilotScreenLink(
       },
     };
   // That it does not answer says nothing of the bot's computer. Unless the job is over, nobody is shown another screen.
-  return (await browserOn(prisma, place, actor.userId)).browser
-    ? { link: { url: null } }
-    : { scope };
+  const now = await browserOn(prisma, place, actor.userId);
+  return now.browser ? { link: { url: null } } : { scope, lease: now.lease };
 }
 
 /**
@@ -115,12 +118,13 @@ export async function pilotPictured(
   ref: ComputerRef,
 ) {
   const place = { botId, computerId };
-  const { browser } = await browserOn(prisma, place, actor.userId);
-  if (!browser) return { ref, holds: async () => true };
+  const { browser, lease } = await browserOn(prisma, place, actor.userId);
+  if (!browser) return { ref, lease, holds: async () => true };
   const session = await signInNow(prisma, sessionId, actor.userId);
   const pilot = { viewer: actor.userId, browser: browser.id, session };
   return {
     ref: pilotRef(ref, browser),
+    lease,
     holds: () => pilotLinkHolds(prisma, { ...place, pilot }),
   };
 }
@@ -152,7 +156,7 @@ export async function pilotLinkHolds(
 ) {
   if (!pilot) return true;
   return runAsSystem("check whose screen link this is", async () => {
-    const { viewer, session, cookie } = pilot;
+    const { viewer, session } = pilot;
     const { spaceId, browser } = await browserOn(prisma, place, viewer);
     if (browser?.id !== pilot.browser) return false;
     if (!browser) return true;
@@ -161,7 +165,7 @@ export async function pilotLinkHolds(
     return (
       (await signInNow(prisma, id, viewer)) === session &&
       (await stillTheirs(prisma, place, spaceId, viewer)) &&
-      (!cookie || !visitor || (await visitor()) === id)
+      (!visitor || (await visitor()) === id)
     );
   });
 }

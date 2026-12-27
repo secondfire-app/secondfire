@@ -9,6 +9,13 @@ export const STOPPED = "This computer was turned off by Stop.";
 export const PILOT_COMPUTER_STOPPED = "pilot_computer_stopped";
 /** On Pilot's own computer: the bot's computer and the start of it that it belongs to. */
 export const PILOT_COMPUTER_LABEL = "secondfire.pilot";
+/** Whose it is, on a Docker host that several installations share. */
+export const PILOT_OWNER_LABEL = "secondfire.pilotOwner";
+/** On the network of Pilot's own computer, which goes by this key. No bot has such an id. */
+export const pilotNetworkLabels = (key: string, owner: string) =>
+  /^pilot-[0-9a-f]{24}$/.test(key)
+    ? { [PILOT_COMPUTER_LABEL]: key, [PILOT_OWNER_LABEL]: owner }
+    : undefined;
 /** How long a Docker read under the bot's lock waits, so one that never answers frees it. */
 const DOCKER_READ_MS = 15_000;
 

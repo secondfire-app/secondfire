@@ -18,7 +18,12 @@ type Machine = {
 };
 const host = vi.hoisted(() => ({
   machines: new Map<string, Machine>(),
-  networks: new Map<string, Record<string, string>>(),
+  /** By Docker's own id: two can have the same name. */
+  networks: new Map<string, { Name: string; Labels: Record<string, string> }>(),
+  /** What a search says of a network that is another one by the time it is looked at. */
+  listed: new Map<string, Record<string, string>>(),
+  /** Docker does not answer a search for computers. */
+  deaf: false,
   /** Docker calls in the order they came. */
   calls: [] as string[],
   /** Docker does not answer a removal. */
@@ -67,29 +72,47 @@ function container(id: string) {
   };
 }
 
+/** What Docker finds by label: a name alone, or with its value. */
+function wears(labels: Record<string, string>, wanted: string[]) {
+  return wanted.every((one) => {
+    const [name = "", ...value] = one.split("=");
+    return value.length ? labels[name] === value.join("=") : name in labels;
+  });
+}
+
 vi.mock("dockerode", () => ({
   default: class {
     getContainer = container;
     getImage = () => ({ inspect: async () => ({ Config: { Cmd: ["/start"] } }) });
-    getNetwork = (name: string) => ({
-      inspect: async () => (host.networks.has(name) ? { Id: name } : Promise.reject(missing())),
-      remove: async () => {
-        if (host.busy-- > 0) throw new Error("network has active endpoints");
-        host.networks.delete(name);
-      },
-    });
-    listNetworks = async () => [...host.networks].map(([Name, Labels]) => ({ Name, Labels }));
+    getNetwork = (named: string) => {
+      const id = () =>
+        [...host.networks].find(([Id, { Name }]) => Id === named || Name === named)?.[0];
+      return {
+        inspect: async () => {
+          const Id = id();
+          if (!Id) throw missing();
+          return { Id, ...host.networks.get(Id) };
+        },
+        disconnect: async () => undefined,
+        remove: async () => {
+          if (host.busy-- > 0) throw new Error("network has active endpoints");
+          host.networks.delete(id()!);
+        },
+      };
+    };
+    listNetworks = async ({ filters }: { filters: { label: string[] } }) =>
+      [...host.networks].flatMap(([Id, one]) => {
+        const Labels = host.listed.get(Id) ?? one.Labels;
+        return wears(Labels, filters.label) ? [{ Id, ...one, Labels }] : [];
+      });
     createNetwork = async ({ Name, Labels }: { Name: string; Labels: Record<string, string> }) =>
-      host.networks.set(Name, Labels);
-    listContainers = async ({ filters }: { filters: { label?: string[] } }) =>
-      [...host.machines.values()]
-        .filter(({ options }) =>
-          filters.label?.every((wanted) => {
-            const [name = "", ...value] = wanted.split("=");
-            return value.length ? options.Labels[name] === value.join("=") : name in options.Labels;
-          }),
-        )
+      host.networks.set(`${Name}-id`, { Name, Labels });
+    listContainers = async ({ filters }: { filters: { label?: string[] } }) => {
+      if (host.deaf) throw new Error("Docker is not answering");
+      return [...host.machines.values()]
+        .filter(({ options }) => filters.label && wears(options.Labels, filters.label))
         .map(({ id, options }) => ({ Id: id, Labels: options.Labels }));
+    };
     createContainer = async (options: Created) => {
       const { creating } = host;
       host.creating = undefined;
@@ -150,6 +173,7 @@ const beside = () =>
   [...host.machines.values()].filter(({ options }) => options.Labels["secondfire.pilot"]);
 
 const reset = {
+  deaf: false,
   stuck: false,
   creating: undefined,
   full: false,
@@ -159,6 +183,7 @@ const reset = {
 beforeEach(() => {
   host.machines.clear();
   host.networks.clear();
+  host.listed.clear();
   Object.assign(host, { calls: [] }, reset);
 });
 afterEach(async () => {
@@ -179,7 +204,7 @@ describe("the computer of Pilot alone", () => {
     });
     const { Env, HostConfig, Labels } = beside()[0]!.options;
     expect(HostConfig).toMatchObject({ AutoRemove: true, Binds: undefined, Mounts: undefined });
-    expect(HostConfig.NetworkMode).toBe([...host.networks.keys()][0]);
+    expect(HostConfig.NetworkMode).toBe([...host.networks.values()][0]!.Name);
     expect(Env).toContain("TZ=Europe/Rome");
     expect(Env.join()).not.toContain("of-the-bot");
     expect(Labels["rakazo.botId"]).toBe("pilot-bot-1");
@@ -241,13 +266,13 @@ describe("the computer of Pilot alone", () => {
 
   it("is given again to the job that asks again, and found by it when nobody heard which it was", async () => {
     const one = bot("bot-1");
-    const first = await one.begin("job-1");
-    expect(await one.begin("job-1")).toEqual(first);
+    const first = await one.begin("found-1");
+    expect(await one.begin("found-1")).toEqual(first);
     expect(beside()).toHaveLength(1);
     expect(host.calls.filter((call) => call.startsWith("remove"))).toEqual([]);
-    await one.drop("job-2");
+    await one.drop("found-2");
     expect(beside()).toHaveLength(1);
-    await one.drop("job-1");
+    await one.drop("found-1");
     expect(beside()).toEqual([]);
   });
 
@@ -329,7 +354,96 @@ describe("whose computer is turned off", () => {
   });
 });
 
+describe("Stop of a start where Pilot had nothing", () => {
+  const stopped = { ok: true, stopped: true };
+  const stop = (name: string, check = false, told = false, from = stopPilotComputer) => {
+    host.machines.get(name)!.running = false;
+    return from(name, name, "space", `${name}-start`, check, false, told);
+  };
+
+  it("asks Docker for no computer of Pilot's, while one that had a job still needs that answer", async () => {
+    bot("bot-1");
+    await bot("bot-2").begin();
+    host.deaf = true;
+    for (const check of [false, true]) {
+      expect(await stop("bot-1", check)).toEqual(stopped);
+      // Another bot's job, or what the server remembers of one from long ago, changes nothing for this one.
+      expect(await stop("bot-1", check, true)).toEqual(stopped);
+      expect(await stop("bot-2", check)).toEqual({ ok: false });
+    }
+    host.deaf = false;
+    expect(await stop("bot-2")).toEqual(stopped);
+    expect(beside()).toEqual([]);
+  });
+
+  it("looks for what an earlier process left there, when the server knows of a job", async () => {
+    await bot("bot-1").begin();
+    bot("bot-2");
+    const [own] = beside();
+    vi.resetModules();
+    const later = await import("./stop-gate.js");
+    host.deaf = true;
+    expect(await stop("bot-1", false, true, later.stopPilotComputer)).toEqual({ ok: false });
+    expect(await stop("bot-2", false, false, later.stopPilotComputer)).toEqual(stopped);
+    host.deaf = false;
+    expect(beside()).toEqual([own]);
+    expect(await stop("bot-1", false, true, later.stopPilotComputer)).toEqual(stopped);
+    expect(beside()).toEqual([]);
+  });
+});
+
+describe("a job that is over before its computer was asked for", () => {
+  it("gets none when the request to start comes after the one to end", async () => {
+    const one = bot("bot-1");
+    await one.drop("early-1");
+    expect(await one.begin("early-1")).toEqual({ ok: false, error: "off" });
+    expect(beside()).toEqual([]);
+    expect(host.networks.size).toBe(0);
+    expect(await one.begin("early-2")).toMatchObject({ ok: true });
+  });
+
+  it("keeps none that was still starting", async () => {
+    const one = bot("bot-1");
+    let ended: Promise<unknown> | undefined;
+    host.onStart = () => {
+      ended = one.drop("halfway-1");
+    };
+    expect(await one.begin("halfway-1")).toEqual({ ok: false, error: "off" });
+    await ended;
+    expect(beside()).toEqual([]);
+  });
+});
+
 describe("what is left on Docker", () => {
+  it("removes nothing that is not Pilot's and of this installation at once", async () => {
+    await bot("bot-1").begin();
+    const [own] = beside();
+    const [mine] = [...host.networks.values()];
+    const { "secondfire.pilotOwner": owner, "secondfire.pilotJob": job } = own!.options.Labels;
+    const key = mine!.Labels["secondfire.pilot"]!;
+    const old = { "rakazo.computerOwner": owner!, "rakazo.botId": key };
+    const theirs = { ...mine!.Labels, "secondfire.pilotOwner": "z", "rakazo.computerOwner": "z" };
+    // The same name on another installation, a name from before names were told apart, and one with no word of Pilot.
+    host.networks.set("theirs", { Name: mine!.Name, Labels: theirs });
+    host.networks.set("changed", { Name: mine!.Name, Labels: theirs });
+    host.listed.set("changed", mine!.Labels);
+    host.networks.set("historic", { Name: `rakazo-computer-${key}`, Labels: old });
+    host.networks.set("unsaid", { Name: "rakazo-computer-pilot-notes", Labels: old });
+    host.networks.set("renamed", { Name: "another-name", Labels: mine!.Labels });
+    turnedOn("unsaid", {
+      Labels: { "secondfire.pilotOwner": owner!, "secondfire.pilotJob": job! },
+    });
+    turnedOn("theirs", { Labels: { ...own!.options.Labels, "secondfire.pilotOwner": "z" } });
+    for (const id of ["unsaid", "theirs", "bot-1"])
+      await expect(endPilotBrowser(id)).rejects.toThrow("on this installation");
+    await endPilotBrowser(own!.id);
+    await sweepPilotBrowsers();
+    expect([...host.networks.keys()]).toEqual([
+      ...["theirs", "changed", "historic", "unsaid", "renamed"],
+    ]);
+    expect([...host.machines.keys()]).toEqual(["bot-1", "unsaid", "theirs"]);
+  });
+
   it("leaves no network after a computer that could not be created", async () => {
     host.full = true;
     expect(await bot("bot-1").begin()).toEqual({ ok: false, error: "off" });

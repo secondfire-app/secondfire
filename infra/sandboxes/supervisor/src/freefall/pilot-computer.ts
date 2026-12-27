@@ -27,7 +27,7 @@ import {
   computerNetworkName,
   ensureBotNetwork,
   inspectNetworkIfPresent,
-  removeBotNetwork,
+  removeUnusedComputerNetwork,
 } from "../networks.js";
 import { forgetRemovedComputerScreens } from "../screens.js";
 import {
@@ -35,14 +35,13 @@ import {
   dockerRead,
   endPilotRequests,
   inspect,
+  PILOT_OWNER_LABEL as OWNER_LABEL,
   PILOT_COMPUTER_LABEL,
   pilotRequest,
   runs,
   TURN_OFF,
 } from "./pilot-work.js";
 
-/** Whose it is, on a Docker host that several installations share. */
-const OWNER_LABEL = "secondfire.pilotOwner";
 const JOB_LABEL = "secondfire.pilotJob";
 /**
  * No job lasts this long: ten minutes, what waits for an answer after them, and the end. The
@@ -98,6 +97,16 @@ const keyOf = (labels: Labels) =>
 
 /** The jobs that have a computer of this process, or are getting one, by key. */
 const jobs = new Map<string, { id?: string }>();
+const startOf = ({ id, boot }: Pick<Beside, "id" | "boot">) => `${id} ${boot}`;
+/**
+ * By key, the start of the bot's computer beside which this process began one of Pilot's. It stays until Docker
+ * said that nothing of it is left, so a Stop of any other start has nothing to ask Docker.
+ */
+const begun = new Map<string, string>();
+/** Whether what was left from before this process is gone. */
+let swept = false;
+/** The jobs that were over before their computer was asked for, by when that was. None of them gets one any more. */
+const over = new Map<string, number>();
 /** Each one's tie to this process, by container. When it breaks, the computer turns itself off. */
 const ties = new Map<
   string,
@@ -109,14 +118,27 @@ const labelled = (labels: Labels) =>
   docker.listContainers({
     all: true,
     abortSignal: answered(),
-    filters: { label: Object.entries(labels).map(([name, value]) => `${name}=${value}`) },
+    filters: {
+      label: [
+        PILOT_COMPUTER_LABEL,
+        ...Object.entries(labels).map(([name, value]) => `${name}=${value}`),
+      ],
+    },
   });
 
+/** What Docker says of the very thing about to be removed: Pilot's, and of this installation. */
+const isOurs = (labels: Labels | null | undefined, owner: string) =>
+  Boolean(labels?.[PILOT_COMPUTER_LABEL]) && labels?.[OWNER_LABEL] === owner;
+
 /** Returns once Docker no longer knows it. It never starts again, so a late removal is harmless. */
-async function remove(id: string) {
-  const container = docker.getContainer(id);
-  const before = await inspect(container, answered());
+async function remove(named: string) {
+  const before = await inspect(docker.getContainer(named), answered());
+  const id = before?.Id ?? named;
   if (before) {
+    if (!isOurs(before.Config.Labels, await ownerNow()))
+      throw new Error("Not a computer of Pilot's on this installation");
+    // By Docker's own id: a name could be another one's by now.
+    const container = docker.getContainer(id);
     endPilotRequests(id, before.State.StartedAt);
     await withAbort(container.remove({ force: true }), answered()).catch((error) => {
       // Gone, or Docker is removing it already.
@@ -157,6 +179,7 @@ async function turnOff(labels: Labels) {
  * process, or by a job that is over, also when Docker had removed its computer already.
  */
 async function tidyOnce() {
+  const asked = [...begun.keys()].filter((key) => !jobs.has(key));
   const owner = await ownerNow();
   const left = (await labelled({ [OWNER_LABEL]: owner })).filter(
     ({ Labels }) => !jobs.has(keyOf(Labels)),
@@ -164,20 +187,27 @@ async function tidyOnce() {
   for (const [id, { key }] of ties) if (jobs.get(key)?.id !== id) forget(id);
   const removed = await Promise.allSettled(left.map(({ Id }) => remove(Id)));
   const networks = await dockerRead(
-    docker.listNetworks({ filters: { label: [`rakazo.computerOwner=${owner}`] } }),
+    docker.listNetworks({ filters: { label: [PILOT_COMPUTER_LABEL, `${OWNER_LABEL}=${owner}`] } }),
   );
-  const keys = networks.flatMap(({ Labels }) => Labels?.["rakazo.botId"] ?? []);
   const cleared = await Promise.allSettled(
-    keys.filter((key) => key.startsWith("pilot-")).map((key) => dockerRead(clearNetwork(key))),
+    networks.map(({ Id, Labels }) =>
+      dockerRead(clearNetwork(Id, Labels?.[PILOT_COMPUTER_LABEL] ?? "", owner)),
+    ),
   );
   for (const one of [...removed, ...cleared]) if (one.status === "rejected") throw one.reason;
+  swept = true;
+  for (const key of asked) if (!jobs.has(key)) begun.delete(key);
 }
 
-const clearNetwork = (key: string) =>
+/** By Docker's own id, which never becomes another network's, and only one that still says it is ours. */
+const clearNetwork = (id: string, key: string, owner: string) =>
   withBotLifecycleLock(key, async () => {
     if (jobs.has(key)) return;
-    await removeBotNetwork(key);
-    if (await inspectNetworkIfPresent(computerNetworkNameFor(key)))
+    const network = await inspectNetworkIfPresent(id);
+    if (!network || !isOurs(network.Labels, owner)) return;
+    if (network.Name !== computerNetworkNameFor(key)) return;
+    await removeUnusedComputerNetwork(network.Id);
+    if (await inspectNetworkIfPresent(network.Id))
       throw new Error("The network of Pilot's computer is still there");
   });
 
@@ -223,6 +253,13 @@ export async function isPilotComputer(id: string, name: string, space: string, j
   );
 }
 
+/**
+ * Whether Pilot can have a computer beside this start at all, known without Docker. `told`: the server knows of a
+ * job there, which matters only until what an earlier process left is gone.
+ */
+export const pilotMayBeBeside = (beside: Pick<Beside, "id" | "boot">, told: boolean) =>
+  (told && !swept) || [...begun.values()].includes(startOf(beside));
+
 /** Whether Pilot still has a computer beside this start of the bot's. Turns nothing off. */
 export const pilotBrowserBeside = async (beside: Beside) =>
   (await labelled(labelsOf(await ownerNow(), beside))).length > 0;
@@ -242,7 +279,7 @@ export const endPilotBrowser = async (id: string) => {
   }
 };
 
-/** Turns off the computer of a job whose start nobody heard the end of. */
+/** Turns off the computer of a job whose start nobody heard the end of. A start that comes after this is refused. */
 export async function dropPilotBrowser(
   id: string,
   bot: string,
@@ -250,6 +287,9 @@ export async function dropPilotBrowser(
   job: string,
 ): Promise<PilotComputerReply> {
   const boot = pilotRequest.getStore()?.boot;
+  const now = Date.now();
+  for (const [old, at] of over) if (now - at > MOST_S * 1_000) over.delete(old);
+  over.set(job, now);
   if (boot)
     // After a start that is still going on.
     await withBotLifecycleLock(bot, async () =>
@@ -290,7 +330,8 @@ async function start(asked: Job, signal: AbortSignal): Promise<PilotComputerRepl
     return Boolean(info && runs(info, boot) && isRakazoContainer(info, bot, space)) && info;
   };
   const beside = await owns();
-  if (!beside || signal.aborted) return OFF;
+  const ended = () => signal.aborted || over.has(job);
+  if (!beside || ended()) return OFF;
   const owner = await ownerNow();
   const labels = { ...labelsOf(owner, asked), [JOB_LABEL]: job };
   const key = keyOf(labels);
@@ -310,6 +351,7 @@ async function start(asked: Job, signal: AbortSignal): Promise<PilotComputerRepl
   }
   const mine: { id?: string } = {};
   jobs.set(key, mine);
+  begun.set(key, startOf(asked));
 
   const deadline = requestDeadline(START_MS, "Docker did not start Pilot's computer in time.");
   const asks: Promise<unknown>[] = [];
@@ -318,7 +360,7 @@ async function start(asked: Job, signal: AbortSignal): Promise<PilotComputerRepl
     asks.push(call);
     return withAbort(call, deadline.signal);
   };
-  const over = () => {
+  const done = () => {
     if (jobs.get(key) === mine) jobs.delete(key);
     void tidy();
   };
@@ -337,17 +379,17 @@ async function start(asked: Job, signal: AbortSignal): Promise<PilotComputerRepl
     const tied = ties.get(created.id);
     if (tied) tied.boot = State.StartedAt;
     // Also when Docker no longer says whether the bot's computer is on.
-    void Promise.race([docker.getContainer(id).wait(), created.wait()]).then(over, over);
-    if (!State.Running || signal.aborted || !(await owns()))
+    void Promise.race([docker.getContainer(id).wait(), created.wait()]).then(done, done);
+    if (!State.Running || ended() || !(await owns()))
       throw new Error("The job ended while its computer was starting");
     return { ok: true, computer: { id: created.id, botId: name, boot: State.StartedAt } };
   } catch (error) {
     getLogger().error("Pilot's computer did not start", error);
     if (jobs.get(key) === mine) jobs.delete(key);
     await bestEffort("turn off Pilot's computer", turnOff(labels));
-    over();
+    done();
     // What Docker does late is nobody's, and goes as well.
-    void Promise.allSettled(asks).then(over);
+    void Promise.allSettled(asks).then(done);
     return OFF;
   } finally {
     deadline.dispose();

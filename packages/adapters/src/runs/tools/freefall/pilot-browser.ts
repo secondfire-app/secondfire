@@ -4,6 +4,9 @@ import { PilotComputerReplySchema, PilotPageReplySchema } from "@rakazo/contract
 import { keepPilotBrowser } from "@rakazo/db";
 import type { RunContext } from "../../assembly/run-context.js";
 
+/** How long a computer that nobody uses has to go off. */
+const OFF_MS = 30_000;
+
 /** Pilot's own computer, reached the way the bot's is. No bot has its name, so no tool of a bot can ask for it. */
 export const pilotRef = (computer: ComputerRef, { id, botId }: PilotComputer): ComputerRef => ({
   ...computer,
@@ -34,8 +37,11 @@ export async function startPilotBrowser(
   );
   if (!reply?.ok) return reply?.error ?? "off";
   if (await keepPilotBrowser(prisma, ctx.runId, job, reply.computer)) return;
-  // A no or a Stop came first, and nobody else knows of this computer.
-  await endPilotBrowser(ctx.deps, computer, reply.computer, job, ctx.context);
+  // A no or a Stop came first, and nobody else knows of this computer. That Stop ended this run's own signal.
+  await endPilotBrowser(ctx.deps, computer, reply.computer, job, {
+    ...ctx.context,
+    signal: AbortSignal.timeout(OFF_MS),
+  });
   return "off";
 }
 

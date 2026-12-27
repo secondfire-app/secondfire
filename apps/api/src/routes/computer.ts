@@ -990,12 +990,12 @@ export function computerRoutes(ctx: RouterContext) {
           input.controlLeaseId,
         );
         const interactive = holder && !input.viewOnly;
-        // SECONDFIRE: freefall-engine
-        const pilot = interactive ? {} : await pilotScreenLink(deps, context, bot, computer);
-        if (pilot.link) return pilot.link;
         const screenRef = await wakeableComputerRef(deps.prisma, computer);
         const screenCtx = computerContext(context.actor, bot.id, "screen");
         await hydrateComputerBrowserSync(deps, screenRef, screenCtx, bot.id);
+        // SECONDFIRE: freefall-engine
+        const pilot = interactive ? {} : await pilotScreenLink(deps, context, bot, computer);
+        if (pilot.link) return pilot.link;
         const session = await deps.sandbox
           .connectScreen(
             screenRef,
@@ -1004,7 +1004,14 @@ export function computerRoutes(ctx: RouterContext) {
               interactive,
               controlToken: interactive ? (computer.controlLeaseId ?? undefined) : undefined,
             },
-            await computerScreenContext(deps.prisma, context.actor, computer.id, bot.id, "screen"),
+            await computerScreenContext(
+              deps.prisma,
+              context.actor,
+              computer.id,
+              bot.id,
+              "screen",
+              pilot.lease, // SECONDFIRE: freefall-engine
+            ),
           )
           .catch(async (error: unknown) => {
             if (error instanceof ComputerScreenUnavailableError) {
@@ -1069,11 +1076,18 @@ export function computerRoutes(ctx: RouterContext) {
         if (!(await stillWaiting())) return { image: null };
         const own = await wakeableComputerRef(deps.prisma, computer);
         // SECONDFIRE: freefall-engine
-        const { ref, holds } = await pilotPictured(deps.prisma, context, bot, computer, own);
+        const { ref, lease, holds } = await pilotPictured(deps.prisma, context, bot, computer, own);
         const observation = await deps.sandbox
           .observe(
             ref, // SECONDFIRE: freefall-engine
-            await computerScreenContext(deps.prisma, context.actor, computer.id, bot.id, "screen"),
+            await computerScreenContext(
+              deps.prisma,
+              context.actor,
+              computer.id,
+              bot.id,
+              "screen",
+              lease, // SECONDFIRE: freefall-engine
+            ),
           )
           .catch(async (error: unknown) => {
             if (ref !== own) return null; // SECONDFIRE: freefall-engine

@@ -35,7 +35,8 @@ export function registerFreefall(app: typeof supervisorApp) {
     const stop = FreefallStopCommandSchema.safeParse(request);
     if (bot && space && stop.success) {
       const { boot, check, force } = stop.data;
-      return c.json(await stopPilotComputer(id, bot, space, boot, check, force));
+      const beside = c.req.header("x-secondfire-pilot-beside") !== undefined;
+      return c.json(await stopPilotComputer(id, bot, space, boot, check, force, beside));
     }
     if (bot && space && FreefallBootCommandSchema.safeParse(request).success)
       return c.json(await pilotBoot(id, bot, space).catch(() => ({ ok: false })));

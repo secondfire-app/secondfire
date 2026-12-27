@@ -888,6 +888,15 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect([machine.on, page.opened, await permits()]).toEqual([[], [], []]);
   });
 
+  it("keeps which computer a job has when that job asks for it once more", async () => {
+    const runId = await upToSend();
+    const job = (await permits())[0]!.effect_id;
+    const own = await pilotBrowser(system, runId, job);
+    expect(own).toBeDefined();
+    expect(await keepPilotBrowser(system, runId, job)).toBe(true);
+    expect(await pilotBrowser(system, runId, job)).toEqual(own);
+  });
+
   it("finds it also when this server ended before it could write which one it was", async () => {
     const runId = await ask();
     const { messageId, card } = await pending(runId);
