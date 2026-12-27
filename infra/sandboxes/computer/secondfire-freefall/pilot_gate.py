@@ -164,6 +164,8 @@ class Gate(Ends):
         self.yes, self.submits, self.wire, self.clear = yes, submits, wire, clear or (lambda: None)
         # What a yes lets go waits here for its own turn. Then the site must answer to it.
         self.leaving, self.answers = [], {}
+        # Whether any site answered since, also only to send the browser on.
+        self.heard = False
         self.covered = [self.site, *([leads] if leads else [])]
         self.settled = self.left = False
         self.began = 0
@@ -253,7 +255,10 @@ class Gate(Ends):
             raise Unwatched()
         self.lines.begin(talks)
         self.all_watched()
-        # Whoever is there says so again: a page that went without a word is nobody to wait for.
+        self.ask_again()
+
+    def ask_again(self):
+        """Whoever is there says so again: a page that went without a word is nobody to wait for."""
         self.pages, self.gone, self.here = {page: session for page, session in self.pages.items() if self.silent(session)}, set(), set()
         self.untell()
         asked = {number: session for number, session in self.tell("begin()").items() if not self.silent(session)}
@@ -537,6 +542,7 @@ class Gate(Ends):
             self.decide()
         elif method == "Network.requestWillBeSent":
             if params.get("redirectResponse"):
+                self.heard = True
                 self.answer(params["requestId"], params["redirectResponse"]["status"])
                 if self.leads_on(params["requestId"]):
                     self.onward, self.final = (params["request"]["url"], session, params["requestId"]), None
@@ -547,6 +553,7 @@ class Gate(Ends):
                 self.seen[params["requestId"]] = origin(params["request"]["url"])
                 self.parts[params["requestId"]] = params["loaderId"]
         elif method == "Network.responseReceived":
+            self.heard = True
             self.answer(params["requestId"], params["response"]["status"])
             self.going |= any(number == params["requestId"] for number, _ in self.coming.values())
         elif method == "Network.responseReceivedExtraInfo" and params["statusCode"] // 100 != 3:

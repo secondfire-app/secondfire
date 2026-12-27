@@ -44,6 +44,7 @@ import { glassHeaderOptions } from "../components/native/glass-title";
 import { NativeActionButton } from "../components/native/native-action-button";
 import { NativeSymbol } from "../components/native/native-symbol";
 import { SecondfirePilotSetting } from "../components/settings/secondfire-pilot-setting"; // SECONDFIRE: freefall-engine
+import { SecondfirePilotSitesRow } from "../components/settings/secondfire-pilot-sites-row"; // SECONDFIRE: freefall-engine
 import {
   SettingsGroup,
   SettingsLabel,
@@ -736,6 +737,7 @@ function BotSettings() {
                 })}
               />
             ) : null}
+            {bot ? <SecondfirePilotSitesRow botId={bot.id} /> : null}
             {/* Only someone who can switch it sees a shared bot's choice; a private bot always says so. */}
             {bot?.canChangeConversationMode || conversationMode.value === "private" ? (
               <SettingsGroup>

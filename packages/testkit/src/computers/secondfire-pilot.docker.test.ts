@@ -1,14 +1,8 @@
-import type { ChildProcess } from "node:child_process";
-import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { once } from "node:events";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
-import type { AddressInfo } from "node:net";
-import { connect, createServer } from "node:net";
+import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
 import type {
   ComputerStatus,
   MessageBlock,
@@ -22,101 +16,27 @@ import type {
 import { encodeLoginSecret, pilotCardTexts } from "@rakazo/contracts";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { startPostgres } from "../cli/postgres.js";
+import { openHand, screenTarget } from "../pilot/hand.js";
 import type { Job } from "../pilot/jobs.js";
 import { request, wrong } from "../pilot/jobs.js";
-import { openSite, startThere, stateThere } from "../pilot/measure.js";
+import { openSite } from "../pilot/measure.js";
+import {
+  ADDRESS,
+  answers,
+  BY_HAND,
+  CODE,
+  docker,
+  IMAGE,
+  MAIL,
+  openMail,
+  openSupervisor,
+  PASSWORD,
+  PLACE,
+} from "../pilot/real-computer.js";
 import { prepareStandIn } from "../pilot/stand-in-env.js";
-import { rpc } from "../screenshots/ios-screenshot-seed.js";
+import { ensureUser, rpc } from "../screenshots/ios-screenshot-seed.js";
 
 type Card = Extract<MessageBlock, { kind: "ask" }>;
-const docker = (...args: string[]) => execFileSync("docker", args, { encoding: "utf8" }).trim();
-
-/** Where a computer finds this machine: the invented sites are here, and no computer is part of them. */
-const ADDRESS = process.env.RUN_PILOT_COMPUTER_DOCKER === "1" ? gateway() : "";
-function gateway() {
-  return docker("network", "inspect", "bridge", "--format", "{{(index .IPAM.Config 0).Gateway}}");
-}
-const PLACE = { run: [], address: ADDRESS };
-const MAIL = `https://${ADDRESS}:8792`;
-const PASSWORD = "Invented/word + 7 keys";
-const IMAGE = "rakazo/computer:invented-mail";
-type MailState = { logins: boolean[]; sent: Array<Record<string, string>>; receipt: string };
-
-/** Mail with a sign-in, and an image of the computer whose browser trusts the certificate made for it. */
-async function openMail(dataDir: string) {
-  const [key, folder] = [randomUUID(), await mkdtemp(path.join(dataDir, "mail-"))];
-  const file = (name: string) => path.join(folder, name);
-  execFileSync(
-    "openssl",
-    [
-      ...["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=invented"],
-      ...["-addext", `subjectAltName=IP:${ADDRESS}`, "-keyout", file("key"), "-out", file("cert")],
-    ],
-    { stdio: "pipe" },
-  );
-  const [secret, certificate] = [
-    await readFile(file("key"), "utf8"),
-    await readFile(file("cert"), "utf8"),
-  ];
-  await writeFile(file("mail.pem"), secret + certificate, { mode: 0o600 });
-  const bytes = certificate.replace(/-----[^-]+-----|\s/g, "");
-  const image = await mkdtemp(path.join(dataDir, "image-"));
-  await writeFile(path.join(image, "mail.json"), JSON.stringify({ CACertificates: [bytes] }));
-  const places = ["/etc/opt/chrome", "/etc/chromium"].map(
-    (place) => `COPY --chmod=644 mail.json ${place}/policies/managed/invented-mail.json`,
-  );
-  await writeFile(
-    path.join(image, "Dockerfile"),
-    ["FROM rakazo/computer:local", ...places, ""].join("\n"),
-  );
-  docker("build", "--quiet", "--tag", IMAGE, image);
-  await startThere([], "./mail.py", [ADDRESS, 8792, key, PASSWORD, file("mail.pem")], {
-    url: `${MAIL}/ready/state`,
-    key,
-  });
-  return (job: string) => stateThere<MailState>([], `${MAIL}/${job}/state`, key);
-}
-
-/** The supervisor as a server runs it: a process of its own, which can end at any moment. */
-async function openSupervisor() {
-  const probe = createServer().listen(0, "127.0.0.1");
-  await once(probe, "listening");
-  const { port } = probe.address() as AddressInfo;
-  await new Promise((done) => probe.close(done));
-  const folder = fileURLToPath(new URL("../../../../infra/sandboxes/supervisor/", import.meta.url));
-  let process_: ChildProcess;
-  const start = async (more: NodeJS.ProcessEnv = {}) => {
-    process_ = spawn(process.execPath, ["--import", "tsx", path.join(folder, "src/index.ts")], {
-      cwd: folder,
-      env: { ...process.env, SUPERVISOR_PORT: String(port), ...more },
-      stdio: ["ignore", "ignore", "inherit"],
-    });
-    await vi.waitFor(async () => expect(await answers("127.0.0.1", port)).toBe(true), {
-      timeout: 60_000,
-      interval: 200,
-    });
-  };
-  const kill = async () => {
-    const gone = once(process_, "exit");
-    process_.kill("SIGKILL");
-    await gone;
-  };
-  await start();
-  return { url: `http://127.0.0.1:${port}`, start, kill };
-}
-
-/** Whether anything listens there, from this machine. */
-const answers = (host: string, port: number) =>
-  new Promise<boolean>((done) => {
-    const socket = connect({ host, port, timeout: 2_000 });
-    const say = (yes: boolean) => {
-      socket.destroy();
-      done(yes);
-    };
-    socket.once("connect", () => say(true));
-    socket.once("error", () => say(false)).once("timeout", () => say(false));
-  });
-
 /** Every computer Pilot has now. */
 const pilots = () =>
   docker("ps", "--all", "--quiet", "--no-trunc", "--filter", "label=secondfire.pilot")
@@ -270,10 +190,12 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     for (const close of closing.reverse()) await close();
   }, 60_000);
   // Whatever became of a job, its computer went with it, and so did its network.
-  afterEach(
-    () => vi.waitFor(() => expect([pilots(), lines()]).toEqual([[], []]), { timeout: 20_000 }),
-    30_000,
-  );
+  afterEach(async ({ task }) => {
+    // A test that failed halfway leaves its job to no other one.
+    if (task.result?.state === "fail")
+      await call("threads/stop", { botId: standIn.target.botId, stopId: randomUUID() });
+    await vi.waitFor(() => expect([pilots(), lines()]).toEqual([[], []]), { timeout: 20_000 });
+  }, 60_000);
 
   /** Pilot's computer of the job that is on. */
   const pilot = () => {
@@ -283,8 +205,13 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     return own!;
   };
 
-  const call = <T>(procedure: string, body: object) =>
-    rpc<T>(standIn.target.server, standIn.target.headers, procedure, body);
+  /** Everything the server answered. */
+  const answered: unknown[] = [];
+  const call = async <T>(procedure: string, body: object) => {
+    const reply = await rpc<T>(standIn.target.server, standIn.target.headers, procedure, body);
+    answered.push(reply);
+    return reply;
+  };
   const chat = () => call<ThreadSnapshot>("threads/get", { botId: standIn.target.botId });
   const send = (text: string) =>
     call<{ runId: string }>("threads/send", { botId: standIn.target.botId, text });
@@ -440,6 +367,44 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
       .map(({ action, site: where, result, consent }) => [action, where, result, consent]);
   };
 
+  /** Looks everywhere a secret could be left behind, in the ways a program would write it. `more`: a log that is gone now. */
+  async function nowhere(secrets: string[], more = "") {
+    const forms = secrets.flatMap((secret) => [
+      secret,
+      encodeURIComponent(secret),
+      new URLSearchParams([["", secret]]).toString().slice(1),
+      JSON.stringify(secret).slice(1, -1),
+      Buffer.from(secret).toString("base64"),
+    ]);
+    const tables = await standIn.prisma.$queryRaw<Array<{ name: string }>>`
+      SELECT format('%I.%I', schemaname, tablename) AS name FROM pg_tables
+      WHERE schemaname NOT IN ('pg_catalog', 'information_schema')`;
+    const rows = [];
+    for (const { name } of tables)
+      rows.push(
+        await standIn.prisma.$queryRawUnsafe(`SELECT row_to_json(t)::text AS row FROM ${name} t`),
+      );
+    const kept = {
+      model: standIn.asked,
+      rows,
+      refused: standIn.refused,
+      answered,
+      log: [docker("logs", computer), supervisor.said(), more],
+    };
+    for (const [place, found] of Object.entries(kept))
+      for (const form of forms)
+        expect(JSON.stringify(found).includes(JSON.stringify(form).slice(1, -1)), place).toBe(
+          false,
+        );
+    // A page keeps a copy of what is written in it, in a browser that is gone. The bot's own computer never had any.
+    expect(pilots()).toEqual([]);
+    const search = [...forms.flatMap((form) => ["-e", form]), "/home", "/tmp", "/var"];
+    // It finds nothing, and ends with 1 to say so.
+    expect(() => docker("exec", "--user", "0", computer, "grep", "-rlaF", ...search)).toThrow(
+      expect.objectContaining({ stdout: "" }),
+    );
+  }
+
   it("signs in, shows the whole message, and sends it once", async () => {
     const { runId } = await write("whole");
     await answer(runId, [pilotCardTexts.job, MAIL], true);
@@ -458,55 +423,7 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
       ["send", MAIL, "sent", "step"],
     ]);
 
-    // Everywhere the password could be left behind, in the ways a program would write it.
-    const forms = [
-      PASSWORD,
-      encodeURIComponent(PASSWORD),
-      new URLSearchParams([["", PASSWORD]]).toString().slice(1),
-      JSON.stringify(PASSWORD).slice(1, -1),
-      Buffer.from(PASSWORD).toString("base64"),
-    ];
-    const tables = await standIn.prisma.$queryRaw<Array<{ name: string }>>`
-      SELECT format('%I.%I', schemaname, tablename) AS name FROM pg_tables
-      WHERE schemaname NOT IN ('pg_catalog', 'information_schema')`;
-    const rows = [];
-    for (const { name } of tables)
-      rows.push(
-        await standIn.prisma.$queryRawUnsafe(`SELECT row_to_json(t)::text AS row FROM ${name} t`),
-      );
-    const kept = {
-      model: standIn.asked,
-      rows,
-      refused: standIn.refused,
-      log: docker("logs", computer),
-    };
-    for (const [place, found] of Object.entries(kept))
-      for (const form of forms)
-        expect(JSON.stringify(found).includes(JSON.stringify(form).slice(1, -1)), place).toBe(
-          false,
-        );
-    // The page kept a copy of what was written in it, in a browser that is gone. The bot's own computer never had any.
-    expect(pilots()).toEqual([]);
-    const search = forms.flatMap((form) => ["-e", form]);
-    const files = () => {
-      try {
-        return docker(
-          "exec",
-          "--user",
-          "0",
-          computer,
-          "grep",
-          "-rlaF",
-          ...search,
-          "/home",
-          "/tmp",
-          "/var",
-        );
-      } catch (error) {
-        return (error as { stdout: string }).stdout.trim();
-      }
-    };
-    expect(files()).toBe("");
+    await nowhere([PASSWORD]);
   }, 240_000);
 
   it("stays signed in for the next job only after a yes for good, until that is taken back", async () => {
@@ -854,5 +771,223 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     await sleep(3_000);
     expect((await site.state("orphan")).sent).toEqual([]);
     await worksAgain("after-orphan");
+  }, 300_000);
+
+  const byHand = (job: string, what = `scrivi a paola@posta.example «${TEXT}»`) =>
+    send(`Nel browser del tuo computer apri ${BY_HAND}/${job}/write e ${what}.`);
+  /** The sites that still know the browser of the next job. */
+  const known = async () => {
+    const { botId } = standIn.target;
+    return (await call<Array<{ site: string }>>("pilot/signIns", { botId })).map(
+      ({ site }) => site,
+    );
+  };
+  /** The card that lends Pilot's browser to the person. */
+  async function turn(runId: string) {
+    const { card } = await question(runId, []);
+    expect(card.pilotSignIn).toEqual({ site: BY_HAND });
+    return card.approvalEffectId!;
+  }
+  /** They open it where they always see the bot's screen, in a browser: there the link is tied to its cookie. */
+  async function takeOver() {
+    const { botId, server, headers } = standIn.target;
+    const { leaseId } = await call<{ leaseId: string }>("computer/takeover", { botId });
+    const { url } = await rpc<{ url: string }>(
+      server,
+      { cookie: headers.cookie, origin: process.env.WEB_ORIGIN! },
+      "computer/screenUrl",
+      { botId, controlLeaseId: leaseId },
+    );
+    const target = (await screenTarget(server, url))!;
+    return { url, target, hand: await openHand(target) };
+  }
+  const shown = (job: string, title: string) =>
+    vi.waitFor(async () => expect((await mail(job)).shown.at(-1)).toBe(encodeURI(title)), {
+      timeout: 20_000,
+      interval: 200,
+    });
+  type Hand = Awaited<ReturnType<typeof openHand>>;
+  async function signInByHand(hand: Hand, job: string, title = "Accesso") {
+    await shown(job, title);
+    await hand.click();
+    await hand.write("mario@posta.example");
+    await hand.press("Tab");
+    await hand.write(PASSWORD);
+    await hand.press("Enter");
+    await shown(job, "Codice");
+    await hand.click();
+    await hand.write(CODE);
+    await hand.press("Enter");
+    await shown(job, "Posta");
+  }
+  const giveBack = (runId: string, reason: "done" | "skipped" = "done") =>
+    call("computer/release", { botId: standIn.target.botId, runId, reason });
+  const leave = () => call("pilot/leave", { botId: standIn.target.botId, site: BY_HAND });
+
+  it("lends its browser to the person where only they can sign in, and learns nothing of what they write", async () => {
+    await boot();
+    const { botId, server, headers } = standIn.target;
+    const { runId } = await byHand("hand");
+    await answer(runId, [pilotCardTexts.job, BY_HAND], true);
+    await turn(runId);
+    const { url, target, hand } = await takeOver();
+    const stranger = await ensureUser(
+      server,
+      `other-${randomUUID()}@example.test`,
+      randomUUID(),
+      "Altri",
+    );
+    for (const procedure of ["takeover", "screenUrl", "preview", "release"])
+      await expect(
+        rpc(server, stranger.headers, `computer/${procedure}`, { botId }),
+        procedure,
+      ).rejects.toThrow();
+    expect(await screenTarget(server, url, stranger.headers.cookie)).toBeUndefined();
+    expect(await screenTarget(server, url, headers.cookie)).toBeDefined();
+
+    const used = () => [
+      standIn.asked.length,
+      ...Object.entries(standIn.pieces).flatMap(([piece, times]) =>
+        piece.startsWith("pilot") ? times.length : [],
+      ),
+    ];
+    const before = used();
+    await signInByHand(hand, "hand");
+    await hand.press("F9");
+    await vi.waitFor(async () => expect((await mail("hand")).keys).toBe(1), 10_000);
+    expect(await call("computer/preview", { botId, runId })).toEqual({ image: null });
+    expect(used()).toEqual(before);
+    const log = docker("logs", pilot());
+
+    await giveBack(runId);
+    await vi.waitFor(() => expect(hand.closed()).toBe(true), 10_000);
+    expect(await screenTarget(server, url)).toBeUndefined();
+    await expect(openHand(target)).rejects.toThrow();
+    await answer(runId, draft, true);
+    const { status, said } = await ended(runId);
+    const { receipt, ...found } = await mail("hand");
+    expect([status, found]).toEqual([
+      "completed",
+      expect.objectContaining({
+        logins: [true],
+        codes: [true],
+        sent: [{ to: "paola@posta.example", text: TEXT }],
+        keys: 1,
+      }),
+    ]);
+    expect(said).toContain(receipt);
+    await nowhere([PASSWORD, CODE], log);
+
+    expect(await known()).toContain(BY_HAND);
+    const again = await byHand("hand");
+    await answer(again.runId, [pilotCardTexts.job, BY_HAND], true);
+    await answer(again.runId, draft, true);
+    expect((await ended(again.runId)).said).toContain(receipt);
+    await leave();
+    const last = await byHand("hand");
+    await answer(last.runId, [pilotCardTexts.job, BY_HAND], true);
+    await turn(last.runId);
+    await giveBack(last.runId, "skipped");
+    expect((await ended(last.runId)).status).toBe("completed");
+    expect(await mail("hand")).toMatchObject({ logins: [true], sent: [{}, {}] });
+    expect(await known()).not.toContain(BY_HAND);
+  }, 300_000);
+
+  it("keeps only the site of the job when the person signs in with another company", async () => {
+    await boot();
+    for (const visits of [[false], [false, false]]) {
+      const { runId } = await byHand("company");
+      await answer(runId, [pilotCardTexts.job, BY_HAND], true);
+      await turn(runId);
+      const { hand } = await takeOver();
+      await shown("company", "Accesso");
+      await hand.click();
+      await signInByHand(hand, "company", "Azienda");
+      expect((await mail("company")).company).toEqual(visits);
+      await giveBack(runId);
+      await answer(runId, draft, true);
+      expect((await ended(runId)).status).toBe("completed");
+      expect(await known()).toContain(BY_HAND);
+      await leave();
+    }
+    expect((await mail("company")).sent).toHaveLength(2);
+  }, 300_000);
+
+  it("never lets out what was stopped before the person had the browser", async () => {
+    await boot();
+    // The page tries to send while the model still thinks about the next step.
+    standIn.pace.answerMs = 6_000;
+    const { runId } = await byHand(
+      "outbox",
+      "apri la scheda D20 e dimmi il codice di ritiro che mostra",
+    );
+    await answer(runId, [pilotCardTexts.job, BY_HAND], true);
+    await turn(runId);
+    standIn.pace.answerMs = 0;
+    const lines = await call<PilotHistoryEntry[]>("pilot/history", {
+      botId: standIn.target.botId,
+      runId,
+    });
+    expect(lines.find(({ action }) => action === "click")?.result).toBe("stopped");
+    const { hand } = await takeOver();
+    await signInByHand(hand, "outbox");
+    await giveBack(runId);
+    const { said } = await ended(runId);
+    const { receipt } = await mail("outbox");
+    expect(said).toContain(receipt);
+    await sleep(3_000);
+    expect((await mail("outbox")).sent).toEqual([]);
+    await leave();
+  }, 300_000);
+
+  it("ends after one look when the site still asks", async () => {
+    await boot();
+    const { runId } = await byHand("still");
+    await answer(runId, [pilotCardTexts.job, BY_HAND], true);
+    await turn(runId);
+    const before = standIn.asked.length;
+    await giveBack(runId);
+    expect((await ended(runId)).status).toBe("completed");
+    // Freefall's questions about a plan repeat the task too: only what asks for a plan is a look.
+    const looks = standIn.asked
+      .slice(before)
+      .filter((prompt) => prompt.includes("on the screen, and nothing else"))
+      .map((prompt) => (prompt.includes("Evaluate each question") ? "check" : "plan"));
+    expect(looks.filter((look) => look === "plan")).toEqual(["plan"]);
+    const cards = (await chat()).messages
+      .filter((message) => message.runId === runId)
+      .flatMap(({ blocks }) =>
+        blocks.flatMap((one) => (one.kind === "ask" ? (one.pilotSignIn ?? []) : [])),
+      );
+    expect(cards).toEqual([{ site: BY_HAND, again: true }]);
+    expect(await mail("still")).toMatchObject({ logins: [], sent: [] });
+    expect(await known()).not.toContain(BY_HAND);
+  }, 180_000);
+
+  it("closes the browser and keeps nothing when the person's turn is cut off", async () => {
+    for (const [job, cut] of Object.entries({
+      "hand-stop": () => stop(),
+      "hand-late": (runId: string, card: string) => standIn.expire(runId, card),
+      "hand-orphan": async (runId: string) => {
+        await supervisor.kill();
+        await vi.waitFor(() => expect(pilots()).toEqual([]), { timeout: 20_000, interval: 100 });
+        await supervisor.start();
+        await giveBack(runId);
+      },
+    })) {
+      await boot();
+      const { runId } = await byHand(job);
+      await answer(runId, [pilotCardTexts.job, BY_HAND], true);
+      const card = await turn(runId);
+      const { hand } = await takeOver();
+      await signInByHand(hand, job);
+      await cut(runId, card);
+      expect((await ended(runId)).status, job).toBe(
+        job === "hand-stop" ? "cancelled" : "completed",
+      );
+      await vi.waitFor(() => expect([pilots(), hand.closed()]).toEqual([[], true]), 20_000);
+      expect((await mail(job)).sent, job).toEqual([]);
+      expect(await known(), job).not.toContain(BY_HAND);
+    }
   }, 300_000);
 });

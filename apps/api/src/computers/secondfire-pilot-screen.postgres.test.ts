@@ -6,7 +6,7 @@ import type { Actor } from "@rakazo/contracts";
 import { SCREEN_TARGET_ENDPOINT, SCREEN_VISITOR_HEADER } from "@rakazo/core/node/screen-capability";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, createThreadEvents, setBotAccess } from "@rakazo/db";
+import { asSystem, createDb, createThreadEvents, pilotHistory, setBotAccess } from "@rakazo/db";
 import { Hono } from "hono";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
@@ -129,6 +129,72 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
         FROM secondfire_pilot_bots WHERE bot_id = ${botId}`;
       return () => system.$executeRaw`DELETE FROM pilot_work WHERE run_id = ${run.id}`;
     }
+
+    /** The same job once it asked its person to sign in: Pilot's browser is theirs until they answer the card. */
+    async function theirTurn(userId: string, minutes = 10) {
+      const over = await working(userId);
+      const { id: runId, threadId } = await system.run.findFirstOrThrow({
+        where: { botId, userId },
+        orderBy: { createdAt: "desc" },
+      });
+      const { id: job } = await system.externalEffect.findFirstOrThrow({ where: { runId } });
+      const site = "https://posta.example";
+      const expiresAt = Date.now() + minutes * 60_000;
+      const turn = await system.externalEffect.create({
+        data: {
+          spaceId,
+          runId,
+          kind: "pilot_work",
+          idempotencyKey: `${runId}-turn`,
+          status: "intended",
+          request: {
+            pilot: {
+              computerId: own("computer"),
+              boot: "start-1",
+              job,
+              expiresAt,
+              signIn: { site, left: 60_000 },
+            },
+          },
+        },
+      });
+      await system.run.update({ where: { id: runId }, data: { status: "waiting_input" } });
+      await system.$executeRaw`
+        INSERT INTO pilot_history (id, space_id, thread_id, run_id, user_id, bot_id, site, action,
+          result, consent, confirmed_by, confirmed_at)
+        VALUES (${job}, ${spaceId}, ${threadId}, ${runId}, ${userId}, ${botId}, ${site}, 'job',
+          'allowed', 'job', ${userId}, now())`;
+      await system.message.create({
+        data: {
+          threadId,
+          runId,
+          seq: await system.message.count({ where: { threadId } }),
+          role: "bot",
+          blocks: [
+            {
+              kind: "ask",
+              approvalEffectId: turn.id,
+              computerProposal: true,
+              pilotSignIn: { site },
+              text: "Sign in",
+              status: "pending",
+              actions: [
+                { id: "allow", label: "I'm done" },
+                { id: "deny", label: "Skip" },
+              ],
+            },
+          ],
+        },
+      });
+      const answered = async () =>
+        (await system.externalEffect.findUniqueOrThrow({ where: { id: turn.id } })).status;
+      return { over, runId, turn: turn.id, threadId, answered };
+    }
+    const drive = async (userId: string) => {
+      asked = [];
+      const { url } = await client(userId).computer.screenUrl({ botId });
+      return { url, asked };
+    };
 
     beforeAll(async () => {
       migrator = createDb(migrationUrl!);
@@ -355,6 +421,110 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
         undefined,
       ]);
       await system.computerExecutionLease.deleteMany({ where: { botId: otherBot } });
+    });
+
+    it("gives it to the person who signs in, with their keyboard, and takes it back as they answer", async () => {
+      const { over, runId, threadId, turn, answered } = await theirTurn(owner);
+      const api = client(owner);
+      expect(await api.computer.status({ botId })).toMatchObject({
+        takeoverRequested: true,
+        pilotSignIn: true,
+      });
+      expect((await api.computer.status({ botId })).pendingProposal).toBeUndefined();
+      expect(await client(colleague).computer.status({ botId })).toMatchObject({
+        takeoverRequested: false,
+      });
+      // Nobody takes a picture of what they do there, not even they.
+      asked = [];
+      expect((await api.computer.preview({ botId })).image).toBeNull();
+      expect(asked).toEqual([]);
+
+      const { leaseId } = await api.computer.takeover({ botId });
+      const { url, asked: which } = await drive(owner);
+      expect(which).toEqual([PILOT]);
+      expect(vi.mocked(sandbox.connectScreen).mock.lastCall![1]).toEqual({
+        view: "stream",
+        interactive: true,
+        controlToken: leaseId,
+      });
+      expect(url).not.toContain("view_only=true");
+      expect(await opens(url, signIn(owner))).toBe(200);
+      expect(await opens(url, signIn(colleague))).toBe(403);
+      await drive(owner);
+      const lines = async () =>
+        (await pilotHistory(system, { spaceId, threadId, runId })).filter(
+          ({ byPerson }) => byPerson,
+        );
+      expect(await lines()).toHaveLength(1);
+      await expect(client(colleague).computer.takeover({ botId })).rejects.toThrow();
+
+      await api.computer.release({ botId, reason: "done" });
+      expect(await answered()).toBe("approved");
+      expect(await opens(url)).toBe(403);
+      const row = await system.computer.findUniqueOrThrow({ where: { id: own("computer") } });
+      expect(row.controlHolder).toBe("none");
+      expect(turn).toBeTruthy();
+      await over();
+    });
+
+    it("skips it from the window, and answers nothing for anybody else", async () => {
+      const { over, runId, answered } = await theirTurn(owner);
+      await expect(
+        client(colleague).computer.release({ botId, reason: "done", runId }),
+      ).rejects.toThrow();
+      expect(await answered()).toBe("intended");
+      await client(owner).computer.release({ botId, reason: "skipped" });
+      expect(await answered()).toBe("denied");
+      await over();
+    });
+
+    it("lets nobody drive it once the turn is over, also when that comes while the screen connects", async () => {
+      const { over, turn } = await theirTurn(owner);
+      const api = client(owner);
+      await api.computer.takeover({ botId });
+      const { url } = await drive(owner);
+      expect(await opens(url)).toBe(200);
+      const free = vi.spyOn(sandbox, "setScreenControl");
+      vi.mocked(sandbox.connectScreen).mockImplementationOnce(async () => {
+        await system.externalEffect.update({ where: { id: turn }, data: { status: "approved" } });
+        return { url: "http://127.0.0.1:49152/embed.html" } as never;
+      });
+      expect((await drive(owner)).url).toBeNull();
+      expect(free).toHaveBeenCalledWith(
+        expect.objectContaining({ id: PILOT }),
+        false,
+        expect.anything(),
+      );
+      expect(await opens(url)).toBe(403);
+      // From here on whoever holds the screen has the bot's own, as ever.
+      expect((await drive(owner)).asked).toEqual([shared]);
+      await api.computer.release({ botId });
+      await over();
+    });
+
+    it("is over by itself after its ten minutes", async () => {
+      const { over } = await theirTurn(owner, -1);
+      const api = client(owner);
+      await api.computer.takeover({ botId });
+      expect((await drive(owner)).asked).toEqual([shared]);
+      await api.computer.release({ botId });
+      await over();
+    });
+
+    it("lists the sites that know them, and forgets one, for that person and bot only", async () => {
+      const keep = (userId: string, site: string) => system.$executeRaw`
+        INSERT INTO pilot_person_sign_ins (space_id, user_id, bot_id, site, activation, job, turn, ciphertext)
+        VALUES (${spaceId}, ${userId}, ${botId}, ${site}, 'on', 'before', 0, 'sealed-nothing')`;
+      await keep(owner, "https://posta.example");
+      await keep(owner, "https://shop.example");
+      await keep(colleague, "https://posta.example");
+      const list = (userId: string) => client(userId).pilot.signIns({ botId });
+      const all = await list(owner);
+      expect(all).toEqual([{ site: "https://posta.example" }, { site: "https://shop.example" }]);
+      await client(owner).pilot.leave({ botId, site: "https://posta.example" });
+      expect(await list(owner)).toEqual([{ site: "https://shop.example" }]);
+      expect(await list(colleague)).toEqual([{ site: "https://posta.example" }]);
+      await expect(client(own("stranger")).pilot.signIns({ botId })).rejects.toThrow();
     });
 
     it("closes it to a person who lost the right to that bot", async () => {

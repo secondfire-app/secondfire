@@ -17,6 +17,7 @@ import {
   freefallPreview,
   temporaryActions,
 } from "@rakazo/i18n/secondfire-freefall-actions"; // SECONDFIRE: freefall-engine
+import { isPilotTurn } from "@rakazo/i18n/secondfire-pilot-turn"; // SECONDFIRE: freefall-engine
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
 import type { ComponentProps, ReactNode } from "react";
 import { memo, useMemo, useState } from "react";
@@ -61,6 +62,7 @@ import {
   SettledApprovalRow,
 } from "../cards/SettledApprovalRow";
 import { SecondfireAskProposalBadge } from "../cards/secondfire-ask-proposal-badge"; // SECONDFIRE: command-lab
+import { PilotTurnCard } from "../cards/secondfire-pilot-turn-card"; // SECONDFIRE: freefall-engine
 import { ToolQuestionCard } from "../cards/ToolQuestionCard";
 import { TrialUpgradeCard } from "../cards/TrialUpgradeCard";
 import { SecondfireCardSummary } from "../computers/secondfire-card-summary"; // SECONDFIRE: freefall-engine
@@ -505,6 +507,19 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
     );
   }
   // SECONDFIRE: freefall-engine
+  const turn = message.blocks.find(isPilotTurn);
+  if (turn)
+    return (
+      <PilotTurnCard
+        block={turn}
+        botId={computerBotId}
+        canRelease={canAnswer}
+        runId={message.runId}
+        onOpen={computerBotId ? () => onOpenComputer(computerBotId, speaker ?? t`Bot`) : undefined}
+        accessibilityActions={actionProps.accessibilityActions}
+        onAccessibilityAction={actionProps.onAccessibilityAction}
+      />
+    );
   let askBlock = message.blocks.find(
     (block) => block.kind === "ask" && Boolean(block.actions?.length),
   );

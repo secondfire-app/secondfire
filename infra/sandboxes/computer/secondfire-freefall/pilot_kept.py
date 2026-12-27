@@ -5,6 +5,7 @@ import contextlib
 import json
 import os
 import re
+import shutil
 import stat
 import time
 from pathlib import Path
@@ -12,12 +13,15 @@ from urllib.parse import quote, unquote, urlsplit
 
 import page_secrets
 from pilot_client import close_tabs, own_process, tabs
+from pilot_guard import there
 
 # The most one site may have, and all of them: an answer to the server has a limit of its own.
 MOST_SITE, MOST_ALL = 150_000, 350_000
 MOST_FILE, MOST_FILES = 25 << 20, 10
 # How long all of it may take, and a file that is still on its way.
 ENDS_S, ARRIVES_S = 12, 8
+# How long the pages of the person may take to be gone.
+CLOSES_S = 8
 
 
 def host_of(site):
@@ -29,6 +33,12 @@ def private(cookie):
     """One that a browser sends to its own address alone, only with https, and never shows to a script."""
     return bool(cookie.get("httpOnly") and cookie.get("secure") and cookie["name"]
                 and not cookie["domain"].startswith(".") and not cookie.get("partitionKey"))
+
+
+def goes(cookie, host):
+    """Whether a browser sends it to this address."""
+    domain = cookie["domain"].lower()
+    return f".{host}".endswith(domain) if domain.startswith(".") else domain == host
 
 
 def put(client, one):
@@ -60,6 +70,40 @@ def take(client, sites):
     return found
 
 
+def only(browser, url):
+    """The person gave the browser back. Close all that they left, unread, and leave only the cookies that go to this
+    one site. False when something of theirs may still be there: then nothing of Pilot comes near it."""
+    try:
+        with contextlib.closing(page_secrets.connect(browser.cdp_port())) as client:
+            empty = client.call("Target.createTarget", {"url": "about:blank"})["targetId"]
+            end = time.monotonic() + CLOSES_S
+            # A page that goes away can still open another one.
+            while left := {target: one for target, one in there(client).items() if target != empty}:
+                if time.monotonic() >= end:
+                    return False
+                close_tabs(client, {target for target, one in left.items() if one["type"] == "page"}, 2)
+                for target in (target for target, one in left.items() if one["type"] != "page"):
+                    with contextlib.suppress(RuntimeError):
+                        client.call("Target.closeTarget", {"targetId": target})
+                time.sleep(0.02)
+            host, site = urlsplit(url).hostname, url.partition("?")[0]
+            theirs = [one for one in client.call("Storage.getCookies")["cookies"] if goes(one, host) and not one.get("partitionKey")]
+            client.call("Storage.clearCookies")
+            for one in theirs:
+                given = {key: one[key] for key in ("name", "value", "path", "secure", "httpOnly", "sameSite") if key in one}
+                given.update(dict(domain=one["domain"]) if one["domain"].startswith(".") else dict(url=site))
+                given.update({} if one.get("session") or one["expires"] <= 0 else dict(expires=one["expires"]))
+                # One that this browser does not take back is one the site has to give again.
+                with contextlib.suppress(RuntimeError):
+                    client.call("Storage.setCookies", {"cookies": [given]})
+        # What they downloaded is theirs, and the bot never gets it.
+        for one in downloads().iterdir() if downloads().is_dir() else ():
+            shutil.rmtree(one) if one.is_dir() and not one.is_symlink() else one.unlink()
+        return True
+    except Exception:  # noqa: BLE001 - whatever it was, nobody knows what is still there.
+        return False
+
+
 # What a seal, a picture or a name of ours holds is no text of the page.
 NOT_TEXT = {"frame", "seal", "pin", "reopen", "revision", "hash", "site", "error"}
 
@@ -85,11 +129,16 @@ def written(values):
     return sorted({form for value in values for form in (value, unquote(value), quote(value, safe="")) if telling(form)}, key=len, reverse=True)
 
 
+def code(value):
+    """Too short to look for inside a word, but no word or number of a page either."""
+    return 5 <= len(value) < 8 and any(one.isalpha() for one in value) and any(one.isdigit() for one in value)
+
+
 def hidden(client, reply, known):
     """What a step tells, without any cookie that a site meant for the browser alone. A page may still say it, also one
     that has another value by now: `known` has those of the whole job, and gets the ones of this moment."""
     known |= now(client)
-    forms = written(known)
+    forms, codes = written(known), "|".join(re.escape(value) for value in sorted(known) if code(value))
 
     def clean(told, key=None):
         if isinstance(told, str):
@@ -100,12 +149,12 @@ def hidden(client, reply, known):
                 # A text that was cut may end with the beginning of one.
                 cut = next((n for n in range(min(len(form), len(told)), 7, -1) if told.endswith(form[:n])), 0)
                 told = told[:len(told) - cut] + "•••" if cut else told
-            return told
+            return re.sub(rf"(?<!\w)(?:{codes})(?!\w)", "•••", told) if codes else told
         if isinstance(told, dict):
             return {name: clean(one, name) for name, one in told.items()}
         return [clean(one, key) for one in told] if isinstance(told, list) else told
 
-    return clean(reply) if forms else reply
+    return clean(reply) if forms or codes else reply
 
 
 def downloads():

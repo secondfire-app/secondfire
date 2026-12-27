@@ -7,7 +7,9 @@ export function pilotHistoryTitle(count: number) {
   return plural(count, { one: "# Pilot action", other: "# Pilot actions" });
 }
 
-function did({ action, control }: PilotHistoryEntry) {
+function did({ action, control, byPerson }: PilotHistoryEntry) {
+  if (byPerson)
+    return t({ message: "You used Pilot's browser yourself", context: "Pilot history" });
   const name =
     control ||
     t({ message: "Something without a readable name", context: "computer command preview" });
@@ -45,9 +47,9 @@ function did({ action, control }: PilotHistoryEntry) {
 
 const GESTURES: PilotHistoryEntry["action"][] = ["click", "press", "type", "scroll", "send"];
 
-function ended({ action, result }: PilotHistoryEntry) {
-  // These two lines say all of it by themselves.
-  if (action === "closed" || action === "dropped") return "";
+function ended({ action, result, byPerson }: PilotHistoryEntry) {
+  // These lines say all of it by themselves.
+  if (byPerson || action === "closed" || action === "dropped") return "";
   const start = action === "job" || action === "site";
   switch (result) {
     case "done":

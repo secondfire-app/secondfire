@@ -65,6 +65,7 @@ import type { RouterDeps } from "../router.js";
 import { computerContext } from "../routes/shared.js";
 import { resolveComputerWork, toComputerStatus } from "./computer-status.js";
 import { loadPendingComputerProposal } from "./secondfire-pending-proposal.js"; // SECONDFIRE: command-lab
+import { answerPilotTurn } from "./secondfire-pilot-turn.js"; // SECONDFIRE: freefall-engine
 
 /** What changing who controls a screen needs. */
 type ControlDeps = Pick<RouterDeps, "prisma" | "events" | "jobs" | "sandbox">;
@@ -426,7 +427,11 @@ export async function answerComputerRequest(
   const bot = await botForMember(deps.prisma, botId, actor.userId);
   if (!bot || bot.spaceId !== actor.spaceId || bot.archivedAt) return null;
   const waiting = await waitingTakeoverRun(deps, actor.spaceId, botId, bot.computer, runId);
-  if (!waiting) return null;
+  // SECONDFIRE: freefall-engine
+  if (!waiting)
+    return answerPilotTurn(deps, actor, bot, reason, runId, (computer) =>
+      releaseComputerControl(deps, actor, computer, botId, reason),
+    );
   // Anyone in the Space can take the screen, so holding it never answers for someone else.
   if (waiting.userId !== actor.userId) {
     throw new ORPCError("CONFLICT", { message: "The bot is waiting for someone else" });

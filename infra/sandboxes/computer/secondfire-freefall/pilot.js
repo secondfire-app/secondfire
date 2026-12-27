@@ -182,6 +182,18 @@ async function _pilot(operation, spec) {
     return found;
   };
 
+  /** The only field of a page that asks who somebody is before it asks for their password. */
+  const first = (node) => {
+    if (!/(?:^|\s)username(?:\s|$)/.test(node?.getAttribute?.("autocomplete") ?? "")) return false;
+    if (!is(node, "input") || !node.checkVisibility()) return false;
+    const around = node.form
+      ? inputsOf.call(node.form)
+      : node.ownerDocument.querySelectorAll("input");
+    return !Array.from(around).some(
+      (field) => field !== node && editable(field) && field.checkVisibility(),
+    );
+  };
+
   /** Every element of the page, its open shadow trees and its readable frames, with their place. */
   const everything = () => {
     const found = [];
@@ -451,7 +463,7 @@ async function _pilot(operation, spec) {
       facts.lines = is(node, "textarea") || node.isContentEditable;
       facts.input ??= is(node, "input") ? node.type : node.localName;
     }
-    const hidden = page ? null : secret(node);
+    const hidden = page ? null : (secret(node) ?? (first(node) ? "password" : null));
     if (hidden) facts.secret = hidden;
     if (submitter(node) && form) facts.submits = true;
     if (is(node, "button", "input") && node.type === "reset") facts.resets = true;
@@ -720,7 +732,7 @@ async function _pilot(operation, spec) {
     const hide = [];
     let asks = false;
     for (const { node } of everything()) {
-      asks ||= node.type === "password" && node.checkVisibility();
+      asks ||= (node.type === "password" && node.checkVisibility()) || first(node);
       if (secret(node)) hide.push(node.innerText, node.value);
       else if (is(node, "select") || (editable(node) && !node.isContentEditable)) {
         const value = is(node, "select") ? node.selectedOptions[0]?.label : node.value;

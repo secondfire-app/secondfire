@@ -13,6 +13,7 @@ import {
   loginSummary,
 } from "@rakazo/i18n/secondfire-freefall-actions";
 import { pilotHistoryLine, pilotUnsent } from "@rakazo/i18n/secondfire-pilot-history";
+import { pilotSitesLabel, pilotTurnCard, pilotTurnLine } from "@rakazo/i18n/secondfire-pilot-turn";
 import { afterEach, beforeAll, expect, it } from "vitest";
 
 let messages: Messages;
@@ -394,6 +395,24 @@ it("tells what Pilot did, how it ended and who said yes", () => {
   expect(line({ action: "dropped", result: "done" }).action).toMatch(
     /^Su questo sito c'erano invii in sospeso da prima di questo lavoro\. .* mandalo di nuovo\.$/,
   );
+  expect(line({ action: "open", byPerson: true, result: "done" })).toMatchObject({
+    action: "Hai usato tu il browser di Pilot",
+    result: "",
+  });
   expect(pilotUnsent("expired")).toMatch(/^Sono passati dieci minuti senza risposta\./);
   expect(pilotUnsent("moved")).toMatch(/^La pagina è cambiata mentre aspettavo la tua risposta\./);
+});
+
+it("asks the person to sign in by themselves in their language", () => {
+  italian();
+  const ask = { kind: "ask", text: "", pilotSignIn: { site: "https://posta.example" } } as const;
+  expect(pilotTurnCard({ ...ask, status: "answered", answer: "deny", expired: true }).note).toBe(
+    "Sono passati dieci minuti e il browser di Pilot è stato chiuso. Per riprovare, chiedilo di nuovo al bot.",
+  );
+  expect(pilotTurnLine()).toBe("Pilot è fermo e non legge quello che scrivi");
+  expect(pilotSitesLabel()).toBe("Siti dove Pilot è entrato");
+  // The stand-in of the macro cannot translate a text with a name in it.
+  const all = JSON.stringify(messages);
+  expect(all).toContain(", poi premi «Ho finito».");
+  expect(all).toContain(" chiede ancora di entrare. Pilot si è fermato.");
 });

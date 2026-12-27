@@ -1,7 +1,7 @@
 import { refreshQueriesAfterInFlight } from "@rakazo/core";
 import type { QueryClient, QueryFilters } from "@tanstack/react-query";
 
-const READS = ["pilot.get", "pilot.chat", "pilot.history"];
+const READS = ["pilot.get", "pilot.chat", "pilot.history", "pilot.signIns"];
 
 /**
  * Reads Pilot's state again after a run change. Every open chat reads it and run changes come

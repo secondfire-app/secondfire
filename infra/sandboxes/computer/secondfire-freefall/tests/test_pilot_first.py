@@ -3,6 +3,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+from pilot_lab import free_port
 from test_pilot import HEAD, PageTest
 
 import pilot_page
@@ -32,12 +33,13 @@ PAGES = {
 class FirstPageTest(PageTest):
     pages = PAGES
 
-    def start(self, path, at=None, begins="about:blank", **more):
+    def start(self, path, at=None, begins="about:blank", ready=lambda: None, **more):
         self.lab.end()
         self.lab.join()
         self.lab.client.call("Page.navigate", {"url": begins}, session_id=self.lab.session)
         while self.lab.browser.front_tab(self.lab.port)[1] != begins:
             time.sleep(0.02)
+        ready()
         self.lab.posts.clear()
         found = self.lab.step("start", url=at or self.lab.site + path, expiresAt=int(time.time() * 1000) + 60_000, **more)
         self.lab.join()
@@ -75,6 +77,18 @@ class FirstPageTest(PageTest):
                 self.assertEqual((found.get("done"), {"kept", "leaked", "late"} & found.keys()), ("done", set()), found)
                 self.assertEqual(self.lab.end(), dict(sure=True))
 
+    def test_a_job_that_only_looks_does_not_wait_for_the_frames_of_the_new_tab_page(self):
+        """The one of Chrome has an empty frame, which never says that it goes."""
+        def framed():
+            tree, end = {}, time.monotonic() + 10
+            while not tree.get("childFrames"):
+                self.assertLess(time.monotonic(), end)
+                tree = self.lab.client.call("Page.getFrameTree", session_id=self.lab.session)["frameTree"]
+                time.sleep(0.02)
+            time.sleep(0.2)
+        self.assertEqual(self.start("/reads", begins="chrome://new-tab-page/", ready=framed)["done"], "done")
+        self.assertEqual(self.lab.end(), dict(sure=True))
+
     def test_no_address_is_asked_for_while_that_page_is_still_there(self):
         self.lab.gets.clear()
         with patch.object(pilot_page, "BLANK_S", 0), patch.object(
@@ -108,13 +122,21 @@ class FirstPageTest(PageTest):
         self.assertEqual((asked.call_count, found["ok"], found.get("uncertain")), (3, False, True), found)
 
     def test_a_site_that_nobody_could_ask_opens_nothing(self):
-        found = self.start("", at="http://localhost:9/")
-        self.assertEqual((found["error"], found.get("uncertain")), ("freefall_no_page", None))
+        for at in ("http://localhost:9/", f"http://localhost:{free_port()}/"):
+            found = self.start("", at=at)
+            self.assertEqual((found["error"], found.get("uncertain")), ("freefall_no_page", None), at)
+
+    def test_a_site_that_sent_the_browser_on_to_nobody_was_asked(self):
+        found = self.start("/nobody")
+        self.assertEqual((found["ok"], found.get("uncertain")), (False, True), found)
 
     def test_a_page_that_never_comes_to_rest_is_open_in_part(self):
         self.lab.slow["/late"] = 3
         with patch.object(pilot_page, "LOADS_S", 1):
             self.assertEqual(self.how("/waits"), {"kept", "opened"})
+        # Nor is one whole that was ready only as the time was over.
+        with patch.object(pilot_page, "LOADS_S", 1), patch.object(pilot_page, "QUIET_S", 1.5):
+            self.assertEqual(self.how("/reads"), {"kept", "opened"})
 
 
 if __name__ == "__main__":

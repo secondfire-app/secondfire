@@ -9,24 +9,25 @@ import {
   SECONDFIRE_FREEFALL_EXPIRY_MS,
 } from "@rakazo/core";
 import type { PilotWorkStep, PrismaClient } from "@rakazo/db";
-import {
-  endPilotWork,
-  finishPilotJob,
-  freefallAccess,
-  inOwnBrowser,
-  pilotWorkSteps,
-} from "@rakazo/db";
+import { endPilotWork, freefallAccess, inOwnBrowser, pilotWorkSteps } from "@rakazo/db";
 import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import type { ToolRequest } from "../run-tool-request.js";
 import { modelRefusal } from "./lent-model.js";
 import { startPilotBrowser } from "./pilot-browser.js";
-import { endPilotJob, pilotEndNotes, pilotHasScreen } from "./pilot-end.js";
-import type { PilotOutcome } from "./pilot-session.js";
+import {
+  closePilotJob,
+  endPilotJob,
+  pilotEndNotes,
+  pilotHasScreen,
+  tellAgain,
+} from "./pilot-end.js";
+import type { PilotOutcome, Seen } from "./pilot-session.js";
 import {
   changedTwice,
   finalPage,
+  openAfterPerson,
   openPilotPage,
   pilotDoubt,
   pilotElsewhere,
@@ -35,6 +36,7 @@ import {
   pressApproved,
   workAlone,
 } from "./pilot-session.js";
+import { personTurn, takeBack } from "./pilot-turn.js";
 import type { PilotEnding } from "./pilot-work.prompt.js";
 import {
   PILOT_ARGUMENTS,
@@ -45,6 +47,7 @@ import {
   PILOT_OPENED,
   PILOT_REPORT,
   PILOT_STOPPED,
+  PILOT_TURN,
   PILOT_UNAVAILABLE,
   PILOT_WAITS,
   PILOT_WORKING,
@@ -93,6 +96,13 @@ export function pilotRoute(ctx: RunContext, request: ToolRequest, step: unknown,
   return propose(ctx, request, ask);
 }
 
+/** Why no other job starts in this run. The person may have skipped only the sign-in. */
+function closedBy({ request, result }: { request: unknown; result: unknown }) {
+  const { data: plan } = PilotPlanSchema.safeParse(isRecord(request) ? request.pilot : undefined);
+  if (!plan?.signIn) return PILOT_ENDINGS.denied;
+  return isRecord(result) && result.expired === true ? PILOT_TURN.expired : PILOT_TURN.skipped;
+}
+
 async function propose(ctx: RunContext, request: ToolRequest, ask: Ask) {
   const work = PilotWorkSchema.safeParse(request.args);
   if (!work.success) return refusal("pilot_work_arguments", PILOT_ARGUMENTS);
@@ -113,10 +123,10 @@ async function propose(ctx: RunContext, request: ToolRequest, ask: Ask) {
         { result: { path: ["uncertain"], equals: true } },
       ],
     },
-    select: { id: true },
+    orderBy: { createdAt: "desc" },
+    select: { request: true, result: true },
   });
-  if (closed)
-    return { ...refusal("pilot_work_closed", PILOT_ENDINGS.denied), ...(await also(ctx)) };
+  if (closed) return { ...refusal("pilot_work_closed", closedBy(closed)), ...(await also(ctx)) };
   // The yes is for one site, and the card shows it. Pilot's own browser is empty until it opens that.
   const { url } = work.data;
   if (!url) return refusal("pilot_work_site", PILOT_NEEDS_URL);
@@ -176,20 +186,23 @@ export async function pilotWork(
   const { id, work, plan } = approved;
   const job = plan.job ?? id;
   const waits = Boolean(plan.step?.hand);
-  const end = (files?: true) =>
-    endPilotJob(ctx.deps, { ...ctx.run, id: ctx.runId }, job, waits ? { id } : undefined, files);
+  const end = (how: { files?: true } = {}) =>
+    endPilotJob(ctx.deps, { ...ctx.run, id: ctx.runId }, job, {
+      ...how,
+      ...(waits && { card: { id } }),
+    });
   if (!pilotWorkRun(ctx) || !ctx.deps.sandbox.pageBrowser) {
     await end();
     return call.finish(refusal("pilot_work_closed", PILOT_ENDINGS.closed));
   }
   // Another task got its yes first. The computer never heard of this job, so there is nothing to close there.
   if (!plan.job && (await pilotHasScreen(ctx, ctx.runId))) {
-    await finishPilotJob(prisma, ctx.runId, job);
-    await endPilotWork(prisma, [ctx.runId]);
+    await closePilotJob(prisma, ctx.runId, job);
     return call.finish(refusal("pilot_work_busy", PILOT_WORKING));
   }
   let steps: PilotWorkStep[] = [];
   let outcome: PilotOutcome;
+  let theirs = Boolean(plan.signIn);
   let page: Awaited<ReturnType<typeof pilotPage>> | undefined;
   let expiresAt = 0;
   try {
@@ -201,6 +214,7 @@ export async function pilotWork(
     const computer = await ctx.computer.get("tool", call.name);
     // A card from a version where Pilot worked in the bot's own browser names another start: that job is over.
     const start = inOwnBrowser(ctx.context.pilotBoot ?? "");
+    if (plan.signIn) await takeBack(ctx, computer, job);
     const here = plan.computerId === ctx.computer.stored.id && plan.boot === start;
     // A person used the screen meanwhile: the bot looks before anything else.
     if (here && ctx.state.screen.turn.mustLook) await look();
@@ -226,6 +240,9 @@ export async function pilotWork(
           await page.note({ what: "changed", changed: true });
           changing = changedTwice((await page.live()).steps);
         } else if (pressed !== true) again = pressed;
+      } else if (plan.signIn) {
+        await openAfterPerson(page, work.url!, signal);
+        theirs = false;
       } else if (!plan.job) await openPilotPage(page, work.url ?? plan.site!, signal);
       if (again) outcome = again;
       else outcome = changing ? { ending: "changing" } : await workAlone(task, page);
@@ -240,9 +257,21 @@ export async function pilotWork(
       else await end();
       throw error;
     }
+    if (site) theirs = false;
     outcome = site ? { site, expiresAt } : { ending: ending!, what: pilotDoubt(error) };
   } finally {
     steps = await pilotWorkSteps(prisma, ctx.runId, job);
+  }
+  let seen: Seen = {};
+  let ended: Awaited<ReturnType<typeof end>> | undefined;
+  if ("ending" in outcome && page && !theirs) {
+    seen = await finalPage(page, ctx.context.signal);
+    const turn = await personTurn(
+      { ctx, computer: page.job.computer, id: job, work },
+      outcome,
+      seen,
+    );
+    if (turn) ({ outcome, ended } = { ended: undefined, ...turn });
   }
   if (!("ending" in outcome)) {
     const { expiresAt } = outcome;
@@ -258,7 +287,11 @@ export async function pilotWork(
       boot: plan.boot,
       expiresAt,
       job,
-      ...("ask" in outcome ? { step: outcome.ask } : { site: outcome.site }),
+      ...("ask" in outcome
+        ? { step: outcome.ask }
+        : "signIn" in outcome
+          ? { signIn: outcome.signIn }
+          : { site: outcome.site }),
     };
     const answer = await ask({ ...work, pilot });
     // No card went out, so nobody can allow what this job still needs.
@@ -266,8 +299,10 @@ export async function pilotWork(
     return answer;
   }
   const { ending, said, what } = outcome;
-  const seen = page && (await finalPage(page, ctx.context.signal));
-  const { late, lateOpened, sure, none, leaked, files } = await end(true);
+  // What the person downloaded while the browser was theirs is not the job's.
+  ended ??= await end(theirs ? {} : { files: true });
+  if (ending === "still") await tellAgain(ctx.deps, { ...ctx.run, id: ctx.runId });
+  const { late, lateOpened, sure, none, leaked, files } = ended;
   if (late) keptLast(steps, lateOpened);
   // A job that ends before its first action has nothing to be sure of.
   const lost = leaked || !(sure || (none && !steps.length));
@@ -276,7 +311,7 @@ export async function pilotWork(
     ...(await also(ctx)),
     ...(what && { unknown: what }),
     ...(said && { said }),
-    ...(seen && { page: seen }),
+    ...(seen.page && { page: seen.page }),
     ...downloaded(ctx, files),
   });
 }

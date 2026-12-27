@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Computer from "../../app/computer";
 import { enginePhoneCases } from "./secondfire-engine-cases"; // SECONDFIRE: freefall-engine
+import { pilotTurnPhoneCases } from "./secondfire-pilot-turn-cases"; // SECONDFIRE: freefall-engine
 
 const rpc = vi.hoisted(() => vi.fn());
 const injectJavaScript = vi.hoisted(() => vi.fn()); // SECONDFIRE: agent-desktop
@@ -97,6 +98,7 @@ vi.mock("react-native", () => {
 
   return {
     Platform: { OS: "ios" },
+    Alert: { alert: () => undefined }, // SECONDFIRE: freefall-engine
     ActivityIndicator: (props: { size?: string }) =>
       createElement("progress", { "data-size": props.size }),
     AppState: {
@@ -170,10 +172,13 @@ vi.mock("react-native-safe-area-context", () => {
   };
 });
 
-const routeParams = vi.hoisted(() => ({ botId: "bot-1" as string | undefined }));
+const routeParams = vi.hoisted(() => ({ botId: "bot-1" }) as Record<string, string | undefined>);
 const routerPush = vi.hoisted(() => vi.fn());
+// SECONDFIRE: freefall-engine
+const pilotChat = vi.hoisted(() => vi.fn());
+vi.mock("./secondfire-pilot-chat", () => ({ usePilotChat: pilotChat }));
 vi.mock("expo-router", () => ({
-  useLocalSearchParams: () => ({ botId: routeParams.botId, name: "Basil" }),
+  useLocalSearchParams: () => ({ ...routeParams, name: "Basil" }), // SECONDFIRE: freefall-engine
   useNavigation: () => ({ setOptions: () => undefined }),
   useRouter: () => ({ push: routerPush }),
 }));
@@ -1663,6 +1668,7 @@ describe("computer screen", () => {
       [...view.querySelectorAll("button")].find((button) => button.textContent === label);
     // SECONDFIRE: freefall-engine
     enginePhoneCases({ rpc, render, settle, buttonByLabel, status: labStatus("team") });
+    pilotTurnPhoneCases({ respond, rpc, render, settle, buttonByLabel, routeParams, pilotChat }); // SECONDFIRE: freefall-engine
 
     it("confirms scroll, aborts immediately on Stop, keeps Stop across reload, and resets on close", async () => {
       const viewUrl = "https://api.example.test/novnc/session/view/token-1/embed.html";

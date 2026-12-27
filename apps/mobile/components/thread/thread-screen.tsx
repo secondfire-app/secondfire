@@ -50,6 +50,7 @@ import { useCallSession } from "../../lib/calls/call-session";
 import { composerDraftScope } from "../../lib/composer/composer-draft";
 import { useComposerModel } from "../../lib/composer/composer-model";
 import { ComposerOfferContext } from "../../lib/composer/composer-offer";
+import { computerRoute } from "../../lib/computers/secondfire-pilot-chat"; // SECONDFIRE: freefall-engine
 import { useUiLocale } from "../../lib/i18n/i18n";
 import { readableGutters } from "../../lib/layout/adaptive-layout";
 import {
@@ -546,8 +547,8 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
 
   const openComputer = useCallback(
     (id: string, botName: string) =>
-      router.push({ pathname: "/computer", params: { botId: id, name: botName } }),
-    [router],
+      router.push(computerRoute(id, botName, { groupId, sideThreadId })), // SECONDFIRE: freefall-engine
+    [router, groupId, sideThreadId],
   );
 
   const speak = useSpeakMessages({

@@ -992,7 +992,7 @@ export function computerRoutes(ctx: RouterContext) {
         const screenCtx = computerContext(context.actor, bot.id, "screen");
         await hydrateComputerBrowserSync(deps, screenRef, screenCtx, bot.id);
         // SECONDFIRE: freefall-engine
-        const pilot = interactive ? {} : await pilotScreenLink(deps, context, bot, computer);
+        const pilot = await pilotScreenLink(deps, context, bot, computer, interactive);
         if (pilot.link) return pilot.link;
         const session = await deps.sandbox
           .connectScreen(
@@ -1075,6 +1075,7 @@ export function computerRoutes(ctx: RouterContext) {
         const own = await wakeableComputerRef(deps.prisma, computer);
         // SECONDFIRE: freefall-engine
         const { ref, lease, holds } = await pilotPictured(deps.prisma, context, bot, computer, own);
+        if (!ref) return { image: null };
         const observation = await deps.sandbox
           .observe(
             ref, // SECONDFIRE: freefall-engine
