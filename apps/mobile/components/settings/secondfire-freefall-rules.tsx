@@ -45,6 +45,8 @@ export function SecondfireFreefallRules() {
     },
     onFailed: (error) => {
       Alert.alert(t`Could not remove rule`, errorText(error, t`Please try again.`));
+      // What was shown may be gone already, or another one may have taken its place.
+      void refetch();
     },
   });
 

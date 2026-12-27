@@ -171,6 +171,35 @@ describe("SecondfireFreefallRules", () => {
     expect(container.textContent).toContain("Eseguire comandi");
   });
 
+  it("reads the list again when what it showed could not be removed", async () => {
+    const rule = {
+      ...{ botId: "bot-1", botName: "Ada", actionKind: "browser_act" as const },
+      ...{ site: "https://example.test", createdAt: "2026-12-19T20:00:00.000Z" },
+    };
+    rpcMock.freefallRules.list.mockResolvedValueOnce([{ ...rule, grantId: "shown" }]);
+    rpcMock.freefallRules.list.mockResolvedValue([{ ...rule, grantId: "given-since" }]);
+    rpcMock.freefallRules.remove.mockRejectedValue(new Error("SECONDFIRE_PERMISSION_NOT_FOUND"));
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={new QueryClient()}>
+          <I18nProvider i18n={i18n}>
+            <SecondfireFreefallRules />
+          </I18nProvider>
+        </QueryClientProvider>,
+      ),
+    );
+    for (const grantId of ["shown", "given-since"]) {
+      await vi.waitFor(() => expect(container.querySelectorAll("button")).toHaveLength(1));
+      await act(async () => {
+        container.querySelector("button")!.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(rpcMock.freefallRules.remove).toHaveBeenLastCalledWith(
+        expect.objectContaining({ grantId }),
+      );
+    }
+  });
+
   it("renders nothing when there are no Freefall rules (or Freefall is off)", async () => {
     rpcMock.freefallRules.list.mockResolvedValue([]);
     const queryClient = new QueryClient({

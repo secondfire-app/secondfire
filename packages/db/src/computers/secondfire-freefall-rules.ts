@@ -371,11 +371,11 @@ export async function listFreefallAllowRules(
   });
 }
 
-/** Removes one standing Freefall allow rule for this user, bot, and action kind in this Space. */
+/** Removes one standing Freefall allow rule for this user, bot, and action kind in this Space. How many there were. */
 export async function removeFreefallAllowRule(
   db: Pick<PrismaClient, "$executeRaw">,
   scope: FreefallRuleScope,
-): Promise<void> {
+): Promise<number> {
   const actionKind = SecondfireFreefallActionKindSchema.parse(scope.actionKind);
   // Older clients send only bot and action. Remove the entire row in that case.
   if (scope.site !== undefined) {
@@ -383,16 +383,16 @@ export async function removeFreefallAllowRule(
     if (!site || !freefallBrowserAction(actionKind)) {
       throw new ClientError("BAD_REQUEST", "Invalid site for this Freefall rule.");
     }
-    await db.$executeRaw`
+    return db.$executeRaw`
       UPDATE secondfire_freefall_allow_rules SET sites = ARRAY(
         SELECT entry FROM unnest(sites) AS entry WHERE split_part(entry, '#', 1) <> ${site}
       )
       WHERE space_id = ${scope.spaceId} AND user_id = ${scope.userId}
         AND bot_id = ${scope.botId} AND action_kind = ${actionKind}
+        AND EXISTS (SELECT 1 FROM unnest(sites) AS entry WHERE split_part(entry, '#', 1) = ${site})
     `;
-    return;
   }
-  await db.$executeRaw`
+  return db.$executeRaw`
     DELETE FROM secondfire_freefall_allow_rules
     WHERE space_id = ${scope.spaceId}
       AND user_id = ${scope.userId}

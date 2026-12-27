@@ -3378,7 +3378,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       throw new Error("The line was cut");
     };
     const ended = async (runId: string) =>
-      (await historyOf(runId)).filter(({ action }) => action === "always").length;
+      (await pilotHistory(system, { ...identity, runId })).filter(({ yesEnded }) => yesEnded)
+        .length;
     /** The first job, where the person says it. They then do not sign in by themselves. */
     const first = async (login: () => unknown) => {
       page.onAct = login;
@@ -3541,6 +3542,113 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       const { runId } = await next(() => said({ wrong: true }));
       expect(await ended(runId)).toBe(1);
       expect(await pilotLogins(system, actor())).toEqual([]);
+    });
+
+    describe("beside a server of the version before", () => {
+      /** What that version runs on the same tables, word for word where it matters. */
+      const before = {
+        list: async () => {
+          const rows = await system.$queryRaw<Array<{ id: string }>>`
+            SELECT l.id FROM pilot_logins l
+            WHERE l.space_id = ${identity.spaceId} AND l.user_id = ${identity.userId}`;
+          return rows.map(({ id }) => id);
+        },
+        remove: (id: string) => system.$executeRaw`
+          DELETE FROM pilot_logins WHERE id = ${id} AND space_id = ${identity.spaceId}
+            AND user_id = ${identity.userId} AND bot_id = ${identity.botId}`,
+        /** The person says yes for good once more, on a card that this version answers. */
+        renew: async () => {
+          const grant = randomUUID();
+          await system.$executeRaw`
+            INSERT INTO pilot_logins (id, space_id, user_id, bot_id, credential_id, saved_at, site,
+              activation, grant_id)
+            SELECT ${randomUUID()}, space_id, user_id, bot_id, credential_id, saved_at, site, activation,
+              ${grant} FROM pilot_logins
+            ON CONFLICT (space_id, user_id, bot_id, credential_id) DO UPDATE SET
+              saved_at = EXCLUDED.saved_at, site = EXCLUDED.site, activation = EXCLUDED.activation,
+              grant_id = EXCLUDED.grant_id, created_at = clock_timestamp()`;
+          await system.$executeRaw`
+            DELETE FROM pilot_sign_ins s USING pilot_logins l
+            WHERE l.grant_id = ${grant} AND s.yes_id = l.id AND s.grant_id <> ${grant}`;
+        },
+        /** The words that its contract has for a line. One that is not here fails the whole answer. */
+        words: {
+          action: "job site open click press type scroll login send closed dropped".split(" "),
+          result:
+            "allowed refused started done held asked skipped uncertain halfway sent answered stopped opened expired moved".split(
+              " ",
+            ),
+          consent: ["job", "step", "always"],
+        },
+      };
+      const now = {
+        list: async () => (await pilotLogins(system, actor())).map(({ grantId }) => grantId!),
+        remove: (id: string) => removePilotLogin(system, { ...actor(), botId: identity.botId }, id),
+        renew: async (id: string) => {
+          const { run, login } = await atWork(id);
+          await system.$transaction((tx) => savePilotLogin(tx, run, login));
+        },
+      };
+
+      it.each([
+        ["listed there and taken back here", before, now],
+        ["listed here and taken back there", now, before],
+      ])("takes back the yes that was %s, and never the one given since", async (_name, a, b) => {
+        const id = await save();
+        signInPage();
+        const removed: number[] = [];
+        page.onAct = async () => {
+          for (const renew of [() => now.renew(id), () => before.renew()]) {
+            const [shown] = await a.list();
+            await renew();
+            removed.push(await b.remove(shown!));
+          }
+          removed.push(await b.remove((await a.list())[0]!));
+          return undefined;
+        };
+        await signedJob();
+        expect(removed).toEqual([0, 0, 1]);
+        expect(await now.list()).toEqual([]);
+      });
+
+      it("begins anew with a yes that was given there, with nothing kept or counted of the one before", async () => {
+        await save();
+        signInPage();
+        await first(() => said({}));
+        await next(cut);
+        const row = () => system.$queryRaw`SELECT doubted_by, proof, trying FROM pilot_logins`;
+        expect(await row()).toEqual([
+          { doubted_by: expect.any(String), proof: null, trying: null },
+        ]);
+        await system.$executeRaw`UPDATE pilot_logins SET proof = 'held', trying = 'job'`;
+        await before.renew();
+        expect(await row()).toEqual([{ doubted_by: null, proof: null, trying: null }]);
+        const { runId } = await next(cut);
+        expect(await ended(runId)).toBe(0);
+        expect(await now.list()).toHaveLength(1);
+      });
+
+      it("leaves it a history that it can read, and reads one with a word that only a later one knows", async () => {
+        await save();
+        signInPage();
+        await first(cut);
+        const { runId } = await next(cut);
+        expect(await ended(runId)).toBe(1);
+        for (const line of await historyOf(runId))
+          for (const [field, words] of Object.entries(before.words))
+            expect(words).toContain(line[field]);
+        const lines = await pilotHistory(system, { ...identity, runId });
+        expect(lines.find(({ yesEnded }) => yesEnded)).toMatchObject({
+          action: "login",
+          control: "",
+          result: "skipped",
+        });
+        await system.$executeRaw`
+          UPDATE pilot_history SET action = 'later' WHERE run_id = ${runId} AND action = 'open'`;
+        expect(await pilotHistory(system, { ...identity, runId })).toEqual(
+          lines.filter(({ action }) => action !== "open"),
+        );
+      });
     });
 
     type Late = Parameters<typeof settlePilotLogin>;

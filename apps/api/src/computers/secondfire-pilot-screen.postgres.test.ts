@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { createRouterClient } from "@orpc/server";
 import type { BackgroundJob, ComputerRef } from "@rakazo/adapter-kit";
 import { FakeSandboxProvider } from "@rakazo/adapters";
@@ -617,6 +617,33 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
       expect(await list(owner)).toEqual([{ site: "https://shop.example" }]);
       expect(await list(colleague)).toEqual([{ site: "https://posta.example" }]);
       await expect(client(own("stranger")).pilot.signIns({ botId })).rejects.toThrow();
+    });
+
+    it("says that a permission is gone only when one went", async () => {
+      const [id, grantId] = [randomUUID(), randomUUID()];
+      const login = await system.vaultCredential.create({
+        data: {
+          ...{ id, userId: owner, name: own("shop"), origin: "https://a.example" },
+          ...{ auth: { type: "login" }, ciphertext: "x" },
+        },
+      });
+      await system.$executeRaw`
+        INSERT INTO pilot_logins (id, space_id, user_id, bot_id, credential_id, saved_at, site,
+          activation, grant_id)
+        VALUES (${id}, ${spaceId}, ${owner}, ${botId}, ${id}, ${login.updatedAt}, 'https://a.example',
+          'on', ${grantId})`;
+      const takeBack = (more: { grantId?: string; site?: string }, person = owner) =>
+        client(person).freefallRules.remove({ botId, actionKind: "browser_act", ...more });
+      const left = () =>
+        system.$queryRaw`SELECT grant_id FROM pilot_logins WHERE bot_id = ${botId}`;
+      const none = { code: "NOT_FOUND" };
+      await expect(takeBack({ grantId: randomUUID() })).rejects.toMatchObject(none);
+      await expect(takeBack({ grantId }, colleague)).rejects.toMatchObject(none);
+      await expect(takeBack({ site: "https://a.example" })).rejects.toMatchObject(none);
+      expect(await left()).toEqual([{ grant_id: grantId }]);
+      expect(await takeBack({ grantId })).toEqual({ ok: true });
+      expect(await left()).toEqual([]);
+      await expect(takeBack({ grantId })).rejects.toMatchObject(none);
     });
 
     it("closes it to a person who lost the right to that bot", async () => {
