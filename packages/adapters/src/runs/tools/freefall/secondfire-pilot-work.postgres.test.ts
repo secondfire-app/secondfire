@@ -343,7 +343,14 @@ describePostgres("A Pilot job on PostgreSQL", () => {
   /** Each time the keyboard and mouse of its screen were taken from the person, and what Pilot had asked it by then. */
   let taken: Array<{ id: string; backs: number }> = [];
   class Computer extends FakeSandboxProvider {
-    override async setScreenControl(computer: ComputerRef, interactive: boolean) {
+    override async setScreenControl(
+      computer: ComputerRef,
+      interactive: boolean,
+      { pilotBoot }: AdapterContext,
+    ) {
+      // The supervisor refuses a request that names the start of another computer.
+      const start = machine.on.includes(computer.id) ? `on-${computer.id}` : machine.boot;
+      if (pilotBoot && pilotBoot !== start) throw new Error("pilot_computer_stopped");
       if (!interactive) taken.push({ id: computer.id, backs: page.backs.length });
       return { controlToken: "" } as never;
     }
@@ -3320,6 +3327,43 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       expect(await pilotSignedInSites(system, identity)).toEqual([]);
     });
 
+    /** They have the window open, and the screen in their hands. */
+    const takesScreen = () =>
+      system.computer.update({
+        where: { id: computerId },
+        data: {
+          controlHolder: "user",
+          controlLeaseId: randomUUID(),
+          controlUserId: identity.userId,
+          controlBotId: identity.botId,
+        },
+      });
+    const holder = async () =>
+      (await system.computer.findUniqueOrThrow({ where: { id: computerId } })).controlHolder;
+
+    it("gives the bot its screen back when a Stop comes in their turn, and not in any other", async () => {
+      asksToSignIn();
+      await asked();
+      await takesScreen();
+      const stop = () =>
+        stopThreadRuns(
+          deps(),
+          actor() as never,
+          { kind: "bot", ...identity },
+          undefined,
+          randomUUID(),
+        );
+      await stop();
+      expect(await holder()).toBe("none");
+      // One that they took from Pilot at work stays theirs, as with any bot.
+      machine.boot = "start-2";
+      page.asks = false;
+      await ask();
+      await takesScreen();
+      await stop();
+      expect(await holder()).toBe("user");
+    });
+
     it.each([
       ["chose not to", () => answer, "deny", PILOT_TURN.skipped],
       ["did not in time", () => expire, "", PILOT_TURN.expired],
@@ -3327,20 +3371,10 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       asksToSignIn();
       page.holds = [session()];
       const runId = await asked();
-      const { userId, botId } = identity;
-      const theirs = {
-        controlHolder: "user",
-        controlLeaseId: randomUUID(),
-        controlUserId: userId,
-        controlBotId: botId,
-      };
-      await system.computer.update({ where: { id: computerId }, data: theirs });
+      await takesScreen();
       await (how() as typeof answer)(runId, value);
       // They answered in the chat with the window still open: the bot has its own screen back.
-      const { controlHolder } = await system.computer.findUniqueOrThrow({
-        where: { id: computerId },
-      });
-      expect(controlHolder).toBe("none");
+      expect(await holder()).toBe("none");
       expect(last()).toMatchObject({ error });
       expect(page.backs).toEqual([]);
       expect(machine.on).toEqual([]);

@@ -66,6 +66,9 @@ export async function takeBack(ctx: RunContext, computer: ComputerRef, job: stri
   const { prisma } = ctx.deps;
   const browser = await pilotBrowser(prisma, ctx.runId, job);
   if (browser)
-    await ctx.deps.sandbox.setScreenControl!(pilotRef(computer, browser), false, ctx.context);
+    await ctx.deps.sandbox.setScreenControl!(pilotRef(computer, browser), false, {
+      ...ctx.context,
+      pilotBoot: browser.boot,
+    });
   await freeScreen(ctx.deps, ctx.computer.stored.id, ctx.run.userId, ctx.context, "done");
 }

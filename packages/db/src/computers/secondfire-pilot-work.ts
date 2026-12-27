@@ -152,6 +152,20 @@ export async function pilotTurnTaken(db: Tx, runId: string, job: string) {
   return rows.length > 0;
 }
 
+/**
+ * Which of these runs, stopped now, had asked its person to sign in, and that person still holds the screen. They held
+ * it for Pilot's browser alone. A Stop answers an open card with a no before anyone reads this.
+ */
+export async function pilotTurnScreens(db: Tx, runIds: string[]) {
+  return db.$queryRaw<Array<{ runId: string; leaseId: string }>>`
+    SELECT p.run_id AS "runId", c."controlLeaseId" AS "leaseId"
+    FROM secondfire_pilot_runs p JOIN computers c ON c.id = p.computer_id
+    WHERE p.run_id = ANY(${runIds}) AND c."controlHolder" = 'user'
+      AND c."controlLeaseId" IS NOT NULL AND c."controlUserId" = p.user_id AND EXISTS (
+        SELECT 1 FROM external_effects e WHERE e."runId" = p.run_id AND e.kind = 'pilot_work'
+          AND e.status IN ('intended', 'denied') AND e.request #> '{pilot,signIn}' IS NOT NULL)`;
+}
+
 /** What a job did so far, for its report, even once its permission no longer holds. */
 export async function pilotWorkSteps(db: Tx, runId: string, job: string) {
   const [row] = await db.$queryRaw<Array<{ steps: PilotWorkStep[] }>>`
