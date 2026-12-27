@@ -14,6 +14,7 @@ export class HeldReply {
   private events: RealtimeVoiceEvent[] = [];
   private heldChars = 0;
   private active = false;
+  private release?: ReturnType<typeof setTimeout>;
   /** Something new to say came in during a reply. The service takes one reply at a time. */
   private replyWanted = false;
 
@@ -43,6 +44,7 @@ export class HeldReply {
       () => {},
       () => {
         queue.started();
+        queue.release = setTimeout(() => queue.finished("cancelled", []), 5000);
         send();
       },
     );
@@ -50,6 +52,7 @@ export class HeldReply {
   }
 
   started(): void {
+    clearTimeout(this.release);
     this.active = true;
     this.clear();
   }
@@ -62,6 +65,7 @@ export class HeldReply {
 
   /** The caller speaks: the service drops this reply and makes a new one after their words. */
   callerSpeaks(): void {
+    clearTimeout(this.release);
     this.active = false;
     this.replyWanted = false;
     this.clear();
@@ -95,14 +99,22 @@ export class HeldReply {
 }
 
 // Some services accept a tool response directly, without a response.create.
-// Delay its delivery only while the voice is actually speaking.
+// Cover generation latency too. Release the result if the provider goes silent.
 export class SpokenTurn {
+  private timer?: ReturnType<typeof setTimeout>;
   private speaking = false;
+  close() {
+    clearTimeout(this.timer);
+    this.pending = undefined;
+  }
   private pending?: () => void;
   start() {
+    if (this.speaking) return;
     this.speaking = true;
+    this.timer = setTimeout(() => this.finish(), 5000);
   }
   finish() {
+    clearTimeout(this.timer);
     this.speaking = false;
     const pending = this.pending;
     this.pending = undefined;

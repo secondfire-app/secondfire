@@ -189,6 +189,7 @@ export function openGoogleRealtimeSession(
         }
 
         if (msg.error) {
+          spokenTurn.finish(); // SECONDFIRE: phone-callbacks
           log.warn("Google Gemini realtime error", {
             code: msg.error.code,
             status: msg.error.status,
@@ -270,6 +271,7 @@ export function openGoogleRealtimeSession(
         }
       },
       onClose: (closedOnPurpose, error) => {
+        spokenTurn.close(); // SECONDFIRE: phone-callbacks
         flushTranscript("party");
         flushTranscript("agent");
         emit(closedOnPurpose ? { type: "closed" } : { type: "closed", error });
@@ -314,6 +316,8 @@ export function openGoogleRealtimeSession(
         });
       },
       instruct: (text) => {
+        // SECONDFIRE: phone-callbacks
+        if ([...calls.values()].some((call) => call.name === "confirm_time")) spokenTurn.start();
         awaitingCaller = false;
         handle.send({
           clientContent: {
@@ -343,6 +347,7 @@ export function openGoogleRealtimeSession(
         spokenTurn.deliver(name, () => handle.send(message)); // SECONDFIRE: phone-callbacks
       },
       close: () => {
+        spokenTurn.close(); // SECONDFIRE: phone-callbacks
         flushTranscript("party"); // SECONDFIRE: call-answer
         return handle.close();
       },
