@@ -52,7 +52,7 @@ import { stopThreadRuns } from "../../lifecycle/thread-stop.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import { computerTools } from "../run-tools-computer.js";
 import { readPilotSetting } from "./pilot-receivers.js";
-import { takeSignIn } from "./pilot-sign-ins.js";
+import { heldSignIns, keepSignIns, takeSignIn } from "./pilot-sign-ins.js";
 import { switchPilot } from "./pilot-switch.js";
 import {
   PILOT_ARGUMENTS,
@@ -2226,6 +2226,56 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await tablesWith(sealedAs(COOKIE))).toEqual(["pilot_sign_ins"]);
   });
 
+  const externalStore = () => ({
+    ...secretStore,
+    describe: () => ({ ...secretStore.describe(), id: "external" }),
+    put: vi.fn(secretStore.put),
+    load: vi.fn(secretStore.load),
+  });
+
+  it("never sends a Pilot sign-in to an external secret store, even with a prepared list", async () => {
+    await save();
+    shop();
+    const id = await signedJob();
+    const [row] = await system.$queryRaw<Array<{ job: string }>>`
+      SELECT job FROM pilot_sign_ins WHERE bot_id = ${identity.botId}`;
+    const source = {
+      deps: deps(),
+      run: { ...identity, id, trigger: "user", routineId: null },
+      job: row!.job,
+      context: {} as AdapterContext,
+    };
+    const held = await heldSignIns(source);
+    expect(held).toHaveLength(1);
+    const remote = externalStore();
+    const other = { ...source, deps: { ...source.deps, secretStore: remote } };
+    expect(await heldSignIns(other)).toEqual([]);
+    await keepSignIns(other, held, [session()]);
+    expect(remote.put).not.toHaveBeenCalled();
+  });
+
+  it("deletes Pilot sign-ins with the person, bot, space or login", async () => {
+    const credentialId = await save();
+    shop();
+    await signedJob();
+    const { userId, botId, spaceId } = identity;
+    await system.$transaction(async (tx) => {
+      const rows = () => tx.$queryRaw`SELECT 1 FROM pilot_sign_ins WHERE bot_id = ${botId}`;
+      for (const remove of [
+        () => tx.user.delete({ where: { id: userId } }),
+        () => tx.bot.delete({ where: { id: botId } }),
+        () => tx.space.delete({ where: { id: spaceId } }),
+        () => tx.vaultCredential.delete({ where: { id: credentialId } }),
+      ]) {
+        expect(await rows()).toHaveLength(1);
+        await tx.$executeRaw`SAVEPOINT before_removal`;
+        await remove();
+        expect(await rows()).toHaveLength(0);
+        await tx.$executeRaw`ROLLBACK TO SAVEPOINT before_removal`;
+      }
+    });
+  });
+
   it("gives a job only the sign-in of the site it was allowed on", async () => {
     await save();
     await save({ origin: "https://mail.example" });
@@ -2294,14 +2344,18 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     const id = await save();
     shop();
     const first = await signedJob();
-    const read = async (runId: string, more: Partial<typeof identity> = {}) => {
+    const read = async (
+      runId: string,
+      more: Partial<typeof identity> = {},
+      store = secretStore,
+    ) => {
       const run = { ...(await system.run.findUniqueOrThrow({ where: { id: runId } })), ...more };
       const { savedAt } = {
         savedAt: (await system.vaultCredential.findUniqueOrThrow({ where: { id } })).updatedAt,
       };
       return takeSignIn(
         {
-          deps: deps(),
+          deps: { ...deps(), secretStore: store },
           run: { ...run, userId: run.userId! },
           job: (await permits())[0]?.effect_id ?? "over",
           context: {} as AdapterContext,
@@ -2318,9 +2372,11 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       data: { credentialId: id, userId, spaceId, botId: other },
     });
     expect(await read(first)).toBeUndefined();
+    const remote = externalStore();
     const found: unknown[] = [];
     page.onAct = async () => {
       const [live] = await permits();
+      found.push(await read(live!.run_id, {}, remote));
       for (const more of [
         { userId: randomUUID() },
         { spaceId: randomUUID() },
@@ -2331,7 +2387,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       return undefined;
     };
     await signedJob();
-    expect(found).toEqual([undefined, undefined, undefined, session()]);
+    expect(remote.load).not.toHaveBeenCalled();
+    expect(found).toEqual([undefined, undefined, undefined, undefined, session()]);
     await system.bot.delete({ where: { id: other } });
   });
 

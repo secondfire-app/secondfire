@@ -15,6 +15,7 @@ type GmailFixture = (options: {
   rules?: ActionApprovalRule[];
   catalogPrefix?: string;
   trigger?: string;
+  routineId?: string;
   inbox?: boolean;
 }) => {
   setCalls(calls: { name?: string; args: Record<string, unknown>; executionId: string }[]): void;
@@ -275,7 +276,14 @@ export function gmailSendTests(fixture: GmailFixture) {
     });
 
     it("keeps a routine waiting for the owner", async () => {
-      const f = fixture({ name, fields, route, trigger: "routine", skipApprovals: true });
+      const f = fixture({
+        name,
+        fields,
+        route,
+        trigger: "routine",
+        routineId: "routine-1",
+        skipApprovals: true,
+      });
       f.setCalls([{ args, executionId: "first" }]);
       await f.run();
       expect(f.execute).not.toHaveBeenCalled();
