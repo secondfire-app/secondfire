@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { BlockChange } from "@rakazo/i18n/blocked-numbers";
 import { blockCopy, visibleBlocks } from "@rakazo/i18n/blocked-numbers";
 import { useQuery } from "@tanstack/react-query";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Button } from "react-native";
 import { glassHeaderOptions } from "../../../components/native/glass-title";
@@ -18,7 +18,11 @@ import { queryClient, rpcQuery, useSave } from "../../../lib/query/query";
 
 export default function BlockedNumbers() {
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
-  return typeof spaceId === "string" && spaceId ? <Page key={spaceId} spaceId={spaceId} /> : null;
+  return typeof spaceId === "string" && spaceId ? (
+    <Page key={spaceId} spaceId={spaceId} />
+  ) : (
+    <Redirect href="/spaces" />
+  );
 }
 function Page({ spaceId }: { spaceId: string }) {
   const { i18n } = useLingui();
