@@ -30,6 +30,16 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 In v0.43 the live screen hook in `packages/adapters/src/calls/live-screen.ts` checks the same computer boundary as the action gate. The account capability also hides disabled lists and their preferences in the web and mobile shell. The pins service in `apps/api/src/content/sidebar-pins.ts` checks the same membership before returning a list title. The collections route in `apps/api/src/routes/collections.ts` checks workspace access. The hooks in `packages/db/src/artifacts/migrate-boards-to-collections.ts` and `packages/db/src/artifacts/collections.ts` write and preserve the private copy receipts required by the deferred drop. The database rehearsal also attempts a premature drop and requires the original ticket and comment to survive. The browser rechecks download targets after scrolling. The Pilot read hooks in `running-helpers.ts`, `run-tools-memory.ts`, `run-tools-pages.ts`, `run-tool-request.ts` and `run-model-turn.ts` also record stopped helper requests, listed page titles, recalled text, code history, saved page reads, connector errors and new meeting transcripts after the general taint flag was retired. The Compose image copies the Secondfire workspace package before the combined server and web build. The generated preset enables its theme. The browser tool describes scrolling as a distance in pixels. The cache regression fixture in `packages/db/src/threads/history-message-cache.postgres.test.ts` creates a real space membership. The single-turn hook in `run-assembly-records.ts` reads the waiting count with the thread to avoid a second query in chats without open cards. The iOS fingerprint excludes the Android Gradle performance plugin. `apps/mobile/lib/api/mobile-types.ts` and `apps/mobile/lib/inbox/use-inbox.ts` carry the list capability to the inbox. The web app and call route fixtures provide the same capability through bootstrap.
 
+The v0.44.1 integration ends at `27a382632a5106e9ffc29ecc48de02120e6d4907`, 53 commits including v0.44.0 and v0.44.1. The experimental Mac client remains separate from the shipped apps. The server preset still controls optional services.
+
+The chat-link prompt and the notice for an unverified SMS or RCS use `productName` in `messaging-owner-commands.ts`. The offline Slack scenario in `packages/testkit/src/evals/runner.ts` confirms the code in the chat before sending work. The group invitation journey uses a verified transport. The inbound unit suite separately checks that an unverified answer changes no membership.
+
+Metro canonicalizes the mobile build flag so the installed scheme also works with older build profiles. Database fixtures in `byok-plan.postgres.test.ts`, `group-restore.postgres.test.ts` and `space-members.postgres.test.ts` start the store trial with an unused owner, verify automatic default membership and expect the Team Computer permission check before a takeover conflict.
+
+The v0.44.1 integration also keeps the connection-specific model lookup in `run-model.ts` for both ChatGPT sign-ins. The teaching route checks control rights before dispatch. The recording transaction rechecks the same lease under lock using `holdsComputerControl`. The protected RPC list in `authorization.test.ts` includes Pilot history, browser notification settings and opening an alert. The secret cleanup inventory includes the web push subscription encrypted locally by the push token store.
+
+The v0.44 command gate uses the upstream command classifier, site rules and away mode. It keeps Secondfire's per-action checks for Pilot, Mac reads, Gmail and interrupted actions. When `saveStandingApprovals` stores a command prefix it also records the originating owner, bot and space. The account resolver matches the command first. Pilot checks every matching command in a chain against that origin. Test with `secondfire-freefall-rules.postgres.test.ts` and `secondfire-freefall-gate.test.ts`. The owner routine case in `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` checks a standing command rule in Ask mode. `packages/adapters/src/routines/routine-watch-lease.ts` resolves renamed home paths under the new lease. The mobile audio module reports meeting levels alongside turn interruption. The signed desktop build inherits the upstream archive and inspector checks, with the test override restricted to unsigned builds. The iPhone uses only the Secondfire update server and public certificate. The mobile sign-in, MCP and meeting calendar callbacks use the installed scheme in `apps/mobile/lib/auth/sso.ts`, `apps/mobile/lib/integrations/mcp-oauth.ts`, `apps/mobile/app/meeting-calendar.tsx`, `apps/api/src/meetings/calendar/calendar-routes.ts` and the browser MCP callback. Run the mobile SSO, app configuration, browser auth and MCP return tests with Vitest.
+
 ## Features
 
 - Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
@@ -372,7 +382,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/i18n/src/secondfire/pilot-error.ts` — Words why Pilot refused.
 - `apps/web/src/components/computers/secondfire-pilot.tsx`
 - `apps/web/src/pages/shell/bots/secondfire-pilot-setting.tsx`
-- `apps/web/src/pages/shell/bots/secondfire-pilot-setting.test.tsx`
+- `apps/web/src/pages/shell/bots/secondfire-pilot-setting.test.tsx` — Verify the chat reads again on reconnect before reporting a lost Stop result.
 - `apps/web/src/lib/query/secondfire-pilot-reads.ts`
 - `apps/web/src/lib/query/secondfire-pilot-reads.test.ts`
 - `apps/mobile/components/settings/secondfire-pilot-setting.tsx`
@@ -2270,7 +2280,8 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `apps/secondfire/mobile-brand-transformer.cjs`
 - `apps/secondfire/mobile-updates.caddy`
 - `apps/secondfire/package-mac.mjs`
-- `apps/mobile/certs/certificate.pem`
+- `apps/mobile/lib/platform/secondfire-auth-returns.ts`
+- `packages/contracts/src/clients/secondfire-mobile-returns.ts`
 - `apps/mobile/components/secondfire/mobile-update-control.tsx`
 - `apps/mobile/fingerprint.config.cjs`
 - `apps/mobile/secondfire-app-config.cjs`
@@ -2768,6 +2779,8 @@ Whoever prepares an update can repeat locally the cases for permissions, models,
 
 ## `nightly-database` — Every database suite at night
 
+Changes to the Pilot, Play trial-owner and onboarding email regression suites also trigger the database run on pull requests. The Pilot exercises lists through the current collection routes and tools. Store tests use the upstream expectations for legacy Play purchases without included monthly credits.
+
 A pull request runs only the PostgreSQL suites whose name contains `secondfire-`. The upstream suites were never run on our rules, so a change of ours that broke them stayed unseen. This run takes all of them, on a database made as in production, and is separate from the pull request checks.
 
 The run is red for a new failure, for a file that fails outside its tests, for a skipped suite without a reason and for a list entry whose file is gone. An error of Vitest itself, such as one while the run closes, is red even next to a known failure. The accepted cases are in `packages/testkit/src/cli/secondfire-known-suites.json`, each with why; one that passes again must leave the list, or it would hide the next failure. Every PostgreSQL run, also on pull requests, now lists the skipped suites as warnings. Before, `secondfire-pilot`, `secondfire-johnny`, `secondfire-memory-insiders` and `secondfire-restricted-previews` read as passed there without running. At night they run in a job of their own, with `SECONDFIRE_PILOT_VERIFY=1` and a database owner that is not a superuser, as they require. That job accepts no known case (`SECONDFIRE_KNOWN_SUITES=none`), so a skipped test there is red.
@@ -2807,7 +2820,7 @@ Until then the suites run only on pull requests that change the run itself. Loca
 
 - `packages/testkit/src/cli/harness.ts` — Adds the reporter to the PostgreSQL run and reads its verdict. Applies our migrations with the upstream ones.
 - `.github/actions/start-postgres/action.yml` — Makes the saved test schema again when one of our migrations changes.
-- `packages/db/src/database/row-security.postgres.test.ts` — Compares only the upstream tables, policies and functions with the upstream lists. Marked `tests`.
+- `packages/db/src/database/row-security.postgres.test.ts` — Checks the upstream lists and requires row security on both phone callback tables, which use SQL directly and have no Prisma models. Marked `tests`.
 - `apps/api/src/threads/thread-send-db-budget.postgres.test.ts` — Counts our own reads apart, with a limit of their own. Marked `tests`.
 
 These upstream suites were written before our rules and now follow them, with the feature in each marker:
@@ -2843,19 +2856,13 @@ The list includes only upstream files that change. Brand images are new Secondfi
 | `packages/i18n/package.json`                                                         | `bot-computer-defaults` | JSON has no comments. It exports the localized computer and Pilot messages and the Koala catalog build tools.                                         |
 | `packages/testkit/package.json`                                                      | `tests`                 | JSON has no comments. It connects the product testkit to the pilot.                                                                                   |
 | `packages/ui-web/package.json`                                                       | `brand`                 | JSON has no comments. It connects the shared web components to the brand.                                                                             |
+| `apps/mobile/certs/certificate.pem` | `distribution` | The public certificate of the Secondfire update service. PEM cannot contain a marker. |
 | `pnpm-lock.yaml`                                                                     | `install`               | Lockfile regenerated by pnpm for the shared dependencies.                                                                                             |
 | `packages/chat-ui/package.json`                                                      | `agent-desktop`         | JSON has no comments. Exports the shared computer preview hint and the Reserved chat image rule.                                                      |
 | `packages/core/package.json`                                                         | `distribution`          | Exports the desktop scheme and `./published-copy` for the site, auth emails and offline evaluation fixtures.                                          |
 | `scripts/checks/no-unreferenced-exports.baseline.json`                               | `guests`                | The generated JSON baseline drops the tool-name type used by the guest restrictions.                                                                  |
 | `scripts/checks/ratchets/ui/no-raw-timers-and-listeners-in-components.baseline.json` | `teach-fast-input`      | Removes the listener exception for the overlay after capture moved to a plain module.                                                                 |
 | `vitest.processes.json`                                                              | `tests`                 | JSON has no comments. It registers the product tests that start processes.                                                                            |
-| `apps/api/src/billing/byok-plan.postgres.test.ts`                                    | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
-| `apps/api/src/billing/byok-trial-owner.postgres.test.ts`                             | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
-| `apps/api/src/email/model-connection-email.postgres.test.ts`                         | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
-| `apps/api/src/voice/deployment-speech.postgres.test.ts`                              | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
-| `packages/db/src/billing/sandbox-allowance.postgres.test.ts`                         | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
-| `packages/db/src/speech/costs.postgres.test.ts`                                      | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
-| `apps/api/src/billing/billing.ts`                                                    | `tests`                 | Taken unchanged from upstream `6c0255a86a`, which fixes a plan test that is red at our merge point. Remove at the next upstream merge.                |
 
 ## `teach-fast-input` — Responsive computer teaching
 
