@@ -556,6 +556,8 @@ def leave_start(gate, target, session):
             raise Unwatched()
         gate.turn(0.02)
     gate.decide(all_of_them=True)
+    # Its frames do not say that they go.
+    gate.ask_again()
 
 
 def first_page(browser, port, args, check_input, gate):
