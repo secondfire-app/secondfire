@@ -6,7 +6,7 @@ import { Prisma } from "../database/client.js";
 import { organizationPolicyForSpace } from "../spaces/organization-policy.js";
 import { pilotActivation } from "./secondfire-freefall-access.js";
 import { freefallChannelThread, freefallStandingRun } from "./secondfire-freefall-rules.js";
-import { notePilotEnd } from "./secondfire-pilot-history.js";
+import { notePilotYesEnded } from "./secondfire-pilot-history.js";
 
 type Tx = Prisma.TransactionClient;
 type Run = Parameters<typeof freefallStandingRun>[1];
@@ -60,7 +60,8 @@ export async function pilotLoginMayStand(tx: Tx, run: Run, login: Login) {
 
 /**
  * In the transaction that wins the answer, after `pilotLoginMayStand`. Each yes is one of its own, also for the same
- * login: what an earlier one allowed ends with it. Only the job it is given in goes on.
+ * login: what an earlier one allowed ends with it. Only the job it is given in goes on. The trigger `pilot_new_yes` gives
+ * the row the name of the new yes and clears what counted against the one before, so the version before does it too.
  */
 export async function savePilotLogin(tx: Tx, run: Run, login: Login & { site: string }) {
   const activation = (await pilotActivation(tx, run))?.id;
@@ -77,8 +78,7 @@ export async function savePilotLogin(tx: Tx, run: Run, login: Login & { site: st
       ${new Date(login.savedAt)}, ${login.site}, ${activation}, ${grant})
     ON CONFLICT (space_id, user_id, bot_id, credential_id) DO UPDATE SET
       saved_at = EXCLUDED.saved_at, site = EXCLUDED.site, activation = EXCLUDED.activation,
-      grant_id = EXCLUDED.grant_id, created_at = clock_timestamp(), doubted_by = NULL, proof = NULL,
-      trying = NULL`;
+      grant_id = EXCLUDED.grant_id, created_at = clock_timestamp()`;
   await tx.$executeRaw`
     DELETE FROM pilot_sign_ins s USING pilot_logins l
     WHERE l.grant_id = ${grant} AND s.yes_id = l.id AND s.grant_id <> ${grant}`;
@@ -220,11 +220,7 @@ export async function settlePilotLogin(
     if (stays) return false;
   }
   const ended = (await endPilotLogin(db, run, job, grant)) > 0 && came !== "refused";
-  if (ended)
-    await notePilotEnd(db, {
-      ...{ id: `${job}:always:${site}`, runId: run.id, job },
-      ...{ action: "always", site },
-    });
+  if (ended) await notePilotYesEnded(db, { id: `${job}:always:${site}`, runId: run.id, job, site });
   return ended;
 }
 const HELD = "held";

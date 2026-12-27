@@ -28,7 +28,11 @@ export function SecondfireFreefallRules() {
   );
   const { rules, now } = useCurrentFreefallRules(rulesQuery.data ?? []);
   const remove = useSave({
-    onFailed: (error) => toast.error(errorText(error, t`Could not remove rule`)),
+    onFailed: (error) => {
+      toast.error(errorText(error, t`Could not remove rule`));
+      // What was shown may be gone already, or another one may have taken its place.
+      void rulesQuery.refetch();
+    },
     save: async (rule: SecondfireFreefallAllowRule, rpc) => {
       await rpc.freefallRules.remove({
         botId: rule.botId,

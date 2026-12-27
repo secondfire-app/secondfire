@@ -7,9 +7,15 @@ export function pilotHistoryTitle(count: number) {
   return plural(count, { one: "# Pilot action", other: "# Pilot actions" });
 }
 
-function did({ action, control, byPerson }: PilotHistoryEntry) {
+function did({ action, control, byPerson, yesEnded }: PilotHistoryEntry) {
   if (byPerson)
     return t({ message: "You used Pilot's browser yourself", context: "Pilot history" });
+  if (yesEnded)
+    return t({
+      message:
+        "“Always allow” has ended for this site: it asked for the password again in two jobs in a row. You will be asked before the next sign-in.",
+      context: "Pilot history",
+    });
   const name =
     control ||
     t({ message: "Something without a readable name", context: "computer command preview" });
@@ -34,12 +40,6 @@ function did({ action, control, byPerson }: PilotHistoryEntry) {
           "This site had sends waiting from before this work. Closing the page deleted them, and they will not leave any more. If you wrote something while the network was down, check on the site and, if needed, send it again.",
         context: "Pilot history",
       });
-    case "always":
-      return t({
-        message:
-          "“Always allow” has ended for this site: it asked for the password again in two jobs in a row. You will be asked before the next sign-in.",
-        context: "Pilot history",
-      });
     case "login":
       return t({ message: "Saved login", context: "computer command preview" });
     case "type":
@@ -53,9 +53,9 @@ function did({ action, control, byPerson }: PilotHistoryEntry) {
 
 const GESTURES: PilotHistoryEntry["action"][] = ["click", "press", "type", "scroll", "send"];
 
-function ended({ action, result, byPerson, slow }: PilotHistoryEntry) {
+function ended({ action, result, byPerson, slow, yesEnded }: PilotHistoryEntry) {
   // These lines say all of it by themselves.
-  if (byPerson || ["closed", "dropped", "always"].includes(action)) return "";
+  if (byPerson || yesEnded || ["closed", "dropped"].includes(action)) return "";
   const start = action === "job" || action === "site";
   switch (result) {
     case "done":
