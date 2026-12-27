@@ -1277,6 +1277,9 @@ importers:
       libopus-wasm:
         specifier: 0.5.1
         version: 0.5.1
+      libphonenumber-js:
+        specifier: 1.13.19
+        version: 1.13.19
       mailauth:
         specifier: 8.2.1
         version: 8.2.1
@@ -10798,6 +10801,9 @@ packages:
   libopus-wasm@0.5.1:
     resolution: {integrity: sha512-DmyPyqLm5Ziv7jr7lP5rKwNOKqhcXXpCYpJ9IhQTjZqfyyzd4VM0A7iaaeMF7jRv+Ok0+cMnKwGxnpYbDBslBg==}
     engines: {node: '>=22'}
+
+  libphonenumber-js@1.13.19:
+    resolution: {integrity: sha512-8M4x3urCocM+QsOy5jX4GQkWFBMCBQEw9GUO8ydnWmeiZhRV9cRLFAnDR/dkwEnlJWNGfe8sBL2/xaAiOf4yNw==}
 
   libqp@3.0.2:
     resolution: {integrity: sha512-24oL5vCMpFd6lGLbD3vPrmcAEGFScDPX9eARY8TXsRVBSde93xP2iG7+8pg5M56Yiu9Uy14hCVN1E+yj5LMtyQ==}
@@ -24750,6 +24756,8 @@ snapshots:
       libqp: 3.0.2
 
   libopus-wasm@0.5.1: {}
+
+  libphonenumber-js@1.13.19: {}
 
   libqp@3.0.2: {}
 
