@@ -377,7 +377,10 @@ function connector() {
 }
 it("defaults off and binds approval to the resolved calendar, owner, Space and account", async () => {
   vi.stubEnv("SECONDFIRE_PHONE_CALLBACKS", "0");
-  const args = { ...PHONE_CALL_INPUT, callback: plan };
+  const args = {
+    ...PHONE_CALL_INPUT,
+    callback: { ...plan, noiseReply: "Scriviamo in chat.", changeReply: "Verifico con lo studio." },
+  };
   expect(canonicalPlaceCall(args)).toHaveProperty("error");
   vi.stubEnv("SECONDFIRE_PHONE_CALLBACKS", "1");
   const { deps, context, invoke, account } = connector();
@@ -395,7 +398,10 @@ it("defaults off and binds approval to the resolved calendar, owner, Space and a
       bot: owner,
       source: { ownerStartedRun: true },
       thread: {},
-      trust: { receivedOutsideMessage: async () => false },
+      trust: {
+        receivedOutsideMessage: async () => false,
+        loadOwnerWords: async () => "Scriviamo in chat.\nVerifico con lo studio.",
+      },
       context,
     } as never,
     args,
@@ -406,6 +412,8 @@ it("defaults off and binds approval to the resolved calendar, owner, Space and a
   expect(prepared.summary.onceOnly).toBe(true);
   expect(prepared.summary.lines.join(" ")).toContain("Example / Work");
   expect(prepared.summary.lines.join(" ")).toContain("Guests");
+  expect(prepared.summary.lines.join(" ")).toContain(args.callback.noiseReply);
+  expect(prepared.summary.lines.join(" ")).toContain(args.callback.changeReply);
   for (const actor of [{ ...owner, userId: "other" }, { ...owner, spaceId: "other" }, owner]) {
     if (actor === owner) account.providerRef = "replacement";
     const access = calendarAccess(deps, actor, prepared.args.callback!, context.signal);
@@ -482,6 +490,14 @@ it("allows only an entire owner-written line as the human follow-up", async () =
   };
   const args = { ...PHONE_CALL_INPUT, callback: { humanReply: reply, fields: [] } };
   expect(await preparePlaceCall(ctx as never, args)).toHaveProperty("error");
+  for (const key of ["noiseReply", "changeReply"]) {
+    expect(
+      await preparePlaceCall(ctx as never, {
+        ...PHONE_CALL_INPUT,
+        callback: { fields: [], [key]: reply },
+      }),
+    ).toHaveProperty("error");
+  }
   ctx.trust.loadOwnerWords = async () => reply;
   const approved = await preparePlaceCall(ctx as never, args);
   if ("error" in approved) throw new Error(approved.error);
@@ -608,7 +624,7 @@ it("detects caller audio during playback before a late caption arrives", async (
   const { session, ask, tool, write } = fixture();
   await tool("available_times");
   const line = await ask();
-  session.input(Buffer.alloc(160, 1).toString("base64"));
+  for (let n = 0; n < 10; n++) session.input(Buffer.alloc(160, 1).toString("base64"));
   session.played(line);
   session.caption();
   session.party(quote);
@@ -1129,12 +1145,13 @@ it("ends two noisy readbacks with human follow-up", async () => {
   await tool("available_times");
   let line = await ask();
   for (let i = 0; i < 2; i++) {
-    session.input(Buffer.alloc(160, 1).toString("base64"));
+    session.agentAudio();
+    for (let n = 0; n < 10; n++) session.input(Buffer.alloc(160, 1).toString("base64"));
     session.played(line);
     await vi.advanceTimersByTimeAsync(1);
     const reply = JSON.parse(notify.mock.calls[i]![0]);
     if (!i) line = reply.question;
-    else expect(reply.outcome).toContain("richiamerà");
+    else expect(reply.outcome).toBe("Non ho prenotato l'appuntamento. Segnalo la sua richiesta.");
   }
   expect(changes.filter((x) => x.kind === "doubt")).toHaveLength(2);
   expect(changes).toContainEqual({ kind: "human" });
@@ -1150,7 +1167,7 @@ it("flags a withdrawal over success without undoing a booked event", async () =>
   await vi.advanceTimersByTimeAsync(1);
   expect(changes).toContainEqual({ kind: "change_requested" });
   expect(callbackOutcome(state)).toContain("still booked");
-  expect(notify).toHaveBeenCalledWith(expect.stringContaining("prenderà in carico"));
+  expect(notify).toHaveBeenCalledWith(expect.stringContaining("Segnalo la sua richiesta."));
   expect(await tool("confirm_time", { ...confirmation, decision: "decline" })).not.toBe("booked");
   expect(undo).not.toHaveBeenCalled();
 });
@@ -1168,30 +1185,14 @@ it("times out even a misread question after creation", async () => {
   await vi.advanceTimersByTimeAsync(15001);
   expect(notify).toHaveBeenCalledWith(expect.stringContaining("da verificare"));
 });
-// RMS per 20 ms, in thousandths of peak. Local Italian speech, no recording.
+// Synthetic syllables with independent gaps, measured in 20 ms frames.
 const levels = [
-  [
-    210, 289, 287, 288, 270, 248, 250, 173, 39, 10, 12, 84, 269, 272, 243, 282, 282, 277, 270, 279,
-    278, 241, 220, 206, 77, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 119, 151, 99, 138, 248, 280, 267, 184,
-    149, 208, 303, 305, 195, 128, 110, 175, 284, 305, 275, 285, 292, 298, 301, 307, 289, 281, 213,
-    47, 9, 0, 4, 161, 276, 253, 221, 199, 172, 31, 68, 50, 6, 10, 9, 10, 9, 10, 10, 11, 72, 124, 77,
-    19,
-  ],
-  [
-    195, 209, 163, 154, 266, 272, 310, 247, 255, 233, 204, 201, 173, 32, 0, 0, 0, 0, 0, 0, 0, 28,
-    174, 111, 30, 8, 7, 3, 0, 0, 7, 178, 277, 296, 259, 267, 211, 3, 0, 0, 0, 0, 0, 5, 2, 258, 276,
-    225, 220, 178, 76, 1, 0, 0, 0, 0, 0, 0, 7, 278, 253, 218, 25, 0, 9, 13, 101, 133, 102, 136, 146,
-    139, 126, 166, 178, 200, 119, 176, 205, 174, 148, 73, 0, 1, 69, 233, 205, 220, 225, 306, 153,
-    100, 98, 172, 338, 322, 323, 279, 276, 292, 257, 231, 190, 163, 148, 127, 120, 110, 23,
-  ],
-  [
-    416, 477, 418, 306, 219, 262, 58, 3, 2, 1, 0, 8, 5, 208, 362, 358, 334, 318, 307, 306, 236, 133,
-    154, 270, 284, 245, 215, 189, 156, 23, 0, 0, 0, 0, 0, 0, 0, 147, 364, 451, 358, 229, 279, 257,
-    177, 320, 414, 281, 250, 52, 85, 133, 165, 145, 145, 144, 123, 54, 0, 0, 12, 203, 195, 242, 270,
-    224, 157, 71, 68, 67, 205, 290, 303, 300, 274, 259, 259, 360, 432, 332, 248, 224, 194, 184, 160,
-    53,
-  ],
-];
+  [7, 4],
+  [6, 6],
+  [8, 3],
+].map(([on, gap]) =>
+  Array.from({ length: 75 }, (_, i) => (i % (on! + gap!) < on! ? 220 + 40 * Math.sin(i) : 0)),
+);
 it.each([-3, -10, -16])("detects syllables separated by pauses at %i dB", async (db) => {
   for (const onset of [0, 330, 480])
     for (const trace of levels) {
@@ -1226,7 +1227,7 @@ it("counts a noisy interruption even when clearing playback discards the mark", 
   const { session, tool, ask, notify } = fixture();
   await tool("available_times");
   await ask();
-  session.input(Buffer.alloc(160, 1).toString("base64"));
+  for (let n = 0; n < 10; n++) session.input(Buffer.alloc(160, 1).toString("base64"));
   session.speaking();
   await vi.advanceTimersByTimeAsync(1);
   expect(notify).toHaveBeenCalledWith(expect.stringContaining("Conferma"));
@@ -1244,4 +1245,142 @@ it("flags a decline on the booked turn even before a late caption arrives", asyn
   );
   expect(changes).toContainEqual({ kind: "change_requested" });
   expect(undo).not.toHaveBeenCalled();
+});
+
+function frame(code: number) {
+  return Buffer.alloc(160, code).toString("base64");
+}
+it.each([75, 84, 93])(
+  "ignores continuous background through a clear yes at level %i",
+  async (code) => {
+    const { session, tool, ask, judge, write } = fixture();
+    const noise = () => session.input(frame(code));
+    for (let n = 0; n < 100; n++) {
+      noise();
+      await vi.advanceTimersByTimeAsync(20);
+    }
+    await tool("available_times");
+    const question = await ask();
+    for (let n = 0; n < 80; n++) {
+      noise();
+      await vi.advanceTimersByTimeAsync(20);
+    }
+    session.played(question);
+    session.speaking();
+    session.party("Sì, va bene");
+    judge.mockImplementationOnce(async () => {
+      for (let n = 0; n < 18; n++) {
+        noise();
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      return "accept";
+    });
+    const result = tool("confirm_time", confirmation);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await result).toBe("booked");
+    expect(write).toHaveBeenCalledOnce();
+  },
+);
+it.each([50, 100, 150])(
+  "does not count the same yes twice when it starts %i ms early",
+  async (early) => {
+    const { session, tool, ask, changes } = fixture();
+    await tool("available_times");
+    const line = await ask();
+    const began = Date.now();
+    for (let n = 0; n < early; n += 20) {
+      session.input(frame(5));
+      await vi.advanceTimersByTimeAsync(20);
+    }
+    session.played(line);
+    await vi.advanceTimersByTimeAsync(1);
+    session.input(frame(5));
+    session.speaking("one");
+    session.party("Sì", began, "one");
+    const result = tool("confirm_time", confirmation);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await result).toBe("booked");
+    expect(changes.filter((c) => c.kind === "doubt")).toHaveLength(0);
+  },
+);
+it.each([
+  [1, 1],
+  [15, 82],
+])("ignores a click or breath during readback (%i frames)", async (n, code) => {
+  const { session, tool, ask } = fixture();
+  await tool("available_times");
+  const line = await ask();
+  for (let i = 0; i < n; i++) session.input(frame(code));
+  session.played(line);
+  session.speaking();
+  session.party("Sì");
+  expect(await tool("confirm_time", confirmation)).toBe("booked");
+});
+it("keeps the minimum above faint line artifacts during a write", async () => {
+  const { session, tool, ready, write } = fixture();
+  await ready();
+  write.mockImplementationOnce(async () => {
+    for (let i = 0; i < 15; i++) {
+      session.input(frame(127));
+      session.input(frame(115));
+    }
+    return { id: "new", calendar };
+  });
+  const result = tool("confirm_time", confirmation);
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(await result).toBe("booked");
+});
+it("combines two short syllables across a half-second pause", async () => {
+  const { session, tool, ready, write, judge, undo } = fixture();
+  await ready();
+  judge.mockResolvedValueOnce("accept").mockResolvedValueOnce("withdraw");
+  write.mockImplementationOnce(async () => {
+    for (const t of [0, 500])
+      for (let i = 0; i < 5; i++) setTimeout(() => session.input(frame(3)), t + i * 20);
+    setTimeout(() => session.party("Anzi no"), 1500);
+    await new Promise((r) => setTimeout(r, 650));
+    return { id: "new", calendar };
+  });
+  const result = tool("confirm_time", confirmation);
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(await result).toBe("not_booked");
+  expect(undo).toHaveBeenCalledOnce();
+});
+it("checks pending speech once at handover and flags a missing verdict", async () => {
+  const { session, tool, ready, judge, changes, state } = fixture();
+  await ready();
+  await tool("confirm_time", confirmation);
+  judge.mockImplementation(async () => new Promise(() => {}));
+  for (let i = 0; i < 6; i++) session.party(`Aspetti ${i}`);
+  const closing = session.finish(false);
+  await vi.advanceTimersByTimeAsync(2100);
+  expect(judge.mock.calls.filter(([q]) => q.kind === "withdrawal")).toHaveLength(1);
+  expect(changes).toContainEqual({ kind: "check_booking" });
+  expect(callbackOutcome(state)).toContain("Review");
+  await closing;
+});
+it("uses the owner line only for the approved situation", async () => {
+  const { session, state, ready, tool } = fixture();
+  await ready();
+  await tool("confirm_time", confirmation);
+  state.plan.changeReply = "Lo segnalo allo studio.";
+  state.plan.noiseReply = "Proviamo via chat.";
+  expect(JSON.parse(session.response("change_requested")).outcome).toContain(
+    state.plan.changeReply,
+  );
+  expect(JSON.parse(session.response("call_back")).outcome).toContain(state.plan.noiseReply);
+});
+it("does not charge the same continuous interruption to the next question", async () => {
+  const { session, tool, ask, notify, changes } = fixture();
+  await tool("available_times");
+  const question = await ask();
+  for (let i = 0; i < 10; i++) session.input(frame(2));
+  session.played(question);
+  await vi.advanceTimersByTimeAsync(1);
+  for (let i = 0; i < 10; i++) session.input(frame(2));
+  session.speaking("late-start");
+  session.party("Sì", Date.now(), "late-start");
+  await vi.advanceTimersByTimeAsync(1);
+  expect(changes.filter((x) => x.kind === "doubt")).toHaveLength(1);
+  expect(notify).toHaveBeenCalledOnce();
 });

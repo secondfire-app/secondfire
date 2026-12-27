@@ -77,7 +77,7 @@ export async function unblockNumber(
 }
 
 export type Change =
-  | { kind: "change_requested" | "human" | "stop" | "doubt" | "unchecked" }
+  | { kind: "check_booking" | "change_requested" | "human" | "stop" | "doubt" | "unchecked" }
   | { kind: "answer"; index: number; value: State["answers"][number] }
   | { kind: "claim" | "booked" | "withdrawn"; slot: Slot };
 
@@ -137,6 +137,10 @@ export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease
             state.optedOut = true;
             break;
           }
+          case "check_booking":
+            if (state.booking?.status !== "booked") return false;
+            state.booking.needsReview = true;
+            break;
           case "change_requested":
             if (state.booking?.status !== "booked") return false;
             state.booking.changeRequested = true;

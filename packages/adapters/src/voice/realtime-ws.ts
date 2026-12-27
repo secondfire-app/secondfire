@@ -197,7 +197,7 @@ interface ServerEvent {
   type?: string;
   delta?: string;
   transcript?: string;
-  error?: { type?: string; code?: string; message?: string };
+  error?: { type?: string; code?: string; message?: string; event_id?: string }; // SECONDFIRE: phone-callbacks
   response?: {
     usage?: unknown;
     id?: string;
@@ -294,7 +294,9 @@ export function openOpenAiStyleRealtimeSession(
         // SECONDFIRE: call-answer
         held = HeldReply.for(config.sessionUpdate, emit, () => createResponse(handle));
         // SECONDFIRE: phone-callbacks
-        phone = HeldReply.forCallbacks(config.sessionUpdate, () => createResponse(handle));
+        phone = HeldReply.forCallbacks(config.sessionUpdate, (event_id) =>
+          handle.send({ type: "response.create", event_id }),
+        );
         handle.send({ type: "session.update", session: config.sessionUpdate });
       },
       onMessage: (raw, handle) => {
@@ -486,7 +488,7 @@ export function openOpenAiStyleRealtimeSession(
             if (code === "conversation_already_has_active_response") held?.refused();
             // SECONDFIRE: phone-callbacks
             if (code === "conversation_already_has_active_response") phone?.refused();
-            else phone?.finished("cancelled", []);
+            else phone?.rejected(event.error?.event_id);
             handle.failBeforeOpen(
               message || code || "The voice service refused the call.",
               openAiErrorStatus(event.error),
@@ -593,7 +595,7 @@ export function openOpenAiStyleRealtimeSession(
           if (responseActive || pendingCalls.size || !needsResponse) return;
           needsResponse = false;
         } else if (!respond) return;
-        if (phone) return phone.request(); // SECONDFIRE: phone-callbacks
+        if (phone) return phone.request(true); // SECONDFIRE: phone-callbacks
         if (held) return held.request(); // SECONDFIRE: call-answer
         createResponse(handle);
       },

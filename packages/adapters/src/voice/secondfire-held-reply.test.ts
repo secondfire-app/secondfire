@@ -96,6 +96,39 @@ describe.each([
     };
   }
 
+  it("retries a rejected result once and never after speech begins", async () => {
+    const c = await call([
+      { name: "confirm_time", description: "confirm", parameters: { type: "object" } },
+    ]);
+    const error = () => c.send({ type: "error", error: { code: "invalid_request_error" } });
+    c.session.toolResult("time", "booked", true);
+    c.send({ type: "error", error: { event_id: "other", code: "invalid_request_error" } });
+    await c.caughtUp();
+    expect(c.replies()).toBe(1);
+    error();
+    await vi.waitFor(() => expect(c.replies()).toBe(2));
+    error();
+    await c.caughtUp();
+    expect(c.replies()).toBe(2);
+    c.session.toolResult("next", "booked", true);
+    c.begin("Booked");
+    error();
+    c.end();
+    await c.caughtUp();
+    expect(c.replies()).toBe(3);
+  });
+  it("keeps the result retry when the waiting line has not started yet", async () => {
+    const c = await call([
+      { name: "confirm_time", description: "confirm", parameters: { type: "object" } },
+    ]);
+    c.session.instruct("Please wait");
+    c.session.toolResult("time", "booked", true);
+    c.begin("One moment");
+    c.end();
+    await vi.waitFor(() => expect(c.replies()).toBe(2));
+    c.send({ type: "error", error: { code: "invalid_request_error" } });
+    await vi.waitFor(() => expect(c.replies()).toBe(3));
+  });
   it("releases a phone outcome after a rejected instruction", async () => {
     const c = await call([
       { name: "confirm_time", description: "confirm", parameters: { type: "object" } },
