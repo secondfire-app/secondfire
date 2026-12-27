@@ -64,6 +64,8 @@ This is a test of a controlled document. An arbitrary application can run its ow
 - Whether a site asks for a second password because it refused the first is a guess, made from what Pilot did there in between.
 - A value that a site gave just now and that is shorter than eight characters is not hidden in what the bot reads. The sign-in it belongs to is not kept.
 - When the keys of the installation are changed for some spaces and not for others, or a job takes a kept sign-in right after they were deleted, nobody has tried what comes of it.
+- When an organization stops «Always allow», a job whose browser already has a kept sign-in goes on until its end. The next one gets none.
+- When a site refuses a saved login, letting go of what was kept and ending «Always allow» are two steps. A server that stops in between leaves «Always allow» as it was, so the next job tries that login once more.
 
 When the end of a job is not sure, the server writes in its log why, as `pilot.end_unsure` with one or more fixed words (`PILOT_DOUBTS`), such as `answer` for a request the site never answered. They hold nothing of the page, its address or the person.
 
@@ -235,7 +237,7 @@ What this costs:
 
 When something was stopped and the page has nothing to press, no picture, no frame and fewer than thirty characters two seconds later, the job ends there. The bot says that the page stayed empty, that Pilot stopped something it wanted to send by itself, and that Pilot cannot work here. It does not say that the page needed it, because nobody knows. A page that is empty for another reason, also one that only wanted to count the visit in passing, does not get that sentence. A page with a menu and no content goes on, and the bot says what it did not find.
 
-If Pilot cannot take hold of the browser, no page is opened at all. The browser begins with a page of its own, which in Google Chrome sends something to Google. Pilot empties that tab before the hold starts, so what it sent until then does not count as the job's. When it is not empty within three seconds, the job ends there and no address is asked for. All that is sent after that moment counts, whoever sends it. Once the browser was told to open an address, the site may have heard of it. When no answer comes, or the browser cannot say why it failed, the job ends as uncertain. It is told as not opened only when the browser says that it reached nobody, for example because the name does not exist.
+If Pilot cannot take hold of the browser, no page is opened at all. The browser begins with a page of its own, which in Google Chrome sends something to Google. Pilot empties that tab before the hold starts, so what it sent until then does not count as the job's. Its frames do not say that they go, so nobody waits for that. When it is not empty within three seconds, the job ends there and no address is asked for. All that is sent after that moment counts, whoever sends it. Once the browser was told to open an address, the site may have heard of it. When no answer comes, or the browser cannot say why it failed, the job ends as uncertain. It is told as not opened only when the browser says that it reached nobody, for example because the name does not exist.
 
 Opening the first page took 0.7 to 0.9 seconds longer on our computer. About 2.8 seconds pass before an empty page is given up.
 
