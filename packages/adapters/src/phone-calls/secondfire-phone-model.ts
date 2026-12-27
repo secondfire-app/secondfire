@@ -33,6 +33,12 @@ export async function phoneModelError(
           ? "Collega una voce personale in Impostazioni → Voce per telefonare."
           : "Connect your own voice provider in Voice settings to make phone calls.",
       );
+    if (definition?.personalLiveOnly)
+      return new PhoneModelError(
+        italian
+          ? `${definition.catalog.name} funziona solo nell’app. Per telefonare scegli un altro fornitore in Impostazioni → Voce.`
+          : `${definition.catalog.name} works only in the app. Choose another provider in Voice settings to make phone calls.`,
+      );
     return new PhoneModelError(
       italian
         ? `${entry?.label ?? "Il modello selezionato"} non può telefonare. Scegli un modello compatibile in Impostazioni → Voce → Modello per le chiamate.`

@@ -10,6 +10,14 @@ export type ConnectedCalendarOperation = Extract<
 
 /** The caller has resolved an exact connected account in the run's Space. */
 export interface ConnectedCalendarProvider {
+  // SECONDFIRE: phone-callbacks
+  rollbackAppointment?(
+    connection: ConnectedConnector,
+    calendarId: string,
+    eventId: string,
+    key: string,
+    context: AdapterContext,
+  ): Promise<boolean>;
   supportsCalendar(connection: ConnectedConnector): boolean;
   calendar(
     connection: ConnectedConnector,
