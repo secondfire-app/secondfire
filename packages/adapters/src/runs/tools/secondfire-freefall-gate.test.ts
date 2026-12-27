@@ -255,8 +255,11 @@ function createHarness(
         if (sql.includes("secondfire_redirect_pending")) return [{ redirect }];
         if (sql.includes("secondfire_freefall_rule_origins")) {
           const origin = options.accountOrigin;
-          return origin && values.includes(origin.spaceId) && values.includes(origin.botId)
-            ? [{ found: 1 }]
+          return origin &&
+            values.includes(origin.spaceId) &&
+            values.includes(origin.botId) &&
+            Array.isArray(values[0])
+            ? values[0].map((id) => ({ id }))
             : [];
         }
         if (sql.includes("secondfire_freefall_allow_rules")) {
@@ -565,7 +568,7 @@ function createHarness(
         },
         kind: computerKind,
         mode: dedicated ? "dedicated" : "team",
-        lazy: { ready: true },
+        lazy: { ready: computerRef },
         available: true,
         graphical: true,
         graphicalToolsAllowed: true,
@@ -2882,6 +2885,61 @@ describe("Freefall real-bot computer action proposals", () => {
     effect: "always_allow",
     createdAt: "2026-01-01T00:00:00Z",
   } as const;
+
+  describe("routine shell destination", () => {
+    const routine = { trigger: "routine", routineId: "routine-1" };
+    const command = "git push origin main";
+
+    it.each(["python3 report.py", "curl https://example.test/", command])(
+      "runs %s on the bot computer only",
+      async (command) => {
+        for (const computerKind of ["docker", "desktop", "unknown"]) {
+          const h = createHarness({ freefall: false, computerKind });
+          const ctx = h.makeCtx();
+          Object.assign(ctx.run, routine);
+          const result = await applyTool(ctx, "shell", { command, computerKind: "docker" }, "cmd");
+          expect(isApprovalPausedResult(result)).toBe(computerKind !== "docker");
+          expect(h.mocks.sandboxExecute).toHaveBeenCalledTimes(computerKind === "docker" ? 1 : 0);
+        }
+      },
+    );
+
+    it.each(["desktop", "unknown"])(
+      "asks if the opened computer is %s despite a bot target",
+      async (kind) => {
+        const h = createHarness({ freefall: false });
+        const ctx = h.makeCtx();
+        Object.assign(ctx.run, routine);
+        const ref = await ctx.computer.get("tool", "shell");
+        Object.assign(ctx.computer.lazy, { ready: { ...ref, kind } });
+        const result = await applyTool(ctx, "shell", { command, kind: "docker" }, "cmd");
+        expect(isApprovalPausedResult(result)).toBe(true);
+        expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(["chat", "check-in", "shared", "Pilot", "require_approval", "deny"])(
+      "preserves %s decisions",
+      async (reason) => {
+        const h = createHarness({
+          freefall: reason === "Pilot",
+          dedicated: reason !== "shared",
+          approvalRules:
+            reason === "deny" || reason === "require_approval"
+              ? [{ ...shellRule, matchKind: "command", matchValue: "git push", effect: reason }]
+              : [],
+        });
+        const ctx = h.makeCtx();
+        if (reason !== "chat") Object.assign(ctx.run, routine);
+        if (reason === "check-in") Object.assign(ctx.run, { routineId: null });
+        const result = await applyTool(ctx, "shell", { command }, "cmd");
+        if (reason === "deny")
+          expect(result).toMatchObject({ error: expect.stringContaining("blocked") });
+        else expect(isApprovalPausedResult(result)).toBe(true);
+        expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+      },
+    );
+  });
 
   it.each([
     ["SECONDFIRE_FREEFALL_BOTS", []],

@@ -38,7 +38,7 @@ Metro canonicalizes the mobile build flag so the installed scheme also works wit
 
 The v0.44.1 integration also keeps the connection-specific model lookup in `run-model.ts` for both ChatGPT sign-ins. The teaching route checks control rights before dispatch. The recording transaction rechecks the same lease under lock using `holdsComputerControl`. The protected RPC list in `authorization.test.ts` includes Pilot history, browser notification settings and opening an alert. The secret cleanup inventory includes the web push subscription encrypted locally by the push token store.
 
-The v0.44 command gate uses the upstream command classifier, site rules and away mode. It keeps Secondfire's per-action checks for Pilot, Mac reads, Gmail and interrupted actions. When `saveStandingApprovals` stores a command prefix it also records the originating owner, bot and space. The account resolver matches the command first. Pilot checks every matching command in a chain against that origin. Test with `secondfire-freefall-rules.postgres.test.ts` and `secondfire-freefall-gate.test.ts`. The owner routine case in `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` checks a standing command rule in Ask mode. `packages/adapters/src/routines/routine-watch-lease.ts` resolves renamed home paths under the new lease. The mobile audio module reports meeting levels alongside turn interruption. The signed desktop build inherits the upstream archive and inspector checks, with the test override restricted to unsigned builds. The iPhone uses only the Secondfire update server and public certificate. The mobile sign-in, MCP and meeting calendar callbacks use the installed scheme in `apps/mobile/lib/auth/sso.ts`, `apps/mobile/lib/integrations/mcp-oauth.ts`, `apps/mobile/app/meeting-calendar.tsx`, `apps/api/src/meetings/calendar/calendar-routes.ts` and the browser MCP callback. Run the mobile SSO, app configuration, browser auth and MCP return tests with Vitest.
+The v0.44 command gate uses the upstream command classifier, site rules and away mode. It keeps Secondfire's per-action checks for Pilot, Mac reads, Gmail and interrupted actions. When `saveStandingApprovals` stores a command prefix it also records the originating owner, bot and space. The account resolver matches the command first. Pilot accepts a tool-wide grant from that same origin. Otherwise it checks each matching command in the chain against the origin. Test with `secondfire-freefall-rules.postgres.test.ts` and `secondfire-freefall-gate.test.ts`. The owner routine case in `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` checks a standing command rule in Ask mode. `packages/adapters/src/routines/routine-watch-lease.ts` resolves renamed home paths under the new lease. The mobile audio module reports meeting levels alongside turn interruption. The signed desktop build inherits the upstream archive and inspector checks, with the test override restricted to unsigned builds. The iPhone uses only the Secondfire update server and public certificate. The mobile sign-in, MCP and meeting calendar callbacks use the installed scheme in `apps/mobile/lib/auth/sso.ts`, `apps/mobile/lib/integrations/mcp-oauth.ts`, `apps/mobile/app/meeting-calendar.tsx`, `apps/api/src/meetings/calendar/calendar-routes.ts` and the browser MCP callback. Run the mobile SSO, app configuration, browser auth and MCP return tests with Vitest.
 
 ## Features
 
@@ -423,6 +423,8 @@ The official engine proposes opening a document in an enrolled test application.
 
 ## `command-lab` — Computer command preview
 
+**Routine commands.** Only a scheduled routine with a routine ID can skip the default shell question for a consequential command. The registered, planned and opened computers must agree on a known non-native sandbox dedicated to that bot. The execution path reuses that reference. A shared computer, check-in, chat, user device or uncertain destination retains the upstream gate. Explicit rules, blocked commands, Pilot, Gmail and Mac reads keep their checks. Run the two approval suites named above, including `routine shell destination`, and the PostgreSQL rule suite.
+
 Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded scroll command on a running remote Secondfire team or private computer, confirm it, or cancel it immediately with Stop. When Freefall is active, every mutating bot action on its computer — including `desktop` bot computers, while the user's own paired machine (`user_computer_*`) stays excluded and `sandbox` runs on disposable machines — (`computer_act`, `open_path`, `launch_app`, `shell`, `browser_navigate`, `browser_act`, `write_file`, `render_plot` when writing a file, and `schedule_create`/`schedule_update` with `watch.kind: "command"`) pauses as a full-disclosure plain-Italian proposal with Confirm and Stop in both chat ("Waiting for you" / "Aspetta te") and the Computer panel (even while the bot is working); read-only computer tools (`computer_observe`, `browser_snapshot`, `list_files`, `read_file`, and `render_plot` help/catalog calls) stay free. Proposals show the full action (commands, file contents, typed text with visible line breaks, desktop click coordinates, quoted page element labels) without silent truncation, and actions too large to display completely are refused instead of proposed. Confirm executes only that action, Stop cancels it without executing and blocks self-retries, and unanswered proposals expire after 10 minutes. Stop discards the proposal (and aborts an in-flight confirmation) for the current computer session across frame renewals, and resets on close, takeover, or bot/computer switch. On the simulated provider, the ordinary Take control flow still serves the local LUNA7 fixture. The [lab guide](COMMAND-LAB.md) covers setup, Safari on iPhone, a comparison with manual control and offline checks.
 
 **Activation.** Set `SECONDFIRE_PILOT=1` and `SECONDFIRE_COMPUTER_LAB=1` on API and worker. Select each space and bot in [the same JSON settings](../secondfire-freefall.md) on both services. `SECONDFIRE_FREEFALL_BOTS` enables proposals. Existing `SECONDFIRE_FREEFALL_TARGETS` assignments also opt in and keep their exclusive computer checks. Empty lists disable computer proposals. While the lab is enabled, every bot requires fresh consent for email sending, secret requests, secret deletion and paid requests. Bot computer proposals cover every available computer kind (including `desktop` bot computers), excluding unavailable providers (`none`) and the user's own paired machine (`user_computer_*`). The manual scroll preview bar requires a remote screen. The fake LUNA7 fixture still requires `SANDBOX_PROVIDER=fake`, `AGENT_RUNTIME=scripted`, and `NODE_ENV=development` or `test`.
@@ -455,6 +457,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/db/src/computers/secondfire-freefall-temporary.ts` — Ten-minute grants apply to a verified document or section in one unfinished run and Pilot activation. Approvals shows remaining time and revocation. Clients synthesize the extra button from a server capability to preserve legacy choices.
 - `packages/secondfire/migrations/20270131040000_secondfire_freefall_temporary/migration.sql` — Additive tenant-scoped grants with forced row security.
 - `packages/db/prisma/migrations/20270301000200_secondfire_freefall_rule_origins/migration.sql` — Account approval origins use tenant row security and cascade on revocation. No backfill.
+- `packages/adapters/src/runs/tools/secondfire-routine-shell.ts`
 - `packages/db/src/computers/secondfire-freefall-rules.ts`
 - `packages/db/src/computers/secondfire-freefall-rules.test.ts`
 - `packages/db/src/computers/secondfire-freefall-rules.postgres.test.ts`
@@ -785,6 +788,8 @@ The map check and tests that run Git in disposable checkouts strip inherited `GI
 
 ## `install` — Install and services
 
+**Before deployment.** Run `node scripts/secondfire/check-secrets.mjs "$SECONDFIRE_ENV_FILE"` with Node 24 on the host. See [CUTOVER.md](CUTOVER.md) for exit codes. The space policy migration `packages/db/prisma/migrations/20270318000000_space_tables_row_security/migration.sql` caps each lock wait at five seconds and replaces just its own named policies in a single transaction. The hook in `packages/db/src/database/deferred-migrations.ts` recognizes only that single block for lock retries. Test with `node --test scripts/checks/secondfire-install.test.mjs`, then run the migration twice on a disposable migrated database. While a separate reader holds `chat_groups`, check that the failed attempt releases `agent_homes`.
+
 Whoever installs Secondfire can limit sign-up, workspace apps and upstream services from the preset.
 
 **Activation.** `SECONDFIRE_PILOT=1` mounts routes and menus. The preset closes sign-up with `SIGNUPS_ENABLED=false`, turns off messaging, Bot Access and marketing mail with `MESSAGING_ENABLED=false`, `BOT_ACCESS_ENABLED=false` and `MARKETING_EMAIL_ROUTES_ENABLED=false`, and hides mail, calendar and collections with `SECONDFIRE_DISABLED_WORKSPACE_APPS`. The release check and the public plugin registries start off; `RELEASE_CHECK_ENABLED=true` and `PLUGIN_REGISTRIES_ENABLED=true` in the environment file turn them on. `node --test scripts/checks/secondfire-preset.test.mjs` checks these defaults.
@@ -831,6 +836,9 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `docs/secondfire/install-and-rollback.md`
 - `infra/secondfire-app/Caddyfile`
 - `infra/secondfire-app/docker-compose.yml`
+- `scripts/checks/secondfire-install.test.mjs`
+- `scripts/secondfire/check-secrets.mjs`
+- `packages/db/src/database/secondfire-space-migration.ts`
 - `scripts/checks/secondfire-data-init.test.mjs`
 - `scripts/checks/secondfire-docker-host.test.mjs`
 - `scripts/checks/secondfire-cutover-database.test.mjs`
@@ -2341,6 +2349,8 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `packages/core/package.json` — Exposes the desktop scheme to the auth server, web callback and Electron preset, and `./published-copy` to the site, auth emails and offline evaluation fixtures.
 
 ## `translations` — Italian
+
+The v0.44.1 overlay covers away mode, shell approval, recording, model settings, billing, chat and automation labels. The credits message in `apps/web/src/pages/shell/composer/composer-error.tsx` names Secondfire even when the English fallback is used.
 
 Whoever chooses Italian also reads errors, voice permissions, memory and menus with copy that fits Koala.
 
