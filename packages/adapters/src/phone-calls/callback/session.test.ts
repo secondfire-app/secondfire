@@ -214,7 +214,9 @@ it("expires silence, rejects a late yes and announces no booking on the second s
   session.speaking();
   session.party(quote);
   expect(await tool("confirm_time", confirmation)).toBe("not_booked");
-  expect(notify).toHaveBeenLastCalledWith("not_booked");
+  expect(notify).toHaveBeenLastCalledWith(
+    expect.stringContaining("Non ho prenotato l’appuntamento."),
+  );
   expect(write).not.toHaveBeenCalled();
 });
 it("requires a fresh readback after a correction and rejects a vague period with two readings", async () => {
@@ -486,6 +488,7 @@ it("rejects speech with a delayed start event and a yes after a new audio questi
 it.each([
   "Perfetto! Giovedì tre gennaio alle 10:00, va bene?",
   "Giovedì 3 gennaio alle 10, va bene?",
+  "Giovedì 3 gennaio: alle dieci, va bene?",
 ])("checks equivalent spoken dates and clocks in %s", async (line) => {
   const { session, tool, ask } = fixture();
   await tool("available_times");
@@ -649,4 +652,33 @@ it("compensates a verified withdrawal during creation only for that saved event"
   expect(await tool("confirm_time", confirmation)).toBe("not_booked");
   expect(undo).toHaveBeenCalledWith("new");
   expect(changes.map((c) => c.kind)).toEqual(["claim", "withdrawn"]);
+});
+
+it("does not commit the first yes while a second fragment is still being transcribed", async () => {
+  const { session, tool, ask, write } = fixture();
+  await tool("available_times");
+  session.played(await ask());
+  session.speaking("first");
+  session.party("Sì", Date.now(), "first");
+  const pending = tool("confirm_time", { start, decision: "accept" });
+  await vi.advanceTimersByTimeAsync(200);
+  session.speaking("second");
+  await vi.advanceTimersByTimeAsync(1300);
+  expect(await pending).not.toBe("booked");
+  expect(write).not.toHaveBeenCalled();
+});
+it("checks a late partial caption when hangup prevents the final transcript", async () => {
+  const { session, judge, stop } = fixture();
+  session.caption("Non chiamatemi più");
+  stop.abort();
+  judge.mockResolvedValueOnce("block");
+  expect(await session.finish()).toBe(true);
+  expect(judge.mock.calls[0]?.[0].answer).toBe("Non chiamatemi più");
+});
+it("corrects a divergent outcome even if the reviewer is unavailable", async () => {
+  const { session, judge, notify } = fixture();
+  judge.mockResolvedValue("");
+  session.response("uncertain");
+  await session.audit("Your appointment is booked.");
+  expect(notify).toHaveBeenCalledWith(expect.stringContaining("needs checking"));
 });

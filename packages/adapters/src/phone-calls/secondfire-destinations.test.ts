@@ -64,3 +64,11 @@ it("keeps North American toll-free numbers when US is enabled", () => {
   expect(request("+18005550199", "US,IT")).toMatchObject({ to: "+18005550199" });
   expect(request("+18005550199", "IT")).toHaveProperty("error");
 });
+it("checks the number type when a premium service shares the landline prefix", () => {
+  expect(request("+39 0878 00000", "IT")).toHaveProperty("error");
+});
+it("also rejects a valid premium number at the metadata check alone", async () => {
+  const { ordinaryItalianNumber } = await import("./secondfire-destinations.js");
+  expect(ordinaryItalianNumber("+39087800000")).toBe(false);
+  expect(ordinaryItalianNumber("+390200000000")).toBe(true);
+});

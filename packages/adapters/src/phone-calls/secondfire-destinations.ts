@@ -31,14 +31,12 @@ export function phoneDestination(input: string) {
     // shared-cost and premium destinations independently of provider metadata.
     if (
       compact.startsWith("+390549") ||
+      compact.startsWith("+390878") ||
       !countries.includes("IT") ||
       !/^\+39(?:0[1-9]\d{4,9}|3[1-9]\d{7,8})$/.test(compact)
     )
       return refused;
-    const phone = parsePhoneNumberFromString(compact, { extract: false });
-    if (phone?.country !== "IT" || phone.number !== compact || !phone.isValid()) return refused;
-    const expected = compact.startsWith("+390") ? "FIXED_LINE" : "MOBILE";
-    return phone.getType() === expected ? { number: compact } : refused;
+    return ordinaryItalianNumber(compact) ? { number: compact } : refused;
   }
   const domestic = callableNumber(raw);
   if ("error" in domestic) return refused;
@@ -55,4 +53,11 @@ export function destinationLabel(number: string, fallback: string) {
   return number.startsWith("+39")
     ? (parsePhoneNumberFromString(number)?.formatInternational() ?? fallback)
     : fallback;
+}
+
+export function ordinaryItalianNumber(compact: string) {
+  const phone = parsePhoneNumberFromString(compact, { extract: false });
+  if (phone?.country !== "IT" || phone.number !== compact || !phone.isValid()) return false;
+  const expected = compact.startsWith("+390") ? "FIXED_LINE" : "MOBILE";
+  return phone.getType() === expected;
 }

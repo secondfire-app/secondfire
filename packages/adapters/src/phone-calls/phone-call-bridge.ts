@@ -739,8 +739,8 @@ export class PhoneCallBridge {
             earlier,
             onHold,
           ),
-          onCaption: (speaker) => {
-            if (speaker === "party") callback?.caption();
+          onCaption: (speaker, text) => {
+            if (speaker === "party") callback?.caption(text);
           }, // SECONDFIRE: phone-callbacks
           tools: callback ? [...CALL_AGENT_TOOLS, ...callback.tools] : CALL_AGENT_TOOLS, // SECONDFIRE: phone-callbacks
           language: call.language ?? undefined,

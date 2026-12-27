@@ -85,6 +85,8 @@ export class CallbackSession {
   private reserved: boolean;
   private italian = false;
   private partyLines: string[] = [];
+  private partial = "";
+  private expectedOutcome?: string;
   private stopped = false;
   private changedDuringWrite = false;
   constructor(
@@ -151,10 +153,17 @@ export class CallbackSession {
       !this.state.plan.schedule
     )
       return result;
-    return JSON.stringify({ result, outcome: outcomeLine(result, this.italian) });
+    this.expectedOutcome = outcomeLine(result, this.italian);
+    return JSON.stringify({ result, outcome: this.expectedOutcome });
   }
   async audit(spoken: string) {
     if (!this.state.plan.schedule || this.signal.aborted) return;
+    const expected = this.expectedOutcome;
+    this.expectedOutcome = undefined;
+    if (expected) {
+      if (spoken.trim() !== expected) this.notify?.(correction(expected));
+      return;
+    }
     const status = this.state.booking?.status ?? (this.reserved ? "uncertain" : "not_booked");
     const result = await review(
       this.judge,
@@ -172,6 +181,7 @@ export class CallbackSession {
       );
   }
   async finish() {
+    if (this.partial.trim()) this.partyLines.push(this.partial.trim());
     if (!this.stopped && this.partyLines.length && this.judge) {
       const answer = this.partyLines.join("\n");
       if (
@@ -194,7 +204,8 @@ export class CallbackSession {
   agentAudio() {
     if (this.pending?.heardAt !== undefined && !this.pending.started) this.reset();
   }
-  caption() {
+  caption(text = "") {
+    this.partial = text;
     if (this.busy) this.speaking();
     else if (this.pending && !this.pending.started) this.speaking();
   }
@@ -204,7 +215,7 @@ export class CallbackSession {
       if (this.pending !== target) return;
       this.reset();
       const result = await this.doubt(target);
-      if (!this.signal.aborted && !this.halted) this.notify?.(result);
+      if (!this.signal.aborted && !this.halted) this.notify?.(this.response(result));
     }, ms);
   }
   played(text: string) {
@@ -225,11 +236,13 @@ export class CallbackSession {
       return this.reset();
     if (target.started && (target.last === undefined || Date.now() - target.last > 650))
       return this.reset();
+    target.last = undefined;
     target.item = item;
     target.started = true;
     this.expire(target, 3500);
   }
   party(text: string, began = Date.now(), item?: string) {
+    this.partial = "";
     if (text.trim()) this.partyLines.push(text.trim());
     this.revision++;
     const target = this.pending;
@@ -247,17 +260,19 @@ export class CallbackSession {
     this.expire(target, 1300);
   }
   private async transcript(target: Readback) {
-    if (target.quote === undefined) {
-      await new Promise<void>((resolve) => {
+    const nextFragment = () =>
+      new Promise<void>((resolve) => {
         const timeout = setTimeout(resolve, 750);
         target.waiting = () => {
           clearTimeout(timeout);
           resolve();
         };
       });
-    }
-    if (target.item && target.quote !== undefined)
+    if (target.quote === undefined) await nextFragment();
+    if (target.item && target.quote !== undefined) {
       await new Promise<void>((resolve) => setTimeout(resolve, 350));
+      if (target.last === undefined && this.pending === target) await nextFragment();
+    }
   }
   async handle(name: string, args: Record<string, unknown>) {
     if (!this.tools.some((t) => t.name === name)) return;
@@ -328,7 +343,7 @@ export class CallbackSession {
       if (target.quote === undefined || target.item) await this.transcript(target);
       if (this.pending !== target) return "new_choice";
       this.reset();
-      if (!target.quote) return this.doubt(target);
+      if (!target.quote || target.last === undefined) return this.doubt(target);
       const decision = args.decision;
       if (decision === "decline") return "declined";
       if (decision === "change" || decision === "unrelated" || decision === "speaker_changed")

@@ -62,8 +62,9 @@ export function questionFor(
 
 export function silenceInstruction(result: string) {
   if (result.startsWith("Correct ")) return result;
-  return result === "not_booked"
-    ? "Tell them no appointment was made. Stop scheduling."
+  const { outcome } = JSON.parse(result);
+  return outcome
+    ? `Stop scheduling. Speak only this sentence: ${outcome}`
     : `No clear answer. Speak only the new question and wait. Use its turn for confirm_time: ${result}`;
 }
 
@@ -72,7 +73,11 @@ const days =
     " ",
   );
 export function matchesQuestion(question: string, spoken: string, slot: Slot, italian: boolean) {
-  const normalize = (text: string) => text.toLowerCase().replace(/[.,!?’'\s]/gu, "");
+  const normalize = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/:(?!\d)/g, "")
+      .replace(/[.,!?’'\s]/gu, "");
   const variants = [question];
   if (italian) {
     const day = Number(slot.label.slice(8, 10));
