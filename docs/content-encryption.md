@@ -257,6 +257,13 @@ Rotate the master key:
 4. `status` should list space keys only under `k2`. Remove `k1` once backups
    that depend on it have expired.
 
+<!-- SECONDFIRE: freefall-engine -->
+Before the first key changes, `migrate`, `rotate`, `reencrypt` and `decrypt`
+delete the sign-ins that Pilot kept, so each site asks once more. They first wait
+for a browser that is just being given one, and only one of these commands runs
+at a time: a second one is refused. One that broke off closes nothing: run it
+again. [More](secondfire-freefall-updates.md#when-the-keys-of-the-installation-change).
+
 Rotate data keys too (for example after suspected key exposure):
 `content-encryption rotate --reencrypt` adds a new key version to every space
 and every vault key (members' and Spaces' own), and re-encrypts messages,

@@ -98,6 +98,9 @@ class Lines:
         self.talks, self.family = False, set()
         # The worlds where Chromium did not say that it stops at a call.
         self.blind, self.over = set(), set()
+        # The worlds that are asked whether something is open there. They answer after a moment, and a page that stands
+        # still has none. Before its first script nothing can be open, so then nobody asks: see `begins`.
+        self.asking = {}
 
     # -------------------------------------------------------------------------------- what is watched
     def open(self):
@@ -201,13 +204,16 @@ class Lines:
                     self.stops[session, reply["result"]["breakpointId"]] = name, key
                 elif late or EXISTS not in reply.get("error", {}).get("message", ""):
                     self.blind.add(key)
-                if name == "WebTransport" and not self.gate.holding:
+                if name == "WebTransport" and not self.gate.holding and not self.begins(key):
+                    self.asking[key] = one_less
                     return self.every(key, name, ALIVE, told)
                 one_less()
 
             self.post(session, "Debugger.setBreakpointOnFunctionCall", stopped, objectId=functions[name])
 
         def told(reply):
+            if not self.asking.pop(key, None):
+                return
             if reply.get("result", {}).get("result", {}).get("value") is not False:
                 self.hides(key)
             one_less()
@@ -216,6 +222,11 @@ class Lines:
             self.post(session, "Runtime.evaluate", lambda reply, name=name: found(name, reply),
                       expression=f"self.{name.replace('.prototype.', '?.prototype?.')}", silent=True,
                       uniqueContextId=world["uniqueId"])
+
+    def begins(self, key):
+        """Whether this world stands still before its first script."""
+        one = self.standing.get(key[0], {})
+        return one.get("why") == "new" and one["world"] == key
 
     def hides(self, key):
         """A page that began while it was watched has no connection that nobody saw."""
@@ -302,6 +313,7 @@ class Lines:
     def forget(self, gone):
         for key in [key for key in self.worlds if gone(key)]:
             self.arming.pop(key, None)
+            self.asking.pop(key, None)
             self.over.add(key)
             if not self.gate.during:
                 del self.worlds[key]
@@ -355,6 +367,7 @@ class Lines:
             self.post(session, "Debugger.evaluateOnCallFrame", callFrameId=top["callFrameId"], expression="stood = true")
             self.standing[session] = dict(why="new", world=world,
                                           late=self.gate.holding or top["functionName"] != self.word)
+            self.asking.pop(world, lambda: None)()
             self.turn()
         else:
             # A stop of the page's own.

@@ -27,6 +27,7 @@ Going back does not undo everything. These stay as the new version left them:
 - **Rows that its migrations wrote again or removed.** `update-check.mjs` names their tables.
 - **Arkbrain, and an external object store.** They are outside the backup. When the backup takes the place of the database, they hold also what came after it.
 - **What was already sent out,** such as messages, mail and jobs of the worker.
+- **The tables that its migrations added.** `space-transfer`, which moves Spaces between installs, works only with the program of the same version as the tables of the database. The one from before refuses a table it does not know, so that nothing is left behind unnoticed. This is wanted, and it holds for every table a version adds. After going back, move a Space only once the newer version runs again.
 
 The table holds when `update-check.mjs` prints `Way back: open`. When it prints `Way back: ONLY UNTIL THE SITE OPENS`, the version of today cannot work with the new database. It lists why, and stops. After the site opens on such an update, only the backup is left: everything written after it is lost. Only the owner can accept that, with `--accept-no-return`.
 

@@ -197,6 +197,10 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
       signIn: PilotSignInSchema.optional(),
       /** The person signed in there by themselves, in another browser that is gone: what it knew for this address. */
       theirs: theirs.optional(),
+      /** Asks to be told when the page was not all there in time, apart from what was stopped. */
+      slow: z.literal(true).optional(),
+      /** With `signIn`: asks to be told when the site gave that very address. */
+      entry: z.literal(true).optional(),
       expiresAt: z.number().int().positive(),
       own: PilotOwnSchema,
       sites,
@@ -275,6 +279,8 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
       username: z.string().min(1).max(256),
       password: z.string().min(1).max(4096),
     }),
+    /** Asks to be told when the site surely let it in. */
+    entry: z.literal(true).optional(),
     expiresAt: z.number().int().positive(),
     own: PilotOwnSchema,
     sites,
@@ -418,7 +424,7 @@ export const PilotPageReplySchema = z.union([
       line: z.literal(true).optional(),
       /** With `part`: the draft left and the site answered. Only what the page wanted to send next stayed. */
       halfway: z.literal(true).optional(),
-      /** The draft left the computer, and the site answered that it does not take it. */
+      /** The draft, or the saved login, left the computer, and the site answered that it does not take it. */
       refused: z.literal(true).optional(),
       /** With `held`: the page had the gesture and was stopped, so the same gesture is not asked about again. */
       stays: z.literal(true).optional(),
@@ -442,6 +448,14 @@ export const PilotPageReplySchema = z.union([
       opened: z.literal(true).optional(),
       /** With `opened`: that left the first page of the job with nothing to read and nothing to press. */
       empty: z.literal(true).optional(),
+      /** The first page of the job was not all there when the time for it was over. That says nothing of a stop. */
+      slow: z.literal(true).optional(),
+      /** Of a login: its site then gave the very page that it had turned away to the one that asks for a password. */
+      entered: z.literal(true).optional(),
+      /** Of a login: the seal of the address of the job, when its site had turned it away to that page. */
+      turned: digest.optional(),
+      /** Of the first page: the seal of its address, when the site gave that very one and asks for no password. */
+      given: digest.optional(),
       /** Where something was stopped after the gesture before had ended. */
       late: few.optional(),
       /** With `late`: that gesture opened the page of a link, and only that page was stopped. */
@@ -463,10 +477,13 @@ export const PilotPageReplySchema = z.union([
         .optional(),
     })
     /** An outcome with one part in doubt is in doubt. A reply that says otherwise is not believed at all. */
-    .refine(({ done, halfway, refused, sent, kept, opened, empty, late, lateOpened }) => {
+    .refine(({ done, halfway, refused, entered, turned, ...reply }) => {
+      const { sent, kept, opened, empty, late, lateOpened } = reply;
       if ((opened && !kept) || (empty && !opened) || (lateOpened && !late)) return false;
       if (halfway) return done === "part";
-      if (refused) return done === "done";
+      // What the site said for certain stays, also when something else is in doubt.
+      if (refused) return !entered && !sent && (done === "done" || done === "part");
+      if (entered) return done === "done" && Boolean(turned);
       return done !== "held" || !sent;
     }),
   z.strictObject({

@@ -86,7 +86,7 @@ class Login:
     def __init__(self, site, frame, session, values):
         self.site, self.frame, self.session, self.values = site, frame, session, values
         self.marks = dict(username=f"u{secrets.token_hex(12)}@example.com", password=f"Aa1!{secrets.token_hex(16)}")
-        self.sent = self.answered = self.leaked = False
+        self.sent = self.answered = self.leaked = self.refused = False
 
     def marked(self, text):
         read = text + unquote_plus(text)

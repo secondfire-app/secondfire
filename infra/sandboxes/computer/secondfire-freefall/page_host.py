@@ -557,7 +557,7 @@ def pilot_session(browser, args):
     import pilot_hold
     import pilot_kept
     import pilot_page
-    from input_guard import front_window, input_guard
+    from input_guard import bring_in_front, front_window, input_guard
 
     over, stops = threading.Event(), [pilot_client.STOP.set]
 
@@ -570,6 +570,8 @@ def pilot_session(browser, args):
     try:
         if args["op"] == "end":
             return pilot_kept.leave(browser, args, pilot_hold.ask(browser, args, stops.append))
+        if args["op"] in ("start", "open"):
+            bring_in_front(browser_process(browser.cdp_port()))
         if args["op"] in pilot_hold.GESTURES:
             return pilot_hold.ask(browser, args, stops.append)
         port = browser.cdp_port()

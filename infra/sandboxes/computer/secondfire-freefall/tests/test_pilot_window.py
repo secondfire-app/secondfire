@@ -74,7 +74,7 @@ class WindowTest(unittest.TestCase):
             self.assertLess(time.monotonic(), end, f"front_window is not {state}")
             time.sleep(0.05)
 
-    def look(self):
+    def look(self, **asked):
         """The whole way in, as the supervisor asks for it."""
         import page_host
         import pilot_hold
@@ -83,7 +83,7 @@ class WindowTest(unittest.TestCase):
         alone = mock.patch.object(pilot_hold, "folder", lambda: Path(os.environ["HOME"]))
         with alone, mock.patch.dict(os.environ, RAKAZO_CDP_PORT=str(self.lab.port)):
             return page_host.pilot_session(
-                self.lab.browser, dict(op="capture", edge=1280, sites=self.lab.sites))
+                self.lab.browser, asked or dict(op="capture", edge=1280, sites=self.lab.sites))
 
     def assert_seen(self):
         found = self.look()
@@ -96,6 +96,37 @@ class WindowTest(unittest.TestCase):
         screen = display.Display()
         self.addCleanup(screen.close)
         self.assertEqual(screen.get_screen_saver().timeout, 0)
+
+    def test_a_browser_that_came_up_with_no_window_in_front_is_brought_there(self):
+        from Xlib import X, Xutil, display
+        from Xlib.protocol import event
+
+        self.until(True)
+        screen = display.Display()
+        self.addCleanup(screen.close)
+        root = screen.screen().root
+        front = lambda: root.get_full_property(screen.intern_atom("_NET_ACTIVE_WINDOW"), X.AnyPropertyType).value[0]
+        # Put away, it is there and no window is in front.
+        away = event.ClientMessage(window=screen.create_resource_object("window", front()),
+                                   client_type=screen.intern_atom("WM_CHANGE_STATE"), data=(32, [Xutil.IconicState, 0, 0, 0, 0]))
+        root.send_event(away, event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
+        screen.flush()
+        self.until(False)
+        self.assertEqual(front(), 0)
+        # Anything but the first command of a job leaves the screen as it is.
+        self.assertEqual(self.look()["error"], "freefall_window")
+        url = f"{self.lab.site}/"
+        opened = self.look(op="open", url=url, expiresAt=int(time.time() * 1000) + 60_000)
+        self.assertTrue(opened["ok"], opened)
+        self.until(True)
+        # Another program in front keeps its place.
+        window = subprocess.Popen([sys.executable, "-c", WINDOW, "0"])
+        self.addCleanup(window.wait)
+        self.addCleanup(window.kill)
+        self.until(False)
+        self.lab.gets.clear()
+        refused = self.look(op="open", url=url, expiresAt=int(time.time() * 1000) + 60_000)
+        self.assertEqual((refused["error"], refused["uncertain"], self.lab.gets), ("freefall_window", False, []))
 
     def test_only_the_managed_browser_in_front_is_looked_at(self):
         from Xlib import X, display

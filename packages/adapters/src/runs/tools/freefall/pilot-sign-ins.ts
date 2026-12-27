@@ -10,6 +10,7 @@ import {
   handPilotSignIn,
   keepPilotPersonSignIn,
   keepPilotSignIn,
+  pilotKeysStay,
   pilotSignInsOf,
   returnPilotSignIn,
   takePilotPersonSignIn,
@@ -21,6 +22,8 @@ import {
   openVaultValue,
   sealVaultValue,
 } from "../../../secrets/vault/vault-values.js";
+import type { RunContext } from "../../assembly/run-context.js";
+import { siteLogin } from "./login.js";
 
 /*
  * A browser of a job starts empty. So that nobody need sign in again each time, the cookies a site gave are kept
@@ -36,6 +39,10 @@ type Source = {
 };
 type Login = Parameters<typeof takePilotSignIn>[3];
 type Held = Awaited<ReturnType<typeof pilotSignInsOf>>;
+/** Undefined when nothing was given. */
+type Hands = <T>(give: () => Promise<T>) => Promise<{ given: T } | undefined>;
+/** Longer than a computer takes to say that it opened the first page. */
+const GIVES_MS = 5 * 60_000;
 
 /** Another store would keep a copy that nothing takes away again. */
 const keeps = ({ deps }: Source) => deps.secretStore.describe().id === "app-encrypted";
@@ -63,22 +70,21 @@ export async function claimPersonSignIn(source: Source, site: string) {
 }
 
 /**
- * What the browser of this job gets for one site the person said yes to. `given`: since when they allow it for good,
- * when it is of a saved login. `hands` is asked right before it is handed over: a no, a Stop or a change may have come
- * while it was opened. One that comes after it ends the job, so it is asked for nothing else.
+ * What the browser of this job gets for one site the person said yes to. `grant`: the yes for good
+ * it hangs on, when it is of a saved login. `hands` looks again right before it is handed over: a no, a Stop or a change may have
+ * come while it was opened, and then it gives nothing. One that comes later ends the job, but for a change of the
+ * keys, which waits until `give` is over.
  */
 export async function takeSignIn(
   source: Source,
   site: string,
   login?: Omit<Login, "site">,
-): Promise<{ signIn: PilotSignIn; given?: Date; hands: () => Promise<boolean> } | undefined> {
+): Promise<{ signIn: PilotSignIn; grant?: string; hands: Hands } | undefined> {
   if (!keeps(source)) return;
   const { run, job, context } = source;
   const { prisma, secretStore } = source.deps;
   const row = await prisma.$transaction(
-    async (
-      tx,
-    ): Promise<{ ciphertext: string; link?: string; since?: Date; grant?: string } | undefined> =>
+    async (tx): Promise<{ ciphertext: string; link?: string; grant?: string } | undefined> =>
       (await takePilotPersonSignIn(tx, run, job, site)) ??
       (login && (await takePilotSignIn(tx, run, job, { ...login, site }))),
   );
@@ -87,22 +93,33 @@ export async function takeSignIn(
   let text: string | undefined;
   try {
     text = await openVaultValue(prisma, secretStore, value, context.signal);
-    // What another version wrote in a way this one does not know goes too.
+    // What another version wrote in a way this one does not know goes too, and so does what is empty.
     const cookies = PilotCookiesSchema.safeParse(JSON.parse(text)).data;
-    const hands = async () => {
+    const allowed = () =>
+      prisma.$transaction((tx) =>
+        row.grant && login
+          ? handPilotSignIn(tx, run, job, { ...login, site }, row.grant)
+          : handPilotPersonSignIn(tx, run, job, site),
+      );
+    const hands: Hands = async (give) => {
+      let given: ReturnType<typeof give> | undefined;
       try {
-        return await prisma.$transaction((tx) =>
-          row.grant && login
-            ? handPilotSignIn(tx, run, job, { ...login, site }, row.grant)
-            : handPilotPersonSignIn(tx, run, job, site),
+        // It holds nothing but the keys, so whoever takes a yes back or stops the job never waits for a browser.
+        await prisma.$transaction(
+          async (tx) => {
+            if (!(await pilotKeysStay(tx)) || !(await allowed())) return;
+            given = give();
+            await given;
+          },
+          { timeout: GIVES_MS },
         );
       } catch {
-        lost("read");
-        return false;
+        if (!given) lost("read");
       }
+      return given && { given: await given };
     };
-    if (cookies)
-      return { signIn: { site, cookies }, ...(row.since && { given: row.since }), hands };
+    if (cookies?.length)
+      return { signIn: { site, cookies }, ...(row.grant && { grant: row.grant }), hands };
   } catch (error) {
     // A key that cannot be asked just now may open it the next time. One that is gone never does.
     if (text === undefined && !isUnreadableVaultValue(error)) {
@@ -112,6 +129,28 @@ export async function takeSignIn(
     }
   }
   await forgetPilotSignIn(prisma, job, site);
+}
+
+/** How the site knows its person, or the saved login with a yes for good, from a job before. They said yes to the site. */
+export async function knownThere(
+  { ctx, id: job }: { ctx: RunContext; id: string },
+  site: string,
+  signal: AbortSignal,
+) {
+  try {
+    const login = await siteLogin(ctx, site);
+    const run = { ...ctx.run, id: ctx.runId };
+    const known = await takeSignIn({ ...ctx, run, job }, site, login);
+    if (!known) return;
+    const { signIn, hands, grant } = known;
+    if (!grant || !login) return { signIn, hands };
+    const { credentialId, savedAt } = login;
+    const used = { site, credentialId, savedAt, grant, back: true } as const;
+    return { signIn, hands, login: used };
+  } catch {
+    // The job signs in again.
+    signal.throwIfAborted();
+  }
 }
 
 /** The sign-ins this job may keep at its end. */

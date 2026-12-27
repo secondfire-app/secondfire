@@ -19,7 +19,7 @@ import page_secrets
 import pilot_kept
 from pilot_client import Changed, Dialog, Leaving, PilotClient, Stopped, Unwatched, approved, origin
 from pilot_draft import Draft, fits
-from pilot_end import QUIET_S
+from pilot_end import LEAVES_S, QUIET_S
 from pilot_hand import cookies, place
 from pilot_own import Own
 from pilot_send import Login, Repeats
@@ -560,6 +560,31 @@ def leave_start(gate, target, session):
     gate.ask_again()
 
 
+def whole(gate, session):
+    """The page that is there with all of it, by its loader. None while it loads, or while the next one is on its way."""
+    # Between one page and the next there is nothing to ask.
+    with contextlib.suppress(RuntimeError, TimeoutError):
+        there = page_secrets.main_frame(gate.client, session)["loaderId"]
+        state = gate.client.call("Runtime.evaluate", {"expression": "document.readyState"}, session_id=session, timeout_s=1)
+        if state["result"].get("value") == "complete" and page_secrets.main_frame(gate.client, session)["loaderId"] == there and not gate.coming:
+            return there
+    return None
+
+
+def at_rest(gate, session, end):
+    """The page that stayed whole for a moment before the time was over: one that is there may still send the browser on."""
+    calm = None
+    while time.monotonic() < end:
+        gate.turn(0.05)
+        there, now = whole(gate, session), time.monotonic()
+        if not there or not calm or calm[0] != there:
+            calm = there and (there, now)
+        # An answer that came too late says nothing of the time before.
+        if calm and calm[1] + QUIET_S <= now < end:
+            return there
+    return None
+
+
 def first_page(browser, port, args, check_input, gate):
     """The page of the job, in a browser that is empty until then. All of it is held from the very first request on: what
     was stopped while it opened is told with the step."""
@@ -585,29 +610,41 @@ def first_page(browser, port, args, check_input, gate):
         # The address that nobody answered may be the next one: the first site sent the browser there.
         args["started"] = gate.heard or wrong not in NEVER_ASKED
         raise NoPage()
-    end, calm, rests = time.monotonic() + LOADS_S, None, False
-    while time.monotonic() < end and not rests:
-        gate.turn(0.05)
-        there = False
-        # Between one page and the next there is nothing to ask.
-        with contextlib.suppress(RuntimeError, TimeoutError):
-            state = gate.client.call("Runtime.evaluate", {"expression": "document.readyState"}, session_id=session, timeout_s=1)
-            there = state["result"].get("value") == "complete"
-        # One that is there may still send the browser on.
-        calm = (calm or time.monotonic()) if there and not gate.coming else None
-        rests = bool(calm) and time.monotonic() >= calm + QUIET_S
-    site = front_site(browser, port)[2]
-    # One that nobody said yes to is asked about at the next look, which reads nothing of it either. After the person
-    # signed in there is nobody to ask: it is not where they were to.
-    known = approved(site, args["sites"])
+    end = time.monotonic() + LOADS_S
+    while True:
+        rests = at_rest(gate, session, end)
+        try:
+            front, _, site = front_site(browser, port)
+        except NoPage:
+            # While one page gives way to the next there may be none.
+            if time.monotonic() >= end:
+                raise
+            continue
+        # One that nobody said yes to is asked about at the next look, which reads nothing of it either.
+        known = approved(site, args["sites"])
+        empty = known and gate.wanted and stays_empty(browser, port, args, gate)
+        # All that is told is of one page: the one that was there, whole and at rest. Another one begins anew.
+        same = bool(rests) and front == target and whole(gate, session) == rests
+        if same or time.monotonic() >= end:
+            break
+    # After the person signed in there is nobody to ask: it is not where they were to.
     if not known and "theirs" in args:
         raise Elsewhere(site)
-    empty = known and gate.wanted and stays_empty(browser, port, args, gate)
     stopped = gate.between()
     if stopped.get("leaked"):
         return dict(ok=True, leaked=True, done="done")
-    return dict(ok=True, done="done", **(dict(kept=True, opened=True) if stopped or empty or not rests else {}),
-                **(dict(empty=True) if empty else {}))
+    there = page_secrets.main_frame(gate.client, session)
+    rests = same and there["loaderId"] == rests
+    asked = gate.came.get(there["loaderId"], (there["url"],))[0]
+    if rests and known and asked != there["url"] and gate.asks_password(session):
+        gate.turned = asked
+    # A server of before knows of nothing but what was stopped.
+    slow = not rests and args.get("slow")
+    # Its server tells whether everybody gets that page.
+    given = args.get("entry") and rests and known and gives(gate, session, there, url)
+    return dict(ok=True, done="done", **(dict(given=address_seal(url)) if given else {}),
+                **(dict(kept=True, opened=True) if stopped or empty or not (rests or slow) else {}),
+                **(dict(empty=True) if empty else {}), **(dict(slow=True) if slow else {}))
 
 
 def stays_empty(browser, port, args, gate):
@@ -615,13 +652,15 @@ def stays_empty(browser, port, args, gate):
     itself, or to find another way."""
     end = time.monotonic() + EMPTY_S
     while True:
+        # The last look is one that begins when the moment is over, however long the one before took.
+        last = time.monotonic() >= end
         with contextlib.suppress(Changed, NoPage, Elsewhere, RuntimeError, TimeoutError), contextlib.closing(
                 PilotPage(browser, port, args["sites"], gate)) as page:
             if not page.ask("empty"):
                 return False
-            if time.monotonic() >= end:
+            if last:
                 return True
-        if time.monotonic() >= end:
+        if last:
             return False
         gate.turn(0.2)
 
@@ -663,6 +702,24 @@ def clearance(args, check_input):
         if time.time() * 1000 >= args["expiresAt"]:
             raise ValueError("Too late")
     return clear
+
+
+def gives(gate, session, there, url):
+    """Whether the page that is there is this very address, as its site gave it, and asks for no password."""
+    _, how, status = gate.came.get(there["loaderId"]) or ("", "", None)
+    return there["url"] == url and how == "GET" and status in range(200, 300) and not gate.asks_password(session)
+
+
+def entered(gate, page):
+    """Whether the site surely let the login in: the address of the job, which it had turned away to a page that asks
+    for a password, was asked for once more after the login, and its site gave it, with no such field. Nothing less
+    says so: a page that only says that something went wrong asks for no password either."""
+    if not gate.turned or origin(gate.turned) != page.site:
+        return False
+    session = gate.at[page.target]
+    rests = at_rest(gate, session, time.monotonic() + LEAVES_S)
+    there = page_secrets.main_frame(gate.client, session)
+    return rests == there["loaderId"] and gives(gate, session, there, gate.turned)
 
 
 def login(page, args, check_input):
@@ -710,7 +767,15 @@ def login(page, args, check_input):
         if not gate.sent:
             # The page wanted the login in a way that is not understood, or not at all.
             return dict(gate.outcome("held"), site=page.site)
-        return gate.outcome("done", sure=wire.sent and wire.answered and not wire.leaked and not gate.held)
+        inside = False
+        if args.get("entry") and wire.answered and not wire.refused:
+            # A page that goes on just then is one that nobody knows of.
+            with contextlib.suppress(RuntimeError, TimeoutError):
+                inside = entered(gate, page)
+        told = gate.outcome("done", sure=wire.sent and wire.answered and not wire.leaked and not gate.held)
+        if not args.get("entry") or told["done"] != "done" or not gate.turned or origin(gate.turned) != page.site:
+            return told
+        return dict(told, turned=address_seal(gate.turned), **(dict(entered=True) if inside else {}))
 
 
 def perform(page, args, check_input, facts, found, gate):

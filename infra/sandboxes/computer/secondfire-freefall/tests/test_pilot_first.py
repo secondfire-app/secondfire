@@ -6,6 +6,7 @@ from unittest.mock import patch
 from pilot_lab import free_port
 from test_pilot import HEAD, PageTest
 
+import pilot_gate
 import pilot_page
 
 ASKS = "fetch('/send', { method: 'POST', body: '{ orders { id } }' })"
@@ -41,7 +42,7 @@ class FirstPageTest(PageTest):
             time.sleep(0.02)
         ready()
         self.lab.posts.clear()
-        found = self.lab.step("start", url=at or self.lab.site + path, expiresAt=int(time.time() * 1000) + 60_000, **more)
+        found = self.lab.step("start", url=at or self.lab.site + path, expiresAt=int(time.time() * 1000) + 60_000, slow=True, **more)
         self.lab.join()
         return found
 
@@ -49,11 +50,16 @@ class FirstPageTest(PageTest):
         """What the computer says of the page, once it is sure that nothing reached the site."""
         found = self.start(path)
         self.assertEqual((found["ok"], found.get("done"), self.sent()), (True, "done", []), found)
-        return {key for key in ("kept", "opened", "empty", "leaked") if key in found}
+        return {key for key in ("kept", "opened", "empty", "leaked", "slow") if key in found}
 
     def test_content_that_is_asked_for_with_a_send_does_not_come(self):
         self.assertEqual(self.how("/app"), {"kept", "opened", "empty"})
         self.closes()
+
+    def test_a_page_with_nothing_on_it_is_called_empty_however_slow_the_look_at_it_is(self):
+        close = pilot_page.PilotPage.close
+        with patch.object(pilot_page.PilotPage, "close", lambda page: (close(page), time.sleep(pilot_page.EMPTY_S))):
+            self.assertEqual(self.how("/app"), {"kept", "opened", "empty"})
 
     def test_a_page_that_still_has_something_to_use_is_not_called_empty(self):
         self.assertEqual(self.how("/menu"), {"kept", "opened"})
@@ -86,7 +92,26 @@ class FirstPageTest(PageTest):
                 tree = self.lab.client.call("Page.getFrameTree", session_id=self.lab.session)["frameTree"]
                 time.sleep(0.02)
             time.sleep(0.2)
-        self.assertEqual(self.start("/reads", begins="chrome://new-tab-page/", ready=framed)["done"], "done")
+        found = self.start("/reads", begins="chrome://new-tab-page/", ready=framed)
+        self.assertEqual(found.get("done"), "done", found)
+        self.assertEqual(self.lab.end(), dict(sure=True))
+
+    def test_a_frame_that_comes_just_as_pilot_begins_to_watch_keeps_nobody_waiting(self):
+        """It stands still before its first script, and answers nothing that takes a moment."""
+        watched, came = pilot_gate.Gate.all_watched, []
+
+        def comes(gate):
+            watched(gate)
+            if not came:
+                came.append(len(gate.lines.worlds))
+                self.lab.js("document.body.append(Object.assign(document.createElement('iframe'), { src: '/reads?frame' })) ?? 1")
+                while len(gate.lines.worlds) == came[0]:
+                    gate.client.call("Browser.getVersion")
+                watched(gate)
+
+        with patch.object(pilot_gate.Gate, "all_watched", comes):
+            found = self.start("/reads", begins=self.lab.site + "/menu")
+        self.assertEqual((len(came), found.get("done")), (1, "done"), found)
         self.assertEqual(self.lab.end(), dict(sure=True))
 
     def test_no_address_is_asked_for_while_that_page_is_still_there(self):
@@ -130,13 +155,51 @@ class FirstPageTest(PageTest):
         found = self.start("/nobody")
         self.assertEqual((found["ok"], found.get("uncertain")), (False, True), found)
 
-    def test_a_page_that_never_comes_to_rest_is_open_in_part(self):
+    def test_a_page_that_never_comes_to_rest_is_not_whole_and_nothing_of_it_was_stopped(self):
         self.lab.slow["/late"] = 3
         with patch.object(pilot_page, "LOADS_S", 1):
-            self.assertEqual(self.how("/waits"), {"kept", "opened"})
+            self.assertEqual(self.how("/waits"), {"slow"})
+            # Unless something was.
+            self.assertEqual(self.how("/tries"), {"kept", "opened"})
         # Nor is one whole that was ready only as the time was over.
         with patch.object(pilot_page, "LOADS_S", 1), patch.object(pilot_page, "QUIET_S", 1.5):
-            self.assertEqual(self.how("/reads"), {"kept", "opened"})
+            self.assertEqual(self.how("/reads"), {"slow"})
+
+    def test_an_answer_that_came_after_the_time_makes_no_page_whole(self):
+        frame = pilot_page.page_secrets.main_frame
+
+        def late(client, session):
+            found = frame(client, session)
+            time.sleep(1.2 if found["url"].endswith("/reads") else 0)
+            return found
+        with patch.object(pilot_page, "LOADS_S", 1), patch.object(pilot_page, "QUIET_S", 0), patch.object(
+                pilot_page.page_secrets, "main_frame", late):
+            self.assertEqual(self.how("/reads"), {"slow"})
+
+    def test_a_page_that_takes_over_as_the_last_one_is_read_has_to_come_to_rest_too(self):
+        self.lab.slow["/late"] = 3
+        for where, name in ((pilot_page, "front_site"), (pilot_gate.Gate, "between")):
+            real = getattr(where, name)
+            for then, slow in (("/waits", True), ("/data", name == "between")):
+                moves = []
+
+                def moved(*at, real=real, then=then, moves=moves):
+                    if not moves:
+                        gate = self.lab.hold.gate
+                        moves.append(gate.client.call("Page.navigate", {"url": self.lab.site + then}, session_id=gate.at[gate.target]))
+                    return real(*at)
+
+                with self.subTest(name, then=then), patch.object(pilot_page, "LOADS_S", 2), patch.object(where, name, moved):
+                    # The job before this one ends first.
+                    moves.append(None)
+                    found = self.start("/reads", ready=moves.clear)
+                    self.assertEqual((found.get("done"), "slow" in found, len(moves)), ("done", slow, 1), found)
+
+    def test_the_rest_of_one_page_does_not_count_for_the_next(self):
+        frame, times = pilot_page.page_secrets.main_frame, iter(range(1000))
+        with patch.object(pilot_page, "LOADS_S", 1.5), patch.object(
+                pilot_page.page_secrets, "main_frame", lambda *at: dict(frame(*at), loaderId=str(next(times)))):
+            self.assertEqual(self.how("/reads"), {"slow"})
 
 
 if __name__ == "__main__":

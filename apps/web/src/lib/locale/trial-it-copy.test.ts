@@ -383,7 +383,17 @@ it("tells what Pilot did, how it ended and who said yes", () => {
       "Pagina aperta. Alcune parti possono mancare: Pilot ha fermato quello che la pagina voleva mandare da sola.",
     uncertain: false,
   });
+  // A page that was late says so, also when something of it was stopped too.
+  expect(line({ action: "open", result: "done", slow: true }).result).toBe(
+    "Pagina aperta, ma non del tutto caricata: il tempo è finito. Può mancare qualche parte.",
+  );
+  expect(line({ action: "open", result: "opened", slow: true })).toMatchObject({
+    result:
+      "Pagina aperta, ma non del tutto caricata: il tempo è finito. Può mancare qualche parte. Pilot ha anche fermato dati che la pagina voleva inviare da sola.",
+    uncertain: false,
+  });
   // Nobody pressed anything here.
+  expect(line({ action: "open", result: "stopped" }).result).not.toContain("Premuto");
   expect(line({ action: "scroll", result: "stopped" }).result).not.toContain("Premuto");
   expect(line({ result: "expired" }).result).toBe("Scaduta senza risposta: non è partita");
   expect(line({ result: "moved" }).result).toBe("La pagina è cambiata prima del sì: non è partita");
@@ -395,6 +405,11 @@ it("tells what Pilot did, how it ended and who said yes", () => {
   expect(line({ action: "dropped", result: "done" }).action).toMatch(
     /^Su questo sito c'erano invii in sospeso da prima di questo lavoro\. .* mandalo di nuovo\.$/,
   );
+  expect(line({ action: "always", result: "done" })).toMatchObject({
+    action:
+      "“Consenti sempre” non vale più per questo sito: ha chiesto di nuovo la password in due lavori di fila. La prossima volta te lo chiedo prima di entrare.",
+    result: "",
+  });
   expect(line({ action: "open", byPerson: true, result: "done" })).toMatchObject({
     action: "Hai usato tu il browser di Pilot",
     result: "",

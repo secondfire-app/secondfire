@@ -15,9 +15,10 @@ type Run = { id: string; spaceId: string; userId: string; botId: string };
  * Something the job did, for the person to read in `what`: never what was typed. `wrote` is that, only to recognize
  * it in what a page sends. Nobody is shown it, and it goes with the job. `sent`: it left once and the site took
  * it. `kept`: something its page wanted to send was stopped, so nobody knows whether it went through.
- * `opened`: a link opened its page, and only what that page wanted to send was stopped.
+ * `opened`: a link opened its page, and only what that page wanted to send was stopped. `slow`: the first page was not
+ * all there in time. `refused`: the site did not take the saved login.
  * `person`: here the person used the browser. What was on the page before is gone.
- * `login`: it signed in with this one. `on`: the site where it did something.
+ * `login`: it signed in with this one, or tried.
  */
 export type PilotWorkStep = {
   what: string;
@@ -26,9 +27,10 @@ export type PilotWorkStep = {
   sent?: true;
   kept?: true;
   opened?: true;
+  slow?: true;
+  refused?: true;
   person?: true;
   login?: PilotUsedLogin;
-  on?: string;
 };
 /** A job's permission as it is now. `left` is zero or less once its ten minutes are over. */
 type PilotWorkGrant = { left: number; calls: number; sites: string[]; steps: PilotWorkStep[] };
@@ -205,29 +207,18 @@ export async function keepPilotStep(db: Tx, runId: string, job: string, opened?:
 }
 
 /**
- * The login that this job signed in with last on a site. `acted`: it did something there since then. None once the
- * person had the browser: how the site knows them from then on is their own doing.
+ * The login that this job signed in with last on a site. None once the person had the browser: how the site knows them
+ * from then on is their own doing.
  */
 export async function pilotUsedLogin(db: Tx, runId: string, job: string, site: string) {
-  const [row] = await db.$queryRaw<Array<{ login: PilotUsedLogin; acted: boolean }>>`
-    SELECT s.step->'login' AS login, EXISTS (
-      SELECT 1 FROM jsonb_array_elements(steps) WITH ORDINALITY later(step, at)
-      WHERE later.at > s.at AND later.step->>'on' = ${site}) AS acted
+  const [row] = await db.$queryRaw<Array<{ login: PilotUsedLogin }>>`
+    SELECT s.step->'login' AS login
     FROM pilot_work, jsonb_array_elements(steps) WITH ORDINALITY s(step, at)
     WHERE run_id = ${runId} AND effect_id = ${job} AND s.step #>> '{login,site}' = ${site}
       AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(steps) WITH ORDINALITY later(step, at)
         WHERE later.at > s.at AND later.step ? 'person')
     ORDER BY s.at DESC LIMIT 1`;
-  return row && { ...row.login, acted: row.acted };
-}
-
-/** After the last login on a site something was done there, and its page still asked for no password. */
-export async function markPilotLoginWorks(db: Tx, runId: string, job: string, site: string) {
-  await db.$executeRaw`
-    UPDATE pilot_work w SET steps = jsonb_set(w.steps, ARRAY[(last.at - 1)::text, 'login', 'works'], 'true')
-    FROM (SELECT max(s.at) AS at FROM pilot_work, jsonb_array_elements(steps) WITH ORDINALITY s(step, at)
-      WHERE run_id = ${runId} AND effect_id = ${job} AND s.step #>> '{login,site}' = ${site}) last
-    WHERE w.run_id = ${runId} AND w.effect_id = ${job} AND last.at IS NOT NULL`;
+  return row?.login;
 }
 
 /**

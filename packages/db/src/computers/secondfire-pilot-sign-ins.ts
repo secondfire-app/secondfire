@@ -1,8 +1,10 @@
+import type { Pool } from "pg";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { lockPilot } from "./secondfire-freefall-access.js";
+import { notePilotEnd } from "./secondfire-pilot-history.js";
 import type { PilotUsedLogin } from "./secondfire-pilot-logins.js";
-import { endPilotLogin, standingPilotLogin } from "./secondfire-pilot-logins.js";
+import { settlePilotLogin, standingPilotLogin } from "./secondfire-pilot-logins.js";
 
 type Tx = Prisma.TransactionClient;
 type Run = Parameters<typeof standingPilotLogin>[1];
@@ -14,11 +16,13 @@ export const PILOT_HANDED = { person: "person", left: "left" } as const;
 
 /**
  * The job, held until the transaction ends, and its turn. Undefined once it is over, or its person left a site of it:
- * a job never writes again what they took away while it was going on. Pilot of the bot comes first, as turning it off
- * ends what is kept before the job.
+ * a job never writes again what they took away while it was going on. Undefined too while the keys of the vault change:
+ * nobody then writes, takes or hands over what is kept. Pilot of the bot comes first, as turning it off ends what is
+ * kept before the job.
  */
 async function going(tx: Tx, run: Run, job: string) {
   if (!(await lockPilot(tx, run, "start"))) return;
+  if (!(await pilotKeysStay(tx))) return;
   const [work] = await tx.$queryRaw<Array<{ turn: bigint }>>`
     SELECT turn FROM pilot_work WHERE run_id = ${run.id} AND effect_id = ${job}
       AND handed IS DISTINCT FROM ${PILOT_HANDED.left} FOR NO KEY UPDATE`;
@@ -102,7 +106,7 @@ export async function takePilotSignIn(tx: Tx, run: Run, job: string, login: Logi
     UPDATE pilot_sign_ins s SET job = ${job}, turn = ${hold.turn}
     ${same(run, job, login, hold)} AND s.ciphertext IS NOT NULL AND s.turn <= ${hold.turn}
     RETURNING s.link_id AS link, s.ciphertext`;
-  return row && { ...row, since: hold.since, grant: hold.grant };
+  return row && { ...row, grant: hold.grant };
 }
 
 /**
@@ -174,19 +178,24 @@ export async function forgetPilotSignIn(db: Pick<Tx, "$executeRaw">, job: string
 }
 
 /**
- * The site asks who is there once more: what it knew of this browser is worth nothing, and neither is the yes for good
- * of the login that was `used`. Both or none, so that no job after this one tries that login again on a yes left behind.
+ * What came of a login is known, or the site asks who is there once more. Unless the login surely got in, what the site
+ * knew of this browser is worth nothing, and `settlePilotLogin` says what becomes of the yes for good. All or nothing,
+ * so that no job after this one goes by a yes, or a sign-in, that was left behind.
  */
-export async function pilotLoginFailed(
+export async function settlePilotSignIn(
   prisma: Pick<PrismaClient, "$transaction">,
-  scope: Whose,
+  run: Whose & { id: string },
   job: string,
   site: string,
   used?: PilotUsedLogin,
 ) {
   await prisma.$transaction(async (tx) => {
-    if (used) await endPilotLogin(tx, scope, job, used);
-    await forgetPilotSignIn(tx, job, site);
+    if (used && (await settlePilotLogin(tx, run, job, used)))
+      await notePilotEnd(tx, {
+        ...{ id: `${job}:always:${site}`, runId: run.id, job },
+        ...{ action: "always", site },
+      });
+    if (used?.came !== "confirmed") await forgetPilotSignIn(tx, job, site);
   });
 }
 
@@ -302,21 +311,73 @@ export async function leavePilotSite(tx: Tx, run: Whose, site: string) {
 }
 
 /**
- * When the keys of the vault changed: every site is signed in to anew, and nothing stays under an old key. A job that
- * is about to write waits, and then finds nothing to write to. Before a table is there, nothing is under any key.
+ * Every use of what is kept holds this shared, and a change of the keys holds it alone, from before the first key
+ * changes until the last one did. The connection that took it holds it, so it goes with whoever dies.
  */
-export async function emptyPilotSignIns(tx: Tx) {
+const USES = "pilot_key_changes";
+/** One change of the keys at a time, whichever command makes it. */
+const CHANGES = "content_key_changes";
+
+/** Whether nobody changes the keys, and nobody does before this transaction ends. It never waits for them. */
+export async function pilotKeysStay(tx: Tx) {
+  const [lock] = await tx.$queryRaw<Array<{ held: boolean }>>`
+    SELECT pg_try_advisory_xact_lock_shared(hashtext(${USES})) AS held`;
+  return Boolean(lock?.held);
+}
+
+/**
+ * Takes away all that is kept, and ends the jobs whose browser was given some at their next step. Before the tables
+ * are there, nothing is under any key.
+ */
+async function emptyPilotSignIns(tx: Tx) {
   const [found] = await tx.$queryRaw<Array<{ logins: boolean; persons: boolean }>>`
     SELECT to_regclass('pilot_sign_ins') IS NOT NULL AS logins,
       to_regclass('pilot_person_sign_ins') IS NOT NULL AS persons`;
-  let gone = 0;
-  if (found?.logins) {
-    await tx.$executeRaw`LOCK TABLE pilot_sign_ins IN SHARE ROW EXCLUSIVE MODE`;
-    gone += await tx.$executeRaw`DELETE FROM pilot_sign_ins`;
-  }
-  if (found?.persons) {
-    await tx.$executeRaw`LOCK TABLE pilot_person_sign_ins IN SHARE ROW EXCLUSIVE MODE`;
-    gone += await tx.$executeRaw`DELETE FROM pilot_person_sign_ins`;
-  }
+  // In the order of whoever leaves a site.
+  if (found?.persons)
+    await tx.$executeRaw`
+      UPDATE pilot_work SET handed = ${PILOT_HANDED.left} WHERE handed IS NOT NULL`;
+  let gone = found?.logins ? await tx.$executeRaw`DELETE FROM pilot_sign_ins` : 0;
+  if (found?.persons) gone += await tx.$executeRaw`DELETE FROM pilot_person_sign_ins`;
   return gone;
+}
+
+/**
+ * Before any key of the vault changes. Another change that is going on is not waited for: this one is refused. Every
+ * use that began is waited for, and none begins until `leave`. Then all that is kept goes, so nothing is ever left
+ * under an old key, also when this change breaks off halfway: whoever makes it again starts from here.
+ * `broke`: the lock went with its connection, so the change has to stop. `end` tells how much went, once it is sure
+ * that the lock was there all the time.
+ */
+export async function beginPilotKeyChange(
+  prisma: Pick<PrismaClient, "$transaction">,
+  pool: Pool,
+  broke: (error: Error) => void,
+) {
+  const lock = await pool.connect();
+  lock.on("error", broke);
+  // Closing the connection lets go of all it holds.
+  const leave = () => lock.release(true);
+  try {
+    await lock.query("BEGIN");
+    await lock.query("SET LOCAL idle_in_transaction_session_timeout = 0");
+    const { rows } = await lock.query<{ held: boolean }>(
+      "SELECT pg_try_advisory_xact_lock(hashtext($1)) AS held",
+      [CHANGES],
+    );
+    if (!rows[0]?.held)
+      throw new Error("another command is changing the keys; run this one again once it is over");
+    await lock.query("SELECT pg_advisory_xact_lock(hashtext($1))::text", [USES]);
+    const gone = await prisma.$transaction(emptyPilotSignIns);
+    return {
+      leave,
+      end: async () => {
+        await lock.query("SELECT 1");
+        return gone;
+      },
+    };
+  } catch (error) {
+    leave();
+    throw error;
+  }
 }

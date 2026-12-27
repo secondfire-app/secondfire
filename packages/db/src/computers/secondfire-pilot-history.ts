@@ -97,10 +97,15 @@ function insertUnderJob(db: Tx, line: UnderJob, result: Result) {
     ON CONFLICT (id) DO NOTHING`;
 }
 
-/** What Pilot did to a site as the job ended, once the computer confirmed it. */
+/**
+ * What Pilot did to a site as the job ended, once the computer confirmed it. `always`: the count of
+ * `settlePilotLogin` ended the yes for good to its saved login.
+ */
 export const notePilotEnd = (
   db: Tx,
-  line: Pick<UnderJob, "id" | "runId" | "job" | "site"> & { action: "closed" | "dropped" },
+  line: Pick<UnderJob, "id" | "runId" | "job" | "site"> & {
+    action: "closed" | "dropped" | "always";
+  },
 ) => insertUnderJob(db, { ...line, control: "" }, "done");
 
 /** The person got the browser of a job to use it by themselves. `id`: the card that asked them. */
@@ -129,7 +134,7 @@ export const finishPilotJob = (db: Tx, runId: string, job: string) => db.$execut
 
 /**
  * Something came of the last action of a job after its gesture had ended. What was already told as sent,
- * or as uncertain, stays. `opened`: only the page that a link had opened was stopped.
+ * or as uncertain, stays. `opened`: only the page that a link, or the job itself, had opened was stopped.
  */
 export async function amendPilotAction(
   db: Tx,
@@ -146,7 +151,7 @@ export async function amendPilotAction(
     UPDATE pilot_history SET result = ${result}
     WHERE result = ANY(${from}) AND id = (
       SELECT id FROM pilot_history
-      WHERE run_id = ${runId} AND action NOT IN ('job', 'site', 'open', 'closed', 'dropped')
+      WHERE run_id = ${runId} AND action NOT IN ('job', 'site', 'closed', 'dropped', 'always') AND NOT by_person
         AND result NOT IN ('allowed', 'started', 'refused', 'skipped', 'asked', 'expired', 'moved')
         AND at >= (SELECT at FROM pilot_history WHERE id = ${job} AND run_id = ${runId})
         -- Before the person had the browser, everything had its end already.
@@ -156,10 +161,23 @@ export async function amendPilotAction(
       ORDER BY at DESC, id DESC LIMIT 1)`;
 }
 
+/**
+ * A page that was opened has no control. This word stands there when it was not all there in time, beside whatever
+ * was stopped. A version of before never shows the control of a page, so it goes on telling the rest.
+ */
+const SLOW = "slow";
+
 /** How one line ended. `started` goes in before the press of a card, so a crash cannot hide it. */
-export async function markPilotAction(db: Tx, runId: string, id: string, result: Result) {
+export async function markPilotAction(
+  db: Tx,
+  runId: string,
+  id: string,
+  result: Result,
+  slow?: boolean,
+) {
   await db.$executeRaw`
-    UPDATE pilot_history SET result = ${result}, at = clock_timestamp()
+    UPDATE pilot_history SET result = ${result}, at = clock_timestamp(),
+      control = CASE WHEN ${Boolean(slow)} AND action = 'open' THEN ${SLOW} ELSE control END
     WHERE id = ${id} AND run_id = ${runId} AND result IN ('allowed', 'started')`;
 }
 
@@ -195,7 +213,7 @@ export async function pilotHistory(
 ): Promise<PilotHistoryEntry[]> {
   const rows = await db.$queryRaw<
     Array<
-      Omit<PilotHistoryEntry, "at" | "confirmedAt" | "byPerson"> & {
+      Omit<PilotHistoryEntry, "at" | "confirmedAt" | "byPerson" | "slow"> & {
         at: Date;
         confirmedAt: Date;
         byPerson: boolean;
@@ -216,6 +234,7 @@ export async function pilotHistory(
   return rows.map(({ byPerson, ...row }) => ({
     ...row,
     ...(byPerson && { byPerson }),
+    ...(row.action === "open" && { control: "", ...(row.control === SLOW && { slow: true }) }),
     at: row.at.toISOString(),
     confirmedAt: row.confirmedAt.toISOString(),
   }));

@@ -115,6 +115,8 @@ class Gate(Ends):
         self.secrets = set()
         # What happened between the gesture before and this one.
         self.earlier = {}
+        # The address of the job, when its site sent the browser from there to a page that asks for a password.
+        self.turned = None
         self.fresh_connections, self.releasing = None, False
         # The session that watches each page there is, the page each session is a part of, and its site. A second
         # session on a page is of whoever reads it: that one watches nothing.
@@ -195,6 +197,8 @@ class Gate(Ends):
         # a page that says it went well.
         self.went, self.onward, self.final, self.astray = None, None, None, None
         self.coming, self.until = {}, 0
+        # Of each page that came since, by its loader: the address first asked for, how the last one was, and the answer.
+        self.came = {}
 
     # -------------------------------------------------------------------------------- as long as the job
     def open(self):
@@ -546,6 +550,9 @@ class Gate(Ends):
                 self.answer(params["requestId"], params["redirectResponse"]["status"])
                 if self.leads_on(params["requestId"]):
                     self.onward, self.final = (params["request"]["url"], session, params["requestId"]), None
+            if params["requestId"] == params["loaderId"]:
+                first = self.came.get(params["loaderId"], (params["request"]["url"],))[0]
+                self.came[params["loaderId"]] = first, params["request"]["method"], None
             # Only what goes to a site: not what a page says to Pilot as it goes.
             sends = params["request"]["method"] not in READS and params["request"]["url"].startswith("http")
             if self.holding and sends:
@@ -555,6 +562,9 @@ class Gate(Ends):
         elif method == "Network.responseReceived":
             self.heard = True
             self.answer(params["requestId"], params["response"]["status"])
+            if params["requestId"] in self.came:
+                kept = any(params["response"].get(where) for where in ("fromDiskCache", "fromPrefetchCache", "fromServiceWorker"))
+                self.came[params["requestId"]] = *self.came[params["requestId"]][:2], None if kept else params["response"]["status"]
             self.going |= any(number == params["requestId"] for number, _ in self.coming.values())
         elif method == "Network.responseReceivedExtraInfo" and params["statusCode"] // 100 != 3:
             # The site did answer, also where the page may not read what: Chromium then tells it failed.
@@ -794,7 +804,7 @@ class Gate(Ends):
                 good = not login.told(text)
             except (RuntimeError, TimeoutError):
                 good = False
-        login.answered = True
+        login.answered, login.refused = True, 400 <= status < 500
         if good:
             self.client.post("Fetch.continueRequest", asked, session)
         else:

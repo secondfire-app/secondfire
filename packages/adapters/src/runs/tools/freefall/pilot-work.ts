@@ -1,5 +1,5 @@
 import type { PilotFile, PilotPlan, PilotWork } from "@rakazo/contracts";
-import { PILOT_FILES_FOLDER, PilotPlanSchema, PilotWorkSchema } from "@rakazo/contracts";
+import { PILOT_FILES_FOLDER, PilotPlanSchema, PilotWorkSchema, pilotSite } from "@rakazo/contracts";
 import {
   containsSecret,
   freefallUserRun,
@@ -42,10 +42,12 @@ import {
   PILOT_ARGUMENTS,
   PILOT_ENDINGS,
   PILOT_FILES,
+  PILOT_LOGINS,
   PILOT_MISSING,
   PILOT_NEEDS_URL,
   PILOT_OPENED,
   PILOT_REPORT,
+  PILOT_SLOW,
   PILOT_STOPPED,
   PILOT_TURN,
   PILOT_UNAVAILABLE,
@@ -311,6 +313,7 @@ export async function pilotWork(
       lost ? "uncertain" : ending,
       steps.filter((step) => step !== doubt),
     ),
+    ...loginsOf(steps),
     ...(await also(ctx)),
     ...(unknown && { unknown }),
     ...(said && { said }),
@@ -345,7 +348,8 @@ function keptLast(steps: PilotWorkStep[], opened?: true) {
 /** When nobody knows how the job ended, nobody knows it of its last action either, unless that was told before. */
 function lastInDoubt(steps: PilotWorkStep[]) {
   const last = steps.at(-1);
-  return last && !last.sent && !last.changed && !last.kept && !last.opened ? last : undefined;
+  const told = last && (last.sent || last.changed || last.kept || last.opened || last.refused);
+  return told ? undefined : last;
 }
 
 async function also(ctx: RunContext) {
@@ -353,18 +357,37 @@ async function also(ctx: RunContext) {
   return notes.length ? { also: notes } : {};
 }
 
+/** What came of each saved login that left. None of them is told as done unless its site surely let it in. */
+function loginsOf(steps: PilotWorkStep[]) {
+  const logins = steps.flatMap(({ login }) =>
+    login?.came ? [{ site: pilotSite(login.site), came: login.came }] : [],
+  );
+  return logins.length ? { logins, about_logins: PILOT_LOGINS } : {};
+}
+
 function report(ending: PilotEnding, steps: PilotWorkStep[]) {
   const told = (which: (step: PilotWorkStep) => unknown) =>
     steps.filter(which).map((step) => step.what);
   const unsure = told((step) => step.kept);
   const opened = told((step) => step.opened && !step.kept);
-  const whole = ending === "done" && !unsure.length && !opened.length;
-  const stopped = unsure.length ? PILOT_STOPPED : PILOT_OPENED;
+  const slow = told((step) => step.slow);
+  const refused = told((step) => step.refused);
+  const whole = ending === "done" && !unsure.length && !opened.length && !slow.length;
+  const stopped = unsure.length ? PILOT_STOPPED : opened.length ? PILOT_OPENED : PILOT_SLOW;
   return {
     ok: whole,
     ...(ending === "uncertain" && { uncertain: true, stopped: true }),
     ended: whole || ending !== "done" ? PILOT_ENDINGS[ending] : stopped,
-    done: told((step) => !step.changed && !step.kept && !step.opened),
+    done: told(
+      (step) =>
+        !(step.changed || step.kept || step.opened || step.slow || step.refused) &&
+        (!step.login?.came || step.login.came === "confirmed"),
+    ),
+    ...(refused.length && { refused }),
+    ...(slow.length && {
+      slow,
+      ...((unsure.length || opened.length || ending !== "done") && { about_slow: PILOT_SLOW }),
+    }),
     ...(unsure.length && { unsure, ...(ending !== "done" && { about_unsure: PILOT_STOPPED }) }),
     ...(opened.length && {
       opened,

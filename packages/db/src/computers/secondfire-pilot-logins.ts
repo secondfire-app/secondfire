@@ -12,11 +12,21 @@ type Run = Parameters<typeof freefallStandingRun>[1];
 type Login = Pick<NonNullable<PilotStep["login"]>, "credentialId" | "savedAt">;
 
 /**
- * A saved login as a job used it on a site. `given`: when the person had said yes for good, if they had: only that
- * yes ends when the site refuses. `back`: only what was kept of an earlier job was given back. `works`: the job then
- * did something there, and the page after that asked for no password.
+ * A saved login as a job used it on a site. `grant`: the yes for good that the person had given, if they had: only
+ * that very one ends when the site refuses. `back`: only what was kept of an earlier job was given back.
+ * `came`: what came of it, once it left.
  */
-export type PilotUsedLogin = Login & { site: string; given?: string; back?: true; works?: true };
+export type PilotUsedLogin = Login & {
+  site: string;
+  grant?: string;
+  back?: true;
+  came?: PilotLoginEnd;
+};
+/**
+ * `tried`: the site answered, and nothing says whether it let the login in. `refused`: it said that it does not take it.
+ * `unknown`: nobody knows what the site heard or answered. `confirmed`: it then gave what it had turned away before.
+ */
+export type PilotLoginEnd = "tried" | "refused" | "unknown" | "confirmed";
 
 /** Only an ordinary saved login card can offer or record a standing permission. */
 export function pilotCardLogin(request: Prisma.JsonValue) {
@@ -66,7 +76,7 @@ export async function savePilotLogin(tx: Tx, run: Run, login: Login & { site: st
       ${new Date(login.savedAt)}, ${login.site}, ${activation}, ${grant})
     ON CONFLICT (space_id, user_id, bot_id, credential_id) DO UPDATE SET
       saved_at = EXCLUDED.saved_at, site = EXCLUDED.site, activation = EXCLUDED.activation,
-      grant_id = EXCLUDED.grant_id, created_at = clock_timestamp()`;
+      grant_id = EXCLUDED.grant_id, created_at = clock_timestamp(), doubted_by = NULL, proof = NULL`;
   await tx.$executeRaw`
     DELETE FROM pilot_sign_ins s USING pilot_logins l
     WHERE l.grant_id = ${grant} AND s.yes_id = l.id AND s.grant_id <> ${grant}`;
@@ -84,16 +94,26 @@ export async function standingPilotLogin(tx: Tx, run: Run, login: Login & { site
   return row && (await pilotLoginMayStand(tx, run, login)) ? row : undefined;
 }
 
-/** Listed with the other standing permissions. `grantId` is what takes one of these back. */
+/**
+ * The one yes for good with this name. Each yes has a name of its own, also one for the same login, so whoever saw or
+ * used an earlier one never ends a later one: not a list that was open for a while, and not the refusal of a site.
+ * Whoever ends a yes by name does it through this. What else ends one ends the login, the bot or Pilot with it.
+ */
+const thisYes = (scope: Required<YesScope>, grant: string) => Prisma.sql`
+  FROM pilot_logins WHERE grant_id = ${grant} AND space_id = ${scope.spaceId}
+    AND user_id = ${scope.userId} AND bot_id = ${scope.botId}`;
+type YesScope = { spaceId: string; userId: string; botId?: string };
+
+/** Listed with the other standing permissions. `grantId` names the yes that is shown, and takes that one back. */
 export async function pilotLogins(
   db: Pick<Tx, "$queryRaw" | "space">,
-  scope: { spaceId: string; userId: string; botId?: string },
+  scope: YesScope,
 ): Promise<SecondfireFreefallAllowRule[]> {
   if (!(await organizationPolicyForSpace(db, scope.spaceId)).allowPermanentApprovals) return [];
   const rows = await db.$queryRaw<
-    Array<{ id: string; bot_id: string; bot_name: string; site: string; created_at: Date }>
+    Array<{ grant_id: string; bot_id: string; bot_name: string; site: string; created_at: Date }>
   >`
-    SELECT l.id, l.bot_id, b.name AS bot_name, l.site, l.created_at
+    SELECT l.grant_id, l.bot_id, b.name AS bot_name, l.site, l.created_at
     FROM pilot_logins l JOIN bots b ON b.id = l.bot_id
     JOIN secondfire_pilot_bots p ON p.space_id = l.space_id AND p.bot_id = l.bot_id
       AND p.activation = l.activation
@@ -106,7 +126,7 @@ export async function pilotLogins(
     botName: row.bot_name,
     actionKind: "browser_act",
     login: true,
-    grantId: row.id,
+    grantId: row.grant_id,
     site: row.site,
     createdAt: row.created_at.toISOString(),
   }));
@@ -114,32 +134,84 @@ export async function pilotLogins(
 
 export async function removePilotLogin(
   db: Pick<Tx, "$executeRaw">,
-  scope: { spaceId: string; userId: string; botId: string },
-  id: string,
+  scope: Required<YesScope>,
+  grant: string,
 ) {
   // What was kept of it goes along.
-  await db.$executeRaw`
-    DELETE FROM pilot_logins WHERE id = ${id} AND space_id = ${scope.spaceId}
-      AND user_id = ${scope.userId} AND bot_id = ${scope.botId}`;
+  return db.$executeRaw`DELETE ${thisYes(scope, grant)}`;
 }
 
 /**
- * The yes for good that this job used a login with ends. One the person gave since then stays. The site refused, not
- * the person, so this job goes on; had they taken it back before, there is nothing here to end.
+ * What a login, or what was kept of one, does to the yes for good that it went by. All of it is decided here, when the
+ * login left and when the site asks for a password. One the person gave since then stays as it is.
+ *
+ * - `confirmed`: whatever was in doubt before is not any more.
+ * - `refused`: the yes ends.
+ * - Anything else is no refusal: the yes stays, and this job counts, once. A second job in a row ends it, because each
+ *   try more can lock the account. What was kept does not count once it held in a later job: a site that forgets it
+ *   after some days did let the login in.
+ *
+ * True when the count ended it, which the person is told.
  */
-export async function endPilotLogin(
+export async function settlePilotLogin(
   db: Pick<Tx, "$executeRaw">,
-  scope: { spaceId: string; userId: string; botId: string },
+  scope: Required<YesScope>,
   job: string,
-  { site, credentialId, savedAt, given }: PilotUsedLogin,
+  { grant, came, back }: PilotUsedLogin,
 ) {
-  if (!given) return;
-  const used = Prisma.sql`FROM pilot_logins WHERE space_id = ${scope.spaceId}
-    AND user_id = ${scope.userId} AND bot_id = ${scope.botId} AND site = ${site}
-    AND credential_id = ${credentialId} AND saved_at = ${new Date(savedAt)}
-    AND date_trunc('milliseconds', created_at) = ${new Date(given)}`;
+  if (!grant) return false;
+  const yes = Prisma.sql`id IN (SELECT id ${thisYes(scope, grant)})`;
+  if (came === "confirmed") {
+    await db.$executeRaw`UPDATE pilot_logins SET doubted_by = NULL WHERE ${yes}`;
+    return false;
+  }
+  if (came !== "refused") {
+    const worked = Prisma.sql`${Boolean(back)} AND proof IS NOT DISTINCT FROM ${HELD}`;
+    const stays = await db.$executeRaw`
+      UPDATE pilot_logins SET doubted_by = CASE WHEN ${worked} THEN doubted_by ELSE ${job} END
+      WHERE ${yes} AND (${worked} OR coalesce(doubted_by, ${job}) = ${job})`;
+    if (stays) return false;
+  }
+  return (await endPilotLogin(db, scope, job, grant)) > 0 && came !== "refused";
+}
+const HELD = "held";
+
+/** The login left: `turned` is the seal of the address that its site had turned away before, if it had. */
+export const provePilotLogin = (
+  db: Pick<Tx, "$executeRaw">,
+  scope: Required<YesScope>,
+  { grant }: PilotUsedLogin,
+  turned: string | undefined,
+) => db.$executeRaw`
+  UPDATE pilot_logins SET proof = ${turned ?? null}
+  WHERE id IN (SELECT id ${thisYes(scope, grant ?? "")})`;
+
+/**
+ * A later job was given what was kept, and its site gave the address with the seal `given`. That it did so says
+ * something only where it had turned that very address away before: any other page may be one that everybody gets.
+ * Whether that proves that the login had got in.
+ */
+export async function pilotLoginHeld(
+  db: Pick<Tx, "$executeRaw">,
+  scope: Required<YesScope>,
+  { grant }: PilotUsedLogin,
+  given: string,
+) {
+  const held = await db.$executeRaw`
+    UPDATE pilot_logins SET proof = ${HELD}, doubted_by = NULL
+    WHERE id IN (SELECT id ${thisYes(scope, grant ?? "")}) AND proof = ${given}`;
+  return held > 0;
+}
+
+/** The site or the count ends it, not the person, so this job goes on. */
+async function endPilotLogin(
+  db: Pick<Tx, "$executeRaw">,
+  scope: Required<YesScope>,
+  job: string,
+  grant: string,
+) {
   await db.$executeRaw`
     UPDATE pilot_work SET handed = NULL
-    WHERE effect_id = ${job} AND handed IN (SELECT grant_id ${used})`;
-  await db.$executeRaw`DELETE ${used}`;
+    WHERE effect_id = ${job} AND handed = ${grant} AND EXISTS (SELECT 1 ${thisYes(scope, grant)})`;
+  return removePilotLogin(db, scope, grant);
 }

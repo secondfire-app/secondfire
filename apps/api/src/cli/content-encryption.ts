@@ -18,9 +18,9 @@ import { loadRootEnv } from "@rakazo/core/node/load-root-env";
 import { resolveContentEncryption, resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
 import type { ContentMigrationMode } from "@rakazo/db";
 import {
+  beginPilotKeyChange, // SECONDFIRE: freefall-engine
   contentEncryptionStatus,
   createDb,
-  emptyPilotSignIns, // SECONDFIRE: freefall-engine
   exportContent,
   migrateContent,
   rewrapSpaceKeys,
@@ -224,9 +224,14 @@ async function moveMcpArgs() {
   }
 }
 
+// SECONDFIRE: freefall-engine
+let keyChange: Awaited<ReturnType<typeof beginPilotKeyChange>> | undefined;
 // Reads or rewrites every tenant's content, so it runs across Spaces.
 try {
   await runAsSystem("content encryption maintenance", async () => {
+    // SECONDFIRE: freefall-engine
+    if (!dryRun && !["status", "export"].includes(command))
+      keyChange = await beginPilotKeyChange(prisma, pool, (error) => controller.abort(error));
     if (command === "status") {
       const status = await contentEncryptionStatus(prisma);
       for (const table of status.tables)
@@ -300,8 +305,7 @@ try {
       await rewriteVaultValues("decrypt");
     }
     // SECONDFIRE: freefall-engine
-    if (!dryRun && !["status", "export"].includes(command))
-      write(`kept sign-ins of Pilot: ${await prisma.$transaction(emptyPilotSignIns)} removed`);
+    if (keyChange) write(`kept sign-ins of Pilot: ${await keyChange.end()} removed`);
   });
 } catch (error) {
   process.stderr.write(
@@ -309,6 +313,7 @@ try {
   );
   process.exitCode = 1;
 } finally {
+  keyChange?.leave(); // SECONDFIRE: freefall-engine
   await bestEffort("disconnect database client", prisma.$disconnect());
   await bestEffort("close database pool", pool.end());
 }
