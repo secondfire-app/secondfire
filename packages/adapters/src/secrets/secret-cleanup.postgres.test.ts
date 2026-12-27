@@ -156,8 +156,11 @@ describePostgres("secret cleanup (PostgreSQL)", () => {
     // Like push registrations, subscriptions always use EncryptedSecretStore.
     // SECONDFIRE: web-push
     const subscriptions = "pilot_web_push_devices.ciphertext";
+    // Pilot only seals sign-ins locally, with the vault key or EncryptedSecretStore.
+    // SECONDFIRE: freefall-engine
+    const local = [archives, subscriptions, "pilot_sign_ins.ciphertext"];
     expect(columns.map(({ name }) => name).sort()).toEqual(
-      [...holderColumns.checked, ...holderColumns.neverRemote, archives, subscriptions].sort(),
+      [...holderColumns.checked, ...holderColumns.neverRemote, ...local].sort(),
     );
   });
 });

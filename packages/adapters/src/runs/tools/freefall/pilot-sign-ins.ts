@@ -81,6 +81,7 @@ export async function heldSignIns(source: Source): Promise<Held> {
 
 /** At a sure end of a job. A site that has nothing, or more than is kept, starts anew the next time. */
 export async function keepSignIns(source: Source, held: Held, kept: PilotSignIn[]) {
+  if (!keeps(source)) return;
   const { run, job, context } = source;
   const { prisma, secretStore } = source.deps;
   for (const { link, ...login } of held) {

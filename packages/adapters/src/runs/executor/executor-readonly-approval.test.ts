@@ -4691,10 +4691,17 @@ describe("user_computer_shell", () => {
       routineRow: { computerPromptHash: routineComputerFingerprint(ownRoutine.prompt) },
     };
 
-    it("is offered alongside normal tools and asks first in Ask mode", async () => {
+    // SECONDFIRE: command-lab
+    const commands = [
+      "ls",
+      "python3 report.py",
+      "curl https://example.test/",
+      "git push origin main",
+    ];
+    it.each(commands)("asks before %s on the paired computer", async (command) => {
       const { gateway, requests } = devices();
       const f = fixture({ ...ownRoutine, userDevices: gateway });
-      f.setCalls([call("ls")]);
+      f.setCalls([call(command)]); // SECONDFIRE: command-lab
       await f.run();
       expect(f.offeredTools()).toContain("user_computer_shell");
       expect(f.instructions()).toContain(line);

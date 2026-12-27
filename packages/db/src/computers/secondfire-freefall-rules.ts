@@ -154,8 +154,8 @@ export async function freefallAccountRuleApplies(
   name: string,
   rules: ActionApprovalRule[],
 ) {
-  // The account resolver has already matched the command prefixes. A chain needs
-  // a local origin for every match, even if one command was approved elsewhere.
+  // The account resolver has matched the prefixes and ruled out denials.
+  // A local tool grant covers the whole call. Otherwise every prefix must be local.
   const matches = rules.filter(
     (r) =>
       r.effect === "always_allow" &&
@@ -165,13 +165,18 @@ export async function freefallAccountRuleApplies(
   const ids = matches.flatMap((rule) =>
     "id" in rule && typeof rule.id === "string" ? [rule.id] : [],
   );
-  if (!ids.length || ids.length !== matches.length) return false;
-  const rows = await db.$queryRaw<{ found: number }[]>`
-    SELECT 1 AS found FROM secondfire_freefall_rule_origins
+  if (!ids.length) return false;
+  const rows = await db.$queryRaw<{ id: string }[]>`
+    SELECT rule_id AS id FROM secondfire_freefall_rule_origins
     WHERE rule_id = ANY(${ids}::text[]) AND space_id = ${scope.spaceId}
       AND user_id = ${scope.userId} AND bot_id = ${scope.botId}
   `;
-  return rows.length === ids.length;
+  const local = new Set(rows.map((row) => row.id));
+  const applies = (rule: ActionApprovalRule) =>
+    "id" in rule && typeof rule.id === "string" && local.has(rule.id);
+  return (
+    matches.some((rule) => rule.matchKind === "tool" && applies(rule)) || matches.every(applies)
+  );
 }
 
 export async function answerKind(
