@@ -20,8 +20,7 @@ const asksWho = (ending: PilotEnding, { asks }: Seen) =>
 
 /**
  * The site asks to sign in and Pilot cannot, so its person does, once in a job. The browser where Pilot worked goes off
- * first, with all that was stopped in it. The person gets an empty one, which knows only what was kept of this site,
- * and nothing of Pilot is attached to it until they give it back.
+ * first, with all that was stopped in it. The person gets an empty one, which no site knows, and nothing of Pilot is attached to it until they give it back.
  */
 export async function personTurn(
   { ctx, computer, id: job, work }: Work,
@@ -40,11 +39,7 @@ export async function personTurn(
   const left = await pausePilotWork(prisma, ctx.runId, job);
   if (!left) return;
   const run = { ...ctx.run, id: ctx.runId };
-  const ended = await endPilotJob(ctx.deps, run, job, {
-    files: true,
-    pause: true,
-    asks: seen.asks,
-  });
+  const ended = await endPilotJob(ctx.deps, run, job, { files: true, pause: true });
   if (!ended.sure || ended.leaked) return { outcome: { ending }, ended };
   await leavePilotBrowser(prisma, ctx.runId, job);
   if (await startPilotBrowser(ctx, computer, job)) {
@@ -56,7 +51,7 @@ export async function personTurn(
     return { outcome: { ending: "alone" }, ended };
   }
   const page = await pilotPage({ ctx, computer, id: job, work });
-  if (!(await openForPerson(page, url, site, ctx.context.signal))) {
+  if (!(await openForPerson(page, url, ctx.context.signal))) {
     await endPilotJob(ctx.deps, run, job, { person: true });
     return { outcome: { ending: "alone" }, ended };
   }

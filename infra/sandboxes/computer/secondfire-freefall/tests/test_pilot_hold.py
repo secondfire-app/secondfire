@@ -174,6 +174,17 @@ class HoldTest(PageTest):
         self.assertEqual((found["ok"], found["uncertain"], found["error"], self.lab.js("document.title")),
                          (False, False, "freefall_stopped", "Prova"))
 
+    def test_the_first_page_is_not_even_asked_for_when_no_guard_can_start(self):
+        more = dict(url=f"{self.lab.site}/two", sites=self.lab.sites, own=dict(wrote=[], shown=[]))
+        self.lab.gets.clear()
+        with patch.dict(os.environ, PILOT_LAB_ALONE="1"):
+            self.assertFalse(self.ask("start", expiresAt=int(time.time() * 1000) + 60_000, **more)["ok"])
+        self.assertEqual(self.lab.gets, [])
+        self.job = "job-2"
+        found = self.ask("start", expiresAt=int(time.time() * 1000) + 60_000, **more)
+        self.assertEqual(found.get("done"), "done", found)
+        self.assertIn("/two", self.lab.gets)
+
     def test_a_person_at_the_screen_ends_it(self):
         self.assertEqual(self.press("one").get("done"), "held")
         self.touched.touch()

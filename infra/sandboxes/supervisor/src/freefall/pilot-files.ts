@@ -1,5 +1,5 @@
 import type { PilotFile } from "@rakazo/core";
-import { deadlineSignal, PILOT_FILE_MAX } from "@rakazo/core";
+import { deadlineSignal, PILOT_FILE_MAX, PILOT_FILES_FOLDER, PILOT_FILES_MAX } from "@rakazo/core";
 import type Docker from "dockerode";
 import { docker } from "../context.js";
 import { runFileHelper } from "../exec.js";
@@ -29,31 +29,45 @@ if data is None or len(data) > most:
     sys.exit(1)
 sys.stdout.write(base64.b64encode(data).decode())
 `;
-/** A new file beside those that are there, in a folder that is no link. It says the name it got. */
+/**
+ * A new file beside those that are there, in a folder of its own that is no link. It gets its name only once all of
+ * it is there, and never in place of another. It says that name.
+ */
 const WRITE = `
-import contextlib, json, os, sys
-folder, name = sys.argv[1], sys.argv[2]
+import contextlib, json, os, secrets, sys, time
+downloads, inside, name = sys.argv[1:4]
+OPEN = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 with contextlib.suppress(FileExistsError):
-    os.mkdir(folder, 0o755)
-at = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-data = sys.stdin.buffer.read()
-stem, ext = os.path.splitext(name)
-for number in range(1000):
-    chosen = f"{stem} ({number}){ext}" if number else name
-    try:
-        file = os.open(chosen, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=at)
-    except FileExistsError:
-        continue
-    try:
-        with os.fdopen(file, "wb") as out:
-            out.write(data)
-    except OSError:
-        os.unlink(chosen, dir_fd=at)
-        raise
-    print(json.dumps(chosen))
-    break
-else:
-    sys.exit(1)
+    os.mkdir(downloads, 0o755)
+above = os.open(downloads, OPEN)
+with contextlib.suppress(FileExistsError):
+    os.mkdir(inside, 0o755, dir_fd=above)
+at = os.open(inside, OPEN, dir_fd=above)
+PART = ".arriving-"
+for old in os.listdir(at):
+    with contextlib.suppress(OSError):
+        if old.startswith(PART) and time.time() - os.stat(old, dir_fd=at, follow_symlinks=False).st_mtime > 600:
+            os.unlink(old, dir_fd=at)
+part = PART + secrets.token_hex(8)
+try:
+    with os.fdopen(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=at), "wb") as out:
+        size = 0
+        while piece := sys.stdin.buffer.read(1 << 20):
+            size += out.write(piece)
+    if size != int(sys.argv[4]):
+        sys.exit(1)
+    stem, ext = os.path.splitext(name)
+    for number in range(1000):
+        chosen = f"{stem} ({number}){ext}" if number else name
+        with contextlib.suppress(FileExistsError):
+            os.link(part, chosen, src_dir_fd=at, dst_dir_fd=at, follow_symlinks=False)
+            print(json.dumps(chosen))
+            break
+    else:
+        sys.exit(1)
+finally:
+    with contextlib.suppress(OSError):
+        os.unlink(part, dir_fd=at)
 `;
 /** A name and nothing else: no way into another folder, and nothing hidden. */
 const plain = (name: string) => !/[/\\\0]/.test(name) && !name.startsWith(".");
@@ -71,7 +85,7 @@ async function run(
 }
 
 /**
- * The files a job downloaded, from its own computer to the Downloads of the bot's, one at a time. They reach
+ * The files a job downloaded, from its own computer to a folder in the Downloads of the bot's, one at a time. They reach
  * only the start of the bot's computer that the job belongs to. Whatever goes wrong with one says
  * nothing of how the job ended.
  */
@@ -97,8 +111,10 @@ export async function passPilotFiles(id: string, files: PilotFile[]): Promise<Pi
       return await pilotRequest.run({ id: beside, boot, signal }, async () => {
         if (!runs(await inspect(bot, signal), boot)) throw new Error("The bot's computer is off");
         const folder = workspaceTarget(await resolveContainerWorkspacePath(bot, "Downloads"));
-        const written = await run(bot, WRITE, [folder, name], signal, {
-          fileInput: Buffer.from(content, "base64"),
+        const fileInput = Buffer.from(content, "base64");
+        const args = [folder, PILOT_FILES_FOLDER, name, `${fileInput.length}`];
+        const written = await run(bot, WRITE, args, signal, {
+          fileInput,
           maxOutputBytes: 64 * 1024,
         });
         return { name: JSON.parse(written) as string };
@@ -108,6 +124,11 @@ export async function passPilotFiles(id: string, files: PilotFile[]): Promise<Pi
     }
   };
   const passed: PilotFile[] = [];
-  for (const file of files) passed.push(await pass(file));
+  let count = 0;
+  for (const { name, why } of files) {
+    // Whatever the computer of the job says of how many there are.
+    if (!why) count += 1;
+    passed.push(await pass({ name, why: why ?? (count > PILOT_FILES_MAX ? "many" : undefined) }));
+  }
   return passed;
 }

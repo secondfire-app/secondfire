@@ -347,12 +347,18 @@ export const PilotComputerCommandSchema = z.strictObject({
   job: z.string().min(1).max(200),
   /** Turns off the one this job may have got, when nobody heard which it is. */
   off: z.literal(true).optional(),
+  /** Asks the supervisor to say what it knows. */
+  says: z.literal(true).optional(),
 });
+/** What a supervisor knows beside the pages of a job. It is only told, or asked for, what it said it knows. */
+export const PILOT_KNOWS = ["sign-ins", "files"];
 /** Where a job's requests go. `botId`: the name this computer is known by, which is no bot's. */
 export const PilotComputerSchema = z.strictObject({
   id: z.string().min(1).max(64),
   botId: z.string().min(1).max(200),
   boot: z.string().min(1).max(64),
+  /** Only when it was asked. A later version may know more than this one. */
+  knows: z.array(z.string().max(40)).max(20).optional(),
 });
 export type PilotComputer = z.infer<typeof PilotComputerSchema>;
 /** `full`: as many are on as this installation allows. `off`: it did not start, and nothing is on. */

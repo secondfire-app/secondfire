@@ -8,10 +8,11 @@ CREATE TABLE pilot_person_sign_ins (
   user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
   bot_id text NOT NULL,
   site text NOT NULL,
-  -- Sealed as a saved login is. Nothing but a Pilot job ever opens it. None once the person left the site.
+  -- Pilot being on, as it was for the job, and the last job that had this sign-in: no other writes or deletes it.
+  activation text NOT NULL,
+  job text NOT NULL,
+  -- Sealed as a saved login is. Nothing but a Pilot job ever opens it. None until that job ends for sure.
   ciphertext text,
-  -- When the person took the sign-in away, of either kind. A job allowed before that moment keeps nothing.
-  left_at timestamptz,
   updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   PRIMARY KEY (space_id, user_id, bot_id, site),
   -- Turning Pilot off for the bot ends it.

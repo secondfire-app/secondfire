@@ -96,7 +96,8 @@ class Mail(BaseHTTPRequestHandler):
             right = given == dict(username="mario@posta.example", password=PASSWORD)
             JOBS[job]["logins"].append(right)
             if right:
-                return self.reply("", 303, Location="write", Set_Cookie=f"session={receipt(job)}; Path=/{job}")
+                known = f"session={receipt(job)}; Path=/{job}; Secure; HttpOnly"
+                return self.reply("", 303, Location="write", Set_Cookie=known)
             return self.reply("Accesso rifiutato", 403)
         JOBS[job]["sent"].append(given)
         if job == "cut":
@@ -128,7 +129,7 @@ class ByHand(Mail):
         return True
 
     def enter(self, job):
-        self.reply("", 303, Location="write", Set_Cookie=f"session={receipt(job)}; HttpOnly; Path=/{job}")
+        self.reply("", 303, Location="write", Set_Cookie=f"session={receipt(job)}; Secure; HttpOnly; Path=/{job}")
 
     def do_GET(self):
         job, name, query = self.place()

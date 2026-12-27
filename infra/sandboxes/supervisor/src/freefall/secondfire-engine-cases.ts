@@ -115,9 +115,9 @@ export async function verifyEngineRoute(
     submits: false,
     expiresAt: Date.now() + 10000,
   };
-  const back = {
+  const start = {
     command: "freefall_pilot",
-    op: "back",
+    op: "start",
     job: "job-1",
     own: act.own,
     sites,
@@ -126,8 +126,9 @@ export async function verifyEngineRoute(
   };
   mock.exec.mockClear();
   for (const bad of [
+    { ...start, sites: undefined },
     { ...check, x: 1 },
-    { ...back, url: "https://ada@shop.example/" },
+    { ...start, op: "back", url: "https://ada@shop.example/" },
     { ...act, pin: undefined },
     { ...act, seal: "a" },
     { ...check, sites: [] },
@@ -139,7 +140,8 @@ export async function verifyEngineRoute(
   for (const [body, uncertain] of [
     [check, false],
     [act, true],
-    [back, true],
+    [start, true],
+    [{ ...start, op: "back" }, true],
     [end, true],
   ] as const)
     expect(await (await send(body, "run:2")).json()).toMatchObject({ ok: false, uncertain });
@@ -160,7 +162,8 @@ export async function verifyEngineRoute(
   for (const [body, uncertain] of [
     [check, false],
     [act, true],
-    [back, true],
+    [start, true],
+    [{ ...start, op: "back" }, true],
   ] as const) {
     mock.exec.mockRejectedValueOnce(new Error("interrupted"));
     expect(await (await send(body, "run:2")).json()).toMatchObject({ stopped: true, uncertain });

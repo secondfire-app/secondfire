@@ -2,6 +2,7 @@ import {
   FreefallBootCommandSchema,
   FreefallBrowserCommandSchema,
   FreefallStopCommandSchema,
+  PILOT_KNOWS,
   PilotComputerCommandSchema,
   PilotFilesSchema,
   PilotPageCommandSchema,
@@ -42,11 +43,13 @@ export function registerFreefall(app: typeof supervisorApp) {
       return c.json(await pilotBoot(id, bot, space).catch(() => ({ ok: false })));
     const { data: computer } = PilotComputerCommandSchema.safeParse(request);
     if (bot && space && computer) {
-      const { job, off } = computer;
+      const { job, off, says } = computer;
+      if (off) return c.json(await dropPilotBrowser(id, bot, space, job));
+      const reply = await startPilotBrowser(id, bot, space, job, signal);
       return c.json(
-        off
-          ? await dropPilotBrowser(id, bot, space, job)
-          : await startPilotBrowser(id, bot, space, job, signal),
+        says && reply.ok
+          ? { ...reply, computer: { ...reply.computer, knows: PILOT_KNOWS } }
+          : reply,
       );
     }
     const pilot = PilotPageCommandSchema.safeParse(request);
@@ -62,7 +65,7 @@ export function registerFreefall(app: typeof supervisorApp) {
       stopped: true,
       uncertain:
         body.command === "freefall_pilot"
-          ? ["act", "back", "open", "login", "send", "end"].includes(body.op)
+          ? ["start", "back", "open", "act", "login", "send", "end"].includes(body.op)
           : body.permission !== "preview",
       error: "freefall_stopped",
     };

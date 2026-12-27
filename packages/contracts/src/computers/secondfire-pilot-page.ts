@@ -150,39 +150,45 @@ const PilotStart = z
   });
 
 /**
- * One cookie as a browser holds it. A `domain` that starts with a dot is for every address under it. Only the server
- * and the computer of a job ever have one: never a model, an answer of the API, a log or an error.
+ * One cookie as a browser holds it, of exactly the site it is told with: sent only there, only with https, and never
+ * shown to a script. Only the server and the computer of a job ever have one: never a model, an answer of the API, a
+ * log or an error.
  */
 const PilotCookieSchema = z.strictObject({
   name: z.string().min(1).max(4096),
   value: z.string().max(4096),
-  domain: z.string().min(1).max(260),
   path: z.string().max(1024),
   /** Without it the site meant it to end with the browser. */
   expires: z.number().positive().optional(),
-  httpOnly: z.boolean(),
   sameSite: z.enum(["Strict", "Lax", "None"]).optional(),
 });
-/** The most logins of one bot whose sign-in is kept from one job to the next. */
-export const PILOT_SIGN_INS_MAX = 20;
 /** How a site knows that somebody signed in there. */
 const PilotSignInSchema = z.strictObject({
-  site: origin,
+  site: origin.startsWith("https://"),
   cookies: z.array(PilotCookieSchema).max(200),
 });
 export type PilotSignIn = z.infer<typeof PilotSignInSchema>;
 export const PilotCookiesSchema = PilotSignInSchema.shape.cookies;
-const signIns = z.array(PilotSignInSchema).max(PILOT_SIGN_INS_MAX);
+const signIns = z.array(PilotSignInSchema).max(PILOT_SITES_MAX);
 
 export const PilotPageCommandSchema = z.discriminatedUnion("op", [
-  z.strictObject({
-    command,
-    op: z.literal("open"),
-    url: PilotStart,
-    /** What was kept from the job before, for a browser that starts empty. */
-    signIns: signIns.optional(),
-    since,
-  }),
+  /** Opens the page of the job in its empty browser, with the hold on before the first request. */
+  z
+    .strictObject({
+      command,
+      op: z.literal("start"),
+      job,
+      url: PilotStart,
+      /** How the site of that address knows the saved login from a job before. */
+      signIn: PilotSignInSchema.optional(),
+      expiresAt: z.number().int().positive(),
+      own: PilotOwnSchema,
+      sites,
+    })
+    .refine(
+      ({ signIn, url, sites }) =>
+        !signIn || (signIn.site === new URL(url).origin && sites.includes(signIn.site)),
+    ),
   z.strictObject({ command, op: z.literal("capture"), edge: z.literal(1280), sites, since }),
   /** The words of the page at the end of the job, for the bot to check the result. */
   z.strictObject({ command, op: z.literal("report"), sites, since }),
@@ -253,6 +259,8 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     sites,
     since,
   }),
+  /** Opens the page of the job for its person, in an empty browser that Pilot does not go on with. */
+  z.strictObject({ command, op: z.literal("open"), job, url: PilotStart, sites, own: PilotOwnSchema, since }),
   /**
    * The person had the browser to themselves and gave it back. Their pages are closed unread, only what this one site
    * knows of them stays, and the page of the job opens with the hold on.
@@ -266,13 +274,16 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     own: PilotOwnSchema,
     sites,
   }),
-  /** The job is over: every page where something was stopped is closed, and then the browser is free. */
-  z.strictObject({
+  /**
+   * The job is over: every page where something was stopped is closed, and then the browser is free. What a later
+   * server may add is left out here, never refused: the computer has to go off.
+   */
+  z.object({
     command,
     op: z.literal("end"),
     job,
     /** The sites whose sign-in the server keeps for the next job. */
-    keep: z.array(origin).max(PILOT_SIGN_INS_MAX).optional(),
+    keep: z.array(origin).max(PILOT_SITES_MAX).optional(),
     /** Pass what the job downloaded to the bot. Only when somebody will be told of it. */
     files: z.literal(true).optional(),
   }),
@@ -303,9 +314,12 @@ const PilotTargetSchema = z.strictObject({
 export type PilotTarget = z.infer<typeof PilotTargetSchema>;
 const clock = z.number().int().positive();
 const few = z.array(z.string().max(200)).max(5);
-/** The most a downloaded file may have. */
+/** The most a downloaded file may have, and how many one job passes. */
 export const PILOT_FILE_MAX = 25 * 1024 * 1024;
-/** A file of a job, by its name in the Downloads of the bot, or `why` it did not get there. */
+export const PILOT_FILES_MAX = 10;
+/** Where they go, inside the Downloads of the bot: a place of their own, so that everybody sees they are of a site. */
+export const PILOT_FILES_FOLDER = "Pilot";
+/** A file of a job, by its name in that folder, or `why` it did not get there. */
 const PilotFileSchema = z.strictObject({
   name: z.string().min(1).max(200),
   why: z.enum(["large", "many", "unfinished", "failed"]).optional(),
@@ -384,6 +398,8 @@ export const PilotPageReplySchema = z.union([
       kept: z.literal(true).optional(),
       /** With `kept`: a plain click opened the page of its link, and only that page was stopped. */
       opened: z.literal(true).optional(),
+      /** With `opened`: that left the first page of the job with nothing to read and nothing to press. */
+      empty: z.literal(true).optional(),
       /** Where something was stopped after the gesture before had ended. */
       late: few.optional(),
       /** With `late`: that gesture opened the page of a link, and only that page was stopped. */
@@ -405,8 +421,8 @@ export const PilotPageReplySchema = z.union([
         .optional(),
     })
     /** An outcome with one part in doubt is in doubt. A reply that says otherwise is not believed at all. */
-    .refine(({ done, halfway, refused, sent, kept, opened, late, lateOpened }) => {
-      if ((opened && !kept) || (lateOpened && !late)) return false;
+    .refine(({ done, halfway, refused, sent, kept, opened, empty, late, lateOpened }) => {
+      if ((opened && !kept) || (empty && !opened) || (lateOpened && !late)) return false;
       if (halfway) return done === "part";
       if (refused) return done === "done";
       return done !== "held" || !sent;
