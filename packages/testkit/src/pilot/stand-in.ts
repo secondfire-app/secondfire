@@ -151,7 +151,8 @@ async function fakeModel(pieces: Pieces, pace: { answerMs: number }, asked: stri
         const answers = questions.map(({ name }: { name: string }) => ({
           name,
           score: 0,
-          probability: name === "step_done" ? 1 : 0,
+          // Nothing is done yet where a site still asks to sign in.
+          probability: name === "step_done" && !prompt.includes('button \\"Entra\\"') ? 1 : 0,
         }));
         reply = JSON.stringify({ answers });
       } else if (body.tools?.length)

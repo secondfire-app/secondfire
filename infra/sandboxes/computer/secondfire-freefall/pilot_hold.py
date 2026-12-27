@@ -163,6 +163,8 @@ def serve(browser, args):
         hold, process = Hold(browser, port, client), browser_process(port)
         server.bind(str(place / "hold.new"))
         server.listen(2)
+        # From here a page may be pressed. Should nobody be left to say how that ended, this is what is known of it.
+        leave_word(place, job, dict(sure=False))
         (place / "hold.new").rename(place / "hold")
         answers = []
         try:
@@ -217,6 +219,8 @@ def serve(browser, args):
         else:
             if hold.gate.holding:
                 leave_word(place, job, gone_well)
+            else:
+                (place / "ended").unlink()
             beside.dismiss()
         client.close()
         with contextlib.suppress(FileNotFoundError):
@@ -292,7 +296,7 @@ def ask(browser, args, stops):
     if not line:
         word = last_word(place, job)
         if ends:
-            return dict(ok=True, ended=word or dict(sure=False, none=True))
+            return dict(ok=True, ended=word or dict(sure=True, none=True))
         if word or args["op"] == "send":
             # What this job was at is closed. It never goes on as if nothing had happened.
             return STOPPED
