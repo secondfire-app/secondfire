@@ -945,12 +945,15 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     const { runId } = await byHand("still");
     await answer(runId, [pilotCardTexts.job, BY_HAND], true);
     await turn(runId);
-    const looks = () =>
-      standIn.asked.filter((prompt) => prompt.includes("on the screen, and nothing else")).length;
-    const before = looks();
+    const before = standIn.asked.length;
     await giveBack(runId);
     expect((await ended(runId)).status).toBe("completed");
-    expect(looks() - before).toBe(1);
+    // Freefall's questions about a plan repeat the task too: only what asks for a plan is a look.
+    const looks = standIn.asked
+      .slice(before)
+      .filter((prompt) => prompt.includes("on the screen, and nothing else"))
+      .map((prompt) => (prompt.includes("Evaluate each question") ? "check" : "plan"));
+    expect(looks.filter((look) => look === "plan")).toEqual(["plan"]);
     const cards = (await chat()).messages
       .filter((message) => message.runId === runId)
       .flatMap(({ blocks }) =>
