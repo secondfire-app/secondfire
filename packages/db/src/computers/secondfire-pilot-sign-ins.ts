@@ -1,7 +1,8 @@
+import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { lockPilot } from "./secondfire-freefall-access.js";
 import type { PilotUsedLogin } from "./secondfire-pilot-logins.js";
-import { standingPilotLogin } from "./secondfire-pilot-logins.js";
+import { endPilotLogin, standingPilotLogin } from "./secondfire-pilot-logins.js";
 
 type Tx = Prisma.TransactionClient;
 type Run = Parameters<typeof standingPilotLogin>[1];
@@ -168,6 +169,23 @@ export async function forgetPilotSignIn(db: Pick<Tx, "$executeRaw">, job: string
     DELETE FROM pilot_sign_ins s USING vault_credential_bots b, vault_credentials v
     WHERE s.job = ${job} AND b.id = s.link_id AND v.id = b."credentialId" AND v.origin = ${site}`;
   await db.$executeRaw`DELETE FROM pilot_person_sign_ins WHERE job = ${job} AND site = ${site}`;
+}
+
+/**
+ * The site asks who is there once more: what it knew of this browser is worth nothing, and neither is the yes for good
+ * of the login that was `used`. Both or none, so that no job after this one tries that login again on a yes left behind.
+ */
+export async function pilotLoginFailed(
+  prisma: Pick<PrismaClient, "$transaction">,
+  scope: Whose,
+  job: string,
+  site: string,
+  used?: PilotUsedLogin,
+) {
+  await prisma.$transaction(async (tx) => {
+    if (used) await endPilotLogin(tx, scope, job, used);
+    await forgetPilotSignIn(tx, job, site);
+  });
 }
 
 async function dropLoginSignIns(tx: Tx, run: Whose, site: string, until = Prisma.empty) {

@@ -98,7 +98,8 @@ export async function answerPilotWork(
 /**
  * The permission of a job, only while its own run works on the very start of the computer it was
  * given for and under the same Pilot activation. Nothing else can read it as a yes. A job whose browser was given a
- * kept sign-in needs that yes for good too: once it is taken back, or its login changed or left the bot, the job ends. So does it once the person leaves that site.
+ * kept sign-in needs that yes for good too: once it is taken back, its login changed or left the bot, or the organization
+ * allows none any more, the job ends. So does it once the person leaves that site.
  */
 export async function pilotWorkGrant(
   db: Tx,
@@ -123,6 +124,8 @@ export async function pilotWorkGrant(
           AND v."updatedAt" AT TIME ZONE 'UTC' = l.saved_at
         JOIN vault_credential_bots b ON b."credentialId" = v.id AND b."botId" = l.bot_id
           AND b."spaceId" = l.space_id AND b."userId" = l.user_id
+        JOIN spaces p ON p.id = l.space_id
+        JOIN organization o ON o.id = p."organizationId" AND o."allowPermanentApprovals"
         WHERE l.grant_id = w.handed))`;
   if (!row || (await pilotActivation(db, run))?.id !== row.activation) return;
   const { left, calls, sites, steps } = row;

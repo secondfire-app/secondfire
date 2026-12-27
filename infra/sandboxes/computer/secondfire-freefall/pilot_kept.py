@@ -129,11 +129,16 @@ def written(values):
     return sorted({form for value in values for form in (value, unquote(value), quote(value, safe="")) if telling(form)}, key=len, reverse=True)
 
 
+def code(value):
+    """Too short to look for inside a word, but no word or number of a page either."""
+    return 5 <= len(value) < 8 and any(one.isalpha() for one in value) and any(one.isdigit() for one in value)
+
+
 def hidden(client, reply, known):
     """What a step tells, without any cookie that a site meant for the browser alone. A page may still say it, also one
     that has another value by now: `known` has those of the whole job, and gets the ones of this moment."""
     known |= now(client)
-    forms = written(known)
+    forms, codes = written(known), "|".join(re.escape(value) for value in sorted(known) if code(value))
 
     def clean(told, key=None):
         if isinstance(told, str):
@@ -144,12 +149,12 @@ def hidden(client, reply, known):
                 # A text that was cut may end with the beginning of one.
                 cut = next((n for n in range(min(len(form), len(told)), 7, -1) if told.endswith(form[:n])), 0)
                 told = told[:len(told) - cut] + "•••" if cut else told
-            return told
+            return re.sub(rf"(?<!\w)(?:{codes})(?!\w)", "•••", told) if codes else told
         if isinstance(told, dict):
             return {name: clean(one, name) for name, one in told.items()}
         return [clean(one, key) for one in told] if isinstance(told, list) else told
 
-    return clean(reply) if forms else reply
+    return clean(reply) if forms or codes else reply
 
 
 def downloads():

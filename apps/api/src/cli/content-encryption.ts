@@ -300,7 +300,7 @@ try {
       await rewriteVaultValues("decrypt");
     }
     // SECONDFIRE: freefall-engine
-    if (!dryRun && !process.exitCode && !["status", "export"].includes(command))
+    if (!dryRun && !["status", "export"].includes(command))
       write(`kept sign-ins of Pilot: ${await prisma.$transaction(emptyPilotSignIns)} removed`);
   });
 } catch (error) {

@@ -114,9 +114,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_header("Content-Disposition", "attachment; filename=prova.txt")
             self.send_header("Content-Length", "0")
             return self.end_headers()
-        if path == "/away":
-            # The same site sends the browser to another one.
-            port = self.server.server_address[1]
+        if path in ("/away", "/nobody"):
+            # The same site sends the browser to another one, which may not be there.
+            port = self.server.server_address[1] if path == "/away" else free_port()
             self.send_response(302)
             self.send_header("Location", f"http://127.0.0.1:{port}/other")
             return self.end_headers()

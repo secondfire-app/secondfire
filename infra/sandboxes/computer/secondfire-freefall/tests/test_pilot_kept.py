@@ -134,6 +134,11 @@ class KeptTest(PageTest):
         self.assertEqual(pilot_kept.hidden(self.lab.client, dict(title="Conto biscotto-fin", seal="biscotto-finto-1234"), set()),
                          dict(title="Conto •••", seal="biscotto-finto-1234"))
 
+    def test_a_short_value_that_is_no_word_or_number_is_told_to_nobody_either(self):
+        told = dict(text="Codice a7f3b2, lotto xa7f3b2 del 2027, tema scuro")
+        self.assertEqual(pilot_kept.hidden(self.lab.client, told, {"a7f3b2", "2027", "scuro", "x1"}),
+                         dict(text="Codice •••, lotto xa7f3b2 del 2027, tema scuro"))
+
     def test_a_site_with_more_than_is_kept_starts_anew(self):
         self.fill(self.lab.site, *(dict(name=f"n{one}", value="x" * 4000) for one in range(40)))
         self.fill(self.lab.other, dict(name="sid", value="biscotto-finto-1234"))

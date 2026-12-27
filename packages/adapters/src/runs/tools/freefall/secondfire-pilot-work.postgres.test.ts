@@ -44,6 +44,7 @@ import {
   leavePilotSite,
   pilotBrowser,
   pilotHistory,
+  pilotLoginFailed,
   pilotLogins,
   pilotSignedInSites,
   pilotWorkGrant,
@@ -2547,6 +2548,75 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
   });
 
+  it("goes no further with a sign-in once the organization allows no yes for good", async () => {
+    await save();
+    shop();
+    await signedJob();
+    const { organizationId } = await system.space.findUniqueOrThrow({
+      where: { id: identity.spaceId },
+    });
+    const allows = (allowPermanentApprovals: boolean) =>
+      system.organization.update({
+        where: { id: organizationId },
+        data: { allowPermanentApprovals },
+      });
+    page.starts = async () => void (await allows(false));
+    try {
+      await signedJob("allow");
+      expect(page.got.at(-1)).toEqual(session());
+      expect([page.did, page.logins]).toEqual([[], []]);
+      expect(last()).toMatchObject({ ended: PILOT_ENDINGS.closed });
+    } finally {
+      await allows(true);
+    }
+  });
+
+  it("ends the yes for good and what was kept together, or neither", async () => {
+    const id = await save();
+    shop();
+    await signedJob();
+    let left: unknown;
+    page.onAct = async () => {
+      const { run, job, login } = await atWork(id);
+      const [{ given } = { given: "" }] = await system.$queryRaw<Array<{ given: string }>>`
+        SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS given FROM pilot_logins`;
+      const handed = () => system.$queryRaw`
+        SELECT w.handed = l.grant_id AS yes, s.ciphertext IS NOT NULL AS kept
+        FROM pilot_work w, pilot_logins l JOIN pilot_sign_ins s ON s.yes_id = l.id
+        WHERE w.effect_id = ${job}`;
+      // The server goes away before the last of it.
+      const dies = (tx: Prisma.TransactionClient) =>
+        new Proxy(tx, {
+          get: (from, name) => {
+            const value = Reflect.get(from, name);
+            return name !== "$executeRaw"
+              ? value
+              : (sql: TemplateStringsArray, ...more: unknown[]) =>
+                  sql.join("").includes("pilot_person_sign_ins")
+                    ? Promise.reject(new Error("gone"))
+                    : from.$executeRaw(sql, ...more);
+          },
+        });
+      const before = await handed();
+      await expect(
+        pilotLoginFailed(
+          {
+            $transaction: (work: never) =>
+              system.$transaction((tx) => (work as (tx: unknown) => Promise<unknown>)(dies(tx))),
+          } as never,
+          run,
+          job,
+          SHOP,
+          { ...login, given },
+        ),
+      ).rejects.toThrow("gone");
+      left = [before, await handed()];
+      return undefined;
+    };
+    await signedJob();
+    expect(left).toEqual([[{ yes: true, kept: true }], [{ yes: true, kept: true }]]);
+  });
+
   it("does not take a yes that was given again for the one it began with", async () => {
     const id = await save();
     shop();
@@ -2736,21 +2806,24 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await tablesWith(sealedAs(COOKIE))).toEqual(["pilot_sign_ins"]);
   });
 
-  it("forgets what is kept in a way it does not know", async () => {
-    await save();
-    shop();
-    await signedJob();
-    await system.$executeRaw`UPDATE pilot_sign_ins
-      SET ciphertext = 'sealed|sign-in:' || link_id || '|' || ${Buffer.from("{not json").toString("base64")}`;
-    let left: unknown[] | undefined;
-    page.onAct = async () => {
-      left = await keptRows();
-      return undefined;
-    };
-    await signedJob();
-    expect(page.logins).toHaveLength(1);
-    expect(left).toEqual([]);
-  });
+  it.each(["{not json", ""])(
+    "forgets what is kept in a way it does not know: «%s»",
+    async (text) => {
+      await save();
+      shop();
+      await signedJob();
+      await system.$executeRaw`UPDATE pilot_sign_ins
+      SET ciphertext = 'sealed|sign-in:' || link_id || '|' || ${Buffer.from(text).toString("base64")}`;
+      let left: unknown[] | undefined;
+      page.onAct = async () => {
+        left = await keptRows();
+        return undefined;
+      };
+      await signedJob();
+      expect(page.logins).toHaveLength(1);
+      expect(left).toEqual([]);
+    },
+  );
 
   it.each<[string, PilotSignIn[]]>([
     ["other cookies", [session("biscotto-vecchio-1")]],

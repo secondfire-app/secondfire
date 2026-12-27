@@ -84,7 +84,7 @@ export async function takeSignIn(
   );
   if (!row) return;
   const value = { ...sealed(source, { ...row, site }), ciphertext: row.ciphertext };
-  let text = "";
+  let text: string | undefined;
   try {
     text = await openVaultValue(prisma, secretStore, value, context.signal);
     // What another version wrote in a way this one does not know goes too.
@@ -105,7 +105,7 @@ export async function takeSignIn(
       return { signIn: { site, cookies }, ...(row.since && { given: row.since }), hands };
   } catch (error) {
     // A key that cannot be asked just now may open it the next time. One that is gone never does.
-    if (!text && !isUnreadableVaultValue(error)) {
+    if (text === undefined && !isUnreadableVaultValue(error)) {
       lost("read");
       await returnPilotSignIn(prisma, job, site);
       return;
