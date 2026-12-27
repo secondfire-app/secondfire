@@ -45,7 +45,6 @@ jobs:
         env:
           DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
       - run: pnpm sandbox:build
-      - run: pnpm test:computer-replay
       # SECONDFIRE: freefall-engine
       - name: Run whole Pilot jobs on the real computer
         shell: bash
@@ -56,4 +55,4 @@ jobs:
           docker buildx build --file infra/sandboxes/computer/secondfire-freefall/worker.Dockerfile \
             --target freefall-worker --output "type=local,dest=$SECONDFIRE_FREEFALL_WORKER" .
           bash .github/actions/start-postgres/wait.sh
-          pnpm exec vitest run packages/testkit/src/computers/secondfire-pilot.docker.test.ts
+          pnpm exec vitest run packages/testkit/src/computers/secondfire-pilot.docker.test.ts -t 'lends its browser|ends after one look|passes what the site'

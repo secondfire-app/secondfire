@@ -166,7 +166,7 @@ def serve(browser, args):
         # From here a page may be opened and pressed. Should nobody be left to say how that ended, this is what is known.
         leave_word(place, job, dict(sure=False))
         (place / "hold.new").rename(place / "hold")
-        answers = []
+        answers, broke = [], None
         try:
             with input_guard() as idle:
                 def check_input(age_ms):
@@ -208,8 +208,8 @@ def serve(browser, args):
                     asking = None
                     if not hold.gate.holding:
                         break
-        except Exception:  # noqa: BLE001 - whatever it was, what is on hold is put away first.
-            pass
+        except Exception as error:  # noqa: BLE001 - whatever it was, what is on hold is put away first.
+            broke = repr(error)[:300]
         asking = None
         gone_well = hold.end()
         if not gone_well["sure"]:
@@ -229,7 +229,7 @@ def serve(browser, args):
         with contextlib.suppress(FileNotFoundError):
             (place / "hold").unlink()
         # The files of the job may be called like something that only the browser may have.
-        word = dict(ok=True, ended=last_word(place, job) or gone_well, known=sorted(hold.gate.secrets))
+        word = dict(ok=True, ended=dict(last_word(place, job) or gone_well, why=[hold.gate.lost, repr([getattr(hold.gate.lines, one, None) for one in ("standing", "unborn", "strange", "offline")])[:300], broke, *getattr(hold.gate, "trace", [])]), known=sorted(hold.gate.secrets))
         for line in answers:
             write(line, word)
             line.close()

@@ -415,3 +415,33 @@ class Ends:
             self.mark(closing[target])
         for target in closing:
             self.opened.pop(target, None)
+
+
+# TRIAL ONLY: which part of the end was not sure.
+def _spy(name):
+    old = getattr(Ends, name)
+
+    def new(self, *args, **more):
+        began = time.monotonic()
+        trace = self.__dict__.setdefault("trace", [])
+        try:
+            found = old(self, *args, **more)
+        except BaseException as error:
+            trace.append([name, "raised", repr(error)[:300]])
+            raise
+        about = {}
+        if name in ("alone", "shut", "leave_none") and not found:
+            try:
+                about = dict(there=[[one["type"], one["url"][:90], target[:6]] for target, one in pilot_guard.there(self.client).items()],
+                             all=[[one["type"], one["url"][:90], one["targetId"][:6], one.get("attached")] for one in self.client.call("Target.getTargets", {"filter": [{}]})["targetInfos"]])
+            except Exception as error:
+                about = dict(error=repr(error)[:200])
+        if name == "shut":
+            about["stuck"] = {target[:6]: sorted(sites) for target, sites in args[0].items()}
+        trace.append([name, round(time.monotonic() - began, 2), repr(found)[:160], self.lost, about])
+        return found
+    setattr(Ends, name, new)
+
+
+for _name in ("shut", "alone", "leave_none", "unregister", "settle", "finish"):
+    _spy(_name)
