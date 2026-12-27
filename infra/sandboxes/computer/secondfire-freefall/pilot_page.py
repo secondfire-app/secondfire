@@ -640,7 +640,10 @@ def first_page(browser, port, args, check_input, gate):
         gate.turned = asked
     # A server of before knows of nothing but what was stopped.
     slow = not rests and args.get("slow")
-    return dict(ok=True, done="done", **(dict(kept=True, opened=True) if stopped or empty or not (rests or slow) else {}),
+    # Its server tells whether everybody gets that page.
+    given = args.get("entry") and rests and known and gives(gate, session, there, url)
+    return dict(ok=True, done="done", **(dict(given=address_seal(url)) if given else {}),
+                **(dict(kept=True, opened=True) if stopped or empty or not (rests or slow) else {}),
                 **(dict(empty=True) if empty else {}), **(dict(slow=True) if slow else {}))
 
 
@@ -701,6 +704,12 @@ def clearance(args, check_input):
     return clear
 
 
+def gives(gate, session, there, url):
+    """Whether the page that is there is this very address, as its site gave it, and asks for no password."""
+    _, how, status = gate.came.get(there["loaderId"]) or ("", "", None)
+    return there["url"] == url and how == "GET" and status in range(200, 300) and not gate.asks_password(session)
+
+
 def entered(gate, page):
     """Whether the site surely let the login in: the address of the job, which it had turned away to a page that asks
     for a password, was asked for once more after the login, and its site gave it, with no such field. Nothing less
@@ -710,10 +719,7 @@ def entered(gate, page):
     session = gate.at[page.target]
     rests = at_rest(gate, session, time.monotonic() + LEAVES_S)
     there = page_secrets.main_frame(gate.client, session)
-    _, how, status = gate.came.get(rests) or ("", "", None)
-    # What a site shows for a part of the page is not another page.
-    return (rests == there["loaderId"] and there["url"] == gate.turned and how == "GET" and status in range(200, 300)
-            and not gate.asks_password(session))
+    return rests == there["loaderId"] and gives(gate, session, there, gate.turned)
 
 
 def login(page, args, check_input):
@@ -767,7 +773,9 @@ def login(page, args, check_input):
             with contextlib.suppress(RuntimeError, TimeoutError):
                 inside = entered(gate, page)
         told = gate.outcome("done", sure=wire.sent and wire.answered and not wire.leaked and not gate.held)
-        return dict(told, entered=True) if inside and told["done"] == "done" else told
+        if not args.get("entry") or told["done"] != "done" or not gate.turned or origin(gate.turned) != page.site:
+            return told
+        return dict(told, turned=address_seal(gate.turned), **(dict(entered=True) if inside else {}))
 
 
 def perform(page, args, check_input, facts, found, gate):

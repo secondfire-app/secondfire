@@ -39,12 +39,14 @@ import {
   notePilotWork,
   pilotBrowser,
   pilotCardSteps,
-  pilotLoginFailed,
+  pilotLoginHeld,
   pilotLoginTried,
   pilotSendInDoubt,
   pilotTurnTaken,
   pilotUsedLogin,
   pilotWorkGrant,
+  provePilotLogin,
+  settlePilotSignIn,
   standingPilotLogin,
   startPilotAction,
 } from "@rakazo/db";
@@ -411,7 +413,8 @@ export async function finalPage(page: Page, signal: AbortSignal): Promise<Seen> 
     if (!asks) return { page: told };
     const site = new URL(told.url).origin;
     // A login that got in is not what this page asks about.
-    return { page: told, ...(!(await notSignedIn(page.job, site)) && { asks: site }) };
+    const { came } = (await asksAgain(page.job, site)) ?? {};
+    return { page: told, ...(came !== "confirmed" && { asks: site }) };
   } catch (error) {
     if (error instanceof PilotElsewhere) return { page: { elsewhere: pilotSite(error.site) } };
     if (error instanceof PilotStopped) return {};
@@ -420,17 +423,14 @@ export async function finalPage(page: Page, signal: AbortSignal): Promise<Seen> 
 }
 
 /**
- * The site asks for a password: how it knew this browser is worth nothing any more. A yes for good would send the
- * login at every job, until the site locks the account: when nothing shows that the site let it in, that yes ends too,
- * and the next time the person is asked. Nobody calls that a refusal. Once the login surely got in, a second question,
- * such as one before a change, takes nothing away. Whether it had.
+ * The site asks for a password: `settlePilotSignIn` says what that takes away. The login that this job had used there,
+ * if any. In this job none goes by itself any more, also where the yes for good stays.
  */
-async function notSignedIn({ ctx, id }: Job, site: string) {
+async function asksAgain({ ctx, id }: Job, site: string) {
   const { prisma } = ctx.deps;
   const used = await pilotUsedLogin(prisma, ctx.runId, id, site);
-  if (used?.came === "confirmed") return true;
-  await pilotLoginFailed(prisma, ctx.run, id, site, used);
-  return false;
+  await settlePilotSignIn(prisma, { ...ctx.run, id: ctx.runId }, id, site, used);
+  return used;
 }
 
 /** Passwords, codes and cards never pass through Pilot, not even when the model already has them. */
@@ -467,18 +467,23 @@ export async function openPilotPage(page: Page, url: string, signal: AbortSignal
   const { left } = await page.live();
   const expiresAt = Date.now() + left;
   const start = { command, op: "start", url, expiresAt, ...asksSlow(page) } as const;
+  const entry = page.knows("entry") ? { entry: true as const } : {};
   const what = `opened ${JSON.stringify(url)}`;
   const used: { login?: PilotUsedLogin } = {};
   const reply = await doubted(what, () =>
     page.record(line, async () => {
       const first = await known?.hands(() => {
         used.login = known.login;
-        return page.send({ ...start, signIn: known.signIn }, signal);
+        return page.send({ ...start, ...entry, signIn: known.signIn }, signal);
       });
       return first ? first.given : page.send(start, signal);
     }),
   );
   if (!reply) throw new PilotStopped("engine");
+  const { login } = used;
+  const { ctx } = page.job;
+  if (login && reply.given && (await pilotLoginHeld(ctx.deps.prisma, ctx.run, login, reply.given)))
+    used.login = { ...login, came: "confirmed" };
   await page.note({ what, ...went(reply), ...used });
   if (reply.empty) throw new PilotStopped("empty");
 }
@@ -755,12 +760,15 @@ async function signIn(
         ...(came === "refused" ? { refused: true } : reply && went(reply)),
         login: { ...used, came },
       });
-    // The next time the person is asked.
-    if (came === "refused" || came === "unknown")
-      await pilotLoginFailed(prisma, ctx.run, job, site, used);
+    // One that was only tried is as good as the site makes of it from now on.
+    if (came === "tried" || came === "confirmed")
+      await provePilotLogin(prisma, run, used, reply?.turned);
+    if (came && came !== "tried")
+      await settlePilotSignIn(prisma, run, job, site, { ...used, came });
   }
   page.signed(values.username);
-  if (end.came !== "refused") await claimSignIn({ ...ctx, run, job }, used);
+  if (end.came === "tried" || end.came === "confirmed")
+    await claimSignIn({ ...ctx, run, job }, used);
   return true;
 }
 
@@ -942,10 +950,11 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
     // Once the person had their turn no login goes there either: each try more can lock the account.
     const { prisma } = ctx.deps;
     if ((await loginTried(job, site)) || (await pilotTurnTaken(prisma, ctx.runId, id)))
-      throw new PilotStopped((await notSignedIn(job, site)) ? "again" : "signed");
-    // What was kept from before, by a login or by the person, is worth nothing here any more. Nothing of this login is
-    // written in its place, and the person is asked.
-    await notSignedIn(job, site);
+      throw new PilotStopped(
+        (await asksAgain(job, site))?.came === "confirmed" ? "again" : "signed",
+      );
+    // What was kept of a login was given to this browser, and the site still asks: this time the person says.
+    const kept = await asksAgain(job, site);
     const login = await siteLogin(ctx, site);
     if (!login) throw new PilotStopped("login");
     const ask = await stepOf(
@@ -960,7 +969,7 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
     const standing = await ctx.deps.prisma.$transaction((tx) =>
       standingPilotLogin(tx, run, { ...login, site }),
     );
-    if (!standing) return { ask, expiresAt };
+    if (!standing || kept) return { ask, expiresAt };
     const { since, grant } = standing;
     const line = { action: "login", control: "", site, standing: since, grant } as const;
     // When the yes went meanwhile, the next look finds none and the person is asked.

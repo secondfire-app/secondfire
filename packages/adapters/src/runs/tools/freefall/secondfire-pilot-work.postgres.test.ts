@@ -50,7 +50,6 @@ import {
   leavePilotSite,
   pilotBrowser,
   pilotHistory,
-  pilotLoginFailed,
   pilotLogins,
   pilotSignedInSites,
   pilotWorkGrant,
@@ -58,6 +57,7 @@ import {
   removePilotLogin,
   runAsSystem,
   savePilotLogin,
+  settlePilotSignIn,
   takePilotSignIn,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -143,6 +143,8 @@ vi.mock("./planner.js", () => ({
 }));
 
 const seal = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+/** The address of a job that its site gives only to whoever signed in. */
+const TURNED = seal("the page of the job");
 const button = (text: string, more: Partial<PilotFacts> = {}): PilotFacts => ({
   role: "button",
   text,
@@ -2855,7 +2857,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
         });
       const before = await handed();
       await expect(
-        pilotLoginFailed(
+        settlePilotSignIn(
           {
             $transaction: (work: never) =>
               system.$transaction((tx) => (work as (tx: unknown) => Promise<unknown>)(dies(tx))),
@@ -2863,7 +2865,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
           run,
           job,
           SHOP,
-          { ...login, grant },
+          { ...login, grant, came: "refused" },
         ),
       ).rejects.toThrow("gone");
       left = [before, await handed()];
@@ -3112,7 +3114,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(page.got.at(-1)).toEqual(session());
     expect(page.logins).toEqual([]);
     expect(await keptRows()).toEqual([]);
-    expect(await pilotLogins(system, actor())).toEqual([]);
+    // Nobody refused anything.
+    expect(await pilotLogins(system, actor())).toHaveLength(1);
   });
 
   it("leaves nothing of a job before once the site refuses the login", async () => {
@@ -3168,8 +3171,13 @@ describePostgres("A Pilot job on PostgreSQL", () => {
   it.each<[string, object, string | undefined, number]>([
     // The pages in between may have been some that only said that something went wrong.
     ["asks once more, and never said that it let the login in", {}, undefined, 0],
-    ["let the login in, then asks once more", { entered: true }, PILOT_ENDINGS.again, 1],
-  ])("tells whether a site %s", async (_name, came, ended, left) => {
+    [
+      "let the login in, then asks once more",
+      { entered: true, turned: TURNED },
+      PILOT_ENDINGS.again,
+      1,
+    ],
+  ])("tells whether a site %s", async (_name, came, ended, stays) => {
     await save();
     signInPage();
     page.holds = [session()];
@@ -3185,13 +3193,14 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     // Only where no login is known to work can the person signing in be of help.
     if (ended) expect(last().ended).toBe(ended);
     else expect((await pending(runId)).card.pilotSignIn).toEqual({ site: SHOP });
-    expect(await pilotLogins(system, actor())).toHaveLength(left);
-    expect(await keptRows()).toHaveLength(left);
+    // The yes for good stays in both. What nobody knows to be good is not kept.
+    expect(await pilotLogins(system, actor())).toHaveLength(1);
+    expect(await keptRows()).toHaveLength(stays);
   });
 
   it.each<[string, object | (() => never), object]>([
     ["tried", { done: "done" }, { ok: true, done: 2 }],
-    ["confirmed", { done: "done", entered: true }, { ok: true, done: 3 }],
+    ["confirmed", { done: "done", entered: true, turned: TURNED }, { ok: true, done: 3 }],
     ["refused", { done: "done", refused: true }, { ok: true, done: 2, refused: 1 }],
     // What the site said for certain is not lost with the rest.
     ["refused", { done: "part", refused: true }, { ok: false, done: 1, refused: 1, unknown: 1 }],
@@ -3217,9 +3226,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       ...(refused !== undefined && { refused: count(refused) }),
       ...(unknown !== undefined && { unknown: 1 }),
     }).toEqual(told);
-    // Only one that may have got in stands for the next job.
-    const stands = came === "tried" || came === "confirmed";
-    expect(await pilotLogins(system, actor())).toHaveLength(stands ? 1 : 0);
+    // Only a refusal is one.
+    expect(await pilotLogins(system, actor())).toHaveLength(came === "refused" ? 0 : 1);
   });
 
   it("turns its computer off also when the supervisor is an earlier version by then", async () => {
@@ -3275,60 +3283,132 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await pilotLogins(system, actor())).toHaveLength(1);
   });
 
-  it.each<[string, () => void, boolean?]>([
-    ["shows a password field at the end", () => (page.asks = true)],
-    [
-      "asks again in the same job",
-      () => {
-        engine.session = async (say) => {
-          await say(act(click(0)));
-          await say(finished);
-        };
-      },
-    ],
-    [
-      "refuses the login",
-      () => {
-        page.onAct = () => ({ ok: true, clock: page.clock, done: "done", refused: true });
-      },
-    ],
-    [
-      "never says what it made of it",
-      () => {
-        page.onAct = () => {
-          throw new Error("The line was cut");
-        };
-      },
-      true,
-    ],
-  ])("asks before the saved login goes again to a site that %s", async (_name, wrong, doubt) => {
-    await save();
-    signInPage();
-    page.holds = [session()];
-    const first = await ask();
-    await answer(first, "allow");
-    wrong();
-    await answer(first, "always");
-    expect(page.logins).toHaveLength(1);
-    expect(await pilotLogins(system, actor())).toEqual([]);
-    expect(await keptRows()).toEqual([]);
-    if (doubt) {
-      // Nobody knows, and nobody is told that the site refused.
-      expect(await historyOf(first)).toContainEqual(
-        expect.objectContaining({ action: "login", result: "uncertain" }),
-      );
-      expect(JSON.stringify(last())).not.toContain("did not accept");
-    }
-    // They are asked to sign in by themselves, and skip it.
-    if (await pending(first)) await answer(first, "deny");
-    page.asks = false;
-    page.onAct = undefined;
-    signInPage();
-    Object.assign(page, { did: [], logins: [] });
-    const second = await ask();
-    await answer(second, "allow");
-    expect(page.logins).toEqual([]);
-    expect((await pending(second)).card.detail).toContain("Sign in with the saved login");
+  describe("a yes for good to a saved login", () => {
+    const said = (more: object) => ({ ok: true, clock: page.clock, done: "done", ...more });
+    const asksOnceMore = () => {
+      page.asks = true;
+    };
+    const cut = () => {
+      throw new Error("The line was cut");
+    };
+    const ended = async (runId: string) =>
+      (await historyOf(runId)).filter(({ action }) => action === "always").length;
+    /** The first job, where the person says it. They then do not sign in by themselves. */
+    const first = async (login: () => unknown) => {
+      page.onAct = login;
+      const runId = await signedJob();
+      if (await pending(runId)) await answer(runId, "deny");
+      return runId;
+    };
+    /** A later one: how many logins it sent by itself, and whether it asked its person anything. */
+    const next = async (login?: () => unknown) => {
+      Object.assign(page, { did: [], logins: [], asks: false, onAct: login });
+      const runId = await ask();
+      await answer(runId, "allow");
+      const { length: alone } = page.logins;
+      const card = await pending(runId);
+      return { runId, alone, asked: Boolean(card), detail: card?.card.detail };
+    };
+
+    it("ends at once when the site refuses the login", async () => {
+      await save();
+      signInPage();
+      const runId = await first(() => said({ refused: true }));
+      expect(await pilotLogins(system, actor())).toEqual([]);
+      expect(await ended(runId)).toBe(0);
+      expect(await next()).toMatchObject({ alone: 0, asked: true });
+    });
+
+    it.each<[string, () => unknown]>([
+      ["asks for the password again", asksOnceMore],
+      ["never says what it made of the login", cut],
+    ])("stays the first time a site %s, and ends the second one in a row", async (_name, wrong) => {
+      await save();
+      signInPage();
+      page.holds = [session()];
+      const before = await first(wrong);
+      // Never this login again in the same job.
+      expect(page.logins).toHaveLength(1);
+      expect(await pilotLogins(system, actor())).toHaveLength(1);
+      expect(await keptRows()).toEqual([]);
+      expect(await ended(before)).toBe(0);
+
+      const { runId, alone, asked } = await next(wrong);
+      expect(alone).toBe(1);
+      if (asked) await answer(runId, "deny");
+      expect(await pilotLogins(system, actor())).toEqual([]);
+      expect(await ended(runId)).toBe(1);
+      expect(last().also).toContain(PILOT_ENDED.always("shop.example"));
+
+      const third = await next();
+      expect(third).toMatchObject({ alone: 0, asked: true });
+      expect(third.detail).toContain("Sign in with the saved login");
+    });
+
+    it.each<[string, (at: Awaited<ReturnType<typeof atWork>>) => Promise<unknown>]>([
+      ["a login that surely got in", () => next(() => said({ entered: true, turned: TURNED }))],
+      [
+        "a new yes",
+        ({ run, login }) => system.$transaction((tx) => savePilotLogin(tx, run, login)),
+      ],
+    ])("counts from the start after %s", async (_name, between) => {
+      const id = await save();
+      signInPage();
+      const seen: Array<Awaited<ReturnType<typeof atWork>>> = [];
+      await first(async () => {
+        seen.push(await atWork(id));
+        asksOnceMore();
+      });
+      await between(seen[0]!);
+      const { runId, alone } = await next(asksOnceMore);
+      expect(alone).toBe(1);
+      expect(await ended(runId)).toBe(0);
+      expect(await pilotLogins(system, actor())).toHaveLength(1);
+    });
+
+    it("stays when a site forgets, again and again, a sign-in that had worked", async () => {
+      await save();
+      shop();
+      const login = () => said({ turned: TURNED });
+      await first(login);
+      const knows = engine.session;
+      for (let round = 0; round < 3; round += 1) {
+        // A later job gets the very page that had been turned away.
+        page.starts = { given: TURNED };
+        engine.session = knows;
+        expect(await next()).toMatchObject({ alone: 0, asked: false });
+        page.starts = undefined;
+        signInPage();
+        // Some days later the site asks, and that is no count. Only the one after it is, which never held.
+        for (let days = 0; days < 2; days += 1) {
+          const { runId, alone, asked } = await next(login);
+          expect([alone, asked]).toEqual([0, true]);
+          await answer(runId, "allow");
+          expect(page.logins).toHaveLength(1);
+          expect(await ended(runId)).toBe(0);
+          expect(await pilotLogins(system, actor())).toHaveLength(1);
+        }
+      }
+    });
+
+    it("ends when a wrong password would go by itself every other job", async () => {
+      await save();
+      shop();
+      // The site says in its page that it was wrong, and no more. A page that everybody gets proves nothing.
+      const wrong = () => said({ turned: TURNED });
+      page.starts = { given: seal("a page for everybody") };
+      await first(wrong);
+      signInPage();
+      const second = await next();
+      expect(second).toMatchObject({ alone: 0, asked: true });
+      await answer(second.runId, "deny");
+      expect(await pilotLogins(system, actor())).toHaveLength(1);
+      expect(await next(wrong)).toMatchObject({ alone: 1, asked: false });
+      const fourth = await next();
+      expect(fourth).toMatchObject({ alone: 0, asked: true });
+      expect(await ended(fourth.runId)).toBe(1);
+      expect(await pilotLogins(system, actor())).toEqual([]);
+    });
   });
 
   describe("when the person signs in by themselves", () => {
@@ -3849,7 +3929,13 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     it("is not asked of them when the page wants a password beside a login that got in", async () => {
       await save();
       signInPage();
-      page.onAct = () => ({ ok: true, clock: page.clock, done: "done", entered: true });
+      page.onAct = () => ({
+        ok: true,
+        clock: page.clock,
+        done: "done",
+        entered: true,
+        turned: TURNED,
+      });
       engine.session = async (say) => {
         if (!page.logins.length) await say(act(click(0)));
         await say(act(click(2)));

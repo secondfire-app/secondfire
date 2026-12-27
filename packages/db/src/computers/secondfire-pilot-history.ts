@@ -97,10 +97,15 @@ function insertUnderJob(db: Tx, line: UnderJob, result: Result) {
     ON CONFLICT (id) DO NOTHING`;
 }
 
-/** What Pilot did to a site as the job ended, once the computer confirmed it. */
+/**
+ * What Pilot did to a site as the job ended, once the computer confirmed it. `always`: the count of
+ * `settlePilotLogin` ended the yes for good to its saved login.
+ */
 export const notePilotEnd = (
   db: Tx,
-  line: Pick<UnderJob, "id" | "runId" | "job" | "site"> & { action: "closed" | "dropped" },
+  line: Pick<UnderJob, "id" | "runId" | "job" | "site"> & {
+    action: "closed" | "dropped" | "always";
+  },
 ) => insertUnderJob(db, { ...line, control: "" }, "done");
 
 /** The person got the browser of a job to use it by themselves. `id`: the card that asked them. */
@@ -146,7 +151,7 @@ export async function amendPilotAction(
     UPDATE pilot_history SET result = ${result}
     WHERE result = ANY(${from}) AND id = (
       SELECT id FROM pilot_history
-      WHERE run_id = ${runId} AND action NOT IN ('job', 'site', 'closed', 'dropped') AND NOT by_person
+      WHERE run_id = ${runId} AND action NOT IN ('job', 'site', 'closed', 'dropped', 'always') AND NOT by_person
         AND result NOT IN ('allowed', 'started', 'refused', 'skipped', 'asked', 'expired', 'moved')
         AND at >= (SELECT at FROM pilot_history WHERE id = ${job} AND run_id = ${runId})
         -- Before the person had the browser, everything had its end already.

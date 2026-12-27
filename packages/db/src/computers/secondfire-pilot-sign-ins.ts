@@ -2,8 +2,9 @@ import type { Pool } from "pg";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { lockPilot } from "./secondfire-freefall-access.js";
+import { notePilotEnd } from "./secondfire-pilot-history.js";
 import type { PilotUsedLogin } from "./secondfire-pilot-logins.js";
-import { endPilotLogin, standingPilotLogin } from "./secondfire-pilot-logins.js";
+import { settlePilotLogin, standingPilotLogin } from "./secondfire-pilot-logins.js";
 
 type Tx = Prisma.TransactionClient;
 type Run = Parameters<typeof standingPilotLogin>[1];
@@ -177,19 +178,24 @@ export async function forgetPilotSignIn(db: Pick<Tx, "$executeRaw">, job: string
 }
 
 /**
- * The site asks who is there once more: what it knew of this browser is worth nothing, and neither is the yes for good
- * of the login that was `used`. Both or none, so that no job after this one tries that login again on a yes left behind.
+ * What came of a login is known, or the site asks who is there once more. Unless the login surely got in, what the site
+ * knew of this browser is worth nothing, and `settlePilotLogin` says what becomes of the yes for good. All or nothing,
+ * so that no job after this one goes by a yes, or a sign-in, that was left behind.
  */
-export async function pilotLoginFailed(
+export async function settlePilotSignIn(
   prisma: Pick<PrismaClient, "$transaction">,
-  scope: Whose,
+  run: Whose & { id: string },
   job: string,
   site: string,
   used?: PilotUsedLogin,
 ) {
   await prisma.$transaction(async (tx) => {
-    if (used) await endPilotLogin(tx, scope, job, used);
-    await forgetPilotSignIn(tx, job, site);
+    if (used && (await settlePilotLogin(tx, run, job, used)))
+      await notePilotEnd(tx, {
+        ...{ id: `${job}:always:${site}`, runId: run.id, job },
+        ...{ action: "always", site },
+      });
+    if (used?.came !== "confirmed") await forgetPilotSignIn(tx, job, site);
   });
 }
 

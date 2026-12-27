@@ -60,7 +60,7 @@ This is a test of a controlled document. An arbitrary application can run its ow
 - Pilot's computer can reach any address the server can, also on a private network.
 - One person can take all the places for the computers of Pilot.
 - On the web a link to Pilot's screen is tied to the browser that got it, but not yet the connection which that page opens.
-- Pilot knows that a login got in only on a site that sends the browser from the address of the job to a page that asks for the password, and then gives that very address. On any other site a second question for the password, for example before a payment, ends «Always allow» and what was kept, and the person signs in by themselves.
+- Pilot knows that a login got in only on a site that sends the browser from the address of the job to a page that asks for the password, and then gives that very address. On any other site a second question for the password in the same job, for example before a payment, is a doubt: Pilot does not send the login again there, and the person goes on by themselves. «Always allow» stays the first time, and ends when that happens in [two jobs in a row](#a-saved-login).
 - A site that says in its page that the login was wrong, with an answer that looks good and no field for the password, is told as one that nobody knows got in, not as a refusal.
 - A value that a site gave just now and that looks like a word or a number of the page, such as `scuro` or `2027`, is not hidden in what the bot reads. The sign-in it belongs to is not kept.
 - A server that stops right as a site refuses a saved login leaves «Always allow» as it was, so the next job tries that login once more.
@@ -126,13 +126,14 @@ Each yes for good has a name of its own (`grant_id`), new each time one is given
 | Way | What tells which yes |
 | --- | --- |
 | The person takes it back in the settings | The name of the yes that the list showed. An old page takes back nothing that was given since |
-| The site refuses the login, or nobody knows what it made of it | The name of the yes the job went by |
+| The site refuses the login | The name of the yes the job went by |
+| In two jobs in a row nothing shows that the login got in, and the site asks for the password again | The name of the yes the job went by. The count is on that yes |
 | The person says «Always allow» again | The new one takes the place of the old one, with a new name |
 | The login is changed, removed, taken from the bot or set to ask each time | The login and its last change |
 | The organization allows no «Always allow» | All of them stop counting |
 | Pilot is turned off, or the bot is deleted | The bot |
 
-The first two go through one place in the code (`thisYes`), and a job looks at its own yes by the same name before each step. «Esci» for a site does not end the yes: it takes away what was kept, and the next job signs in again.
+The first three go through one place in the code (`thisYes`), and a job looks at its own yes by the same name before each step. «Esci» for a site does not end the yes: it takes away what was kept, and the next job signs in again.
 
 **The page never holds the password.** Pilot writes two random marks in the fields and presses. The browser stops the request as it leaves, and only there, outside the page, the marks become the real name and password. That happens once, for a plain form or JSON sent with POST to that same address by the page itself. A mark that goes anywhere else stops everything. The answer is read before the page gets it: one that says the password back, or passes the request on to another address, is not shown. No picture is taken between the first mark and the end, and the fields are emptied. So a page that copies, shows or stores what is written gets only a mark. The password never reaches the model, a picture, the text read from the page, logs, errors or the history.
 
@@ -149,7 +150,17 @@ Pilot signs in once on each site in a job. A refused login goes to the person. W
 | Unknown | It may have left, and no sure answer came | That nobody knows |
 | Confirmed | The site had turned the address of the job away to a page that asks for a password. After the login the browser asked for that very address again, and the site gave it, with no such field | That it got in |
 
-A login that did not leave has none of them. The report never counts a login among what was done unless it is confirmed. A good answer, a page with no password field, or something Pilot did there afterwards confirm nothing: a page that says «wrong password» can have all three. A sign-in kept from another job is never called confirmed.
+A login that did not leave has none of them. The report never counts a login among what was done unless it is confirmed. A good answer, a page with no password field, or something Pilot did there afterwards confirm nothing: a page that says «wrong password» can have all three. A sign-in kept from another job is confirmed only when the site gives the very address it had turned away before that login. A page that everybody can open proves nothing.
+
+What it means for «Always allow» is decided in one place too (`settlePilotLogin`):
+
+- **A refusal** ends it at once, with what was kept.
+- **A doubt** does not. It is a doubt when the site asks for the password again in a job that used the login, or what was kept of it, and nothing confirmed it, or when the login is unknown. In that job no login goes by itself any more, what was kept is deleted, and the person goes on.
+- **Two jobs in a row** with a doubt end it, because each try more can lock the account. The history of that job says «“Always allow” has ended for this site: it asked for the password again in two jobs in a row. You will be asked before the next sign-in.», and the bot says so as well.
+- **A confirmed login** starts the count again, and so does a new yes. A job in between that proves nothing does not.
+- **A kept sign-in that a site forgets** after some days is no doubt when it had held: a later job got the page that had been turned away.
+
+The count is two values in the row of that yes: the job of the last doubt, and the seal (SHA-256) of the address that had been turned away. The address itself is not there.
 
 #### The person signs in
 
@@ -191,11 +202,11 @@ Pilot never tries a login again and again, because that could lock the account: 
 
 - **Refused.** A site that answers as if all went well and shows the form once more is not one of these. «Always allow» and what was kept end, and the person is told that the site refused it.
 - **Confirmed.** The site asks once more, for example before a payment. Nothing ends, the job stops there and the person goes on.
-- **Tried or unknown.** «Always allow» and what was kept end, so that the next time the person is asked. It is not told as a refusal.
+- **Tried or unknown.** What was kept ends. «Always allow» stays the first time, and ends with the second job in a row. It is not told as a refusal.
 
 In the first and the last case the person is asked to [sign in by themselves](#the-person-signs-in). In the second they are not: signing in is not what the site asks for.
 
-When a site does not take the kept sign-in any more and asks for the password, that sign-in and the «Always allow» it came from end, and the card comes back in the same job. Many sites end a sign-in after some days, so the card comes back then.
+When a site does not take the kept sign-in any more and asks for the password, that sign-in ends and the card comes back in the same job. «Always allow» stays: many sites end a sign-in after some days. It is a doubt only when that sign-in never held in a later job.
 
 ##### When the keys of the installation change
 

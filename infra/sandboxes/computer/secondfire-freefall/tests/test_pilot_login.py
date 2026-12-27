@@ -238,6 +238,19 @@ class LoginTest(PageTest):
                 self.lab.join()
                 found, posts = self.sign_in(None, entry=True)
                 self.assertEqual((found.get("done"), found.get("entered"), found.get("refused"), len(posts)), ("done", entered, None, 1), found)
+                self.assertEqual(found.get("turned"), pilot_page.address_seal(self.lab.site + path) if starts else None)
+
+    def test_a_later_job_is_told_when_the_site_gives_the_page_that_it_was_opened_at(self):
+        """Never of another one, nor of one that asks for the password."""
+        for path, known, given in (("/orders/home", True, True), ("/orders/home", False, None), ("/orders/mine", True, None),
+                                   ("/orders/home#two", True, True), ("/gone", True, None)):
+            with self.subTest(path, known=known):
+                self.lab.end()
+                self.lab.join()
+                Site.known[:] = ["home"] * known
+                found = self.lab.step("start", url=self.lab.site + path, expiresAt=time.time() * 1000 + 9000, entry=True)
+                self.lab.join()
+                self.assertEqual((found["ok"], found.get("given")), (True, given and pilot_page.address_seal(self.lab.site + "/orders/home")), found)
 
     def test_what_a_site_refused_is_told_also_when_the_rest_is_in_doubt(self):
         found, posts = self.sign_in("/slips")

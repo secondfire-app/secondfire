@@ -76,7 +76,7 @@ export async function savePilotLogin(tx: Tx, run: Run, login: Login & { site: st
       ${new Date(login.savedAt)}, ${login.site}, ${activation}, ${grant})
     ON CONFLICT (space_id, user_id, bot_id, credential_id) DO UPDATE SET
       saved_at = EXCLUDED.saved_at, site = EXCLUDED.site, activation = EXCLUDED.activation,
-      grant_id = EXCLUDED.grant_id, created_at = clock_timestamp()`;
+      grant_id = EXCLUDED.grant_id, created_at = clock_timestamp(), doubted_by = NULL, proof = NULL`;
   await tx.$executeRaw`
     DELETE FROM pilot_sign_ins s USING pilot_logins l
     WHERE l.grant_id = ${grant} AND s.yes_id = l.id AND s.grant_id <> ${grant}`;
@@ -138,22 +138,80 @@ export async function removePilotLogin(
   grant: string,
 ) {
   // What was kept of it goes along.
-  await db.$executeRaw`DELETE ${thisYes(scope, grant)}`;
+  return db.$executeRaw`DELETE ${thisYes(scope, grant)}`;
 }
 
 /**
- * The yes for good that this job used a login with ends. One the person gave since then stays. The site refused, not
- * the person, so this job goes on; had they taken it back before, there is nothing here to end.
+ * What a login, or what was kept of one, does to the yes for good that it went by. All of it is decided here, when the
+ * login left and when the site asks for a password. One the person gave since then stays as it is.
+ *
+ * - `confirmed`: whatever was in doubt before is not any more.
+ * - `refused`: the yes ends.
+ * - Anything else is no refusal: the yes stays, and this job counts, once. A second job in a row ends it, because each
+ *   try more can lock the account. What was kept does not count once it held in a later job: a site that forgets it
+ *   after some days did let the login in.
+ *
+ * True when the count ended it, which the person is told.
  */
-export async function endPilotLogin(
+export async function settlePilotLogin(
   db: Pick<Tx, "$executeRaw">,
   scope: Required<YesScope>,
   job: string,
-  { grant }: PilotUsedLogin,
+  { grant, came, back }: PilotUsedLogin,
 ) {
-  if (!grant) return;
+  if (!grant) return false;
+  const yes = Prisma.sql`id IN (SELECT id ${thisYes(scope, grant)})`;
+  if (came === "confirmed") {
+    await db.$executeRaw`UPDATE pilot_logins SET doubted_by = NULL WHERE ${yes}`;
+    return false;
+  }
+  if (came !== "refused") {
+    const worked = Prisma.sql`${Boolean(back)} AND proof IS NOT DISTINCT FROM ${HELD}`;
+    const stays = await db.$executeRaw`
+      UPDATE pilot_logins SET doubted_by = CASE WHEN ${worked} THEN doubted_by ELSE ${job} END
+      WHERE ${yes} AND (${worked} OR coalesce(doubted_by, ${job}) = ${job})`;
+    if (stays) return false;
+  }
+  return (await endPilotLogin(db, scope, job, grant)) > 0 && came !== "refused";
+}
+const HELD = "held";
+
+/** The login left: `turned` is the seal of the address that its site had turned away before, if it had. */
+export const provePilotLogin = (
+  db: Pick<Tx, "$executeRaw">,
+  scope: Required<YesScope>,
+  { grant }: PilotUsedLogin,
+  turned: string | undefined,
+) => db.$executeRaw`
+  UPDATE pilot_logins SET proof = ${turned ?? null}
+  WHERE id IN (SELECT id ${thisYes(scope, grant ?? "")})`;
+
+/**
+ * A later job was given what was kept, and its site gave the address with the seal `given`. That it did so says
+ * something only where it had turned that very address away before: any other page may be one that everybody gets.
+ * Whether that proves that the login had got in.
+ */
+export async function pilotLoginHeld(
+  db: Pick<Tx, "$executeRaw">,
+  scope: Required<YesScope>,
+  { grant }: PilotUsedLogin,
+  given: string,
+) {
+  const held = await db.$executeRaw`
+    UPDATE pilot_logins SET proof = ${HELD}, doubted_by = NULL
+    WHERE id IN (SELECT id ${thisYes(scope, grant ?? "")}) AND proof = ${given}`;
+  return held > 0;
+}
+
+/** The site or the count ends it, not the person, so this job goes on. */
+async function endPilotLogin(
+  db: Pick<Tx, "$executeRaw">,
+  scope: Required<YesScope>,
+  job: string,
+  grant: string,
+) {
   await db.$executeRaw`
     UPDATE pilot_work SET handed = NULL
     WHERE effect_id = ${job} AND handed = ${grant} AND EXISTS (SELECT 1 ${thisYes(scope, grant)})`;
-  await removePilotLogin(db, scope, grant);
+  return removePilotLogin(db, scope, grant);
 }

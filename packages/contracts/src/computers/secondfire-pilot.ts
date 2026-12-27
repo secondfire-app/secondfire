@@ -60,7 +60,10 @@ const PilotHistoryEntrySchema = z.object({
   runId: Id,
   at: z.string(),
   site: z.string(),
-  /** `closed`: a page Pilot closed as the work ended. `dropped`: what that site had left to send later went with it. */
+  /**
+   * `closed`: a page Pilot closed as the work ended. `dropped`: what that site had left to send later went with it.
+   * `always`: «Always allow» for its saved login ended, because in two jobs in a row it asked for the password again.
+   */
   action: z.enum([
     "job",
     "site",
@@ -73,6 +76,7 @@ const PilotHistoryEntrySchema = z.object({
     "send",
     "closed",
     "dropped",
+    "always",
   ]),
   control: z.string(),
   /** The person had the browser to themselves. With `open`, which is what an older app shows. */

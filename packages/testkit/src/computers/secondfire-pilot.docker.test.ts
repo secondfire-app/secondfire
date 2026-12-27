@@ -375,12 +375,13 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
   }, 420_000);
 
   it.each([
-    // The browser sees the first refusal. Of the other one nobody knows what the site made of the login.
-    ["refuses", "skipped"],
-    ["asks", "done"],
+    // The browser sees the first refusal, which ends the yes for good. Of the other one nobody knows what the site made
+    // of the login: that is no refusal, and once is not enough to end it.
+    ["refuses", "skipped", 0],
+    ["asks", "done", 1],
   ])(
     "sends a saved login once to a site that %s, and never again by itself",
-    async (job, result) => {
+    async (job, result, stays) => {
       const { runId } = await write(job);
       await answer(runId, [pilotCardTexts.job, MAIL], true);
       await answer(runId, signIn, "always");
@@ -390,7 +391,9 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
       expect(await history(runId)).toEqual([["login", MAIL, result, "step"]]);
       const { botId } = standIn.target;
       const rules = await call<SecondfireFreefallAllowRule[]>("freefallRules/list", { botId });
-      expect(rules.filter(({ login }) => login)).toEqual([]);
+      const left = rules.filter(({ login }) => login);
+      expect(left).toHaveLength(stays);
+      for (const rule of left) await call("freefallRules/remove", { ...rule });
     },
     180_000,
   );

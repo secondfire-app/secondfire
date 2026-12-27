@@ -1503,6 +1503,11 @@
       "context": "Pilot history",
       "translation": "This site had sends waiting from before this work. Closing the page deleted them, and they will not leave any more. If you wrote something while the network was down, check on the site and, if needed, send it again."
     },
+    "nz9Uv4": {
+      "message": "“Always allow” has ended for this site: it asked for the password again in two jobs in a row. You will be asked before the next sign-in.",
+      "context": "Pilot history",
+      "translation": "“Always allow” has ended for this site: it asked for the password again in two jobs in a row. You will be asked before the next sign-in."
+    },
     "9jpMlA": {
       "message": "Ten minutes went by without an answer. This request did not leave, and the page was closed. To try again, ask the bot again.",
       "context": "Pilot history",
@@ -5096,6 +5101,11 @@
       "message": "This site had sends waiting from before this work. Closing the page deleted them, and they will not leave any more. If you wrote something while the network was down, check on the site and, if needed, send it again.",
       "context": "Pilot history",
       "translation": "Su questo sito c'erano invii in sospeso da prima di questo lavoro. Chiudendo la pagina sono stati cancellati e non partiranno più. Se avevi scritto qualcosa mentre mancava la rete, controlla sul sito e, se serve, mandalo di nuovo."
+    },
+    "nz9Uv4": {
+      "message": "“Always allow” has ended for this site: it asked for the password again in two jobs in a row. You will be asked before the next sign-in.",
+      "context": "Pilot history",
+      "translation": "“Consenti sempre” non vale più per questo sito: ha chiesto di nuovo la password in due lavori di fila. La prossima volta te lo chiedo prima di entrare."
     },
     "9jpMlA": {
       "message": "Ten minutes went by without an answer. This request did not leave, and the page was closed. To try again, ask the bot again.",
