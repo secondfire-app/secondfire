@@ -18,6 +18,8 @@ const UNCOVERED: Record<string, string> = {
   "integration-setup": "redirects to Integrations",
   "secondfire-approvals": "Koala settings screen; the catalog fixtures do not open it", // SECONDFIRE: pages
   "secondfire-info": "Koala settings screen; the catalog fixtures do not open it", // SECONDFIRE: pages
+  "secondfire-pilot-sites":
+    "opens only for a bot Pilot is on for; the catalog fixtures keep it off", // SECONDFIRE: freefall-engine
   "secondfire-window-watch":
     "Secondfire desktop window watch screen; the catalog fixtures do not open it", // SECONDFIRE: own-window-watch
   "secondfire-workspace": "Koala settings screen; the catalog fixtures do not open it", // SECONDFIRE: pages
