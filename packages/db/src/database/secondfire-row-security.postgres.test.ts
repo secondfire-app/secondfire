@@ -63,7 +63,13 @@ describePostgres("Secondfire row-level security (PostgreSQL)", () => {
           SELECT 1 FROM pg_policy WHERE polrelid = c.oid AND polname ~ '^(secondfire|johnny)_'))`;
     expect(tables.length).toBeGreaterThan(30);
     expect(tables.map(({ name }) => name)).toEqual(
-      expect.arrayContaining(["attempts", "pilot_work", "pilot_history", "pilot_logins"]),
+      expect.arrayContaining([
+        "attempts",
+        "pilot_work",
+        "pilot_history",
+        "pilot_logins",
+        "pilot_sign_ins",
+      ]),
     );
     expect(tables.filter((table) => !table.protected)).toEqual([]);
   });

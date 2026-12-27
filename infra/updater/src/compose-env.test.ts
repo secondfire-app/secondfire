@@ -364,7 +364,9 @@ describe("supervisor environment", () => {
   )("%s passes the supervisor every setting it reads", (_name, files) => {
     const environment = stackEnvironment(files, "supervisor");
     expect(Object.keys(environment).length).toBeGreaterThan(0);
-    const missing = supervisorSettings.filter((name) => !(name in environment));
+    // SECONDFIRE: freefall-engine
+    const settings = [...supervisorSettings, "SECONDFIRE_PILOT_COMPUTERS"];
+    const missing = settings.filter((name) => !(name in environment));
     expect(missing).toEqual([]);
   });
 });

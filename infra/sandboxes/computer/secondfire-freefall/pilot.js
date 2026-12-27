@@ -12,7 +12,8 @@ async function _pilot(operation, spec) {
     // A new page starts a new count: a picture of the page before must never pass for one of this.
     page: Array.from(crypto.getRandomValues(new Uint32Array(2)), (n) => n.toString(36)).join(""),
     // What is sealed can hold a password: nobody who reads a seal may guess at it.
-    salt: crypto.randomUUID(),
+    // `randomUUID` is only there on pages that came over https.
+    salt: Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"),
     next: 1,
     expect: null,
     touched: 0,
@@ -195,6 +196,16 @@ async function _pilot(operation, spec) {
     };
     walk(document, { x: 0, y: 0 });
     return found;
+  };
+  /** Its words. */
+  const saying = (nodes) => {
+    let text = "";
+    for (const { node } of nodes) {
+      if (is(node, "body")) text += `${node.innerText}\n`;
+      if (node.shadowRoot)
+        for (const el of node.shadowRoot.children) text += `${el.innerText ?? ""}\n`;
+    }
+    return text;
   };
   // What no picture may show: secret fields, and anything the helper cannot read into.
   const covers = () => {
@@ -695,22 +706,28 @@ async function _pilot(operation, spec) {
     return JSON.stringify(parts);
   }
 
+  // Whether a person would find nothing here: no control, no picture, no frame, and no more than a few words, such as
+  // those of a page that says it is loading.
+  if (operation === "empty") {
+    const there = everything().filter(({ node }) => node.checkVisibility());
+    const shows = ({ node }) => control(node) || is(node, "canvas", "img", "video", ...EMBEDDED);
+    return !there.some(shows) && tidy(saying(there)).length < 30;
+  }
+
   // What the page says at the end, for the bot to tell the person: nothing secret, no picture.
   if (operation === "report") {
-    let text = "";
     const fields = [];
     const hide = [];
+    let asks = false;
     for (const { node } of everything()) {
-      if (is(node, "body")) text += `${node.innerText}\n`;
-      if (node.shadowRoot)
-        for (const el of node.shadowRoot.children) text += `${el.innerText ?? ""}\n`;
+      asks ||= node.type === "password" && node.checkVisibility();
       if (secret(node)) hide.push(node.innerText, node.value);
       else if (is(node, "select") || (editable(node) && !node.isContentEditable)) {
         const value = is(node, "select") ? node.selectedOptions[0]?.label : node.value;
         if (value) fields.push(`${naming(node)[0] ?? beside(node)}: ${value}`);
       }
     }
-    text = [text, ...fields]
+    let text = [saying(everything()), ...fields]
       .join("\n")
       .replace(/\n\s*\n+/g, "\n")
       .trim();
@@ -721,6 +738,7 @@ async function _pilot(operation, spec) {
       url: location.href.slice(0, 2000),
       title: tidy(document.title).slice(0, 200),
       text: text.slice(0, 12000),
+      ...(asks && { asks }),
     };
   }
 

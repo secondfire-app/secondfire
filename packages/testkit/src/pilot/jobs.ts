@@ -2,7 +2,9 @@
 export type JobState = {
   opened: string[];
   sent: Array<Record<string, string>>;
-  told: Record<Kind, string>;
+  /** Whether each visit of `records` came with the cookie of an earlier one. */
+  known: boolean[];
+  told: Record<Kind | "file", string>;
 };
 type Kind = "records" | "form" | "catalog";
 export type Way = "classic" | "pilot";

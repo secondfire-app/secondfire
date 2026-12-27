@@ -243,6 +243,7 @@ export * from "./payments/payment-wallets.js";
 export * from "./payments/purchase-poll.js";
 export * from "./payments/purchase-service.js";
 export * from "./personal-calendar/native-calendar.js";
+export { unblockNumber } from "./phone-calls/callback/store.js"; // SECONDFIRE: phone-callbacks
 export * from "./phone-calls/phone-call-bridge.js";
 export {
   PHONE_CALL_ROUTES,
@@ -382,6 +383,7 @@ export {
   pilotStopTouched,
   turnOffBurnedStarts,
 } from "./runs/tools/freefall/pilot-admission.js";
+export { pilotRef } from "./runs/tools/freefall/pilot-browser.js"; // SECONDFIRE: freefall-engine
 export { readPilotChat, readPilotSetting } from "./runs/tools/freefall/pilot-receivers.js"; // SECONDFIRE: freefall-engine
 export { findPilotStop } from "./runs/tools/freefall/pilot-stop.js"; // SECONDFIRE: freefall-engine
 export { pilotStopNote } from "./runs/tools/freefall/pilot-stop-note.js"; // SECONDFIRE: freefall-engine

@@ -1,6 +1,8 @@
 import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
 import type { Mock } from "vitest";
-import { expect } from "vitest";
+import { expect, vi } from "vitest";
+import { computerNetworkOwnerFor } from "../computer-spec.js";
+import { dataDir } from "../context.js";
 import type { supervisorApp } from "../index.js";
 
 export async function verifyEngineRoute(
@@ -113,8 +115,18 @@ export async function verifyEngineRoute(
     submits: false,
     expiresAt: Date.now() + 10000,
   };
+  const start = {
+    command: "freefall_pilot",
+    op: "start",
+    job: "job-1",
+    own: act.own,
+    sites,
+    url: "https://shop.example/orders",
+    expiresAt: act.expiresAt,
+  };
   mock.exec.mockClear();
   for (const bad of [
+    { ...start, sites: undefined },
     { ...check, x: 1 },
     { ...act, pin: undefined },
     { ...act, seal: "a" },
@@ -122,21 +134,44 @@ export async function verifyEngineRoute(
     { ...check, sites: ["https://shop.example/orders"] },
   ])
     expect((await send(bad, "run:2")).status).toBe(400);
-  expect(mock.exec).not.toHaveBeenCalled();
+  const end = { command: "freefall_pilot", op: "end", job: "job-1" };
+  // On the bot's own computer, where an earlier version of the server sends a job, none of it runs.
   for (const [body, uncertain] of [
     [check, false],
     [act, true],
+    [start, true],
+    [end, true],
+  ] as const)
+    expect(await (await send(body, "run:2")).json()).toMatchObject({ ok: false, uncertain });
+  expect(mock.exec).not.toHaveBeenCalled();
+
+  vi.stubEnv("HOSTNAME", "");
+  const labels = {
+    ...identity.Config.Labels,
+    "secondfire.pilot": "bot boot",
+    "secondfire.pilotOwner": computerNetworkOwnerFor(dataDir, undefined),
+    "secondfire.pilotJob": "job-1",
+  };
+  mock.inspect.mockResolvedValue({ Config: { Labels: labels }, State: { StartedAt: "boot" } });
+  const remove = vi.fn(async () => {
+    mock.inspect.mockRejectedValue(Object.assign(new Error("gone"), { statusCode: 404 }));
+  });
+  Object.assign(mock, { remove });
+  for (const [body, uncertain] of [
+    [check, false],
+    [act, true],
+    [start, true],
   ] as const) {
     mock.exec.mockRejectedValueOnce(new Error("interrupted"));
     expect(await (await send(body, "run:2")).json()).toMatchObject({ stopped: true, uncertain });
   }
-  expect(mock.exec).toHaveBeenCalledTimes(2);
+  expect(mock.exec).toHaveBeenCalledTimes(3);
 
   // The screen may be somebody else's by the time a job is over, and its pages still have to be closed.
-  const end = { command: "freefall_pilot", op: "end", job: "job-1" };
   expect((await send(check, "")).status).toBe(400);
   expect(await (await send(end, "")).json()).toMatchObject({ ok: true });
   expect(JSON.parse(mock.stdin.at(-1)!)).toEqual(end);
-  mock.exec.mockRejectedValueOnce(new Error("interrupted"));
+  expect(remove).toHaveBeenCalledTimes(1);
   expect(await (await send(end, "")).json()).toMatchObject({ stopped: true, uncertain: true });
+  vi.unstubAllEnvs();
 }

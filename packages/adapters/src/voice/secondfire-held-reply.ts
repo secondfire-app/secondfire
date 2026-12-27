@@ -14,6 +14,7 @@ export class HeldReply {
   private events: RealtimeVoiceEvent[] = [];
   private heldChars = 0;
   private active = false;
+  private release?: ReturnType<typeof setTimeout>;
   /** Something new to say came in during a reply. The service takes one reply at a time. */
   private replyWanted = false;
 
@@ -31,7 +32,27 @@ export class HeldReply {
     return tools.some((tool) => tool?.name === HANDS_OVER) ? new HeldReply(...rest) : undefined;
   }
 
+  // Phone audio streams directly. Serialize only response requests, including
+  // the interval before the provider acknowledges the waiting line.
+  static forCallbacks(session: Record<string, unknown>, send: () => void) {
+    if (
+      !Array.isArray(session.tools) ||
+      !session.tools.some((tool) => tool?.name === "confirm_time")
+    )
+      return;
+    const queue: HeldReply = new HeldReply(
+      () => {},
+      () => {
+        queue.started();
+        queue.release = setTimeout(() => queue.finished("cancelled", []), 5000);
+        send();
+      },
+    );
+    return queue;
+  }
+
   started(): void {
+    clearTimeout(this.release);
     this.active = true;
     this.clear();
   }
@@ -44,6 +65,7 @@ export class HeldReply {
 
   /** The caller speaks: the service drops this reply and makes a new one after their words. */
   callerSpeaks(): void {
+    clearTimeout(this.release);
     this.active = false;
     this.replyWanted = false;
     this.clear();
@@ -73,5 +95,33 @@ export class HeldReply {
   private clear(): void {
     this.events = [];
     this.heldChars = 0;
+  }
+}
+
+// Some services accept a tool response directly, without a response.create.
+// Cover generation latency too. Release the result if the provider goes silent.
+export class SpokenTurn {
+  private timer?: ReturnType<typeof setTimeout>;
+  private speaking = false;
+  close() {
+    clearTimeout(this.timer);
+    this.pending = undefined;
+  }
+  private pending?: () => void;
+  start() {
+    if (this.speaking) return;
+    this.speaking = true;
+    this.timer = setTimeout(() => this.finish(), 5000);
+  }
+  finish() {
+    clearTimeout(this.timer);
+    this.speaking = false;
+    const pending = this.pending;
+    this.pending = undefined;
+    pending?.();
+  }
+  deliver(name: string, send: () => void) {
+    if (name === "confirm_time" && this.speaking) this.pending = send;
+    else send();
   }
 }

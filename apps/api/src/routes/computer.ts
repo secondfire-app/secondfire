@@ -103,6 +103,7 @@ import { executeConfirmedComputerCommand } from "../computers/secondfire-command
 import { secondfireComputerDefaultRoutes } from "../computers/secondfire-computer-default-routes.js";
 import { restartPilotComputer } from "../computers/secondfire-pilot-restart.js"; // SECONDFIRE: freefall-engine
 import { secondfireComputerRoutes } from "../computers/secondfire-pilot-routes.js"; // SECONDFIRE: command-lab
+import { pilotPictured, pilotScreenLink } from "../computers/secondfire-pilot-screen.js"; // SECONDFIRE: freefall-engine
 import { recordTeachingInputBatch } from "../computers/secondfire-teaching-input.js"; // SECONDFIRE: teach-fast-input
 import { secondfireWindowWatchRoutes } from "../computers/secondfire-window-watch-routes.js"; // SECONDFIRE: own-window-watch
 import { hydrateComputerBrowserSync } from "./browser-sync.js";
@@ -990,6 +991,9 @@ export function computerRoutes(ctx: RouterContext) {
         const screenRef = await wakeableComputerRef(deps.prisma, computer);
         const screenCtx = computerContext(context.actor, bot.id, "screen");
         await hydrateComputerBrowserSync(deps, screenRef, screenCtx, bot.id);
+        // SECONDFIRE: freefall-engine
+        const pilot = interactive ? {} : await pilotScreenLink(deps, context, bot, computer);
+        if (pilot.link) return pilot.link;
         const session = await deps.sandbox
           .connectScreen(
             screenRef,
@@ -998,7 +1002,14 @@ export function computerRoutes(ctx: RouterContext) {
               interactive,
               controlToken: interactive ? (computer.controlLeaseId ?? undefined) : undefined,
             },
-            await computerScreenContext(deps.prisma, context.actor, computer.id, bot.id, "screen"),
+            await computerScreenContext(
+              deps.prisma,
+              context.actor,
+              computer.id,
+              bot.id,
+              "screen",
+              pilot.lease, // SECONDFIRE: freefall-engine
+            ),
           )
           .catch(async (error: unknown) => {
             if (error instanceof ComputerScreenUnavailableError) {
@@ -1020,6 +1031,7 @@ export function computerRoutes(ctx: RouterContext) {
             botGeneration: bot.screenGeneration,
             computerGeneration: computer.screenGeneration,
             controlLeaseId: computer.controlLeaseId,
+            pilot: pilot.scope, // SECONDFIRE: freefall-engine
           },
           undefined,
           session.headers,
@@ -1060,18 +1072,30 @@ export function computerRoutes(ctx: RouterContext) {
             await waitingTakeoverRun(deps, context.actor.spaceId, bot.id, computer, input.runId),
           );
         if (!(await stillWaiting())) return { image: null };
+        const own = await wakeableComputerRef(deps.prisma, computer);
+        // SECONDFIRE: freefall-engine
+        const { ref, lease, holds } = await pilotPictured(deps.prisma, context, bot, computer, own);
         const observation = await deps.sandbox
           .observe(
-            await wakeableComputerRef(deps.prisma, computer),
-            await computerScreenContext(deps.prisma, context.actor, computer.id, bot.id, "screen"),
+            ref, // SECONDFIRE: freefall-engine
+            await computerScreenContext(
+              deps.prisma,
+              context.actor,
+              computer.id,
+              bot.id,
+              "screen",
+              lease, // SECONDFIRE: freefall-engine
+            ),
           )
           .catch(async (error: unknown) => {
+            if (ref !== own) return null; // SECONDFIRE: freefall-engine
             if (isSandboxGoneError(error) || isSandboxPausedError(error))
               await recordFailure(context.actor, bot.id, computer, error);
             else getLogger().warn("computer.preview_failed", { error });
             return null;
           });
-        if (!observation || !(await stillWaiting())) return { image: null };
+        // SECONDFIRE: freefall-engine
+        if (!observation || !(await stillWaiting()) || !(await holds())) return { image: null };
         const data = Buffer.from(observation.image).toString("base64");
         return { image: `data:${observation.mimeType};base64,${data}` };
       }),

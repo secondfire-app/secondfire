@@ -69,6 +69,7 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
     command: string;
     boot?: string;
     pilotBoot?: string;
+    beside?: true;
     check?: true;
     force?: true;
     keep?: string;
@@ -87,6 +88,7 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
       command: command.command,
       boot,
       pilotBoot: context.pilotBoot,
+      ...(context.pilotBeside && { beside: true }),
       ...(check && { check }),
       ...(force && { force }),
     });
@@ -310,6 +312,26 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
     expect(await stop(first, "stop-a")).toEqual({ state: "stopped", commandStarted: false });
     expect(new Set(stopsAsked())).toEqual(new Set([boot]));
     expect(machine.boot).toBe(bContext.pilotBoot);
+  });
+
+  it("has a Stop look for Pilot's own computer only when a job had one beside that start", async () => {
+    const stops = async (browser?: object) => {
+      asked.length = 0;
+      const threadId = await chat();
+      const { runId } = await begin(threadId);
+      if (browser)
+        await system.$executeRaw`
+          UPDATE secondfire_pilot_runs SET browser = ${JSON.stringify(browser)}::jsonb
+          WHERE run_id = ${runId}`;
+      expect(await stop(threadId)).toMatchObject({ state: "stopped" });
+      const looks = asked.filter(({ command }) => command === "freefall_stop");
+      expect(looks.length).toBeGreaterThan(0);
+      return [...new Set(looks.map(({ beside }) => beside))];
+    };
+    expect(await stops()).toEqual([undefined]);
+    // Also when nobody heard which computer it got.
+    expect(await stops({ job: "job" })).toEqual([true]);
+    expect(await stops()).toEqual([undefined]);
   });
 
   it("lets work that recorded the start first commit, then Stop marks that start", async () => {

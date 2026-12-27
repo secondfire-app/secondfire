@@ -67,6 +67,10 @@ export const REQUIRED_CONTENT: Readonly<Record<string, Readonly<Record<string, s
     secondfire_freefall_allow_rules: SPACE,
     secondfire_freefall_rule_origins: SPACE,
   },
+  "callback restrictions and upcoming appointments": {
+    phone_callback_claims:
+      'ends > now() AND call_id IN (SELECT id FROM phone_calls WHERE "spaceId" = ANY($1))',
+  },
   "messages waiting to be sent": { secondfire_chat_send_queue: SPACE },
   // Encrypted copies that exist nowhere else, kept even after the organization memory is off.
   "archived copies of the organization memory": {
@@ -115,6 +119,7 @@ export const SECONDFIRE_TABLE_PLANS: Readonly<Record<string, SkippedTable>> = {
   pilot_work: { skip: ENDED, leaves: SPACE },
   pilot_history: { skip: HISTORY, leaves: SPACE },
   pilot_logins: { skip: AGAIN, ...leftWith(SPACE) },
+  pilot_sign_ins: { skip: AGAIN, ...leftWith(SPACE) },
   secondfire_johnny_review_receipts: { skip: HISTORY, leaves: SPACE },
   // Memory in use stops the export in `requireLocalSpaceMemory`. A connection turned on again after
   // it is not named here, so the organization it belongs to cannot be deleted.

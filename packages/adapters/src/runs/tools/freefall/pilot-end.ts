@@ -1,6 +1,6 @@
 import type { ComputerRef } from "@rakazo/adapter-kit";
-import type { MessageBlock, PilotEnded } from "@rakazo/contracts";
-import { PilotPageReplySchema, PilotPlanSchema, pilotSite } from "@rakazo/contracts";
+import type { MessageBlock, PilotComputer, PilotEnded } from "@rakazo/contracts";
+import { PilotPlanSchema, pilotSite } from "@rakazo/contracts";
 import { isFreefallEnabled, isRecord } from "@rakazo/core";
 import {
   amendPilotAction,
@@ -12,15 +12,19 @@ import {
   pilotHistory,
   pilotJobOpen,
 } from "@rakazo/db";
+import { bestEffort, getLogger } from "@rakazo/logging";
 import type { RunContext } from "../../assembly/run-context.js";
 import { publishOrReplaceRunBlock } from "../../assembly/run-messages.js";
 import type { ExecutorDeps } from "../../executor/executor-deps.js";
 import type { RunHold } from "../../lifecycle/run-attempt.js";
+import { dropPilotBrowser, endPilotBrowser } from "./pilot-browser.js";
+import { heldSignIns, keepSignIns } from "./pilot-sign-ins.js";
 import { PILOT_ENDED } from "./pilot-work.prompt.js";
 
-/** Longer than the computer takes to close every page, and then to do it the hard way. */
-const END_MS = 60_000;
-type Run = Parameters<typeof publishOrReplaceRunBlock>[1] & { userId: string };
+/** Longer than the computer takes to close every page, to do it the hard way, and to pass the files. */
+const END_MS = 90_000;
+type Run = Parameters<typeof publishOrReplaceRunBlock>[1] &
+  Parameters<typeof keepSignIns>[0]["run"];
 type Asked = { id: string; expired?: boolean };
 
 /**
@@ -28,9 +32,16 @@ type Asked = { id: string; expired?: boolean };
  * browser. `card`: the one that asked about a request which waits there. The history says only what the
  * computer confirmed, and the card says why its request did not leave.
  */
-export async function endPilotJob(deps: ExecutorDeps, run: Run, job: string, card?: Asked) {
+export async function endPilotJob(
+  deps: ExecutorDeps,
+  run: Run,
+  job: string,
+  card?: Asked,
+  /** Somebody tells the person of the files. */
+  files?: true,
+) {
   const { prisma } = deps;
-  const ended = await askEnd(deps, run, job);
+  const ended = await askEnd(deps, run, job, files);
   const { sure, closed = [], dropped = [], late, lateOpened, leaked, unsent } = ended;
   if (!sure || leaked) await amendPilotAction(prisma, run.id, job, "uncertain");
   else if (late) await amendPilotAction(prisma, run.id, job, lateOpened ? "opened" : "stopped");
@@ -58,32 +69,55 @@ export async function endPilotJob(deps: ExecutorDeps, run: Run, job: string, car
   return ended;
 }
 
-/** The start of the computer the job worked on is asked, whoever has its screen now. */
+/**
+ * The job's own computer is asked, and goes off. A job that never had one has nothing to close. How the sites
+ * know the saved logins is kept here, and goes no further.
+ */
 async function askEnd(
-  { prisma, sandbox }: ExecutorDeps,
+  { prisma, sandbox, secretStore }: ExecutorDeps,
   run: Run,
   job: string,
-): Promise<PilotEnded> {
-  const [start] = await prisma.$queryRaw<Array<{ computer: ComputerRef; boot: string }>>`
-    SELECT computer, boot FROM secondfire_pilot_runs WHERE run_id = ${run.id} AND boot <> ''`;
-  try {
-    const reply = PilotPageReplySchema.parse(
-      await sandbox.pageBrowser!(
-        start!.computer,
-        { command: "freefall_pilot", op: "end", job },
-        {
-          operationId: "pilot-end",
-          traceId: run.id,
-          spaceId: run.spaceId,
-          userId: run.userId,
-          botId: run.botId,
-          runId: run.id,
-          pilotBoot: start!.boot,
-          signal: AbortSignal.timeout(END_MS),
-        },
-      ),
+  files?: true,
+): Promise<Omit<PilotEnded, "kept">> {
+  const [own] = await prisma.$queryRaw<
+    Array<{ computer: ComputerRef; boot: string; browser: PilotComputer | { id: null } }>
+  >`
+    SELECT computer, boot, browser - 'job' AS browser FROM secondfire_pilot_runs
+    WHERE run_id = ${run.id} AND browser->>'job' = ${job}`;
+  if (!own) return { sure: false, none: true };
+  const { computer, boot, browser } = own;
+  const context = {
+    operationId: "pilot-end",
+    traceId: run.id,
+    spaceId: run.spaceId,
+    userId: run.userId,
+    botId: run.botId,
+    runId: run.id,
+    signal: AbortSignal.timeout(END_MS),
+  };
+  if (!browser.id) {
+    await bestEffort(
+      "turn off a computer of Pilot that never answered",
+      dropPilotBrowser({ sandbox }, computer, job, { ...context, pilotBoot: boot }),
     );
-    if ("ended" in reply) return reply.ended;
+    return { sure: false, none: true };
+  }
+  try {
+    const source = { deps: { prisma, secretStore }, run, job, context };
+    const held = await heldSignIns(source).catch((error: unknown) => {
+      // The browser is closed all the same, and the next job signs in again.
+      getLogger().warn("pilot.sign_ins_unreadable", { error });
+      return [];
+    });
+    const ended = await endPilotBrowser({ sandbox }, computer, browser, job, context, {
+      ...(held.length && { keep: held.map(({ site }) => site) }),
+      ...(files && { files }),
+    });
+    if (ended) {
+      const { kept, ...told } = ended;
+      if (kept && (told.sure || told.none) && !told.leaked) await keepSignIns(source, held, kept);
+      return told;
+    }
   } catch {
     // Nobody knows how it ended, and that is what is told.
   }

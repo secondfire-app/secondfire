@@ -340,6 +340,33 @@ export const FreefallStopReplySchema = z.strictObject({
   ok: z.literal(true),
   stopped: z.literal(true),
 });
+// The computer of Pilot alone, beside the bot's: one job has it, and it goes with the job.
+export const PilotComputerCommandSchema = z.strictObject({
+  command: z.literal("freefall_computer"),
+  /** The one it is for. Asked again for the same job, the answer is the same computer. */
+  job: z.string().min(1).max(200),
+  /** Turns off the one this job may have got, when nobody heard which it is. */
+  off: z.literal(true).optional(),
+  /** Asks the supervisor to say what it knows. */
+  says: z.literal(true).optional(),
+});
+/** What a supervisor knows beside the pages of a job. It is only told, or asked for, what it said it knows. */
+export const PILOT_KNOWS = ["sign-ins", "files"];
+/** Where a job's requests go. `botId`: the name this computer is known by, which is no bot's. */
+export const PilotComputerSchema = z.strictObject({
+  id: z.string().min(1).max(64),
+  botId: z.string().min(1).max(200),
+  boot: z.string().min(1).max(64),
+  /** Only when it was asked. A later version may know more than this one. */
+  knows: z.array(z.string().max(40)).max(20).optional(),
+});
+export type PilotComputer = z.infer<typeof PilotComputerSchema>;
+/** `full`: as many are on as this installation allows. `off`: it did not start, and nothing is on. */
+export const PilotComputerReplySchema = z.union([
+  z.strictObject({ ok: z.literal(true), computer: PilotComputerSchema }),
+  z.strictObject({ ok: z.literal(false), error: z.enum(["full", "off"]) }),
+]);
+export type PilotComputerReply = z.infer<typeof PilotComputerReplySchema>;
 // `nothing`: no Pilot run had a computer to stop.
 export const PilotStopSchema = z.strictObject({
   state: z.enum(["stopped", "unconfirmed", "nothing"]),
@@ -349,6 +376,7 @@ export type PilotStop = z.infer<typeof PilotStopSchema>;
 
 export type FreefallBrowserCommand = z.infer<typeof FreefallBrowserCommandSchema>;
 export type FreefallStopCommand = z.infer<typeof FreefallStopCommandSchema>;
+export type PilotComputerCommand = z.infer<typeof PilotComputerCommandSchema>;
 export type FreefallBootCommand = z.infer<typeof FreefallBootCommandSchema>;
 export type FreefallProposal = z.infer<typeof FreefallProposalSchema>;
 

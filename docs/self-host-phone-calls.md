@@ -59,3 +59,31 @@ Rakazo does not record call audio. Audio passes through the API to the user's vo
 ## Test without placing a real call
 
 Set `TELEPHONY_PROVIDER=emulator` in a development process. The emulator buys numbers and answers calls in memory, and speaks the same media socket format as Twilio, so tests can play both ends of a call. It opens no media socket of its own, so no call agent speaks unless a test connects one. It refuses to start when `NODE_ENV=production`.
+
+<!-- SECONDFIRE: phone-callbacks -->
+## Requested callbacks and number blocks
+
+Leave `SECONDFIRE_PHONE_CALLBACKS` empty on the API and worker until the database migration and the new servers are in place. Set it to `1` on both to allow a one-time approved callback plan. Use a personal writable calendar and a bot with a chosen personal model connection. Its separate, tool-free review checks consent and spoken outcomes. A missing or slow review cannot authorize a booking. A withdrawal during creation can undo only the matching newly created event. If the result is uncertain, check the exact calendar and time before confirming. The server hides unresolved claims from offers. A confirmed claim relies on the calendar again after two minutes, so manual cancellations can reopen a slot.
+
+To reconcile an uncertain claim, wait for the call and all provider requests to finish. Have the calendar owner check the event and the provider write history. Keep the claim if either is inconclusive. An authorized database operator can then match the ended call ID, calendar key and exact interval in `phone_callback_claims` in a transaction. Mark only that unresolved row confirmed by setting `confirmed_at` to the current time if the event exists, or remove only that unresolved row after verified absence. Never retry the original write. Communicate the verified result separately, as the original call report records what was known at hangup.
+
+All outbound calls, including ordinary calls with plans disabled, accept stop requests. Only a connected personal model can check caller speech after hangup. Without one, including when using credits or an installation or organization model, only the voice agent’s explicit stop action can block a number. No review warning appears in that case. Only an explicit stop action or a clear final request blocks the number. If review is inconclusive, unavailable or times out, the owner sees a warning to read the transcript. A server handover defers review until the replacement finishes or the provider reports that the call ended before a replacement connected. Final review runs after the media socket closes. Only the call owner receives the call report. Colleagues see that the number is blocked. Space transfers carry the keyed blocks, while unresolved future booking claims prevent transfer.
+
+**Before rollback, disable outbound calls and drain active calls. Keep telephony disabled on older versions. They ignore number blocks even when requested callbacks are off.** Restore the current server and verify the blocks before resuming calls.
+
+When Italy is enabled use international numbers with a leading plus sign. The San Marino range 0549 is excluded. Select US to retain supported North American toll-free numbers.
+
+### Remove a number block
+
+This is an operator command. Verify the request and its approver independently. A caller may have explicitly asked never to be called again. Check permission to resume calling before proceeding. The command checks that the approving user is a Space owner or administrator. It removes just the matching block in that Space. It does not place a call.
+
+In a Bash shell with tracing disabled, substitute the Space and approving user IDs below. Enter one E.164 number including the plus sign at the hidden prompt. Keep the number out of command arguments, history, logs and environment variables.
+
+```bash
+(
+  IFS= read -rs -p 'International number: ' private_number || exit 1
+  builtin printf '%s\n' "$private_number" | docker compose exec -T api node dist/cli/admin.js phone unblock SPACE_ID USER_ID --confirm
+)
+```
+
+The operator sees only whether a block was removed. Successful removal records the Space, approving user and time in the audit log. Neither the number nor its fingerprint is part of that event. Content re-encryption reseals the contact under the current Space key without changing the lookup fingerprint. The stored contact name and number are encrypted together with a Space key. Lookup uses a separate keyed fingerprint. The origin and creation time travel with the Space. Deleting the Space removes its blocks.

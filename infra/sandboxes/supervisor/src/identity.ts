@@ -2,6 +2,7 @@ import path from "node:path";
 import type Docker from "dockerode";
 import { COMPUTER_IMAGE } from "./computer-spec.js";
 import { dataDir, docker } from "./context.js";
+import { PILOT_COMPUTER_LABEL } from "./freefall/pilot-work.js"; // SECONDFIRE: freefall-engine
 import { isManagedComputer } from "./supervisor-logic.js";
 
 export async function findBotContainer(botId: string, spaceId: string) {
@@ -39,6 +40,7 @@ async function isManagedSpaceContainer(
 ): Promise<boolean> {
   const labels = item.Labels;
   if (labels) {
+    if (labels[PILOT_COMPUTER_LABEL]) return false; // SECONDFIRE: freefall-engine
     const listedSpaceId = labels["rakazo.spaceId"] ?? labels["rakazo.workspaceId"];
     // Labeled for another space (or no space identity) cannot count toward this cap.
     if (listedSpaceId !== spaceId) return false;

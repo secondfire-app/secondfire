@@ -159,6 +159,7 @@ import { messagingRouterStatus, startMessagingRuntime } from "./messaging/messag
 import { mountSlackInstallCallback } from "./messaging/messaging-webhook.js";
 import { recordSignInEnded } from "./models/model-connect-analytics.js";
 import { apiPhoneCalls } from "./phone-calls/app-phone-calls.js";
+import { phoneReviewer } from "./phone-calls/secondfire-review.js"; // SECONDFIRE: phone-callbacks
 import type { RouterDeps } from "./router.js";
 import { createRouter, routerEnv } from "./router.js";
 import { handleHttpError } from "./rpc-errors.js";
@@ -518,7 +519,14 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       url: env.sandboxOptions.hostComputerUrl,
       token: env.sandboxOptions.hostComputerToken,
     });
-  const phoneCalls = await apiPhoneCalls({ ...foundation, jobs, notifications, env });
+  const phoneCalls = await apiPhoneCalls({
+    review: phoneReviewer(prisma, () => ({ runtime, resolveModel: executor.resolveModel })), // SECONDFIRE: phone-callbacks
+    ...foundation,
+    jobs,
+    notifications,
+    env,
+    connectors: stack.connector,
+  }); // SECONDFIRE: phone-callbacks
   const { runtime, executor, jobHandlers, messagingDelivery, teamChat, pageRevisions } =
     createRunRuntime(runtimeEnv, connectors, {
       billingEnabled: modelCreditsEnabled,
@@ -805,7 +813,11 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     sandbox,
   };
   mountBrowserSync(app, browserSyncDeps);
-  mountScreenTarget(app, prisma, env.screenProxySecret);
+  // SECONDFIRE: freefall-engine
+  mountScreenTarget(app, prisma, env.screenProxySecret, async (cookie) => {
+    const visitor = new Request(env.webOrigin, { headers: { cookie } });
+    return (await readSession(visitor, true))?.session.id;
+  });
   mountScriptAssets(app);
   mountBotAvatarFiles(app, prisma, async (request) => (await readSession(request, true))?.user.id);
   mountSharedPages(app, { prisma, artifacts }, requestClientIp);

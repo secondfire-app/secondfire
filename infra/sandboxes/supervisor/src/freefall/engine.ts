@@ -2,12 +2,22 @@ import {
   FreefallBootCommandSchema,
   FreefallBrowserCommandSchema,
   FreefallStopCommandSchema,
+  PILOT_KNOWS,
+  PilotComputerCommandSchema,
+  PilotFilesSchema,
   PilotPageCommandSchema,
 } from "@rakazo/core";
 import { runContainerCommand } from "../exec.js";
 import { managedContainer } from "../identity.js";
 import type { supervisorApp } from "../routes.js";
 import { managedScreen } from "../screens.js";
+import {
+  dropPilotBrowser,
+  endPilotBrowser,
+  isPilotComputer,
+  startPilotBrowser,
+} from "./pilot-computer.js";
+import { passPilotFiles } from "./pilot-files.js";
 import { pilotBoot, stopPilotComputer } from "./stop-gate.js";
 
 // Register after the supervisor's authentication and body limits. The ordinary
@@ -26,10 +36,22 @@ export function registerFreefall(app: typeof supervisorApp) {
     const stop = FreefallStopCommandSchema.safeParse(request);
     if (bot && space && stop.success) {
       const { boot, check, force } = stop.data;
-      return c.json(await stopPilotComputer(id, bot, space, boot, check, force));
+      const beside = c.req.header("x-secondfire-pilot-beside") !== undefined;
+      return c.json(await stopPilotComputer(id, bot, space, boot, check, force, beside));
     }
     if (bot && space && FreefallBootCommandSchema.safeParse(request).success)
       return c.json(await pilotBoot(id, bot, space).catch(() => ({ ok: false })));
+    const { data: computer } = PilotComputerCommandSchema.safeParse(request);
+    if (bot && space && computer) {
+      const { job, off, says } = computer;
+      if (off) return c.json(await dropPilotBrowser(id, bot, space, job));
+      const reply = await startPilotBrowser(id, bot, space, job, signal);
+      return c.json(
+        says && reply.ok
+          ? { ...reply, computer: { ...reply.computer, knows: PILOT_KNOWS } }
+          : reply,
+      );
+    }
     const pilot = PilotPageCommandSchema.safeParse(request);
     const parsed = pilot.success ? pilot : FreefallBrowserCommandSchema.safeParse(request);
     // The end of a job only closes what it held. It must work also once the screen is somebody else's.
@@ -43,11 +65,11 @@ export function registerFreefall(app: typeof supervisorApp) {
       stopped: true,
       uncertain:
         body.command === "freefall_pilot"
-          ? ["act", "open", "login", "send", "end"].includes(body.op)
+          ? ["start", "act", "login", "send", "end"].includes(body.op)
           : body.permission !== "preview",
       error: "freefall_stopped",
     };
-    try {
+    const answer = async () => {
       const { container, layout } = end
         ? { ...(await managedContainer(id, bot, space)), layout: undefined }
         : await managedScreen(id, bot, space, screen, lease, true, true);
@@ -61,14 +83,25 @@ export function registerFreefall(app: typeof supervisorApp) {
             "RAKAZO_BROWSER_WATCH_STDIN=1",
             "RAKAZO_BROWSER_ARGS_STDIN=1",
           ],
-          timeoutMs: 25_000,
+          // The end also closes the browser, and may wait for a file.
+          timeoutMs: end ? 40_000 : 25_000,
           signal,
           stdin: `${JSON.stringify(body)}\n`,
         },
       );
-      if (result.code !== 0 || Buffer.byteLength(result.stdout) > 512 * 1024)
-        return c.json(failure);
-      return c.json(JSON.parse(result.stdout));
+      if (result.code !== 0 || Buffer.byteLength(result.stdout) > 512 * 1024) return failure;
+      return JSON.parse(result.stdout);
+    };
+    try {
+      // Pilot works only in a computer of its own. Asked of any other one, as the server of an earlier version
+      // does, nothing runs and nothing is turned off.
+      const job = "job" in body ? body.job : undefined;
+      if (pilot.success && !(await isPilotComputer(id, bot, space, job))) return c.json(failure);
+      const said = await answer().catch(() => failure);
+      const files = PilotFilesSchema.safeParse(said.ended?.files);
+      if (files.success) said.ended.files = await passPilotFiles(id, files.data);
+      if (end) await endPilotBrowser(id);
+      return c.json(said);
     } catch {
       return c.json(failure);
     }

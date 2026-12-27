@@ -1,25 +1,32 @@
-import type { PilotPlan, PilotWork } from "@rakazo/contracts";
-import { PilotPlanSchema, PilotWorkSchema } from "@rakazo/contracts";
+import type { PilotFile, PilotPlan, PilotWork } from "@rakazo/contracts";
+import { PILOT_FILES_FOLDER, PilotPlanSchema, PilotWorkSchema } from "@rakazo/contracts";
 import {
   containsSecret,
   freefallUserRun,
   hasCardNumber,
   isRecord,
+  redactSecrets,
   SECONDFIRE_FREEFALL_EXPIRY_MS,
 } from "@rakazo/core";
 import type { PilotWorkStep, PrismaClient } from "@rakazo/db";
-import { endPilotWork, finishPilotJob, freefallAccess, pilotWorkSteps } from "@rakazo/db";
+import {
+  endPilotWork,
+  finishPilotJob,
+  freefallAccess,
+  inOwnBrowser,
+  pilotWorkSteps,
+} from "@rakazo/db";
 import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import type { ToolRequest } from "../run-tool-request.js";
 import { modelRefusal } from "./lent-model.js";
+import { startPilotBrowser } from "./pilot-browser.js";
 import { endPilotJob, pilotEndNotes, pilotHasScreen } from "./pilot-end.js";
 import type { PilotOutcome } from "./pilot-session.js";
 import {
   changedTwice,
   finalPage,
-  frontSite,
   openPilotPage,
   pilotDoubt,
   pilotElsewhere,
@@ -32,6 +39,8 @@ import type { PilotEnding } from "./pilot-work.prompt.js";
 import {
   PILOT_ARGUMENTS,
   PILOT_ENDINGS,
+  PILOT_FILES,
+  PILOT_MISSING,
   PILOT_NEEDS_URL,
   PILOT_OPENED,
   PILOT_REPORT,
@@ -108,20 +117,19 @@ async function propose(ctx: RunContext, request: ToolRequest, ask: Ask) {
   });
   if (closed)
     return { ...refusal("pilot_work_closed", PILOT_ENDINGS.denied), ...(await also(ctx)) };
+  // The yes is for one site, and the card shows it. Pilot's own browser is empty until it opens that.
+  const { url } = work.data;
+  if (!url) return refusal("pilot_work_site", PILOT_NEEDS_URL);
   if (await pilotHasScreen(ctx, ctx.runId)) return refusal("pilot_work_busy", PILOT_WORKING);
   const computer = await ctx.computer.get("tool", request.name);
   const boot = ctx.context.pilotBoot;
   if (!boot || !(await ownScreen(ctx, computer, null)))
     return refusal("pilot_work_closed", PILOT_ENDINGS.closed);
-  // The yes is for one site, and the card shows it: the one to open, or the one already in front.
-  const { url } = work.data;
-  const site = url ? new URL(url).origin : await frontSite(ctx, computer);
-  if (!site) return refusal("pilot_work_site", PILOT_NEEDS_URL);
   const pilot: PilotPlan = {
     computerId: ctx.computer.stored.id,
-    boot,
+    boot: inOwnBrowser(boot),
     expiresAt: Date.now() + SECONDFIRE_FREEFALL_EXPIRY_MS,
-    site,
+    site: new URL(url).origin,
   };
   return ask({ ...work.data, pilot });
 }
@@ -168,8 +176,8 @@ export async function pilotWork(
   const { id, work, plan } = approved;
   const job = plan.job ?? id;
   const waits = Boolean(plan.step?.hand);
-  const end = () =>
-    endPilotJob(ctx.deps, { ...ctx.run, id: ctx.runId }, job, waits ? { id } : undefined);
+  const end = (files?: true) =>
+    endPilotJob(ctx.deps, { ...ctx.run, id: ctx.runId }, job, waits ? { id } : undefined, files);
   if (!pilotWorkRun(ctx) || !ctx.deps.sandbox.pageBrowser) {
     await end();
     return call.finish(refusal("pilot_work_closed", PILOT_ENDINGS.closed));
@@ -191,17 +199,20 @@ export async function pilotWork(
       return await call.finish(refused);
     }
     const computer = await ctx.computer.get("tool", call.name);
-    if (plan.computerId !== ctx.computer.stored.id || plan.boot !== ctx.context.pilotBoot)
-      outcome = { ending: "closed" };
+    // A card from a version where Pilot worked in the bot's own browser names another start: that job is over.
+    const start = inOwnBrowser(ctx.context.pilotBoot ?? "");
+    const here = plan.computerId === ctx.computer.stored.id && plan.boot === start;
+    // A person used the screen meanwhile: the bot looks before anything else.
+    if (here && ctx.state.screen.turn.mustLook) await look();
+    const failed =
+      here && !plan.job ? await startPilotBrowser(ctx, computer, id) : here ? undefined : "closed";
+    if (failed) outcome = { ending: failed };
     else {
-      // A person used the screen meanwhile: the bot looks before anything else.
-      if (ctx.state.screen.turn.mustLook) await look();
       const task = { ctx, computer, id: job, work };
       page = await pilotPage(task);
       const { left } = await page.live(waits);
       expiresAt = Date.now() + left;
       const { signal } = ctx.context;
-      ctx.computer.checkpoint.markDirty();
       let changing = false;
       let again: Extract<PilotOutcome, { ask: unknown }> | undefined;
       if (plan.step) {
@@ -215,7 +226,7 @@ export async function pilotWork(
           await page.note({ what: "changed", changed: true });
           changing = changedTwice((await page.live()).steps);
         } else if (pressed !== true) again = pressed;
-      } else if (work.url && !plan.job) await openPilotPage(page, work.url, signal);
+      } else if (!plan.job) await openPilotPage(page, work.url ?? plan.site!, signal);
       if (again) outcome = again;
       else outcome = changing ? { ending: "changing" } : await workAlone(task, page);
     }
@@ -231,9 +242,6 @@ export async function pilotWork(
     }
     outcome = site ? { site, expiresAt } : { ending: ending!, what: pilotDoubt(error) };
   } finally {
-    ctx.state.pageUrlUncertain = true;
-    ctx.state.freefallTopLevelRefs?.clear();
-    ctx.state.pageElementLabels?.clear();
     steps = await pilotWorkSteps(prisma, ctx.runId, job);
   }
   if (!("ending" in outcome)) {
@@ -259,7 +267,7 @@ export async function pilotWork(
   }
   const { ending, said, what } = outcome;
   const seen = page && (await finalPage(page, ctx.context.signal));
-  const { late, lateOpened, sure, none, leaked } = await end();
+  const { late, lateOpened, sure, none, leaked, files } = await end(true);
   if (late) keptLast(steps, lateOpened);
   // A job that ends before its first action has nothing to be sure of.
   const lost = leaked || !(sure || (none && !steps.length));
@@ -269,7 +277,25 @@ export async function pilotWork(
     ...(what && { unknown: what }),
     ...(said && { said }),
     ...(seen && { page: seen }),
+    ...downloaded(ctx, files),
   });
+}
+
+/** Where the bot finds what the job downloaded. The names come from the site. */
+function downloaded(ctx: RunContext, files: PilotFile[] = []) {
+  if (!files.length) return {};
+  const named = files.map((file) => ({ ...file, name: redactSecrets(file.name, ctx.secrets) }));
+  const missing = named.flatMap(({ name, why }) =>
+    why ? [{ name, why: PILOT_MISSING[why] }] : [],
+  );
+  const there = named.flatMap(({ name, why }) =>
+    why ? [] : [`Downloads/${PILOT_FILES_FOLDER}/${name}`],
+  );
+  return {
+    ...(there.length && { files: there }),
+    ...(missing.length && { files_missing: missing }),
+    about_files: PILOT_FILES,
+  };
 }
 
 /** What was stopped after the last step had ended makes that step one nobody can call done. */
@@ -298,7 +324,10 @@ function report(ending: PilotEnding, steps: PilotWorkStep[]) {
     ...(unsure.length && { unsure, ...(ending !== "done" && { about_unsure: PILOT_STOPPED }) }),
     ...(opened.length && {
       opened,
-      ...((unsure.length || ending !== "done") && { about_opened: PILOT_OPENED }),
+      // An empty page has nothing more to say of its parts.
+      ...((unsure.length || !["done", "empty"].includes(ending)) && {
+        about_opened: PILOT_OPENED,
+      }),
     }),
     next: PILOT_REPORT,
   };

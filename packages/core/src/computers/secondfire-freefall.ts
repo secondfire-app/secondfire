@@ -1,3 +1,5 @@
+export type { PilotComputerReply, PilotFile } from "@rakazo/contracts"; // SECONDFIRE: freefall-engine
+
 import type { RoutineWatch, SecondfireFreefallActionKind } from "@rakazo/contracts";
 
 export {
@@ -6,6 +8,12 @@ export {
   FreefallBrowserCommandSchema,
   FreefallStopCommandSchema,
   FreefallStopReplySchema,
+  PILOT_FILE_MAX,
+  PILOT_FILES_FOLDER,
+  PILOT_FILES_MAX,
+  PILOT_KNOWS,
+  PilotComputerCommandSchema,
+  PilotFilesSchema,
   PilotPageCommandSchema,
 } from "@rakazo/contracts"; // SECONDFIRE: freefall-engine
 

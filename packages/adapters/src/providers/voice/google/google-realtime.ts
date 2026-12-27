@@ -7,6 +7,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import { getLogger } from "@rakazo/logging";
 import { openRealtimeSocket } from "../../../voice/realtime-ws.js";
+import { SpokenTurn } from "../../../voice/secondfire-held-reply.js"; // SECONDFIRE: phone-callbacks
 import { pcm16ToUlaw, resamplePcm16, ulawToPcm16 } from "./google-audio.js";
 import { DUPLEX_MODEL, openGoogleDuplex } from "./google-duplex.js";
 import { googleLiveMeter } from "./realtime-usage.js";
@@ -93,6 +94,7 @@ export function openGoogleRealtimeSession(
   const log = getLogger();
   const voiceName = request.voiceId?.trim() || DEFAULT_VOICE;
   const calls = new Map<string, { name: string; controller?: AbortController }>();
+  const spokenTurn = new SpokenTurn(); // SECONDFIRE: phone-callbacks
   let partyTranscript = "";
   let interrupted = false;
   let awaitingCorrection = false;
@@ -191,6 +193,7 @@ export function openGoogleRealtimeSession(
         }
 
         if (msg.error) {
+          spokenTurn.finish(); // SECONDFIRE: phone-callbacks
           log.warn("Google Gemini realtime error", {
             code: msg.error.code,
             status: msg.error.status,
@@ -232,6 +235,7 @@ export function openGoogleRealtimeSession(
         if (!content) return;
 
         if (content.interrupted) {
+          spokenTurn.finish(); // SECONDFIRE: phone-callbacks
           interrupted = true;
           emit({ type: "speech_started" });
           flushTranscript("agent");
@@ -254,6 +258,7 @@ export function openGoogleRealtimeSession(
         }
         for (const part of content.modelTurn?.parts ?? []) {
           if (part.inlineData?.data && part.inlineData.mimeType?.startsWith("audio/")) {
+            spokenTurn.start(); // SECONDFIRE: phone-callbacks
             flushTranscript("party");
             emit({
               type: "audio",
@@ -265,10 +270,12 @@ export function openGoogleRealtimeSession(
         if (content.turnComplete || content.generationComplete) {
           flushTranscript("party");
           flushTranscript("agent");
+          spokenTurn.finish(); // SECONDFIRE: phone-callbacks
           if (content.turnComplete) turn++;
         }
       },
       onClose: (closedOnPurpose, error) => {
+        spokenTurn.close(); // SECONDFIRE: phone-callbacks
         flushTranscript("party");
         flushTranscript("agent");
         emit(closedOnPurpose ? { type: "closed" } : { type: "closed", error });
@@ -310,6 +317,8 @@ export function openGoogleRealtimeSession(
         });
       },
       instruct: (text) => {
+        // SECONDFIRE: phone-callbacks
+        if ([...calls.values()].some((call) => call.name === "confirm_time")) spokenTurn.start();
         awaitingCaller = false;
         handle.send({
           clientContent: {
@@ -323,7 +332,8 @@ export function openGoogleRealtimeSession(
         if (!call) return;
         const { name } = call;
         calls.delete(callId);
-        handle.send({
+        const message = {
+          // SECONDFIRE: phone-callbacks
           toolResponse: {
             functionResponses: [
               {
@@ -334,9 +344,11 @@ export function openGoogleRealtimeSession(
               },
             ],
           },
-        });
+        };
+        spokenTurn.deliver(name, () => handle.send(message)); // SECONDFIRE: phone-callbacks
       },
       close: () => {
+        spokenTurn.close(); // SECONDFIRE: phone-callbacks
         flushTranscript("party"); // SECONDFIRE: call-answer
         return handle.close();
       },

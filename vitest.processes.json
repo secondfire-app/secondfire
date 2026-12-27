@@ -5,6 +5,7 @@
   "infra/sandboxes/supervisor/src/computer-spec.test.ts",
   "infra/sandboxes/supervisor/src/egress-probe.test.ts",
   "infra/sandboxes/supervisor/src/focus-or-launch.test.ts",
+  "infra/sandboxes/supervisor/src/freefall/pilot-files.test.ts",
   "infra/sandboxes/supervisor/src/index.test.ts",
   "infra/sandboxes/supervisor/src/page-browser-helper.test.ts",
   "infra/sandboxes/supervisor/src/team-desktops.docker.test.ts",

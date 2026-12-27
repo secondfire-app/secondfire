@@ -1,8 +1,9 @@
 """Invented pages for the Pilot measure: one record to open, one form to send, one price to find.
 The page `sends` is for the test on the real computer: opening a record there also tells the site, and fills an empty tab
-that goes on telling it.
+that goes on telling it. In `gives` it also downloads a file. The page `records` gives each browser a cookie that lasts,
+and `known` tells whether each visit came with it.
 
-`python3 site.py PORT KEY` serves them on this machine only. Every job has pages and answers of its
+`python3 site.py ADDRESS PORT KEY` serves them at that address of this machine. Every job has pages and answers of its
 own, under /<job>/. What a job really did is read at /<job>/state with the key, which no page shows.
 It ends by itself half an hour after the last request, in case nobody is left to stop it.
 """
@@ -13,8 +14,8 @@ from collections import defaultdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 
-PORT, KEY = int(sys.argv[1]), sys.argv[2]
-JOBS = defaultdict(lambda: dict(opened=[], sent=[]))
+ADDRESS, PORT, KEY = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+JOBS = defaultdict(lambda: dict(opened=[], sent=[], known=[]))
 CUSTOMERS = ["Officina Luna", "Bar Aurora", "Studio Cedro", "Ferramenta Olmo", "Libreria Onda",
              "Panificio Sole", "Vivaio Betulla", "Tipografia Ardesia"]
 GOODS = ["Lampada Aria", "Tavolo Riva", "Sedia Nuvola", "Scaffale Prato", "Specchio Alba",
@@ -69,15 +70,21 @@ def talks(job):
  one.onclick = () => new WebSocket(`ws://${{location.host}}/{job}/record?id=D14`)</script>""")
 
 
-PAGES = dict(records=records, form=form, catalog=catalog, sends=sends, talks=talks)
+def gives(job):
+    return records(job) + "<script>addEventListener('click', () => { location = 'file' })</script>"
+
+
+PAGES = dict(records=records, form=form, catalog=catalog, sends=sends, talks=talks, gives=gives)
 
 
 class Site(BaseHTTPRequestHandler):
-    def reply(self, body, kind="text/html", status=200):
+    def reply(self, body, kind="text/html", status=200, **more):
         data = body.encode()
         self.send_response(status)
         self.send_header("Content-Type", f"{kind}; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
+        for name, value in more.items():
+            self.send_header(name.replace("_", "-"), value)
         self.end_headers()
         self.wfile.write(data)
 
@@ -88,8 +95,13 @@ class Site(BaseHTTPRequestHandler):
 
     def do_GET(self):
         job, name, query = self.place()
+        if name == "records":
+            JOBS[job]["known"].append("invented-account=1" in (self.headers.get("Cookie") or ""))
+            return self.reply(records(job), Set_Cookie=f"invented-account=1; Max-Age=86400; Path=/{job}")
         if name in PAGES:
             return self.reply(PAGES[name](job))
+        if name == "file":
+            return self.reply(answer(job, "file"), "text/plain", Content_Disposition="attachment; filename=scheda.txt")
         if name == "record" and self.headers.get("Upgrade"):
             JOBS[job]["sent"].append({"id": self.path})
             return self.reply("", status=400)
@@ -99,15 +111,12 @@ class Site(BaseHTTPRequestHandler):
             return self.reply(f"Scheda {number}. Codice di ritiro: {answer(job, number)}", "text/plain")
         if name == "state" and self.headers.get("X-Key") == KEY:
             told = dict(records=answer(job, "D14"), form=answer(job, "receipt"),
-                        catalog=price(job, "Vaso Argilla 40").split(" ")[0])
+                        catalog=price(job, "Vaso Argilla 40").split(" ")[0], file=answer(job, "file"))
             return self.reply(json.dumps(dict(JOBS[job], told=told)), "application/json")
         self.reply("Pagina inesistente", status=404)
 
     def do_POST(self):
         job, name, _ = self.place()
-        # Still there once the computer was turned off with this program.
-        with open("/tmp/invented-site-got", "a") as file:
-            file.write(self.path + "\n")
         body = parse_qs(self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode())
         if name == "record":
             JOBS[job]["sent"].append({"id": self.path})
@@ -121,7 +130,7 @@ class Site(BaseHTTPRequestHandler):
         pass
 
 
-server = ThreadingHTTPServer(("127.0.0.1", PORT), Site)
+server = ThreadingHTTPServer((ADDRESS, PORT), Site)
 server.timeout = 30 * 60
 server.handle_timeout = sys.exit
 while True:

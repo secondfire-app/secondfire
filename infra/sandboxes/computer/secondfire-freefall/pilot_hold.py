@@ -1,4 +1,4 @@
-"""The process that holds what the bot's browser sends, from the first gesture of a job to its end.
+"""The process that holds what the bot's browser sends, from the first page of a job to its end.
 
 Each step of a job is a short process of its own. This one stays: it does the gestures, keeps the request that waits
 for a yes, and between them stops whatever a page tries. Steps reach it through a socket that only this user can
@@ -26,7 +26,7 @@ import pilot_page
 
 HERE = Path(__file__).resolve().parent
 # Those that need the browser held, and the word that ends it.
-GESTURES = (*pilot_page.GESTURES, "send", "end")
+GESTURES = (*pilot_page.GESTURES, "start", "send", "end")
 # How long it may take to be there, how much longer than its job it stays, and how often it says that it is alive.
 STARTS_S, MORE_S, BEAT_S = 10, 60, 0.5
 # How long the screen may go without a look at who touches it.
@@ -163,6 +163,8 @@ def serve(browser, args):
         hold, process = Hold(browser, port, client), browser_process(port)
         server.bind(str(place / "hold.new"))
         server.listen(2)
+        # From here a page may be opened and pressed. Should nobody be left to say how that ended, this is what is known.
+        leave_word(place, job, dict(sure=False))
         (place / "hold.new").rename(place / "hold")
         answers = []
         try:
@@ -217,6 +219,8 @@ def serve(browser, args):
         else:
             if hold.gate.holding:
                 leave_word(place, job, gone_well)
+            else:
+                (place / "ended").unlink()
             beside.dismiss()
         client.close()
         with contextlib.suppress(FileNotFoundError):
@@ -292,7 +296,7 @@ def ask(browser, args, stops):
     if not line:
         word = last_word(place, job)
         if ends:
-            return dict(ok=True, ended=word or dict(sure=False, none=True))
+            return dict(ok=True, ended=word or dict(sure=True, none=True))
         if word or args["op"] == "send":
             # What this job was at is closed. It never goes on as if nothing had happened.
             return STOPPED
