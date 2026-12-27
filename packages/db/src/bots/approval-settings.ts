@@ -409,7 +409,11 @@ export async function saveStandingApprovals(
   const { site, commands, tools } = standingApproval;
   if (commands?.length) {
     for (const command of commands) {
-      await saveStandingApproval(tx, scope, { matchKind: "command", matchValue: command });
+      const rule = await saveStandingApproval(tx, scope, {
+        matchKind: "command",
+        matchValue: command,
+      });
+      await saved?.(rule); // SECONDFIRE: command-lab
     }
     return;
   }

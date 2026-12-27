@@ -167,14 +167,10 @@ describePostgres("archived groups and their bots (PostgreSQL)", () => {
     await system.member.create({
       data: { id: randomUUID(), organizationId, userId: memberId, role: "member", createdAt },
     });
-    await system.spaceMember.create({
-      data: {
-        id: randomUUID(),
-        spaceId: owner.spaceId,
-        organizationId,
-        userId: memberId,
-        createdAt,
-      },
+    // The default Space already includes the new member.
+    // SECONDFIRE: tests
+    await system.spaceMember.findUniqueOrThrow({
+      where: { spaceId_userId: { spaceId: owner.spaceId, userId: memberId } },
     });
     const { fay, gil, team } = await runAsTenant(owner, async () => {
       const [fay, gil] = [await bot("Fay"), await bot("Gil")];

@@ -237,6 +237,12 @@ dbTests("own-key plan", () => {
       // Ending a Google Play trial early replaces the trial token with an immediate paid token.
       await prisma.billingAccount.deleteMany({ where: { organizationId } });
       await prisma.modelCreditAccount.deleteMany({ where: { organizationId } });
+      // Start this scenario with a fresh trial history. Deleting a subscription preserves it.
+      // SECONDFIRE: tests
+      await prisma.user.update({
+        where: { id: userId },
+        data: { billingTrialUsedAt: null, byokTrialUsedAt: null },
+      });
       const trialStart = await billing.startStorePurchase(actor);
       play.buy("trial-play", { accountId: trialStart.accountId, plan: "legacy", trial: true });
       await billing.verifyStorePurchase(actor, "trial-play");

@@ -537,7 +537,7 @@ async function resolveModelKeyMaterial(
       requireSubscriptionModelCard(resolved.secret.kind, provider, modelId); // SECONDFIRE: auto-models
       const oauth = resolved.secret.kind === "oauth" ? resolved.secret.credential : undefined;
       const cyberAccessProgram =
-        provider === CHATGPT_OAUTH_PROVIDER && resolved.secret.kind === "oauth"
+        isChatGptSignInProvider(provider) && resolved.secret.kind === "oauth" // SECONDFIRE: chatgpt-app-access
           ? resolveCodexCyberAccessProgram(
               liveCodex?.cyberAccessPrograms,
               resolved.secret.daybreak === true,

@@ -310,7 +310,8 @@ export async function mayChangeComputer(
 }
 
 /** Whether this person holds this bot's user control, so they may drive its screen. */
-function holdsComputerControl(
+// SECONDFIRE: teach-fast-input
+export function holdsComputerControl(
   computer: Parameters<typeof hasActiveComputerControl>[0] & {
     controlBotId: string | null;
     controlUserId: string | null;
