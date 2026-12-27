@@ -22,6 +22,8 @@ import {
   openVaultValue,
   sealVaultValue,
 } from "../../../secrets/vault/vault-values.js";
+import type { RunContext } from "../../assembly/run-context.js";
+import { siteLogin } from "./login.js";
 
 /*
  * A browser of a job starts empty. So that nobody need sign in again each time, the cookies a site gave are kept
@@ -127,6 +129,28 @@ export async function takeSignIn(
     }
   }
   await forgetPilotSignIn(prisma, job, site);
+}
+
+/** How the site knows its person, or the saved login with a yes for good, from a job before. They said yes to the site. */
+export async function knownThere(
+  { ctx, id: job }: { ctx: RunContext; id: string },
+  site: string,
+  signal: AbortSignal,
+) {
+  try {
+    const login = await siteLogin(ctx, site);
+    const run = { ...ctx.run, id: ctx.runId };
+    const known = await takeSignIn({ ...ctx, run, job }, site, login);
+    if (!known) return;
+    const { signIn, hands, grant } = known;
+    if (!grant || !login) return { signIn, hands };
+    const { credentialId, savedAt } = login;
+    const used = { site, credentialId, savedAt, grant, back: true } as const;
+    return { signIn, hands, login: used };
+  } catch {
+    // The job signs in again.
+    signal.throwIfAborted();
+  }
 }
 
 /** The sign-ins this job may keep at its end. */

@@ -54,7 +54,7 @@ import * as z from "zod";
 import type { RunContext } from "../../assembly/run-context.js";
 import { openLogin, siteLogin } from "./login.js";
 import { pilotRef } from "./pilot-browser.js";
-import { claimPersonSignIn, claimSignIn, takeSignIn } from "./pilot-sign-ins.js";
+import { claimPersonSignIn, claimSignIn, knownThere } from "./pilot-sign-ins.js";
 import type { PilotEnding } from "./pilot-work.prompt.js";
 import { PILOT_CAME, PILOT_UNSEEN, pilotPersonStep, pilotTask } from "./pilot-work.prompt.js";
 import type { Planner } from "./planner.js";
@@ -437,24 +437,6 @@ async function asksAgain({ ctx, id }: Job, site: string) {
 const unwritable = (ctx: RunContext, gesture: PilotGesture) =>
   gesture.kind === "type" &&
   (hasCardNumber(gesture.text) || containsSecret(gesture.text, secretsOf(ctx)));
-
-/** How the site knows its person, or the saved login with a yes for good, from a job before. They said yes to the site. */
-async function knownThere({ ctx, id: job }: Job, site: string, signal: AbortSignal) {
-  try {
-    const login = await siteLogin(ctx, site);
-    const run = { ...ctx.run, id: ctx.runId };
-    const known = await takeSignIn({ ...ctx, run, job }, site, login);
-    if (!known) return;
-    const { signIn, hands, grant } = known;
-    if (!grant || !login) return { signIn, hands };
-    const { credentialId, savedAt } = login;
-    const used = { site, credentialId, savedAt, grant, back: true } as const;
-    return { signIn, hands, login: used };
-  } catch {
-    // The job signs in again.
-    signal.throwIfAborted();
-  }
-}
 
 /** One of a version before calls a page that is late one where something was stopped. */
 const asksSlow = (page: Page) => (page.knows("slow") ? { slow: true as const } : {});
