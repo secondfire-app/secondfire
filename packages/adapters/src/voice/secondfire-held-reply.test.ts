@@ -29,11 +29,13 @@ describe.each([
     const http = createServer();
     const wss = new WebSocketServer({ server: http });
     const received: string[] = [];
+    let lastId: string | undefined;
     let service: WebSocket | undefined;
     wss.on("connection", (ws) => {
       service = ws;
       ws.on("message", (raw) => {
-        const { type } = JSON.parse(raw.toString());
+        const { type, event_id } = JSON.parse(raw.toString());
+        if (type === "response.create") lastId = event_id;
         received.push(type);
         if (type === "session.update") ws.send(JSON.stringify({ type: "session.updated" }));
       });
@@ -63,6 +65,7 @@ describe.each([
       send,
       events,
       captions,
+      id: () => lastId,
       replies: () => received.filter((type) => type === "response.create").length,
       /** Everything sent before has been handled. */
       caughtUp: async () => {
@@ -96,13 +99,63 @@ describe.each([
     };
   }
 
+  it.each(["invalid_request_error", "conversation_already_has_active_response"])(
+    "ignores untagged %s before a successful result",
+    async (code) => {
+      const c = await call([
+        { name: "confirm_time", description: "confirm", parameters: { type: "object" } },
+      ]);
+      c.session.toolResult("time", "booked", true);
+      await c.caughtUp();
+      c.send({ type: "error", error: { code } });
+      c.begin("Booked");
+      c.end();
+      await c.caughtUp();
+      expect(c.replies()).toBe(1);
+    },
+  );
+  it("retries a rejected result once and never after speech begins", async () => {
+    const c = await call([
+      { name: "confirm_time", description: "confirm", parameters: { type: "object" } },
+    ]);
+    const error = () =>
+      c.send({ type: "error", error: { code: "invalid_request_error", event_id: c.id() } });
+    c.session.toolResult("time", "booked", true);
+    c.send({ type: "error", error: { event_id: "other", code: "invalid_request_error" } });
+    await c.caughtUp();
+    expect(c.replies()).toBe(1);
+    error();
+    await vi.waitFor(() => expect(c.replies()).toBe(2));
+    error();
+    await c.caughtUp();
+    expect(c.replies()).toBe(2);
+    c.session.toolResult("next", "booked", true);
+    c.begin("Booked");
+    error();
+    c.end();
+    await c.caughtUp();
+    expect(c.replies()).toBe(3);
+  });
+  it("keeps the result retry when the waiting line has not started yet", async () => {
+    const c = await call([
+      { name: "confirm_time", description: "confirm", parameters: { type: "object" } },
+    ]);
+    c.session.instruct("Please wait");
+    c.session.toolResult("time", "booked", true);
+    c.begin("One moment");
+    c.end();
+    await vi.waitFor(() => expect(c.replies()).toBe(2));
+    c.send({ type: "error", error: { code: "invalid_request_error", event_id: c.id() } });
+    await vi.waitFor(() => expect(c.replies()).toBe(3));
+  });
   it("releases a phone outcome after a rejected instruction", async () => {
     const c = await call([
       { name: "confirm_time", description: "confirm", parameters: { type: "object" } },
     ]);
     c.session.instruct("Please wait");
     c.session.toolResult("time", "booked", true);
-    c.send({ type: "error", error: { code: "invalid_request_error" } });
+    await c.caughtUp();
+    c.send({ type: "error", error: { code: "invalid_request_error", event_id: c.id() } });
     await vi.waitFor(() => expect(c.replies()).toBe(2));
   });
   it("queues a phone result until the waiting line finishes", async () => {

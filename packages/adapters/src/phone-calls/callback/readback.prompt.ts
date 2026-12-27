@@ -158,21 +158,26 @@ export function matchesQuestion(question: string, spoken: string, slot: Slot, it
 export function waitingLine(italian: boolean) {
   return italian ? "Un attimo, verifico l'orario." : "One moment, I’m checking the time.";
 }
-export function outcomeLine(status: string, italian: boolean) {
-  if (status === "call_back")
-    return italian
-      ? "Non ho prenotato l’appuntamento. Una persona la richiamerà."
-      : "I have not booked the appointment. Someone will call you back.";
-  if (status === "change_requested")
-    return italian
-      ? "L’appuntamento è ancora in agenda. Una persona prenderà in carico la sua richiesta."
-      : "The appointment is still booked. Someone will handle your request.";
+export function outcomeLine(status: string, italian: boolean, approved?: string) {
+  if (status === "call_back" || status === "change_requested") {
+    const fact =
+      status === "call_back"
+        ? italian
+          ? "Non ho prenotato l'appuntamento."
+          : "I have not booked the appointment."
+        : italian
+          ? "L’appuntamento è ancora in agenda."
+          : "The appointment is still booked.";
+    return `${fact} ${approved ?? (italian ? "Segnalo la sua richiesta." : "I’m flagging your request.")}`;
+  }
   if (status === "booked")
     return italian ? "L’appuntamento è prenotato." : "Your appointment is booked.";
+  if (status === "unreported")
+    return italian ? "La prenotazione è da verificare." : "The booking needs checking.";
   if (status === "uncertain")
     return italian
-      ? "La prenotazione è da verificare. Seguirà una conferma."
-      : "The booking needs checking. Confirmation will follow.";
+      ? "La prenotazione è da verificare. Segnalo la sua richiesta."
+      : "The booking needs checking. I’m flagging your request.";
   return italian ? "Non ho prenotato l’appuntamento." : "I have not booked the appointment.";
 }
 export function correction(line: string) {
