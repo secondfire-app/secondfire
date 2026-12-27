@@ -13,6 +13,7 @@ import {
   connectionFormFields,
   connectionFormModelId,
   dataRetentionDirty,
+  daybreakDirty,
   modelConnectRequest,
   popularModelProvidersFirst,
   savedCompatibleModelIds,
@@ -115,6 +116,7 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
     setThinkingLevel,
     thinkingLevel,
     zeroDataRetention,
+    daybreak,
   } = form;
   const [codeCopied, copyText] = useCopyText();
   const [loading, setLoading] = useState(
@@ -334,12 +336,13 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
     enabledModelIds,
     probeModels,
   );
-  // Saved-connection settings edited without a new key (gateway ids, data retention).
+  // Saved-connection settings edited without a new key (gateway ids, data retention, Daybreak).
   const settingsDirty =
     !isOpenAiCompatible &&
     Boolean(credential) &&
     ((needsRouting && modelRoutingDirty({ accountId, gatewayId, projectId, region }, credential)) ||
-      (selected !== undefined && dataRetentionDirty(selected, zeroDataRetention, credential)));
+      (selected !== undefined && dataRetentionDirty(selected, zeroDataRetention, credential)) ||
+      daybreakDirty(daybreak, credential));
 
   /** Opens a connection (by id) or a new one (null) for the provider. */
   function chooseProvider(
@@ -395,6 +398,7 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
         projectId,
         region,
         zeroDataRetention,
+        daybreak,
       },
       selected,
       credential,

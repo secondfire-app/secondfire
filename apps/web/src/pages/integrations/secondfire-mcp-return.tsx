@@ -1,7 +1,18 @@
 import { Trans } from "@lingui/react/macro";
-import { DESKTOP_MCP_OAUTH_STATE_PREFIX } from "@rakazo/contracts";
+import {
+  DESKTOP_MCP_OAUTH_STATE_PREFIX,
+  MOBILE_MCP_OAUTH_STATE_PREFIX,
+  secondfireMobileReturns,
+} from "@rakazo/contracts";
 import { LEGACY_DESKTOP_SCHEME } from "@rakazo/core/desktop-scheme";
 import { Button } from "@rakazo/ui-web";
+
+export function mobileMcpReturn(params: URLSearchParams) {
+  return import.meta.env.SECONDFIRE_PILOT &&
+    params.get("state")?.startsWith(MOBILE_MCP_OAUTH_STATE_PREFIX)
+    ? `${secondfireMobileReturns.mcp}?${params}`
+    : null;
+}
 
 export function desktopMcpReturn(params: URLSearchParams) {
   if (!import.meta.env.SECONDFIRE_PILOT) return null;

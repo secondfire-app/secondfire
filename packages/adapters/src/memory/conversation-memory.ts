@@ -275,7 +275,6 @@ export async function retainRunConversation(
   const retentionRoom = conversationRetentionRoom(thread, run, provider); // SECONDFIRE: memory
   if (!retentionRoom) return done;
   const { privateMemberUserId } = retentionRoom;
-  // compat-shim(after v0.42.0): legacy jobs only submitted per-turn documents.
   // Switching storage mid-retry can duplicate a write or put earlier messages in a session.
   if ((target?.storage ?? "turn") !== (provider.conversationStorage ?? "turn")) return done;
   if (target && target.connectionIdentity !== provider.connectionIdentity) return done;

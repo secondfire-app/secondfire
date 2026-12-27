@@ -891,13 +891,13 @@ export async function runTrial(
       } else if ("slack" in step) {
         if (!messagingLinked) {
           const link = await rpc<{ code: string }>(app, cookie, "messaging/link/start", { botId });
-          await messaging.emitInbound({
-            isDirect: true,
-            from: messagingAddress,
-            fromLabel: "Teammate",
-            content: link.code,
-          });
+          // SECONDFIRE: tests
+          const sender = { isDirect: true, from: messagingAddress, fromLabel: "Teammate" };
+          await messaging.emitInbound({ ...sender, content: link.code });
           await poll(async () => (messaging.sent.length > 0 ? true : undefined), deadline);
+          // SECONDFIRE: tests
+          await messaging.emitInbound({ ...sender, content: "YES" });
+          await poll(async () => (messaging.sent.length > 1 ? true : undefined), deadline);
           messaging.resetWitnesses();
           messagingLinked = true;
         }

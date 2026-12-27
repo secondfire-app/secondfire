@@ -24,7 +24,7 @@ function withSecondfireMobileConfig(projectRoot, configure) {
 
 function resolveSecondfireUpdates(existingUpdates, projectRoot) {
   const rawUrl = process.env.RAKAZO_UPDATES_URL?.trim();
-  if (!rawUrl) return existingUpdates;
+  if (!rawUrl) return { enabled: false };
 
   let parsed;
   try {
@@ -32,7 +32,7 @@ function resolveSecondfireUpdates(existingUpdates, projectRoot) {
   } catch {
     throw new Error("RAKAZO_UPDATES_URL must be a valid https:// URL.");
   }
-  const host = parsed.hostname.toLowerCase();
+  const host = parsed.hostname.toLowerCase().replace(/\.+$/, "");
   if (parsed.protocol !== "https:" || !host || !/^https:\/\/[^/\\]/i.test(rawUrl)) {
     throw new Error("RAKAZO_UPDATES_URL must use https://.");
   }

@@ -160,6 +160,10 @@ export const ModelCredentialSchema = z.object({
   /** Requests only reach endpoints that keep no prompts or replies. Absent means off. */
   zeroDataRetention: z.boolean().optional(),
   modelLocation: z.enum(["external", "enclave", "local"]).optional(), // SECONDFIRE: memory
+  /** Send the Daybreak access program on eligible ChatGPT models. Absent means off. */
+  daybreak: z.boolean().optional(),
+  /** This ChatGPT connection's live account catalog offers optional Daybreak mode. */
+  daybreakControl: z.literal(true).optional(),
   modelId: z.string().optional(),
   reasoning: z.boolean().optional(),
   thinkingLevel: ThinkingLevelSchema.nullable().optional(),
@@ -352,6 +356,8 @@ export const ModelConnectInputSchema = z
     region: z.string().optional(),
     /** Omitted keeps the saved choice; false turns it off. */
     zeroDataRetention: z.boolean().optional(),
+    /** Omitted keeps the saved choice; false turns it off. */
+    daybreak: z.boolean().optional(),
     headers: ModelHeadersSchema.optional(),
     baseUrl: z.string().optional(),
     apiProtocol: ModelApiProtocolSchema.optional(),

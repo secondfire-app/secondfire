@@ -1013,7 +1013,7 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     });
     expect(ownerStatus.json).not.toHaveProperty("controlledByOther");
     await expect(call(asInvitee, "computer/takeover", { botId: bot.id })).resolves.toMatchObject({
-      status: 409,
+      status: 403, // SECONDFIRE: tests
     });
     // Handing back a screen someone else holds changes nothing.
     await expect(call(asInvitee, "computer/release", { botId: bot.id })).resolves.toMatchObject({

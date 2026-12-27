@@ -640,7 +640,7 @@ export default function Computer() {
             onRelease={releaseComputer}
             disabled={releasing}
           />
-        ) : (
+        ) : computer?.canControl === false ? null : (
           <NativeActionButton
             label={t`Take control`}
             prominence={thumbnail ? "primary" : "secondary"} // SECONDFIRE: agent-desktop
@@ -747,7 +747,7 @@ export default function Computer() {
                     onRelease={releaseComputer}
                     disabled={releasing}
                   />
-                ) : (
+                ) : computer?.canControl === false ? null : (
                   <NativeActionButton
                     label={t`Take control`}
                     prominence={hint.highlighted ? "primary" : "secondary"} // SECONDFIRE: agent-desktop

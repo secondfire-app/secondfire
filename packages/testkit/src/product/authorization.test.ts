@@ -762,6 +762,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ], // SECONDFIRE: own-window-watch
       ["windowWatch/stop", { deviceId: "missing-device" }], // SECONDFIRE: own-window-watch
       ["pilot/get", { botId: "missing-bot" }], // SECONDFIRE: freefall-engine
+      ["pilot/history", { botId: "missing-bot", runId: "missing-run" }], // SECONDFIRE: freefall-engine
       ["pilot/chat", { botId: "missing-bot" }], // SECONDFIRE: freefall-engine
       ["pilot/stopped", { botId: "missing-bot", stopId: "7d4c3b9e-0a51-4b8e-9a52-3f3f7f1f2a10" }], // SECONDFIRE: freefall-engine
       ["pilot/set", { botId: "missing-bot", on: true }], // SECONDFIRE: freefall-engine
@@ -944,6 +945,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
           expoToken: "ExponentPushToken[not-real]",
         },
       ],
+      ["notifications/webPush", { action: "status" }], // SECONDFIRE: web-push
+      ["notifications/webPushOpen", { id: "0".repeat(64) }], // SECONDFIRE: web-push
       ["notifications/registerPush", { token: "ExponentPushToken[not-real]" }],
       ["notifications/unregisterPush"],
       ["notifications/followWorkActivity", { token: "ab".repeat(32) }],

@@ -10,6 +10,8 @@ const config = getSentryExpoConfig(projectRoot);
 config.cacheVersion += require("./secondfire-catalog-cache.cjs"); // SECONDFIRE: translations
 // SECONDFIRE: distribution
 if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1") {
+  // Older build profiles must select the same return URLs as current ones.
+  process.env.EXPO_PUBLIC_SECONDFIRE_PILOT = "1";
   config.cacheVersion += "-secondfire-brand";
   const serialize = config.serializer.customSerializer;
   const scanner = path.resolve(projectRoot, "../secondfire/check-mobile-package.py");

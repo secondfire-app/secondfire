@@ -365,14 +365,15 @@ describeMessaging("messaging surface journeys", () => {
     const identity = await requireIdentity(sender);
     const runsBefore = await prisma.run.count({ where: { botId: identity.botId } });
 
-    // 2. The owner approves by text command, sent as plain SMS.
+    // SECONDFIRE: tests
+    // 2. Only a verified reply can approve the invitation.
     await waitForInviteSent(sender);
     const yes = await app.request(
       emulator.buildInboundRequest({
         fromNumber: sender,
         content: "YES",
         handle: `grp-yes-${stamp}`,
-        service: "SMS",
+        service: "iMessage", // SECONDFIRE: tests
       }),
     );
     expect(yes.status).toBe(200);
@@ -808,6 +809,22 @@ describeMessaging("messaging surface journeys", () => {
       }),
     );
     expect(response.status).toBe(200);
+    // Whoever holds the chat confirms: the code alone asks, and binds nothing.
+    await waitForDatabase(async () =>
+      emulator.sent.find(
+        (message) => message.to === newAddress && message.body.endsWith("Reply YES to connect."),
+      ),
+    );
+    expect(await findIdentity(newAddress)).toBeNull();
+    const yes = await app.request(
+      // Sent after the prompt, which the emulator's own clock would not say.
+      emulator.buildInboundRequest({
+        fromNumber: newAddress,
+        content: "YES",
+        dateSent: new Date().toISOString(),
+      }),
+    );
+    expect(yes.status).toBe(200);
     const linked = await waitForDatabase<{ userId: string; botId: string }>(() =>
       findIdentity(newAddress),
     );

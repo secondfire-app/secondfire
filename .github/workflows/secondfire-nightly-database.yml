@@ -3,12 +3,15 @@ name: Secondfire nightly database
 # Every PostgreSQL suite, on the database a deployment has: far more than a pull request waits for.
 # GitHub starts scheduled workflows only from the default branch, so the schedule lives in a caller
 # there: see `nightly-database` in docs/secondfire/MAP.md. A pull request runs it only when it
-# changes the run itself.
+# changes the run itself or the regression suites below.
 on:
   workflow_call:
   pull_request:
     paths:
       - .github/workflows/secondfire-nightly-database.yml
+      - apps/api/src/billing/byok-trial-owner.postgres.test.ts
+      - apps/api/src/email/model-connection-email.postgres.test.ts
+      - packages/testkit/src/product/secondfire-pilot.postgres.test.ts
       - packages/testkit/src/cli/harness.ts
       - packages/testkit/src/cli/secondfire-known-suites.json
       - packages/testkit/src/cli/secondfire-suite-report*.ts
