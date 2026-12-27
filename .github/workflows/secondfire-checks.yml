@@ -27,7 +27,7 @@ jobs:
           pnpm --dir packages/testkit exec playwright install chromium > /dev/null
           export SECONDFIRE_PILOT_CHROMIUM="$(cd packages/testkit && node -p 'require("@playwright/test").chromium.executablePath()')"; fi
           cd ${{ matrix.tree }}/infra/sandboxes/computer/secondfire-freefall/tests
-          n=0; b=0; end=$((SECONDS + 240))
-          while [ $SECONDS -lt $end ]; do n=$((n+1)); python3 -B -W ignore -m unittest test_pilot_window > out 2>&1 || { b=$((b+1)); grep -E "^(FAIL|ERROR|AssertionError|[A-Za-z]*Error)|skipped" out | cut -c1-400 | sed 's/^/BAD /'; }; done
+          n=0; b=0; end=$((SECONDS + 900))
+          while [ $SECONDS -lt $end ]; do n=$((n+1)); python3 -B -W ignore -m unittest test_pilot_opened.OpenedTest.test_a_link_opened_its_page_when_only_that_one_was_stopped > out 2>&1 || { b=$((b+1)); grep -E "^(FAIL|ERROR|AssertionError|[A-Za-z]*Error)|skipped" out | cut -c1-400 | sed 's/^/BAD /'; }; done
           tail -3 out | sed 's/^/LOG /'
           echo "WHERE ${{ matrix.tree }} ${{ matrix.browser }}: $b bad of $n"

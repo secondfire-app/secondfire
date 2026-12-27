@@ -58,8 +58,6 @@ PAGES = {
     "/told": HEAD + FORM.replace("/session", "/echo"), "/moved": HEAD + FORM.replace("/session", "/keep"),
     "/wrong": HEAD + FORM.replace("/session", "/refuses"), "/asks": HEAD + FORM.replace("/session", "/form"),
     "/slips": HEAD + FORM.replace("/session", "/refuses") + "<script>f.addEventListener('submit', () => { fetch('/other-one', { method: 'POST', body: pass.value }) })</script>",
-    "/marks": HEAD + FORM.replace("/session", "/marked"),
-    "/slow": SCRIPT % "fetch('/session', { method: 'POST', body: new URLSearchParams(new FormData(f)) }).then(() => setTimeout(() => { location = '/home' }, 1200))",
     # Pages that a site turns away to one to sign in, by what it does with the login it gets there.
     **{f"/in/{how}": HEAD + FORM.replace("/session", f"/try/{how}") for how in ("back", "late", "home", "sorry", "again", "code", "mine")},
     "/redirect": HEAD + FORM.replace("/session", "/found"), "/fail": HEAD + FORM.replace("/session", "/broken"),
@@ -99,8 +97,7 @@ class Site(pilot_lab.Handler):
             self.send_header("Location", "/again" if self.path == "/keep" else "/home")
             self.send_header("Content-Length", "0")
             return self.end_headers()
-        page = {"/form": FORM, "/marked": "<input aria-label=Email aria-invalid=true><button>Avanti</button>"}
-        self.reply(f"<p>{body}</p>" if self.path == "/echo" else HEAD + page.get(self.path, "<h1>Benvenuta</h1>"),
+        self.reply(f"<p>{body}</p>" if self.path == "/echo" else HEAD + (FORM if self.path == "/form" else "<h1>Benvenuta</h1>"),
                    {"/broken": 503, "/refuses": 401}.get(self.path, 200))
 
 
@@ -225,15 +222,6 @@ class LoginTest(PageTest):
             with self.subTest(path):
                 found, posts = self.sign_in(path)
                 self.assertEqual((found.get("done"), found.get("refused"), len(posts)), ("done", refused, 1), found)
-
-    def test_a_page_that_says_that_a_login_did_not_get_in_is_told(self):
-        """Only by what needs no reading, and only once it stays: one that has words alone says nothing here."""
-        for path, wrong in (("/asks", True), ("/marks", True), ("/login", None), ("/slow", None), ("/in/sorry", None)):
-            with self.subTest(path):
-                found, posts = self.sign_in(path, wrong=True)
-                self.assertEqual((found.get("done"), found.get("wrong"), found.get("refused"), len(posts)), ("done", wrong, None, 1), found)
-        found, _ = self.sign_in("/asks")
-        self.assertNotIn("wrong", found)
 
     def test_a_login_got_in_only_where_its_site_then_gives_what_it_had_turned_away(self):
         """`starts`: the job began at an address that its site does not give to just anybody."""

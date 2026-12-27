@@ -32,7 +32,6 @@ ARRIVE_S = 10
 # How long a request may wait for the page to say what it is part of.
 TELL_S = 0.15
 WATCH = {"autoAttach": True, "waitForDebuggerOnStart": True, "flatten": True}
-FIELDS = ("INPUT", "SELECT", "TEXTAREA")
 PAGES, SHARED = ("page", "iframe"), ("service_worker", "shared_worker")
 # What a page says without waiting for an answer.
 PASSING = ("Ping", "CSPViolationReport")
@@ -773,17 +772,14 @@ class Gate(Ends):
         found = self.client.call("Network.getResponseBody", {"requestId": number}, session_id=session, timeout_s=2)
         return base64.b64decode(found["body"]).decode("utf-8", "replace") if found["base64Encoded"] else found["body"]
 
-    def asks_password(self, session, wrong=False):
-        """Whether a field for a password is in view on this page, or in a part of it. `wrong`: or any field that the
-        page marks as wrong, as it tells those who cannot see it."""
+    def asks_password(self, session):
+        """Whether a field for a password is in view on this page, or in a part of it."""
         rest = [self.client.call("DOM.getDocument", {"depth": -1, "pierce": True}, session_id=session)["root"]]
         while rest:
             node = rest.pop()
             rest += [*node.get("children", []), *node.get("shadowRoots", []), *filter(None, [node.get("contentDocument")])]
             said = node.get("attributes", [])
-            said = {name: value.lower() for name, value in zip(said[::2], said[1::2])}
-            if (node["nodeName"] == "INPUT" and said.get("type") == "password"
-                    or wrong and node["nodeName"] in FIELDS and said.get("aria-invalid", "false") not in ("", "false")):
+            if node["nodeName"] == "INPUT" and dict(zip(said[::2], said[1::2])).get("type", "").lower() == "password":
                 # One that is not drawn has no place.
                 with contextlib.suppress(RuntimeError):
                     self.client.call("DOM.getBoxModel", {"backendNodeId": node["backendNodeId"]}, session_id=session)

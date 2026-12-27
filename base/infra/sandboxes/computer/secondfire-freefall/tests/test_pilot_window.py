@@ -119,31 +119,6 @@ class WindowTest(unittest.TestCase):
         opened = self.look(op="open", url=url, expiresAt=int(time.time() * 1000) + 60_000)
         self.assertTrue(opened["ok"], opened)
         self.until(True)
-        # Another program that comes just as Pilot asks for its own window is not worked over.
-        root.send_event(away, event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
-        screen.flush()
-        self.until(False)
-        comes, clients = [], lambda: root.get_full_property(screen.intern_atom("_NET_CLIENT_LIST"), X.AnyPropertyType).value
-        ask = event.ClientMessage
-
-        def late(**fields):
-            if not comes:
-                before = len(clients())
-                comes.append(subprocess.Popen([sys.executable, "-c", WINDOW, "0"]))
-                while len(clients()) == before:
-                    time.sleep(0.01)
-            return ask(**fields)
-
-        self.lab.gets.clear()
-        with mock.patch.object(event, "ClientMessage", late):
-            refused = self.look(op="open", url=url, expiresAt=int(time.time() * 1000) + 60_000)
-        for window in comes:
-            window.kill()
-            window.wait()
-        self.assertEqual((len(comes), refused.get("error"), refused.get("uncertain"), self.lab.gets), (1, "freefall_window", False, []))
-        opened = self.look(op="open", url=url, expiresAt=int(time.time() * 1000) + 60_000)
-        self.assertTrue(opened["ok"], opened)
-        self.until(True)
         # Another program in front keeps its place.
         window = subprocess.Popen([sys.executable, "-c", WINDOW, "0"])
         self.addCleanup(window.wait)

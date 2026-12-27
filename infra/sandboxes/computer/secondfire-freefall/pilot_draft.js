@@ -177,3 +177,28 @@ async function _pilotDraft(spec, page) {
   if (fields.length > 40 || size > 20_000) return { long: true };
   return { ...here, fields, hidden, secrets, form: form && sealed(form, by) };
 }
+
+/** Where on the screen a text that is written in several pieces has any of these words, `at` its frame. */
+function _pilotWhere({ at, pieces, text }, words) {
+  const boxes = [];
+  let start = 0;
+  const starts = pieces.map(({ data }) => {
+    const from = start;
+    start += data.length;
+    return from;
+  });
+  const place = (offset) => {
+    const piece = starts.findLastIndex((from) => from <= offset);
+    return [pieces[piece], offset - starts[piece]];
+  };
+  for (const word of words)
+    for (let from = text.indexOf(word); from >= 0; from = text.indexOf(word, from + 1)) {
+      const range = pieces[0].ownerDocument.createRange();
+      range.setStart(...place(from));
+      const [last, offset] = place(from + word.length - 1);
+      range.setEnd(last, offset + 1);
+      for (const r of range.getClientRects())
+        boxes.push([r.left + at.x, r.top + at.y, r.width, r.height].map((n) => Math.round(n)));
+    }
+  return boxes;
+}
