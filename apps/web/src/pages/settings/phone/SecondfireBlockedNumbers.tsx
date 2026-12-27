@@ -1,18 +1,18 @@
 import { useLingui } from "@lingui/react/macro";
 import type { BlockChange } from "@rakazo/i18n/blocked-numbers";
 import { blockCopy, visibleBlocks } from "@rakazo/i18n/blocked-numbers";
-import { Button, Input } from "@rakazo/ui-web";
+import { Button, Input, SectionHeading } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Plus } from "lucide-react";
 import { useState } from "react";
-import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { Notice } from "../../components/Notice";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
+import { Notice } from "../../../components/Notice";
 import {
   SettingsGroup,
   SettingsListRow,
   SettingsRow,
-} from "../../components/settings/SettingsRows";
-import { useSave, useSpaceQueries } from "../../lib/query/query";
+} from "../../../components/settings/SettingsRows";
+import { useSave, useSpaceQueries } from "../../../lib/query/query";
 
 export function BlockLink({ open }: { open: () => void }) {
   const { i18n } = useLingui();
@@ -63,7 +63,7 @@ export function BlockPage({ back }: { back: () => void }) {
         {c.back}
       </Button>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">{c.title}</h2>
+        <SectionHeading variant="heading">{c.title}</SectionHeading>
         {data?.manage && !adding && (
           <Button size="sm" variant="secondary" onClick={() => add(true)}>
             <Plus />
@@ -147,6 +147,7 @@ export function BlockPage({ back }: { back: () => void }) {
                         <Button
                           size="sm"
                           variant="ghost"
+                          aria-label={`${c.remove} ${row.number}`}
                           onClick={() =>
                             confirm({ action: "remove", number: row.number, origin: row.origin })
                           }

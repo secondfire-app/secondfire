@@ -59,7 +59,7 @@ import {
 import { threadSnapshot } from "../threads/thread-snapshot.js";
 import { resolveThreadTarget } from "../threads/thread-target.js";
 import type { RouterContext } from "./context.js";
-import { phoneBlockRoutes } from "./secondfire-blocked-numbers.js"; // SECONDFIRE: phone-callbacks
+import { phoneBlockRoutes } from "./phone/secondfire-blocked-numbers.js"; // SECONDFIRE: phone-callbacks
 import { meDto } from "./shared.js";
 
 /**

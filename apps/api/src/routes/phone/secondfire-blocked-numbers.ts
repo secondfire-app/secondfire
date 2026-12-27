@@ -1,5 +1,5 @@
 import { blockAccess, blockedNumbers, changeBlock } from "@rakazo/adapters";
-import type { RouterContext } from "./context.js";
+import type { RouterContext } from "../context.js";
 export function phoneBlockRoutes({ deps, authed: { spaceSettings: routes } }: RouterContext) {
   return {
     blockAccess: routes.blockAccess.handler(

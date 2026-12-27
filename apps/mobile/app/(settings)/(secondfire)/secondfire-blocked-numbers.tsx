@@ -6,6 +6,7 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Button } from "react-native";
 import { glassHeaderOptions } from "../../../components/native/glass-title";
+import { NativeActionButton } from "../../../components/native/native-action-button";
 import {
   SettingsGroup,
   SettingsInputRow,
@@ -65,8 +66,12 @@ function Page({ spaceId }: { spaceId: string }) {
           ...glassHeaderOptions(c.title),
           headerRight: () =>
             data?.manage ? (
-              <Button
-                title={adding ? c.cancel : c.add}
+              <NativeActionButton
+                prominence="quiet"
+                variant="text"
+                size="compact"
+                fill={false}
+                label={adding ? c.cancel : c.add}
                 onPress={() => (adding ? clear() : add(true))}
               />
             ) : null,
@@ -118,8 +123,13 @@ function Page({ spaceId }: { spaceId: string }) {
                     detail={(row.name ? `${row.number}\n` : "") + c.detail(row)}
                     trailing={
                       data.manage ? (
-                        <Button
-                          title={c.remove}
+                        <NativeActionButton
+                          prominence="quiet"
+                          variant="text"
+                          size="compact"
+                          fill={false}
+                          accessibilityLabel={`${c.remove} ${row.number}`}
+                          label={c.remove}
                           disabled={change.pending}
                           onPress={() =>
                             confirm({ action: "remove", number: row.number, origin: row.origin })

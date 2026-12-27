@@ -3330,10 +3330,11 @@ The server setting `SECONDFIRE_PHONE_CALLBACKS=1` enables per-call plans. Stop c
 
 ### Secondfire files
 
-- `packages/contracts/src/spaces/secondfire-blocked-numbers.ts` and `apps/api/src/routes/secondfire-blocked-numbers.ts` expose Space-bound list and change operations.
+- `packages/contracts/src/spaces/secondfire-blocked-numbers.ts` and `apps/api/src/routes/phone/secondfire-blocked-numbers.ts` expose Space-bound list and change operations.
 - `packages/adapters/src/phone-calls/callback/blocked-numbers.ts` checks membership and reuses encrypted suppression. Run `packages/adapters/src/phone-calls/callback/blocked-numbers.postgres.test.ts` with the disposable database.
-- `packages/i18n/src/secondfire-blocked-numbers.ts` and `packages/i18n/src/secondfire-blocked-numbers.test.ts` share copy and search across settings pages.
-- `apps/web/src/pages/settings/SecondfireBlockedNumbers.tsx` provides the browser and desktop page.
+- `packages/i18n/src/phone/secondfire-blocked-numbers.ts` and `packages/i18n/src/phone/secondfire-blocked-numbers.test.ts` share copy and search across settings pages.
+- `apps/web/src/pages/settings/phone/SecondfireBlockedNumbers.tsx` provides the browser and desktop page.
+- `docs/secondfire/blocked-numbers/desktop-light.png`, `docs/secondfire/blocked-numbers/desktop-dark.png`, `docs/secondfire/blocked-numbers/mobile-light.png` and `docs/secondfire/blocked-numbers/mobile-dark.png` show local previews with invented contacts and simulated native chrome.
 - `apps/mobile/components/settings/secondfire-block-link.tsx` opens `apps/mobile/app/(settings)/(secondfire)/secondfire-blocked-numbers.tsx` on iPhone and Android.
 - `apps/api/src/cli/admin/secondfire-unblock.ts` and `apps/api/src/cli/admin/secondfire-unblock.test.ts` implement confirmed operator removal through the short hook in `apps/api/src/cli/admin/commands.ts`. Input comes from a pipe. The database holds an authenticated encrypted contact alongside the keyed lookup, origin and timestamp. Only clear requests block calls. A failed personal review adds a private warning after the line closes. An interrupted handover checks the stored transcript at terminal status. Removing a block records the Space and approver in the same transaction.
 - `packages/db/src/encryption/secondfire-phone-blocks.ts` reseals contacts under current Space keys through the re-encryption hook in `packages/db/src/encryption/content-migration.ts`. Lookup fingerprints stay stable.
