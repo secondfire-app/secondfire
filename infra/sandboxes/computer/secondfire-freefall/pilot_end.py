@@ -89,6 +89,10 @@ class Ends:
         self.lost = self.sent = False
         self.doubts = {}
         self.drop("refused")
+        if self.holding:
+            # A browser ends with its last tab, so this one stays. It is there before the others go, and never one of them:
+            # a tab that opens while they close is emptied and closed as well, and Chromium does not always say so in time.
+            self.own = self.client.call("Target.createTarget", {"url": "about:blank", "background": True})["targetId"]
         sure = True
         for _ in range(MOST_TABS):
             self.client.call("Browser.getVersion")
@@ -126,24 +130,23 @@ class Ends:
     def leave_none(self):
         """The job is over, and so is its browser: no page, and no script without one, is there when nobody holds it any
         more. What they still try as they go is stopped, and told, like all that comes after the last gesture."""
-        own = self.client.call("Target.createTarget", {"url": "about:blank"})["targetId"]
         for _ in range(MOST_TABS):
             self.client.call("Browser.getVersion")
-            rest = {target: {self.sites_of.get(target, "null")} for target in self.at if target != own}
+            rest = {target: {self.sites_of.get(target, "null")} for target in self.at if target != self.own}
             sites = set().union(*rest.values(), self.served(), (origin(one["url"]) for one in pilot_guard.there(self.client).values()))
             if not self.shut(rest, sites, dict(closed=set(), dropped=set())):
                 return False
-            if self.alone(own):
+            if self.alone():
                 return True
         return self.doubt("crowded")
 
-    def alone(self, own):
-        """Whether nothing but this tab is there. A service worker that the browser forgot lives on for as long as it is
+    def alone(self):
+        """Whether nothing but the tab that stays is there. A service worker that the browser forgot lives on for as long as it is
         watched, so it is stopped first."""
         session, end = self.fresh_connections.session, time.monotonic() + ASKED_S
         for word in ("enable", "stopAllWorkers", "disable"):
             self.client.call(f"ServiceWorker.{word}", session_id=session)
-        while there := pilot_guard.there(self.client).keys() - {own}:
+        while there := pilot_guard.there(self.client).keys() - {self.own}:
             if time.monotonic() >= end:
                 break
             time.sleep(0.02)
@@ -154,6 +157,7 @@ class Ends:
         of them or were opened by one, and those without an address. A page can write a whole page into such a tab, and
         what that one sends Chromium tells as sent by the page that opened it, so nobody knows which of them it was."""
         there, found = tabs(self.client), {}
+        there.pop(self.own, None)
         empty = {one for one, info in there.items() if info["url"][:6] in ("", "about:")}
         for target in there.keys() & self.at.keys():
             found[target] = self.sites_of.get(target, "null")
@@ -207,6 +211,8 @@ class Ends:
             # What a page sends while its tab is closed can not be held, so first each one must be seen to be empty.
             there = tabs(self.client)
             full = {target for target in stuck.keys() & there.keys() if there[target]["url"] != EMPTY}
+            # An empty one has nothing to send, and does not always say that it goes.
+            self.emptied |= self.of(*(stuck.keys() - full))
             gone = close_tabs(self.client, set(stuck), LEAVES_S)
             if not forgotten >= serving:
                 forgotten |= self.unregister(serving - forgotten, FORGETS_S)
@@ -431,7 +437,7 @@ class Ends:
             if (self.word, page) in self.here or self.silent(session):
                 free.add(session)
             # A frame shares one thread with the page around it, which is older: that one is not busy any more.
-            elif page not in self.gone and session not in free:
+            elif page not in self.gone and session not in free | self.emptied:
                 left.add(page)
         return left
 
