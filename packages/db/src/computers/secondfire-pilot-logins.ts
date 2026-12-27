@@ -97,11 +97,13 @@ export async function standingPilotLogin(tx: Tx, run: Run, login: Login & { site
 /**
  * The one yes for good with this name. Each yes has a name of its own, also one for the same login, so whoever saw or
  * used an earlier one never ends a later one: not a list that was open for a while, and not the refusal of a site.
- * Whoever ends a yes by name does it through this. What else ends one ends the login, the bot or Pilot with it.
+ * Whoever changes or ends a yes by name asks for it with this, on the very row that is written: when another yes takes
+ * its place at that moment, PostgreSQL asks it again of the new one. A row that was looked up before is not asked again.
+ * What else ends one ends the login, the bot or Pilot with it.
  */
-const thisYes = (scope: Required<YesScope>, grant: string) => Prisma.sql`
-  FROM pilot_logins WHERE grant_id = ${grant} AND space_id = ${scope.spaceId}
-    AND user_id = ${scope.userId} AND bot_id = ${scope.botId}`;
+const thisYes = (scope: Required<YesScope>, grant = "") => Prisma.sql`
+  grant_id = ${grant} AND space_id = ${scope.spaceId} AND user_id = ${scope.userId}
+    AND bot_id = ${scope.botId}`;
 type YesScope = { spaceId: string; userId: string; botId?: string };
 
 /** Listed with the other standing permissions. `grantId` names the yes that is shown, and takes that one back. */
@@ -138,7 +140,7 @@ export async function removePilotLogin(
   grant: string,
 ) {
   // What was kept of it goes along.
-  return db.$executeRaw`DELETE ${thisYes(scope, grant)}`;
+  return db.$executeRaw`DELETE FROM pilot_logins WHERE ${thisYes(scope, grant)}`;
 }
 
 /**
@@ -160,7 +162,7 @@ export async function settlePilotLogin(
   { grant, came, back }: PilotUsedLogin,
 ) {
   if (!grant) return false;
-  const yes = Prisma.sql`id IN (SELECT id ${thisYes(scope, grant)})`;
+  const yes = thisYes(scope, grant);
   if (came === "confirmed") {
     await db.$executeRaw`UPDATE pilot_logins SET doubted_by = NULL WHERE ${yes}`;
     return false;
@@ -183,8 +185,7 @@ export const provePilotLogin = (
   { grant }: PilotUsedLogin,
   turned: string | undefined,
 ) => db.$executeRaw`
-  UPDATE pilot_logins SET proof = ${turned ?? null}
-  WHERE id IN (SELECT id ${thisYes(scope, grant ?? "")})`;
+  UPDATE pilot_logins SET proof = ${turned ?? null} WHERE ${thisYes(scope, grant)}`;
 
 /**
  * A later job was given what was kept, and its site gave the address with the seal `given`. That it did so says
@@ -199,7 +200,7 @@ export async function pilotLoginHeld(
 ) {
   const held = await db.$executeRaw`
     UPDATE pilot_logins SET proof = ${HELD}, doubted_by = NULL
-    WHERE id IN (SELECT id ${thisYes(scope, grant ?? "")}) AND proof = ${given}`;
+    WHERE ${thisYes(scope, grant)} AND proof = ${given}`;
   return held > 0;
 }
 
@@ -212,6 +213,7 @@ async function endPilotLogin(
 ) {
   await db.$executeRaw`
     UPDATE pilot_work SET handed = NULL
-    WHERE effect_id = ${job} AND handed = ${grant} AND EXISTS (SELECT 1 ${thisYes(scope, grant)})`;
+    WHERE effect_id = ${job} AND handed = ${grant} AND EXISTS (
+      SELECT 1 FROM pilot_logins WHERE ${thisYes(scope, grant)})`;
   return removePilotLogin(db, scope, grant);
 }

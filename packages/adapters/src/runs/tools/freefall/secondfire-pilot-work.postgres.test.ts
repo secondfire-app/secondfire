@@ -51,13 +51,16 @@ import {
   leavePilotSite,
   pilotBrowser,
   pilotHistory,
+  pilotLoginHeld,
   pilotLogins,
   pilotSignedInSites,
   pilotWorkGrant,
+  provePilotLogin,
   provisionMessagingIdentity,
   removePilotLogin,
   runAsSystem,
   savePilotLogin,
+  settlePilotLogin,
   settlePilotSignIn,
   takePilotSignIn,
 } from "@rakazo/db";
@@ -3398,6 +3401,53 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       expect(await ended(runId)).toBe(0);
       expect(await pilotLogins(system, actor())).toHaveLength(1);
     });
+
+    type Late = Parameters<typeof settlePilotLogin>;
+    it.each<[string, (...late: Late) => Promise<unknown>]>([
+      ["a doubt", settlePilotLogin],
+      [
+        "an entry",
+        (db, run, job, used) => settlePilotLogin(db, run, job, { ...used, came: "confirmed" }),
+      ],
+      [
+        "what a site had turned away",
+        (db, run, _job, used) => provePilotLogin(db, run, used, "late"),
+      ],
+      ["a later job that got in", (db, run, _job, used) => pilotLoginHeld(db, run, used, TURNED)],
+    ])(
+      "keeps %s of an earlier yes off the one that takes its place just then",
+      async (name, late) => {
+        const id = await save();
+        signInPage();
+        const seen: Array<Awaited<ReturnType<typeof atWork>>> = [];
+        await first(async () => void seen.push(await atWork(id)));
+        const [{ run, job, login }] = seen as [(typeof seen)[0]];
+        const [before] = await pilotLogins(system, actor());
+        const used = { ...login, grant: before!.grantId! };
+        await system.$executeRaw`UPDATE pilot_logins SET proof = ${TURNED}`;
+        const doubt = name === "a doubt" ? null : "its own";
+        let writing: Promise<unknown> | undefined;
+        await system.$transaction(async (tx) => {
+          await savePilotLogin(tx, run, login);
+          await tx.$executeRaw`UPDATE pilot_logins SET doubted_by = ${doubt}, proof = ${TURNED}`;
+          const [{ pid }] = await tx.$queryRaw<[{ pid: number }]>`SELECT pg_backend_pid() AS pid`;
+          // It found the yes as it was, and waits for this one.
+          writing = late(system, run, job, used);
+          await pollUntil(
+            async () =>
+              (
+                await system.$queryRaw<unknown[]>`
+                SELECT 1 FROM pg_stat_activity WHERE ${pid}::int = ANY(pg_blocking_pids(pid))`
+              ).length > 0,
+            { intervalMs: 10, timeoutMs: 5000, waitingFor: "the late one to wait" },
+          );
+        });
+        await writing;
+        expect(
+          await system.$queryRaw`SELECT doubted_by, proof FROM pilot_logins WHERE bot_id = ${run.botId}`,
+        ).toEqual([{ doubted_by: doubt, proof: TURNED }]);
+      },
+    );
 
     it("stays when a site forgets, again and again, a sign-in that had worked", async () => {
       await save();
