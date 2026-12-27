@@ -18,6 +18,7 @@ import {
   sharedBotMessagingIdentity,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
+import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 import type { IdentityRow, MessagingInboundDeps } from "./messaging-inbound.js";
 import { senderName } from "./messaging-routine-wakes.js";
 import { replyAfterPilotStop, unconfirmedPilotStop } from "./secondfire-pilot-stop-reply.js"; // SECONDFIRE: freefall-engine
@@ -95,7 +96,8 @@ export async function tryRedeemLinkCode(
             idempotencyKey: held.promptKey,
             kind: "link",
             threadId: event.threadId,
-            body: `This connects this chat to the Rakazo account ${maskEmail(user.email)} and the agent "${bot?.name ?? "your agent"}". Reply YES to connect.`,
+            // SECONDFIRE: brand
+            body: `This connects this chat to the ${productName} account ${maskEmail(user.email)} and the agent "${bot?.name ?? "your agent"}". Reply YES to connect.`,
           },
         ],
         { replace: true },
@@ -175,7 +177,8 @@ export function latestPrompt(deps: MessagingInboundDeps, identity: IdentityRow) 
 
 type LatestPrompt = Awaited<ReturnType<typeof latestPrompt>>;
 
-export const UNVERIFIED_ANSWER_REPLY = "For safety, approve this in the Rakazo app.";
+// SECONDFIRE: brand
+export const UNVERIFIED_ANSWER_REPLY = `For safety, approve this in the ${productName} app.`;
 
 /** How long a channel invite or connection request can be answered by text. */
 const TEXT_ANSWER_WINDOW_MS = 24 * 60 * 60 * 1000;

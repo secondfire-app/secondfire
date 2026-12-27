@@ -32,6 +32,8 @@ In v0.43 the live screen hook in `packages/adapters/src/calls/live-screen.ts` ch
 
 The v0.44.1 integration ends at `27a382632a5106e9ffc29ecc48de02120e6d4907`, 53 commits including v0.44.0 and v0.44.1. The experimental Mac client remains separate from the shipped apps. The server preset still controls optional services.
 
+The chat-link prompt and the notice for an unverified SMS or RCS use `productName` in `messaging-owner-commands.ts`. The offline Slack scenario in `packages/testkit/src/evals/runner.ts` confirms the code in the chat before sending work. The group invitation journey uses a verified transport. The inbound unit suite separately checks that an unverified answer changes no membership.
+
 Metro canonicalizes the mobile build flag so the installed scheme also works with older build profiles. Database fixtures in `byok-plan.postgres.test.ts`, `group-restore.postgres.test.ts` and `space-members.postgres.test.ts` start the store trial with an unused owner, verify automatic default membership and expect the Team Computer permission check before a takeover conflict.
 
 The v0.44.1 integration also keeps the connection-specific model lookup in `run-model.ts` for both ChatGPT sign-ins. The teaching route checks control rights before dispatch. The recording transaction rechecks the same lease under lock using `holdsComputerControl`. The protected RPC list in `authorization.test.ts` includes Pilot history, browser notification settings and opening an alert. The secret cleanup inventory includes the web push subscription encrypted locally by the push token store.
