@@ -260,7 +260,7 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     since,
   }),
   /** Opens the page of the job for its person, in an empty browser that Pilot does not go on with. */
-  z.strictObject({ command, op: z.literal("open"), job, url: PilotStart, sites, own: PilotOwnSchema, since }),
+  z.strictObject({ command, op: z.literal("open"), url: PilotStart, sites, since }),
   /**
    * The person had the browser to themselves and gave it back. Their pages are closed unread, only what this one site
    * knows of them stays, and the page of the job opens with the hold on.

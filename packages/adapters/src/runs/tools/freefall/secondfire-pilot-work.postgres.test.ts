@@ -23,7 +23,12 @@ import type {
   PilotPageCommand,
   PilotSignIn,
 } from "@rakazo/contracts";
-import { encodeLoginSecret, PILOT_KNOWS, PILOT_SITES_MAX } from "@rakazo/contracts";
+import {
+  encodeLoginSecret,
+  PILOT_KNOWS,
+  PILOT_SITES_MAX,
+  PilotPageCommandSchema,
+} from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
@@ -378,6 +383,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
             throw new Error("Not the start of Pilot's own computer");
           if (machine.old && ["signIn", "keep", "files"].some((field) => field in command))
             throw new SandboxRequestRejectedError();
+          // The supervisor answers no other.
+          PilotPageCommandSchema.parse(command);
           const reply = await pilotPage(command);
           if (command.op === "end") machine.on.pop();
           return reply;
