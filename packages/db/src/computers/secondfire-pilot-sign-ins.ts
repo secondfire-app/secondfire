@@ -321,7 +321,7 @@ export function pilotSignedInSites(
 }
 
 /** A browser that a person has to themselves on a site they left. `card`: what still asks them to sign in there. */
-export type PilotLeft = {
+type PilotLeft = {
   runId: string;
   job: string;
   computer: ComputerRef;
