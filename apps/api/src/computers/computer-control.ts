@@ -557,12 +557,17 @@ export async function computerScreenContext(
   computerId: string,
   botId: string,
   operationId: string,
+  known?: { runId: string; fence: number; expiresAt: Date } | null, // SECONDFIRE: freefall-engine
 ): Promise<AdapterContext> {
   const context = computerContext(actor, botId, operationId);
-  const lease = await prisma.computerExecutionLease.findUnique({
-    where: { computerId_botId: { computerId, botId } },
-    select: { runId: true, fence: true, expiresAt: true },
-  });
+  // SECONDFIRE: freefall-engine
+  const lease =
+    known !== undefined
+      ? known
+      : await prisma.computerExecutionLease.findUnique({
+          where: { computerId_botId: { computerId, botId } },
+          select: { runId: true, fence: true, expiresAt: true },
+        });
   if (!lease || lease.expiresAt.getTime() <= Date.now()) return context;
   return { ...context, screenLeaseId: screenLeaseIdForRun(lease, lease.runId) };
 }

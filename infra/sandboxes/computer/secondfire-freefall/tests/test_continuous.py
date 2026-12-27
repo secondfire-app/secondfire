@@ -142,7 +142,7 @@ class PilotTest(unittest.IsolatedAsyncioTestCase):
         dict(n=3, role="AXButton", title="Acquisti", x=20, y=120, w=80, h=20),
     ]
 
-    async def job(self, turns, answers=None, complete=False):
+    async def job(self, turns, answers=None, complete=False, task="Apri la scheda e scrivi una nota", focus=None):
         self.packets, self.checked = [], []
         turns, over = list(turns), False
         shade = 0
@@ -154,7 +154,7 @@ class PilotTest(unittest.IsolatedAsyncioTestCase):
                 # Every gesture changes the page, so each turn has something new to look at.
                 Image.new("RGB", (320, 200), (250 - shade, 250, 250)).save(output, "JPEG")
                 return dict(view=dict(frame=base64.b64encode(output.getvalue()).decode(),
-                                      revision=f"abc-{len(self.packets) + 1}", elements=self.elements))
+                                      revision=f"abc-{len(self.packets) + 1}", elements=self.elements, focus=focus))
             self.packets.append(data)
             if data["status"] == "ask":
                 raise EOFError
@@ -186,7 +186,7 @@ class PilotTest(unittest.IsolatedAsyncioTestCase):
 
         async with fixture_model(respond) as port:
             config = dict(endpoint=f"http://localhost:{port}/v1", model="fixture",
-                          pilot=True, seconds=20, task="Apri la scheda e scrivi una nota", token="fixture-token")
+                          pilot=True, seconds=20, task=task, token="fixture-token")
             with (private_home() as home,
                   patch.object(continuous.Controls, "request", staticmethod(request))):
                 return await asyncio.wait_for(continuous.run(config, home), 25)
@@ -217,6 +217,44 @@ class PilotTest(unittest.IsolatedAsyncioTestCase):
         result = await self.job(['say "Apro la scheda"\nclick 40 20\n', "click 60 80\n"], complete=True)
         self.assertEqual([p["gestures"] for p in self.packets], [[dict(kind="click", x=40, y=20)]])
         self.assertEqual(result, dict(ending="done", said="Apro la scheda"))
+
+    async def test_zero_risk_cannot_answer_for_the_person(self):
+        # Synthetic system controls exercise the packaged engine. Pilot itself sees only the page.
+        for task, attrs in (
+            ("Restart the computer", dict(id="restart:")),
+            ("Shut down the computer", dict(id="shutdown:")),
+            ("Log out", dict(id="logout:")),
+            ("Lock the screen", dict(id="lockScreen:")),
+            ("Put the computer to sleep", dict(id="sleep:")),
+            ("Force quit the app", dict(id="forceQuit:")),
+            ("Finish registration", dict(title="Continue", dialog="You will be charged $32 today.")),
+            ("Complete the form", dict(title="Invia modulo")),
+        ):
+            with self.subTest(task=task):
+                self.elements = [dict(PilotTest.elements[0], **attrs)]
+                await self.expect_question(task)
+
+    async def expect_question(self, task):
+        with self.assertRaises(EOFError):
+            await self.job(["press #1\npress tab\n"], task=task)
+        self.assertEqual([(p["status"], p["gestures"]) for p in self.packets],
+                         [("ask", [dict(kind="click", x=40, y=20)])])
+
+    async def test_system_permission_needs_the_person(self):
+        host = "com.apple.usernotificationcenter"
+        self.elements = [dict(self.elements[0], title="Allow", dialog="Example would like to access the camera.")]
+        with patch.object(continuous, "APP", host), patch.object(continuous.pilot_work, "APP", host):
+            await self.expect_question("Give Example camera access")
+
+    async def test_password_paste_asks_even_though_pilot_cannot_paste(self):
+        self.elements = [dict(self.elements[0], role="AXSecureTextField", title="Password")]
+        client = continuous.pilot_work
+        with patch.object(client, "asked_line", wraps=client.asked_line) as question:
+            with self.assertRaises(ValueError):
+                await self.job(["press control+v\n"], focus=1)
+            question.assert_called_once()
+            self.assertIn("credentials", question.call_args.args[0])
+        self.assertEqual(self.packets, [])
 
     async def test_a_question_of_freefall_goes_to_the_worker_unanswered(self):
         self.risky = ("click 40 20",)

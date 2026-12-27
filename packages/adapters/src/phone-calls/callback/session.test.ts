@@ -704,7 +704,7 @@ it("corrects a divergent outcome even if the reviewer is unavailable", async () 
   expect(notify).toHaveBeenCalledWith(expect.stringContaining("needs checking"));
 });
 
-it.each(["Clear", "clear.", "", "unclear", "possible", "slow"])(
+it.each(["unchecked", "Clear", "clear.", "", "unclear", "possible", "slow"])(
   "does not suppress a normal conversation on %s",
   async (result) => {
     const { session, judge, changes } = fixture();
@@ -717,7 +717,9 @@ it.each(["Clear", "clear.", "", "unclear", "possible", "slow"])(
     await vi.advanceTimersByTimeAsync(2001);
     expect(await end).toBe(false);
     expect(changes).toEqual(
-      result.toLowerCase().startsWith("clear") ? [] : [{ kind: "unchecked" }],
+      result === "unchecked" || result.toLowerCase().startsWith("clear")
+        ? []
+        : [{ kind: "unchecked" }],
     );
   },
 );

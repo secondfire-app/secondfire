@@ -186,6 +186,7 @@ export class DockerSandboxProvider implements SandboxProvider {
       ...(context.cancelRunWork ? { "x-rakazo-cancel-run-work": "1" } : {}),
       ...(context.pilotBoot ? { "x-rakazo-pilot-boot": context.pilotBoot } : {}), // SECONDFIRE: freefall-engine
       ...(context.pilotKeep ? { "x-rakazo-pilot-keep": context.pilotKeep } : {}), // SECONDFIRE: freefall-engine
+      ...(context.pilotBeside ? { "x-secondfire-pilot-beside": "1" } : {}), // SECONDFIRE: freefall-engine
     };
   }
 

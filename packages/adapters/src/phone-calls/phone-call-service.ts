@@ -51,7 +51,7 @@ import {
   callbacksEnabled,
   initialFacts,
 } from "./callback/plan.js"; // SECONDFIRE: phone-callbacks
-import { blockedCall, refreshOutcome } from "./callback/store.js"; // SECONDFIRE: phone-callbacks
+import { blockedCall, refreshOutcome, reviewLostHandover } from "./callback/store.js"; // SECONDFIRE: phone-callbacks
 import type { PhoneCallBlock } from "./phone-call-cards.js";
 import {
   appendPhoneCallLines,
@@ -104,6 +104,7 @@ export interface TelephonyLimits {
 }
 
 export interface PhoneCallServiceDeps {
+  review?: import("./callback/review.js").Reviewer; // SECONDFIRE: phone-callbacks
   prisma: PrismaClient;
   events: Pick<ThreadEvents, "notify">;
   jobs: JobPublisher;
@@ -648,6 +649,7 @@ export class PhoneCallService {
             status: true,
             endReason: true,
             userHangupPending: true,
+            handoverUntil: true, // SECONDFIRE: phone-callbacks
             facts: true, // SECONDFIRE: phone-callbacks
             outcome: true,
             connectedAt: true,
@@ -723,6 +725,8 @@ export class PhoneCallService {
         this.deps.events.notify(call.threadId, card.seq),
       );
     await this.signal(callId);
+    if (call.handoverUntil)
+      await bestEffort("review an interrupted handover", reviewLostHandover(this.deps, call.id)); // SECONDFIRE: phone-callbacks
     if (result.opening) {
       await abortableDelay(PHONE_MEDIA_TAIL_MS);
       await this.wakeAfterMedia(callId, call.threadId);

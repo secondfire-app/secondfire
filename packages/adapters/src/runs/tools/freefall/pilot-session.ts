@@ -34,6 +34,7 @@ import {
   keepPilotStep,
   markPilotAction,
   notePilotWork,
+  pilotBrowser,
   pilotCardSteps,
   pilotLoginTried,
   pilotSendInDoubt,
@@ -44,6 +45,7 @@ import {
 import * as z from "zod";
 import type { RunContext } from "../../assembly/run-context.js";
 import { openLogin, siteLogin } from "./login.js";
+import { pilotRef } from "./pilot-browser.js";
 import type { PilotEnding } from "./pilot-work.prompt.js";
 import { PILOT_UNSEEN, pilotTask } from "./pilot-work.prompt.js";
 import type { Planner } from "./planner.js";
@@ -231,13 +233,16 @@ function shown(work: PilotWork, step: PilotStep) {
   return step;
 }
 
-/** The bot's page, for one stretch of a job with nobody waiting on a card. */
+/** The page of the job, in Pilot's own computer, for one stretch with nobody waiting on a card. */
 export async function pilotPage(job: Job) {
   const { ctx, computer, id } = job;
   const { prisma } = ctx.deps;
   const run = { ...ctx.run, id: ctx.runId };
-  const first = await ownScreen(ctx, computer, null);
-  if (!first) throw new PilotStopped("closed");
+  const [first, browser] = await Promise.all([
+    ownScreen(ctx, computer, null),
+    pilotBrowser(prisma, ctx.runId, id),
+  ]);
+  if (!first || !browser) throw new PilotStopped("closed");
   const scope = JSON.stringify(first);
   let clock: number | undefined;
   const cards = ownWords(await pilotCardSteps(prisma, ctx.runId, id));
@@ -272,7 +277,7 @@ export async function pilotPage(job: Job) {
     try {
       reply = PilotPageReplySchema.parse(
         await ctx.deps.sandbox.pageBrowser!(
-          computer,
+          pilotRef(computer, browser),
           {
             ...request,
             ...(request.op !== "open" && { sites }),
@@ -285,7 +290,7 @@ export async function pilotPage(job: Job) {
             }),
             ...(clock && { since: clock }),
           } as PilotPageCommand,
-          { ...ctx.context, signal },
+          { ...ctx.context, signal, pilotBoot: browser.boot },
         ),
       );
     } catch {
@@ -369,14 +374,6 @@ export async function pilotPage(job: Job) {
   return { job, live, send, note, record, signed };
 }
 type Page = Awaited<ReturnType<typeof pilotPage>>;
-
-/** The site in front of the bot's screen, for the card that asks about a job there. */
-export async function frontSite(ctx: RunContext, computer: ComputerRef) {
-  const reply = PilotPageReplySchema.safeParse(
-    await ctx.deps.sandbox.pageBrowser!(computer, { command, op: "where" }, ctx.context),
-  );
-  return reply.data?.ok && "clock" in reply.data ? reply.data.site : undefined;
-}
 
 /** What an approved site says at the end, also once the ten minutes are over. Never another one. */
 export async function finalPage(page: Page, signal: AbortSignal) {
@@ -754,7 +751,14 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
     if (await pilotLoginTried(ctx.deps.prisma, ctx.runId, site)) throw new PilotStopped("signed");
     const login = await siteLogin(ctx, site);
     if (!login) throw new PilotStopped("login");
-    const ask = await stepOf(job, press, { ...target, pin: target.pin }, "delicate", { login });
+    const ask = await stepOf(
+      job,
+      press,
+      { ...target, pin: target.pin },
+      asked ? "engine" : "delicate",
+      { login },
+    );
+    if (asked) return { ask, expiresAt };
     const run = { ...ctx.run, id: ctx.runId };
     const standing = await ctx.deps.prisma.$transaction((tx) =>
       standingPilotLogin(tx, run, { ...login, site }),

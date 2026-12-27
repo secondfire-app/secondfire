@@ -15,7 +15,7 @@ import {
   waitingLine,
 } from "./readback.prompt.js";
 import type { Judge, Reviewer } from "./review.js";
-import { review, voiced } from "./review.js";
+import { review, suppressionReview, voiced } from "./review.js";
 import type { Change } from "./store.js";
 import { callbackStore, withoutClaims } from "./store.js";
 
@@ -197,13 +197,8 @@ export class CallbackSession {
     if (!terminal || this.stopped) return this.stopped;
     const answer = [...earlier, ...this.partyLines, this.partial].join("\n").trim();
     if (!answer) return false;
-    const result =
-      answer.length > 16000
-        ? ""
-        : (await review(this.judge, { kind: "suppression", answer }))
-            .trim()
-            .toLowerCase()
-            .replace(/\.$/, "");
+    const result = await suppressionReview(this.judge, answer);
+    if (result === "unchecked") return false;
     if (result === "block") await this.handle("stop_callbacks", {});
     if (result !== "clear" && !this.stopped) await this.save({ kind: "unchecked" });
     return this.stopped;

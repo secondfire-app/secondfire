@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { contentEncryptionOf, decryptText, withLease } from "@rakazo/db";
+import {
+  ciphertextKeyId,
+  contentEncryptionOf,
+  decryptText,
+  migrateContent,
+  withLease,
+} from "@rakazo/db";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { PHONE_CALL_INPUT, phoneCallFixture, postgresOnly } from "../phone-call.test-support.js";
 import { PHONE_CALL_LEASE_MS, phoneCallLeaseKey } from "../phone-call-recovery.js";
@@ -53,9 +59,59 @@ describe.runIf(postgresOnly)("callback persistence with the phone emulator", () 
           ),
         ),
       ).toEqual({ number: PHONE_CALL_INPUT.to, name: PHONE_CALL_INPUT.name });
-      expect(await unblockNumber(db.prisma, other.spaceId, PHONE_CALL_INPUT.to)).toBe(false);
-      expect(await unblockNumber(db.prisma, owner.spaceId, PHONE_CALL_INPUT.to)).toBe(true);
+      expect(await unblockNumber(db.prisma, other.spaceId, PHONE_CALL_INPUT.to, other.userId)).toBe(
+        false,
+      );
+      expect(await unblockNumber(db.prisma, owner.spaceId, PHONE_CALL_INPUT.to, owner.userId)).toBe(
+        true,
+      );
       expect(await blockedCall(db.prisma, owner.spaceId, PHONE_CALL_INPUT.to)).toBeUndefined();
+      const audit = await db.prisma.auditEvent.findMany({
+        where: { spaceId: owner.spaceId, action: "phone.unblocked" },
+      });
+      expect(audit).toHaveLength(1);
+      expect(audit[0]).toMatchObject({ actorId: owner.userId, createdAt: expect.any(Date) });
+      expect(JSON.stringify(audit)).not.toContain(PHONE_CALL_INPUT.to);
+    });
+  });
+  it("reseals private contacts on rotation while keeping the lookup stable", async () => {
+    const owner = await db.seed();
+    const id = await db.placed(db.service().calls, owner);
+    await db.fixture(async () => {
+      await withLease(
+        db.prisma,
+        phoneCallLeaseKey(id),
+        { ttlMs: PHONE_CALL_LEASE_MS },
+        async (lease) => callbackStore(db.prisma, id, lease)({ kind: "stop" }),
+      );
+      const key = await contentEncryptionOf(db.prisma)!.ring.rotate(owner.spaceId);
+      const read = async () =>
+        (
+          await db.prisma.$queryRaw<
+            { details: string; destination: string }[]
+          >`SELECT details,destination FROM phone_callback_blocks WHERE "spaceId"=${owner.spaceId}`
+        )[0]!;
+      const before = await read();
+      await migrateContent(db.prisma, { mode: "reencrypt", dryRun: true });
+      expect(await read()).toEqual(before);
+      await migrateContent(db.prisma, { mode: "reencrypt" });
+      const after = await read();
+      expect(ciphertextKeyId(after.details)).toBe(key.id);
+      expect(after.destination).toBe(before.destination);
+      expect(
+        JSON.parse(
+          decryptText(
+            key,
+            {
+              table: "phone_callback_blocks",
+              column: "details",
+              owner: owner.spaceId,
+              rowId: after.destination,
+            },
+            after.details,
+          ),
+        ),
+      ).toEqual({ number: PHONE_CALL_INPUT.to, name: PHONE_CALL_INPUT.name });
     });
   });
   it("fences competing writes, reads sealed answers and blocks a later ordinary call", async () => {

@@ -813,7 +813,11 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     sandbox,
   };
   mountBrowserSync(app, browserSyncDeps);
-  mountScreenTarget(app, prisma, env.screenProxySecret);
+  // SECONDFIRE: freefall-engine
+  mountScreenTarget(app, prisma, env.screenProxySecret, async (cookie) => {
+    const visitor = new Request(env.webOrigin, { headers: { cookie } });
+    return (await readSession(visitor, true))?.session.id;
+  });
   mountScriptAssets(app);
   mountBotAvatarFiles(app, prisma, async (request) => (await readSession(request, true))?.user.id);
   mountSharedPages(app, { prisma, artifacts }, requestClientIp);

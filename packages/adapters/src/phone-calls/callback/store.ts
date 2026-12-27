@@ -1,10 +1,19 @@
 import { createHmac } from "node:crypto";
 import type { HeldLease, Prisma, PrismaClient } from "@rakazo/db";
-import { assertLeaseHeld, contentEncryptionOf, encryptText, runAsSystem } from "@rakazo/db";
+import {
+  assertLeaseHeld,
+  contentEncryptionOf,
+  encryptText,
+  recordAuditEventInTransaction,
+  runAsSystem,
+} from "@rakazo/db";
 import { advisoryLock } from "../../locks/advisory-lock.js";
 import { updatePhoneCallCard } from "../phone-call-cards.js";
+import { readPhoneCallLines } from "../phone-call-readers.js";
 import type { Slot, State } from "./plan.js";
 import { callbackOutcome, PlanState } from "./plan.js";
+import type { Reviewer } from "./review.js";
+import { suppressionReview } from "./review.js";
 
 async function destination(prisma: unknown, spaceId: string, to: string) {
   const ring = contentEncryptionOf(prisma)?.ring;
@@ -46,13 +55,25 @@ export async function withoutClaims(prisma: PrismaClient, key: string, slots: Sl
   );
 }
 
-export async function unblockNumber(prisma: PrismaClient, spaceId: string, number: string) {
+export async function unblockNumber(
+  prisma: PrismaClient,
+  spaceId: string,
+  number: string,
+  userId: string,
+) {
   if (!/^\+[1-9]\d{6,14}$/.test(number)) return false;
   const token = await destination(prisma, spaceId, number);
-  return (
-    (await prisma.$executeRaw`DELETE FROM phone_callback_blocks WHERE "spaceId"=${spaceId} AND destination=${token}`) ===
-    1
-  );
+  return prisma.$transaction(async (tx) => {
+    const removed =
+      await tx.$executeRaw`DELETE FROM phone_callback_blocks WHERE "spaceId"=${spaceId} AND destination=${token}`;
+    if (!removed) return false;
+    await recordAuditEventInTransaction(tx, {
+      action: "phone.unblocked",
+      actor: { type: "user", id: userId },
+      spaceId,
+    });
+    return true;
+  });
 }
 
 export type Change =
@@ -60,12 +81,12 @@ export type Change =
   | { kind: "answer"; index: number; value: State["answers"][number] }
   | { kind: "claim" | "booked" | "withdrawn"; slot: Slot };
 
-export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease) {
+export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease | "ended") {
   return (change: Change) =>
     runAsSystem("save a callback decision", () =>
       prisma.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM phone_calls WHERE id=${id} FOR UPDATE`;
-        await assertLeaseHeld(tx, lease);
+        if (lease !== "ended") await assertLeaseHeld(tx, lease);
         const call = await tx.phoneCall.findUniqueOrThrow({
           where: { id },
           select: {
@@ -79,6 +100,11 @@ export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease
             userHangupPending: true,
           },
         });
+        if (
+          lease === "ended" &&
+          (call.status !== "ended" || !(change.kind === "stop" || change.kind === "unchecked"))
+        )
+          return false;
         const state = PlanState.parse(
           Array.isArray(call.facts)
             ? {
@@ -188,4 +214,44 @@ export async function refreshOutcome(
     (block) => (block.outcome === outcome ? null : { ...block, outcome }),
     true,
   );
+}
+
+// A completed redirect may never acquire a second media holder.
+export async function reviewLostHandover(
+  deps: Parameters<typeof refreshOutcome>[0] & { review?: Reviewer },
+  id: string,
+) {
+  const call = await runAsSystem("read a call that ended between media holders", () =>
+    deps.prisma.phoneCall.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        threadId: true,
+        userId: true,
+        spaceId: true,
+        botId: true,
+        transcript: true,
+        facts: true,
+      },
+    }),
+  );
+  if (!call || PlanState.safeParse(call.facts).data?.optedOut) return;
+  const answer = readPhoneCallLines(call)
+    .filter((l) => l.speaker === "party")
+    .map((l) => l.text)
+    .join("\n")
+    .trim();
+  const judge = deps.review;
+  if (!answer) return;
+  const result = await suppressionReview(
+    judge ? (input, signal) => judge(call, input, signal) : undefined,
+    answer,
+  );
+  if (result === "clear" || result === "unchecked") return;
+  await callbackStore(
+    deps.prisma,
+    id,
+    "ended",
+  )({ kind: result === "block" ? "stop" : "unchecked" });
+  await refreshOutcome(deps, call);
 }

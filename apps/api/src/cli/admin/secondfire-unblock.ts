@@ -25,7 +25,7 @@ export const unblockCommand: AdminCommand = {
       }
       if (!/^\+[1-9]\d{6,14}$/.test(number.trim()))
         throw new AdminCommandError("Expected one international number.");
-      const removed = await unblockNumber(prisma, spaceId, number.trim());
+      const removed = await unblockNumber(prisma, spaceId, number.trim(), userId);
       return { text: removed ? "Block removed." : "No matching block.", json: { removed } };
     };
   },

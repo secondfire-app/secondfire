@@ -80,6 +80,8 @@ export async function checkReviewEnd(
   await bridge.drain();
   if (handover) {
     expect(review).not.toHaveBeenCalled();
+    await calls.observe({ externalId, status: "completed" });
+    expect((await db.card(run, callId))?.outcome).toContain("Rileggi la trascrizione");
     return;
   }
   expect(review).toHaveBeenCalledOnce();
