@@ -133,8 +133,8 @@ class Gate(Ends):
         # The pages and frames there are, those that said they are gone, and those that answered the last call.
         self.token = "p" + secrets.token_hex(12)
         self.pages, self.gone, self.here, self.calls, self.told = {}, set(), set(), {}, []
-        # The tab that stays when the job is over, and those that were empty when they were closed.
-        self.own, self.emptied = None, set()
+        # What was empty when its tab was closed.
+        self.emptied = set()
         # Workers do not go with their page at once, and may still send what they are busy with.
         self.workers, self.working = set(), 0
         # The site's service workers, and what those that had to be ended were about to send.

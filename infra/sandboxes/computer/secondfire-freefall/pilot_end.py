@@ -58,6 +58,9 @@ DOUBTS = (
 class Ends:
     """The part of a gate that ends things."""
 
+    # The tab that stays when the job is over.
+    own = None
+
     def doubt(self, *why):
         """Nobody will know how this ended. Always False."""
         self.doubts.update(dict.fromkeys(why))
