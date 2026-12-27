@@ -341,13 +341,17 @@ export const FreefallStopReplySchema = z.strictObject({
   stopped: z.literal(true),
 });
 // The computer of Pilot alone, beside the bot's: one job has it, and it goes with the job.
-export const PilotComputerCommandSchema = z.strictObject({
+const PilotComputerJob = z.strictObject({
   command: z.literal("freefall_computer"),
   /** The one it is for. Asked again for the same job, the answer is the same computer. */
   job: z.string().min(1).max(200),
-  /** Turns off the one this job may have got, when nobody heard which it is. */
-  off: z.literal(true).optional(),
 });
+export const PilotComputerCommandSchema = z.union([
+  /** Whose job it is: nobody has every place there is. */
+  PilotComputerJob.extend({ person: z.string().min(1).max(200) }),
+  /** Turns off the one this job may have got, when nobody heard which it is. */
+  PilotComputerJob.extend({ off: z.literal(true) }),
+]);
 /** Where a job's requests go. `botId`: the name this computer is known by, which is no bot's. */
 export const PilotComputerSchema = z.strictObject({
   id: z.string().min(1).max(64),
@@ -355,7 +359,7 @@ export const PilotComputerSchema = z.strictObject({
   boot: z.string().min(1).max(64),
 });
 export type PilotComputer = z.infer<typeof PilotComputerSchema>;
-/** `full`: as many are on as this installation allows. `off`: it did not start, and nothing is on. */
+/** `full`: as many are on as this installation allows, for everyone or for this person. `off`: it did not start, and nothing is on. */
 export const PilotComputerReplySchema = z.union([
   z.strictObject({ ok: z.literal(true), computer: PilotComputerSchema }),
   z.strictObject({ ok: z.literal(false), error: z.enum(["full", "off"]) }),

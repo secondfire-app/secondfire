@@ -4,6 +4,7 @@ import type { ComputerRef } from "@rakazo/adapter-kit";
 import { FakeSandboxProvider } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { SCREEN_TARGET_ENDPOINT, SCREEN_VISITOR_HEADER } from "@rakazo/core/node/screen-capability";
+import type { PilotScreenAnswer, PilotScreenUse } from "@rakazo/core/node/secondfire-pilot-screen";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, createThreadEvents, pilotHistory, setBotAccess } from "@rakazo/db";
@@ -54,7 +55,7 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
           expiresAt: new Date(Date.now() + 3_600_000),
         },
       });
-    const client = (userId: string) => {
+    const client = (userId: string, phone = false) => {
       const actor: Actor = {
         spaceId,
         userId,
@@ -69,7 +70,13 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
           jobs: { enqueue: async () => {}, cancel: async () => {} },
           sandbox,
         } as unknown as RouterDeps),
-        { context: { actor, sessionId: signIn(userId), browserSessionCookie: signIn(userId) } },
+        {
+          context: {
+            actor,
+            sessionId: signIn(userId),
+            ...(!phone && { browserSessionCookie: signIn(userId) }),
+          },
+        },
       );
     };
     const look = async (userId: string, bot = botId) => {
@@ -77,10 +84,7 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
       const { url } = await client(userId).computer.screenUrl({ botId: bot, viewOnly: true });
       return { url, asked };
     };
-    /** What the web server is told, for the connection that stays open or for a page opened with `cookie`. */
-    const opens = async (url: string | null, cookie?: string) => {
-      const { pathname } = new URL(url!);
-      const socket = pathname.replace(/[^/]+$/, "websockify");
+    const told = async (path: string, use?: PilotScreenUse, cookie?: string) => {
       const reply = await screens.request(SCREEN_TARGET_ENDPOINT, {
         method: "POST",
         headers: {
@@ -88,10 +92,21 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
           "content-type": "application/json",
           ...(cookie && { [SCREEN_VISITOR_HEADER]: cookie }),
         },
-        body: JSON.stringify({ path: cookie === undefined ? socket : pathname }),
+        body: JSON.stringify({ path, use }),
       });
-      return reply.status;
+      const said = reply.ok ? ((await reply.json()) as PilotScreenAnswer) : {};
+      return { status: reply.status, ...said };
     };
+    const socketOf = (url: string | null) => new URL(url!).pathname.replace(/[^/]+$/, "websockify");
+    /** What the web server is told, for the connection that stays open or for a page opened with `cookie`. */
+    const opens = async (url: string | null, cookie?: string) =>
+      cookie === undefined
+        ? (await told(socketOf(url), "recheck")).status
+        : (await page(url, cookie)).status;
+    const page = (url: string | null, cookie?: string) =>
+      told(new URL(url!).pathname, "page", cookie);
+    const connects = async (url: string | null, ticket?: string) =>
+      (await told(`${socketOf(url)}${ticket ? `?ticket=${ticket}` : ""}`, "socket")).status;
     const ON = { id: PILOT, botId: `pilot-${botId}`, boot: "on-1" };
     /** A job of `userId` that has its own computer, as it is while it works. */
     async function working(userId: string, starting = false) {
@@ -324,6 +339,59 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
       expect(await opens(url, signIn(owner))).toBe(200);
       expect(await opens(url, signIn(colleague))).toBe(403);
       expect(await opens(url, "")).toBe(403);
+      await over();
+    });
+
+    it("connects only a page that was opened, and each one once", async () => {
+      const over = await working(owner);
+      const { url } = await look(owner);
+      const { ticket, device } = await page(url, signIn(owner));
+      expect([ticket, device]).toEqual([expect.any(String), undefined]);
+      // Somebody who has the link, and a page of another link of the same person.
+      expect(await connects(url)).toBe(403);
+      expect(await connects((await look(owner)).url, ticket)).toBe(403);
+      // The computer never learns of the ticket.
+      const connected = await told(`${socketOf(url)}?ticket=${ticket}`, "socket");
+      expect(connected).toMatchObject({ status: 200, path: "/websockify?view_only=true" });
+      expect(await connects(url, ticket)).toBe(403);
+      // It opens nothing later either.
+      const { ticket: late } = await page(url, signIn(owner));
+      await system.verification.updateMany({
+        where: { identifier: { startsWith: "pilot-screen-ticket:" } },
+        data: { expiresAt: new Date(Date.now() - 1) },
+      });
+      expect(await connects(url, late)).toBe(403);
+      // A web server that does not say what a request is for, or says that the page is something else.
+      const path = new URL(url!).pathname;
+      expect((await told(socketOf(url))).status).toBe(403);
+      expect((await told(path, "asset", signIn(owner))).status).toBe(403);
+      expect((await told(path.replace("embed.html", "core/rfb.js"), "asset")).status).toBe(200);
+      await over();
+    });
+
+    it("gives a phone's link to the first one that opens it, for a short while", async () => {
+      const over = await working(owner);
+      const link = async () =>
+        (await client(owner, true).computer.screenUrl({ botId, viewOnly: true })).url;
+      const url = await link();
+      expect((await told(new URL(url!).pathname, "probe")).status).toBe(200);
+      const { ticket, device } = await page(url);
+      expect(await connects(url, ticket)).toBe(200);
+      // A copy of it, also in a browser where the person is signed in.
+      for (const cookie of [undefined, signIn(owner), `secondfire_screen=${"x".repeat(32)}`])
+        expect(await page(url, cookie)).toEqual({ status: 403 });
+      const shown = `other=1; secondfire_screen=${device}`;
+      const again = await page(url, shown);
+      expect(again).toMatchObject({ status: 200, device });
+      expect(await connects(url, again.ticket)).toBe(200);
+      // The same phone keeps its name on the next link, and one that waited too long opens nowhere.
+      expect(await page(await link(), shown)).toMatchObject({ status: 200, device });
+      const old = await link();
+      await system.verification.updateMany({
+        where: { identifier: { startsWith: "pilot-screen-link:" }, value: "free" },
+        data: { expiresAt: new Date(Date.now() - 1) },
+      });
+      expect((await page(old, shown)).status).toBe(403);
       await over();
     });
 

@@ -42,11 +42,11 @@ export function registerFreefall(app: typeof supervisorApp) {
       return c.json(await pilotBoot(id, bot, space).catch(() => ({ ok: false })));
     const { data: computer } = PilotComputerCommandSchema.safeParse(request);
     if (bot && space && computer) {
-      const { job, off } = computer;
+      const { job } = computer;
       return c.json(
-        off
+        "off" in computer
           ? await dropPilotBrowser(id, bot, space, job)
-          : await startPilotBrowser(id, bot, space, job, signal),
+          : await startPilotBrowser(id, bot, space, job, computer.person, signal),
       );
     }
     const pilot = PilotPageCommandSchema.safeParse(request);

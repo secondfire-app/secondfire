@@ -335,10 +335,11 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       switch (command.command) {
         case "freefall_computer": {
           if (pilotBoot !== machine.boot) throw new Error("Not the start of the bot's computer");
-          if (command.off) {
+          if ("off" in command) {
             machine.on = machine.on.filter((one) => one !== `pilot-${command.job}`);
             return { ok: false, error: "off" };
           }
+          expect(command.person).toBe(identity.userId);
           if (machine.refuses) return { ok: false, error: machine.refuses };
           const id = `pilot-${command.job}`;
           machine.on.push(id);

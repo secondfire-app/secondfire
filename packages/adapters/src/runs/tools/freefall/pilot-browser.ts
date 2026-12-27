@@ -25,15 +25,18 @@ export async function startPilotBrowser(
   job: string,
 ): Promise<"full" | "off" | undefined> {
   const { sandbox, prisma } = ctx.deps;
+  const person = ctx.run.userId;
   // Before it is asked for: when this server ends in between, the end of the job still finds it.
   if (!(await keepPilotBrowser(prisma, ctx.runId, job))) return "off";
   const { data: reply } = PilotComputerReplySchema.safeParse(
-    await sandbox.pageBrowser!(computer, { command: "freefall_computer", job }, ctx.context).catch(
-      (error: unknown) => {
-        ctx.context.signal.throwIfAborted();
-        return { ok: false, error: "off", cause: error };
-      },
-    ),
+    await sandbox.pageBrowser!(
+      computer,
+      { command: "freefall_computer", job, person },
+      ctx.context,
+    ).catch((error: unknown) => {
+      ctx.context.signal.throwIfAborted();
+      return { ok: false, error: "off", cause: error };
+    }),
   );
   if (!reply?.ok) return reply?.error ?? "off";
   if (await keepPilotBrowser(prisma, ctx.runId, job, reply.computer)) return;

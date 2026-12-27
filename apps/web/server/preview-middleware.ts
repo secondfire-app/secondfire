@@ -60,6 +60,8 @@ import {
   watchScreenAuthorization,
 } from "./screen-proxy.js";
 
+import { pilotScreenHeaders, pilotUse, withScreenTicket } from "./secondfire-pilot-screen.js"; // SECONDFIRE: freefall-engine
+
 export type Middleware = (
   req: IncomingMessage,
   res: ServerResponse,
@@ -199,8 +201,11 @@ export function attachNovncProxy(server: WebServerHost, settings: WebServerSetti
         reason,
       });
     };
-    const visitor = req.headers.cookie; // SECONDFIRE: freefall-engine
-    const target = await resolveNovncTarget(probe ?? req.url, secret, api, rejected, visitor);
+    // SECONDFIRE: freefall-engine
+    const cookies = req.headers.cookie;
+    const visit = { use: pilotUse(req.method, req.url, probe !== null), cookies };
+    const target = await resolveNovncTarget(probe ?? req.url, secret, api, rejected, visit);
+    const pilot = pilotScreenHeaders(req.url, secret, target);
     if (res.destroyed) return;
     if (probe) {
       // Only a connection attempt reaches the computer; the proxy writes the whole answer.
@@ -303,8 +308,11 @@ export function attachNovncProxy(server: WebServerHost, settings: WebServerSetti
               .then((html) => {
                 if (downstreamFinished || res.destroyed || res.writableEnded) return;
                 downstreamFinished = true;
-                const body = injectNovncStorageShim(html, { viewOnly: !target.interactive });
-                res.writeHead(incoming.statusCode ?? 502, rewrittenNovncHeaders(responseHeaders));
+                const shown = injectNovncStorageShim(html, { viewOnly: !target.interactive });
+                // SECONDFIRE: freefall-engine
+                const body = withScreenTicket(shown, target);
+                const about = { ...rewrittenNovncHeaders(responseHeaders), ...pilot };
+                res.writeHead(incoming.statusCode ?? 502, about);
                 res.end(body);
               })
               .catch(() => {
@@ -312,7 +320,7 @@ export function attachNovncProxy(server: WebServerHost, settings: WebServerSetti
               });
             return;
           }
-          res.writeHead(incoming.statusCode ?? 502, responseHeaders);
+          res.writeHead(incoming.statusCode ?? 502, { ...responseHeaders, ...pilot }); // SECONDFIRE: freefall-engine
           incoming.pipe(res);
         },
       );
@@ -341,7 +349,7 @@ export function attachNovncProxy(server: WebServerHost, settings: WebServerSetti
       else req.pipe(upstream);
     };
     stopChecking = watchScreenAuthorization(
-      () => checkScreenAuthorization(req.url, secret, api, target, visitor), // SECONDFIRE: freefall-engine
+      () => checkScreenAuthorization(req.url, secret, api, target, { use: "recheck", cookies }), // SECONDFIRE: freefall-engine
       (reason) => {
         log.warn("screen.proxy.http_revoked", {
           ...bindings,
@@ -397,13 +405,14 @@ export function attachNovncProxy(server: WebServerHost, settings: WebServerSetti
       closeInitiator ??= "client";
     });
     const confirmedAt = performance.now();
-    const target = await resolveNovncTarget(req.url, secret, api, (reason) => {
+    // SECONDFIRE: freefall-engine
+    const rejected = (reason: ScreenTargetFailure) =>
       log.warn("screen.proxy.target_rejected", {
         ...bindings,
         "screen.transport": "websocket",
         reason,
       });
-    });
+    const target = await resolveNovncTarget(req.url, secret, api, rejected, { use: "socket" }); // SECONDFIRE: freefall-engine
     if (socket.destroyed) return;
     if (!target) {
       socket.destroy();
@@ -426,7 +435,7 @@ export function attachNovncProxy(server: WebServerHost, settings: WebServerSetti
       else log.info("screen.proxy.websocket_closed", details);
     };
     const stopChecking = watchScreenAuthorization(
-      () => checkScreenAuthorization(req.url, secret, api, target),
+      () => checkScreenAuthorization(req.url, secret, api, target, { use: "recheck" }), // SECONDFIRE: freefall-engine
       (reason) => {
         log.warn("screen.proxy.websocket_revoked", {
           ...bindings,

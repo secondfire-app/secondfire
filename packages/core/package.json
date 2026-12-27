@@ -322,6 +322,11 @@
       "development": "./src/node/bot-memory-limit.ts",
       "default": "./src/node/bot-memory-limit.ts"
     },
+    "./node/secondfire-pilot-screen": {
+      "types": "./src/node/secondfire-pilot-screen.ts",
+      "development": "./src/node/secondfire-pilot-screen.ts",
+      "default": "./src/node/secondfire-pilot-screen.ts"
+    },
     "./node/load-root-env": {
       "types": "./src/node/load-root-env.ts",
       "development": "./src/node/load-root-env.ts",

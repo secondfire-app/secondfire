@@ -28,6 +28,7 @@ it("still turns off a computer that came on as a Stop ended the run", async () =
   };
   const ctx = {
     runId: "run",
+    run: { userId: "person" },
     deps: { sandbox: { pageBrowser }, prisma: { $executeRaw } },
     context: { signal: stop.signal },
   } as unknown as RunContext;
