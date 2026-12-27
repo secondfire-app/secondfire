@@ -15,8 +15,8 @@ import {
   beginPilotTurn,
   dropPilotBrowser,
   endPilotBrowser,
-  endPilotTurn,
   isPilotComputer,
+  pilotEndAsked,
   startPilotBrowser,
 } from "./pilot-computer.js";
 import { passPilotFiles } from "./pilot-files.js";
@@ -101,7 +101,7 @@ export function registerFreefall(app: typeof supervisorApp) {
       if (pilot.success && !(await isPilotComputer(id, bot, space, job))) return c.json(failure);
       // Before it opens: should nobody hear that it did, it goes off all the same.
       if (pilot.success && pilot.data.op === "open") beginPilotTurn(id, pilot.data.left);
-      if (end) endPilotTurn(id);
+      if (end) pilotEndAsked(id);
       const said = await answer().catch(() => failure);
       const files = PilotFilesSchema.safeParse(said?.ended?.files);
       // Whatever becomes of its files, the computer of the job goes off.

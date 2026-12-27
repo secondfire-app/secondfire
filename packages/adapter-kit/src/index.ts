@@ -33,6 +33,7 @@ export * from "./payments.js";
 export * from "./personal-calendar.js";
 export * from "./registry.js";
 export * from "./sandbox-errors.js";
+export * from "./secondfire-pilot-closing.js"; // SECONDFIRE: freefall-engine
 export * from "./secret-errors.js";
 export * from "./stores.js";
 export * from "./telephony.js";

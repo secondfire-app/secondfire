@@ -509,8 +509,10 @@ export async function openAfterPerson(
   try {
     reply = await page.record(line, () => page.send(start, signal));
   } catch (error) {
-    if (error instanceof PilotElsewhere) await page.note({ what, person: true });
-    throw error;
+    if (!(error instanceof PilotElsewhere)) throw error;
+    await page.note({ what, person: true });
+    // They said yes to this page, and are not asked for one more site after they signed in.
+    throw new PilotStopped("led");
   }
   if (!reply) throw new PilotStopped("engine");
   await claimPersonSignIn({ ...ctx, run: { ...ctx.run, id: ctx.runId }, job }, site);
