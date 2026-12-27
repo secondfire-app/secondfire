@@ -580,10 +580,11 @@ def first_page(browser, port, args, check_input, gate):
     args["started"] = True
     wrong = gate.client.call("Page.navigate", {"url": args["url"]}, session_id=session, timeout_s=ANSWERS_S).get("errorText")
     if wrong:
-        args["started"] = wrong not in NEVER_ASKED
+        # The address that nobody answered may be the next one: the first site sent the browser there.
+        args["started"] = gate.heard or wrong not in NEVER_ASKED
         raise NoPage()
-    end, calm = time.monotonic() + LOADS_S, None
-    while time.monotonic() < end and not (calm and time.monotonic() >= calm + QUIET_S):
+    end, calm, rests = time.monotonic() + LOADS_S, None, False
+    while time.monotonic() < end and not rests:
         gate.turn(0.05)
         there = False
         # Between one page and the next there is nothing to ask.
@@ -592,8 +593,7 @@ def first_page(browser, port, args, check_input, gate):
             there = state["result"].get("value") == "complete"
         # One that is there may still send the browser on.
         calm = (calm or time.monotonic()) if there and not gate.coming else None
-    # One that never came to rest is open, and nobody saw all of it.
-    partly = not calm
+        rests = bool(calm) and time.monotonic() >= calm + QUIET_S
     site = front_site(browser, port)[2]
     # One that nobody said yes to is asked about at the next look, which reads nothing of it either. After the person
     # had the browser there is nobody to ask: it is not where they were to sign in.
@@ -604,7 +604,7 @@ def first_page(browser, port, args, check_input, gate):
     stopped = gate.between()
     if stopped.get("leaked"):
         return dict(ok=True, leaked=True, done="done")
-    return dict(ok=True, done="done", **(dict(kept=True, opened=True) if stopped or empty or partly else {}),
+    return dict(ok=True, done="done", **(dict(kept=True, opened=True) if stopped or empty or not rests else {}),
                 **(dict(empty=True) if empty else {}))
 
 

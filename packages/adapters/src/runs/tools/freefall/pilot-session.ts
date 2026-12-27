@@ -32,14 +32,13 @@ import {
 import type { PilotUsedLogin, PilotWorkStep } from "@rakazo/db";
 import {
   amendPilotAction,
-  endPilotLogin,
-  forgetPilotSignIn,
   keepPilotStep,
   markPilotAction,
   markPilotLoginWorks,
   notePilotWork,
   pilotBrowser,
   pilotCardSteps,
+  pilotLoginFailed,
   pilotLoginTried,
   pilotSendInDoubt,
   pilotTurnTaken,
@@ -427,8 +426,7 @@ async function notSignedIn({ ctx, id }: Job, site: string) {
   const { prisma } = ctx.deps;
   const used = await pilotUsedLogin(prisma, ctx.runId, id, site);
   if (used?.works) return true;
-  await forgetPilotSignIn(prisma, id, site);
-  if (used) await endPilotLogin(prisma, ctx.run, id, used);
+  await pilotLoginFailed(prisma, ctx.run, id, site, used);
   return false;
 }
 
@@ -716,10 +714,7 @@ async function signIn(
     throw error;
   } finally {
     if (left) await recordUse();
-    if (asks) {
-      await endPilotLogin(prisma, ctx.run, job, used);
-      await forgetPilotSignIn(prisma, job, site);
-    }
+    if (asks) await pilotLoginFailed(prisma, ctx.run, job, site, used);
   }
   page.signed(values.username);
   await page.note({ what: what + besides(reply), ...went(reply), login: used });

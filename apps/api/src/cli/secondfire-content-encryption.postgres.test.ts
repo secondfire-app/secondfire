@@ -86,11 +86,11 @@ databaseTest(
       }
       expect(await rows()).toBe(0);
 
-      // One item that does not open: the command does the others, and ends badly.
+      // One item that does not open: the command does the others, whose keys did change, and ends badly.
       await pool.query(`SET LOCAL session_replication_role = replica;
         INSERT INTO vault_credentials (id, "userId", name, origin, auth, ciphertext, "updatedAt")
         VALUES ('odd', 'u', 'odd', 'https://shop.example', '{}', 'v1:odd', now())`);
-      expect(await left("migrate")).toEqual([1, 2]);
+      expect(await left("migrate")).toEqual([1, 0]);
       await pool.query("DELETE FROM vault_credentials");
 
       await pool.query("ALTER TABLE space_keys RENAME TO away");
