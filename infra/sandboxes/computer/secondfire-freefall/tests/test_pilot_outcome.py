@@ -21,6 +21,12 @@ def message(kind, found):
     return wire
 
 
+def login():
+    wire = object.__new__(Login)
+    wire.refused = False
+    return wire
+
+
 def ended(done, sure, answer, wire, held, *, lost=False, astray=False, slips=False, spoke=False, sent=False,
           hand=None, stopped=False, late=None, opens=False, after=False):
     """A gate at the end of a step, as each of its parts left it. `late`: what comes as somebody listens for the
@@ -54,7 +60,7 @@ class OutcomeTest(unittest.TestCase):
                 stays = held or hand == "waits"
                 doubt = (done == "part" or not sure or answer in (None, "failed", 500) or now["lost"] or now["slips"]
                          or left and now["astray"] or after or (stays or done == "held") and (now["sent"] or now["spoke"] or found))
-                gate, told = ended(done, sure, answer, message(kind, found) if left else object.__new__(Login), held, hand=hand, after=after, **now)
+                gate, told = ended(done, sure, answer, message(kind, found) if left else login(), held, hand=hand, after=after, **now)
                 mixes += 1
                 at = (now, done, sure, answer, left, held, hand)
                 self.assertEqual(told["done"], "part" if doubt else "held" if stays else done, at)
@@ -84,7 +90,7 @@ class OutcomeTest(unittest.TestCase):
         """Chromium says that a page sends something a moment before it asks whether that may leave."""
         for asks, gone in ((True, False), (False, True)):
             with self.subTest(asks=asks), patch.object(pilot_end, "ASKED_S", 0.1):
-                gate, _ = ended("done", True, "nothing", object.__new__(Login), [])
+                gate, _ = ended("done", True, "nothing", login(), [])
 
                 def call(_method):
                     # The page never stops: of the next one only this much is known by now.
