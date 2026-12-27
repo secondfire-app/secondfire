@@ -52,8 +52,8 @@ databaseTest(
         return [code, (await pool.query("SELECT 1 FROM pilot_sign_ins")).rowCount];
       };
       expect(await left("rotate", "--dry-run")).toEqual([0, 1]);
-      for (const words of [["rotate"], ["rotate", "--reencrypt"], ["migrate"], ["decrypt"]])
-        expect(await left(...words), words.join(" ")).toEqual([0, 0]);
+      for (const words of ["rotate", "rotate --reencrypt", "migrate", "decrypt"])
+        expect(await left(...words.split(" ")), words).toEqual([0, 0]);
 
       // A job that is writing one when the keys change.
       const job = await pool.connect();
@@ -67,7 +67,10 @@ databaseTest(
           );
           return rowCount || undefined;
         };
-        await Promise.race([over, pollUntil(waits, { intervalMs: 50, timeoutMs: 60_000 })]);
+        await Promise.race([
+          over,
+          pollUntil(waits, { intervalMs: 50, timeoutMs: 60_000, onTimeout: () => undefined }),
+        ]);
         await job.query("COMMIT");
         expect(await over).toBe(0);
       } finally {
