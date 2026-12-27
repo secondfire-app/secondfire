@@ -1,4 +1,4 @@
-import { PassThrough } from "node:stream";
+import { Duplex, PassThrough } from "node:stream";
 import { deferred } from "@rakazo/core/test-async";
 import * as logging from "@rakazo/logging";
 import { Hono } from "hono";
@@ -30,6 +30,8 @@ const host = vi.hoisted(() => ({
   stuck: false,
   /** Nothing can be run in a computer. */
   mute: false,
+  /** What the computer answers to whatever is run in it. */
+  said: undefined as object | undefined,
   /** What a creation waits for before it does anything, and what one fails with once its network is there. */
   creating: undefined as Promise<void> | undefined,
   full: false,
@@ -59,10 +61,18 @@ function container(id: string) {
       find().running = true;
       host.onStart?.(id);
     },
-    exec: async () => {
+    exec: async ({ Tty }: { Tty?: boolean } = {}) => {
       host.calls.push(`exec ${id}`);
       if (host.mute) throw new Error("no such process");
-      return { start: async () => new PassThrough() };
+      if (!host.said) return { start: async () => new PassThrough() };
+      // What tells this start of it apart.
+      if (Tty) return { start: async () => new PassThrough().end("start:1") };
+      const text = Buffer.from(JSON.stringify(host.said));
+      const head = Buffer.from([1, 0, 0, 0, 0, 0, 0, text.length]);
+      const stream = new Duplex({ read: () => undefined, write: (_chunk, _how, done) => done() });
+      stream.push(Buffer.concat([head, text]));
+      stream.push(null);
+      return { start: async () => stream, inspect: async () => ({ ExitCode: 0 }) };
     },
     wait: async () => find().ended.promise,
     remove: async () => {
@@ -125,6 +135,11 @@ vi.mock("dockerode", () => ({
     };
   },
 }));
+vi.mock("./pilot-files.js", () => ({
+  passPilotFiles: async () => {
+    throw new Error("The bot's computer is gone");
+  },
+}));
 vi.stubEnv("SECONDFIRE_PILOT_COMPUTERS", "2");
 vi.stubEnv("SANDBOX_COMPUTER_EGRESS", "open");
 
@@ -179,6 +194,7 @@ const reset = {
   deaf: false,
   stuck: false,
   mute: false,
+  said: undefined,
   creating: undefined,
   full: false,
   busy: 0,
@@ -421,9 +437,9 @@ describe("a job that is over before its computer was asked for", () => {
 describe("a server and a supervisor of different versions", () => {
   const app = new Hono();
   registerFreefall(app as never);
-  const ask = async (id: string, name: string, body: object) => {
+  const ask = async (id: string, name: string, body: object, boot = "bot-1-start") => {
     const { signal } = new AbortController();
-    const reply = await pilotRequest.run({ id: "bot-1", boot: "bot-1-start", signal }, () =>
+    const reply = await pilotRequest.run({ id, boot, signal }, () =>
       app.request(`/computers/${id}/freefall`, {
         method: "POST",
         headers: { "x-rakazo-bot-id": name, "x-rakazo-space-id": "space" },
@@ -456,6 +472,18 @@ describe("a server and a supervisor of different versions", () => {
       op: "end",
       job: "job-1",
       later: { version: 2 },
+    });
+    expect(beside()).toEqual([]);
+  });
+
+  it("turns the computer off also when its files cannot be passed, and says so", async () => {
+    bot("bot-1");
+    const { computer } = await ask("bot-1", "bot-1", start);
+    host.said = { ok: true, ended: { sure: true, files: [{ name: "a.pdf" }] } };
+    const end = { command: "freefall_pilot", op: "end", job: "job-1", files: true };
+    expect(await ask(computer.id, computer.botId, end, `${computer.id}-start`)).toEqual({
+      ok: true,
+      ended: { sure: true, files: [{ name: "a.pdf", why: "failed" }] },
     });
     expect(beside()).toEqual([]);
   });

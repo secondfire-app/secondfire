@@ -16,6 +16,7 @@ SENDS = "fetch('/send', { method: 'POST', body: 'ciao' })"
 NAME = "<input id=who name=who autocomplete='username webauthn' aria-label='Email o telefono'>"
 PAGES = {
     "/home": HEAD + "<h1>Conto</h1>",
+    "/told": HEAD + "<h1>Conto entrato-a-mano-1</h1>",
     "/eager": HEAD + f"<h1>Conto</h1><script>{SENDS}</script>",
     "/mine": HEAD + f"""<input id=note value=SEGRETA88><script>new SharedWorker('/busy.js');
       addEventListener('pagehide', () => open('/home', '_blank'))</script>""",
@@ -100,6 +101,15 @@ class BackTest(PageTest):
         found = self.back("/home?da=pilot")
         self.assertEqual((found["ok"], found["done"], "kept" in found), (True, "done", False))
         self.assertEqual(self.lab.js("location.search"), "?da=pilot")
+
+    def test_what_knows_the_person_stays_hidden_once_the_site_replaced_it(self):
+        self.lab.client.call("Storage.setCookies", {"cookies": [
+            dict(url=self.lab.site, secure=True, httpOnly=True, name="sid", value="entrato-a-mano-1")]})
+        with patch.dict(self.lab.says, {"/told": {"Set-Cookie": "sid=dopo-di-loro-22; Secure; HttpOnly; Path=/"}}):
+            self.back("/told")
+        said = self.lab.step("report")["page"]["text"]
+        self.assertIn("Conto", said)
+        self.assertNotIn("entrato-a-mano-1", said)
 
     def test_another_site_is_not_read(self):
         found = self.back("/leads")

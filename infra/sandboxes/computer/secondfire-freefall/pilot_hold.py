@@ -192,7 +192,10 @@ def serve(browser, args):
                     if asked is None:
                         # They were stopped before they could say what they wanted.
                         break
-                    if asked["job"] != job:
+                    if asked["op"] == "known":
+                        write(asking, sorted(hold.gate.secrets))
+                        asking.close()
+                    elif asked["job"] != job:
                         write(asking, STOPPED)
                         asking.close()
                     elif asked["op"] == "end":
@@ -225,7 +228,8 @@ def serve(browser, args):
         client.close()
         with contextlib.suppress(FileNotFoundError):
             (place / "hold").unlink()
-        word = dict(ok=True, ended=last_word(place, job) or gone_well)
+        # The files of the job may be called like something that only the browser may have.
+        word = dict(ok=True, ended=last_word(place, job) or gone_well, known=sorted(hold.gate.secrets))
         for line in answers:
             write(line, word)
             line.close()
@@ -233,7 +237,7 @@ def serve(browser, args):
         while select.select([server], [], [], 0)[0]:
             line, _ = server.accept()
             asked = read(line)
-            write(line, word if asked and asked["job"] == job and asked["op"] == "end" else STOPPED)
+            write(line, word if asked and asked.get("job") == job and asked["op"] == "end" else STOPPED)
             line.close()
 
 
@@ -286,6 +290,25 @@ def launch(browser, job, place):
             return line
         time.sleep(0.02)
     raise RuntimeError("Nothing holds the browser")
+
+
+def known():
+    """What the sites of the job gave its browser alone, for a look that is about to tell what it saw. Once there was a
+    hold, only that one knows: without its answer nothing is told."""
+    place = folder()
+    line = reach(place)
+    if not line and not (place / "ended").exists():
+        return set()
+    if not line:
+        raise RuntimeError("Nothing holds the browser")
+    with contextlib.closing(line):
+        write(line, dict(op="known"))
+        line.settimeout(5)
+        with line.makefile("rb") as heard:
+            found = json.loads(heard.readline())
+    if not isinstance(found, list):
+        raise RuntimeError("Nothing holds the browser")
+    return set(found)
 
 
 def ask(browser, args, stops):

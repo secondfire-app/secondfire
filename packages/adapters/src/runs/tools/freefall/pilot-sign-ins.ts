@@ -8,7 +8,10 @@ import {
   forgetPilotSignIn,
   keepPilotPersonSignIn,
   keepPilotSignIn,
+  pilotPersonSignInStands,
+  pilotSignInStands,
   pilotSignInsOf,
+  returnPilotSignIn,
   takePilotPersonSignIn,
   takePilotSignIn,
 } from "@rakazo/db";
@@ -59,35 +62,53 @@ export async function claimPersonSignIn(source: Source, site: string) {
   await source.deps.prisma.$transaction((tx) => claimPilotPersonSignIn(tx, run, job, site));
 }
 
-/** What the browser of this job gets for one site the person said yes to. */
+/**
+ * What the browser of this job gets for one site the person said yes to. `given`: since when they allow it for good,
+ * when it is of a saved login. `stands` is asked right before it is handed over: a no, a Stop or a change may have come
+ * while it was opened.
+ */
 export async function takeSignIn(
   source: Source,
   site: string,
   login?: Omit<Login, "site">,
-): Promise<PilotSignIn | undefined> {
+): Promise<{ signIn: PilotSignIn; given?: Date; stands: () => Promise<boolean> } | undefined> {
   if (!keeps(source)) return;
   const { run, job, context } = source;
   const { prisma, secretStore } = source.deps;
   const row = await prisma.$transaction(
-    async (tx) =>
+    async (tx): Promise<{ ciphertext: string; link?: string; given?: Date } | undefined> =>
       (await takePilotPersonSignIn(tx, run, job, site)) ??
       (login && (await takePilotSignIn(tx, run, job, { ...login, site }))),
   );
   if (!row) return;
+  const { given } = row;
   const value = { ...sealed(source, { ...row, site }), ciphertext: row.ciphertext };
   let text = "";
   try {
     text = await openVaultValue(prisma, secretStore, value, context.signal);
+    // What another version wrote in a way this one does not know goes too.
+    const cookies = PilotCookiesSchema.safeParse(JSON.parse(text)).data;
+    const stands = async () => {
+      try {
+        return await prisma.$transaction((tx) =>
+          given && login
+            ? pilotSignInStands(tx, run, job, { ...login, site })
+            : pilotPersonSignInStands(tx, run, job, site),
+        );
+      } catch {
+        lost("read");
+        return false;
+      }
+    };
+    if (cookies) return { signIn: { site, cookies }, ...(given && { given }), stands };
   } catch (error) {
     // A key that cannot be asked just now may open it the next time. One that is gone never does.
-    if (!isUnreadableVaultValue(error)) {
+    if (!text && !isUnreadableVaultValue(error)) {
       lost("read");
+      await returnPilotSignIn(prisma, job, site);
       return;
     }
   }
-  // What another version wrote in a way this one does not know goes too.
-  const cookies = text && PilotCookiesSchema.safeParse(JSON.parse(text)).data;
-  if (cookies) return { site, cookies };
   await forgetPilotSignIn(prisma, job, site);
 }
 
@@ -106,13 +127,7 @@ export async function keepSignIns(source: Source, held: Held, kept: PilotSignIn[
       if (!cookies.length) await forgetPilotSignIn(prisma, job, one.site);
       else {
         const text = JSON.stringify(cookies);
-        const value = await sealVaultValue(
-          prisma,
-          secretStore,
-          sealed(source, one),
-          text,
-          context,
-        );
+        const value = await sealVaultValue(prisma, secretStore, sealed(source, one), text, context);
         await prisma.$transaction((tx) =>
           one.link
             ? keepPilotSignIn(tx, run, job, one, value)

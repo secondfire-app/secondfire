@@ -21,11 +21,13 @@ import {
   pluginResendApprovalCommand,
   pluginReviewCommand,
 } from "./plugin-review.js";
+import { unblockCommand } from "./secondfire-unblock.js"; // SECONDFIRE: phone-callbacks
 import { signupSurveyAnalyticsBackfillCommand } from "./signup-survey-analytics-backfill.js";
 import { spacePauseCommand, spaceResumeCommand, spaceStatusCommand } from "./space-pause.js";
 import { webhooksCheckCommand, webhooksUnpublishCommand } from "./webhooks-commands.js";
 
 const ADMIN_COMMANDS: readonly AdminCommand[] = [
+  unblockCommand, // SECONDFIRE: phone-callbacks
   accessGrantCommand,
   accountDeleteCommand,
   accountPasswordResetCommand,

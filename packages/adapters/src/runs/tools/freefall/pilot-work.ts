@@ -301,7 +301,7 @@ export async function pilotWork(
   const { ending, said, what } = outcome;
   // What the person downloaded while the browser was theirs is not the job's.
   ended ??= await end(theirs ? {} : { files: true });
-  if (ending === "again") await tellAgain(ctx.deps, { ...ctx.run, id: ctx.runId });
+  if (ending === "still") await tellAgain(ctx.deps, { ...ctx.run, id: ctx.runId });
   const { late, lateOpened, sure, none, leaked, files } = ended;
   if (late) keptLast(steps, lateOpened);
   // A job that ends before its first action has nothing to be sure of.

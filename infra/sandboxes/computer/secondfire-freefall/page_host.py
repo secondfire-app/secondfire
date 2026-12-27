@@ -582,7 +582,7 @@ def pilot_session(browser, args):
                 if not front_window(process):
                     raise pilot_page.OtherWindow()
 
-            return pilot_page.step(browser, port, args, check_input)
+            return pilot_page.step(browser, port, args, check_input, known=pilot_hold.known)
     except Exception:
         # Before the first event reached the page nothing happened, and that can be said.
         # A gesture is done by another process: nobody here knows how far it was.

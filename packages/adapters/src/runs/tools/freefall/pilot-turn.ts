@@ -32,7 +32,7 @@ export async function personTurn(
   if (!url || !asksWho(ending, seen)) return;
   const site = new URL(url).origin;
   if (await pilotTurnTaken(prisma, ctx.runId, job)) {
-    return { outcome: { ending: seen.asks === site ? "again" : ending } };
+    return { outcome: { ending: seen.asks === site ? "still" : ending } };
   }
   // What they write there could be read by others on the way.
   if (!url.startsWith("https:")) return;

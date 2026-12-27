@@ -5,7 +5,7 @@
 export const PILOT_ENDINGS = {
   done: "Freefall says the task is complete.",
   empty:
-    "To open, this site has to send something by itself. Pilot stopped that, so the page stayed empty and Pilot cannot work here. Nothing was pressed or written. Tell the person just that, and let them do it on the site themselves. Do not start it again: it ends the same way.",
+    "The page stayed empty. Pilot stopped something it wanted to send by itself, so Pilot cannot work here. Nobody knows whether the page needed that. Nothing was pressed or written. Tell the person just that, and let them do it on the site themselves. Do not start it again: it ends the same way.",
   asked: "Freefall stopped with a question. Ask the person, then start a new job.",
   engine: "Freefall gave up before the end.",
   time: "The ten minutes of this permission are over. Say what is missing. More work needs a new pilot_work call and a new yes.",
@@ -18,6 +18,8 @@ export const PILOT_ENDINGS = {
   signed:
     "The saved login was already used once here, and the site asks again. It is never sent twice. Tell the person: the login may be wrong, or the site may want something more.",
   again:
+    "The saved login worked here, and now the site asks for the password once more, as some do before a change. Pilot sends it only once. Tell the person the login is fine, and let them do this part on the site themselves.",
+  still:
     "The person used Pilot's browser to sign in, and the site still asks. They are not asked a second time in the same job, so that nothing locks the account. Tell them that Pilot stopped, and that they can check on the site that they can still get in.",
   alone:
     "The site asks to sign in, and only the person can. The browser where they would have done it did not open, so this job is over. Do not do it with another tool. Tell the person to ask again in a few minutes.",

@@ -44,6 +44,14 @@ import { advisoryLock } from "../locks/advisory-lock.js";
 import { runLeaseFor } from "../runs/assembly/run-messages.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
+import {
+  CallbackPlan,
+  callbackOutcome,
+  callbackReport,
+  callbacksEnabled,
+  initialFacts,
+} from "./callback/plan.js"; // SECONDFIRE: phone-callbacks
+import { blockedCall, refreshOutcome, reviewLostHandover } from "./callback/store.js"; // SECONDFIRE: phone-callbacks
 import type { PhoneCallBlock } from "./phone-call-cards.js";
 import {
   appendPhoneCallLines,
@@ -66,7 +74,7 @@ import {
   settleLateHangup,
 } from "./phone-call-recovery.js";
 import { createCallWake } from "./phone-call-wakes.js";
-import { phoneDestination } from "./secondfire-destinations.js"; // SECONDFIRE: phone-destinations
+import { destinationLabel, phoneDestination } from "./secondfire-destinations.js"; // SECONDFIRE: phone-destinations
 import { checkPhoneModel } from "./secondfire-phone-model.js"; // SECONDFIRE: phone-model
 
 const NO_PENDING_HANGUP = { endReason: null, userHangupPending: false } as const;
@@ -96,6 +104,7 @@ export interface TelephonyLimits {
 }
 
 export interface PhoneCallServiceDeps {
+  review?: import("./callback/review.js").Reviewer; // SECONDFIRE: phone-callbacks
   prisma: PrismaClient;
   events: Pick<ThreadEvents, "notify">;
   jobs: JobPublisher;
@@ -112,6 +121,7 @@ export interface PhoneCallServiceDeps {
 }
 
 export const PlaceCallInput = z.object({
+  callback: CallbackPlan.optional(), // SECONDFIRE: phone-callbacks
   to: z.string().trim().min(1).max(40),
   name: z.string().trim().min(1).max(80),
   goal: z.string().trim().min(1).max(600),
@@ -142,6 +152,9 @@ export function canonicalPlaceCall(args: unknown): PlaceCallInput | { error: str
   if (!parsed.success) {
     return { error: "place_call needs to, name, goal, and at most 12 facts as {label, value}." };
   }
+  // SECONDFIRE: phone-callbacks
+  if (parsed.data.callback && !callbacksEnabled())
+    return { error: "Requested callbacks are disabled." };
   const number = phoneDestination(parsed.data.to); // SECONDFIRE: phone-destinations
   if ("error" in number) return number;
   return { ...parsed.data, to: number.number };
@@ -154,7 +167,7 @@ export function placeCallCardSummary(
   newLine: boolean,
 ) {
   return {
-    title: `Call ${input.name} at ${displayPhoneNumber(input.to)}?`,
+    title: `Call ${input.name} at ${destinationLabel(input.to, displayPhoneNumber(input.to))}?`, // SECONDFIRE: phone-destinations
     lines: [
       `Goal: ${input.goal}`,
       ...(input.language ? [`Speaks ${input.language}`] : []),
@@ -200,6 +213,13 @@ export class PhoneCallService {
     return new URL(PHONE_CALL_ROUTES.status, this.deps.publicOrigin).href;
   }
 
+  // SECONDFIRE: phone-callbacks
+  checkBlocked(spaceId: string, number: string) {
+    return runAsSystem("check callback suppression", () =>
+      blockedCall(this.deps.prisma, spaceId, number),
+    );
+  }
+
   /** Whether the user still needs a number bought before their first call. */
   async needsLine(userId: string): Promise<boolean> {
     const line = await runAsSystem("check for a user's phone line", () =>
@@ -224,6 +244,8 @@ export class PhoneCallService {
       this.deps.prisma.phoneCall.findUnique({ where: { id: callId }, select: { status: true } }),
     );
     if (existing) return { ok: true, callId, status: existing.status as PhoneCallStatus };
+    if (input.callback && !callbacksEnabled())
+      return { error: "Requested callbacks are disabled." }; // SECONDFIRE: phone-callbacks
     // SECONDFIRE: phone-destinations
     const destination = phoneDestination(input.to);
     if ("error" in destination) return destination;
@@ -236,6 +258,9 @@ export class PhoneCallService {
       this.dailyLimitRefusal(this.deps.prisma, run.userId),
     );
     if (refused) return refused;
+    // SECONDFIRE: phone-callbacks
+    const blocked = await this.checkBlocked(run.spaceId, input.to);
+    if (blocked) return blocked;
     const line = await this.lineFor(run);
     if ("error" in line) return line;
     const token = randomBytes(32).toString("base64url");
@@ -263,6 +288,9 @@ export class PhoneCallService {
             select: { status: true },
           });
           if (placed) return placed;
+          // SECONDFIRE: phone-callbacks
+          const blocked = await blockedCall(tx, run.spaceId, input.to, this.deps.prisma);
+          if (blocked) return blocked;
           const refused = await this.dailyLimitRefusal(tx, run.userId);
           if (refused) return refused;
           await tx.phoneCall.create({
@@ -278,7 +306,7 @@ export class PhoneCallService {
               toNumber: input.to,
               toLabel: input.name,
               goal: input.goal,
-              facts: input.facts,
+              facts: initialFacts(input), // SECONDFIRE: phone-callbacks
               language: input.language ?? null,
               status: "dialing",
               streamTokenHash: hashToken(token),
@@ -621,6 +649,8 @@ export class PhoneCallService {
             status: true,
             endReason: true,
             userHangupPending: true,
+            handoverUntil: true, // SECONDFIRE: phone-callbacks
+            facts: true, // SECONDFIRE: phone-callbacks
             outcome: true,
             connectedAt: true,
             maxSeconds: true,
@@ -630,7 +660,7 @@ export class PhoneCallService {
         // Placement may have published an ID since recovery read the call.
         if (input.unplaced && call.externalId) return { recheck: true };
         const given = input.outcome && sliceWellFormed(input.outcome, 2000);
-        const outcome = given || call.outcome || undefined;
+        const outcome = callbackOutcome(call.facts, given || call.outcome || undefined); // SECONDFIRE: phone-callbacks
         const endedAt = input.endedAt ?? new Date();
         const durationSeconds =
           input.durationSeconds ??
@@ -695,11 +725,18 @@ export class PhoneCallService {
         this.deps.events.notify(call.threadId, card.seq),
       );
     await this.signal(callId);
+    if (call.handoverUntil)
+      await bestEffort("review an interrupted handover", reviewLostHandover(this.deps, call.id)); // SECONDFIRE: phone-callbacks
     if (result.opening) {
       await abortableDelay(PHONE_MEDIA_TAIL_MS);
       await this.wakeAfterMedia(callId, call.threadId);
     }
     if (result.wakeId) await wakeRun(this.deps.jobs, result.wakeId);
+  }
+
+  // SECONDFIRE: phone-callbacks
+  async refreshCallbackOutcome(call: { id: string; threadId: string }) {
+    await refreshOutcome(this.deps, call);
   }
 
   /** The media holder calls this after flushing and releasing its lease. Recovery covers a crash. */
@@ -859,6 +896,7 @@ export class PhoneCallService {
               status: true,
               endReason: true,
               outcome: true,
+              facts: true, // SECONDFIRE: phone-callbacks
               transcript: true,
               connectedAt: true,
               endedAt: true,
@@ -878,6 +916,7 @@ export class PhoneCallService {
         call.connectedAt && call.endedAt
           ? Math.max(0, Math.round((call.endedAt.getTime() - call.connectedAt.getTime()) / 1000))
           : undefined,
+      ...callbackReport(call.facts), // SECONDFIRE: phone-callbacks
       transcript: readPhoneCallLines(call).map((line) => `${line.speaker}: ${line.text}`),
     };
   }

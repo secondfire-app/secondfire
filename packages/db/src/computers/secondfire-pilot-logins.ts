@@ -13,9 +13,10 @@ type Login = Pick<NonNullable<PilotStep["login"]>, "credentialId" | "savedAt">;
 
 /**
  * A saved login as a job used it on a site. `given`: when the person had said yes for good, if they had: only that
- * yes ends when the site refuses. `works`: the job then did something there on a page that asked for no password.
+ * yes ends when the site refuses. `back`: only what was kept of an earlier job was given back. `works`: the job then
+ * did something there, and the page after that asked for no password.
  */
-export type PilotUsedLogin = Login & { site: string; given?: string; works?: true };
+export type PilotUsedLogin = Login & { site: string; given?: string; back?: true; works?: true };
 
 /** Only an ordinary saved login card can offer or record a standing permission. */
 export function pilotCardLogin(request: Prisma.JsonValue) {
@@ -105,13 +106,10 @@ export async function removePilotLogin(
   scope: { spaceId: string; userId: string; botId: string },
   id: string,
 ) {
+  // What was kept of it goes along.
   await db.$executeRaw`
-    WITH gone AS (DELETE FROM pilot_logins WHERE id = ${id} AND space_id = ${scope.spaceId}
-      AND user_id = ${scope.userId} AND bot_id = ${scope.botId} RETURNING credential_id)
-    DELETE FROM pilot_sign_ins s USING vault_credential_bots b, gone
-    WHERE b.id = s.link_id AND b."credentialId" = gone.credential_id
-      AND s.space_id = ${scope.spaceId} AND s.user_id = ${scope.userId}
-      AND s.bot_id = ${scope.botId}`;
+    DELETE FROM pilot_logins WHERE id = ${id} AND space_id = ${scope.spaceId}
+      AND user_id = ${scope.userId} AND bot_id = ${scope.botId}`;
 }
 
 /** The yes for good that this login was used with ends. One the person gave since then stays. */
