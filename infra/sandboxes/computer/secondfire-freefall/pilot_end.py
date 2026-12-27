@@ -32,8 +32,40 @@ MOST_TABS = 3
 CLOSED = "'code': -32001"
 
 
+# Why nobody knows how a job ended, for whoever looks after the server. All the words there are: nothing of a page is
+# ever among them. The first two say why something may have left.
+DOUBTS = (
+    "unasked",  # a page sent something, and the browser never asked about it
+    "line",  # a page said something on a connection that it keeps open
+    "call",  # a page still stands still at a call
+    "more",  # closing pages brought more of them, each time
+    "coming",  # a page was still on its way
+    "later",  # this browser sends for a page that is gone
+    "ending",  # a service worker that was to end is still there
+    "working",  # a worker may still be busy with the last thing it got
+    "answer",  # a page or a worker that is there says nothing
+    "leaving",  # a page never said that it is gone
+    "closing",  # the browser refused something while pages were being closed
+    "silent",  # the browser did not answer in time
+    "full",  # a page was not empty when its tab closed
+    "tab",  # a tab did not close
+    "worker",  # a site kept its service worker
+    "crowded",  # something was still there when all was closed
+    "holder",  # the process that held the browser is gone
+)
+
+
 class Ends:
     """The part of a gate that ends things."""
+
+    def doubt(self, *why):
+        """Nobody will know how this ended. Always False."""
+        self.doubts.update(dict.fromkeys(why))
+        return False
+
+    def lose(self, *why):
+        self.doubt(*why)
+        self.sent = self.lost = True
 
     def hush(self, sessions):
         """No script of these begins any more, and none is left in the middle of a call: see `Lines.gone`."""
@@ -55,6 +87,7 @@ class Ends:
         if not self.fresh_connections:
             return dict(sure=True)
         self.lost = self.sent = False
+        self.doubts = {}
         self.drop("refused")
         sure = True
         for _ in range(MOST_TABS):
@@ -64,7 +97,7 @@ class Ends:
             while not self.lines.settled() and time.monotonic() < end:
                 self.client.call("Browser.getVersion")
                 time.sleep(0.02)
-            sure &= self.lines.settled()
+            sure &= self.lines.settled() or self.doubt("call")
             self.decide(all_of_them=True)
             stuck = {target: sites & {self.sites_of.get(target)} for target, sites in self.stuck.items() if target in self.at}
             stuck = {target: sites for target, sites in stuck.items() if sites}
@@ -77,7 +110,7 @@ class Ends:
                 sites.add(site)
             sure &= self.shut(stuck, sites, told)
         else:
-            sure = False
+            sure = self.doubt("more")
         self.end_workers()
         sure &= not self.lost and (not self.holding or self.leave_none())
         if sure:
@@ -102,7 +135,7 @@ class Ends:
                 return False
             if self.alone(own):
                 return True
-        return False
+        return self.doubt("crowded")
 
     def alone(self, own):
         """Whether nothing but this tab is there. A service worker that the browser forgot lives on for as long as it is
@@ -159,10 +192,7 @@ class Ends:
             serving = sites - {"null"}
             forgotten = self.unregister(serving, ASKED_S)
             # What the page asked for last may not be on hold yet. Closed now, nobody would know that it stayed.
-            end = time.monotonic() + ASKED_S
-            while not self.paused.issuperset(self.seen) and time.monotonic() < end:
-                self.client.call("Browser.getVersion")
-                time.sleep(0.02)
+            self.unasked()
             self.tell("begin()")
             for target in stuck.keys() & self.at.keys():
                 try:
@@ -185,9 +215,23 @@ class Ends:
             # What was refused while these closed was theirs.
             for target in gone:
                 self.stuck.pop(target, None)
-            return not full and gone == stuck.keys() and forgotten >= serving
-        except (RuntimeError, TimeoutError):
-            return False
+            wrong = dict(full=full, tab=gone != stuck.keys(), worker=not forgotten >= serving)
+            return not any(wrong.values()) or self.doubt(*(why for why in wrong if wrong[why]))
+        except RuntimeError:
+            return self.doubt("closing")
+        except TimeoutError:
+            return self.doubt("silent")
+
+    def unasked(self):
+        """What a page sent and the browser did not ask about. It says the first a moment before it does the second, so
+        all that was said until now gets that moment. What is said meanwhile is for the next time."""
+        said, end = set(self.seen), time.monotonic() + ASKED_S
+        # A browser that does not answer any more leaves it as it is.
+        with contextlib.suppress(RuntimeError, TimeoutError, OSError):
+            while not self.paused.issuperset(said) and time.monotonic() < end:
+                self.client.call("Browser.getVersion")
+                time.sleep(0.02)
+        return said & self.seen.keys() - self.paused
 
     def wants_later(self, target):
         """Whether this site had asked for something to be sent later. Since the first page of the job none can, so it is older."""
@@ -239,7 +283,7 @@ class Ends:
     def outcome(self, done, sure=True):
         """How a step ended, whatever the step was. This is the only place that says it, and has one rule: when nobody
         can tell how one part of it went, nobody can tell how it went. `sure`: what only that step can know."""
-        loose = done == "part" or not sure
+        loose = done == "part" or not sure or bool(self.unasked())
         # The last time that anybody listens to the browser. What is read after it is all from the same moment.
         loose |= self.lines.slipped()
         loose |= self.unclear()
@@ -281,12 +325,12 @@ class Ends:
         return bool(self.message() and self.after)
 
     def unclear(self):
-        """Whether nobody knows what came of it: a page never arrived, or something left that could not be held."""
+        """Whether nobody knows what came of it: a page never arrived, or something left on a line that is kept open."""
         unanswered = any(one is None or one == "failed" or one >= 500 for one in self.answers.values())
         # What a page says on a line it keeps open cannot be held: a message may have left that way.
         draft = self.message()
         aloud = draft and (self.astray or not draft.found and self.frames and not self.lines.talks)
-        return bool(self.lost or unanswered or aloud or any(number not in self.paused for number in self.seen))
+        return bool(self.lost or unanswered or aloud)
 
     def refuse_unread(self, request):
         """Too large to read whose it is, so every tab is told to stop it."""
@@ -310,7 +354,7 @@ class Ends:
         if self.coming:
             # Let go now, the page would still be replaced later, with nobody to hold what it sends then.
             # Its site was asked already, so what came of that is not known.
-            self.sent = self.lost = True
+            self.lose("coming")
             # A frame of another site stops only along with the page around it.
             for session in {self.main, *(session for _, session in self.coming.values())} & self.sessions:
                 with contextlib.suppress(RuntimeError):
@@ -347,7 +391,7 @@ class Ends:
         if self.lost:
             return True
         if now >= self.limit:
-            self.sent = self.lost = True
+            self.lose(*self.missing(now))
             return True
         if self.called is None:
             self.word, self.called = secrets.token_hex(4), now
@@ -371,9 +415,14 @@ class Ends:
         if not self.unheard() and self.talking.issuperset(self.calls.values()):
             return True
         if not self.calls and now >= self.called + LEAVES_S:
-            self.sent = self.lost = True
+            self.lose("leaving")
             return True
         return False
+
+    def missing(self, now):
+        """What the wait for all to be said was still for."""
+        waits = dict(ending=self.ending(), working=now < self.working, answer=self.calls, leaving=self.unheard())
+        return [why for why in waits if waits[why]]
 
     def unheard(self):
         """Pages that may still be busy with going away."""

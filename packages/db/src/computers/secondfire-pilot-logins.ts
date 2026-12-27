@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { PilotStep, SecondfireFreefallAllowRule } from "@rakazo/contracts";
 import { PilotPlanSchema } from "@rakazo/contracts";
 import { isRecord } from "@rakazo/core";
-import type { Prisma } from "../database/client.js";
+import { Prisma } from "../database/client.js";
 import { organizationPolicyForSpace } from "../spaces/organization-policy.js";
 import { pilotActivation } from "./secondfire-freefall-access.js";
 import { freefallChannelThread, freefallStandingRun } from "./secondfire-freefall-rules.js";
@@ -47,30 +47,41 @@ export async function pilotLoginMayStand(tx: Tx, run: Run, login: Login) {
   return Boolean(policy.allowPermanentApprovals && item && own && !channel);
 }
 
-/** In the transaction that wins the answer, after `pilotLoginMayStand`. */
+/**
+ * In the transaction that wins the answer, after `pilotLoginMayStand`. Each yes is one of its own, also for the same
+ * login: what an earlier one allowed ends with it. Only the job it is given in goes on.
+ */
 export async function savePilotLogin(tx: Tx, run: Run, login: Login & { site: string }) {
   const activation = (await pilotActivation(tx, run))?.id;
   if (!activation) return;
+  const grant = randomUUID();
+  await tx.$executeRaw`
+    UPDATE pilot_work SET handed = ${grant} WHERE run_id = ${run.id} AND handed IN (
+      SELECT grant_id FROM pilot_logins WHERE space_id = ${run.spaceId} AND user_id = ${run.userId}
+        AND bot_id = ${run.botId} AND credential_id = ${login.credentialId})`;
   await tx.$executeRaw`
     INSERT INTO pilot_logins (id, space_id, user_id, bot_id, credential_id, saved_at, site,
-      activation)
+      activation, grant_id)
     VALUES (${randomUUID()}, ${run.spaceId}, ${run.userId}, ${run.botId}, ${login.credentialId},
-      ${new Date(login.savedAt)}, ${login.site}, ${activation})
+      ${new Date(login.savedAt)}, ${login.site}, ${activation}, ${grant})
     ON CONFLICT (space_id, user_id, bot_id, credential_id) DO UPDATE SET
       saved_at = EXCLUDED.saved_at, site = EXCLUDED.site, activation = EXCLUDED.activation,
-      created_at = clock_timestamp()`;
+      grant_id = EXCLUDED.grant_id, created_at = clock_timestamp()`;
+  await tx.$executeRaw`
+    DELETE FROM pilot_sign_ins s USING pilot_logins l
+    WHERE l.grant_id = ${grant} AND s.yes_id = l.id AND s.grant_id <> ${grant}`;
 }
 
-/** When the person said yes for good to this very login on this site. Undefined when they must be asked. */
+/** The yes for good to this very login on this site, and since when. Undefined when the person must be asked. */
 export async function standingPilotLogin(tx: Tx, run: Run, login: Login & { site: string }) {
   const activation = (await pilotActivation(tx, run))?.id;
   if (!activation) return;
-  const [row] = await tx.$queryRaw<Array<{ created_at: Date }>>`
-    SELECT created_at FROM pilot_logins
+  const [row] = await tx.$queryRaw<Array<{ since: Date; grant: string }>>`
+    SELECT created_at AS since, grant_id AS "grant" FROM pilot_logins
     WHERE space_id = ${run.spaceId} AND user_id = ${run.userId} AND bot_id = ${run.botId}
       AND credential_id = ${login.credentialId} AND saved_at = ${new Date(login.savedAt)}
       AND site = ${login.site} AND activation = ${activation}`;
-  return row && (await pilotLoginMayStand(tx, run, login)) ? row.created_at : undefined;
+  return row && (await pilotLoginMayStand(tx, run, login)) ? row : undefined;
 }
 
 /** Listed with the other standing permissions. `grantId` is what takes one of these back. */
@@ -112,16 +123,23 @@ export async function removePilotLogin(
       AND user_id = ${scope.userId} AND bot_id = ${scope.botId}`;
 }
 
-/** The yes for good that this login was used with ends. One the person gave since then stays. */
+/**
+ * The yes for good that this job used a login with ends. One the person gave since then stays. The site refused, not
+ * the person, so this job goes on; had they taken it back before, there is nothing here to end.
+ */
 export async function endPilotLogin(
   db: Pick<Tx, "$executeRaw">,
   scope: { spaceId: string; userId: string; botId: string },
+  job: string,
   { site, credentialId, savedAt, given }: PilotUsedLogin,
 ) {
   if (!given) return;
+  const used = Prisma.sql`FROM pilot_logins WHERE space_id = ${scope.spaceId}
+    AND user_id = ${scope.userId} AND bot_id = ${scope.botId} AND site = ${site}
+    AND credential_id = ${credentialId} AND saved_at = ${new Date(savedAt)}
+    AND date_trunc('milliseconds', created_at) = ${new Date(given)}`;
   await db.$executeRaw`
-    DELETE FROM pilot_logins WHERE space_id = ${scope.spaceId} AND user_id = ${scope.userId}
-      AND bot_id = ${scope.botId} AND site = ${site} AND credential_id = ${credentialId}
-      AND saved_at = ${new Date(savedAt)}
-      AND date_trunc('milliseconds', created_at) = ${new Date(given)}`;
+    UPDATE pilot_work SET handed = NULL
+    WHERE effect_id = ${job} AND handed IN (SELECT grant_id ${used})`;
+  await db.$executeRaw`DELETE ${used}`;
 }

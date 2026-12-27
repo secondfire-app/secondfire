@@ -1,10 +1,14 @@
 """How a step ended: every mix of what can go well, wrong or unknown, against the one rule that names it."""
 import itertools
+import re
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from test_pilot import HEAD  # noqa: F401  The paths of the modules under test.
 
+import pilot_end
 from pilot_draft import Draft
 from pilot_gate import Gate
 from pilot_hand import Hand
@@ -75,6 +79,34 @@ class OutcomeTest(unittest.TestCase):
         for late, halfway in ((more, True), (fails, None)):
             _, told = ended("done", True, 200, message(Hand, True), [], late=late)
             self.assertEqual((told["done"], told["sent"], told.get("halfway")), ("part", True, halfway))
+
+    def test_a_request_counts_as_gone_only_once_the_browser_had_time_to_ask_about_it(self):
+        """Chromium says that a page sends something a moment before it asks whether that may leave."""
+        for asks, gone in ((True, False), (False, True)):
+            with self.subTest(asks=asks), patch.object(pilot_end, "ASKED_S", 0.1):
+                gate, _ = ended("done", True, "nothing", object.__new__(Login), [])
+
+                def call(_method):
+                    # The page never stops: of the next one only this much is known by now.
+                    if asks:
+                        gate.paused |= {"1"}
+                    gate.seen["2"] = "https://a.example"
+
+                gate.__dict__.update(holding=True, leaked=False, escapes={}, seen={"1": "https://a.example"}, client=SimpleNamespace(call=call))
+                gate.lines.leaked = lambda: False
+                self.assertEqual(gate.outcome("done")["done"], "part" if gone else "done")
+                gate.seen.pop("2", None)
+                gate.paused.clear()
+                gate.leaks()
+                self.assertEqual((gate.leaked, [*gate.escapes], gate.seen), (gone, ["unasked"] * gone, {"2": "https://a.example"}))
+                # What was said meanwhile is not forgotten: nobody ever asks about that one.
+                gate.leaks()
+                self.assertTrue(gate.leaked)
+
+    def test_the_server_reads_every_word_that_says_why_an_end_is_not_sure(self):
+        contract = Path(__file__).resolve().parents[5] / "packages/contracts/src/computers/secondfire-pilot-page.ts"
+        words = re.search(r"const PILOT_DOUBTS = \[(.*?)\]", contract.read_text(), re.S)[1]
+        self.assertEqual(tuple(re.findall(r'"(\w+)"', words)), pilot_end.DOUBTS)
 
 
 if __name__ == "__main__":

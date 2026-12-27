@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "./client.js";
 
@@ -134,6 +135,44 @@ describePostgres("Secondfire row-level security (PostgreSQL)", () => {
         "SELECT current_setting('app.space_id') AS space, current_setting('app.user_id') AS person",
       );
       expect(rows).toEqual([{ space: "s1", person: "u" }]);
+      await client.query("RESET ROLE");
+      expect((await client.query("SELECT 1 FROM pilot_sign_ins")).rowCount).toBe(0);
+    } finally {
+      await client.query("ROLLBACK");
+      client.release();
+    }
+  });
+
+  it("removes the sign-ins of the version before also where the owner of the tables is no superuser", async () => {
+    const migration = await readFile(
+      new URL(
+        "../../prisma/migrations/20270319120000_pilot_sign_in_order/migration.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const client = await owner.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(`
+        DROP TRIGGER pilot_end_sign_ins ON vault_credentials;
+        DROP FUNCTION pilot_end_sign_ins();
+        ALTER TABLE pilot_sign_ins DROP COLUMN yes_id, DROP COLUMN grant_id, DROP COLUMN turn;
+        ALTER TABLE pilot_logins DROP COLUMN grant_id;
+        ALTER TABLE pilot_work DROP COLUMN turn, DROP COLUMN handed;
+        SET LOCAL session_replication_role = replica;
+        INSERT INTO pilot_sign_ins (link_id, space_id, bot_id, user_id, saved_at, activation, job)
+          VALUES ('l1', 's1', 'b1', 'u', now(), 'a', 'j'), ('l2', 's2', 'b2', 'u', now(), 'a', 'j');
+        SET LOCAL session_replication_role = origin;
+        CREATE ROLE pilot_plain_owner NOSUPERUSER NOBYPASSRLS;
+        GRANT USAGE, CREATE ON SCHEMA public TO pilot_plain_owner;
+        ALTER TABLE vault_credentials OWNER TO pilot_plain_owner;
+        ALTER TABLE vault_credential_bots OWNER TO pilot_plain_owner;
+        ALTER TABLE pilot_sign_ins OWNER TO pilot_plain_owner;
+        ALTER TABLE pilot_logins OWNER TO pilot_plain_owner;
+        ALTER TABLE pilot_work OWNER TO pilot_plain_owner;
+        SET LOCAL ROLE pilot_plain_owner`);
+      await client.query(migration.replace(/^(BEGIN|COMMIT);$/gm, ""));
       await client.query("RESET ROLE");
       expect((await client.query("SELECT 1 FROM pilot_sign_ins")).rowCount).toBe(0);
     } finally {

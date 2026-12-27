@@ -210,6 +210,9 @@ class Held:
             if hold:
                 self.ended = hold.end()
                 hold.client.close()
+                # Who looks after the server can always tell why, and never reads a word of a page.
+                assert self.ended["sure"] or self.ended["why"], self.ended
+                assert set(self.ended.get("why", ())) <= set(pilot_end.DOUBTS), self.ended
                 return self.ended
 
     def known(self):

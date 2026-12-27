@@ -147,6 +147,8 @@ class Gate(Ends):
         self.stuck, self.stuck_sites = {}, set()
         # What was stopped after a gesture ended, and whether something may have left then.
         self.late, self.leaked = [], False
+        # Why, in the words of `pilot_end.DOUBTS`: of the whole job, and of its end.
+        self.escapes, self.doubts = {}, {}
         # The one request that waits for a yes, and why the last one can not have it any more.
         self.hand, self.void = None, None
         self.lines = Lines(self)
@@ -264,8 +266,11 @@ class Gate(Ends):
 
     def leaks(self):
         """Whether anything left while nobody was at work."""
-        self.leaked |= self.holding and (self.lines.leaked() or any(number not in self.paused for number in self.seen))
-        self.seen = {}
+        unasked = self.unasked()
+        if self.holding:
+            self.escapes.update(dict.fromkeys(["unasked"] * bool(unasked) + ["line"] * self.lines.leaked()))
+            self.leaked |= self.lines.leaked() or bool(unasked)
+        self.seen = {number: site for number, site in self.seen.items() if number not in self.paused | unasked}
 
     def between(self):
         """What was stopped, or left, since the gesture before. It is told once."""
@@ -497,7 +502,8 @@ class Gate(Ends):
             if word == "later":
                 # This browser sends for a page after it is gone, and asks nobody.
                 self.unwatched = True
-                self.lost = self.sent = self.lost or self.during
+                if self.during:
+                    self.lose("later")
             if word == "gone":
                 self.gone.add(page)
             self.here.add((word, page))

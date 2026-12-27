@@ -1,4 +1,5 @@
 import { Prisma } from "../database/client.js";
+import { lockPilot } from "./secondfire-freefall-access.js";
 import type { PilotUsedLogin } from "./secondfire-pilot-logins.js";
 import { standingPilotLogin } from "./secondfire-pilot-logins.js";
 
@@ -10,12 +11,13 @@ type Login = Pick<PilotUsedLogin, "site" | "credentialId" | "savedAt">;
  * What a job may do with the sign-in of a login hangs on the job, on this very version of the login and on the
  * person's yes for good. Each is held until the transaction ends, so a Stop, a change or a no comes either before
  * all of this, and then nothing is done, or after it, and then finds what was done and takes it away. The order is
- * that of whoever ends them, so none waits for the other forever.
+ * that of whoever ends them, so none waits for the other forever: Pilot of the bot first, as turning it off ends
+ * the kept sign-ins before the job.
  */
 async function held(tx: Tx, run: Run, job: string, login: Login) {
-  const [work] = await tx.$queryRaw<Array<{ at: Date }>>`
-    SELECT e."createdAt" AS at FROM pilot_work w JOIN external_effects e ON e.id = w.effect_id
-    WHERE w.run_id = ${run.id} AND w.effect_id = ${job} FOR KEY SHARE OF w`;
+  if (!(await lockPilot(tx, run, "start"))) return;
+  const [work] = await tx.$queryRaw<Array<{ turn: bigint }>>`
+    SELECT turn FROM pilot_work WHERE run_id = ${run.id} AND effect_id = ${job} FOR NO KEY UPDATE`;
   if (!work) return;
   const [saved] = await tx.$queryRaw<unknown[]>`
     SELECT 1 FROM vault_credentials WHERE id = ${login.credentialId} AND origin = ${login.site}
@@ -23,9 +25,9 @@ async function held(tx: Tx, run: Run, job: string, login: Login) {
   if (!saved) return;
   const [yes] = await tx.$queryRaw<Array<{ id: string }>>`
     SELECT id FROM pilot_logins WHERE space_id = ${run.spaceId} AND user_id = ${run.userId}
-      AND bot_id = ${run.botId} AND credential_id = ${login.credentialId} FOR KEY SHARE`;
+      AND bot_id = ${run.botId} AND credential_id = ${login.credentialId} FOR SHARE`;
   const given = yes && (await standingPilotLogin(tx, run, login));
-  return given && { at: work.at, yes: yes.id, given };
+  return given && { turn: work.turn, yes: yes.id, ...given };
 }
 type Hold = NonNullable<Awaited<ReturnType<typeof held>>>;
 
@@ -40,11 +42,11 @@ const own = (run: Run, job: string, login: Login) => Prisma.sql`
     AND b."userId" = ${run.userId} AND b."botId" = ${run.botId}`;
 
 /** What is there is of this very login, yes and activation. */
-const same = (run: Run, job: string, login: Login, { yes }: Hold) => Prisma.sql`
+const same = (run: Run, job: string, login: Login, { grant }: Hold) => Prisma.sql`
   FROM (SELECT b.id, v."updatedAt" AT TIME ZONE 'UTC' AS saved_at, p.activation
     ${own(run, job, login)}) now
   WHERE s.link_id = now.id AND s.saved_at = now.saved_at AND s.activation = now.activation
-    AND s.yes_id = ${yes}`;
+    AND s.grant_id = ${grant}`;
 
 /**
  * This job signed in with this login, on a yes for good: from now on what the site knows of it is this job's to keep.
@@ -55,37 +57,44 @@ export async function claimPilotSignIn(tx: Tx, run: Run, job: string, login: Log
   if (!hold) return;
   await tx.$executeRaw`
     INSERT INTO pilot_sign_ins AS s
-      (link_id, space_id, bot_id, user_id, saved_at, activation, yes_id, job, job_at)
+      (link_id, space_id, bot_id, user_id, saved_at, activation, yes_id, grant_id, job, turn)
     SELECT b.id, b."spaceId", b."botId", b."userId", v."updatedAt" AT TIME ZONE 'UTC', p.activation,
-      ${hold.yes}, ${job}, ${hold.at}
+      ${hold.yes}, ${hold.grant}, ${job}, ${hold.turn}
     ${own(run, job, login)}
     ON CONFLICT (link_id) DO UPDATE SET saved_at = EXCLUDED.saved_at,
-      activation = EXCLUDED.activation, yes_id = EXCLUDED.yes_id, job = EXCLUDED.job,
-      job_at = EXCLUDED.job_at, updated_at = clock_timestamp(),
-      ciphertext = CASE WHEN (s.saved_at, s.activation, s.yes_id)
-        = (EXCLUDED.saved_at, EXCLUDED.activation, EXCLUDED.yes_id) THEN s.ciphertext END
-    WHERE s.job_at <= EXCLUDED.job_at`;
+      activation = EXCLUDED.activation, yes_id = EXCLUDED.yes_id, grant_id = EXCLUDED.grant_id,
+      job = EXCLUDED.job, turn = EXCLUDED.turn, updated_at = clock_timestamp(),
+      ciphertext = CASE WHEN (s.saved_at, s.activation, s.grant_id)
+        = (EXCLUDED.saved_at, EXCLUDED.activation, EXCLUDED.grant_id) THEN s.ciphertext END
+    WHERE s.turn < EXCLUDED.turn OR s.job = EXCLUDED.job`;
 }
 
-/** What was kept of this login, for this job from now on, and since when the person allows it. */
+/** What was kept of this login, for this job from now on, and the yes that allows it. */
 export async function takePilotSignIn(tx: Tx, run: Run, job: string, login: Login) {
   const hold = await held(tx, run, job, login);
   if (!hold) return;
   const [row] = await tx.$queryRaw<Array<{ link: string; ciphertext: string }>>`
-    UPDATE pilot_sign_ins s SET job = ${job}, job_at = ${hold.at}
-    ${same(run, job, login, hold)} AND s.ciphertext IS NOT NULL AND s.job_at <= ${hold.at}
+    UPDATE pilot_sign_ins s SET job = ${job}, turn = ${hold.turn}
+    ${same(run, job, login, hold)} AND s.ciphertext IS NOT NULL
+      AND (s.turn < ${hold.turn} OR s.job = ${job})
     RETURNING s.link_id AS link, s.ciphertext`;
-  return row && { ...row, given: hold.given };
+  return row && { ...row, since: hold.since, grant: hold.grant };
 }
 
-/** Whether what this job took is still its to use: opening it takes a while, and all of it may have ended since. */
-export async function pilotSignInStands(tx: Tx, run: Run, job: string, login: Login) {
+/**
+ * Right before the browser of the job gets what it took: opening it takes a while, and all of it may have ended since,
+ * or the person may have said another yes. From here on the job hangs on this very yes, see `pilotWorkGrant`: one taken
+ * back later finds the sign-in in the browser, and ends the job. False when it is not to be given.
+ */
+export async function handPilotSignIn(tx: Tx, run: Run, job: string, login: Login, grant: string) {
   const hold = await held(tx, run, job, login);
-  if (!hold) return false;
+  if (hold?.grant !== grant) return false;
   const [row] = await tx.$queryRaw<unknown[]>`
     SELECT 1 FROM pilot_sign_ins s, LATERAL (SELECT 1 ${same(run, job, login, hold)}) one
     WHERE s.job = ${job} FOR KEY SHARE OF s`;
-  return Boolean(row);
+  if (!row) return false;
+  await tx.$executeRaw`UPDATE pilot_work SET handed = ${grant} WHERE run_id = ${run.id}`;
+  return true;
 }
 
 /** The sign-ins that this job may still write. */

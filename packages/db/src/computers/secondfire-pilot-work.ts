@@ -80,14 +80,16 @@ export async function answerPilotWork(
       AND NOT r.computer ? 'listed'
     ON CONFLICT (run_id) DO UPDATE SET effect_id = EXCLUDED.effect_id,
       computer_id = EXCLUDED.computer_id, boot = EXCLUDED.boot, activation = EXCLUDED.activation,
-      sites = EXCLUDED.sites, calls = 0, steps = '[]', expires_at = EXCLUDED.expires_at`;
+      sites = EXCLUDED.sites, calls = 0, steps = '[]', expires_at = EXCLUDED.expires_at,
+      turn = EXCLUDED.turn, handed = NULL`;
   if (saved !== 1)
     throw new ClientError("CONFLICT", "This permission for Pilot is no longer available.");
 }
 
 /**
  * The permission of a job, only while its own run works on the very start of the computer it was
- * given for and under the same Pilot activation. Nothing else can read it as a yes.
+ * given for and under the same Pilot activation. Nothing else can read it as a yes. A job whose browser was given a
+ * kept sign-in needs that yes for good too: once it is taken back, or its login changed or left the bot, the job ends.
  */
 export async function pilotWorkGrant(
   db: Tx,
@@ -106,7 +108,13 @@ export async function pilotWorkGrant(
     WHERE w.run_id = ${run.id} AND w.effect_id = ${job} AND w.space_id = ${run.spaceId}
       AND w.user_id = ${run.userId} AND w.bot_id = ${run.botId} AND w.boot = ${inOwnBrowser(boot ?? "")}
       AND NOT EXISTS (SELECT 1 FROM secondfire_pilot_burned_starts b
-        WHERE b.computer_id = w.computer_id AND b.boot = s.boot)`;
+        WHERE b.computer_id = w.computer_id AND b.boot = s.boot)
+      AND (w.handed IS NULL OR EXISTS (SELECT 1 FROM pilot_logins l
+        JOIN vault_credentials v ON v.id = l.credential_id
+          AND v."updatedAt" AT TIME ZONE 'UTC' = l.saved_at
+        JOIN vault_credential_bots b ON b."credentialId" = v.id AND b."botId" = l.bot_id
+          AND b."spaceId" = l.space_id AND b."userId" = l.user_id
+        WHERE l.grant_id = w.handed))`;
   if (!row || (await pilotActivation(db, run))?.id !== row.activation) return;
   const { left, calls, sites, steps } = row;
   return { left: Math.floor(left), calls, sites, steps };
