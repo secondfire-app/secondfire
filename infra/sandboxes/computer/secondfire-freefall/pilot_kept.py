@@ -4,6 +4,7 @@ saved login signed in there, and the files the job downloaded. Neither is writte
 import contextlib
 import json
 import os
+import re
 import stat
 import time
 from pathlib import Path
@@ -50,6 +51,9 @@ def take(client, sites):
                      **({} if cookie.get("session") or cookie["expires"] <= 0 else dict(expires=cookie["expires"])))
                 for cookie in there if host and private(cookie) and cookie["domain"].lower() == host]
         size = len(json.dumps(mine))
+        # A value that no text could go without is one that nobody can hide: the whole site starts anew.
+        if any(cookie["value"] and not telling(cookie["value"]) for cookie in mine):
+            continue
         if host and size <= MOST_SITE and total + size <= MOST_ALL and len(mine) <= 200:
             total += size
             found.append(dict(site=site, cookies=mine))
@@ -65,10 +69,27 @@ def telling(value):
     return len(value) >= 8 and not (len(value) < 16 and value.isalpha())
 
 
-def hidden(client, reply):
-    """What a step tells, without any cookie that a site meant for the browser alone. A page may still say it."""
-    values = {cookie["value"] for cookie in client.call("Storage.getCookies")["cookies"] if cookie.get("httpOnly")}
-    forms = sorted({form for value in values for form in (value, unquote(value), quote(value, safe="")) if telling(form)}, key=len, reverse=True)
+def given(headers):
+    """The values in this answer that a site means for the browser alone."""
+    said = "\n".join(text for name, text in headers.items() if name.lower() == "set-cookie").split("\n")
+    return {line.partition(";")[0].partition("=")[2].strip().strip('"') for line in said if re.search(r";\s*httponly\s*(;|$)", line, re.I)}
+
+
+def now(client):
+    """Those that the browser has at this moment."""
+    return {cookie["value"] for cookie in client.call("Storage.getCookies")["cookies"] if cookie.get("httpOnly")}
+
+
+def written(values):
+    """How a text may say them, the longest first."""
+    return sorted({form for value in values for form in (value, unquote(value), quote(value, safe="")) if telling(form)}, key=len, reverse=True)
+
+
+def hidden(client, reply, known):
+    """What a step tells, without any cookie that a site meant for the browser alone. A page may still say it, also one
+    that has another value by now: `known` has those of the whole job, and gets the ones of this moment."""
+    known |= now(client)
+    forms = written(known)
 
     def clean(told, key=None):
         if isinstance(told, str):
@@ -96,7 +117,19 @@ def arriving(folder):
     return [one for one in folder.iterdir() if one.name.endswith(".crdownload") or one.name.startswith(".org.chromium.")] if folder.is_dir() else []
 
 
-def files(browser, folder):
+def named(name, known):
+    """What a file is called: nothing of it by which a site knows the browser, however the browser wrote that. What counts
+    is the same as in a text, also where only a few letters are left of it without its signs. `known`: None when whoever
+    knew that is gone."""
+    def plain(text):
+        return re.sub(r"[\W_]+", "", text).lower()
+
+    if known is not None and not any(form in name or plain(form) and plain(form) in plain(name) for form in written(known)):
+        return name
+    return "download" + re.sub(r"[^.a-z0-9]", "", Path(name).suffix.lower())[:6]
+
+
+def files(browser, folder, known):
     """What the job downloaded, each under a safe name of its own, or why it stays behind."""
     found, late = [], len(arriving(folder))
     entries = sorted((one for one in folder.iterdir() if not one.name.startswith(".")), key=lambda one: one.lstat().st_mtime)
@@ -104,7 +137,7 @@ def files(browser, folder):
         about = one.lstat()
         if one.name.endswith(".crdownload") or not stat.S_ISREG(about.st_mode) or about.st_nlink != 1:
             continue
-        name = browser.download_name(one.name)
+        name = browser.download_name(named(one.name, known))
         if name != one.name:
             name = browser.free_name(str(folder), name, set())
             one.rename(folder / name)
@@ -116,15 +149,16 @@ def files(browser, folder):
 
 def leave(browser, args, reply):
     """At a sure end: close every page, take what is kept, and end the browser. Nothing of it runs after this."""
-    ended = reply.get("ended") or {}
+    ended, known = reply.get("ended") or {}, reply.pop("known", None)
     if not (ended.get("sure") or ended.get("none")):
         return reply
+    known = set() if ended.get("none") else known if known is None else set(known)
     until, folder, wants = time.monotonic() + ENDS_S, downloads(), bool(args.get("files"))
     kept, found, over = None, [], False
     # Whatever goes wrong here changes nothing of how the job ended.
     with contextlib.suppress(Exception), contextlib.closing(page_secrets.connect(browser.cdp_port())) as client:
         process = own_process(client)
-        there = set(tabs(client))
+        there, known = set(tabs(client)), known if known is None else known | now(client)
         if close_tabs(client, there, 3) == there and args.get("keep"):
             kept = take(client, args["keep"])
         waits = min(until, time.monotonic() + ARRIVES_S)
@@ -132,11 +166,12 @@ def leave(browser, args, reply):
             time.sleep(0.05)
         over = shut(client, process, until)
         if wants and over and folder.is_dir():
-            found = files(browser, folder)
+            found = files(browser, folder, known)
     if wants and not over and folder.is_dir() and any(folder.iterdir()):
         # As long as the browser may still write, nobody can say that a file is whole.
         found = [dict(name="download", why="unfinished")]
-    ended.update(**(dict(kept=kept) if kept is not None else {}), **(dict(files=found) if found else {}))
+    # Of a browser that may still be there nobody can say what it does with them.
+    ended.update(**(dict(kept=kept) if kept is not None and over else {}), **(dict(files=found) if found else {}))
     return reply
 
 

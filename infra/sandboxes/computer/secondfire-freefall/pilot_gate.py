@@ -14,6 +14,7 @@ import secrets
 import time
 
 import pilot_end
+import pilot_kept
 from pilot_client import Changed, Dialog, Unwatched, approved, family, origin
 from pilot_draft import Draft
 from pilot_end import WATCHED_S, Ends
@@ -110,6 +111,8 @@ class Gate(Ends):
         self.holding = self.during = self.closing = self.unwatched = False
         # `active`: a step is at work, and a question of a page is in its way. `over`: the job is, so nobody answers one.
         self.active = self.opened_once = self.over = False
+        # What the sites gave the browser alone since the job began, also what they replaced since: see pilot_kept.hidden.
+        self.secrets = set()
         # What happened between the gesture before and this one.
         self.earlier = {}
         self.fresh_connections, self.releasing = None, False
@@ -130,6 +133,8 @@ class Gate(Ends):
         # The pages and frames there are, those that said they are gone, and those that answered the last call.
         self.token = "p" + secrets.token_hex(12)
         self.pages, self.gone, self.here, self.calls, self.told = {}, set(), set(), {}, []
+        # What was empty when its tab was closed.
+        self.emptied = set()
         # Workers do not go with their page at once, and may still send what they are busy with.
         self.workers, self.working = set(), 0
         # The site's service workers, and what those that had to be ended were about to send.
@@ -144,6 +149,8 @@ class Gate(Ends):
         self.stuck, self.stuck_sites = {}, set()
         # What was stopped after a gesture ended, and whether something may have left then.
         self.late, self.leaked = [], False
+        # Why, in the words of `pilot_end.DOUBTS`: of the whole job, and of its end.
+        self.escapes, self.doubts = {}, {}
         # The one request that waits for a yes, and why the last one can not have it any more.
         self.hand, self.void = None, None
         self.lines = Lines(self)
@@ -261,8 +268,11 @@ class Gate(Ends):
 
     def leaks(self):
         """Whether anything left while nobody was at work."""
-        self.leaked |= self.holding and (self.lines.leaked() or any(number not in self.paused for number in self.seen))
-        self.seen = {}
+        unasked = self.unasked()
+        if self.holding:
+            self.escapes.update(dict.fromkeys(["unasked"] * bool(unasked) + ["line"] * self.lines.leaked()))
+            self.leaked |= self.lines.leaked() or bool(unasked)
+        self.seen = {number: site for number, site in self.seen.items() if number not in self.paused | unasked}
 
     def between(self):
         """What was stopped, or left, since the gesture before. It is told once."""
@@ -429,6 +439,8 @@ class Gate(Ends):
         return not waits and self.lines.ready() and (self.during or not self.lines.unsure())
 
     def hear(self, method, params, session):
+        if method == "Network.responseReceivedExtraInfo":
+            self.secrets |= pilot_kept.given(params["headers"])
         if session in self.readers:
             if method == "Target.attachedToTarget":
                 self.readers.add(params["sessionId"])
@@ -492,7 +504,8 @@ class Gate(Ends):
             if word == "later":
                 # This browser sends for a page after it is gone, and asks nobody.
                 self.unwatched = True
-                self.lost = self.sent = self.lost or self.during
+                if self.during:
+                    self.lose("later")
             if word == "gone":
                 self.gone.add(page)
             self.here.add((word, page))

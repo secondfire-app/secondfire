@@ -54,6 +54,8 @@ vi.mock("../exec.js", () => ({
         (error, stdout, stderr) => resolve({ code: error ? 1 : 0, stdout, stderr }),
       );
       if (!fileInput || !host.dies) return child.stdin?.end(fileInput);
+      // It is killed while it reads.
+      child.stdin?.on("error", () => undefined);
       child.stdin?.write(fileInput.subarray(0, 1 << 20));
       const arrived = async () =>
         (await readdir(join(disk, "Downloads", "Pilot")).catch(() => [])).length > 0;

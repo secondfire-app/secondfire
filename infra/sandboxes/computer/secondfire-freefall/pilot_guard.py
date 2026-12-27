@@ -97,10 +97,10 @@ def guard(port, line, pid, place, job):
         if not word:
             break
     put_away(port, browser)
-    from pilot_hold import leave_word
+    from pilot_hold import GONE, leave_word
 
     with contextlib.suppress(OSError):
-        leave_word(place, job, dict(sure=False))
+        leave_word(place, job, GONE)
     os.close(line)
 
 

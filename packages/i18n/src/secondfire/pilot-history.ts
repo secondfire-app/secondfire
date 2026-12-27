@@ -60,7 +60,7 @@ function ended({ action, result }: PilotHistoryEntry) {
       return t({ message: "Outcome uncertain", context: "Pilot history" });
     case "halfway":
       return t({
-        message: "A first request left, the next one was stopped: outcome uncertain",
+        message: "The site answered. A later request was stopped.",
         context: "Pilot history",
       });
     case "stopped":

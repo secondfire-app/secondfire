@@ -210,12 +210,19 @@ class Held:
             if hold:
                 self.ended = hold.end()
                 hold.client.close()
+                # Who looks after the server can always tell why, and never reads a word of a page.
+                assert self.ended["sure"] or self.ended["why"], self.ended
+                assert set(self.ended.get("why", ())) <= set(pilot_end.DOUBTS), self.ended
                 return self.ended
+
+    def known(self):
+        with self.turns:
+            return set(self.hold.gate.secrets) if self.hold else set()
 
     def does(self, args):
         try:
             if args["op"] not in pilot_hold.GESTURES:
-                return pilot_page.step(self.browser, self.port, args, self.check_input)
+                return pilot_page.step(self.browser, self.port, args, self.check_input, known=self.known)
             with self.turns:
                 if not self.hold:
                     client = pilot_client.PilotClient(page_secrets.discover_ws_url(self.port))

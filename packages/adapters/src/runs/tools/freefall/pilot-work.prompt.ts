@@ -5,7 +5,7 @@
 export const PILOT_ENDINGS = {
   done: "Freefall says the task is complete.",
   empty:
-    "To open, this site has to send something by itself. Pilot stopped that, so the page stayed empty and Pilot cannot work here. Nothing was pressed or written. Tell the person just that, and let them do it on the site themselves. Do not start it again: it ends the same way.",
+    "The page stayed empty. Pilot stopped something it wanted to send by itself, so Pilot cannot work here. Nobody knows whether the page needed that. Nothing was pressed or written. Tell the person just that, and let them do it on the site themselves. Do not start it again: it ends the same way.",
   asked: "Freefall stopped with a question. Ask the person, then start a new job.",
   engine: "Freefall gave up before the end.",
   time: "The ten minutes of this permission are over. Say what is missing. More work needs a new pilot_work call and a new yes.",
@@ -17,6 +17,8 @@ export const PILOT_ENDINGS = {
     "The site asks to sign in, and Pilot could not: this bot has no saved login of exactly this site, or more than one, or this is not a plain form with one name and one password. Nothing was sent. Ask the person to save the login for this site and choose this bot for it in the settings, or to do it on the site themselves. Signing in on the bot's screen does not help: Pilot has a browser of its own.",
   signed:
     "The saved login was already used once here, and the site asks again. It is never sent twice. Tell the person: the login may be wrong, or the site may want something more.",
+  again:
+    "The saved login worked here, and now the site asks for the password once more, as some do before a change. Pilot sends it only once. Tell the person the login is fine, and let them do this part on the site themselves.",
   long: "The message is too long, or too large, to be shown whole before a yes. Nothing was sent, and the page is closed. Give the person the text, and let them send it.",
   repeats:
     "Pilot could not make sure that the browser would send the message only once, so nothing was sent, and the page is closed. Give the person the text, and let them send it.",

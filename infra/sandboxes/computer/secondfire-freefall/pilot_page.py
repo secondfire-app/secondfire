@@ -38,6 +38,10 @@ REOPEN_S = 8
 ANSWERS_S, LOADS_S, EMPTY_S = 12, 8, 2
 # And how long the page that the browser begins with may take to go.
 BLANK_S = 3
+# What Chromium says when it found nobody to ask for a page. After anything else the site may have heard of it.
+NEVER_ASKED = {f"net::ERR_{why}" for why in (
+    "NAME_NOT_RESOLVED", "CONNECTION_REFUSED", "ADDRESS_UNREACHABLE", "ADDRESS_INVALID", "INTERNET_DISCONNECTED", "NETWORK_ACCESS_DENIED",
+    "UNSAFE_PORT", "BLOCKED_BY_CLIENT", "PROXY_CONNECTION_FAILED", "CERT_AUTHORITY_INVALID", "CERT_COMMON_NAME_INVALID", "CERT_DATE_INVALID")}
 # What another site's frame says, for a comparison that never leaves this computer.
 WORDS = """[document.documentElement?.innerText,
  ...Array.from(document.querySelectorAll('input,textarea,select'), (field) => field.value)]"""
@@ -368,21 +372,14 @@ class PilotPage:
             return "done"
         except (RuntimeError, TimeoutError):
             # A page about to be replaced may not answer until the next one is there.
-            gate.settle()
-            try:
-                with self.reading():
-                    frame = page_secrets.main_frame(self.client, self.session)
-            except Leaving:
-                # A form waits for a yes, of this page or of the next one that is there already.
-                return "done"
-            # The page left because of the gesture: only an accepted one can do that.
-            if frame["loaderId"] != self.loader:
+            if self.moved_on(gate):
                 return "done"
             raise
         if kind == "scroll":
             return "done"
         if seen is None:
-            return "part"
+            # The next page may have answered in its place, and that one saw no gesture.
+            return "done" if self.moved_on(gate) else "part"
         passed, blocked = seen["passed"], seen["blocked"]
         if blocked == "submit":
             gate.held.append(seen["sends"])
@@ -393,6 +390,17 @@ class PilotPage:
         if blocked and not [name for name in passed if name != "pointerdown"]:
             return "none"
         return "part"
+
+    def moved_on(self, gate):
+        """Whether the page left because of the gesture: only an accepted one can do that."""
+        gate.settle()
+        try:
+            with self.reading():
+                frame = page_secrets.main_frame(self.client, self.session)
+        except Leaving:
+            # A form waits for a yes, of this page or of the next one that is there already.
+            return True
+        return frame["loaderId"] != self.loader
 
     def undo(self, before):
         """Take back what was written, when saving it is what was held back. False when it stays."""
@@ -562,12 +570,13 @@ def first_page(browser, port, args, check_input, gate):
     gate.nothing_yet(SimpleNamespace(url=url, sites=args["sites"], loader=None, target=target, frame=None),
                      link=url, own=own(args), follows=True, first=True)
     if args.get("signIn"):
+        gate.secrets |= {cookie["value"] for cookie in args["signIn"]["cookies"]}
         pilot_kept.put(gate.client, args["signIn"])
-    try:
-        wrong = gate.client.call("Page.navigate", {"url": args["url"]}, session_id=session, timeout_s=ANSWERS_S).get("errorText")
-    except TimeoutError:
-        wrong = True
+    # From here on the site may have heard of it, whatever goes wrong.
+    args["started"] = True
+    wrong = gate.client.call("Page.navigate", {"url": args["url"]}, session_id=session, timeout_s=ANSWERS_S).get("errorText")
     if wrong:
+        args["started"] = wrong not in NEVER_ASKED
         raise NoPage()
     end, calm = time.monotonic() + LOADS_S, None
     while time.monotonic() < end and not (calm and time.monotonic() >= calm + QUIET_S):
@@ -579,13 +588,15 @@ def first_page(browser, port, args, check_input, gate):
             there = state["result"].get("value") == "complete"
         # One that is there may still send the browser on.
         calm = (calm or time.monotonic()) if there and not gate.coming else None
+    # One that never came to rest is open, and nobody saw all of it.
+    partly = not calm
     site = front_site(browser, port)[2]
     # One that nobody said yes to is asked about at the next look, which reads nothing of it either.
     empty = approved(site, args["sites"]) and gate.wanted and stays_empty(browser, port, args, gate)
     stopped = gate.between()
     if stopped.get("leaked"):
         return dict(ok=True, leaked=True, done="done")
-    return dict(ok=True, done="done", **(dict(kept=True, opened=True) if stopped or empty else {}),
+    return dict(ok=True, done="done", **(dict(kept=True, opened=True) if stopped or empty or partly else {}),
                 **(dict(empty=True) if empty else {}))
 
 
@@ -739,8 +750,9 @@ def report(page, args, check_input):
 LOOKS, GESTURES = dict(capture=capture, check=check, report=report), dict(act=act, login=login)
 
 
-def step(browser, port, args, check_input, gate=None):
-    """One operation, and the time it ended: the next one asks that nobody touched the screen since."""
+def step(browser, port, args, check_input, gate=None, known=set):
+    """One operation, and the time it ended: the next one asks that nobody touched the screen since. `known`: says what
+    a look may not tell, once it is over."""
     since = args.get("since")
     try:
         check_input(0 if since is None else max(0, int(time.time() * 1000) - since))
@@ -754,17 +766,17 @@ def step(browser, port, args, check_input, gate=None):
             with contextlib.closing(PilotPage(browser, port, args["sites"], gate)) as page:
                 result = (GESTURES if gate else LOOKS)[args["op"]](page, args, check_input)
         with contextlib.nullcontext(gate.client) if gate else contextlib.closing(page_secrets.connect(port)) as client:
-            result = pilot_kept.hidden(client, result)
+            result = pilot_kept.hidden(client, result, gate.secrets if gate else known())
         check_input(0)
         return dict(result, clock=int(time.time() * 1000))
-    except Changed:
-        return dict(ok=False, error="freefall_page_changed", clock=int(time.time() * 1000))
+    except (Changed, NoPage) as error:
+        if args.get("started"):
+            return dict(ok=False, stopped=True, uncertain=True, error="freefall_stopped")
+        return dict(ok=False, error="freefall_no_page" if isinstance(error, NoPage) else "freefall_page_changed", clock=int(time.time() * 1000))
     except OtherWindow:
         return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_window")
     except Elsewhere as found:
         return dict(ok=False, error="freefall_elsewhere", site=str(found)[:200], clock=int(time.time() * 1000))
-    except NoPage:
-        return dict(ok=False, error="freefall_no_page", clock=int(time.time() * 1000))
     except Unwatched:
         return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_unwatched")
     except Repeats:

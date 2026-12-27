@@ -36,6 +36,8 @@ MOST = 8 * 1024 * 1024
 
 # What a step hears when nothing of it was done.
 STOPPED = dict(ok=False, stopped=True, uncertain=False, error="freefall_stopped")
+# How a job ended whose holder is not there to say it.
+GONE = dict(sure=False, why=["holder"])
 
 
 class Alone(Exception):
@@ -99,9 +101,12 @@ class Hold:
             return dict(sure=True)
         try:
             word = self.gate.finish()
-        except (RuntimeError, TimeoutError, OSError):
-            word = dict(sure=False)
-        return {**word, **self.gate.between(), **(dict(unsent=self.gate.void) if self.gate.void else {})}
+        except (RuntimeError, TimeoutError, OSError) as error:
+            word = dict(sure=self.gate.doubt("closing" if isinstance(error, RuntimeError) else "silent"))
+        word = {**word, **self.gate.between(), **(dict(unsent=self.gate.void) if self.gate.void else {})}
+        why = [*self.gate.escapes, *self.gate.doubts]
+        # A sure end of a job that lost nothing on its way has none to tell.
+        return {**word, **(dict(why=why) if why and (self.gate.escapes or not word["sure"]) else {})}
 
 
 class Guarded:
@@ -164,7 +169,7 @@ def serve(browser, args):
         server.bind(str(place / "hold.new"))
         server.listen(2)
         # From here a page may be opened and pressed. Should nobody be left to say how that ended, this is what is known.
-        leave_word(place, job, dict(sure=False))
+        leave_word(place, job, GONE)
         (place / "hold.new").rename(place / "hold")
         answers = []
         try:
@@ -192,7 +197,10 @@ def serve(browser, args):
                     if asked is None:
                         # They were stopped before they could say what they wanted.
                         break
-                    if asked["job"] != job:
+                    if asked["op"] == "known":
+                        write(asking, sorted(hold.gate.secrets))
+                        asking.close()
+                    elif asked["job"] != job:
                         write(asking, STOPPED)
                         asking.close()
                     elif asked["op"] == "end":
@@ -215,7 +223,7 @@ def serve(browser, args):
             if beside.process.wait() != 0:
                 # It was gone already.
                 pilot_guard.put_away(port, process)
-                leave_word(place, job, dict(sure=False))
+            leave_word(place, job, dict(sure=False, why=gone_well.get("why", [])))
         else:
             if hold.gate.holding:
                 leave_word(place, job, gone_well)
@@ -225,7 +233,8 @@ def serve(browser, args):
         client.close()
         with contextlib.suppress(FileNotFoundError):
             (place / "hold").unlink()
-        word = dict(ok=True, ended=last_word(place, job) or gone_well)
+        # The files of the job may be called like something that only the browser may have.
+        word = dict(ok=True, ended=last_word(place, job) or gone_well, known=sorted(hold.gate.secrets))
         for line in answers:
             write(line, word)
             line.close()
@@ -233,7 +242,7 @@ def serve(browser, args):
         while select.select([server], [], [], 0)[0]:
             line, _ = server.accept()
             asked = read(line)
-            write(line, word if asked and asked["job"] == job and asked["op"] == "end" else STOPPED)
+            write(line, word if asked and asked.get("job") == job and asked["op"] == "end" else STOPPED)
             line.close()
 
 
@@ -288,6 +297,25 @@ def launch(browser, job, place):
     raise RuntimeError("Nothing holds the browser")
 
 
+def known():
+    """What the sites of the job gave its browser alone, for a look that is about to tell what it saw. Once there was a
+    hold, only that one knows: without its answer nothing is told."""
+    place = folder()
+    line = reach(place)
+    if not line and not (place / "ended").exists():
+        return set()
+    if not line:
+        raise RuntimeError("Nothing holds the browser")
+    with contextlib.closing(line):
+        write(line, dict(op="known"))
+        line.settimeout(5)
+        with line.makefile("rb") as heard:
+            found = json.loads(heard.readline())
+    if not isinstance(found, list):
+        raise RuntimeError("Nothing holds the browser")
+    return set(found)
+
+
 def ask(browser, args, stops):
     """One step, by the process that holds the browser. `stops` gets what makes it end early."""
     place, job = folder(), args["job"]
@@ -314,5 +342,5 @@ def ask(browser, args, stops):
     if reply:
         return json.loads(reply)
     if ends:
-        return dict(ok=True, ended=last_word(place, job) or dict(sure=False))
+        return dict(ok=True, ended=last_word(place, job) or GONE)
     return dict(ok=False, stopped=True, uncertain=True, error="freefall_stopped")

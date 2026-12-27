@@ -4,9 +4,12 @@ import json
 import time
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from test_pilot import HEAD, PageTest
 
+import pilot_end
+from pilot_client import EMPTY, PilotClient
 from pilot_end import Ends
 
 RETRY = "const retry = () => fetch(at + '/again', { method: 'POST', body: 'x' }).catch(() => setTimeout(retry, 200)); retry();"
@@ -72,8 +75,16 @@ class KinTest(unittest.TestCase):
                 self.assertEqual(self.closed(**there), {"a": A, **closed})
 
 
+# Neither tries anything while the job is at work. Both do as their page goes.
+BYE = HEAD + """<p>Conto</p><script>const shared = new SharedWorker('/shared.js');
+const ready = new Promise((go) => shared.port.onmessage = () => go(1));
+onpagehide = () => { shared.port.postMessage(0); navigator.sendBeacon('/again', 'x') }</script>"""
+SHARED = """onconnect = ({ ports: [port] }) => { port.postMessage(1);
+  const send = () => fetch('/again', { method: 'POST', body: 'x' }).catch(() => setTimeout(send, 50)); port.onmessage = send }"""
+
+
 class ClosingTest(PageTest):
-    pages = {"/": PAGE, "/plain": HEAD}
+    pages = {"/": PAGE, "/plain": HEAD, "/bye": BYE, "/shared.js": SHARED}
 
     def setUp(self):
         self.addCleanup(self.lab.close_other_tabs)
@@ -148,8 +159,8 @@ class ClosingTest(PageTest):
                 self.ends(3.5, sites)
                 self.lab.close_other_tabs()
 
-    def test_a_tab_of_another_site_that_has_nothing_to_do_with_it_stays(self):
-        """Also when it has an empty tab of its own, such as one to print from."""
+    def test_a_tab_of_another_site_that_has_nothing_to_do_with_it_goes_and_is_not_blamed(self):
+        """The job is over, and so is its browser. Only the site that tried something is named."""
         for script in (None, "window.w = open('', '_blank')", "window.w = into(open('', '_blank'), '')"):
             with self.subTest(script):
                 self.beside(self.lab.other + "/?way=nothing", opened=script)
@@ -157,8 +168,59 @@ class ClosingTest(PageTest):
                 self.assertEqual(len(before), 2 if script else 1)
                 self.press()
                 self.assertEqual(self.lab.end()["closed"], [self.lab.site])
-                self.assertEqual(self.tabs().keys(), before)
+                self.assertEqual(list(self.tabs().values()), ["about:blank"])
+                self.assertFalse(self.tabs().keys() & before)
                 self.lab.close_other_tabs()
+
+    def test_what_a_page_tries_as_it_goes_is_stopped_too(self):
+        """It was never in anybody's way before. The browser is let go only once none of it is there."""
+        self.look("/?way=nothing")
+        self.press()
+        self.lab.goes("/bye")
+        self.assertEqual(self.lab.js("ready"), 1)
+        self.lab.posts.clear()
+        ended = self.lab.end()
+        self.assertEqual((ended["sure"], ended.get("late")), (True, [self.lab.site]), ended)
+        self.assertEqual(list(self.tabs().values()), ["about:blank"])
+        self.lab.close_other_tabs()
+        time.sleep(1)
+        self.assertEqual(self.lab.posts, [])
+
+    def test_the_tab_that_stays_is_none_of_those_that_go(self):
+        """Chromium does not always say in time that a tab that has only just come is empty."""
+        self.look("/?way=tells")
+        self.press()
+        told, call = [], PilotClient.call
+
+        def called(client, method, params=None, **more):
+            told.append((method, params))
+            return call(client, method, *([] if params is None else [params]), **more)
+
+        with patch.object(PilotClient, "call", called):
+            self.assertEqual(self.lab.end()["sure"], True)
+        self.assertEqual([params["url"] for method, params in told if method in ("Target.createTarget", "Page.navigate")], ["about:blank", EMPTY])
+        self.lab.close_other_tabs()
+
+    def test_an_empty_page_need_not_say_that_it_goes(self):
+        self.look("/?way=tells")
+        self.press()
+        gate, close = self.lab.hold.gate, pilot_end.close_tabs
+
+        def closed(client, targets, within_s):
+            # It came a moment before its tab closed.
+            for target in targets:
+                gate.hear("Runtime.bindingCalled", dict(name=gate.token, payload=json.dumps(["", "late"])), gate.at[target])
+            return close(client, targets, within_s)
+
+        with patch.object(pilot_end, "close_tabs", closed):
+            self.assertEqual(self.lab.end()["sure"], True)
+        self.lab.close_other_tabs()
+
+    def test_a_browser_that_keeps_a_tab_is_not_let_go(self):
+        self.look("/?way=nothing")
+        self.press()
+        with patch.object(pilot_end, "close_tabs", lambda _client, _targets, _within_s: set()):
+            self.assertEqual(self.lab.end()["sure"], False)
 
     def test_written_tabs_that_were_there_before_the_job_are_closed(self):
         """One that the page wrote, one that this one wrote in turn. The first of them is in front."""

@@ -42,7 +42,9 @@ export async function endPilotJob(
 ) {
   const { prisma } = deps;
   const ended = await askEnd(deps, run, job, files);
-  const { sure, closed = [], dropped = [], late, lateOpened, leaked, unsent } = ended;
+  const { sure, closed = [], dropped = [], late, lateOpened, leaked, unsent, why } = ended;
+  if (!ended.none && (!sure || leaked))
+    getLogger().warn("pilot.end_unsure", { runId: run.id, why: why ?? ["unsaid"] });
   if (!sure || leaked) await amendPilotAction(prisma, run.id, job, "uncertain");
   else if (late) await amendPilotAction(prisma, run.id, job, lateOpened ? "opened" : "stopped");
   if (card) {

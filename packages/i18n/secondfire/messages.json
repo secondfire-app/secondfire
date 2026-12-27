@@ -1661,10 +1661,10 @@
       "context": "computer command preview",
       "translation": "Number of characters:"
     },
-    "3nzZkN": {
-      "message": "A first request left, the next one was stopped: outcome uncertain",
+    "UvStUX": {
+      "message": "The site answered. A later request was stopped.",
       "context": "Pilot history",
-      "translation": "A first request left, the next one was stopped: outcome uncertain"
+      "translation": "The site answered. A later request was stopped."
     }
   },
   "es": {
@@ -4886,10 +4886,10 @@
       "context": "computer command preview",
       "translation": "Numero di caratteri:"
     },
-    "3nzZkN": {
-      "message": "A first request left, the next one was stopped: outcome uncertain",
+    "UvStUX": {
+      "message": "The site answered. A later request was stopped.",
       "context": "Pilot history",
-      "translation": "Una prima richiesta è partita, quella dopo è stata fermata: esito incerto"
+      "translation": "Il sito ha risposto. Una richiesta successiva è stata fermata."
     },
     "oi7IlL": {
       "message": "Computer erased",
