@@ -1,10 +1,15 @@
 """Interrupt a managed gesture when someone uses this isolated bot display."""
 import os
 import re
+import time
 from contextlib import contextmanager
 
 from Xlib import X, display, error
 from Xlib.ext import xinput
+from Xlib.protocol import event
+
+# How long the window of a browser that just started may take to be in front.
+FRONT_S = 3
 
 
 @contextmanager
@@ -42,20 +47,44 @@ def input_guard():
         connection.close()
 
 
+def read(connection, window, name):
+    found = window.get_full_property(connection.intern_atom(name), X.AnyPropertyType)
+    return list(found.value) if found else []
+
+
 def front_window(browser):
     """Whether the window in front is the one of this process, and no dialog over it."""
     connection = display.Display(os.environ["DISPLAY"])
     try:
-        def read(window, name):
-            found = window.get_full_property(connection.intern_atom(name), X.AnyPropertyType)
-            return found.value[0] if found and len(found.value) else 0
-
-        active = read(connection.screen().root, "_NET_ACTIVE_WINDOW")
-        if not active:
+        active = read(connection, connection.screen().root, "_NET_ACTIVE_WINDOW")[:1]
+        if not any(active):
             return False
-        window = connection.create_resource_object("window", active)
-        return not window.get_wm_transient_for() and read(window, "_NET_WM_PID") == browser
+        window = connection.create_resource_object("window", active[0])
+        return not window.get_wm_transient_for() and read(connection, window, "_NET_WM_PID")[:1] == [browser]
     except error.XError:
         return False
+    finally:
+        connection.close()
+
+
+def bring_in_front(browser):
+    """On a screen that just came up the window of the browser may be there before the window manager, which then puts
+    none in front. Asks for it, only while no window at all is in front and the browser shows one alone."""
+    until = time.monotonic() + FRONT_S
+    connection = display.Display(os.environ["DISPLAY"])
+    try:
+        root = connection.screen().root
+        while not any(read(connection, root, "_NET_ACTIVE_WINDOW")) and time.monotonic() < until:
+            windows = [connection.create_resource_object("window", one) for one in read(connection, root, "_NET_CLIENT_LIST")]
+            own = [window for window in windows if read(connection, window, "_NET_WM_PID")[:1] == [browser]]
+            if len(own) == 1:
+                asks = event.ClientMessage(window=own[0], client_type=connection.intern_atom("_NET_ACTIVE_WINDOW"),
+                                           data=(32, [2, X.CurrentTime, 0, 0, 0]))
+                root.send_event(asks, event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
+                connection.flush()
+            time.sleep(0.05)
+    except error.XError:
+        # A window that went meanwhile. Whether the right one is in front is asked before anything is done.
+        pass
     finally:
         connection.close()
