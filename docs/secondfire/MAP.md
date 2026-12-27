@@ -2809,7 +2809,7 @@ Until then the suites run only on pull requests that change the run itself. Loca
 
 - `packages/testkit/src/cli/harness.ts` — Adds the reporter to the PostgreSQL run and reads its verdict. Applies our migrations with the upstream ones.
 - `.github/actions/start-postgres/action.yml` — Makes the saved test schema again when one of our migrations changes.
-- `packages/db/src/database/row-security.postgres.test.ts` — Compares only the upstream tables, policies and functions with the upstream lists. Marked `tests`.
+- `packages/db/src/database/row-security.postgres.test.ts` — Checks the upstream lists and requires row security on both phone callback tables, which use SQL directly and have no Prisma models. Marked `tests`.
 - `apps/api/src/threads/thread-send-db-budget.postgres.test.ts` — Counts our own reads apart, with a limit of their own. Marked `tests`.
 
 These upstream suites were written before our rules and now follow them, with the feature in each marker:
