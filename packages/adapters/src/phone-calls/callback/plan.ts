@@ -62,6 +62,7 @@ export const PlanState = z.object({
   doubts: z.number().int().min(0).max(2).optional(),
   human: z.boolean(),
   optedOut: z.boolean(),
+  unchecked: z.boolean().optional(),
   booking: z.object({ start: z.string(), status: z.enum(["uncertain", "booked"]) }).optional(),
 });
 export type State = z.infer<typeof PlanState>;
@@ -123,6 +124,12 @@ export function callbackOutcome(facts: unknown, fallback?: string) {
   const lines: string[] = [];
   if (state.optedOut)
     lines.push(it ? "Numero bloccato per tutto lo Space." : "Number blocked across this Space.");
+  else if (state.unchecked)
+    lines.push(
+      it
+        ? "Non ho potuto controllare se ha chiesto di non essere richiamato. Rileggi la trascrizione."
+        : "I couldn't check whether they asked not to be called again. Review the transcript.",
+    );
   if (state.plan.schedule) {
     const booking = state.booking;
     if (booking?.status === "booked")

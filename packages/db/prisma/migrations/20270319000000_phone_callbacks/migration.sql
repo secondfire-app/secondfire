@@ -2,6 +2,9 @@
 CREATE TABLE phone_callback_blocks (
   "spaceId" text NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,
   destination text NOT NULL,
+  details text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  origin text NOT NULL CHECK (origin IN ('caller','manual')),
   PRIMARY KEY ("spaceId", destination)
 );
 ALTER TABLE phone_callback_blocks ENABLE ROW LEVEL SECURITY;

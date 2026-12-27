@@ -893,18 +893,22 @@ export class PhoneCallBridge {
       await closeSession();
       // SECONDFIRE: phone-callbacks
       await Promise.allSettled(toolCalls);
-      const blocked = await callback.finish();
-      if (blocked || !Array.isArray(call.facts)) await service.refreshCallbackOutcome(call); // SECONDFIRE: phone-callbacks
-      if (blocked)
-        await record({
-          speaker: "note",
-          text: "Future calls to this number are blocked in this Space.",
-          atMs: atMs(),
-        });
       interruptReplies();
       // Closing can deliver final lines. Keep the lease until the next owner can read them.
       await writing;
       if (!redirected && socket.readyState === socket.OPEN) socket.close(1000, "done");
+      // SECONDFIRE: phone-callbacks
+      if (
+        !redirected &&
+        !lease.signal.aborted &&
+        (stopped.aborted || finishingMedia || (await this.load(call.id))?.status === "ended")
+      ) {
+        await callback.finish(
+          true,
+          earlier.filter((line) => line.speaker === "party").map((line) => line.text),
+        );
+        await service.refreshCallbackOutcome(call);
+      }
     }
     return redirected;
   }

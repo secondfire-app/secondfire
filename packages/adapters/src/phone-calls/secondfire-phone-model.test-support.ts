@@ -50,3 +50,46 @@ export async function checkLastWords(
   expect(await db.place(calls, run)).toEqual({ error: "This number is blocked in this Space." });
   expect((await db.card(run, callId))?.outcome).toContain("blocked");
 }
+
+export async function checkReviewEnd(
+  connect: (
+    setup?: () => Promise<void>,
+    review?: () => Promise<string>,
+  ) => ReturnType<Parameters<typeof checkLastWords>[0]>,
+  db: ReturnType<typeof phoneCallFixture>,
+  handover: boolean,
+) {
+  const review = vi.fn(async () => "");
+  const { run, callId, calls, started, externalId, socket, bridge } = await connect(
+    undefined,
+    review,
+  );
+  await db.fixture(() =>
+    db.prisma.user.update({ where: { id: run.userId }, data: { locale: "it" } }),
+  );
+  const session = await started();
+  session.emit({
+    type: "transcript",
+    speaker: "party",
+    text: "Buongiorno, sì, il tavolo per due alle sette va bene. Arrivederci.",
+  });
+  if (!handover) {
+    await calls.observe({ externalId, status: "completed" });
+    socket.receive({ event: "stop" });
+  }
+  await bridge.drain();
+  if (handover) {
+    expect(review).not.toHaveBeenCalled();
+    return;
+  }
+  expect(review).toHaveBeenCalledOnce();
+  expect((await db.card(run, callId))?.outcome).toContain(
+    "Non ho potuto controllare se ha chiesto di non essere richiamato. Rileggi la trascrizione.",
+  );
+  expect(
+    await calls.checkBlocked(
+      run.spaceId,
+      (await import("./phone-call.test-support.js")).PHONE_CALL_INPUT.to,
+    ),
+  ).toBeUndefined();
+}

@@ -67,8 +67,23 @@ Leave `SECONDFIRE_PHONE_CALLBACKS` empty on the API and worker until the databas
 
 To reconcile an uncertain claim, wait for the call and all provider requests to finish. Have the calendar owner check the event and the provider write history. Keep the claim if either is inconclusive. An authorized database operator can then match the ended call ID, calendar key and exact interval in `phone_callback_claims` in a transaction. Mark only that unresolved row confirmed by setting `confirmed_at` to the current time if the event exists, or remove only that unresolved row after verified absence. Never retry the original write. Communicate the verified result separately, as the original call report records what was known at hangup.
 
-All outbound calls, including ordinary calls with plans disabled, accept stop requests. The bot's personal model reviews caller speech on hangup. If review is inconclusive, unavailable or times out, the number is blocked for the entire Space. Only the call owner receives the call report. Colleagues see that the number is blocked. Space transfers carry the keyed blocks, while unresolved future booking claims prevent transfer.
+All outbound calls, including ordinary calls with plans disabled, accept stop requests. The bot's personal model reviews caller speech on hangup. Only an explicit stop action or a clear final request blocks the number. If review is inconclusive, unavailable or times out, the owner sees a warning to read the transcript. A server handover defers review. Final review runs after the media socket closes. Only the call owner receives the call report. Colleagues see that the number is blocked. Space transfers carry the keyed blocks, while unresolved future booking claims prevent transfer.
 
 **Before rollback, disable outbound calls and drain active calls. Keep telephony disabled on older versions. They ignore number blocks even when requested callbacks are off.** Restore the current server and verify the blocks before resuming calls.
 
 When Italy is enabled use international numbers with a leading plus sign. The San Marino range 0549 is excluded. Select US to retain supported North American toll-free numbers.
+
+### Remove a number block
+
+This is an operator command. Verify the request and its approver independently. A caller may have explicitly asked never to be called again. Check permission to resume calling before proceeding. The command checks that the approving user is a Space owner or administrator. It removes just the matching block in that Space. It does not place a call.
+
+In a Bash shell with tracing disabled, substitute the Space and approving user IDs below. Enter one E.164 number including the plus sign at the hidden prompt. Keep the number out of command arguments, history, logs and environment variables.
+
+```bash
+(
+  IFS= read -rs -p 'International number: ' private_number || exit 1
+  builtin printf '%s\n' "$private_number" | docker compose exec -T api node dist/cli/admin.js phone unblock SPACE_ID USER_ID --confirm
+)
+```
+
+The operator sees only whether a block was removed. The stored contact name and number are encrypted together with a Space key. Lookup uses a separate keyed fingerprint. The origin and creation time travel with the Space. Deleting the Space removes its blocks.

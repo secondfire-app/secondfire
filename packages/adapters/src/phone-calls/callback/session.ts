@@ -180,16 +180,19 @@ export class CallbackSession {
         ),
       );
   }
-  async finish() {
-    if (this.partial.trim()) this.partyLines.push(this.partial.trim());
-    if (!this.stopped && this.partyLines.length && this.judge) {
-      const answer = this.partyLines.join("\n");
-      if (
-        answer.length > 16000 ||
-        (await review(this.judge, { kind: "suppression", answer })) !== "clear"
-      )
-        await this.handle("stop_callbacks", {});
-    }
+  async finish(terminal = true, earlier: string[] = []) {
+    if (!terminal || this.stopped) return this.stopped;
+    const answer = [...earlier, ...this.partyLines, this.partial].join("\n").trim();
+    if (!answer) return false;
+    const result =
+      answer.length > 16000
+        ? ""
+        : (await review(this.judge, { kind: "suppression", answer }))
+            .trim()
+            .toLowerCase()
+            .replace(/\.$/, "");
+    if (result === "block") await this.handle("stop_callbacks", {});
+    if (result !== "clear" && !this.stopped) await this.save({ kind: "unchecked" });
     return this.stopped;
   }
   input(payload: string) {

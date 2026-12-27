@@ -376,7 +376,11 @@ it("defaults off and binds approval to the resolved calendar, owner, Space and a
     {
       deps: {
         ...deps,
-        phoneCalls: { needsLine: async () => false, limits: { maxCallMinutes: 5 } },
+        phoneCalls: {
+          checkBlocked: async () => undefined,
+          needsLine: async () => false,
+          limits: { maxCallMinutes: 5 },
+        },
       },
       run: owner,
       bot: owner,
@@ -409,16 +413,27 @@ it("persists an immediate opt-out across calls in the same Space", async () => {
   const { state, access, stop } = fixture();
   const keys = new Set<string>();
   const tx = {
-    $contentEncryption: () => ({ ring: { all: async () => [{ key: Buffer.alloc(32, 42) }] } }),
+    $contentEncryption: () => ({
+      ring: {
+        current: async () => ({ id: "key", spaceId: owner.spaceId, key: Buffer.alloc(32, 42) }),
+        all: async () => [{ key: Buffer.alloc(32, 42) }],
+      },
+    }),
     $queryRaw: async (parts: TemplateStringsArray, ...values: unknown[]) =>
       parts.join("").includes("phone_callback_blocks")
         ? keys.has(JSON.stringify(values))
           ? [{}]
           : []
         : [{}],
-    $executeRaw: async (_: unknown, ...values: unknown[]) => keys.add(JSON.stringify(values)),
+    $executeRaw: async (_: unknown, ...values: unknown[]) =>
+      keys.add(JSON.stringify(values.slice(0, 2))),
     phoneCall: {
-      findUniqueOrThrow: async () => ({ ...owner, toNumber: PHONE_CALL_INPUT.to, facts: state }),
+      findUniqueOrThrow: async () => ({
+        ...owner,
+        user: { locale: "it" },
+        toNumber: PHONE_CALL_INPUT.to,
+        facts: state,
+      }),
       update: async () => ({}),
     },
   };
@@ -441,7 +456,11 @@ it("allows only an entire owner-written line as the human follow-up", async () =
   const ctx = {
     deps: {
       ...connector().deps,
-      phoneCalls: { needsLine: async () => false, limits: { maxCallMinutes: 5 } },
+      phoneCalls: {
+        checkBlocked: async () => undefined,
+        needsLine: async () => false,
+        limits: { maxCallMinutes: 5 },
+      },
     },
     run: owner,
     bot: owner,
@@ -608,7 +627,7 @@ it("keeps Thursday open next to all-day events in the known zone", async () => {
   });
   expect(JSON.parse((await tool("available_times"))!)[0].start).toBe(start);
 });
-it.each(["block", ""])(
+it.each(["block", "Block."])(
   "checks the final transcript even after the caller hangs up (%s)",
   async (verdict) => {
     const { session, stop, judge, changes } = fixture();
@@ -681,4 +700,59 @@ it("corrects a divergent outcome even if the reviewer is unavailable", async () 
   session.response("uncertain");
   await session.audit("Your appointment is booked.");
   expect(notify).toHaveBeenCalledWith(expect.stringContaining("needs checking"));
+});
+
+it.each(["Clear", "clear.", "", "unclear", "possible", "slow"])(
+  "does not suppress a normal conversation on %s",
+  async (result) => {
+    const { session, judge, changes } = fixture();
+    session.party("Buongiorno, sì, il tavolo per due alle sette va bene. Arrivederci.");
+    judge.mockImplementationOnce(async () => {
+      if (result === "slow") await new Promise((r) => setTimeout(r, 2200));
+      return result;
+    });
+    const end = session.finish();
+    await vi.advanceTimersByTimeAsync(2001);
+    expect(await end).toBe(false);
+    expect(changes).toEqual(
+      result.toLowerCase().startsWith("clear") ? [] : [{ kind: "unchecked" }],
+    );
+  },
+);
+it("defers final review during a handover and includes earlier caller words at the end", async () => {
+  const { session, judge } = fixture();
+  session.party("Buongiorno");
+  await session.finish(false);
+  expect(judge).not.toHaveBeenCalled();
+  await session.finish(true, ["Prima"]);
+  expect(judge.mock.calls[0]?.[0].answer).toBe("Prima\nBuongiorno");
+});
+it("limits ordinary calls to the stop action", () => {
+  const { state, access, stop } = fixture();
+  const ordinary = new CallbackSession(
+    { ...state, plan: { fields: [] } },
+    access,
+    async () => true,
+    stop.signal,
+  );
+  expect(ordinary.tools.map((t) => t.name)).toEqual(["stop_callbacks"]);
+});
+it("refuses a block before preparing an approval or pricing a line", async () => {
+  const needsLine = vi.fn();
+  const result = await preparePlaceCall(
+    {
+      deps: {
+        ...connector().deps,
+        phoneCalls: {
+          checkBlocked: async () => ({ error: "Blocked" }),
+          needsLine,
+          limits: { maxCallMinutes: 5 },
+        },
+      },
+      run: owner,
+    } as never,
+    { ...PHONE_CALL_INPUT },
+  );
+  expect(result).toHaveProperty("error");
+  expect(needsLine).not.toHaveBeenCalled();
 });

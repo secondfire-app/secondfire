@@ -35,6 +35,13 @@ it.each(["deployment", "organization", "credits", "api_key"])(
       new AbortController().signal,
     );
     if (billing !== "api_key") {
+      expect(
+        await review(
+          { userId: "owner", spaceId: "test", threadId: "thread", botId: "bot" },
+          { kind: "suppression" },
+          new AbortController().signal,
+        ),
+      ).toBe("unchecked");
       expect(run).not.toHaveBeenCalled();
       expect(result).toBe("");
       return;

@@ -25,7 +25,7 @@ export function phoneReviewer(
         !["subscription", "api_key", "custom_endpoint"].includes(model.billing ?? "") ||
         model.provider === "scripted"
       )
-        return "";
+        return input.kind === "suppression" ? "unchecked" : "";
       signal.throwIfAborted();
       const id = randomUUID();
       const record: NonNullable<AgentRunRequest["onUsage"]> = async (event) => {

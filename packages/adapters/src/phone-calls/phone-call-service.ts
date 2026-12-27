@@ -212,6 +212,13 @@ export class PhoneCallService {
     return new URL(PHONE_CALL_ROUTES.status, this.deps.publicOrigin).href;
   }
 
+  // SECONDFIRE: phone-callbacks
+  checkBlocked(spaceId: string, number: string) {
+    return runAsSystem("check callback suppression", () =>
+      blockedCall(this.deps.prisma, spaceId, number),
+    );
+  }
+
   /** Whether the user still needs a number bought before their first call. */
   async needsLine(userId: string): Promise<boolean> {
     const line = await runAsSystem("check for a user's phone line", () =>
@@ -251,9 +258,7 @@ export class PhoneCallService {
     );
     if (refused) return refused;
     // SECONDFIRE: phone-callbacks
-    const blocked = await runAsSystem("check callback suppression", () =>
-      blockedCall(this.deps.prisma, run.spaceId, input.to),
-    );
+    const blocked = await this.checkBlocked(run.spaceId, input.to);
     if (blocked) return blocked;
     const line = await this.lineFor(run);
     if ("error" in line) return line;

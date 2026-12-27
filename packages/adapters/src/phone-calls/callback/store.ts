@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import type { HeldLease, Prisma, PrismaClient } from "@rakazo/db";
-import { assertLeaseHeld, contentEncryptionOf, runAsSystem } from "@rakazo/db";
+import { assertLeaseHeld, contentEncryptionOf, encryptText, runAsSystem } from "@rakazo/db";
 import { advisoryLock } from "../../locks/advisory-lock.js";
 import { updatePhoneCallCard } from "../phone-call-cards.js";
 import type { Slot, State } from "./plan.js";
@@ -46,8 +46,17 @@ export async function withoutClaims(prisma: PrismaClient, key: string, slots: Sl
   );
 }
 
+export async function unblockNumber(prisma: PrismaClient, spaceId: string, number: string) {
+  if (!/^\+[1-9]\d{6,14}$/.test(number)) return false;
+  const token = await destination(prisma, spaceId, number);
+  return (
+    (await prisma.$executeRaw`DELETE FROM phone_callback_blocks WHERE "spaceId"=${spaceId} AND destination=${token}`) ===
+    1
+  );
+}
+
 export type Change =
-  | { kind: "human" | "stop" | "doubt" }
+  | { kind: "human" | "stop" | "doubt" | "unchecked" }
   | { kind: "answer"; index: number; value: State["answers"][number] }
   | { kind: "claim" | "booked" | "withdrawn"; slot: Slot };
 
@@ -62,6 +71,8 @@ export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease
           select: {
             spaceId: true,
             toNumber: true,
+            toLabel: true,
+            user: { select: { locale: true } },
             facts: true,
             status: true,
             endReason: true,
@@ -72,7 +83,7 @@ export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease
           Array.isArray(call.facts)
             ? {
                 facts: call.facts,
-                plan: { fields: [] },
+                plan: { fields: [], italian: call.user.locale?.split("-")[0] === "it" },
                 answers: [],
                 human: false,
                 optedOut: false,
@@ -80,10 +91,26 @@ export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease
             : call.facts,
         );
         switch (change.kind) {
-          case "stop":
-            await tx.$executeRaw`INSERT INTO phone_callback_blocks("spaceId",destination) VALUES (${call.spaceId},${await destination(prisma, call.spaceId, call.toNumber)}) ON CONFLICT DO NOTHING`;
+          case "unchecked":
+            state.unchecked = true;
+            break;
+          case "stop": {
+            const token = await destination(prisma, call.spaceId, call.toNumber);
+            const key = await contentEncryptionOf(prisma)!.ring.current(call.spaceId);
+            const details = encryptText(
+              key,
+              {
+                table: "phone_callback_blocks",
+                column: "details",
+                owner: call.spaceId,
+                rowId: token,
+              },
+              JSON.stringify({ number: call.toNumber, name: call.toLabel || null }),
+            );
+            await tx.$executeRaw`INSERT INTO phone_callback_blocks("spaceId",destination,details,origin) VALUES (${call.spaceId},${token},${details},'caller') ON CONFLICT DO NOTHING`;
             state.optedOut = true;
             break;
+          }
           case "human":
             state.human = true;
             break;
@@ -144,11 +171,13 @@ export async function refreshOutcome(
   const row = await runAsSystem("read final callback result", () =>
     deps.prisma.phoneCall.findUnique({
       where: { id: call.id },
-      select: { status: true, facts: true },
+      select: { status: true, facts: true, outcome: true },
     }),
   );
   if (row?.status !== "ended") return;
-  const outcome = callbackOutcome(row.facts);
+  const report = callbackOutcome(row.facts);
+  if (!report || row.outcome?.startsWith(report)) return;
+  const outcome = callbackOutcome(row.facts, row.outcome ?? undefined);
   if (!outcome) return;
   await runAsSystem("complete callback outcome", () =>
     deps.prisma.phoneCall.updateMany({ where: { id: call.id }, data: { outcome } }),

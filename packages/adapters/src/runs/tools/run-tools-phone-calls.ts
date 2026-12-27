@@ -20,6 +20,8 @@ export async function preparePlaceCall(
   const incompatible = await checkPhoneModel(ctx.deps.prisma, ctx.run);
   if (incompatible) return refusal("phone_model_unavailable", incompatible.error);
   // SECONDFIRE: phone-callbacks
+  const blocked = await phoneCalls.checkBlocked(ctx.run.spaceId, canonical.to);
+  if (blocked) return refusal("place_call_invalid", blocked.error);
   const summary = placeCallCardSummary(
     canonical,
     phoneCalls.limits.maxCallMinutes,

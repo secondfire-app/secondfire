@@ -3299,6 +3299,7 @@ The server setting `SECONDFIRE_PHONE_CALLBACKS=1` enables per-call plans. Stop c
 
 ### Secondfire files
 
+- `apps/api/src/cli/admin/secondfire-unblock.ts` and `apps/api/src/cli/admin/secondfire-unblock.test.ts` implement confirmed operator removal through the short hook in `apps/api/src/cli/admin/commands.ts`. Input comes from a pipe. The database holds an authenticated encrypted contact alongside the keyed lookup, origin and timestamp. Only clear requests block calls. Missing final review adds a private warning after the line closes.
 - `apps/api/src/cli/space-transfer/secondfire-transfer-tables.ts` stops transfers with upcoming claims. Blocks travel with their Space and its keys.
 - `apps/api/src/phone-calls/secondfire-review.ts`, `apps/api/src/phone-calls/secondfire-review.prompt.ts` and `apps/api/src/phone-calls/secondfire-review.test.ts` isolate the chosen personal model from the voice decision. `packages/adapters/src/phone-calls/callback/review.ts` bounds its wait and detects overlapping caller audio.
 - `packages/adapters/src/providers/integration/composio/secondfire-rollback.ts` and `packages/adapters/src/providers/integration/composio/secondfire-rollback.test.ts` guard conditional withdrawal by event, version and call token.

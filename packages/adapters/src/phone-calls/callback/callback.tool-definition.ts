@@ -76,7 +76,8 @@ export function callbackTools(plan: Plan): RealtimeVoiceTool[] {
     });
   }
   add("stop_callbacks", "Immediately record a request never to call again.");
-  add("request_person", "Immediately record a request to speak to a person. No transfer.");
+  if (plan.schedule || plan.fields.length || plan.humanReply)
+    add("request_person", "Immediately record a request to speak to a person. No transfer.");
   if (plan.fields.length)
     add(
       "save_answer",

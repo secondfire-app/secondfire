@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { withLease } from "@rakazo/db";
+import { contentEncryptionOf, decryptText, withLease } from "@rakazo/db";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { PHONE_CALL_INPUT, phoneCallFixture, postgresOnly } from "../phone-call.test-support.js";
 import { PHONE_CALL_LEASE_MS, phoneCallLeaseKey } from "../phone-call-recovery.js";
 import { slotInfo } from "./plan.js";
-import { blockedCall, callbackStore, withoutClaims } from "./store.js";
+import { blockedCall, callbackStore, unblockNumber, withoutClaims } from "./store.js";
 
 describe.runIf(postgresOnly)("callback persistence with the phone emulator", () => {
   const db = phoneCallFixture();
@@ -26,6 +26,37 @@ describe.runIf(postgresOnly)("callback persistence with the phone emulator", () 
       await db.fixture(() => blockedCall(db.prisma, other.spaceId, PHONE_CALL_INPUT.to)),
     ).toBeUndefined();
     expect(await calls.readForBot(owner, id)).toMatchObject({ callback: { doNotCall: true } });
+    await db.fixture(async () => {
+      const [row] = await db.prisma.$queryRaw<
+        { destination: string; details: string; origin: string; created_at: Date }[]
+      >`SELECT * FROM phone_callback_blocks WHERE "spaceId"=${owner.spaceId}`;
+      expect(row?.origin).toBe("caller");
+      expect(row?.created_at).toBeInstanceOf(Date);
+      expect(row?.details).not.toContain(PHONE_CALL_INPUT.to);
+      const ring = contentEncryptionOf(db.prisma)!.ring;
+      const key = await ring.current(owner.spaceId);
+      await ring.rotate(owner.spaceId);
+      expect(await blockedCall(db.prisma, owner.spaceId, PHONE_CALL_INPUT.to)).toHaveProperty(
+        "error",
+      );
+      expect(
+        JSON.parse(
+          decryptText(
+            await ring.byId(key.id),
+            {
+              table: "phone_callback_blocks",
+              column: "details",
+              owner: owner.spaceId,
+              rowId: row!.destination,
+            },
+            row!.details,
+          ),
+        ),
+      ).toEqual({ number: PHONE_CALL_INPUT.to, name: PHONE_CALL_INPUT.name });
+      expect(await unblockNumber(db.prisma, other.spaceId, PHONE_CALL_INPUT.to)).toBe(false);
+      expect(await unblockNumber(db.prisma, owner.spaceId, PHONE_CALL_INPUT.to)).toBe(true);
+      expect(await blockedCall(db.prisma, owner.spaceId, PHONE_CALL_INPUT.to)).toBeUndefined();
+    });
   });
   it("fences competing writes, reads sealed answers and blocks a later ordinary call", async () => {
     vi.stubEnv("SECONDFIRE_PHONE_CALLBACKS", "1");
