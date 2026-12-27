@@ -29,6 +29,8 @@ export async function recordPilotAnswer(
   run: Run,
   { id, plan, by, allowed, expired }: { id: string; plan: PilotPlan } & PilotAnswer,
 ) {
+  // What the person did with the browser is told by `notePilotPerson`, once they had it.
+  if (plan.signIn) return;
   const { action, control, site } = asked(plan);
   // Nobody said no. What waited on the computer is told once the computer says what became of it.
   if (expired) {
@@ -101,6 +103,18 @@ export const notePilotEnd = (
   line: Pick<UnderJob, "id" | "runId" | "job" | "site"> & { action: "closed" | "dropped" },
 ) => insertUnderJob(db, { ...line, control: "" }, "done");
 
+/** The person got the browser of a job to use it by themselves. `id`: the card that asked them. */
+export const notePilotPerson = (
+  db: Tx,
+  { id, runId, job, site }: { id: string; runId: string; job: string; site: string },
+) => db.$executeRaw`
+  INSERT INTO pilot_history (id, space_id, thread_id, run_id, user_id, bot_id, site, action,
+    result, consent, confirmed_by, confirmed_at, by_person)
+  SELECT ${id}, space_id, thread_id, run_id, user_id, bot_id, ${site}, 'open', 'done', 'job', user_id,
+    clock_timestamp(), true
+  FROM pilot_history WHERE id = ${job} AND run_id = ${runId}
+  ON CONFLICT (id) DO NOTHING`;
+
 /** Whether a job was allowed and nobody closed it yet. */
 export async function pilotJobOpen(db: Tx, runId: string, job: string) {
   const rows = await db.$queryRaw<unknown[]>`
@@ -135,6 +149,10 @@ export async function amendPilotAction(
       WHERE run_id = ${runId} AND action NOT IN ('job', 'site', 'open', 'closed', 'dropped')
         AND result NOT IN ('allowed', 'started', 'refused', 'skipped', 'asked', 'expired', 'moved')
         AND at >= (SELECT at FROM pilot_history WHERE id = ${job} AND run_id = ${runId})
+        -- Before the person had the browser, everything had its end already.
+        AND NOT EXISTS (SELECT 1 FROM external_effects e WHERE e."runId" = ${runId}
+          AND e.request #>> '{pilot,job}' = ${job} AND e.request #> '{pilot,signIn}' IS NOT NULL
+          AND e."createdAt" AT TIME ZONE 'UTC' > at)
       ORDER BY at DESC, id DESC LIMIT 1)`;
 }
 
@@ -176,9 +194,16 @@ export async function pilotHistory(
   { spaceId, threadId, runId }: { spaceId: string; threadId: string; runId: string },
 ): Promise<PilotHistoryEntry[]> {
   const rows = await db.$queryRaw<
-    Array<Omit<PilotHistoryEntry, "at" | "confirmedAt"> & { at: Date; confirmedAt: Date }>
+    Array<
+      Omit<PilotHistoryEntry, "at" | "confirmedAt" | "byPerson"> & {
+        at: Date;
+        confirmedAt: Date;
+        byPerson: boolean;
+      }
+    >
   >`
     SELECT h.id, h.run_id AS "runId", h.at, h.site, h.action, h.control, h.consent,
+      h.by_person AS "byPerson",
       -- Work that is over and never said how this ended leaves an end nobody knows.
       CASE WHEN h.result = 'started' AND r.status <> 'running' THEN 'uncertain'
         ELSE h.result END AS result,
@@ -188,8 +213,9 @@ export async function pilotHistory(
     LEFT JOIN "user" u ON u.id = h.confirmed_by
     WHERE h.space_id = ${spaceId} AND h.thread_id = ${threadId} AND h.run_id = ${runId}
     ORDER BY h.at, h.id LIMIT 500`;
-  return rows.map((row) => ({
+  return rows.map(({ byPerson, ...row }) => ({
     ...row,
+    ...(byPerson && { byPerson }),
     at: row.at.toISOString(),
     confirmedAt: row.confirmedAt.toISOString(),
   }));

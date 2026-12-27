@@ -26,6 +26,7 @@ import {
   splitMentionText,
 } from "@rakazo/core";
 import { skippedImageLabel } from "@rakazo/i18n/image-skip";
+import { isPilotTurn } from "@rakazo/i18n/secondfire-pilot-turn"; // SECONDFIRE: freefall-engine
 import { resolvePersonaColorDef } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
 import { webTokensForAppearance } from "@rakazo/ui-tokens";
 import { BotAvatar, cn } from "@rakazo/ui-web";
@@ -34,6 +35,7 @@ import { memo, Suspense, use, useCallback, useEffect, useMemo } from "react";
 import { CollaborationMarker } from "../../../components/ai/CollaborationMarker";
 import { BuiCard } from "../../../components/ai/primitives";
 import { ComputerCard } from "../../../components/computers/ComputerCard";
+import { PilotTurnCard } from "../../../components/computers/secondfire-pilot-turn-card"; // SECONDFIRE: freefall-engine
 import { ErrorBoundary, SectionLoadFailed } from "../../../components/ErrorBoundary";
 import { ArtifactFileCard } from "../../../components/messages/ArtifactFileCard";
 import { AskCard } from "../../../components/messages/AskCard";
@@ -837,6 +839,19 @@ export const MessageView = memo(function MessageView({
               </div>
             );
           }
+          // SECONDFIRE: freefall-engine
+          if (isPilotTurn(block))
+            return (
+              <PilotTurnCard
+                key={i}
+                block={block}
+                botId={message.botId}
+                canRelease={canAnswer}
+                runId={message.runId}
+                onOpen={onOpenComputer}
+                onRelease={onReleaseComputer}
+              />
+            );
           if (block.kind === "ask") {
             return (
               <div

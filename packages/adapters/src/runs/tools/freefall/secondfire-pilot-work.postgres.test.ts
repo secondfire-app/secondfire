@@ -30,9 +30,11 @@ import {
   createDb,
   createThreadEvents,
   keepPilotBrowser,
+  leavePilotSite,
   pilotBrowser,
   pilotHistory,
   pilotLogins,
+  pilotSignedInSites,
   pilotWorkGrant,
   provisionMessagingIdentity,
   removePilotLogin,
@@ -61,6 +63,7 @@ import {
   PILOT_NEEDS_URL,
   PILOT_OPENED,
   PILOT_STOPPED,
+  PILOT_TURN,
   PILOT_UNSEEN,
   PILOT_WORKING,
 } from "./pilot-work.prompt.js";
@@ -155,6 +158,9 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     did: [] as PilotGesture[],
     acts: [] as object[],
     opened: [] as string[],
+    /** Each time its person gave the browser back, and what they had done there by then. */
+    backs: [] as string[],
+    onBack: undefined as (() => void) | undefined,
     /** The site in front, and where an address that is opened really ends. */
     site: SHOP,
     lands: undefined as string | undefined,
@@ -219,6 +225,13 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       const waited = page.hand && { closed: [SHOP], unsent: "refused" };
       page.hand = undefined;
       return { ok: true, ended: { sure: true, ...waited, ...holds, ...page.ended?.() } };
+    }
+    if (command.op === "back") {
+      page.backs.push(command.url);
+      page.site = page.lands ?? new URL(command.url).origin;
+      page.onBack?.();
+      if (command.sites.includes(page.site)) return { ok: true, clock, done: "done" };
+      return { ok: false, error: "freefall_elsewhere", site: page.site, clock };
     }
     if (!command.sites.includes(site))
       return { ok: false, error: "freefall_elsewhere", site, clock };
@@ -304,7 +317,13 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     refuses: undefined as "full" | "off" | undefined,
     onStart: undefined as (() => Promise<unknown>) | undefined,
   };
+  /** Each time the keyboard and mouse of its screen were taken from the person, and what Pilot had asked it by then. */
+  let taken: Array<{ id: string; backs: number }> = [];
   class Computer extends FakeSandboxProvider {
+    override async setScreenControl(computer: ComputerRef, interactive: boolean) {
+      if (!interactive) taken.push({ id: computer.id, backs: page.backs.length });
+      return { controlToken: "" } as never;
+    }
     override async provision(...args: Parameters<FakeSandboxProvider["provision"]>) {
       return { ...(await super.provision(...args)), kind: "docker" } as ComputerRef;
     }
@@ -564,6 +583,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     calls = [{ task: "Prepara l'ordine 12", url: "https://shop.example/orders" }];
     results = [];
     sentToModel = [];
+    taken = [];
     Object.assign(engine, { calls: 0, tasks: [], session: undefined });
     Object.assign(page, {
       controls: [button("Apri ordine"), field("Note"), button("Invia ordine")],
@@ -574,6 +594,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       acts: [],
       leads: [],
       opened: [],
+      backs: [],
+      onBack: undefined,
       site: SHOP,
       lands: undefined,
       read: new Set(),
@@ -1213,20 +1235,24 @@ describePostgres("A Pilot job on PostgreSQL", () => {
   });
 
   it.each([
-    ["a password", field("Password", { secret: "password" }), "prova", PILOT_ENDINGS.login],
-    ["a card number", field("Note"), "4242 4242 4242 4242", PILOT_ENDINGS.person],
-  ])("leaves %s to the person, without a card for it", async (_name, control, text, ended) => {
-    page.controls = [control];
-    engine.session = async (say) => {
-      await say(act(click(0), { kind: "type", text }));
-      await say(finished);
-    };
-    const runId = await ask();
-    await answer(runId, "allow");
-    expect(page.did.filter(({ kind }) => kind === "type")).toEqual([]);
-    expect(await cards(runId)).toHaveLength(1);
-    expect(last()).toMatchObject({ ok: false, ended });
-  });
+    ["a password", field("Password", { secret: "password" }), "prova", true],
+    ["a card number", field("Note"), "4242 4242 4242 4242", false],
+  ])(
+    "leaves %s to the person, who is never asked to allow it",
+    async (_name, control, text, signs) => {
+      page.controls = [control];
+      engine.session = async (say) => {
+        await say(act(click(0), { kind: "type", text }));
+        await say(finished);
+      };
+      const runId = await ask();
+      await answer(runId, "allow");
+      expect(page.did.filter(({ kind }) => kind === "type")).toEqual([]);
+      // Only to sign in do they get the browser to themselves.
+      expect((await pending(runId))?.card.pilotSignIn).toEqual(signs ? { site: SHOP } : undefined);
+      if (!signs) expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.person });
+    },
+  );
 
   it("asks the person when Freefall stops at a name that only sounds like a purchase", async () => {
     page.controls = [button("Acquisti", { role: "tab" })];
@@ -1950,7 +1976,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     await answer(runId, "allow");
     await answer(runId, "allow");
     expect(page.logins).toHaveLength(1);
-    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.signed });
+    expect((await pending(runId)).card.pilotSignIn).toEqual({ site: SHOP });
   });
 
   it.each([
@@ -1977,8 +2003,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     const runId = await ask();
     await answer(runId, "allow");
     expect(page.logins).toEqual([]);
-    expect(await cards(runId)).toHaveLength(1);
-    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.login });
+    expect((await pending(runId)).card.pilotSignIn).toEqual({ site: SHOP });
   });
 
   it("uses no login that changed, or was taken from the bot, after the card", async () => {
@@ -1989,7 +2014,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     await system.vaultCredentialBot.deleteMany({ where: { credentialId: id } });
     await answer(runId, "allow");
     expect(page.logins).toEqual([]);
-    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.login });
+    expect((await pending(runId)).card.pilotSignIn).toEqual({ site: SHOP });
   });
 
   const offers = async (runId: string) =>
@@ -2267,6 +2292,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     await answer(first, "always");
     expect(page.logins).toHaveLength(1);
     expect(await pilotLogins(system, actor())).toEqual([]);
+    // They are asked to sign in by themselves, and skip it.
+    if (await pending(first)) await answer(first, "deny");
     page.asks = false;
     signInPage();
     Object.assign(page, { did: [], logins: [] });
@@ -2274,6 +2301,221 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     await answer(second, "allow");
     expect(page.logins).toEqual([]);
     expect((await pending(second)).card.detail).toContain("Sign in with the saved login");
+  });
+
+  describe("when the person signs in by themselves", () => {
+    const CODE = "codice-finto-4471";
+    const asksToSignIn = () => {
+      page.controls = [field("Password", { secret: "password" }), button("Apri ordine")];
+      page.asks = true;
+      engine.session = async (say) => {
+        await say(act(click(page.asks ? 0 : 1)));
+        await say(finished);
+      };
+    };
+    /** They sign in, and the site knows them from then on. */
+    const signsIn = () => {
+      page.onBack = () => {
+        page.asks = false;
+        page.holds = session();
+      };
+    };
+    const turnOf = async (runId: string) => {
+      const [row] = await system.$queryRaw<Array<{ pilot: { signIn?: { left: number } } }>>`
+        SELECT request -> 'pilot' AS pilot FROM external_effects
+        WHERE "runId" = ${runId} AND request -> 'pilot' ? 'signIn'`;
+      return row?.pilot.signIn;
+    };
+    /** A job up to the card that asks them, in the browser that is theirs. */
+    const asked = async () => {
+      const runId = await ask();
+      await answer(runId, "allow");
+      return runId;
+    };
+    const signedIn = async () => {
+      const runId = await asked();
+      await answer(runId, "allow");
+      return runId;
+    };
+
+    it("gives them an empty browser of their own, and goes on from the page as it is then", async () => {
+      asksToSignIn();
+      page.holds = session("prima");
+      const runId = await asked();
+      const { card } = await pending(runId);
+      expect(card).toMatchObject({
+        pilotSignIn: { site: SHOP },
+        text: "Sign in to shop.example, then press “I’m done”.",
+        actions: [
+          expect.objectContaining({ id: "allow" }),
+          expect.objectContaining({ id: "deny" }),
+        ],
+      });
+      // The first browser is gone with all that was stopped in it, and what it knew of who is not signed in.
+      expect(page.ends).toHaveLength(1);
+      expect(page.asked.keep).toBeUndefined();
+      expect(machine.on).toHaveLength(1);
+      expect(page.opened).toEqual(["https://shop.example/orders", "https://shop.example/orders"]);
+      const { calls: before } = engine;
+      const pictures = page.clock;
+      expect(page.backs).toEqual([]);
+      signsIn();
+      await answer(runId, "allow");
+      expect(engine.calls).toBe(before);
+      expect(page.clock).toBeGreaterThan(pictures);
+      // Their keyboard was off it before anything of Pilot came near.
+      expect(taken).toEqual([{ id: `pilot-${page.ends[0]}`, backs: 0 }]);
+      expect(page.backs).toEqual(["https://shop.example/orders"]);
+      expect(page.did).toEqual([click(1)]);
+      expect(last()).toMatchObject({ ok: true });
+      expect(last().done).toContainEqual(expect.stringContaining("used the browser by themselves"));
+      expect(engine.tasks.at(-1)).toContain("used the browser by themselves");
+      expect(await sitesOf(runId)).toBeUndefined();
+    });
+
+    it("keeps how the site knows them for the next job, and nothing of it anywhere else", async () => {
+      asksToSignIn();
+      signsIn();
+      page.words = CODE;
+      page.onBack = () => {
+        page.asks = false;
+        page.words = "Ordine 12";
+        page.holds = session();
+      };
+      const first = await signedIn();
+      const second = await asked();
+      expect(await pending(second)).toBeUndefined();
+      expect(page.got).toEqual([undefined, undefined, session()]);
+      expect(await pilotSignedInSites(system, identity)).toEqual([{ site: SHOP }]);
+      const told = JSON.stringify([sentToModel, await kept(first), await kept(second)]);
+      for (const text of [
+        COOKIE,
+        Buffer.from(JSON.stringify(session()[0]!.cookies)).toString("base64"),
+      ])
+        expect(told).not.toContain(text);
+      expect(await tablesWith(COOKIE)).toEqual([]);
+      expect(await tablesWith("sealed|sign-in:")).toEqual(["pilot_person_sign_ins"]);
+      expect(await pilotSignedInSites(system, { ...identity, userId: randomUUID() })).toEqual([]);
+      expect(await pilotSignedInSites(system, { ...identity, botId: randomUUID() })).toEqual([]);
+      await leavePilotSite(system, { ...identity, site: SHOP });
+      expect(await tablesWith("sealed|sign-in:")).toEqual([]);
+      asksToSignIn();
+      const third = await asked();
+      expect((await pending(third)).card.pilotSignIn).toEqual({ site: SHOP });
+      expect(page.got.at(-1)).toBeUndefined();
+    });
+
+    it("does not bring back a site they took away while the job was going on", async () => {
+      asksToSignIn();
+      signsIn();
+      const runId = await asked();
+      await leavePilotSite(system, { ...identity, site: SHOP });
+      await answer(runId, "allow");
+      expect(last()).toMatchObject({ ok: true });
+      expect(await pilotSignedInSites(system, identity)).toEqual([]);
+    });
+
+    it.each([
+      ["chose not to", () => answer, "deny", PILOT_TURN.skipped],
+      ["did not in time", () => expire, "", PILOT_TURN.expired],
+    ])("keeps nothing and goes no further when they %s", async (_name, how, value, error) => {
+      asksToSignIn();
+      page.holds = session();
+      const runId = await asked();
+      const { userId, botId } = identity;
+      const theirs = {
+        controlHolder: "user",
+        controlLeaseId: randomUUID(),
+        controlUserId: userId,
+        controlBotId: botId,
+      };
+      await system.computer.update({ where: { id: computerId }, data: theirs });
+      await (how() as typeof answer)(runId, value);
+      // They answered in the chat with the window still open: the bot has its own screen back.
+      const { controlHolder } = await system.computer.findUniqueOrThrow({
+        where: { id: computerId },
+      });
+      expect(controlHolder).toBe("none");
+      expect(last()).toMatchObject({ error });
+      expect(page.backs).toEqual([]);
+      expect(machine.on).toEqual([]);
+      expect(page.ends).toHaveLength(2);
+      expect(page.asked).toEqual({});
+      expect(await permits()).toEqual([]);
+      expect(await pilotSignedInSites(system, identity)).toEqual([]);
+    });
+
+    it("asks them only once, and keeps nothing of a site that still asks", async () => {
+      asksToSignIn();
+      const runId = await signedIn();
+      expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.again });
+      const all = await cards(runId);
+      expect(all.filter(({ card }) => card.pilotSignIn)).toHaveLength(1);
+      expect(all.at(-1)!.card.pilotSignIn).toEqual({ site: SHOP, again: true });
+      expect(page.asked.keep).toBeUndefined();
+      expect(machine.on).toEqual([]);
+    });
+
+    it("has no address of the first browser left while the one for them is being turned on", async () => {
+      asksToSignIn();
+      const runId = await ask();
+      const known: unknown[] = [];
+      machine.onStart = async () => {
+        const [row] = await system.$queryRaw<unknown[]>`
+          SELECT browser FROM secondfire_pilot_runs WHERE run_id = ${runId}`;
+        known.push(row);
+      };
+      await answer(runId, "allow");
+      // A server that ends right then leaves a job whose end looks for the new one by its job.
+      const nobody = { browser: { job: expect.any(String) } };
+      expect(known).toEqual([nobody, nobody]);
+    });
+
+    it("ends the job when the browser for them does not start", async () => {
+      asksToSignIn();
+      machine.onStart = async () => {
+        machine.refuses = "full";
+      };
+      const runId = await asked();
+      expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.alone });
+      expect(await pending(runId)).toBeUndefined();
+      expect(page.opened).toHaveLength(1);
+      expect(await permits()).toEqual([]);
+    });
+
+    it("takes none of the ten minutes of the job, and only the site of the job stays open", async () => {
+      asksToSignIn();
+      signsIn();
+      const runId = await ask();
+      engine.session = async (say) => {
+        await system.$executeRaw`
+          UPDATE pilot_work SET expires_at = now() + interval '3 minutes', sites = ${[SHOP, OTHER]}
+          WHERE run_id = ${runId}`;
+        await say(act(click(0)));
+        await say(finished);
+      };
+      await answer(runId, "allow");
+      const { left } = (await turnOf(runId))!;
+      expect(left).toBeGreaterThan(170_000);
+      expect(left).toBeLessThanOrEqual(180_000);
+      expect((await grantOf(runId))!.left).toBeGreaterThan(9 * 60_000);
+      let during: unknown[] = [];
+      engine.session = async (say) => {
+        during = [await grantOf(runId), await sitesOf(runId)];
+        await say(finished);
+      };
+      await answer(runId, "allow");
+      expect((during[0] as { left: number }).left).toBeLessThanOrEqual(180_000);
+      expect(during[1]).toEqual([SHOP]);
+    });
+
+    it("does not ask on a site without https", async () => {
+      calls = [{ task: "Prepara l'ordine 12", url: "http://shop.example/orders" }];
+      asksToSignIn();
+      const runId = await asked();
+      expect(await pending(runId)).toBeUndefined();
+      expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.login });
+    });
   });
 
   it("tells the bot which files of the job reached it, and which did not", async () => {

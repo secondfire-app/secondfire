@@ -19,6 +19,7 @@ import page_secrets
 import pilot_kept
 from pilot_client import Changed, Dialog, Leaving, PilotClient, Stopped, Unwatched, approved, origin
 from pilot_draft import Draft, fits
+from pilot_end import QUIET_S
 from pilot_hand import cookies, place
 from pilot_own import Own
 from pilot_send import Login, Repeats
@@ -33,6 +34,8 @@ MAX_UNSEEN = 60
 MAX_LOOKS = 12
 # How long a page that is opened again may take to be the one it was.
 REOPEN_S = 8
+# How long the page of the job may take to be there, once the person gave the browser back.
+BACK_S = 8
 # What another site's frame says, for a comparison that never leaves this computer.
 WORDS = """[document.documentElement?.innerText,
  ...Array.from(document.querySelectorAll('input,textarea,select'), (field) => field.value)]"""
@@ -531,6 +534,38 @@ def reopen(browser, port, args, check_input, gate):
     raise Changed()
 
 
+def back(browser, port, args, check_input, gate):
+    """The page of the job, after its person had the browser. All of it is held from the very first request on: what
+    was stopped while it opened is told with the step."""
+    target, _ = browser.front_tab(port)
+    session, url = gate.at[target], args["url"].partition("#")[0]
+    clearance(args, check_input)()
+    gate.holding = True
+    gate.nothing_yet(SimpleNamespace(url=url, sites=args["sites"], loader=None, target=target, frame=None),
+                     link=url, own=own(args), follows=True)
+    end = time.monotonic() + BACK_S
+    if gate.client.call("Page.navigate", {"url": args["url"]}, session_id=session, timeout_s=BACK_S).get("errorText"):
+        raise NoPage()
+    calm = None
+    while time.monotonic() < end and not (calm and time.monotonic() >= calm + QUIET_S):
+        gate.turn(0.05)
+        there = False
+        # Between one page and the next there is nothing to ask.
+        with contextlib.suppress(RuntimeError, TimeoutError):
+            state = gate.client.call("Runtime.evaluate", {"expression": "document.readyState"}, session_id=session, timeout_s=1)
+            there = state["result"].get("value") == "complete"
+        # One that is there may still send the browser on.
+        calm = (calm or time.monotonic()) if there and not gate.coming else None
+    site = front_site(browser, port)[2]
+    if not approved(site, args["sites"]):
+        raise Elsewhere(site)
+    stopped = gate.between()
+    if stopped.get("leaked"):
+        return dict(ok=True, leaked=True, done="done")
+    return dict(ok=True, done="done", **(dict(kept=True) if stopped else {}),
+                **(dict(opened=True) if stopped.get("lateOpened") else {}))
+
+
 def send(browser, port, args, check_input, gate):
     """Let out the request in hand, once, if the page and the browser are what they were when the card was made. Only
     the browser is asked: a page that waits to go to the next one answers nothing."""
@@ -694,8 +729,8 @@ def step(browser, port, args, check_input, gate=None):
                 gate.open()
             if args.get("reopen"):
                 reopen(browser, port, args, check_input, gate)
-            if args["op"] == "send":
-                result = send(browser, port, args, check_input, gate)
+            if args["op"] in ("back", "send"):
+                result = (back if args["op"] == "back" else send)(browser, port, args, check_input, gate)
             else:
                 with contextlib.closing(PilotPage(browser, port, args["sites"], gate)) as page:
                     result = (GESTURES if gate else LOOKS)[args["op"]](page, args, check_input)

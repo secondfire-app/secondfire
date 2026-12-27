@@ -115,9 +115,19 @@ export async function verifyEngineRoute(
     submits: false,
     expiresAt: Date.now() + 10000,
   };
+  const back = {
+    command: "freefall_pilot",
+    op: "back",
+    job: "job-1",
+    own: act.own,
+    sites,
+    url: "https://shop.example/orders",
+    expiresAt: act.expiresAt,
+  };
   mock.exec.mockClear();
   for (const bad of [
     { ...check, x: 1 },
+    { ...back, url: "https://ada@shop.example/" },
     { ...act, pin: undefined },
     { ...act, seal: "a" },
     { ...check, sites: [] },
@@ -129,6 +139,7 @@ export async function verifyEngineRoute(
   for (const [body, uncertain] of [
     [check, false],
     [act, true],
+    [back, true],
     [end, true],
   ] as const)
     expect(await (await send(body, "run:2")).json()).toMatchObject({ ok: false, uncertain });
@@ -149,11 +160,12 @@ export async function verifyEngineRoute(
   for (const [body, uncertain] of [
     [check, false],
     [act, true],
+    [back, true],
   ] as const) {
     mock.exec.mockRejectedValueOnce(new Error("interrupted"));
     expect(await (await send(body, "run:2")).json()).toMatchObject({ stopped: true, uncertain });
   }
-  expect(mock.exec).toHaveBeenCalledTimes(2);
+  expect(mock.exec).toHaveBeenCalledTimes(3);
 
   // The screen may be somebody else's by the time a job is over, and its pages still have to be closed.
   expect((await send(check, "")).status).toBe(400);

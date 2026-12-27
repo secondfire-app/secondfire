@@ -7,6 +7,7 @@ import {
   OneTimeCodeTarget,
 } from "../bots/bot-secrets.js";
 import { FEEDBACK_KINDS } from "../bots/builtin-tools.js";
+import { PilotSignInCardSchema } from "../computers/secondfire-pilot-page.js"; // SECONDFIRE: freefall-engine
 import { Id, ThinkingLevelSchema } from "../ids.js";
 import { AgentImportSetupItemSchema } from "../integrations/agent-import-setup.js";
 import { McpTransportSchema } from "../integrations/mcp.js";
@@ -225,6 +226,7 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     expired: z.literal(true).optional(),
     /** What it asked about surely did not leave: nobody answered, or its page changed. */
     unsent: z.enum(["expired", "moved"]).optional(), // SECONDFIRE: freefall-engine
+    pilotSignIn: PilotSignInCardSchema.optional(), // SECONDFIRE: freefall-engine
     /** A login the user used for this run only instead of saving it. */
     remembered: z.literal(false).optional(),
     actions: z

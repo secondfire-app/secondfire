@@ -1665,6 +1665,36 @@
       "message": "A first request left, the next one was stopped: outcome uncertain",
       "context": "Pilot history",
       "translation": "A first request left, the next one was stopped: outcome uncertain"
+    },
+    "I9dED2": {
+      "message": "Sign in to {site}, then press “I’m done”.",
+      "context": "Pilot sign-in",
+      "translation": "Sign in to {site}, then press “I’m done”."
+    },
+    "OC9qFP": {
+      "message": "Ten minutes went by and Pilot's browser was closed. To try again, ask the bot again.",
+      "context": "Pilot sign-in",
+      "translation": "Ten minutes went by and Pilot's browser was closed. To try again, ask the bot again."
+    },
+    "4duoOv": {
+      "message": "{site} still asks to sign in. Pilot has stopped.",
+      "context": "Pilot sign-in",
+      "translation": "{site} still asks to sign in. Pilot has stopped."
+    },
+    "hkU3qc": {
+      "message": "Pilot has stopped and does not read what you type",
+      "context": "Pilot sign-in",
+      "translation": "Pilot has stopped and does not read what you type"
+    },
+    "ApPbI4": {
+      "message": "Sites Pilot is signed in to",
+      "context": "Pilot sign-in",
+      "translation": "Sites Pilot is signed in to"
+    },
+    "HY_lkJ": {
+      "message": "You used Pilot's browser yourself",
+      "context": "Pilot history",
+      "translation": "You used Pilot's browser yourself"
     }
   },
   "es": {
@@ -4995,6 +5025,36 @@
       "message": "The page changed while I waited for your answer. The yes does not count any more, and this request did not leave.",
       "context": "Pilot history",
       "translation": "La pagina è cambiata mentre aspettavo la tua risposta. Il sì non vale più e questa richiesta non è partita."
+    },
+    "I9dED2": {
+      "message": "Sign in to {site}, then press “I’m done”.",
+      "context": "Pilot sign-in",
+      "translation": "Entra in {site}, poi premi «Ho finito»."
+    },
+    "OC9qFP": {
+      "message": "Ten minutes went by and Pilot's browser was closed. To try again, ask the bot again.",
+      "context": "Pilot sign-in",
+      "translation": "Sono passati dieci minuti e il browser di Pilot è stato chiuso. Per riprovare, chiedilo di nuovo al bot."
+    },
+    "4duoOv": {
+      "message": "{site} still asks to sign in. Pilot has stopped.",
+      "context": "Pilot sign-in",
+      "translation": "{site} chiede ancora di entrare. Pilot si è fermato."
+    },
+    "hkU3qc": {
+      "message": "Pilot has stopped and does not read what you type",
+      "context": "Pilot sign-in",
+      "translation": "Pilot è fermo e non legge quello che scrivi"
+    },
+    "ApPbI4": {
+      "message": "Sites Pilot is signed in to",
+      "context": "Pilot sign-in",
+      "translation": "Siti dove Pilot è entrato"
+    },
+    "HY_lkJ": {
+      "message": "You used Pilot's browser yourself",
+      "context": "Pilot history",
+      "translation": "Hai usato tu il browser di Pilot"
     }
   },
   "ja": {

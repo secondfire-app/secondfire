@@ -253,6 +253,19 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     sites,
     since,
   }),
+  /**
+   * The person had the browser to themselves and gave it back. Their pages are closed unread, only what this one site
+   * knows of them stays, and the page of the job opens with the hold on.
+   */
+  z.strictObject({
+    command,
+    op: z.literal("back"),
+    job,
+    url: PilotStart,
+    expiresAt: z.number().int().positive(),
+    own: PilotOwnSchema,
+    sites,
+  }),
   /** The job is over: every page where something was stopped is closed, and then the browser is free. */
   z.strictObject({
     command,
@@ -463,7 +476,15 @@ const PilotStepSchema = z.strictObject({
 });
 export type PilotStep = z.infer<typeof PilotStepSchema>;
 export type PilotLogin = NonNullable<PilotStep["login"]>;
-/** What a card of a Pilot job stands for: the job itself, one gesture of it, or one more site. */
+/**
+ * The person signs in by themselves, in a browser where Pilot does nothing meanwhile. `left`: what the job still has
+ * of its ten minutes, which stand still until then.
+ */
+const PilotTurnSchema = z.strictObject({ site: origin, left: z.number().int().positive() });
+/**
+ * What a card of a Pilot job stands for: the job itself, one gesture of it, one more site, or the person's own turn
+ * at the browser.
+ */
 export const PilotPlanSchema = z
   .strictObject({
     computerId: z.string().min(1),
@@ -474,10 +495,18 @@ export const PilotPlanSchema = z
     job: z.string().min(1).optional(),
     /** The site this yes opens to the job: its first one, or one more. */
     site: origin.optional(),
+    signIn: PilotTurnSchema.optional(),
   })
   // A yes to one gesture never opens a site: going on there is another question.
-  .refine((plan) => (plan.step ? plan.job && !plan.site : plan.site));
+  .refine(({ step, signIn, job, site }) =>
+    step || signIn ? job && !site && !(step && signIn) : site,
+  );
 export type PilotPlan = z.infer<typeof PilotPlanSchema>;
+/** On a card that asks the person to sign in by themselves. `again`: the site still asks after they did, and the job is over. */
+export const PilotSignInCardSchema = z.object({
+  site: z.string().max(200),
+  again: z.literal(true).optional(),
+});
 
 export const PILOT_TASK_MAX = 1500;
 export const PilotWorkSchema = z.strictObject({
@@ -621,7 +650,9 @@ const plain = (...sites: Array<string | undefined>) =>
  * control, where it leads, why it is asked and the whole of what it would send.
  */
 export function pilotCard(work: PilotWork, plan: PilotPlan) {
-  const { step } = plan;
+  const { step, signIn } = plan;
+  if (signIn)
+    return { title: `Sign in to ${pilotSite(signIn.site)}, then press “I’m done”.`, detail: "" };
   if (!step && plan.job)
     return {
       title: pilotCardTexts.site,

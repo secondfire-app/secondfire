@@ -204,3 +204,22 @@ it("points preview clicks to Take control without sending input or taking contro
     vi.useRealTimers();
   }
 });
+
+// SECONDFIRE: freefall-engine
+it("says Pilot has stopped while the person signs in, and offers nothing that looks at the page", async () => {
+  const line = () => container.querySelector('[data-testid="pilot-turn-line"]')?.textContent;
+  const saves = () => container.querySelector('[data-testid="save-screenshot"]');
+  const held = { ...computer("running"), controlHolder: "user" as const, takeoverRequested: true };
+  await render("running", undefined, { hasControl: true }, undefined, { computer: held });
+  expect(line()).toBeUndefined();
+  expect(saves()).not.toBeNull();
+  const signing = { ...held, pilotSignIn: true as const };
+  await render("running", undefined, { hasControl: true }, undefined, {
+    computer: signing,
+    onComputerRestarted: async () => undefined,
+  });
+  expect(line()).toBe("Pilot has stopped and does not read what you type");
+  expect(saves()).toBeNull();
+  expect(container.textContent).not.toContain("Restart");
+  expect(container.textContent).toContain("I’m done");
+});

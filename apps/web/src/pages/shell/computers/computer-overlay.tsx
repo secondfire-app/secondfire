@@ -11,6 +11,7 @@ import type {
 } from "@rakazo/contracts"; // SECONDFIRE: command-lab
 import { computerPreviewPlaceholder } from "@rakazo/i18n/computer-preview";
 import { computerLabel } from "@rakazo/i18n/computer-usage";
+import { pilotTurnLine } from "@rakazo/i18n/secondfire-pilot-turn"; // SECONDFIRE: freefall-engine
 import { BotAvatar, Button } from "@rakazo/ui-web";
 import { PanelLeft, X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -101,6 +102,7 @@ export function ComputerOverlay({
   onToggleChat,
   onClose,
 }: ComputerOverlayProps) {
+  const signingIn = Boolean(computer?.pilotSignIn); // SECONDFIRE: freefall-engine
   // The picture is taken on the server from the running computer, so it does not wait for the frame
   // to connect; a user's own machine has no screen here to take.
   const canSaveScreenshot = !runsOnUserMachine(computer) && computer?.state === "running";
@@ -218,7 +220,8 @@ export function ComputerOverlay({
                 <Trans>Take control</Trans>
               </Button>
             ) : null}
-            {!recordingSkill ? (
+            {/* SECONDFIRE: freefall-engine */}
+            {!recordingSkill && !signingIn ? (
               <TeachComputerOverlayControl
                 key={bot.id}
                 botId={bot.id}
@@ -227,11 +230,16 @@ export function ComputerOverlay({
                 onRefresh={onRefreshTeaching}
               />
             ) : null}
-            {canSaveScreenshot ? (
+            {/* SECONDFIRE: freefall-engine */}
+            {canSaveScreenshot && !signingIn ? (
               <SaveScreenshotButton key={`screenshot-${bot.id}`} botId={bot.id} />
             ) : null}
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-              {onComputerRestarted && !computerScreenError && computer?.state === "running" ? (
+              {/* SECONDFIRE: freefall-engine */}
+              {onComputerRestarted &&
+              !signingIn &&
+              !computerScreenError &&
+              computer?.state === "running" ? (
                 <ComputerRestartButton
                   botId={bot.id}
                   computer={computer}
@@ -252,6 +260,15 @@ export function ComputerOverlay({
             </div>
           </div>
         </div>
+        {/* SECONDFIRE: freefall-engine */}
+        {signingIn && hasControl ? (
+          <p
+            data-testid="pilot-turn-line"
+            className="border-b border-sidebar-border px-[18px] py-2 text-body-sm text-muted-foreground"
+          >
+            {pilotTurnLine()}
+          </p>
+        ) : null}
         {/* SECONDFIRE: command-lab */}
         <CommandLab
           active={preview && !heldScreen && !composerRunning && !booting && !teachBusy}

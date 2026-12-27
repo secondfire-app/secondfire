@@ -14,6 +14,7 @@ type Run = { id: string; spaceId: string; userId: string; botId: string };
  * it in what a page sends. Nobody is shown it, and it goes with the job. `sent`: it left once and the site took
  * it. `kept`: something its page wanted to send was stopped, so nobody knows whether it went through.
  * `opened`: a link opened its page, and only what that page wanted to send was stopped.
+ * `person`: here the person used the browser. What was on the page before is gone.
  */
 export type PilotWorkStep = {
   what: string;
@@ -22,6 +23,7 @@ export type PilotWorkStep = {
   sent?: true;
   kept?: true;
   opened?: true;
+  person?: true;
 };
 /** A job's permission as it is now. `left` is zero or less once its ten minutes are over. */
 type PilotWorkGrant = { left: number; calls: number; sites: string[]; steps: PilotWorkStep[] };
@@ -54,6 +56,12 @@ export async function answerPilotWork(
   if (!answer.allowed) return endPilotWork(tx, [run.id]);
   if (!plan) throw new ClientError("CONFLICT", "This permission for Pilot is no longer available.");
   if (plan.job) {
+    // The ten minutes stood still for the person. Only the site they were asked to sign in on stays open to the job.
+    if (plan.signIn)
+      await tx.$executeRaw`
+        UPDATE pilot_work SET sites = ARRAY[${plan.signIn.site}],
+          expires_at = clock_timestamp() + ${plan.signIn.left} * interval '1 millisecond'
+        WHERE run_id = ${run.id} AND effect_id = ${plan.job}`;
     if (plan.site)
       await tx.$executeRaw`
         UPDATE pilot_work SET sites = array_append(sites, ${plan.site})
@@ -106,6 +114,39 @@ export async function pilotWorkGrant(
   if (!row || (await pilotActivation(db, run))?.id !== row.activation) return;
   const { left, calls, sites, steps } = row;
   return { left: Math.floor(left), calls, sites, steps };
+}
+
+/**
+ * The ten minutes of the job stand still while the person has the browser, for ten of their own. Gives back what the
+ * job had left. Undefined when it was over already.
+ */
+export async function pausePilotWork(db: Tx, runId: string, job: string) {
+  const [row] = await db.$queryRaw<Array<{ left: number }>>`
+    WITH before AS (
+      SELECT run_id, expires_at FROM pilot_work
+      WHERE run_id = ${runId} AND effect_id = ${job} AND expires_at > clock_timestamp() FOR UPDATE)
+    UPDATE pilot_work w SET expires_at = clock_timestamp() + interval '10 minutes'
+    FROM before WHERE w.run_id = before.run_id
+    RETURNING ceil(EXTRACT(EPOCH FROM before.expires_at - clock_timestamp()) * 1000)::float8 AS left`;
+  return row && row.left > 0 ? row.left : undefined;
+}
+
+/** Whether the person was already asked to sign in by themselves in this job. It happens once. */
+export async function pilotTurnTaken(db: Tx, runId: string, job: string) {
+  const rows = await db.$queryRaw<unknown[]>`
+    SELECT 1 FROM external_effects WHERE "runId" = ${runId}
+      AND request #>> '{pilot,job}' = ${job} AND request #> '{pilot,signIn}' IS NOT NULL LIMIT 1`;
+  return rows.length > 0;
+}
+
+/** The site the person was asked to sign in on, once they said that they are done. */
+export async function pilotTurnGiven(db: Tx, runId: string, job: string) {
+  const [row] = await db.$queryRaw<Array<{ site: string }>>`
+    SELECT request #>> '{pilot,signIn,site}' AS site FROM external_effects
+    WHERE "runId" = ${runId} AND request #>> '{pilot,job}' = ${job}
+      AND request #> '{pilot,signIn}' IS NOT NULL AND status IN ('approved', 'executing', 'completed')
+    LIMIT 1`;
+  return row?.site;
 }
 
 /** What a job did so far, for its report, even once its permission no longer holds. */
@@ -178,6 +219,13 @@ export async function keepPilotBrowser(
   return kept === 1;
 }
 
+/** The computer of this job is off, and the job goes on in another one, not known yet. */
+export async function leavePilotBrowser(db: Tx, runId: string, job: string) {
+  await db.$executeRaw`
+    UPDATE secondfire_pilot_runs SET browser = jsonb_build_object('job', browser->'job')
+    WHERE run_id = ${runId} AND browser->>'job' = ${job}`;
+}
+
 /** Also once the job has no permission any more: its end has to find it. */
 export async function pilotBrowser(db: Tx, runId: string, job: string) {
   const [row] = await db.$queryRaw<Array<{ browser: PilotComputer }>>`
@@ -186,13 +234,16 @@ export async function pilotBrowser(db: Tx, runId: string, job: string) {
   return row?.browser;
 }
 
+/** The person's own turn at the browser of a job: `id` is the card that asks them. Over once it is answered or late. */
+export type PilotTurn = { id: string; runId: string; job: string; site: string; expiresAt: number };
+
 /** Which run of the bot has this computer now, as every look at a screen reads it. */
 type ScreenLease = { runId: string; fence: number; expiresAt: Date };
 
 /**
  * Whether Pilot is on for this bot, and where it works right now for this person, while they may use it,
- * beside this computer of the bot. In one read with the `lease` that a look at any screen needs, so a bot
- * without Pilot costs its people nothing.
+ * beside this computer of the bot. `turn`: the person has that browser to themselves. In one read with the
+ * `lease` that a look at any screen needs, so a bot without Pilot costs its people nothing.
  */
 export async function pilotBrowserOn(
   db: Tx,
@@ -202,6 +253,7 @@ export async function pilotBrowserOn(
   lease: ScreenLease | null;
   spaceId?: string;
   browser?: PilotComputer;
+  turn?: PilotTurn;
 }> {
   const [row] = await db.$queryRaw<
     Array<
@@ -209,29 +261,41 @@ export async function pilotBrowserOn(
         spaceId: string | null;
         browser: PilotComputer | null;
         activation: string | null;
+        turn: PilotTurn | null;
       }
     >
   >`
-    SELECT b.space_id AS "spaceId", j.browser, j.activation, l."runId", l.fence, l."expiresAt"
+    SELECT b.space_id AS "spaceId", j.browser, j.activation, t.turn, l."runId", l.fence,
+      l."expiresAt"
     FROM (SELECT 1) one
     LEFT JOIN computer_execution_leases l
       ON l."computerId" = ${computerId} AND l."botId" = ${botId}
     LEFT JOIN secondfire_pilot_bots b ON b.bot_id = ${botId}
     LEFT JOIN LATERAL (
-      SELECT p.browser - 'job' AS browser, w.activation
+      SELECT p.browser - 'job' AS browser, w.activation, w.run_id, w.effect_id
       FROM pilot_work w JOIN secondfire_pilot_runs p ON p.run_id = w.run_id
       JOIN runs r ON r.id = w.run_id
       WHERE w.computer_id = ${computerId} AND w.user_id = ${userId} AND w.bot_id = b.bot_id
         AND r.status IN ('running', 'waiting_input') AND p.browser->>'job' = w.effect_id
         AND p.browser ? 'id'
         AND w.expires_at + interval '11 minutes' > clock_timestamp()
-      ORDER BY w.expires_at LIMIT 1) j ON true`;
-  const { spaceId, browser, activation, runId, fence, expiresAt } = row!;
+      ORDER BY w.expires_at LIMIT 1) j ON true
+    LEFT JOIN LATERAL (
+      SELECT jsonb_build_object('id', e.id, 'runId', e."runId", 'job', j.effect_id,
+        'site', e.request #>> '{pilot,signIn,site}',
+        'expiresAt', (e.request #>> '{pilot,expiresAt}')::float8) AS turn
+      FROM external_effects e JOIN runs r ON r.id = e."runId"
+      WHERE e."runId" = j.run_id AND e.kind = 'pilot_work' AND e.status = 'intended'
+        AND r.status = 'waiting_input' AND e.request #>> '{pilot,job}' = j.effect_id
+        AND e.request #> '{pilot,signIn}' IS NOT NULL
+        AND (e.request #>> '{pilot,expiresAt}')::float8 > EXTRACT(EPOCH FROM clock_timestamp()) * 1000
+      LIMIT 1) t ON true`;
+  const { spaceId, browser, activation, turn, runId, fence, expiresAt } = row!;
   const lease = runId && fence !== null && expiresAt ? { runId, fence, expiresAt } : null;
   if (!spaceId) return { on: false, lease };
   const mine =
     browser && (await pilotActivation(db, { spaceId, botId, userId }))?.id === activation;
-  return { on: true, lease, spaceId, ...(mine && { browser }) };
+  return { on: true, lease, spaceId, ...(mine && { browser, ...(turn && { turn }) }) };
 }
 
 /** One yes is for one job: once it is over, however it went, the next one asks again. */

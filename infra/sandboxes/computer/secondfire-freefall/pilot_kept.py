@@ -4,6 +4,7 @@ saved login signed in there, and the files the job downloaded. Neither is writte
 import contextlib
 import json
 import os
+import shutil
 import stat
 import time
 from pathlib import Path
@@ -11,12 +12,15 @@ from urllib.parse import urlsplit
 
 import page_secrets
 from pilot_client import close_tabs, tabs
+from pilot_guard import there
 
 # The most one site may have, and all of them: an answer to the server has a limit of its own.
 MOST_SITE, MOST_ALL = 150_000, 350_000
 MOST_FILE, MOST_FILES = 25 << 20, 10
 # How long all of it may take, and a file that is still on its way.
 ENDS_S, ARRIVES_S = 12, 8
+# How long the pages of the person may take to be gone.
+CLOSES_S = 8
 
 
 def of(cookie, host):
@@ -64,6 +68,34 @@ def take(client, sites):
             total += size
             found.append(dict(site=site, cookies=mine))
     return found
+
+
+def only(browser, url):
+    """The person gave the browser back. Close all that they left, unread, and keep only how this one site knows them.
+    False when something of theirs may still be there: then nothing of Pilot comes near it."""
+    try:
+        with contextlib.closing(page_secrets.connect(browser.cdp_port())) as client:
+            empty = client.call("Target.createTarget", {"url": "about:blank"})["targetId"]
+            end = time.monotonic() + CLOSES_S
+            # A page that goes away can still open another one.
+            while left := {target: one for target, one in there(client).items() if target != empty}:
+                if time.monotonic() >= end:
+                    return False
+                close_tabs(client, {target for target, one in left.items() if one["type"] == "page"}, 2)
+                for target in (target for target, one in left.items() if one["type"] != "page"):
+                    with contextlib.suppress(RuntimeError):
+                        client.call("Target.closeTarget", {"targetId": target})
+                time.sleep(0.02)
+            parts = urlsplit(url)
+            kept = take(client, [f"{parts.scheme}://{parts.netloc}"])
+            client.call("Storage.clearCookies")
+            put(browser.cdp_port(), kept)
+        # What they downloaded is theirs, and the bot never gets it.
+        for one in downloads().iterdir() if downloads().is_dir() else ():
+            shutil.rmtree(one) if one.is_dir() and not one.is_symlink() else one.unlink()
+        return True
+    except Exception:  # noqa: BLE001 - whatever it was, nobody knows what is still there.
+        return False
 
 
 def downloads():

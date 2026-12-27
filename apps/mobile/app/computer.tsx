@@ -42,6 +42,11 @@ import { ComputerKeyboardBar } from "../components/computers/computer-keyboard-b
 import { ComputerModePicker } from "../components/computers/computer-mode-picker";
 import { MobileCommandPreview } from "../components/computers/secondfire-command-preview"; // SECONDFIRE: command-lab
 import { PreviewBadge, PreviewSurface } from "../components/computers/secondfire-computer-preview"; // SECONDFIRE: agent-desktop
+import {
+  PilotTurnAnswers,
+  PilotTurnLine,
+  PilotTurnStop,
+} from "../components/computers/secondfire-pilot-turn"; // SECONDFIRE: freefall-engine
 import { SecondfireProposalCard } from "../components/computers/secondfire-proposal-card"; // SECONDFIRE: command-lab
 import { GlassIconButton } from "../components/native/glass-icon-button";
 import { NativeActionButton } from "../components/native/native-action-button";
@@ -69,6 +74,7 @@ import {
   isComputerKeyboardReadyMessage,
   NATIVE_COMPUTER_KEYBOARD_BOOT,
 } from "../lib/computers/computer-keyboard";
+import type { PilotChat } from "../lib/computers/secondfire-pilot-chat"; // SECONDFIRE: freefall-engine
 import { answerMobileComputerProposal } from "../lib/computers/secondfire-proposal-answer"; // SECONDFIRE: command-lab
 import { createScreenRelink } from "../lib/computers/secondfire-screen-relink"; // SECONDFIRE: agent-desktop
 import { useComputerBoot } from "../lib/computers/use-computer-boot";
@@ -89,7 +95,9 @@ export default function Computer() {
   const windowSize = useWindowDimensions();
   const stacked = stacksAtTextScale(windowSize.fontScale);
   const folds = useFoldRegions();
-  const { botId, name: nameParam } = useLocalSearchParams<{ botId?: string; name?: string }>();
+  // SECONDFIRE: freefall-engine
+  const { name: nameParam, ...chat } = useLocalSearchParams<PilotChat & { name?: string }>();
+  const { botId } = chat;
   const name = displayName(nameParam, t`Bot`);
   const foreground = useAppForeground();
   const {
@@ -143,6 +151,7 @@ export default function Computer() {
     computer?.controlHolder === "user" &&
     computer.controlBotId === botId &&
     !computer.controlledByOther;
+  const signingIn = hasControl && computer.pilotSignIn; // SECONDFIRE: freefall-engine
   // Propped open like a laptop, the desktop stays above the fold and the keys go below it.
   const tabletop = hasControl ? tabletopLayout(windowSize.width, windowSize.height, folds) : null;
   const screenVisible =
@@ -464,12 +473,16 @@ export default function Computer() {
   }
 
   const keyboardBar = hasControl ? (
-    <ComputerKeyboardBar
-      active={computerOpen && !releasing}
-      onCommand={(command) => {
-        injectKeyboardCommands(keyboardGate.current.bridge.push(command));
-      }}
-    />
+    <>
+      {/* SECONDFIRE: freefall-engine */}
+      {signingIn ? <PilotTurnAnswers disabled={releasing} onRelease={releaseComputer} /> : null}
+      <ComputerKeyboardBar
+        active={computerOpen && !releasing}
+        onCommand={(command) => {
+          injectKeyboardCommands(keyboardGate.current.bridge.push(command));
+        }}
+      />
+    </>
   ) : null;
   const placeholder =
     (computer?.state === "running" || !screenOriginError ? screenError : null) ??
@@ -741,7 +754,10 @@ export default function Computer() {
                 </Text>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                {hasControl ? (
+                {/* SECONDFIRE: freefall-engine */}
+                {signingIn ? (
+                  <PilotTurnStop chat={chat} />
+                ) : hasControl ? (
                   <ComputerReleaseActions
                     takeoverRequested={computer?.takeoverRequested ?? false}
                     onRelease={releaseComputer}
@@ -770,6 +786,8 @@ export default function Computer() {
                 />
               </View>
             </SafeAreaView>
+            {/* SECONDFIRE: freefall-engine */}
+            {signingIn ? <PilotTurnLine /> : null}
             {hasControl && computer?.shared ? (
               <Text
                 testID="computer-shared-browser"

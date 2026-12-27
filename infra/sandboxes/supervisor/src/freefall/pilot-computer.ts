@@ -44,10 +44,10 @@ import {
 
 const JOB_LABEL = "secondfire.pilotJob";
 /**
- * No job lasts this long: ten minutes, what waits for an answer after them, and the end. The
- * computer turns itself off then, even when nobody is left to do it.
+ * No job lasts this long: ten minutes for its person to sign in, ten for the job, what waits for an answer
+ * after them, and the end. The computer turns itself off then, even when nobody is left to do it.
  */
-const MOST_S = 25 * 60;
+const MOST_S = 35 * 60;
 const GONE_MS = 10_000;
 /** A start that Docker does not finish by then failed, and nobody waits for it any more. */
 const START_MS = 45_000;

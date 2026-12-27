@@ -56,6 +56,7 @@ import {
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { getComputerBot, takeComputerControl } from "../computers/computer-control.js";
+import { assertNoPilotTurn } from "../computers/secondfire-pilot-screen.js"; // SECONDFIRE: freefall-engine
 
 export interface TaughtSkillsDeps {
   prisma: PrismaClient;
@@ -248,6 +249,7 @@ async function grantTakeover(
 ): Promise<{ bot: typeof bot; leaseId: string }> {
   if (!bot.computer) throw new IsolationError();
   await assertComputerFreeFor(deps, actor, bot);
+  await assertNoPilotTurn(deps.prisma, actor, bot.id, bot.computer.id); // SECONDFIRE: freefall-engine
   // Teaching records under the person's ordinary control, and ends when that control does.
   const { leaseId } = await takeComputerControl(deps, actor, bot.id);
   return { bot, leaseId };

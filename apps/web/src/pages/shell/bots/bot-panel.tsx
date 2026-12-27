@@ -64,6 +64,7 @@ import { MemorySuggestionsSection } from "./memory-suggestions-section";
 // SECONDFIRE: bot-computer-defaults
 import { SecondfireComputerModeSwitch } from "./secondfire-computer-mode-switch";
 import { SecondfirePilotSetting } from "./secondfire-pilot-setting"; // SECONDFIRE: freefall-engine
+import { SecondfirePilotSites } from "./secondfire-pilot-sites"; // SECONDFIRE: freefall-engine
 import { useMemberNotify } from "./use-member-notify";
 
 const ScratchpadSection = lazyComponent(() =>
@@ -842,6 +843,7 @@ export function BotSettings({
               {settingsOpen && canManageAccess ? (
                 <SecondfirePilotSetting bot={bot} saved={() => saveQueueRef.current} />
               ) : null}
+              {settingsOpen ? <SecondfirePilotSites botId={bot.id} /> : null}
               {/* Read only once the settings are open: listing versions reads object storage. */}
               {settingsOpen && canEdit ? <ComputerAwake botId={bot.id} /> : null}
               {settingsOpen ? <ComputerHomeVersions botId={bot.id} /> : null}

@@ -56,12 +56,12 @@ const numbered = (list: string, name: string) =>
 
 /** What Freefall would be told by a model that always knows the next step. */
 function planned(prompt: string) {
+  // Freefall tells of a password field only that it is one.
+  const password = prompt.match(/^(#\d+) securetextfield/m)?.[1];
+  if (password) return `press ${password}\n`;
   if (prompt.includes("@posta.example")) {
     const [, to, text] = prompt.match(/scrivi a (\S+@posta\.example) «([^»]+)»/) ?? [];
-    // Freefall tells of a password field only that it is one.
-    const password = prompt.match(/^(#\d+) securetextfield/m)?.[1];
     const send = numbered(prompt, "Invia messaggio");
-    if (password) return `press ${password}\n`;
     if (!send) return 'done "Non c\'è altro da fare"\n';
     if (prompt.includes('wrote in \\"Testo')) return `press ${send}\n`;
     return [
@@ -85,6 +85,10 @@ function planned(prompt: string) {
       field("Nota", "Consegna al mattino"),
       `press ${numbered(prompt, "Invia richiesta")}\n`,
     ].join("");
+  }
+  if (prompt.includes("scheda D20")) {
+    const open = numbered(prompt, "Apri scheda D20");
+    return open ? `press ${open}\n` : 'done "La scheda è aperta"\n';
   }
   if (prompt.includes("scheda D14"))
     return `press ${numbered(prompt, "Apri scheda D14")}\ndone "La scheda è aperta"\n`;

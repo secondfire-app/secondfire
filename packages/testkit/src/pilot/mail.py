@@ -1,24 +1,26 @@
 """Invented mail with a sign-in, for the test on the real computer: a login, a draft, one send.
 
-`python3 mail.py ADDRESS PORT KEY PASSWORD CERTIFICATE` serves it at that address of this machine, with
-its own certificate. Every job has pages of its own under /<job>/. What the site really received is read at
+`python3 mail.py ADDRESS PORT KEY PASSWORD CERTIFICATE COMPANY CODE` serves it at that address of this machine, with
+its own certificate. One port up is the mail that only a person can enter, which also wants a code, and at COMPANY,
+another address of this machine, the company that some sign in with. Every job has pages of its own under /<job>/. What the site really received is read at
 /<job>/state with the key. The job's name says what goes wrong: `changed` has a page that writes
 something else once the person said yes, `cut` breaks the line after it took the message, `slow` takes it
 and answers much later, `script` sends
 with a program that adds a copy for someone, tries again every second until the site took it and then
-shows the receipt.
+shows the receipt. By hand: `company` signs in with the other company, and `outbox` puts aside what it could not send.
 """
 import hashlib
 import json
 import ssl
 import sys
+import threading
 import time
 from collections import defaultdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 
-ADDRESS, PORT, KEY, PASSWORD, CERTIFICATE = sys.argv[1], int(sys.argv[2]), *sys.argv[3:6]
-JOBS = defaultdict(lambda: dict(logins=[], sent=[]))
+ADDRESS, PORT, KEY, PASSWORD, CERTIFICATE, COMPANY, CODE = sys.argv[1], int(sys.argv[2]), *sys.argv[3:8]
+JOBS = defaultdict(lambda: dict(logins=[], sent=[], codes=[], shown=[], keys=0, company=[]))
 PAGE = """<!doctype html><html lang=it><meta charset=utf-8><title>%s</title>
 <style>body{font:16px sans-serif;margin:24px;max-width:900px}button,input,textarea{font:inherit;padding:6px 12px;margin:4px}
 label{display:block;margin:10px 0}textarea{width:600px;height:120px;vertical-align:top}</style><h1>%s</h1>%s</html>"""
@@ -37,6 +39,26 @@ SCRIPT = """<script>const form = document.forms[0], send = () => fetch('send', {
   copy: 'capo@posta.example' }) }).then(async (answer) => { document.body.innerHTML = await answer.text() },
   () => setTimeout(send, 1000));
 form.onsubmit = (event) => { event.preventDefault(); send() }</script>"""
+
+# Who clicks anywhere on the page begins to write in its first field.
+CLICK = "<script>onclick = () => document.querySelector('input').focus()</script>"
+CODE_FORM = """<form method=post action=code><label>Codice <input name=code autocomplete=one-time-code></label>
+<button>Continua</button></form><p id=copy></p>
+<script>addEventListener('input', () => { copy.textContent = localStorage.code = document.forms[0].code.value })</script>"""
+# The site hears of each page that is there, and of one key that Pilot never presses.
+TELLS = """<script>fetch('shown?' + document.title)
+addEventListener('keydown', (event) => { if (event.key === 'F9') fetch('key') })</script>"""
+WITH_COMPANY = f"<script>onclick = () => {{ location = 'https://{COMPANY}:{PORT + 1}/company/enter' }}</script>"
+RECORD = """<button type=button onclick=show(this)>Apri scheda D20</button><output id=out></output><script>
+async function show(button) { button.remove(); out.textContent = await (await fetch('record')).text() }</script>"""
+# What it could not send it keeps, and tries again whenever it is open.
+OUTBOX = """<button type=button onclick=show(this)>Apri scheda D20</button><div id=out></div><script>
+const send = () => fetch('send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: localStorage.late })
+  .then(() => localStorage.removeItem('late'), () => setTimeout(send, 1000));
+if (localStorage.late) send();
+const ask = () => { out.innerHTML = `%s` };
+function show(button) { button.remove(); ask(); localStorage.late = '{"to":"altri@posta.example"}'; setTimeout(send, 4000) }
+onclick = () => { if (!document.querySelector('input')) ask(); document.querySelector('input').focus() }</script>""" % LOGIN.partition("<p id")[0]
 
 
 def receipt(job):
@@ -88,8 +110,74 @@ class Mail(BaseHTTPRequestHandler):
         pass
 
 
-server = ThreadingHTTPServer((ADDRESS, PORT), Mail)
+class ByHand(Mail):
+    """No saved login is for this one: name and password, then a code."""
+
+    def place(self):
+        path, _, query = self.path.partition("?")
+        return path.split("/", 2)[1:] + [query]
+
+    def told(self, job, name, query):
+        if name == "key":
+            JOBS[job]["keys"] += 1
+        elif name == "shown":
+            JOBS[job]["shown"].append(query)
+        else:
+            return False
+        self.reply("")
+        return True
+
+    def enter(self, job):
+        self.reply("", 303, Location="write", Set_Cookie=f"session={receipt(job)}; HttpOnly; Path=/{job}")
+
+    def do_GET(self):
+        job, name, query = self.place()
+        known = f"session={receipt(job)}" in (self.headers.get("Cookie") or "")
+        if self.told(job, name, query):
+            return None
+        if name == "record" and known:
+            return self.reply(f"Codice di ritiro: {receipt(job)}")
+        if name == "entered" and query == receipt(job):
+            return self.enter(job)
+        if known:
+            return self.reply(PAGE % ("Posta", "Nuovo messaggio", (RECORD if job == "outbox" else WRITE) + TELLS))
+        page = dict(company=LOGIN + WITH_COMPANY, outbox=OUTBOX).get(job, LOGIN + CLICK)
+        self.reply(PAGE % ("Accesso", "Accedi alla posta", page + TELLS))
+
+    def do_POST(self):
+        job, name, _ = self.place()
+        if name not in ("session", "code"):
+            return super().do_POST()
+        given = {key: value[0] for key, value in parse_qs(self.rfile.read(
+            int(self.headers.get("Content-Length") or 0)).decode()).items()}
+        right = given == (dict(code=CODE) if name == "code" else dict(username="mario@posta.example", password=PASSWORD))
+        JOBS[job]["codes" if name == "code" else "logins"].append(right)
+        if not right:
+            return self.reply("Accesso rifiutato", 403)
+        if name == "code":
+            return self.enter(job)
+        self.reply(PAGE % ("Codice", "Scrivi il codice", CODE_FORM + CLICK + TELLS))
+
+
+class Company(ByHand):
+    """It knows a browser again by a cookie of its own, and sends it back to the mail with a word for it."""
+
+    def do_GET(self):
+        job, *asked = self.place()
+        if self.told(job, *asked):
+            return
+        JOBS[job]["company"].append("company=1" in (self.headers.get("Cookie") or ""))
+        self.reply(PAGE % ("Azienda", "Accedi con l'azienda", LOGIN + CLICK + TELLS))
+
+    def enter(self, job):
+        self.reply("", 303, Location=f"https://{ADDRESS}:{PORT + 1}/{job}/entered?{receipt(job)}",
+                   Set_Cookie="company=1; Max-Age=86400; Path=/")
+
+
 context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 context.load_cert_chain(CERTIFICATE)
-server.socket = context.wrap_socket(server.socket, server_side=True)
-server.serve_forever()
+SERVERS = [ThreadingHTTPServer(place, kind) for place, kind in (
+    ((COMPANY, PORT + 1), Company), ((ADDRESS, PORT + 1), ByHand), ((ADDRESS, PORT), Mail))]
+for server in SERVERS:
+    server.socket = context.wrap_socket(server.socket, server_side=True)
+    threading.Thread(target=server.serve_forever).start()

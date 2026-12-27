@@ -54,7 +54,12 @@ This is a test of a controlled document. An arbitrary application can run its ow
 
 ## Pilot work
 
-**Do not turn Pilot on for real sites yet.** Until now it was tried only on invented pages. It has [a computer of its own](#a-computer-of-its-own), and the person cannot sign in there by hand yet: a site that wants a code, a check against robots or the button of another company, such as Google, does not work with it.
+**Do not turn Pilot on for real sites yet.** Until now it was tried only on invented pages, and these are still missing:
+
+- What the first page of a job sends while it opens is not stopped: Pilot begins to watch at its first gesture.
+- Pilot's computer can reach any address the server can, also on a private network.
+- One person can take all the places for the computers of Pilot.
+- On the web a link to Pilot's screen is tied to the browser that got it, but not yet the connection which that page opens.
 
 In a private chat, a bot with Pilot on can do a whole job by itself, in a browser made for that job. The person says yes once to the job, then once more to each delicate action.
 
@@ -92,7 +97,7 @@ After the yes to a job the supervisor turns on a second computer, beside the bot
 - **Empty, but for how sites know the saved logins.** The browser starts with no history, and all of it is deleted at the end. Only what is told in [Staying signed in](#staying-signed-in) goes from one job to the next.
 - **Files.** What a job downloads goes to the Downloads folder of the bot's computer when the job ends, up to ten files of 25 MB each. The browser is closed first. Each file is passed alone, as a new file beside those that are there. A link, a file with a second name elsewhere, and a name that leads out of the folder are refused. The bot is told which files came and which did not, and why. After a no, an expired card or a Stop no file is passed. A file never goes the other way: Pilot attaches none.
 - **Never the bot's browser in its place.** When the second computer does not start, stops answering or ends, the job ends and the bot says so.
-- **What the person sees.** While a job is open, the window that shows the bot's screen shows Pilot's browser, to look at, only to the person whose job it is. The server checks that at every request and again every second. The link works for the sign-in that got it and while that person may use the bot: signing out, changing account or losing the bot closes the window that is open too, and a picture that comes late is not delivered. The page opens only in the browser of that sign-in. A link carried by hand to a program without a cookie still opens while the sign-in lasts, because the phone app has none either. Anybody else who may look at the bot goes on seeing the bot's own screen. Whoever takes control gets the bot's computer, and the job ends.
+- **What the person sees.** While a job is open, the window that shows the bot's screen shows Pilot's browser, only to the person whose job it is. They can only look at it, except [while it is theirs to sign in](#the-person-signs-in). The server checks that at every request and again every second. The link works for the sign-in that got it and while that person may use the bot: signing out, changing account or losing the bot closes the window that is open too, and a picture that comes late is not delivered. The page opens only in the browser of that sign-in. A link carried by hand to a program without a cookie still opens while the sign-in lasts, because the phone app has none either. Anybody else who may look at the bot goes on seeing the bot's own screen. Whoever takes control gets the bot's computer, and the job ends, except during that sign-in.
 - **It always goes off.** Stop turns both off before it answers. So does the end of the bot's computer. When the supervisor dies, the second computer notices within a moment and turns itself off, and a supervisor that starts turns off any that is left, with its network. When Docker does not answer, it asks again until it does, and no other job waits for that. A computer whose start nobody heard of is found by its job and turned off, and a job that is over before its computer was asked for gets none. In any case it goes off by itself after twenty-five minutes. None is ever turned on again.
 - **How many.** `SECONDFIRE_PILOT_COMPUTERS` is how many may be on at the same time on the server, two by default. A value that is not a positive whole number counts as two, and the supervisor writes it in its log. Each may use as much memory and processor as a bot's computer (`RAKAZO_COMPUTER_MEMORY`, `RAKAZO_COMPUTER_CPUS`), so a server needs room for that many more. One job too many ends at once and the bot says to try again later.
 
@@ -106,7 +111,7 @@ It counts as a site of its own: a yes to `https://example.com` is no yes to `htt
 
 ### A saved login
 
-When Pilot meets a password field it looks for a login in the vault. It uses one only when the person chose it for this bot in this space, it is the only one, and it was saved for exactly this address: scheme, name and port, read from the browser at the moment of the press. A site that looks the same, another port, a page without a lock or a frame never gets it. The rules of the vault for spaces, guests, chosen bots and «Block» stay as they are. Everything else about signing in, such as a one-time code or a check against robots, is for the person.
+When Pilot meets a password field it looks for a login in the vault. It uses one only when the person chose it for this bot in this space, it is the only one, and it was saved for exactly this address: scheme, name and port, read from the browser at the moment of the press. A site that looks the same, another port, a page without a lock or a frame never gets it. The rules of the vault for spaces, guests, chosen bots and «Block» stay as they are. Everything else about signing in, such as a one-time code or a check against robots, is for [the person](#the-person-signs-in).
 
 The card names the site and the login. When Freefall itself asks, Pilot ignores any standing permission for this login and offers a single use only. «Always allow» exists here and nowhere else in Pilot: for that person, bot, site and login, in the person's own private chat. It ends when the login changes, when the person takes it back in the list of permissions, or when the login is set to ask each time.
 
@@ -116,16 +121,35 @@ The yes, also «Always allow», is for that one request. Anything else that the 
 
 Pilot signs in once on each site in a job. A refused login goes to the person.
 
+#### The person signs in
+
+When the site of the job asks to sign in and Pilot has no login that gets in, the job stops and the bot's card asks its person to do it. They take control in the window where they watch the bot's screen, sign in with whatever the site wants, and press «Ho finito». «Salta» and Stop end the job.
+
+- **A new browser.** Before the card the computer of the job goes off, with everything that was stopped in it, so none of that can leave later. Another one takes its place, with only what was kept of this one site. A draft that Pilot had prepared is lost.
+- **Nobody looks.** While the person has it, no part of Pilot is connected to the browser. The model is not called, no picture is taken, nothing is recorded or taught, and what the person writes is not stored. What they press there is theirs, and asks no card.
+- **Ten minutes.** Then the browser is closed, nothing of it is kept, and the job is over. The person's time is not taken from the ten minutes of the job.
+- **How Pilot goes on.** Keyboard and mouse are taken from the person first. Then their pages are closed without being read, and what other sites left in the browser is deleted, the account of another company such as Google included. Pilot begins to watch, and only then opens the address of the job again. It never says that the person signed in, only that they used the browser. The job goes on only on the site it began with, with the minutes it had left, and any other site asks again.
+- **Once in a job.** When the site still asks, Pilot stops and says so. It does not send the person again, because many tries can lock an account.
+
+What it cannot do:
+
+- A company can refuse a browser it does not trust. Google may. Pilot does nothing to get around that.
+- Passkeys, fingerprints and security keys of the person's own computer or phone do not reach this browser. A password, a code or a confirmation on the phone does.
+- It needs https. On a site without it the job ends, as before.
+- Afterwards Pilot reads the pages of the site, with what they show of the account, such as a name.
+- What the person downloads meanwhile is not passed to the bot.
+- When Secondfire restarts during those ten minutes, the browser stays the person's: nothing of Pilot starts, and the card is still there. If nobody comes back it goes off by itself, at the latest after twenty-five minutes.
+
 #### Staying signed in
 
-A job opens a new browser. So that it need not sign in each time, Secondfire keeps the cookies of a site for which the bot has a saved login, and gives them to the browser of the next job.
+A job opens a new browser. So that nobody need sign in each time, Secondfire keeps the cookies of a site for which the bot has a saved login, or where the person signed in by themselves, and gives them to the browser of the next job.
 
-- **Whose they are.** Each saved login has its own for each bot that was chosen for it. Neither another bot nor another person gets them, and the bot's own browser neither has them nor sees them. An address gets only the cookies a browser would send there. Two saved logins on addresses of one company, such as its mail and its calendar, can both hold the cookies that the company shares between them.
+- **Whose they are.** Each saved login has its own for each bot that was chosen for it. What the person did by themselves is for that person, that bot and that site. Neither another bot nor another person gets them, and the bot's own browser neither has them nor sees them. An address gets only the cookies a browser would send there. Two saved logins on addresses of one company, such as its mail and its calendar, can both hold the cookies that the company shares between them.
 - **Where they are.** In the database, sealed like the login itself. They are never in a log, an error, a message to a model, an answer of the server, not even to an administrator, an export or a move of a space. A backup of the database holds them sealed, as it holds the logins. They travel only with https. An installation that keeps its secrets in an outside store keeps no cookies, and Pilot signs in at every job.
 - **When they change.** Only at the end of a job that Pilot is sure of. After a Stop, or an end nobody is sure of, what was there before stays. Cookies that a site means to end with the browser are kept too, as the bot's own browser does today. A site with more than 150 KB of them starts anew each time.
-- **When they go.** As soon as the login is removed, changed or taken from the bot, the bot is deleted, or Pilot is turned off for it. This does not sign out on the site itself: for that, use the site's own list of devices.
+- **When they go.** As soon as the login is removed, changed or taken from the bot, the bot is deleted, or Pilot is turned off for it. The person sees the sites, never what is kept, under «Siti dove Pilot è entrato» in the bot's settings, and «Esci» takes one away. A job that is going on does not bring it back. None of this signs out on the site itself: for that, use the site's own list of devices.
 
-Some sites keep the sign-in outside the cookies, in the page's own storage. Pilot does not keep that, so it signs in there at every job, with the saved login and the yes it needs. It never tries and tries again, because that could lock the account: one try in a job, and «Always allow» ends as soon as the site refuses the login or still shows a password field after it. The next time the card comes back.
+Some sites keep the sign-in outside the cookies, in the page's own storage. Pilot does not keep that, so it signs in there at every job, with the saved login and the yes it needs, or asks the person each time. It never tries and tries again, because that could lock the account: one try in a job, and «Always allow» ends as soon as the site refuses the login or still shows a password field after it. The next time the card comes back.
 
 ### A draft, one yes, one send
 
