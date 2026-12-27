@@ -1,8 +1,11 @@
 """The first page of a job opens in an empty browser that is held already: it reads what it likes, and sends nothing."""
 import time
 import unittest
+from unittest import mock
 
 from test_pilot import HEAD, PageTest
+
+import pilot_page
 
 ASKS = "fetch('/send', { method: 'POST', body: '{ orders { id } }' })"
 SHOWS = "document.body.insertAdjacentHTML('beforeend', '<p>Ordine 12, consegnato<p><button id=again>Ordina di nuovo</button>')"
@@ -18,6 +21,8 @@ PAGES = {
     "/data": "12",
     "/blank": "<!doctype html><title>Ordini</title>",
     "/counted": "<!doctype html><title>Ordini</title><script>navigator.sendBeacon('/visit', '1')</script>",
+    # As the new tab page of Google Chrome does.
+    "/sends": "<!doctype html><script>setInterval(() => fetch('/log', { method: 'POST' }).catch(() => 0), 2)</script>",
     "/leads": "<!doctype html><script>location.replace('/tries')</script>",
     "/tries": HEAD + "<p>Ordine 12, consegnato ieri al vicino</p><script>setInterval(() => fetch('/send', { method: 'POST' }).catch(() => 0), 100)</script>",
 }
@@ -26,11 +31,11 @@ PAGES = {
 class FirstPageTest(PageTest):
     pages = PAGES
 
-    def start(self, path, **more):
+    def start(self, path, begins="about:blank", **more):
         self.lab.end()
         self.lab.join()
-        self.lab.client.call("Page.navigate", {"url": "about:blank"}, session_id=self.lab.session)
-        while self.lab.browser.front_tab(self.lab.port)[1] != "about:blank":
+        self.lab.client.call("Page.navigate", {"url": begins}, session_id=self.lab.session)
+        while self.lab.browser.front_tab(self.lab.port)[1] != begins:
             time.sleep(0.02)
         self.lab.posts.clear()
         found = self.lab.step("start", url=self.lab.site + path, expiresAt=int(time.time() * 1000) + 60_000, **more)
@@ -60,6 +65,22 @@ class FirstPageTest(PageTest):
         self.assertEqual(self.how("/reads"), set())
         self.assertIn("Ordine 12, consegnato", self.lab.step("report")["page"]["text"])
         self.assertEqual(self.lab.end(), dict(sure=True))
+
+    def test_what_the_page_that_a_browser_begins_with_sends_is_not_of_the_job(self):
+        self.lab.pages["/framed"] = f"<!doctype html><iframe src={self.lab.other}/sends></iframe>"
+        for begins in ("/sends", "/framed"):
+            with self.subTest(begins):
+                found = self.start("/reads", begins=self.lab.site + begins)
+                self.assertEqual((found.get("done"), {"kept", "leaked", "late"} & found.keys()), ("done", set()), found)
+                self.assertEqual(self.lab.end(), dict(sure=True))
+
+    def test_no_address_is_asked_for_while_that_page_is_still_there(self):
+        self.lab.gets.clear()
+        with mock.patch.object(pilot_page, "BLANK_S", 0), mock.patch.object(
+                pilot_page.page_secrets, "main_frame", return_value={"url": "chrome://newtab/"}):
+            found = self.start("/reads")
+        self.assertEqual((found["ok"], found["uncertain"], found["error"]), (False, False, "freefall_unwatched"), found)
+        self.assertNotIn("/reads", self.lab.gets)
 
     def test_a_page_that_is_empty_for_another_reason_is_only_opened(self):
         self.assertEqual(self.how("/blank"), set())

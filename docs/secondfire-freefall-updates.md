@@ -201,7 +201,7 @@ What this costs:
 
 When something was stopped and the page has nothing to press, no picture, no frame and fewer than thirty characters two seconds later, the job ends there. The bot says: this site, to open, has to send something by itself; Pilot stopped it, so it cannot work here. A page that is empty for another reason, also one that only wanted to count the visit in passing, does not get that sentence. A page with a menu and no content goes on, and the bot says what it did not find.
 
-If Pilot cannot take hold of the browser, no page is opened at all.
+If Pilot cannot take hold of the browser, no page is opened at all. The browser begins with a page of its own, which in Google Chrome sends something to Google. Pilot empties that tab before the hold starts, so what it sent until then does not count as the job's. When it is not empty within three seconds, the job ends there and no address is asked for. All that is sent after that moment counts, whoever sends it.
 
 Opening the first page took 0.7 to 0.9 seconds longer on our computer. About 2.8 seconds pass before an empty page is given up.
 
