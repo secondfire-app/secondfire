@@ -370,7 +370,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/i18n/src/secondfire/pilot-error.ts` — Words why Pilot refused.
 - `apps/web/src/components/computers/secondfire-pilot.tsx`
 - `apps/web/src/pages/shell/bots/secondfire-pilot-setting.tsx`
-- `apps/web/src/pages/shell/bots/secondfire-pilot-setting.test.tsx`
+- `apps/web/src/pages/shell/bots/secondfire-pilot-setting.test.tsx` — Verify the chat reads again on reconnect before reporting a lost Stop result.
 - `apps/web/src/lib/query/secondfire-pilot-reads.ts`
 - `apps/web/src/lib/query/secondfire-pilot-reads.test.ts`
 - `apps/mobile/components/settings/secondfire-pilot-setting.tsx`
