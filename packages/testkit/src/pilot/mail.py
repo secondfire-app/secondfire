@@ -43,6 +43,11 @@ def receipt(job):
     return hashlib.sha256(f"{KEY}/{job}".encode()).hexdigest()[:6].upper()
 
 
+def session(job):
+    """Long, as those of real sites are, and never a word of the page: Pilot keeps no other."""
+    return "session=" + hashlib.sha256(f"{KEY}/{job}/session".encode()).hexdigest()
+
+
 class Mail(BaseHTTPRequestHandler):
     def reply(self, body, status=200, **more):
         data = body.encode()
@@ -58,7 +63,7 @@ class Mail(BaseHTTPRequestHandler):
         _, job, name = (self.path.split("/", 2) + ["", ""])[:3]
         if name == "state" and self.headers.get("X-Key") == KEY:
             return self.reply(json.dumps(dict(JOBS[job], receipt=receipt(job))))
-        if f"session={receipt(job)}" not in (self.headers.get("Cookie") or ""):
+        if session(job) not in (self.headers.get("Cookie") or ""):
             return self.reply(PAGE % ("Accesso", "Accedi alla posta", LOGIN))
         self.reply(PAGE % ("Posta", "Nuovo messaggio", WRITE + dict(changed=CHANGED, script=SCRIPT).get(job, "")))
 
@@ -74,7 +79,7 @@ class Mail(BaseHTTPRequestHandler):
             right = given == dict(username="mario@posta.example", password=PASSWORD)
             JOBS[job]["logins"].append(right)
             if right:
-                known = f"session={receipt(job)}; Path=/{job}; Secure; HttpOnly"
+                known = f"{session(job)}; Path=/{job}; Secure; HttpOnly"
                 return self.reply("", 303, Location="write", Set_Cookie=known)
             return self.reply("Accesso rifiutato", 403)
         JOBS[job]["sent"].append(given)
