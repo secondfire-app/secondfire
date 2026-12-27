@@ -249,7 +249,7 @@ class Computer extends FakeSandboxProvider {
 
 /** The bot's real computer, reached through a supervisor. */
 class RealComputer extends DockerSandboxProvider {
-  /** What the screen refused, to tell why a job ended early. */
+  /** What the screen refused, and each end that was not sure, to tell why a job ended early. */
   readonly refused: string[] = [];
   constructor(
     private readonly pieces: Pieces,
@@ -261,7 +261,9 @@ class RealComputer extends DockerSandboxProvider {
   override async pageBrowser(...args: Parameters<DockerSandboxProvider["pageBrowser"]>) {
     const piece = pieceOf(args[1]);
     const found = await timed(this.pieces, piece, () => super.pageBrowser(...args));
-    if (!found.ok) this.refused.push(`${piece}: ${JSON.stringify(found)}`);
+    const { ended: end } = found as { ended?: { sure: boolean; leaked?: boolean } };
+    if (!found.ok || (end && (!end.sure || end.leaked)))
+      this.refused.push(`${piece}: ${JSON.stringify(found)}`);
     return found;
   }
 }
