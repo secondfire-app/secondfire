@@ -150,7 +150,16 @@ const PilotStart = z
   });
 
 export const PilotPageCommandSchema = z.discriminatedUnion("op", [
-  z.strictObject({ command, op: z.literal("open"), url: PilotStart, since }),
+  /** Opens the page of the job in its empty browser, with the hold on before the first request. */
+  z.strictObject({
+    command,
+    op: z.literal("start"),
+    job,
+    url: PilotStart,
+    expiresAt: z.number().int().positive(),
+    own: PilotOwnSchema,
+    sites,
+  }),
   z.strictObject({ command, op: z.literal("capture"), edge: z.literal(1280), sites, since }),
   /** The words of the page at the end of the job, for the bot to check the result. */
   z.strictObject({ command, op: z.literal("report"), sites, since }),
@@ -319,6 +328,8 @@ export const PilotPageReplySchema = z.union([
       kept: z.literal(true).optional(),
       /** With `kept`: a plain click opened the page of its link, and only that page was stopped. */
       opened: z.literal(true).optional(),
+      /** With `opened`: that left the first page of the job with nothing to read and nothing to press. */
+      empty: z.literal(true).optional(),
       /** Where something was stopped after the gesture before had ended. */
       late: few.optional(),
       /** With `late`: that gesture opened the page of a link, and only that page was stopped. */
@@ -338,8 +349,8 @@ export const PilotPageReplySchema = z.union([
         .optional(),
     })
     /** An outcome with one part in doubt is in doubt. A reply that says otherwise is not believed at all. */
-    .refine(({ done, halfway, refused, sent, kept, opened, late, lateOpened }) => {
-      if ((opened && !kept) || (lateOpened && !late)) return false;
+    .refine(({ done, halfway, refused, sent, kept, opened, empty, late, lateOpened }) => {
+      if ((opened && !kept) || (empty && !opened) || (lateOpened && !late)) return false;
       if (halfway) return done === "part";
       if (refused) return done === "done";
       return done !== "held" || !sent;
