@@ -54,7 +54,11 @@ This is a test of a controlled document. An arbitrary application can run its ow
 
 ## Pilot work
 
-**Do not turn Pilot on for real sites yet.** Until now it was tried only on invented pages. It has [a computer of its own](#a-computer-of-its-own), but that browser is empty at every job: a site where the person signs in by hand, or that asks for a code on every new browser, does not work with it yet.
+**Do not turn Pilot on for real sites yet.** Until now it was tried only on invented pages. It has [a computer of its own](#a-computer-of-its-own), and what these pages want to send by themselves is stopped from the very first one on, but this is still missing:
+
+- That browser is empty at every job: a site where the person signs in by hand, or that asks for a code on every new browser, does not work with it yet.
+- A site that has to send something by itself to open cannot be used with Pilot. We do not know how many real sites that is: none was tried yet.
+- Pilot's computer can reach any address the server can, also on a private network.
 
 In a private chat, a bot with Pilot on can do a whole job by itself, in a browser made for that job. The person says yes once to the job, then once more to each delicate action.
 
@@ -70,13 +74,13 @@ No attribute a page can choose, such as `aria-expanded`, `role` or `contentedita
 
 **One site.** The site is the exact address: scheme, name and port, where only `www.` and the step from http to https are the same site. When a redirect, a new tab, a script or a link brings another site to the front, Pilot stops and asks again with its name. Before that yes no picture, name or text of it leaves the computer. The yes adds the site and no time.
 
-**What a page sends.** One rule for every tab, new or already open, however its page got there: from just before the first gesture until the job is over, no form and no request that can change something (POST, PUT, PATCH, DELETE) leaves the browser unless a person said yes to that very action and it goes to a site shown on its card. This also holds while the model thinks and while a card waits. A form that travels in an address counts as a form: a tab goes to an address with a question mark only when it is the address of the pressed link, because a script can put anything there or make the site do something. A frame inside a page may also load one that is not a form. Requests that only read go on. What a gesture makes its own page send [waits for a yes](#a-request-that-waits-for-a-yes), also when it only counts a visit for the site itself: nobody can tell that from a button that deletes with a number. Everything else is [stopped without a question](#what-is-stopped-without-a-question), and the final report names it.
+**What a page sends.** One rule for every tab, new or already open, however its page got there: from just before the first page of the job opens until the job is over, no form and no request that can change something (POST, PUT, PATCH, DELETE) leaves the browser unless a person said yes to that very action and it goes to a site shown on its card. This also holds while the model thinks and while a card waits. A form that travels in an address counts as a form: a tab goes to an address with a question mark only when it is the address of the pressed link, because a script can put anything there or make the site do something. A frame inside a page may also load one that is not a form. Requests that only read go on. What a gesture makes its own page send [waits for a yes](#a-request-that-waits-for-a-yes), also when it only counts a visit for the site itself: nobody can tell that from a button that deletes with a number. Everything else is [stopped without a question](#what-is-stopped-without-a-question), and the final report names it.
 
 **A page that takes its time.** The page before stays until the site answers, and may send something only as it goes away. So Pilot goes on watching until every page on its way is there, or its site says that there is none. After ten seconds it stops the loading, so that nothing is sent later unseen. The site was already asked, so that outcome is uncertain and the job ends: Pilot never calls it done. It asks the whole browser, not only the open page: a frame of another site is let go before it sends its last request.
 
 **A page that is slow to go away.** Before a step is called done, every page and frame in the browser must have said either that it is still there or, as the very last thing it does, that it is gone. One that says neither within three seconds may still send something, so the outcome is uncertain and the job ends. A page says that it is gone with a request that never leaves the browser and that the rules of the site do not touch, so no site ever sees it. Whoever begins to listen for the end of the page after Pilot does, hears nothing: no script of the page runs once it said so. Workers are waited for as well, and one whose page is gone for the two seconds in which Chromium ends it. The page's own scripts can neither read this nor say it for the page. One that hinders it only makes the outcome uncertain.
 
-Before the gesture every tab, frame and worker of the browser must confirm that it is watched. If one does not within four seconds, nothing is pressed, the job ends and the bot says why. The browser starts without pages kept whole for the Back button and without `fetchLater`, with which a page leaves requests for after its end; in a browser that has it Pilot presses nothing. At the first gesture of a job the browser's cache is emptied, because a page that was kept whole would wake up unwatched and send. Sites load their pictures and scripts again, and nobody is signed out.
+Before the gesture every tab, frame and worker of the browser must confirm that it is watched. If one does not within four seconds, nothing is pressed, the job ends and the bot says why. The browser starts without pages kept whole for the Back button and without `fetchLater`, with which a page leaves requests for after its end; in a browser that has it Pilot presses nothing. When a job starts the browser's cache is emptied, because a page that was kept whole would wake up unwatched and send. Sites load their pictures and scripts again, and nobody is signed out.
 
 **One gesture, one yes.** A yes to one gesture that leads to another site lets that gesture reach it and nothing more: to go on working there Pilot asks for the site. A job can have ten sites.
 
@@ -162,11 +166,28 @@ These do not leave, and nobody is asked:
 
 Then the outcome never says «done». Under the action, the history says that the page wanted to send something more, that Pilot stopped it and that the outcome is uncertain. The bot says the same, and where to check.
 
-There is one case where it is known what was stopped: a click on a link that did nothing but open its page. The history then says «Page opened. Some parts may be missing: Pilot stopped what the page wanted to send by itself», and the bot says the same. It is never told as done. Pilot says it only when it saw all of this: the click needed no yes; the browser asked for the very address of the link, with a request that only reads, in the same tab or in a new one that the page of the link cannot reach into; a good answer came, all of it, and the page finished to load; no other page came after it; and everything that was stopped was of the new page. If the page of the link wanted to send something at the click, as it went away or later, the outcome stays uncertain: that may have been a save. The same goes for a form, a button that opens a page and a link that needed a yes. The page is stopped and closed just the same.
+There are two cases where it is known what was stopped. One is the first page of the job, told in the next part. The other is a click on a link that did nothing but open its page. The history then says «Page opened. Some parts may be missing: Pilot stopped what the page wanted to send by itself», and the bot says the same. It is never told as done. Pilot says it only when it saw all of this: the click needed no yes; the browser asked for the very address of the link, with a request that only reads, in the same tab or in a new one that the page of the link cannot reach into; a good answer came, all of it, and the page finished to load; no other page came after it; and everything that was stopped was of the new page. If the page of the link wanted to send something at the click, as it went away or later, the outcome stays uncertain: that may have been a save. The same goes for a form, a button that opens a page and a link that needed a yes. The page is stopped and closed just the same.
 
 When the link opens a new tab, the page of the link stays behind it. Pilot waits up to two seconds from the click for what that page wants to send, and then the outcome is uncertain. What it wants to send later is stopped as well, but the sentence was already said: the history changes to uncertain with the next step or at the end of the job.
 
 There is one exception. A request to a company that has no part in the job, which Pilot can read whole and which holds nothing of this job, is stopped and named, and the action stays «Done on the page». Of the job are what Pilot wrote, every value a card showed, the draft, and the name and marks of a saved login. Pilot looks for them in the address, in the names and values of the headers other than the cookies, and in the body, also when they are written for an address, for HTML or for a script, in base64 or in hexadecimal, one inside the other. From twelve characters on, a piece of a text is enough. A request that is packed, larger than 256 KB, or holds a code too long to tell what is in it counts as of the job. This check knows what common sites do, by mistake or by habit. **It does not stop a hostile page**, which can always scramble what it says, and then say it once the job is over.
+
+#### The first page
+
+Pilot takes hold of its empty browser before it opens the address of the job. The page may read whatever it likes, and nothing that can change something leaves while it opens. All that is stopped before the first gesture is of that page, because nothing else was there. So the history says «Page opened. Some parts may be missing: Pilot stopped what the page wanted to send by itself», and the bot does not call the job whole.
+
+What this costs:
+
+- A page that asks for its content with a send, as many sites built like programs do, stays empty or half empty.
+- A sign-in that the site renews as it opens is not renewed. The site may say that the session ended, also with a good one.
+- A check that you are not a robot that starts by itself may keep the page closed.
+- A visit counter at the site's own address is stopped, and the caveat about missing parts appears although nothing of use is missing.
+
+When something was stopped and the page has nothing to press, no picture, no frame and fewer than thirty characters two seconds later, the job ends there. The bot says: this site, to open, has to send something by itself; Pilot stopped it, so it cannot work here. A page that is empty for another reason, also one that only wanted to count the visit in passing, does not get that sentence. A page with a menu and no content goes on, and the bot says what it did not find.
+
+If Pilot cannot take hold of the browser, no page is opened at all.
+
+Opening the first page took 0.7 to 0.9 seconds longer on our computer. About 2.8 seconds pass before an empty page is given up.
 
 #### How a job ends
 
@@ -216,8 +237,7 @@ The results do not promise more than Pilot saw. When one part of an outcome is u
 
 - A site that gives a payment or a deletion a harmless name, such as «Apri», when it needs no form and no request that changes something: for example a plain link to a page that acts just by being opened.
 - A site that calls a payment «Avanti»: Pilot asks, but the card cannot say that it is a payment.
-- What a page sends before the first gesture of the job, for example as the job's first address opens. The hold begins with the first gesture. What the pages that stay open send once the job is over is not stopped either.
-- What an empty tab sends that a page wrote before the first gesture, when that page has gone on to another site since. The browser asks nobody about it. Pilot sees it leave, stops, and says that the outcome is uncertain. A tab that a page writes later is held like any other.
+- What an empty tab sends that a page wrote before Pilot was there, when that page has gone on to another site since. The browser asks nobody about it. Pilot sees it leave, stops, and says that the outcome is uncertain. In a browser of its own, that is empty when the job starts, no such tab is there.
 - What was stopped on a page that stays open, such as a visit counter of another company, may leave once the job is over. Pilot could read it and found nothing of the job in it. It does not find a text shorter than four characters, one that the page scrambled, turned into a fingerprint, translated or cut into pieces shorter than twelve, or one in a code of up to 128 characters that does not read as text. Such a request can also do something on its own, for example on another site that no card named.
 - Sites that load more with a request that can change something (POST) as the page is scrolled. Pilot cannot tell it from a send, so it asks at every scroll that does so.
 - A page that says only inside itself, without sending the browser on, that the message was not taken or that one must sign in again. The site did answer, and the history says no more than that.

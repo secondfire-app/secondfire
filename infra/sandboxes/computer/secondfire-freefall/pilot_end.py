@@ -162,7 +162,7 @@ class Ends:
             return False
 
     def wants_later(self, target):
-        """Whether this site had asked for something to be sent later. Since the first gesture none can, so it is older."""
+        """Whether this site had asked for something to be sent later. Since the first page of the job none can, so it is older."""
         session = self.at.get(target)
         with contextlib.suppress(RuntimeError, TimeoutError, KeyError):
             frame = page_secrets.main_frame(self.client, session)["id"]

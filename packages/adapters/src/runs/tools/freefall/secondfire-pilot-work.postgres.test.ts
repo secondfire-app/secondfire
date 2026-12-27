@@ -150,6 +150,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     did: [] as PilotGesture[],
     acts: [] as object[],
     opened: [] as string[],
+    /** What the computer stopped as the first page opened. */
+    starts: undefined as object | undefined,
     /** The site in front, and where an address that is opened really ends. */
     site: SHOP,
     lands: undefined as string | undefined,
@@ -194,10 +196,10 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     const { clock } = page;
     const revision = `page-${page.revision}`;
     const changed = { ok: false, error: "freefall_page_changed", clock };
-    if (command.op === "open") {
+    if (command.op === "start") {
       page.opened.push(command.url);
       page.site = page.lands ?? new URL(command.url).origin;
-      return { ok: true, clock };
+      return { ok: true, clock, done: "done", ...page.starts };
     }
     const { site } = page;
     if (command.op === "end") {
@@ -531,6 +533,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       acts: [],
       leads: [],
       opened: [],
+      starts: undefined,
       site: SHOP,
       lands: undefined,
       read: new Set(),
@@ -1569,6 +1572,28 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await lines(runId)).toEqual(["job done", "open done", "click stopped", "click done"]);
     expect(last()).toMatchObject({ ok: false, unsure: [expect.stringContaining("Apri ordine")] });
     expect(last()).not.toHaveProperty("opened");
+  });
+
+  it("says that parts of the first page may be missing when it was stopped as it opened", async () => {
+    page.starts = { kept: true, opened: true };
+    engine.session = async (say) => {
+      await say(act(click(0)));
+      await say(finished);
+    };
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(await lines(runId)).toEqual(["job done", "open opened", "click done"]);
+    expect(last()).toMatchObject({ ok: false, ended: PILOT_OPENED, opened: [expect.any(String)] });
+  });
+
+  it("ends before anything is pressed when that left the first page empty, and says why", async () => {
+    page.starts = { kept: true, opened: true, empty: true };
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(await lines(runId)).toEqual(["job done", "open opened"]);
+    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.empty });
+    expect(last()).not.toHaveProperty("about_opened");
+    expect([engine.calls, page.did, page.ends.length, await permits()]).toEqual([0, [], 1, []]);
   });
 
   it("tells of the action before when the page was stopped only later", async () => {

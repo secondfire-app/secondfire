@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 import page_secrets
 from pilot_client import Changed, Dialog, Leaving, PilotClient, Stopped, Unwatched, approved, origin
 from pilot_draft import Draft, fits
+from pilot_end import QUIET_S
 from pilot_hand import cookies, place
 from pilot_own import Own
 from pilot_send import Login, Repeats
@@ -32,6 +33,8 @@ MAX_UNSEEN = 60
 MAX_LOOKS = 12
 # How long a page that is opened again may take to be the one it was.
 REOPEN_S = 8
+# How long the site of the job may take to answer, its page to be all there, and an empty one to show something.
+ANSWERS_S, LOADS_S, EMPTY_S = 12, 8, 2
 # What another site's frame says, for a comparison that never leaves this computer.
 WORDS = """[document.documentElement?.innerText,
  ...Array.from(document.querySelectorAll('input,textarea,select'), (field) => field.value)]"""
@@ -530,6 +533,58 @@ def reopen(browser, port, args, check_input, gate):
     raise Changed()
 
 
+def first_page(browser, port, args, check_input, gate):
+    """The page of the job, in a browser that is empty until then. All of it is held from the very first request on:
+    what was stopped while it opened is told with the step."""
+    browser.check_url(args["url"])
+    target, _ = browser.front_tab(port)
+    session, url = gate.at[target], args["url"].partition("#")[0]
+    clearance(args, check_input)()
+    gate.holding = True
+    gate.nothing_yet(SimpleNamespace(url=url, sites=args["sites"], loader=None, target=target, frame=None),
+                     link=url, own=own(args), follows=True, first=True)
+    try:
+        wrong = gate.client.call("Page.navigate", {"url": args["url"]}, session_id=session, timeout_s=ANSWERS_S).get("errorText")
+    except TimeoutError:
+        wrong = True
+    if wrong:
+        raise NoPage()
+    end, calm = time.monotonic() + LOADS_S, None
+    while time.monotonic() < end and not (calm and time.monotonic() >= calm + QUIET_S):
+        gate.turn(0.05)
+        there = False
+        # Between one page and the next there is nothing to ask.
+        with contextlib.suppress(RuntimeError, TimeoutError):
+            state = gate.client.call("Runtime.evaluate", {"expression": "document.readyState"}, session_id=session, timeout_s=1)
+            there = state["result"].get("value") == "complete"
+        # One that is there may still send the browser on.
+        calm = (calm or time.monotonic()) if there and not gate.coming else None
+    site = front_site(browser, port)[2]
+    # One that nobody said yes to is asked about at the next look, which reads nothing of it either.
+    empty = approved(site, args["sites"]) and gate.wanted and stays_empty(browser, port, args, gate)
+    stopped = gate.between()
+    if stopped.get("leaked"):
+        return dict(ok=True, leaked=True, done="done")
+    return dict(ok=True, done="done", **(dict(kept=True, opened=True) if stopped or empty else {}),
+                **(dict(empty=True) if empty else {}))
+
+
+def stays_empty(browser, port, args, gate):
+    """Whether what was stopped left the page with nothing to read and nothing to press. It gets a moment to say so
+    itself, or to find another way."""
+    end = time.monotonic() + EMPTY_S
+    while True:
+        with contextlib.suppress(Changed, NoPage, Elsewhere, RuntimeError, TimeoutError), contextlib.closing(
+                PilotPage(browser, port, args["sites"], gate)) as page:
+            if not page.ask("empty"):
+                return False
+            if time.monotonic() >= end:
+                return True
+        if time.monotonic() >= end:
+            return False
+        gate.turn(0.2)
+
+
 def send(browser, port, args, check_input, gate):
     """Let out the request in hand, once, if the page and the browser are what they were when the card was made. Only
     the browser is asked: a page that waits to go to the next one answers nothing."""
@@ -660,21 +715,6 @@ def report(page, args, check_input):
     return dict(ok=True, page=found)
 
 
-def open_page(browser, port, args, check_input):
-    """Bring the page the person approved with the job to the front tab."""
-    browser.check_url(args["url"])
-    target, url = browser.front_tab(port)
-    if url == args["url"]:
-        return dict(ok=True)
-    with contextlib.closing(PilotClient(page_secrets.discover_ws_url(port))) as client:
-        client.connect()
-        session = page_secrets.attach(client, target)
-        check_input(0)
-        args["started"] = True
-        failed = client.call("Page.navigate", {"url": args["url"]}, session_id=session, timeout_s=15).get("errorText")
-    return dict(ok=False, error="freefall_no_page") if failed else dict(ok=True)
-
-
 # Those that send something need the browser held: see pilot_hold.
 LOOKS, GESTURES = dict(capture=capture, check=check, report=report), dict(act=act, login=login)
 
@@ -684,18 +724,15 @@ def step(browser, port, args, check_input, gate=None):
     since = args.get("since")
     try:
         check_input(0 if since is None else max(0, int(time.time() * 1000) - since))
-        if args["op"] == "open":
-            result = open_page(browser, port, args, check_input)
+        if gate:
+            gate.open()
+        if args.get("reopen"):
+            reopen(browser, port, args, check_input, gate)
+        if args["op"] in ("start", "send"):
+            result = dict(start=first_page, send=send)[args["op"]](browser, port, args, check_input, gate)
         else:
-            if gate:
-                gate.open()
-            if args.get("reopen"):
-                reopen(browser, port, args, check_input, gate)
-            if args["op"] == "send":
-                result = send(browser, port, args, check_input, gate)
-            else:
-                with contextlib.closing(PilotPage(browser, port, args["sites"], gate)) as page:
-                    result = (GESTURES if gate else LOOKS)[args["op"]](page, args, check_input)
+            with contextlib.closing(PilotPage(browser, port, args["sites"], gate)) as page:
+                result = (GESTURES if gate else LOOKS)[args["op"]](page, args, check_input)
         check_input(0)
         return dict(result, clock=int(time.time() * 1000))
     except Changed:
