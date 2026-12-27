@@ -189,10 +189,12 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     for (const close of closing.reverse()) await close();
   }, 60_000);
   // Whatever became of a job, its computer went with it, and so did its network.
-  afterEach(
-    () => vi.waitFor(() => expect([pilots(), lines()]).toEqual([[], []]), { timeout: 20_000 }),
-    30_000,
-  );
+  afterEach(async ({ task }) => {
+    // A test that failed halfway leaves its job to no other one.
+    if (task.result?.state === "fail")
+      await call("threads/stop", { botId: standIn.target.botId, stopId: randomUUID() });
+    await vi.waitFor(() => expect([pilots(), lines()]).toEqual([[], []]), { timeout: 20_000 });
+  }, 60_000);
 
   /** Pilot's computer of the job that is on. */
   const pilot = () => {
@@ -757,14 +759,16 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     expect(card.pilotSignIn).toEqual({ site: BY_HAND });
     return card.approvalEffectId!;
   }
-  /** They open it where they always see the bot's screen. */
+  /** They open it where they always see the bot's screen, in a browser: there the link is tied to its cookie. */
   async function takeOver() {
-    const { botId, server } = standIn.target;
+    const { botId, server, headers } = standIn.target;
     const { leaseId } = await call<{ leaseId: string }>("computer/takeover", { botId });
-    const { url } = await call<{ url: string }>("computer/screenUrl", {
-      botId,
-      controlLeaseId: leaseId,
-    });
+    const { url } = await rpc<{ url: string }>(
+      server,
+      { cookie: headers.cookie, origin: process.env.WEB_ORIGIN! },
+      "computer/screenUrl",
+      { botId, controlLeaseId: leaseId },
+    );
     const target = (await screenTarget(server, url))!;
     return { url, target, hand: await openHand(target) };
   }
