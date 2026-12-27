@@ -328,7 +328,7 @@ There is one exception. A request to a company that has no part in the job, whic
 
 Pilot takes hold of its empty browser before it opens the address of the job. The page may read whatever it likes, and nothing that can change something leaves while it opens. All that is stopped before the first gesture is of that page, because nothing else was there. So the history says «Page opened. Some parts may be missing: Pilot stopped what the page wanted to send by itself», and the bot does not call the job whole.
 
-The page gets eight seconds to be all there and to stay still for a moment. Whole, still and the page that Pilot reads must be the same one: when another takes its place meanwhile, the look at it begins anew. If the time ends first, the history says «Page opened, but not fully loaded: the time ran out. Some parts may be missing.» When something was stopped as well, also later, before the first gesture, it says both.
+The page gets eight seconds to be all there and to stay still for a moment. Whole, still and the page that Pilot reads must be the same one, in the tab in front: when another takes its place meanwhile, the look at it begins anew. Both are asked for once more after the last look at what the page wanted to send, still within the eight seconds. If the time ends first, the history says «Page opened, but not fully loaded: the time ran out. Some parts may be missing.» When something was stopped as well, also later, before the first gesture, it says both.
 
 What this costs:
 

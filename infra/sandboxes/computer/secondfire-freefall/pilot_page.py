@@ -634,21 +634,28 @@ def first_page(browser, port, args, check_input, gate):
         same = bool(rests) and front == target and whole(gate, session) == rests
         if same or time.monotonic() >= end:
             break
-    # After the person signed in there is nobody to ask: it is not where they were to.
-    if not known and "theirs" in args:
-        raise Elsewhere(site)
     stopped = gate.between()
     if stopped.get("leaked"):
         return dict(ok=True, leaked=True, done="done")
-    there = page_secrets.main_frame(gate.client, session)
-    rests = same and there["loaderId"] == rests
-    asked = gate.came.get(there["loaderId"], (there["url"],))[0]
-    if rests and known and asked != there["url"] and gate.asks_password(session):
-        gate.turned = asked
+    # That took a while too. The tab in front and its page are asked for once more, within the same time.
+    try:
+        front, _, site = front_site(browser, port)
+        known = approved(site, args["sites"])
+    except NoPage:
+        front = None
+    # After the person signed in there is nobody to ask: it is not where they were to.
+    if not known and "theirs" in args:
+        raise Elsewhere(site)
+    rests = same and front == target and whole(gate, session) == rests and time.monotonic() < end
+    there = rests and known and page_secrets.main_frame(gate.client, session)
+    if there:
+        asked = gate.came.get(there["loaderId"], (there["url"],))[0]
+        if asked != there["url"] and gate.asks_password(session):
+            gate.turned = asked
     # A server of before knows of nothing but what was stopped.
     slow = not rests and args.get("slow")
     # Its server tells whether everybody gets that page.
-    given = args.get("entry") and rests and known and gives(gate, session, there, url)
+    given = args.get("entry") and there and gives(gate, session, there, url)
     return dict(ok=True, done="done", **(dict(given=address_seal(url)) if given else {}),
                 **(dict(kept=True, opened=True) if stopped or empty or not (rests or slow) else {}),
                 **(dict(empty=True) if empty else {}), **(dict(slow=True) if slow else {}))
