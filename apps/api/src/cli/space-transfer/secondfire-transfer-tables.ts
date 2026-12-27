@@ -67,6 +67,10 @@ export const REQUIRED_CONTENT: Readonly<Record<string, Readonly<Record<string, s
     secondfire_freefall_allow_rules: SPACE,
     secondfire_freefall_rule_origins: SPACE,
   },
+  "callback restrictions and upcoming appointments": {
+    phone_callback_claims:
+      'ends > now() AND call_id IN (SELECT id FROM phone_calls WHERE "spaceId" = ANY($1))',
+  },
   "messages waiting to be sent": { secondfire_chat_send_queue: SPACE },
   // Encrypted copies that exist nowhere else, kept even after the organization memory is off.
   "archived copies of the organization memory": {

@@ -1,0 +1,760 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { preparePlaceCall } from "../../runs/tools/run-tools-phone-calls.js";
+import { PHONE_CALL_INPUT } from "../phone-call.test-support.js";
+import { canonicalPlaceCall } from "../phone-call-service.js";
+import type { Access, CalendarDeps } from "./calendar.js";
+import { calendarAccess } from "./calendar.js";
+import { CallbackPlan, callbackReport, initialFacts, PlanState, slotInfo } from "./plan.js";
+import type { Review } from "./review.js";
+import { CallbackSession } from "./session.js";
+import type { Change } from "./store.js";
+import { blockedCall, callbackStore } from "./store.js";
+
+const calendar = { source: "connected" as const, accountId: "account", calendarId: "calendar" };
+const start = "2030-01-03T09:00:00.000Z";
+const schedule = {
+  calendar,
+  timeZone: "Europe/Rome",
+  minutes: 30,
+  starts: [start, "2030-01-04T09:00:00.000Z"],
+};
+const plan = { fields: [{ name: "Guests", type: "number" as const }], schedule };
+const event = {
+  calendar,
+  id: "other",
+  title: "Private meeting",
+  start,
+  end: "2030-01-03T09:30:00Z",
+  allDay: false,
+};
+const quote = "Sì, perfetto";
+const confirmation = { start, quote, decision: "accept" };
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2030-01-01T10:00:00Z"));
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
+
+function fixture(times = schedule.starts) {
+  const stop = new AbortController();
+  const state = PlanState.parse(
+    initialFacts({ facts: [], callback: { ...plan, schedule: { ...schedule, starts: times } } }),
+  );
+  const changes: Change[] = [];
+  const save = async (change: Change) => {
+    changes.push(change);
+    return true;
+  };
+  const read = vi.fn(async () => ({ events: [] as (typeof event)[] }));
+  const write = vi.fn(async () => ({ id: "saved", calendar }));
+  const undo = vi.fn(async (_id: string) => true);
+  const access: Access = async (op) => ({
+    undo,
+    binding: "test",
+    data: op.action === "create_calendar_event" ? await write() : await read(),
+  });
+  const notify = vi.fn();
+  const judge = vi.fn(
+    async (input: Review): Promise<string> =>
+      input.answer === "Giovedì mattina va bene"
+        ? "period"
+        : input.answer?.startsWith("Alle ")
+          ? "clock"
+          : "accept",
+  );
+  const session = new CallbackSession(state, access, save, stop.signal, notify, judge);
+  let turn = "";
+  const tool = (name: string, args = {}) => session.handle(name, { turn, ...args });
+  async function ask(selected = start, language = "it", sameZone = true) {
+    const value = await tool("read_back", { start: selected, language, sameZone });
+    const result = JSON.parse(value!);
+    turn = result.turn;
+    return result.question as string;
+  }
+  async function ready(answer = quote) {
+    await tool("available_times");
+    session.played(await ask());
+    session.speaking();
+    session.party(answer);
+  }
+  return {
+    undo,
+    session,
+    stop,
+    read,
+    write,
+    ready,
+    tool,
+    changes,
+    state,
+    access,
+    save,
+    ask,
+    notify,
+    judge,
+  };
+}
+
+it("returns only free slots and rechecks the exact interval before writing", async () => {
+  const { read, tool, ready, write } = fixture();
+  read.mockResolvedValueOnce({ events: [event] });
+  const result = await tool("available_times");
+  expect(JSON.parse(result!)).toEqual([slotInfo(schedule, schedule.starts[1]!)]);
+  await ready();
+  read.mockResolvedValueOnce({ events: [event] });
+  expect(await tool("confirm_time", confirmation)).toBe("unavailable");
+  expect(write).not.toHaveBeenCalled();
+});
+// The simulated voice supplies the semantic decision. The server verifies its evidence and scope.
+it.each([
+  ["Sì", "accept", "booked"],
+  ["Sì, perfetto", "accept", "booked"],
+  ["Va bene", "accept", "booked"],
+  ["Certo, grazie", "accept", "booked"],
+  ["Confermo", "accept", "booked"],
+  ["D'accordo", "accept", "booked"],
+  ["Alle dieci", "clock", "booked"],
+  ["Giovedì mattina va bene", "period", "booked"],
+  ["No", "decline", "declined"],
+  ["Preferisco di no", "decline", "declined"],
+  ["Non fissiamo nulla", "decline", "declined"],
+  ["No, ho cambiato idea", "decline", "declined"],
+  ["Sì, ma devo chiedere", "unclear", "retry"],
+  ["Credo di sì", "unclear", "retry"],
+  ["Forse", "unclear", "retry"],
+  ["Aspetti un attimo", "unclear", "retry"],
+  ["Non ne sono sicuro", "unclear", "retry"],
+  ["Come dice?", "unclear", "retry"],
+  ["Anzi, venerdì", "change", "new_choice"],
+  ["Meglio alle undici", "change", "new_choice"],
+  ["Sì, sono io", "unrelated", "new_choice"],
+  ["Le passo mia sorella", "speaker_changed", "new_choice"],
+  ["Yes, perfect", "accept", "booked"],
+  ["That works", "accept", "booked"],
+  ["No thanks", "decline", "declined"],
+  ["I think so", "unclear", "retry"],
+  ["Yes, but not then", "unclear", "retry"],
+  ["Make it Friday", "change", "new_choice"],
+])(
+  "binds the simulated reading of %s to the immediately preceding question",
+  async (answer, decision, result) => {
+    const { ready, tool, write } = fixture();
+    await ready(answer);
+    const response = await tool("confirm_time", { start, quote: answer, decision });
+    if (result === "retry") expect(JSON.parse(response!).question).toContain("Conferma");
+    else expect(response).toBe(result);
+    expect(write).toHaveBeenCalledTimes(result === "booked" ? 1 : 0);
+  },
+);
+it.each([
+  ["2030-01-03T14:30:00.000Z", "Alle tre e mezza"],
+  ["2030-01-03T14:00:00.000Z", "Alle quindici"],
+])("accepts a unique natural clock for %s", async (selected, answer) => {
+  const { tool, session, ask } = fixture([selected]);
+  await tool("available_times");
+  session.played(await ask(selected));
+  session.speaking();
+  session.party(answer);
+  expect(await tool("confirm_time", { start: selected, quote: answer, decision: "clock" })).toBe(
+    "booked",
+  );
+});
+it("requires a completed matching question, a fresh turn and the actual quote", async () => {
+  const { tool, session, ask, write, judge } = fixture();
+  await tool("available_times");
+  const question = await ask();
+  expect(question).toBe("Giovedì 3 gennaio alle dieci, va bene?");
+  session.speaking();
+  session.played(question);
+  session.party(quote);
+  expect(await tool("confirm_time", confirmation)).toBe("new_choice");
+  session.played(await ask());
+  session.played("Can you hear me?");
+  session.speaking();
+  session.party(quote);
+  expect(await tool("confirm_time", confirmation)).toBe("new_choice");
+  session.played(await ask());
+  session.speaking();
+  session.party(quote);
+  expect(
+    JSON.parse((await tool("confirm_time", { ...confirmation, turn: "old" }))!).question,
+  ).toContain("Conferma");
+  session.played(await ask());
+  session.speaking();
+  session.party("No");
+  judge.mockResolvedValueOnce("unclear");
+  expect(await tool("confirm_time", confirmation)).toBe("not_booked");
+  expect(write).not.toHaveBeenCalled();
+});
+it("offers one rephrasing for noise or doubt, then closes booking even after a refresh", async () => {
+  const { session, ready, tool, write } = fixture();
+  await ready("...");
+  const again = JSON.parse((await tool("confirm_time", { ...confirmation, quote: "..." }))!);
+  session.played(again.question);
+  session.speaking();
+  session.party("Forse");
+  expect(
+    await tool("confirm_time", { turn: again.turn, start, quote: "Forse", decision: "unclear" }),
+  ).toBe("not_booked");
+  expect(await tool("available_times")).toBe("not_booked");
+  expect(write).not.toHaveBeenCalled();
+});
+it("expires silence, rejects a late yes and announces no booking on the second silence", async () => {
+  const { session, ask, notify, tool, write } = fixture();
+  await tool("available_times");
+  session.played(await ask());
+  await vi.advanceTimersByTimeAsync(16000);
+  expect(notify).toHaveBeenCalledOnce();
+  const retry = JSON.parse(notify.mock.calls[0]![0]);
+  session.played(retry.question);
+  await vi.advanceTimersByTimeAsync(16000);
+  session.speaking();
+  session.party(quote);
+  expect(await tool("confirm_time", confirmation)).toBe("not_booked");
+  expect(notify).toHaveBeenLastCalledWith(
+    expect.stringContaining("Non ho prenotato l’appuntamento."),
+  );
+  expect(write).not.toHaveBeenCalled();
+});
+it("requires a fresh readback after a correction and rejects a vague period with two readings", async () => {
+  const later = "2030-01-03T10:00:00.000Z";
+  const { session, ready, ask, tool, write } = fixture([start, later]);
+  await ready();
+  session.speaking();
+  session.party("Anzi, alle undici");
+  expect(await tool("confirm_time", { ...confirmation, decision: "change" })).toBe("new_choice");
+  session.played(await ask(later));
+  session.speaking();
+  session.party("Giovedì mattina va bene");
+  const again = JSON.parse(
+    (await tool("confirm_time", {
+      start: later,
+      quote: "Giovedì mattina va bene",
+      decision: "period",
+    }))!,
+  );
+  expect(write).not.toHaveBeenCalled();
+  session.played(again.question);
+  session.speaking();
+  session.party("Va bene");
+  expect(
+    await tool("confirm_time", {
+      start: later,
+      turn: again.turn,
+      quote: "Va bene",
+      decision: "accept",
+    }),
+  ).toBe("booked");
+});
+it("speaks the zone when uncertain and distinguishes both sides of the clock change", async () => {
+  const { tool, ask } = fixture();
+  await tool("available_times");
+  expect(await ask(start, "en", false)).toContain("Central European");
+  const times = ["2030-10-27T00:30:00.000Z", "2030-10-27T01:30:00.000Z"];
+  const fold = fixture(times);
+  await fold.tool("available_times");
+  expect(await fold.ask(times[0])).not.toEqual(await fold.ask(times[1]));
+});
+it.each(["correction", "hangup"])("cancels the last read on %s", async (reason) => {
+  const { session, stop, read, tool, ready, write } = fixture();
+  await ready();
+  read.mockImplementationOnce(async () => {
+    if (reason === "hangup") stop.abort();
+    else session.speaking();
+    return { events: [] };
+  });
+  expect(await tool("confirm_time", confirmation)).toBe("stopped");
+  expect(write).not.toHaveBeenCalled();
+});
+it("fails closed on an unavailable calendar and drops the stale offer", async () => {
+  const { tool, read, ready, write } = fixture();
+  await ready();
+  read.mockRejectedValueOnce(new Error("timeout"));
+  expect(await tool("available_times")).toBe("unavailable");
+  expect(await tool("confirm_time", confirmation)).toBe("unavailable");
+  expect(write).not.toHaveBeenCalled();
+});
+it("keeps the write uncertain after a lost response and across media handover", async () => {
+  const { state, access, save, ready, tool, write, changes, stop } = fixture();
+  await ready();
+  write.mockRejectedValueOnce(new Error("lost reply"));
+  expect(await tool("confirm_time", confirmation)).toBe("uncertain");
+  expect(changes.map((c) => c.kind)).toEqual(["claim"]);
+  expect(await tool("confirm_time", confirmation)).toBe("uncertain");
+  const resumed = new CallbackSession(
+    { ...state, booking: { start, status: "uncertain" } },
+    access,
+    save,
+    stop.signal,
+  );
+  expect(await resumed.handle("confirm_time", confirmation)).toBe("uncertain");
+  expect(write).toHaveBeenCalledTimes(1);
+});
+it("mutes a pending write and reports success only after durable confirmation", async () => {
+  const { session, ready, tool, changes, write } = fixture();
+  await ready();
+  const pending = tool("confirm_time", confirmation);
+  expect(session.silent).toBe(true);
+  expect(await tool("confirm_time", confirmation)).toBe("stopped");
+  expect(await pending).toBe("booked");
+  expect(changes.map((c) => c.kind)).toEqual(["claim", "booked"]);
+  expect(write).toHaveBeenCalledTimes(1);
+  expect(session.silent).toBe(false);
+});
+it("disambiguates repeated clocks and rejects a nonexistent local time", () => {
+  const repeated = {
+    ...schedule,
+    starts: ["2030-10-27T02:30:00+02:00", "2030-10-27T02:30:00+01:00"],
+  };
+  expect(CallbackPlan.safeParse({ ...plan, schedule: repeated }).success).toBe(true);
+  const labels = repeated.starts.map((s) => slotInfo(repeated, s).label);
+  expect(labels[0]).not.toEqual(labels[1]);
+  expect(
+    CallbackPlan.safeParse({
+      ...plan,
+      schedule: { ...schedule, starts: ["2030-03-31T02:30:00+01:00"] },
+    }).success,
+  ).toBe(false);
+});
+it("keeps missing answers null, validates approved fields and makes no implicit promise", async () => {
+  const { tool, state, changes } = fixture();
+  expect(callbackReport(state).callback?.answers[0]?.value).toBeNull();
+  expect(await tool("save_answer", { field: "Guests", value: "two" })).toBe("invalid");
+  expect(await tool("save_answer", { field: "Other", value: 2 })).toBe("invalid");
+  await tool("save_answer", { field: "Guests", value: 2 });
+  await tool("save_answer", { field: "Guests", value: null });
+  expect(JSON.parse((await tool("request_person"))!)).toEqual({ recorded: true, promise: null });
+  expect(await tool("available_times")).toBe("stopped");
+  expect(changes.map((c) => c.kind)).toEqual(["answer", "answer", "human"]);
+});
+
+const owner = { id: "call", userId: "owner", spaceId: "space" };
+function connector() {
+  const account = {
+    id: calendar.accountId,
+    provider: "fake",
+    connectorId: "test",
+    providerRef: "original",
+    displayName: "Example",
+    status: "connected",
+  };
+  const invoke = vi.fn(async () => ({
+    status: "ok",
+    data: { calendars: [{ ...calendar, name: "Work", accountName: "Example", writable: true }] },
+  }));
+  const deps = {
+    prisma: {
+      user: { findUnique: async () => ({ locale: "it" }) },
+      spaceSettingOverride: { findUnique: async () => null },
+      userVoicePreference: {
+        findFirst: async () => ({
+          credential: { provider: "google" },
+          realtimeModel: "gemini-live-1",
+        }),
+      },
+      space: { findFirst: async () => null },
+      spacePolicy: { findUnique: async () => null },
+      connection: { findMany: async () => [account] },
+    },
+    connectors: {
+      managed: () => ({ calendarProvider: { supportsCalendar: () => true, calendar: invoke } }),
+    },
+  } as unknown as CalendarDeps;
+  const context = { signal: new AbortController().signal, connectedConnections: [account] };
+  return { deps, context, invoke, account };
+}
+it("defaults off and binds approval to the resolved calendar, owner, Space and account", async () => {
+  vi.stubEnv("SECONDFIRE_PHONE_CALLBACKS", "0");
+  const args = { ...PHONE_CALL_INPUT, callback: plan };
+  expect(canonicalPlaceCall(args)).toHaveProperty("error");
+  vi.stubEnv("SECONDFIRE_PHONE_CALLBACKS", "1");
+  const { deps, context, invoke, account } = connector();
+  const prepared = await preparePlaceCall(
+    {
+      deps: {
+        ...deps,
+        phoneCalls: {
+          checkBlocked: async () => undefined,
+          needsLine: async () => false,
+          limits: { maxCallMinutes: 5 },
+        },
+      },
+      run: owner,
+      bot: owner,
+      source: { ownerStartedRun: true },
+      thread: {},
+      trust: { receivedOutsideMessage: async () => false },
+      context,
+    } as never,
+    args,
+  );
+  if ("error" in prepared) throw new Error(prepared.error);
+  expect(prepared.args.callback?.title).toBe("Appuntamento con Corner Bistro");
+  expect(prepared.summary.lines).toContain(prepared.args.callback?.title);
+  expect(prepared.summary.onceOnly).toBe(true);
+  expect(prepared.summary.lines.join(" ")).toContain("Example / Work");
+  expect(prepared.summary.lines.join(" ")).toContain("Guests");
+  for (const actor of [{ ...owner, userId: "other" }, { ...owner, spaceId: "other" }, owner]) {
+    if (actor === owner) account.providerRef = "replacement";
+    const access = calendarAccess(deps, actor, prepared.args.callback!, context.signal);
+    await expect(
+      access({
+        action: "list_calendar_events",
+        input: { calendar, window: { from: start, to: event.end } },
+      }),
+    ).rejects.toThrow();
+  }
+  expect(invoke).toHaveBeenCalledTimes(1);
+});
+it("persists an immediate opt-out across calls in the same Space", async () => {
+  const { state, access, stop } = fixture();
+  const keys = new Set<string>();
+  const tx = {
+    $contentEncryption: () => ({
+      ring: {
+        current: async () => ({ id: "key", spaceId: owner.spaceId, key: Buffer.alloc(32, 42) }),
+        all: async () => [{ key: Buffer.alloc(32, 42) }],
+      },
+    }),
+    $queryRaw: async (parts: TemplateStringsArray, ...values: unknown[]) =>
+      parts.join("").includes("phone_callback_blocks")
+        ? keys.has(JSON.stringify(values))
+          ? [{}]
+          : []
+        : [{}],
+    $executeRaw: async (_: unknown, ...values: unknown[]) =>
+      keys.add(JSON.stringify(values.slice(0, 2))),
+    phoneCall: {
+      findUniqueOrThrow: async () => ({
+        ...owner,
+        user: { locale: "it" },
+        toNumber: PHONE_CALL_INPUT.to,
+        facts: state,
+      }),
+      update: async () => ({}),
+    },
+  };
+  const save = callbackStore(
+    { ...tx, $transaction: (fn: (client: unknown) => unknown) => fn(tx) } as never,
+    owner.id,
+    {} as never,
+  );
+  const session = new CallbackSession(state, access, save, stop.signal);
+  expect(await session.handle("stop_callbacks", {})).toBe("blocked");
+  expect(await blockedCall(tx as never, owner.spaceId, PHONE_CALL_INPUT.to)).toHaveProperty(
+    "error",
+  );
+  expect(await blockedCall(tx as never, "another", PHONE_CALL_INPUT.to)).toBeUndefined();
+});
+
+it("allows only an entire owner-written line as the human follow-up", async () => {
+  vi.stubEnv("SECONDFIRE_PHONE_CALLBACKS", "1");
+  const reply = "A person will contact you tomorrow.";
+  const ctx = {
+    deps: {
+      ...connector().deps,
+      phoneCalls: {
+        checkBlocked: async () => undefined,
+        needsLine: async () => false,
+        limits: { maxCallMinutes: 5 },
+      },
+    },
+    run: owner,
+    bot: owner,
+    source: { ownerStartedRun: true },
+    thread: {},
+    trust: {
+      receivedOutsideMessage: async () => false,
+      loadOwnerWords: async () => `Do not say ${reply}`,
+    },
+  };
+  const args = { ...PHONE_CALL_INPUT, callback: { humanReply: reply, fields: [] } };
+  expect(await preparePlaceCall(ctx as never, args)).toHaveProperty("error");
+  ctx.trust.loadOwnerWords = async () => reply;
+  const approved = await preparePlaceCall(ctx as never, args);
+  if ("error" in approved) throw new Error(approved.error);
+  const state = PlanState.parse(initialFacts(approved.args));
+  const { access, save, stop } = fixture();
+  const session = new CallbackSession(state, access, save, stop.signal);
+  expect(JSON.parse((await session.handle("request_person", {}))!)).toEqual({
+    recorded: true,
+    promise: reply,
+  });
+});
+
+it("rejects speech with a delayed start event and a yes after a new audio question", async () => {
+  const { session, ask, tool, write } = fixture();
+  await tool("available_times");
+  session.played(await ask());
+  session.speaking();
+  session.party(quote, Date.now() - 1);
+  expect(await tool("confirm_time", confirmation)).toBe("new_choice");
+  session.played(await ask());
+  session.agentAudio();
+  session.caption();
+  session.party(quote);
+  expect(await tool("confirm_time", confirmation)).toBe("new_choice");
+  expect(write).not.toHaveBeenCalled();
+  session.played(await ask());
+  session.caption();
+  session.party(quote);
+  expect(await tool("confirm_time", confirmation)).toBe("booked");
+});
+
+it.each([
+  "Perfetto! Giovedì tre gennaio alle 10:00, va bene?",
+  "Giovedì 3 gennaio alle 10, va bene?",
+  "Giovedì 3 gennaio: alle dieci, va bene?",
+])("checks equivalent spoken dates and clocks in %s", async (line) => {
+  const { session, tool, ask } = fixture();
+  await tool("available_times");
+  await ask();
+  session.played("Un attimo, controllo l’agenda");
+  session.played(line);
+  session.speaking();
+  session.party("Sì.");
+  expect(await tool("confirm_time", { start, decision: "accept" })).toBe("booked");
+});
+it("never authorizes a different clock", async () => {
+  const { session, tool, ask, write } = fixture();
+  await tool("available_times");
+  session.played((await ask()).replace("dieci", "undici"));
+  session.speaking();
+  session.party(quote);
+  expect(await tool("confirm_time", confirmation)).not.toBe("booked");
+  expect(write).not.toHaveBeenCalled();
+});
+it("waits for the matching transcript and joins short fragments", async () => {
+  const { session, tool, ask, judge } = fixture();
+  await tool("available_times");
+  session.played(await ask());
+  session.speaking("first");
+  const pending = tool("confirm_time", { start, decision: "accept" });
+  session.party("Sì", Date.now(), "first");
+  session.speaking("next");
+  session.party("va bene", Date.now(), "next");
+  await vi.advanceTimersByTimeAsync(500);
+  expect(await pending).toBe("booked");
+  expect(judge.mock.calls[0]?.[0].answer).toBe("Sì va bene");
+});
+it("uses the start of the reply, allowing a padded timestamp but rejecting actual overlap", async () => {
+  const { session, tool, ask } = fixture();
+  await tool("available_times");
+  session.played(await ask());
+  await vi.advanceTimersByTimeAsync(150);
+  session.speaking("a");
+  session.party("D’accordo", Date.now() - 300, "a");
+  expect(
+    await (async () => {
+      const promise = tool("confirm_time", { start, decision: "accept" });
+      await vi.advanceTimersByTimeAsync(400);
+      return promise;
+    })(),
+  ).toBe("booked");
+});
+it("keeps a response started at thirteen seconds while the tool catches up", async () => {
+  const { session, tool, ask } = fixture();
+  await tool("available_times");
+  session.played(await ask());
+  await vi.advanceTimersByTimeAsync(13000);
+  session.speaking();
+  await vi.advanceTimersByTimeAsync(2200);
+  session.party("Sì perfetto");
+  expect(await tool("confirm_time", { start, decision: "accept" })).toBe("booked");
+});
+it.each([
+  "No, assolutamente no",
+  "Anzi no",
+  "Sì, ma devo chiedere",
+  "Credo di sì",
+  "Sì, sono io",
+  "Anzi, venerdì",
+  "Le passo mia sorella",
+])("denies a false positive on %s", async (answer) => {
+  const { ready, judge, tool, write } = fixture();
+  await ready(answer);
+  judge.mockResolvedValueOnce("unclear");
+  expect(
+    JSON.parse((await tool("confirm_time", { ...confirmation, quote: answer }))!).question,
+  ).toContain("Conferma");
+  expect(write).not.toHaveBeenCalled();
+});
+it("times out the independent check and stops on a second missing transcript", async () => {
+  const { ready, judge, tool, session } = fixture();
+  await ready();
+  judge.mockImplementationOnce(() => new Promise(() => {}));
+  const pending = tool("confirm_time", confirmation);
+  await vi.advanceTimersByTimeAsync(1100);
+  const retry = JSON.parse((await pending)!);
+  session.played(retry.question);
+  session.speaking("new");
+  const next = tool("confirm_time", { ...confirmation, turn: retry.turn });
+  await vi.advanceTimersByTimeAsync(1500);
+  expect(await next).toBe("not_booked");
+});
+it("detects caller audio during playback before a late caption arrives", async () => {
+  const { session, ask, tool, write } = fixture();
+  await tool("available_times");
+  const line = await ask();
+  session.input(Buffer.alloc(160, 1).toString("base64"));
+  session.played(line);
+  session.caption();
+  session.party(quote);
+  expect(await tool("confirm_time", confirmation)).not.toBe("booked");
+  expect(write).not.toHaveBeenCalled();
+});
+it("checks an unsupported success claim against the stored result", async () => {
+  const { session, judge, notify } = fixture();
+  judge.mockResolvedValueOnce("wrong");
+  await session.audit("Perfetto, è prenotato per giovedì alle dieci!");
+  expect(notify).toHaveBeenCalledWith(expect.stringContaining("I have not booked"));
+});
+it("keeps Thursday open next to all-day events in the known zone", async () => {
+  const { tool, read } = fixture();
+  read.mockResolvedValueOnce({
+    events: [
+      {
+        ...event,
+        allDay: true,
+        start: "2030-01-02",
+        end: "2030-01-03",
+        timeZone: "Europe/Rome",
+      } as typeof event,
+    ],
+  });
+  expect(JSON.parse((await tool("available_times"))!)[0].start).toBe(start);
+});
+it.each(["block", "Block."])(
+  "checks the final transcript even after the caller hangs up (%s)",
+  async (verdict) => {
+    const { session, stop, judge, changes } = fixture();
+    stop.abort();
+    session.party("Non chiamatemi più");
+    judge.mockResolvedValueOnce(verdict);
+    expect(await session.finish()).toBe(true);
+    expect(changes).toContainEqual({ kind: "stop" });
+  },
+);
+it("adds only the simulated independent review time", async () => {
+  const { ready, judge, tool } = fixture();
+  await ready();
+  judge.mockImplementationOnce(
+    () => new Promise((resolve) => setTimeout(() => resolve("accept"), 420)),
+  );
+  const before = Date.now();
+  const result = tool("confirm_time", confirmation);
+  await vi.advanceTimersByTimeAsync(420);
+  expect(await result).toBe("booked");
+  expect(Date.now() - before).toBe(420);
+});
+it("recognizes a quarter hour without relying on a quoted reply", async () => {
+  const selected = "2030-01-03T09:15:00.000Z";
+  const { tool, session, ask } = fixture([selected]);
+  await tool("available_times");
+  session.played((await ask(selected)).replace("10:15", "dieci e un quarto"));
+  session.speaking();
+  session.party("Sì perfetto");
+  expect(await tool("confirm_time", { start: selected, decision: "accept" })).toBe("booked");
+});
+it("compensates a verified withdrawal during creation only for that saved event", async () => {
+  const { session, tool, ready, judge, write, undo, changes } = fixture();
+  await ready();
+  write.mockImplementationOnce(async () => {
+    session.speaking();
+    session.party("Anzi no");
+    return { id: "new", calendar };
+  });
+  judge.mockResolvedValueOnce("accept").mockResolvedValueOnce("withdraw");
+  expect(await tool("confirm_time", confirmation)).toBe("not_booked");
+  expect(undo).toHaveBeenCalledWith("new");
+  expect(changes.map((c) => c.kind)).toEqual(["claim", "withdrawn"]);
+});
+
+it("does not commit the first yes while a second fragment is still being transcribed", async () => {
+  const { session, tool, ask, write } = fixture();
+  await tool("available_times");
+  session.played(await ask());
+  session.speaking("first");
+  session.party("Sì", Date.now(), "first");
+  const pending = tool("confirm_time", { start, decision: "accept" });
+  await vi.advanceTimersByTimeAsync(200);
+  session.speaking("second");
+  await vi.advanceTimersByTimeAsync(1300);
+  expect(await pending).not.toBe("booked");
+  expect(write).not.toHaveBeenCalled();
+});
+it("checks a late partial caption when hangup prevents the final transcript", async () => {
+  const { session, judge, stop } = fixture();
+  session.caption("Non chiamatemi più");
+  stop.abort();
+  judge.mockResolvedValueOnce("block");
+  expect(await session.finish()).toBe(true);
+  expect(judge.mock.calls[0]?.[0].answer).toBe("Non chiamatemi più");
+});
+it("corrects a divergent outcome even if the reviewer is unavailable", async () => {
+  const { session, judge, notify } = fixture();
+  judge.mockResolvedValue("");
+  session.response("uncertain");
+  await session.audit("Your appointment is booked.");
+  expect(notify).toHaveBeenCalledWith(expect.stringContaining("needs checking"));
+});
+
+it.each(["unchecked", "Clear", "clear.", "", "unclear", "possible", "slow"])(
+  "does not suppress a normal conversation on %s",
+  async (result) => {
+    const { session, judge, changes } = fixture();
+    session.party("Buongiorno, sì, il tavolo per due alle sette va bene. Arrivederci.");
+    judge.mockImplementationOnce(async () => {
+      if (result === "slow") await new Promise((r) => setTimeout(r, 2200));
+      return result;
+    });
+    const end = session.finish();
+    await vi.advanceTimersByTimeAsync(2001);
+    expect(await end).toBe(false);
+    expect(changes).toEqual(
+      result === "unchecked" || result.toLowerCase().startsWith("clear")
+        ? []
+        : [{ kind: "unchecked" }],
+    );
+  },
+);
+it("defers final review during a handover and includes earlier caller words at the end", async () => {
+  const { session, judge } = fixture();
+  session.party("Buongiorno");
+  await session.finish(false);
+  expect(judge).not.toHaveBeenCalled();
+  await session.finish(true, ["Prima"]);
+  expect(judge.mock.calls[0]?.[0].answer).toBe("Prima\nBuongiorno");
+});
+it("limits ordinary calls to the stop action", () => {
+  const { state, access, stop } = fixture();
+  const ordinary = new CallbackSession(
+    { ...state, plan: { fields: [] } },
+    access,
+    async () => true,
+    stop.signal,
+  );
+  expect(ordinary.tools.map((t) => t.name)).toEqual(["stop_callbacks"]);
+});
+it("refuses a block before preparing an approval or pricing a line", async () => {
+  const needsLine = vi.fn();
+  const result = await preparePlaceCall(
+    {
+      deps: {
+        ...connector().deps,
+        phoneCalls: {
+          checkBlocked: async () => ({ error: "Blocked" }),
+          needsLine,
+          limits: { maxCallMinutes: 5 },
+        },
+      },
+      run: owner,
+    } as never,
+    { ...PHONE_CALL_INPUT },
+  );
+  expect(result).toHaveProperty("error");
+  expect(needsLine).not.toHaveBeenCalled();
+});
