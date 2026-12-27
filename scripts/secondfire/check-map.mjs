@@ -132,13 +132,21 @@ function countPatch(path, patch, marks, exception, totals, errors) {
 
 function main() {
   const upstream = git(["show", `HEAD:${upstreamPath}`]).trim();
-  if (!/^[0-9a-f]{7,64}$/.test(upstream)) {
+  if (!/^[0-9a-f]{40}$/.test(upstream)) {
     throw new Error(`${upstreamPath} must contain only the upstream commit.`);
   }
   if (!git(["rev-parse", "--verify", "--quiet", `${upstream}^{commit}`], [0, 1])) {
-    throw new Error(
-      `Upstream commit "${upstream}" is missing. Fetch Git history before the check.`,
+    // A squash can leave the recorded tree outside every branch in a fresh checkout.
+    const flags = ["--depth=1", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules"];
+    const fetch = spawnSync(
+      "git",
+      ["fetch", ...flags, "https://github.com/elie222/rakazo.git", upstream],
+      { env: { ...env, GIT_TERMINAL_PROMPT: "0" }, stdio: "ignore", timeout: 60_000 },
     );
+    if (fetch.status !== 0)
+      throw new Error(
+        `Upstream commit "${upstream}" is missing. Fetch Git history before the check.`,
+      );
   }
   rejectLegacyMarkers();
   const { features, owned, exceptions } = readMap(git(["show", `HEAD:${mapPath}`]));

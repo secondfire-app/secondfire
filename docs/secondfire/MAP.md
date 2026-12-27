@@ -754,6 +754,8 @@ The check refuses the markers and the owned-files heading used before December 2
 
 A branch opened before the package move runs `node scripts/secondfire/rename-code.mjs` on a clean worktree and commits the staged result, then runs `pnpm install` and the type check. The script moves the Secondfire packages, folders and files to the new name and renames the code symbols. It keeps the old spelling wherever a name is stored, sent or read by name: property names, strings, routes, environment variables, migrations, Expo route files and agent computers. Later stages rename those with an alias or a migration. A second run changes nothing.
 
+When a squash leaves the full commit recorded in `UPSTREAM` out of a checkout, the map check fetches that exact public commit at depth one, without writing branch, tag or `FETCH_HEAD` references. This only provides the tree for comparison. At the next integration, if the recorded commit is not an ancestor, first record it on the integration branch with `git merge -s ours "$(cat docs/secondfire/UPSTREAM)"`. Then merge the new pinned commit.
+
 The map check and tests that run Git in disposable checkouts strip inherited `GIT_*` variables. The map test also verifies that a separate temporary directory named by those variables is left intact.
 
 **Decision.** Request of 10 December 2026 to record the differences and keep the features separate. The project wiki, `wiki/decisioni.md`, records on 9 December 2026 the rule to follow upstream.
