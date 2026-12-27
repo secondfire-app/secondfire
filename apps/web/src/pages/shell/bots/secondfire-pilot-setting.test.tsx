@@ -212,7 +212,8 @@ it("tells how a Stop ended whose answer was lost, until the person closes it", a
   await expect(stopPilotChat(rpc, chat)).rejects.toThrow();
   expect(warning).not.toHaveBeenCalled();
   // The connection is back.
-  await act(async () => spaceChanged("runs"));
+  await act(async () => spaceChanged("runs", root.queryClient));
+  expect(writes("pilot/chat")).toHaveLength(2);
   await vi.waitFor(() =>
     expect(warning).toHaveBeenCalledWith(
       "One action had already started",

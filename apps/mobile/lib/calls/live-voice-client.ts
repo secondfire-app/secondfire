@@ -12,6 +12,7 @@ import {
 } from "@rakazo/core"; // SECONDFIRE: continuous-voice
 import { bestEffort } from "@rakazo/logging/best-effort";
 import type { ApiRequestContext } from "../api/api";
+import { serverHeaders } from "../api/server-headers";
 import { reportMobileError } from "../platform/monitoring";
 import { liveTurnTiming } from "./live-turn-timing";
 import { AWAY_NOTES_HZ, BACK_NOTES_HZ, cueAudio } from "./live-voice-cues";
@@ -413,6 +414,7 @@ export function startMobileLiveVoiceSession(
 
     const spaceId = host.requestContext.headers["x-rakazo-space-id"];
     const headers: Record<string, string> = {
+      ...serverHeaders(host.requestContext.apiBase),
       origin: "rakazo://",
       ...host.requestContext.headers,
     };

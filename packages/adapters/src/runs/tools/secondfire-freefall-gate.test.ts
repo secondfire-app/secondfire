@@ -2742,6 +2742,8 @@ describe("Freefall real-bot computer action proposals", () => {
       detailFormat: "code",
     });
 
+    expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+
     // write_file shows full path and complete content.
     const pausedWrite = await applyTool(
       h.makeCtx(),
@@ -2751,6 +2753,14 @@ describe("Freefall real-bot computer action proposals", () => {
     );
     expect(isApprovalPausedResult(pausedWrite)).toBe(true);
     expect(h.mocks.sandboxWriteFile).not.toHaveBeenCalled();
+    // Only the Git path check runs while the write waits for approval.
+    expect(h.mocks.sandboxExecute).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.objectContaining({
+        argv: ["bash", "-c", expect.any(String), "bash", "notes/plan.txt"],
+      }),
+      expect.anything(),
+    );
     expect(h.pausedMessages[1]?.blocks[0]).toMatchObject({
       kind: "ask",
       computerProposal: true,
@@ -2785,7 +2795,7 @@ describe("Freefall real-bot computer action proposals", () => {
       error: SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR,
     });
     expect(h.pausedMessages).toHaveLength(countBefore);
-    expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+    expect(h.mocks.sandboxExecute).toHaveBeenCalledOnce();
   });
 
   it("gates render_plot writes and command-watch routines under Freefall while keeping render_plot help free", async () => {
@@ -2967,6 +2977,24 @@ describe("Freefall real-bot computer action proposals", () => {
     await applyTool(h.makeCtx(), "shell", { command: "echo normal" }, "normal");
     expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
   });
+
+  it.each(["git push origin main", "pnpm test"])(
+    "respects the owner's git push prefix in a private routine running %s",
+    async (command) => {
+      const h = createHarness({
+        freefall: true,
+        approvalMode: "auto",
+        approvalRules: [{ ...shellRule, matchKind: "command", matchValue: "git push" }],
+        accountOrigin: { spaceId: "space-1", botId: "bot-1" },
+      });
+      const ctx = h.makeCtx();
+      Object.assign(ctx.run, { trigger: "routine", routineId: "routine-1" });
+      await applyTool(ctx, "shell", { command }, "shell");
+      const approved = command === "git push origin main";
+      expect(h.mocks.sandboxExecute).toHaveBeenCalledTimes(approved ? 1 : 0);
+      expect(h.pausedMessages).toHaveLength(approved ? 0 : 1);
+    },
+  );
 
   it.each(["user", "routine"])(
     "honors the account shell rule on a private owner %s run",

@@ -153,8 +153,11 @@ describePostgres("secret cleanup (PostgreSQL)", () => {
     // checked above. Not in the list, which mirrors schema.prisma.
     // SECONDFIRE: memory
     const archives = "secondfire_organization_memory_archives.ciphertext";
+    // Like push registrations, subscriptions always use EncryptedSecretStore.
+    // SECONDFIRE: web-push
+    const subscriptions = "pilot_web_push_devices.ciphertext";
     expect(columns.map(({ name }) => name).sort()).toEqual(
-      [...holderColumns.checked, ...holderColumns.neverRemote, archives].sort(),
+      [...holderColumns.checked, ...holderColumns.neverRemote, archives, subscriptions].sort(),
     );
   });
 });

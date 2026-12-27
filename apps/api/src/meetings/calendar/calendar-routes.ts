@@ -9,8 +9,9 @@ import {
   MEETING_CALENDAR_CALLBACK_PATH,
   MEETING_CALENDAR_RETURN_PARAM,
   MOBILE_MEETING_CALENDAR_CALLBACK_URL,
+  secondfireMobileReturns, // SECONDFIRE: distribution
 } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, isSecondfirePilot } from "@rakazo/core"; // SECONDFIRE: distribution
 import type { Hono } from "hono";
 import { clientErrorStatus } from "../../client-error-status.js";
 import { readBoundedBody } from "../../http/http-body.js";
@@ -147,7 +148,9 @@ export function mountMeetingCalendarHttp(
       });
       const callback = exact
         ? EXACT_MEETING_CALENDAR_CALLBACK_URL
-        : MOBILE_MEETING_CALENDAR_CALLBACK_URL;
+        : isSecondfirePilot() // SECONDFIRE: distribution
+          ? secondfireMobileReturns.calendar
+          : MOBILE_MEETING_CALENDAR_CALLBACK_URL;
       return c.redirect(`${callback}?${params}`, 303);
     }
     if (state.startsWith("desktop-")) {

@@ -43,7 +43,12 @@ export function registerUserDeviceIpc() {
     if (origin === null || typeof allowed !== "boolean") return null;
     // SECONDFIRE: web-alias-access
     const win = desktop.mainWindow;
-    await desktop.userDevices?.setAllowed(origin, allowed).catch(async (error) => {
+    // The same switch takes back the Mac's apps, which bots on this server reach through the page.
+    await Promise.all([
+      desktop.userDevices?.setAllowed(origin, allowed),
+      allowed ? undefined : desktop.macAppConsent?.revoke(origin),
+    ]).catch(async (error) => {
+      // SECONDFIRE: web-alias-access
       const message = pairingMessage(error);
       if (win && !win.isDestroyed()) await dialog.showMessageBox(win, { type: "warning", message });
     });

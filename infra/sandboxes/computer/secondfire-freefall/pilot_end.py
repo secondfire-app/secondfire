@@ -100,9 +100,21 @@ class Ends:
             sites = set().union(*rest.values(), self.served(), (origin(one["url"]) for one in pilot_guard.there(self.client).values()))
             if not self.shut(rest, sites, dict(closed=set(), dropped=set())):
                 return False
-            if not pilot_guard.there(self.client).keys() - {own}:
+            if self.alone(own):
                 return True
         return False
+
+    def alone(self, own):
+        """Whether nothing but this tab is there. A service worker that the browser forgot lives on for as long as it is
+        watched, so it is stopped first."""
+        session, end = self.fresh_connections.session, time.monotonic() + ASKED_S
+        for word in ("enable", "stopAllWorkers", "disable"):
+            self.client.call(f"ServiceWorker.{word}", session_id=session)
+        while there := pilot_guard.there(self.client).keys() - {own}:
+            if time.monotonic() >= end:
+                break
+            time.sleep(0.02)
+        return not there
 
     def kin(self, stuck, sites):
         """The tabs that could send what one of these could not, by site: those of the same site, those that opened one

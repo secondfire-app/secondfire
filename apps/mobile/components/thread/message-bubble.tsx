@@ -64,6 +64,7 @@ import {
 import { SecondfireAskProposalBadge } from "../cards/secondfire-ask-proposal-badge"; // SECONDFIRE: command-lab
 import { PilotTurnCard } from "../cards/secondfire-pilot-turn-card"; // SECONDFIRE: freefall-engine
 import { ToolQuestionCard } from "../cards/ToolQuestionCard";
+import { TrialUpgradeCard } from "../cards/TrialUpgradeCard";
 import { SecondfireCardSummary } from "../computers/secondfire-card-summary"; // SECONDFIRE: freefall-engine
 import { PilotUnsent } from "../computers/secondfire-pilot-unsent"; // SECONDFIRE: freefall-engine
 import { AttachmentFile } from "../media/attachment-file";
@@ -346,6 +347,10 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
     (block): block is Extract<MessageBlock, { kind: "mcp_approval" }> =>
       block.kind === "mcp_approval",
   );
+  const trialUpgradeBlocks = message.blocks.filter(
+    (block): block is Extract<MessageBlock, { kind: "trial_upgrade" }> =>
+      block.kind === "trial_upgrade",
+  );
   const undoBlock = message.blocks.find(isUndoableChange);
   if (undoBlock?.kind === "ask") return <ChangeUndo block={undoBlock} />;
   const ask = message.blocks.find(
@@ -384,6 +389,13 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
             threadId={message.threadId}
             messageId={message.id}
             block={block}
+            accessibilityActions={actionProps.accessibilityActions}
+            onAccessibilityAction={actionProps.onAccessibilityAction}
+          />
+        ))}
+        {trialUpgradeBlocks.map((block, index) => (
+          <TrialUpgradeCard
+            key={`${block.feature}-${index}`}
             accessibilityActions={actionProps.accessibilityActions}
             onAccessibilityAction={actionProps.onAccessibilityAction}
           />
@@ -883,6 +895,13 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
           actionProps={actionProps}
           surfaceGestures={surfaceGestures}
           userBubble={userBubble}
+        />
+      ))}
+      {trialUpgradeBlocks.map((block, index) => (
+        <TrialUpgradeCard
+          key={`${block.feature}-${index}`}
+          accessibilityActions={actionProps.accessibilityActions}
+          onAccessibilityAction={actionProps.onAccessibilityAction}
         />
       ))}
       {choiceBlocks.map((block, index) => (

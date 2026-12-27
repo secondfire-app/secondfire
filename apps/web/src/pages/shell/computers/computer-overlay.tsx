@@ -206,7 +206,7 @@ export function ComputerOverlay({
                 takeoverRequested={Boolean(computer?.takeoverRequested)}
                 onRelease={onRelease}
               />
-            ) : computer?.state === "running" ? (
+            ) : computer?.state === "running" && computer.canControl !== false ? (
               <Button
                 type="button"
                 // SECONDFIRE: agent-desktop
@@ -221,7 +221,7 @@ export function ComputerOverlay({
               </Button>
             ) : null}
             {/* SECONDFIRE: freefall-engine */}
-            {!recordingSkill && !signingIn ? (
+            {!recordingSkill && !signingIn && computer?.canControl !== false ? (
               <TeachComputerOverlayControl
                 key={bot.id}
                 botId={bot.id}

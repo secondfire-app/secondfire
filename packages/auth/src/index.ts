@@ -69,7 +69,7 @@ import { isCurrentOidcAccount, oidcDiscovery } from "./oidc.js";
 import { passkeyRelyingParty, passkeySignIn } from "./passkey.js";
 import { PHONE_PAIRING_CODE_PREFIX, phonePairing } from "./phone-pairing.js";
 import { authRateLimitOptions, CREDENTIAL_PATHS, emailRateLimit } from "./rate-limit.js";
-import { secondfireDesktopSsoReturns } from "./secondfire-desktop-sso.js"; // SECONDFIRE: distribution
+import { secondfireSsoReturns } from "./secondfire-desktop-sso.js"; // SECONDFIRE: distribution
 // SECONDFIRE: change-email
 import {
   isEmailChangeEnabled,
@@ -266,7 +266,7 @@ const ACCOUNT_EVENT_PATHS: Record<string, SecurityEventType> = {
 };
 
 export function createAuth(prisma: PrismaClient, env: AuthEnv) {
-  const secondfireReturns = secondfireDesktopSsoReturns(); // SECONDFIRE: distribution
+  const secondfireReturns = secondfireSsoReturns(); // SECONDFIRE: distribution
   const emailChangeEnabled = isEmailChangeEnabled(env); // SECONDFIRE: change-email
   if (env.passwordAuth === false && !env.oidc && !env.social?.providers.length)
     throw new Error("Disabling password auth requires OIDC, Google or Apple sign-in");

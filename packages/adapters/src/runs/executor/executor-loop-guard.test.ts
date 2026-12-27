@@ -290,6 +290,9 @@ async function runLoop(
     observe: async () => ({ width: 1280, height: 800 }), // SECONDFIRE: agent-desktop
     listFiles,
     writeFile: vi.fn(async () => undefined),
+    execute: vi.fn(async function* () {
+      yield { type: "exit" as const, code: 0 };
+    }),
     releaseScreen: vi.fn(async () => undefined),
     exportWorkspace: vi.fn(async function* () {
       yield* [];

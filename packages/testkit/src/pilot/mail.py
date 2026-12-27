@@ -134,11 +134,11 @@ class ByHand(Mail):
         return True
 
     def enter(self, job):
-        self.reply("", 303, Location="write", Set_Cookie=f"session={receipt(job)}; Secure; HttpOnly; Path=/{job}")
+        self.reply("", 303, Location="write", Set_Cookie=f"{session(job)}; Secure; HttpOnly; Path=/{job}")
 
     def do_GET(self):
         job, name, query = self.place()
-        known = f"session={receipt(job)}" in (self.headers.get("Cookie") or "")
+        known = session(job) in (self.headers.get("Cookie") or "")
         if self.told(job, name, query):
             return None
         if name == "record" and known:

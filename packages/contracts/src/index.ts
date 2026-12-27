@@ -28,6 +28,7 @@ export * from "./billing/billing.js";
 export * from "./billing/google-play.js";
 export * from "./billing/partner-click.js";
 export * from "./billing/payments.js";
+export * from "./billing/store-plans.js";
 export * from "./billing/usage.js";
 export * from "./bot-access/bot-access.js";
 export * from "./bot-access/mcp-paths.js";
@@ -52,6 +53,7 @@ export * from "./clients/local-settings.js";
 export * from "./clients/nav-links.js";
 export * from "./clients/network-host.js";
 export * from "./clients/phone-pairing.js";
+export * from "./clients/secondfire-mobile-returns.js"; // SECONDFIRE: distribution
 export * from "./clients/server-headers.js";
 export * from "./clients/server-updates.js";
 export * from "./computers/browser-egress.js";

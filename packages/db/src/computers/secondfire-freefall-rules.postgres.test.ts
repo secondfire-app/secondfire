@@ -387,7 +387,10 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         where: { id: card.approvalEffectId },
         data: {
           kind,
-          request: kind === "shell" ? { command: "ls" } : { url: "https://example.test/" },
+          request:
+            kind === "shell"
+              ? { command: "git push origin main" }
+              : { url: "https://example.test/" },
         },
       });
       await db.prisma.message.update({
@@ -416,13 +419,17 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     const { scope, answer } = await ordinaryCard("shell");
     expect(await answer("always")).toBe(true);
     const [saved] = await runAsTenant(scope, () => listApprovalRules(db.prisma, scope));
-    const shell = { effect: "always_allow", matchKind: "tool", matchValue: "shell" } as const;
+    const shell = { effect: "always_allow", matchKind: "command", matchValue: "git push" } as const;
     expect(saved).toMatchObject(shell);
     const rules = [{ ...shell, id: saved!.id }];
     const applies = (owner: Parameters<typeof freefallAccountRuleApplies>[1] = scope) =>
       freefallAccountRuleApplies(db.prisma, owner, "shell", rules);
     await runAsTenant(scope, async () => {
       expect(await applies()).toBe(true);
+      const elsewhere = { ...shell, id: "other-rule", matchValue: "pnpm test" };
+      expect(
+        await freefallAccountRuleApplies(db.prisma, scope, "shell", [...rules, elsewhere]),
+      ).toBe(false);
       expect(await applies({ ...scope, botId: bot2 })).toBe(false);
       expect(await applies({ ...scope, spaceId: space2 })).toBe(false);
       expect(await applies({ ...scope, userId: userB })).toBe(false);

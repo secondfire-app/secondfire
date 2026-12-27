@@ -467,13 +467,13 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         });
         const labs = await rpc("me", owner.cookie, undefined);
         expect(await labs.json()).toMatchObject({
-          json: { labs: [], labsAvailable: expect.arrayContaining(["board"]) },
+          json: { labs: [], labsAvailable: [], collectionsEnabled: false },
         });
         for (const [route, input] of [
           ["mail/mailboxes", undefined],
           ["calendar/range", { from: "2026-12-01T00:00:00.000Z", to: "2026-12-02T00:00:00.000Z" }],
           ["collections/list", {}],
-          ["preferences/update", { labToggle: { feature: "collections", enabled: true } }],
+          ["preferences/update", { labToggle: { feature: "calendar", enabled: true } }],
         ] as const) {
           expect((await rpc(route, owner.cookie, input)).status, route).toBe(404);
         }
@@ -1660,7 +1660,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
     const internalSportelloNote = "Nota interna Sportello: controllo fido preventivo.";
     const internalSportelloPadTitle = "Taccuino interno Sportello Acero";
     const internalSportelloPadNotes = "Inviare fidi solo a protocollo-interno@acero.test";
-    const internalSportelloTicketTitle = "Ticket interno Sportello Acero";
+    const internalSportelloListName = "Elenco interno Sportello Acero";
     let bilancioVersion = "";
 
     const model = await startModelEmulator({
@@ -1804,8 +1804,8 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
               "scratchpad_list",
               "scratchpad_add",
               "task_catalog",
-              "board_tickets",
-              "ticket_create",
+              "collections",
+              "save_collection",
               "update_bot",
               "set_child_instructions",
               "archive_bot",
@@ -1824,7 +1824,8 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
             expect(wire).not.toContain(internalSportelloNote);
             expect(wire).not.toContain(internalSportelloPadTitle);
             expect(wire).not.toContain(internalSportelloPadNotes);
-            expect(wire).not.toContain(internalSportelloTicketTitle);
+            expect(wire).not.toContain(internalSportelloListName);
+            expect(offeredTools(request)).not.toContain("collections");
             expect(wire).not.toContain(sharedUfficioNote);
             expect(wire).not.toContain(privateAdaNote);
             expect(wire).not.toContain("save durable notes");
@@ -1842,11 +1843,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
               "scratchpad_complete",
               "scratchpad_remove",
               "task_catalog",
-              "board_tickets",
-              "ticket_get",
-              "ticket_create",
-              "ticket_update",
-              "ticket_comment",
+              "save_collection",
             ]) {
               expect(offeredTools(request)).not.toContain(blocked);
               expect(toolsWire).not.toContain(blocked);
@@ -1860,7 +1857,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
             id: "ivo-try-find-scratchpad",
             name: "find_tool",
             arguments: {
-              names: ["scratchpad_list", "board_tickets", "update_bot", "set_child_instructions"],
+              names: ["scratchpad_list", "collections", "update_bot", "set_child_instructions"],
             },
           },
         },
@@ -2351,12 +2348,8 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         ),
       ).toEqual([]);
 
-      // D4 & Problem 3: Sportello has internal notes, shared scratchpad items, and board tickets
+      // D4 & Problem 3: Sportello has internal notes, shared scratchpad items, and lists
       // visible to Nora & Ada, but hidden and unmodifiable for guest Ivo across tools, HTTP, and SQL.
-      await db.user.update({
-        where: { id: nora.user.id },
-        data: { labs: ["board"] },
-      });
       const createSportelloPadResp = await rpc(
         "scratchpad/create",
         nora.cookie,
@@ -2372,42 +2365,25 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         json: { id: sportelloPadId },
       } = (await createSportelloPadResp.json()) as { json: { id: string } };
 
-      const getSportelloBoardResp = await rpc("boards/get", nora.cookie, {}, sportello.id);
-      expect(getSportelloBoardResp.status, await getSportelloBoardResp.clone().text()).toBe(200);
-      const {
-        json: { id: sportelloBoardId },
-      } = (await getSportelloBoardResp.json()) as { json: { id: string } };
-      const sportelloTicket = await db.ticket.create({
+      const list = await db.collection.create({
         data: {
-          boardId: sportelloBoardId,
           spaceId: sportello.id,
-          number: 1,
-          title: internalSportelloTicketTitle,
-          description: `${internalSportelloTicketTitle} per revisione fidi.`,
-          createdByUserId: nora.user.id,
+          name: internalSportelloListName,
+          fields: [{ id: "title", name: "Titolo", type: "text", primary: true }],
+          views: [],
         },
       });
-      const noraTicketsResp = await rpc("tickets/list", nora.cookie, {}, sportello.id);
-      expect(noraTicketsResp.status, await noraTicketsResp.clone().text()).toBe(200);
-      await db.user.update({
-        where: { id: ivo.user.id },
-        data: { labs: ["board"] },
-      });
-      expect((await rpc("tickets/list", ivo.cookie, {}, sportello.id)).status).toBe(403);
-      expect(
-        (await rpc("tickets/get", ivo.cookie, { ticketId: sportelloTicket.id }, sportello.id))
-          .status,
-      ).toBe(403);
-      expect(
-        (
-          await rpc(
-            "tickets/comment",
-            ivo.cookie,
-            { ticketId: sportelloTicket.id, body: "Commento ospite Ivo" },
-            sportello.id,
-          )
-        ).status,
-      ).toBe(403);
+      const listInput = { collectionId: list.id };
+      const ownerList = await rpc("collections/get", nora.cookie, listInput, sportello.id);
+      expect(ownerList.status, await ownerList.clone().text()).toBe(200);
+      expect(await ownerList.json()).toMatchObject({ json: { name: internalSportelloListName } });
+      for (const [route, input] of [
+        ["collections/list", {}],
+        ["collections/get", listInput],
+        ["collections/records/save", { ...listInput, values: { title: "Modifica ospite Ivo" } }],
+      ] as const) {
+        expect((await rpc(route, ivo.cookie, input, sportello.id)).status, route).toBe(403);
+      }
       const sportelloDocsResp = await rpc(
         "memory/list",
         nora.cookie,

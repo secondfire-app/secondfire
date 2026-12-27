@@ -104,6 +104,16 @@ describe("withSecondfireMobileConfig", () => {
     });
   });
 
+  it("does not inherit an Expo update endpoint without a configured server", () => {
+    process.env.EXPO_PUBLIC_SECONDFIRE_PILOT = "1";
+    delete process.env.RAKAZO_UPDATES_URL;
+    const configure = withSecondfireMobileConfig(mobileRoot, () => ({
+      ...detachedBaseConfig(),
+      updates: { url: "https://u.expo.dev/project" },
+    }));
+    expect(configure({ config: {} }).updates).toEqual({ enabled: false });
+  });
+
   it("supports a custom update channel", () => {
     process.env.EXPO_PUBLIC_SECONDFIRE_PILOT = "1";
     process.env.RAKAZO_UPDATES_URL = "https://secondfire.app/api/mobile-updates/manifest";
@@ -136,6 +146,7 @@ describe("withSecondfireMobileConfig", () => {
       "http://secondfire.app/api/mobile-updates/manifest",
       "https://u.expo.dev/07f7eb04-45e3-47fe-9374-99a2f991131e",
       "https://rakazo.com/api/mobile-updates/manifest",
+      "https://u.expo.dev./manifest",
     ]) {
       process.env.RAKAZO_UPDATES_URL = badUrl;
       expect(() => configure({ config: {} })).toThrow();
