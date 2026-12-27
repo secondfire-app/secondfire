@@ -78,8 +78,9 @@ export class HeldReply {
   }
 
   // Retry only before response.created. Retrying after audio could repeat the result.
-  rejected(id?: string) {
-    if (id && id !== this.requestId) return;
+  rejected(id?: string, alreadyActive = false) {
+    if (!id || id !== this.requestId) return;
+    if (alreadyActive) return this.refused();
     if (this.retryResult && !this.replyWanted) {
       this.retryResult = false;
       this.createReply();

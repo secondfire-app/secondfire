@@ -487,8 +487,10 @@ export function openOpenAiStyleRealtimeSession(
             // SECONDFIRE: call-answer
             if (code === "conversation_already_has_active_response") held?.refused();
             // SECONDFIRE: phone-callbacks
-            if (code === "conversation_already_has_active_response") phone?.refused();
-            else phone?.rejected(event.error?.event_id);
+            phone?.rejected(
+              event.error?.event_id,
+              code === "conversation_already_has_active_response",
+            );
             handle.failBeforeOpen(
               message || code || "The voice service refused the call.",
               openAiErrorStatus(event.error),

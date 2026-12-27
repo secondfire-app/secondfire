@@ -172,10 +172,12 @@ export function outcomeLine(status: string, italian: boolean, approved?: string)
   }
   if (status === "booked")
     return italian ? "L’appuntamento è prenotato." : "Your appointment is booked.";
+  if (status === "unreported")
+    return italian ? "La prenotazione è da verificare." : "The booking needs checking.";
   if (status === "uncertain")
     return italian
-      ? "La prenotazione è da verificare. Seguirà una conferma."
-      : "The booking needs checking. Confirmation will follow.";
+      ? "La prenotazione è da verificare. Segnalo la sua richiesta."
+      : "The booking needs checking. I’m flagging your request.";
   return italian ? "Non ho prenotato l’appuntamento." : "I have not booked the appointment.";
 }
 export function correction(line: string) {

@@ -165,6 +165,10 @@ describe.runIf(postgresOnly)("callback persistence with the phone emulator", () 
         async (lease) => {
           const save = callbackStore(db.prisma, winner, lease);
           expect(await save({ kind: "change_requested" })).toBe(false);
+          expect(await save({ kind: "check_booking" })).toBe(true);
+          expect(await calls.readForBot(owner, winner)).toMatchObject({
+            callback: { booking: { status: "uncertain", needsReview: true } },
+          });
           expect(await save({ kind: "booked", slot })).toBe(true);
           expect(await save({ kind: "check_booking" })).toBe(true);
           expect(await calls.readForBot(owner, winner)).toMatchObject({

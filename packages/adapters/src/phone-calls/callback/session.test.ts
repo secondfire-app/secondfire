@@ -45,13 +45,14 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-function fixture(times = schedule.starts) {
+function fixture(times = schedule.starts, failReview = false) {
   const stop = new AbortController();
   const state = PlanState.parse(
     initialFacts({ facts: [], callback: { ...plan, schedule: { ...schedule, starts: times } } }),
   );
   const changes: Change[] = [];
   const save = async (change: Change) => {
+    if (failReview && change.kind === "check_booking") return false;
     changes.push(change);
     return true;
   };
@@ -291,7 +292,7 @@ it("keeps the write uncertain after a lost response and across media handover", 
   await ready();
   write.mockRejectedValueOnce(new Error("lost reply"));
   expect(await tool("confirm_time", confirmation)).toBe("uncertain");
-  expect(changes.map((c) => c.kind)).toEqual(["claim"]);
+  expect(changes.map((c) => c.kind)).toEqual(["claim", "check_booking"]);
   expect(await tool("confirm_time", confirmation)).toBe("uncertain");
   const resumed = new CallbackSession(
     { ...state, booking: { start, status: "uncertain" } },
@@ -1383,4 +1384,114 @@ it("does not charge the same continuous interruption to the next question", asyn
   await vi.advanceTimersByTimeAsync(1);
   expect(changes.filter((x) => x.kind === "doubt")).toHaveLength(1);
   expect(notify).toHaveBeenCalledOnce();
+});
+it("waits for the pending change before the session hands over", async () => {
+  const { session, tool, ready, judge, changes } = fixture();
+  await ready();
+  await tool("confirm_time", confirmation);
+  judge.mockImplementationOnce(async () => {
+    await new Promise((r) => setTimeout(r, 500));
+    return "withdraw";
+  });
+  session.party("Devo disdire");
+  let released = false;
+  const end = session.finish(false).then(() => {
+    released = true;
+  });
+  await vi.advanceTimersByTimeAsync(300);
+  expect(released).toBe(false);
+  await vi.advanceTimersByTimeAsync(250);
+  await end;
+  expect(changes).toContainEqual({ kind: "change_requested" });
+});
+it.each([true, false])(
+  "ends the third interrupted question once with speech event %s",
+  async (hasStart) => {
+    const { session, tool, ask, notify, changes, write } = fixture();
+    await tool("available_times");
+    for (let i = 0; i < 3; i++) {
+      await ask();
+      session.agentAudio();
+      if (hasStart) {
+        session.speaking();
+        session.caption("Sì");
+      }
+      session.party("Sì, va bene");
+      await vi.advanceTimersByTimeAsync(1);
+      if (i < 2) expect(notify).not.toHaveBeenCalled();
+    }
+    expect(changes).toContainEqual({ kind: "human" });
+    expect(notify).toHaveBeenCalledOnce();
+    expect(JSON.parse(notify.mock.calls[0]![0]).outcome).toBe(
+      "Non ho prenotato l'appuntamento. Segnalo la sua richiesta.",
+    );
+    expect(await tool("read_back", { start })).toBe("stopped");
+    expect(write).not.toHaveBeenCalled();
+  },
+);
+it.each(["withdraw", "unclear", "timeout"])(
+  "reviews a delayed withdrawal before the next question finishes: %s",
+  async (verdict) => {
+    const { session, tool, ready, write, judge, changes, undo, notify, state } = fixture();
+    await ready();
+    write.mockImplementationOnce(async () => {
+      session.speaking("long");
+      return { id: "new", calendar };
+    });
+    const pending = tool("confirm_time", confirmation);
+    await vi.advanceTimersByTimeAsync(3300);
+    const retry = JSON.parse((await pending)!);
+    judge.mockImplementationOnce(async () =>
+      verdict === "timeout" ? new Promise<string>(() => {}) : verdict,
+    );
+    session.party("Aspetti, quel giorno sono fuori città", Date.now() - 3500, "long");
+    await vi.advanceTimersByTimeAsync(2100);
+    expect(judge).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        kind: "withdrawal",
+        answer: expect.stringContaining("fuori città"),
+      }),
+      expect.anything(),
+    );
+    if (verdict === "withdraw") {
+      expect(undo).toHaveBeenCalledWith("new");
+      expect(changes.at(-1)?.kind).toBe("withdrawn");
+      expect(JSON.parse(notify.mock.calls.at(-1)![0]).result).toBe("not_booked");
+    } else {
+      expect(undo).not.toHaveBeenCalled();
+      expect(changes.at(-1)?.kind).toBe("check_booking");
+      expect(callbackOutcome(state)).toContain("Review the transcript");
+      expect(JSON.parse(notify.mock.calls.at(-1)![0]).outcome).toBe(
+        "La prenotazione è da verificare. Segnalo la sua richiesta.",
+      );
+    }
+    session.played(retry.question);
+    expect(await tool("confirm_time", { ...confirmation, turn: retry.turn })).not.toBe("booked");
+    expect(write).toHaveBeenCalledOnce();
+  },
+);
+
+it("does not claim to have reported a failed write if the report cannot be saved", async () => {
+  const { session, ready, tool, write } = fixture(schedule.starts, true);
+  await ready();
+  write.mockRejectedValueOnce(new Error("lost"));
+  const outcome = JSON.parse(session.response((await tool("confirm_time", confirmation))!));
+  expect(outcome.outcome).toBe("La prenotazione è da verificare.");
+});
+it("shares the three-question limit between short and sustained interruptions", async () => {
+  const { session, tool, ask, notify, changes } = fixture();
+  await tool("available_times");
+  for (let i = 0; i < 2; i++) {
+    await ask();
+    session.agentAudio();
+    session.speaking();
+    session.party("Sì");
+  }
+  const last = await ask();
+  session.agentAudio();
+  for (let i = 0; i < 10; i++) session.input(frame(2));
+  session.played(last);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(changes).toContainEqual({ kind: "human" });
+  expect(JSON.parse(notify.mock.calls.at(-1)![0]).result).toBe("call_back");
 });

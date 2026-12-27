@@ -17,6 +17,7 @@ import {
 import { PhoneCallBridge } from "./phone-call-bridge.js";
 import { phoneCallTopic } from "./phone-call-service.js";
 import {
+  checkBookingHandover, // SECONDFIRE: phone-callbacks
   checkLastWords,
   checkPhoneModelOutcome,
   checkReviewEnd,
@@ -434,6 +435,8 @@ postgres("phone call bridge (PostgreSQL)", () => {
   it.each([true, false])("reviews only at terminal close, handover=%s", (handover) =>
     checkReviewEnd(connect, db, handover),
   );
+  // SECONDFIRE: phone-callbacks
+  it("keeps the call lease until a late change is saved", () => checkBookingHandover(connect, db));
   it("saves a final opt-out on an ordinary call", () => checkLastWords(connect, db));
   it("shows a model refusal in the call outcome", () => checkPhoneModelOutcome(connect, db.card));
 

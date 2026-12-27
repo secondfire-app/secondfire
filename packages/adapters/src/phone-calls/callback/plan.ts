@@ -164,7 +164,7 @@ export function callbackOutcome(facts: unknown, fallback?: string) {
           : "Booking uncertain. Check the calendar before confirming.",
       );
     else lines.push(it ? "Nessun appuntamento prenotato." : "No appointment booked.");
-    if (state.human && !booking && !state.optedOut && state.doubts === 2)
+    if (state.human && !booking && !state.optedOut)
       lines.push(it ? "Richiesta da gestire." : "Follow-up requested.");
   } else if (fallback) lines.push(fallback);
   return lines.join(" ").slice(0, 2000) || fallback;

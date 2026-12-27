@@ -138,7 +138,7 @@ export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease
             break;
           }
           case "check_booking":
-            if (state.booking?.status !== "booked") return false;
+            if (!state.booking) return false;
             state.booking.needsReview = true;
             break;
           case "change_requested":
