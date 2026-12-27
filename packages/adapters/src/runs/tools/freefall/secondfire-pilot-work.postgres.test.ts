@@ -1983,6 +1983,26 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(page.logins).toEqual([]);
   });
 
+  it("asks once when Freefall questions a login even with a standing permission", async () => {
+    await save();
+    signInPage();
+    const first = await ask();
+    await answer(first, "allow");
+    await answer(first, "always");
+    page.logins = [];
+    page.did = [];
+    engine.session = async (say) => {
+      if (!page.logins.length) await say({ ...act(click(0)), status: "ask" });
+      await say(finished);
+    };
+    const again = await ask();
+    await answer(again, "allow");
+    expect(page.logins).toEqual([]);
+    expect(await offers(again)).toBe(false);
+    await answer(again, "allow");
+    expect(page.logins).toHaveLength(1);
+  });
+
   it("offers no yes for good for a login that always asks", async () => {
     await save({ policy: "ask" });
     signInPage();

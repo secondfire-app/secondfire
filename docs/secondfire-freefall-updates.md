@@ -107,7 +107,7 @@ It counts as a site of its own: a yes to `https://example.com` is no yes to `htt
 
 When Pilot meets a password field it looks for a login in the vault. It uses one only when the person chose it for this bot in this space, it is the only one, and it was saved for exactly this address: scheme, name and port, read from the browser at the moment of the press. A site that looks the same, another port, a page without a lock or a frame never gets it. The rules of the vault for spaces, guests, chosen bots and «Block» stay as they are. Everything else about signing in, such as a one-time code or a check against robots, is for the person.
 
-The card names the site and the login. «Always allow» exists here and nowhere else in Pilot: for that person, bot, site and login, in the person's own private chat. It ends when the login changes, when the person takes it back in the list of permissions, or when the login is set to ask each time.
+The card names the site and the login. When Freefall itself asks, Pilot ignores any standing permission for this login and offers a single use only. «Always allow» exists here and nowhere else in Pilot: for that person, bot, site and login, in the person's own private chat. It ends when the login changes, when the person takes it back in the list of permissions, or when the login is set to ask each time.
 
 **The page never holds the password.** Pilot writes two random marks in the fields and presses. The browser stops the request as it leaves, and only there, outside the page, the marks become the real name and password. That happens once, for a plain form or JSON sent with POST to that same address by the page itself. A mark that goes anywhere else stops everything. The answer is read before the page gets it: one that says the password back, or passes the request on to another address, is not shown. No picture is taken between the first mark and the end, and the fields are emptied. So a page that copies, shows or stores what is written gets only a mark. The password never reaches the model, a picture, the text read from the page, logs, errors or the history.
 
@@ -371,7 +371,14 @@ Run `node packages/testkit/secondfire-login.mjs local` with Chromium and the pin
 
 ## Compare and upgrade
 
-Changes in 0.3.1 that affect these sessions:
+Changes in 0.3.2 that affect these sessions:
+
+- A low score no longer clears “Invia modulo” or a generic Continue button in a recognized charge dialog. Pilot forwards the proposed gesture to the existing card. The one-button client has only the button name and crop. It cannot infer an amount outside that crop.
+- A click without an element table may ask after typing or during a payment task. A reported button focus can make typed spaces or line breaks ask too. Pilot checks the exact gesture against the page before asking.
+- Native power and session controls and system permission dialogs require an explicit task and a separate confirmation. An unrelated task gets a refusal. These controls are outside the managed page and the personal test document. Pasting into passwords or card fields also asks upstream. Pilot still cannot paste.
+- The wire format stays at v1. The Mac Drive focus check concerns the native upstream client. Secondfire uses background sessions and its own page checks. No change to runtime dependencies, license or network destinations.
+
+Retained from 0.3.1:
 
 - A question about credentials, a signature or a payment ends with its reason. The session client accepts only those three reasons, for the approved button. Any other wording stops the session.
 - An approved command carries `confirmed`. The client requires the mark after a yes and rejects it without one.

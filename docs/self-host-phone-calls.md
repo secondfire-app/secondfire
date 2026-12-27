@@ -37,7 +37,8 @@ Twilio must reach the API at a public HTTPS and WSS origin: the API's public add
 1. Create a Twilio account and upgrade it. Trial accounts can only call numbers you have verified.
 2. Copy the Account SID and Auth Token from the Console.
 3. Create a Standard API key and copy its SID and secret.
-4. Under Voice geographic permissions, allow only the United States and Canada. This is the operator's backstop against calls to expensive destinations, whatever Rakazo allows.
+<!-- SECONDFIRE: phone-destinations -->
+4. Under Voice geographic permissions, allow only the destinations needed and leave high-risk ranges off. By default the server retains US and Canadian dialing. Set `TELEPHONY_ALLOWED_COUNTRIES` on all servers to a comma-separated subset of `US,CA,IT` and restart. For Italy alone use `IT`. Italian numbers require `+39` and the initial zero for a landline. This does not change the originating number.
 
 Rakazo buys each user a US number of their own when their first call is approved, and the operator's account pays for it: about $1.15 a month per number, plus Twilio's per-minute call charges. Release numbers you no longer need from the Twilio Console.
 

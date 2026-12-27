@@ -751,7 +751,14 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
     if (await pilotLoginTried(ctx.deps.prisma, ctx.runId, site)) throw new PilotStopped("signed");
     const login = await siteLogin(ctx, site);
     if (!login) throw new PilotStopped("login");
-    const ask = await stepOf(job, press, { ...target, pin: target.pin }, "delicate", { login });
+    const ask = await stepOf(
+      job,
+      press,
+      { ...target, pin: target.pin },
+      asked ? "engine" : "delicate",
+      { login },
+    );
+    if (asked) return { ask, expiresAt };
     const run = { ...ctx.run, id: ctx.runId };
     const standing = await ctx.deps.prisma.$transaction((tx) =>
       standingPilotLogin(tx, run, { ...login, site }),

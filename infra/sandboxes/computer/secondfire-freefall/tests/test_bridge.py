@@ -61,7 +61,7 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as home:
             for label, decision in (("Apri scheda D14", "allow"), ("Apri pagamento", "confirm"),
                                     ("Delete record", "confirm"), ("Sign document", "confirm"),
-                                    ("Log in", "confirm")):
+                                    ("Log in", "confirm"), ("Invia modulo", "confirm")):
                 image = Image.new("RGB", (240, 48), "white")
                 ImageDraw.Draw(image).text((40, 10), label, fill="black")
                 buffer = BytesIO()

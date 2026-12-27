@@ -11,10 +11,11 @@ type Tx = Prisma.TransactionClient;
 type Run = Parameters<typeof freefallStandingRun>[1];
 type Login = Pick<NonNullable<PilotStep["login"]>, "credentialId" | "savedAt">;
 
-/** The saved login a card is about. */
+/** Only an ordinary saved login card can offer or record a standing permission. */
 export function pilotCardLogin(request: Prisma.JsonValue) {
   const { data } = PilotPlanSchema.safeParse(isRecord(request) ? request.pilot : undefined);
-  return data?.step?.login && { ...data.step.login, site: data.step.site };
+  if (data?.step?.reason !== "delicate") return undefined;
+  return data.step.login && { ...data.step.login, site: data.step.site };
 }
 
 /**
