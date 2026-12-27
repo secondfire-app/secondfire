@@ -2048,6 +2048,53 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await offers(again)).toBe(false);
     await answer(again, "allow");
     expect(page.logins).toHaveLength(1);
+    // That yes was for once and took nothing away: an ordinary sign-in still goes by the permission for good.
+    signInPage();
+    page.logins = [];
+    page.did = [];
+    const later = await ask();
+    await answer(later, "allow");
+    expect(page.logins).toHaveLength(1);
+    expect(await cards(later)).toHaveLength(1);
+  });
+
+  it("takes no yes for good on a card that did not offer it, not even once the card is altered", async () => {
+    await save();
+    signInPage();
+    engine.session = async (say) => {
+      if (!page.logins.length) await say({ ...act(click(0)), status: "ask" });
+      await say(finished);
+    };
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(await offers(runId)).toBe(false);
+    const actor = { spaceId: identity.spaceId, userId: identity.userId };
+    const forced = async () => {
+      // The run still waits for an answer, so going on with it is refused.
+      await answer(runId, "always").catch(() => undefined);
+      expect(page.logins).toEqual([]);
+      expect(await pilotLogins(system, actor)).toEqual([]);
+      expect((await pending(runId)).card.status).toBe("pending");
+    };
+    await forced();
+    const { messageId, card } = await pending(runId);
+    const { blocks } = await system.message.findUniqueOrThrow({ where: { id: messageId } });
+    const altered = {
+      ...card,
+      actions: [...card.actions!, { id: "always", label: "Always allow" }],
+    };
+    await system.message.update({
+      where: { id: messageId },
+      data: {
+        blocks: (blocks as Array<{ approvalEffectId?: string }>).map((block) =>
+          block.approvalEffectId === card.approvalEffectId ? altered : block,
+        ),
+      },
+    });
+    expect(await offers(runId)).toBe(true);
+    await forced();
+    await answer(runId, "allow");
+    expect(page.logins).toHaveLength(1);
   });
 
   it("offers no yes for good for a login that always asks", async () => {
