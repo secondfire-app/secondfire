@@ -2410,6 +2410,19 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await pilotLogins(system, actor())).toHaveLength(1);
   });
 
+  it("leaves nothing of a job before once the site refuses the login", async () => {
+    await save();
+    shop();
+    await signedJob();
+    signInPage();
+    page.holds = undefined;
+    page.onAct = () => ({ ok: true, clock: page.clock, done: "done", refused: true });
+    await signedJob();
+    expect(page.got.at(-1)).toEqual(session());
+    expect(page.logins).toHaveLength(1);
+    expect(await keptRows()).toEqual([]);
+  });
+
   it.each([
     ["the key is gone", "unable to authenticate data", 0],
     ["the key cannot be asked just now", "The key manager did not answer", 1],

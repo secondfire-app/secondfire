@@ -68,7 +68,8 @@ export async function takeSignIn(source: Source, login: Login): Promise<PilotSig
       return;
     }
   }
-  const cookies = text && PilotCookiesSchema.parse(JSON.parse(text));
+  // What another version wrote in a way this one does not know goes too.
+  const cookies = text && PilotCookiesSchema.safeParse(JSON.parse(text)).data;
   if (cookies) return { site, cookies };
   await forgetPilotSignIn(prisma, job, site);
 }
