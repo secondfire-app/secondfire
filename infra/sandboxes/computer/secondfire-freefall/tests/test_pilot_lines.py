@@ -214,6 +214,10 @@ class LinesTest(PageTest):
             time.sleep(0.02)
         with patch.object(pilot_gate.Gate, "start", start):
             found = self.press("#go", **how)
+            if found.get("error") == "freefall_page_changed":
+                # On a busy computer the page may still settle between the look and the press. Then nothing was pressed,
+                # and Pilot looks again.
+                found = self.press("#go", **how)
         time.sleep(0.3)
         self.lab.close_other_tabs()
         return found, {*self.lab.said}

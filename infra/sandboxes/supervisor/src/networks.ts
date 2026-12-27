@@ -438,7 +438,9 @@ const computerNetworkCreateLocks = new Map<string, Promise<unknown>>();
 // projects or computers have used them up, the computer network takes a subnet the
 // supervisor picks from SANDBOX_COMPUTER_SUBNETS.
 async function createComputerNetwork(options: (subnet?: string) => Docker.NetworkCreateOptions) {
-  return withKeyedLock(computerNetworkCreateLocks, "computer-network", async () => {
+  // A network of Pilot's that Docker never answers for keeps no other start waiting.
+  const pilot = /-computer-pilot-/.exec(options().Name)?.input; // SECONDFIRE: freefall-engine
+  return withKeyedLock(computerNetworkCreateLocks, pilot ?? "computer-network", async () => {
     try {
       // Another process on the host can still race the allocator; retry that overlap
       // instead of treating it as pool exhaustion.

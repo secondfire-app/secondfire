@@ -686,8 +686,6 @@ def step(browser, port, args, check_input, gate=None):
         check_input(0 if since is None else max(0, int(time.time() * 1000) - since))
         if args["op"] == "open":
             result = open_page(browser, port, args, check_input)
-        elif args["op"] == "where":
-            result = dict(ok=True, site=front_site(browser, port)[2][:200])
         else:
             if gate:
                 gate.open()

@@ -1,4 +1,7 @@
-/** Written for the bot's model as the result of its `pilot_work` call. */
+/**
+ * Written for the bot's model as the result of its `pilot_work` call. The browser of a job is Pilot's own, and is gone
+ * by the time this is read: nobody can go on in it.
+ */
 export const PILOT_ENDINGS = {
   done: "Freefall says the task is complete.",
   asked: "Freefall stopped with a question. Ask the person, then start a new job.",
@@ -7,16 +10,16 @@ export const PILOT_ENDINGS = {
   calls:
     "This job used all the model calls it may make. Say what is missing. More work needs a new pilot_work call and a new yes.",
   person:
-    "The next step is a password, a code, a payment card, a file or something in a protected part of the page. Pilot never does that. Ask the person to do it on the screen.",
+    "The next step is a password, a code, a payment card, a file or something in a protected part of the page. Pilot never does that. Tell the person where, and let them do it on the site themselves.",
   login:
-    "The site asks to sign in, and Pilot could not: this bot has no saved login of exactly this site, or more than one, or this is not a plain form with one name and one password. Nothing was sent. Ask the person to sign in on the screen, or to save the login for this site and choose this bot for it in the settings.",
+    "The site asks to sign in, and Pilot could not: this bot has no saved login of exactly this site, or more than one, or this is not a plain form with one name and one password. Nothing was sent. Ask the person to save the login for this site and choose this bot for it in the settings, or to do it on the site themselves. Signing in on the bot's screen does not help: Pilot has a browser of its own.",
   signed:
     "The saved login was already used once here, and the site asks again. It is never sent twice. Tell the person: the login may be wrong, or the site may want something more.",
-  long: "The message is too long, or too large, to be shown whole before a yes. Nothing was sent. Tell the person where the draft is, and let them send it.",
+  long: "The message is too long, or too large, to be shown whole before a yes. Nothing was sent, and the page is closed. Give the person the text, and let them send it.",
   repeats:
-    "Pilot could not make sure that the browser would send the message only once, so nothing was sent. Tell the person where the draft is, and let them send it.",
+    "Pilot could not make sure that the browser would send the message only once, so nothing was sent, and the page is closed. Give the person the text, and let them send it.",
   site_asks:
-    "The site opened a dialog of its own. Pilot never answers one. Ask the person to do it.",
+    "The site opened a dialog of its own. Pilot never answers one. Tell the person, and let them do it on the site themselves.",
   changing:
     "The page kept changing between the look and the action, so nothing was pressed. Tell the person.",
   held: "The last action made the page try to send something. It was stopped before it left the computer, and could not be shown whole for a yes. Tell the person what was stopped, and let them do it.",
@@ -24,8 +27,10 @@ export const PILOT_ENDINGS = {
   sites:
     "The page keeps leading to other sites, more than one job may open. Tell the person where it stands.",
   window:
-    "Another window is in front of the bot's browser. Pilot works only on the page the person can see. Bring the browser back, then start a new job.",
-  tabs: "Another tab of the bot's browser did not answer, so Pilot could not make sure that nothing leaves from there. Nothing was pressed. Close the other tabs, then start a new job.",
+    "Another window came in front of Pilot's browser. Pilot works only on the page the person can see. Tell the person. Starting over needs a new pilot_work call.",
+  tabs: "Another tab of Pilot's browser did not answer, so Pilot could not make sure that nothing leaves from there. Nothing was pressed. Tell the person. Starting over needs a new pilot_work call.",
+  full: "Too many jobs of Pilot are going on right now, so this one did not start. Nothing was opened. Do not do it with another tool. Tell the person to ask again in a few minutes.",
+  off: "Pilot's own browser did not start, so this job did not either. Nothing was opened. Do not do it with another tool. Tell the person.",
   closed:
     "The permission ended, or the screen is not this task's any more: Pilot was turned off, a person took the screen, or the computer restarted. Do not use another tool to go on.",
   uncertain:
@@ -64,9 +69,9 @@ export const PILOT_UNSEEN =
   "The press reached the page. Nobody can tell what it then sent, or whether it was delivered: look at the page";
 export const PILOT_WAITS = "Waiting for the person to allow one action or one more site.";
 export const PILOT_NEEDS_URL =
-  "The browser shows no site Pilot could be allowed to work on. Send `url`, the page where the work starts.";
+  "Send `url`, the page where the work starts. Pilot has a browser of its own, which shows nothing until then.";
 export const PILOT_ARGUMENTS =
-  "Send only `task`, in the person's own terms, and `url` when the work starts on another page.";
+  "Send only `task`, in the person's own terms, and `url`, the page where the work starts.";
 export const PILOT_UNAVAILABLE =
   "Pilot can work by itself only when its person asks for it in their private chat with the bot, and only on the bot's private computer. Go on without it.";
 

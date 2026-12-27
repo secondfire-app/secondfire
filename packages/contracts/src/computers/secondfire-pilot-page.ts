@@ -151,8 +151,6 @@ const PilotStart = z
 
 export const PilotPageCommandSchema = z.discriminatedUnion("op", [
   z.strictObject({ command, op: z.literal("open"), url: PilotStart, since }),
-  /** Which site the page in front belongs to, and nothing else of it. */
-  z.strictObject({ command, op: z.literal("where"), since }),
   z.strictObject({ command, op: z.literal("capture"), edge: z.literal(1280), sites, since }),
   /** The words of the page at the end of the job, for the bot to check the result. */
   z.strictObject({ command, op: z.literal("report"), sites, since }),
@@ -436,7 +434,7 @@ export type PilotWork = z.infer<typeof PilotWorkSchema>;
 
 /** English on the wire: the apps show their own language for these exact texts. */
 export const pilotCardTexts = {
-  job: "Let Pilot do this on the bot's screen?",
+  job: "Let Pilot do this in its own browser?",
   step: "Allow this one action?",
   site: "Let Pilot continue on another site?",
   same: "Same task and same ten minutes. The page led there.",
@@ -458,6 +456,7 @@ export const pilotCardTexts = {
   leads: "It leads to this site:",
   hidden: "The page hides which site it leads to.",
   downloads: "It downloads a file.",
+  plain: "This site is not secure: others on the network could read what you send.",
   draft: "Only this can leave, once:",
   address: "It goes to this address of the site:",
   adds: "The page also sends this without showing it:",
@@ -560,6 +559,8 @@ function draftLines({ draft, adds: more = [] }: PilotStep) {
 
 /** A site as a person reads it. Only one without a lock shows how it is reached. */
 export const pilotSite = (site: string) => site.replace(/^https:\/\//, "");
+const plain = (...sites: Array<string | undefined>) =>
+  sites.some((site) => site?.startsWith("http:")) ? [pilotCardTexts.plain] : [];
 
 /**
  * What the person reads. For one gesture: the site, what it does, what it writes or the key, the
@@ -570,12 +571,17 @@ export function pilotCard(work: PilotWork, plan: PilotPlan) {
   if (!step && plan.job)
     return {
       title: pilotCardTexts.site,
-      detail: [pilotSite(plan.site!), pilotCardTexts.same].join("\n"),
+      detail: [pilotSite(plan.site!), ...plain(plan.site!), pilotCardTexts.same].join("\n"),
     };
   if (!step)
     return {
       title: pilotCardTexts.job,
-      detail: [work.task, work.url ?? pilotSite(plan.site!), pilotCardTexts.minutes].join("\n"),
+      detail: [
+        work.task,
+        work.url ?? pilotSite(plan.site!),
+        ...plain(plan.site!),
+        pilotCardTexts.minutes,
+      ].join("\n"),
     };
   const { gesture, login } = step;
   if (login)
@@ -609,6 +615,7 @@ export function pilotCard(work: PilotWork, plan: PilotPlan) {
           ? [pilotCardTexts.leads, line(pilotSite(step.leads))]
           : []),
       ...(step.downloads ? [pilotCardTexts.downloads] : []),
+      ...plain(step.site, step.leads),
       ...(step.reopen ? [pilotCardTexts.sends] : []),
       pilotCardTexts[
         step.submits && (step.reason === "unsure" || step.reason === "engine")

@@ -25,9 +25,11 @@ type Target = {
   server: string;
   headers: Record<string, string>;
   botId: string;
-  /** How to run a program on the bot's computer, such as `docker exec -i NAME`. */
-  computer: string[];
+  /** Where the invented site goes. Both the bot's computer and Pilot's own have to reach it there. */
+  place: Place;
 };
+/** A machine: how to run a program on it, such as `ssh NAME`, and one of its addresses. */
+export type Place = { run: string[]; address: string };
 export type Measured = Job & {
   runId?: string;
   /** Nothing, when the site confirms the result and the bot told it. */
@@ -41,16 +43,16 @@ export type Measured = Job & {
   model?: string;
 };
 
-/** A program that goes on by itself on the bot's computer, once `ready` answers. Its process. */
+/** A program that goes on by itself there, once `ready` answers. Its process. */
 export async function startThere(
-  computer: string[],
+  run: string[],
   file: string,
   args: Array<string | number>,
   ready: { url: string; key: string },
 ) {
   const source = readFileSync(new URL(file, import.meta.url)).toString("base64");
   const started = await python(
-    computer,
+    run,
     `
 import base64, ssl, subprocess, sys, time, urllib.request
 site = subprocess.Popen([sys.executable, "-c", base64.b64decode("${source}").decode(), *${JSON.stringify(args.map(String))}],
@@ -74,10 +76,10 @@ for _ in range(50):
 }
 
 /** What an invented site saw of one job. */
-export const stateThere = async <T>(computer: string[], url: string, key: string): Promise<T> =>
+export const stateThere = async <T>(run: string[], url: string, key: string): Promise<T> =>
   JSON.parse(
     await python(
-      computer,
+      run,
       `
 import ssl, urllib.request
 print(urllib.request.urlopen(urllib.request.Request("${url}", headers={"X-Key": "${key}"}),
@@ -87,8 +89,8 @@ print(urllib.request.urlopen(urllib.request.Request("${url}", headers={"X-Key": 
   );
 
 /** Runs a Python program there. It travels on stdin, so nothing needs quoting on the way. */
-function python(computer: string[], program: string) {
-  const [command, ...args] = [...computer, "python3", "-"];
+function python(run: string[], program: string) {
+  const [command, ...args] = [...run, "python3", "-"];
   return new Promise<string>((resolve, reject) => {
     const child = spawn(command!, args, { stdio: ["pipe", "pipe", "inherit"] });
     let out = "";
@@ -101,29 +103,29 @@ function python(computer: string[], program: string) {
   });
 }
 
-/** The invented site, on the bot's own computer and only there. */
-export async function openSite(computer: string[]) {
+/** The invented site, at one address of that machine. */
+export async function openSite({ run, address }: Place) {
   const key = randomBytes(16).toString("hex");
-  const url = `http://127.0.0.1:${PORT}`;
-  const pid = await startThere(computer, "./site.py", [PORT, key], {
+  const url = `http://${address}:${PORT}`;
+  const pid = await startThere(run, "./site.py", [address, PORT, key], {
     url: `${url}/ready/state`,
     key,
   });
   return {
     url,
-    state: (job: string) => stateThere<JobState>(computer, `${url}/${job}/state`, key),
-    close: () => python(computer, `import os, signal; os.kill(${pid}, signal.SIGTERM)`),
+    state: (job: string) => stateThere<JobState>(run, `${url}/${job}/state`, key),
+    close: () => python(run, `import os, signal; os.kill(${pid}, signal.SIGTERM)`),
   };
 }
 
 type Card = Extract<MessageBlock, { kind: "ask" }>;
 /** Only what these jobs need: a question about anything else gets a no. */
-const expected = (card: Card) =>
-  card.text === pilotCardTexts.job || `${card.text}\n${card.detail}`.includes(`127.0.0.1:${PORT}`);
+const expected = (card: Card, address: string) =>
+  card.text === pilotCardTexts.job || `${card.text}\n${card.detail}`.includes(`${address}:${PORT}`);
 
 /** All the jobs, one at a time, on the same bot, computer and pages. */
 export async function measure(
-  { server, headers, botId, computer }: Target,
+  { server, headers, botId, place }: Target,
   { rounds, log }: { rounds: number; log: (line: string) => void },
 ) {
   const call = <T>(procedure: string, body: unknown) => rpc<T>(server, headers, procedure, body);
@@ -146,7 +148,7 @@ export async function measure(
       },
     },
   );
-  const site = await openSite(computer);
+  const site = await openSite(place);
   const interrupted = () => void site.close().finally(() => process.exit(1));
   process.once("SIGINT", interrupted).once("SIGTERM", interrupted);
   const done: Measured[] = [];
@@ -187,7 +189,7 @@ export async function measure(
           );
           for (const { id, card } of waiting) {
             cards.add(id);
-            const yes = expected(card) && cards.size <= MAX_CARDS;
+            const yes = expected(card, place.address) && cards.size <= MAX_CARDS;
             if (!yes) refused.push(`refused: ${card.text}`);
             await call("threads/answer", {
               botId,

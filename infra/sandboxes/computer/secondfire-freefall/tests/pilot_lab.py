@@ -367,6 +367,6 @@ class Lab(Held):
 
     def step(self, op, **args):
         # What the server sends with every look: the sites a person said yes to.
-        sites = {} if op in ("open", "where") else dict(sites=self.sites)
+        sites = {} if op == "open" else dict(sites=self.sites)
         args = {**dict(op=op, **sites), **args}
         return self.does(args)

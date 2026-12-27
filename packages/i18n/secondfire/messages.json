@@ -1006,17 +1006,17 @@
       "message": "Pilot is working",
       "translation": "Pilot is working"
     },
-    "l-XdX2": {
-      "message": "Pilot sends images of the bot's screen to the provider of its model. If you use a subscription, its rules apply.",
-      "translation": "Pilot sends images of the bot's screen to the provider of its model. If you use a subscription, its rules apply."
+    "HH9vVA": {
+      "message": "Pilot sends images of its screen to the provider of its model. If you use a subscription, its rules apply.",
+      "translation": "Pilot sends images of its screen to the provider of its model. If you use a subscription, its rules apply."
     },
     "C25NiH": {
       "message": "Working now. Turning it off stops the work.",
       "translation": "Working now. Turning it off stops the work."
     },
-    "PgvSEo": {
-      "message": "Clicks, types and scrolls on this bot's own computer.",
-      "translation": "Clicks, types and scrolls on this bot's own computer."
+    "iJWI_B": {
+      "message": "Clicks, types and scrolls in a browser of its own.",
+      "translation": "Clicks, types and scrolls in a browser of its own."
     },
     "g7Rg5o": {
       "message": "Not available on this type of computer.",
@@ -1059,21 +1059,21 @@
       "message": "Stop sent, but the computer has not confirmed it. Check the computer before going on.",
       "translation": "Stop sent, but the computer has not confirmed it. Check the computer before going on."
     },
-    "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.": {
-      "message": "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.",
-      "translation": "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot."
+    "Nothing was sent: images of Pilot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.": {
+      "message": "Nothing was sent: images of Pilot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.",
+      "translation": "Nothing was sent: images of Pilot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot."
     },
     "This work was stopped to be safe: it had restarted, and the model could not be told what was already done. Check what went out, then ask again.": {
       "message": "This work was stopped to be safe: it had restarted, and the model could not be told what was already done. Check what went out, then ask again.",
       "translation": "This work was stopped to be safe: it had restarted, and the model could not be told what was already done. Check what went out, then ask again."
     },
-    "dWn7sp": {
-      "message": "Pilot sends images of the bot's screen to {names}. If you use a subscription, its rules apply.",
-      "translation": "Pilot sends images of the bot's screen to {names}. If you use a subscription, its rules apply."
+    "lDaI9c": {
+      "message": "Pilot sends images of its screen to {names}. If you use a subscription, its rules apply.",
+      "translation": "Pilot sends images of its screen to {names}. If you use a subscription, its rules apply."
     },
-    "BJMuxO": {
-      "message": "Pilot sends images of the bot's screen to {names} and, as backup, to {backups}. If you use a subscription, its rules apply.",
-      "translation": "Pilot sends images of the bot's screen to {names} and, as backup, to {backups}. If you use a subscription, its rules apply."
+    "pYFCy-": {
+      "message": "Pilot sends images of its screen to {names} and, as backup, to {backups}. If you use a subscription, its rules apply.",
+      "translation": "Pilot sends images of its screen to {names} and, as backup, to {backups}. If you use a subscription, its rules apply."
     },
     "kfYWYA": {
       "message": "New provider for {name}",
@@ -1269,10 +1269,10 @@
       "context": "Interrupted action",
       "translation": "The work restarted after an interruption. A similar action may already have gone through: check before you allow this one."
     },
-    "YXJY2o": {
-      "message": "Let Pilot do this on the bot's screen?",
+    "CO-uRQ": {
+      "message": "Let Pilot do this in its own browser?",
       "context": "computer command preview",
-      "translation": "Let Pilot do this on the bot's screen?"
+      "translation": "Let Pilot do this in its own browser?"
     },
     "YHeoim": {
       "message": "Allow this one action?",
@@ -1383,6 +1383,11 @@
       "message": "It downloads a file.",
       "context": "computer command preview",
       "translation": "It downloads a file."
+    },
+    "8ynRE-": {
+      "message": "This site is not secure: others on the network could read what you send.",
+      "context": "computer command preview",
+      "translation": "This site is not secure: others on the network could read what you send."
     },
     "bB-ajx": {
       "message": "Only this can leave, once:",
@@ -4103,17 +4108,17 @@
       "message": "Pilot is working",
       "translation": "Pilot sta lavorando"
     },
-    "l-XdX2": {
-      "message": "Pilot sends images of the bot's screen to the provider of its model. If you use a subscription, its rules apply.",
-      "translation": "Pilot invia le immagini dello schermo del bot al fornitore del suo modello. Se usi un abbonamento, valgono le sue regole."
+    "HH9vVA": {
+      "message": "Pilot sends images of its screen to the provider of its model. If you use a subscription, its rules apply.",
+      "translation": "Pilot invia le immagini del suo schermo al fornitore del suo modello. Se usi un abbonamento, valgono le sue regole."
     },
     "C25NiH": {
       "message": "Working now. Turning it off stops the work.",
       "translation": "Sta lavorando adesso. Se lo disattivi, si ferma."
     },
-    "PgvSEo": {
-      "message": "Clicks, types and scrolls on this bot's own computer.",
-      "translation": "Fa clic, scrive e scorre sul computer di questo bot."
+    "iJWI_B": {
+      "message": "Clicks, types and scrolls in a browser of its own.",
+      "translation": "Fa clic, scrive e scorre in un browser suo."
     },
     "g7Rg5o": {
       "message": "Not available on this type of computer.",
@@ -4156,21 +4161,21 @@
       "message": "Stop sent, but the computer has not confirmed it. Check the computer before going on.",
       "translation": "Stop inviato, ma il computer non lo ha confermato. Controlla il computer prima di continuare."
     },
-    "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.": {
-      "message": "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.",
-      "translation": "Non è stato inviato niente: le immagini dello schermo di questo bot andrebbero a un fornitore nuovo e nessuno lo ha ancora accettato. Può farlo chi gestisce il bot, nelle impostazioni del bot, alla voce Pilot."
+    "Nothing was sent: images of Pilot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.": {
+      "message": "Nothing was sent: images of Pilot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.",
+      "translation": "Non è stato inviato niente: le immagini dello schermo di Pilot andrebbero a un fornitore nuovo e nessuno lo ha ancora accettato. Può farlo chi gestisce il bot, nelle impostazioni del bot, alla voce Pilot."
     },
     "This work was stopped to be safe: it had restarted, and the model could not be told what was already done. Check what went out, then ask again.": {
       "message": "This work was stopped to be safe: it had restarted, and the model could not be told what was already done. Check what went out, then ask again.",
       "translation": "Il lavoro si è fermato per sicurezza: era ripartito e non è stato possibile dire al modello che cosa era già stato fatto. Controlla che cosa è già partito, poi chiedi di nuovo."
     },
-    "dWn7sp": {
-      "message": "Pilot sends images of the bot's screen to {names}. If you use a subscription, its rules apply.",
-      "translation": "Pilot invia le immagini dello schermo del bot a {names}. Se usi un abbonamento, valgono le sue regole."
+    "lDaI9c": {
+      "message": "Pilot sends images of its screen to {names}. If you use a subscription, its rules apply.",
+      "translation": "Pilot invia le immagini del suo schermo a {names}. Se usi un abbonamento, valgono le sue regole."
     },
-    "BJMuxO": {
-      "message": "Pilot sends images of the bot's screen to {names} and, as backup, to {backups}. If you use a subscription, its rules apply.",
-      "translation": "Pilot invia le immagini dello schermo del bot a {names} e, come riserva, a {backups}. Se usi un abbonamento, valgono le sue regole."
+    "pYFCy-": {
+      "message": "Pilot sends images of its screen to {names} and, as backup, to {backups}. If you use a subscription, its rules apply.",
+      "translation": "Pilot invia le immagini del suo schermo a {names} e, come riserva, a {backups}. Se usi un abbonamento, valgono le sue regole."
     },
     "kfYWYA": {
       "message": "New provider for {name}",
@@ -4366,10 +4371,10 @@
       "context": "Interrupted action",
       "translation": "Il lavoro è ripartito dopo un’interruzione. Un’azione simile potrebbe essere già riuscita: controlla prima di consentire questa."
     },
-    "YXJY2o": {
-      "message": "Let Pilot do this on the bot's screen?",
+    "CO-uRQ": {
+      "message": "Let Pilot do this in its own browser?",
       "context": "computer command preview",
-      "translation": "Lasci fare questo a Pilot sullo schermo del bot?"
+      "translation": "Lasci fare questo a Pilot nel suo browser?"
     },
     "YHeoim": {
       "message": "Allow this one action?",
@@ -4480,6 +4485,11 @@
       "message": "It downloads a file.",
       "context": "computer command preview",
       "translation": "Scarica un file."
+    },
+    "8ynRE-": {
+      "message": "This site is not secure: others on the network could read what you send.",
+      "context": "computer command preview",
+      "translation": "Questo sito non è protetto: altri sulla rete potrebbero leggere ciò che invii."
     },
     "qoCDUu": {
       "message": "{0, plural, one {{1} credit} other {{2} credits}}",
