@@ -1,0 +1,4 @@
+#!/bin/sh
+# Two X pixels per logical pixel in each direction. Keep the same grid on all displays.
+# No screen saver: ten minutes without a hand on the mouse would close the screen to Pilot too.
+exec Xvfb "$@" -screen 0 2560x1600x24 -s 0 -ac +extension RANDR +render -noreset -nolisten tcp

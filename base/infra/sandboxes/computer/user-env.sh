@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Bind-mounted homes use the host's numeric identity. Desktop services also
+# need it in passwd/group, without modifying the image or running root.
+uid=$(id -u) || exit 1
+gid=$(id -g) || exit 1
+(
+  umask 077
+  mkdir -p "$(dirname "$NSS_WRAPPER_PASSWD")" || exit 1
+  cp /etc/passwd "$NSS_WRAPPER_PASSWD" || exit 1
+  cp /etc/group "$NSS_WRAPPER_GROUP" || exit 1
+  if ! awk -F: -v uid="$uid" '$3 == uid { found = 1 } END { exit !found }' /etc/passwd; then
+    # SECONDFIRE: agent-desktop
+    agent_user="${SECONDFIRE_AGENT_USER:-${KOALA_AGENT_USER:-}}"
+    agent_display="${SECONDFIRE_AGENT_DISPLAY_NAME:-${KOALA_AGENT_DISPLAY_NAME:-}}"
+    sed "/^$agent_user:/d" /etc/passwd > "$NSS_WRAPPER_PASSWD" || exit 1
+    printf '%s:x:%s:%s:%s:/home/%s:/bin/bash\n' "$agent_user" "$uid" "$gid" "$agent_display" "$agent_user" >> "$NSS_WRAPPER_PASSWD" || exit 1
+  fi
+  # SECONDFIRE: agent-desktop
+  if ! awk -F: -v gid="$gid" '$3 == gid { found = 1 } END { exit !found }' /etc/group; then
+    agent_user="${SECONDFIRE_AGENT_USER:-${KOALA_AGENT_USER:-}}"
+    sed "/^$agent_user:/d" /etc/group > "$NSS_WRAPPER_GROUP" || exit 1
+    printf '%s:x:%s:\n' "$agent_user" "$gid" >> "$NSS_WRAPPER_GROUP" || exit 1
+  fi
+) || {
+  echo "Failed to create nss_wrapper passwd/group files" >&2
+  exit 1
+}
+export LD_PRELOAD=/usr/local/lib/libnss_wrapper.so

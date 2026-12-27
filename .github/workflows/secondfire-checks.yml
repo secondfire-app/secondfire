@@ -1,59 +1,18 @@
 name: Secondfire checks
-
 on:
-  pull_request:
   push:
-    branches:
-      - secondfire/linea-attiva
-
+    branches: [matteoeusebi/pilot-measure-trial]
 permissions:
   contents: read
-
-concurrency:
-  group: secondfire-checks-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  checks:
-    name: Ratchet, map, and Compose env
+  measure:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - name: Check Secondfire map
-        run: node scripts/secondfire/check-map.mjs
-      - name: Check Compose dual-read overlays with docker compose config
-        run: node scripts/secondfire/check-compose-env.mjs
-      - name: Pull PostgreSQL 18 for database rename rehearsal
-        run: docker pull postgres:18
-      - name: Rehearse database rename and rollback
-        run: EXPECT_DOCKER=$(hostname) node scripts/secondfire/check-database.mjs
-
-  rename-code:
-    name: Secondfire script tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      # Some of the tests read code with packages that come with the workspace.
-      - uses: ./.github/actions/setup-workspace
-      # By pattern, never by name: the general suite skips a change that touches only scripts.
-      - run: node --test scripts/checks/secondfire-*.test.mjs
-
-  navigation:
-    name: Freefall navigation
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        tree: [".", base]
+        browser: [chrome, chromium]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -61,166 +20,14 @@ jobs:
       - uses: ./.github/actions/setup-workspace
         with:
           playwright: "true"
-      - name: Exercise the packaged planner, approvals and local browser
-        shell: bash
+      - shell: bash
         run: |
-          set -euo pipefail
-          worker="$RUNNER_TEMP/freefall"
-          docker buildx build --file infra/sandboxes/computer/secondfire-freefall/worker.Dockerfile \
-            --target freefall-worker --output "type=local,dest=$worker" .
-          "$worker/python/bin/python3.13" -I -B -S -c \
-            'import sys,unittest; sys.path[:0]=[sys.argv.pop(1),"infra/sandboxes/computer/secondfire-freefall/tests"]; unittest.main(module=None)' \
-            "$worker" test_bridge test_continuous
-          pnpm --dir packages/testkit exec playwright install chromium
-          node packages/testkit/secondfire-navigation.mjs "$worker"
-          node packages/testkit/secondfire-login.mjs "$worker"
-      - run: pnpm db:generate
-        env:
-          DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
-      - name: Run the packaged planner on a local model through the bridge
-        run: SECONDFIRE_FREEFALL_WORKER="$RUNNER_TEMP/freefall" pnpm exec vitest run packages/adapters/src/runs/tools/freefall/planner.test.ts
-
-  pilot:
-    name: Pilot in ${{ matrix.browser }}
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        # The one in the bot's computer, and a newer one: each stops a page in its own way.
-        browser: [Chrome, Chromium]
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-workspace
-        with:
-          playwright: "true"
-      - name: Try the page helper on invented pages
-        shell: bash
-        env:
-          BROWSER: ${{ matrix.browser }}
-        run: |
-          set -euo pipefail
-          # The bot's computer has a real screen: which window is in front is read from it.
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends xvfb fluxbox python3-xlib
-          if [ "$BROWSER" = Chrome ]; then
-            SECONDFIRE_PILOT_CHROMIUM="$(command -v google-chrome-stable)"
-          else
-            pnpm --dir packages/testkit exec playwright install chromium
-            SECONDFIRE_PILOT_CHROMIUM="$(cd packages/testkit && node -p 'require("@playwright/test").chromium.executablePath()')"
-          fi
-          export SECONDFIRE_PILOT_CHROMIUM
-          "$SECONDFIRE_PILOT_CHROMIUM" --version
-          xargs -P 4 -n 1 /usr/bin/python3 -B < <(ls infra/sandboxes/computer/secondfire-freefall/tests/test_pilot*.py)
-
-  unit-tests:
-    name: Unit tests (${{ matrix.shard }}/4)
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-          fetch-depth: 2
-      - id: targets
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            mapfile -t changed < <(git diff --name-only HEAD^1 HEAD)
-            mapfile -t pkgs < <(
-              printf '%s\n' "${changed[@]}" \
-                | awk -F/ '($1 == "apps" || $1 == "packages") && NF >= 3 { print $1 "/" $2 "/" }' \
-                | sort -u
-            )
-          else
-            pkgs=(apps/api/ apps/web/ apps/mobile/ packages/adapters/ packages/chat-ui/ packages/contracts/ packages/core/)
-          fi
-          if (( ${#pkgs[@]} == 0 )); then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "targets=" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-            echo "targets=${pkgs[*]}" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: ./.github/actions/setup-workspace
-        if: steps.targets.outputs.run == 'true'
-      - run: pnpm db:generate
-        if: steps.targets.outputs.run == 'true'
-        env:
-          DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
-      - name: Run Vitest unit suites for touched packages
-        if: steps.targets.outputs.run == 'true'
-        shell: bash
-        env:
-          TARGETS: ${{ steps.targets.outputs.targets }}
-          SHARD: ${{ matrix.shard }}
-        run: |
-          set -euo pipefail
-          read -r -a targets <<< "$TARGETS"
-          projects=(--project isolated --project shared)
-          list_file="$(mktemp)"
-          trap 'rm -f "$list_file"' EXIT
-          pnpm exec vitest list --filesOnly "${projects[@]}" "${targets[@]}" > "$list_file"
-          if [[ ! -s "$list_file" ]]; then
-            exit 0
-          fi
-          # Pre-existing failures on secondfire/linea-attiva tracked for a separate cleanup PR:
-          # - apps/mobile/lib/account/account-screen.test.tsx (missing __DEV__ in expo-updates)
-          # - packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts (expects old home path)
-          mapfile -t test_files < <(
-            sed -E 's/^\[[^]]+\] //' "$list_file" \
-              | awk '$0 != "apps/mobile/lib/account/account-screen.test.tsx" && $0 != "packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts"' \
-              | sort -u
-          )
-          files="${#test_files[@]}"
-          if (( files == 0 )); then
-            exit 0
-          elif (( files < 4 )); then
-            (( SHARD == 1 )) || exit 0
-            pnpm exec vitest run "${projects[@]}" "${test_files[@]}" --passWithNoTests
-          else
-            pnpm exec vitest run "${projects[@]}" "${test_files[@]}" --shard="${SHARD}/4"
-          fi
-
-  # Unit tests run from source, where every package resolves; the installed servers run from dist.
-  server-boot:
-    name: Built API and worker start
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-      - name: Start Postgres
-        uses: ./.github/actions/start-postgres
-      - uses: ./.github/actions/setup-workspace
-      - run: pnpm db:generate
-        env:
-          DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
-      - name: Wait for Postgres
-        run: bash .github/actions/start-postgres/wait.sh
-      - name: Build the servers as production does and start them from dist
-        run: node scripts/secondfire/check-server-boot.mjs
-
-  # Postgres journeys run only on main, so our own PostgreSQL suites run here on every PR.
-  postgres:
-    name: Secondfire on PostgreSQL
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-      - name: Start Postgres
-        uses: ./.github/actions/start-postgres
-      - uses: ./.github/actions/setup-workspace
-      - name: Wait for Postgres
-        run: bash .github/actions/start-postgres/wait.sh
-      - run: pnpm test:integration --spec=secondfire- --spec=/caller-scoping.postgres.test.ts --spec=/media-video-poll.postgres.test.ts --spec=/secret-cleanup.postgres.test.ts
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends xvfb fluxbox python3-xlib > /dev/null
+          if [ ${{ matrix.browser }} = chrome ]; then export SECONDFIRE_PILOT_CHROMIUM="$(command -v google-chrome-stable)"; else
+          pnpm --dir packages/testkit exec playwright install chromium > /dev/null
+          export SECONDFIRE_PILOT_CHROMIUM="$(cd packages/testkit && node -p 'require("@playwright/test").chromium.executablePath()')"; fi
+          cd ${{ matrix.tree }}/infra/sandboxes/computer/secondfire-freefall/tests
+          n=0; b=0; end=$((SECONDS + 240))
+          while [ $SECONDS -lt $end ]; do n=$((n+1)); python3 -B -W ignore -m unittest test_pilot_window > out 2>&1 || { b=$((b+1)); grep -E "^(FAIL|ERROR|AssertionError|[A-Za-z]*Error)|skipped" out | cut -c1-400 | sed 's/^/BAD /'; }; done
+          tail -3 out | sed 's/^/LOG /'
+          echo "WHERE ${{ matrix.tree }} ${{ matrix.browser }}: $b bad of $n"

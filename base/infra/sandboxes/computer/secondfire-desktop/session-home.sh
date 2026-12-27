@@ -1,0 +1,10 @@
+# Resolve the stable mount address before displaying or expanding the home path.
+. /opt/secondfire-desktop/identity.conf
+SECONDFIRE_AGENT_USER="${SECONDFIRE_AGENT_USER:-${KOALA_AGENT_USER:-}}"
+SECONDFIRE_AGENT_DISPLAY_NAME="${SECONDFIRE_AGENT_DISPLAY_NAME:-${KOALA_AGENT_DISPLAY_NAME:-}}"
+KOALA_AGENT_USER="${KOALA_AGENT_USER:-$SECONDFIRE_AGENT_USER}"
+KOALA_AGENT_DISPLAY_NAME="${KOALA_AGENT_DISPLAY_NAME:-$SECONDFIRE_AGENT_DISPLAY_NAME}"
+export SECONDFIRE_AGENT_USER SECONDFIRE_AGENT_DISPLAY_NAME KOALA_AGENT_USER KOALA_AGENT_DISPLAY_NAME
+case "${HOME:-/home/.workspace}" in
+  /home/.workspace|/home/.workspace/|/home/rakazo|/home/rakazo/) export HOME="/home/$SECONDFIRE_AGENT_USER" ;;
+esac

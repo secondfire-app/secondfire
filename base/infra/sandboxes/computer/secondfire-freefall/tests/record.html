@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<title>Prova locale di Secondfire</title>
+<style>
+  :root { color-scheme: light dark; font: 16px system-ui, sans-serif; }
+  main { max-width: 32rem; margin: 4rem auto; }
+  button { padding: .6rem 1rem; font: inherit; }
+</style>
+<main data-secondfire-company="Officina Luna">
+  <h1>Officina Luna</h1>
+  <p>Documento di prova D14</p>
+  <button type="button" aria-controls="record" aria-expanded="false" data-secondfire-document="D14">Apri scheda D14</button>
+  <section id="record" data-secondfire-record="D14" hidden>
+    <h2>D14</h2>
+    <p>Tre scatole blu</p>
+  </section>
+</main>
+<script>
+  const trigger = document.querySelector("button");
+  const section = document.querySelector("section");
+  window.presses = 0;
+  trigger.onclick = () => {
+    window.presses++;
+    section.hidden = !section.hidden;
+    trigger.setAttribute("aria-expanded", String(!section.hidden));
+  };
+</script>
+</html>

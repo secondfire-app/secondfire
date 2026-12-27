@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=X-XFCE-Helper
+Name=Terminal
+X-XFCE-Category=TerminalEmulator
+X-XFCE-Commands=/opt/secondfire-desktop/launch-app xfce4-terminal --disable-server;
+X-XFCE-CommandsWithParameter=/opt/secondfire-desktop/launch-app xfce4-terminal --disable-server "%s";
