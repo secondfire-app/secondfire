@@ -3229,6 +3229,18 @@ Pi 1.11.0 supplies current chat models. Existing choices keep their model, endpo
 - `packages/adapters/src/runtime/pi/pi-runtime.ts`, `packages/core/src/runs/run-error.ts` and `packages/i18n/src/run-error.ts` — Fail an unresolved request and translate its recovery message using the Italian translation overlay.
 - `packages/adapters/src/runtime/pi/pi-runtime-history-wire.test.ts`, `packages/adapters/src/runtime/pi/pi-runtime-transcript.test.ts`, `packages/adapters/src/runtime/pi/tools/pi-runtime-computer-wire.test.ts` and `packages/adapters/src/runtime/pi/models/pi-model-compat.test.ts` — Use current protocol fixtures and check the native catalog.
 
+## `phone-destinations` — Outbound calling countries
+
+### Secondfire files
+
+- `packages/adapters/src/phone-calls/secondfire-destinations.ts` keeps the default calling plan unless the operator lists countries. Only ordinary Italian geographic and mobile ranges pass the independent server policy and full number metadata. Recheck the approved number before voice preflight and line acquisition.
+- `packages/adapters/src/phone-calls/secondfire-destinations.tool-definition.ts` and `packages/adapters/src/phone-calls/secondfire-destinations.test.ts` describe and test the policy.
+
+### Upstream hooks
+
+- `packages/adapters/src/phone-calls/phone-call-service.ts` validates before approval and again before acquiring a line. `packages/adapters/src/tools/builtin-work.tool-definition.ts` uses the enabled destinations.
+- `packages/adapters/package.json` and `pnpm-lock.yaml` pin the server-only validator. The four Compose configurations under `infra/compose` and `docs/self-host-phone-calls.md` expose the installation setting.
+
 ## `auto-models` — Automatic subscription model updates
 
 Users with a personal Claude (Anthropic) or Grok (xAI) subscription automatically see newly published compatible models in pickers, save them on bots, routines, and roles, and run them without reinstalling Secondfire. The server fetches only public `@earendil-works/pi-ai` data from the fixed `https://registry.npmjs.org` origin with redirects disabled every 6 hours, never sends credentials, account info, or saved model IDs, and never imports or executes downloaded code. When a process receives an unknown Anthropic or xAI model ID it looks on disk, then asks npm once: every caller shares one wait of at most 6 seconds, and the next unknown ID may ask again after 15 minutes, or after 2 minutes if npm did not answer.
@@ -3283,22 +3295,26 @@ Users with a personal Claude (Anthropic) or Grok (xAI) subscription automaticall
 
 ## `phone-callbacks` — Requested callbacks
 
-The server setting `SECONDFIRE_PHONE_CALLBACKS=1` opts into a per-call plan. Leave it off until all API and executor processes have the migration and code. Drain planned calls before rolling back. Ordinary calls retain their existing facts array. Existing number restrictions still apply. A recorded opt-out remains active for the owner across Spaces even with the feature off.
+The server setting `SECONDFIRE_PHONE_CALLBACKS=1` enables per-call plans. Stop calls before rollback because earlier releases ignore Space blocks. All calls support suppression. See `docs/self-host-phone-calls.md` and the four Compose configurations under `infra/compose`.
 
 ### Secondfire files
 
-- `apps/api/src/cli/space-transfer/secondfire-transfer-tables.ts` blocks transfers that would discard owner opt-outs or active booking claims.
+- `apps/api/src/cli/space-transfer/secondfire-transfer-tables.ts` stops transfers with upcoming claims. Blocks travel with their Space and its keys.
+- `apps/api/src/phone-calls/secondfire-review.ts`, `apps/api/src/phone-calls/secondfire-review.prompt.ts` and `apps/api/src/phone-calls/secondfire-review.test.ts` isolate the chosen personal model from the voice decision. `packages/adapters/src/phone-calls/callback/review.ts` bounds its wait and detects overlapping caller audio.
+- `packages/adapters/src/providers/integration/composio/secondfire-rollback.ts` and `packages/adapters/src/providers/integration/composio/secondfire-rollback.test.ts` guard conditional withdrawal by event, version and call token.
 - `packages/adapters/src/phone-calls/callback/plan.ts` validates at most five optional answers and six proposed times. A planned call keeps the approved plan, answers and booking outcome in the sealed facts column. Only the original shareable facts reach the voice briefing.
 - `packages/adapters/src/phone-calls/callback/calendar.ts` resolves a writable personal calendar, binds it to the owner, Space and account, and rechecks access for each operation. Incomplete results fail closed. Device and organization calendars are excluded.
-- `packages/adapters/src/phone-calls/callback/session.ts` verifies playback, the next speaker turn, the exact reply and a 15-second deadline. One rephrasing is allowed per call. The model interprets agreement, corrections and speaker changes. Live transcription and free speech outside the muted interval still need evaluation.
+- `packages/adapters/src/phone-calls/callback/session.ts` verifies playback, the next speaker turn, the server transcript and a 15-second reply-start deadline. One rephrasing is allowed per call. The voice model and a separate personal model must agree before booking. Live transcription and free speech outside the muted interval still need evaluation.
 - `packages/adapters/src/phone-calls/callback/readback.prompt.ts` renders a single English or Italian question. The exact instant stays on the server. Speak the zone for uncertain locations and ambiguous local clocks.
-- `packages/adapters/src/phone-calls/callback/store.ts` and `packages/db/prisma/migrations/20270319000000_phone_callbacks/migration.sql` persist owner-wide number suppression and serialize overlapping booking claims. A lost write reply leaves the claim uncertain. Check the calendar manually before following up. External edits can still race a provider's separate read and create operations.
+- `packages/adapters/src/phone-calls/callback/store.ts` and `packages/db/prisma/migrations/20270319000000_phone_callbacks/migration.sql` persist Space-wide keyed number suppression and serialize overlapping booking claims. A lost write reply leaves the claim uncertain. Check the calendar manually before following up. External edits can still race a provider's separate read and create operations.
 - `packages/adapters/src/phone-calls/callback/callback.prompt.ts` and `packages/adapters/src/phone-calls/callback/callback.tool-definition.ts` describe the optional plan and limited voice actions. Only an entire line written by the owner in the current run is eligible for a follow-up promise.
 - `packages/adapters/src/phone-calls/callback/session.test.ts` exercises simulated sessions and account isolation. `packages/adapters/src/phone-calls/callback/secondfire-callback.postgres.test.ts` covers encrypted state, overlapping claims and suppression using the phone emulator.
 
 ### Upstream hooks
 
-- `apps/api/src/app.ts` and `apps/api/src/phone-calls/app-phone-calls.ts` pass the existing connector registry into the server bridge.
+- `apps/api/src/app.ts` and `apps/api/src/phone-calls/app-phone-calls.ts` pass the connector registry and review function into the server bridge.
+- `packages/adapter-kit/src/personal-calendar.ts` and `packages/adapters/src/providers/integration/composio/calendar.ts` expose a conditional write reversal. `apps/api/src/cli/space-transfer/transfer-tables.ts` includes the Space block table.
+- `infra/compose/docker-compose.yml`, `infra/compose/docker-compose.prod.yml`, `infra/compose/docker-compose.standalone.yml` and `infra/compose/docker-compose.images.yml` pass the optional flag.
 - `packages/adapters/src/tools/builtin-work.tool-definition.ts` and `packages/adapters/src/runs/tools/run-tools-phone-calls.ts` offer the plan and extend the existing one-time approval. Reject plans that would truncate the card.
 - `packages/adapters/src/phone-calls/phone-call-service.ts` enforces suppression and stores the approved plan. The bot reads typed results through the existing call report.
 - `packages/adapters/src/phone-calls/phone-call-readers.ts`, `packages/adapters/src/phone-calls/call-agent.prompt.ts` and `packages/adapters/src/phone-calls/phone-call-bridge.ts` separate the approved briefing, observe interruptions and playback, and route callback tools.

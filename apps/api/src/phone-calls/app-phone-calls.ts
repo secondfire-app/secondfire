@@ -23,6 +23,7 @@ type UpgradeListener = (request: IncomingMessage, socket: Duplex, head: Buffer) 
  */
 export async function apiPhoneCalls(
   deps: VoiceDeps & {
+    review?: ConstructorParameters<typeof PhoneCallBridge>[0]["review"]; // SECONDFIRE: phone-callbacks
     connectors?: ConnectorRegistry; // SECONDFIRE: phone-callbacks
     events: ThreadEvents;
     jobs: JobPublisher;
@@ -45,6 +46,7 @@ export async function apiPhoneCalls(
       jobs: deps.jobs,
       realtime: deps.realtime,
       service,
+      review: deps.review, // SECONDFIRE: phone-callbacks
       connectors: deps.connectors, // SECONDFIRE: phone-callbacks
       onAuthenticated: allowPhoneHandover,
       openRealtime: (owner, request) => openPhoneCallRealtime(deps, owner, request),

@@ -61,7 +61,57 @@ export function questionFor(
 }
 
 export function silenceInstruction(result: string) {
+  if (result.startsWith("Correct ")) return result;
   return result === "not_booked"
     ? "Tell them no appointment was made. Stop scheduling."
     : `No clear answer. Speak only the new question and wait. Use its turn for confirm_time: ${result}`;
+}
+
+const days =
+  "zero uno due tre quattro cinque sei sette otto nove dieci undici dodici tredici quattordici quindici sedici diciassette diciotto diciannove venti ventuno ventidue ventitré ventiquattro venticinque ventisei ventisette ventotto ventinove trenta trentuno".split(
+    " ",
+  );
+export function matchesQuestion(question: string, spoken: string, slot: Slot, italian: boolean) {
+  const normalize = (text: string) => text.toLowerCase().replace(/[.,!?’'\s]/gu, "");
+  const variants = [question];
+  if (italian) {
+    const day = Number(slot.label.slice(8, 10));
+    const hour = Number(slot.time.slice(0, 2));
+    const minute = slot.time.slice(3);
+    const word = hours[hour]!;
+    const clocks =
+      minute === "00"
+        ? [word, slot.time, String(hour)]
+        : minute === "15"
+          ? [slot.time, word + " e un quarto"]
+          : minute === "30"
+            ? [slot.time, word + " e mezza"]
+            : [slot.time];
+    const clock = clocks.find(
+      (value) =>
+        question.includes("alle " + value + ",") || question.includes("alle " + value + "?"),
+    );
+    for (const value of clocks) {
+      const version = clock ? question.replace("alle " + clock, "alle " + value) : question;
+      variants.push(version, version.replace(" " + day + " ", " " + days[day] + " "));
+    }
+  }
+  return variants.some(
+    (value) =>
+      normalize(spoken) === normalize(value) ||
+      normalize(spoken) === normalize("Perfetto! " + value),
+  );
+}
+
+export function outcomeLine(status: string, italian: boolean) {
+  if (status === "booked")
+    return italian ? "L’appuntamento è prenotato." : "Your appointment is booked.";
+  if (status === "uncertain")
+    return italian
+      ? "La prenotazione è da verificare. Seguirà una conferma."
+      : "The booking needs checking. Confirmation will follow.";
+  return italian ? "Non ho prenotato l’appuntamento." : "I have not booked the appointment.";
+}
+export function correction(line: string) {
+  return `Correct the preceding statement immediately. Speak exactly this sentence: ${line}`;
 }

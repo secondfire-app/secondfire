@@ -5,6 +5,7 @@ import { canonicalPlaceCall } from "../phone-call-service.js";
 import type { Access, CalendarDeps } from "./calendar.js";
 import { calendarAccess } from "./calendar.js";
 import { CallbackPlan, callbackReport, initialFacts, PlanState, slotInfo } from "./plan.js";
+import type { Review } from "./review.js";
 import { CallbackSession } from "./session.js";
 import type { Change } from "./store.js";
 import { blockedCall, callbackStore } from "./store.js";
@@ -49,12 +50,22 @@ function fixture(times = schedule.starts) {
   };
   const read = vi.fn(async () => ({ events: [] as (typeof event)[] }));
   const write = vi.fn(async () => ({ id: "saved", calendar }));
+  const undo = vi.fn(async (_id: string) => true);
   const access: Access = async (op) => ({
+    undo,
     binding: "test",
     data: op.action === "create_calendar_event" ? await write() : await read(),
   });
   const notify = vi.fn();
-  const session = new CallbackSession(state, access, save, stop.signal, notify);
+  const judge = vi.fn(
+    async (input: Review): Promise<string> =>
+      input.answer === "Giovedì mattina va bene"
+        ? "period"
+        : input.answer?.startsWith("Alle ")
+          ? "clock"
+          : "accept",
+  );
+  const session = new CallbackSession(state, access, save, stop.signal, notify, judge);
   let turn = "";
   const tool = (name: string, args = {}) => session.handle(name, { turn, ...args });
   async function ask(selected = start, language = "it", sameZone = true) {
@@ -69,7 +80,22 @@ function fixture(times = schedule.starts) {
     session.speaking();
     session.party(answer);
   }
-  return { session, stop, read, write, ready, tool, changes, state, access, save, ask, notify };
+  return {
+    undo,
+    session,
+    stop,
+    read,
+    write,
+    ready,
+    tool,
+    changes,
+    state,
+    access,
+    save,
+    ask,
+    notify,
+    judge,
+  };
 }
 
 it("returns only free slots and rechecks the exact interval before writing", async () => {
@@ -137,7 +163,7 @@ it.each([
   );
 });
 it("requires a completed matching question, a fresh turn and the actual quote", async () => {
-  const { tool, session, ask, write } = fixture();
+  const { tool, session, ask, write, judge } = fixture();
   await tool("available_times");
   const question = await ask();
   expect(question).toBe("Giovedì 3 gennaio alle dieci, va bene?");
@@ -153,11 +179,14 @@ it("requires a completed matching question, a fresh turn and the actual quote", 
   session.played(await ask());
   session.speaking();
   session.party(quote);
-  expect(await tool("confirm_time", { ...confirmation, turn: "old" })).toBe("new_choice");
+  expect(
+    JSON.parse((await tool("confirm_time", { ...confirmation, turn: "old" }))!).question,
+  ).toContain("Conferma");
   session.played(await ask());
   session.speaking();
   session.party("No");
-  expect(await tool("confirm_time", confirmation)).toBe("new_choice");
+  judge.mockResolvedValueOnce("unclear");
+  expect(await tool("confirm_time", confirmation)).toBe("not_booked");
   expect(write).not.toHaveBeenCalled();
 });
 it("offers one rephrasing for noise or doubt, then closes booking even after a refresh", async () => {
@@ -194,7 +223,7 @@ it("requires a fresh readback after a correction and rejects a vague period with
   await ready();
   session.speaking();
   session.party("Anzi, alle undici");
-  expect(await tool("confirm_time", confirmation)).toBe("new_choice");
+  expect(await tool("confirm_time", { ...confirmation, decision: "change" })).toBe("new_choice");
   session.played(await ask(later));
   session.speaking();
   session.party("Giovedì mattina va bene");
@@ -316,6 +345,7 @@ function connector() {
   }));
   const deps = {
     prisma: {
+      user: { findUnique: async () => ({ locale: "it" }) },
       spaceSettingOverride: { findUnique: async () => null },
       userVoicePreference: {
         findFirst: async () => ({
@@ -356,6 +386,8 @@ it("defaults off and binds approval to the resolved calendar, owner, Space and a
     args,
   );
   if ("error" in prepared) throw new Error(prepared.error);
+  expect(prepared.args.callback?.title).toBe("Appuntamento con Corner Bistro");
+  expect(prepared.summary.lines).toContain(prepared.args.callback?.title);
   expect(prepared.summary.onceOnly).toBe(true);
   expect(prepared.summary.lines.join(" ")).toContain("Example / Work");
   expect(prepared.summary.lines.join(" ")).toContain("Guests");
@@ -371,10 +403,11 @@ it("defaults off and binds approval to the resolved calendar, owner, Space and a
   }
   expect(invoke).toHaveBeenCalledTimes(1);
 });
-it("persists an immediate opt-out across calls from the same owner", async () => {
+it("persists an immediate opt-out across calls in the same Space", async () => {
   const { state, access, stop } = fixture();
   const keys = new Set<string>();
   const tx = {
+    $contentEncryption: () => ({ ring: { all: async () => [{ key: Buffer.alloc(32, 42) }] } }),
     $queryRaw: async (parts: TemplateStringsArray, ...values: unknown[]) =>
       parts.join("").includes("phone_callback_blocks")
         ? keys.has(JSON.stringify(values))
@@ -388,13 +421,15 @@ it("persists an immediate opt-out across calls from the same owner", async () =>
     },
   };
   const save = callbackStore(
-    { $transaction: (fn: (client: unknown) => unknown) => fn(tx) } as never,
+    { ...tx, $transaction: (fn: (client: unknown) => unknown) => fn(tx) } as never,
     owner.id,
     {} as never,
   );
   const session = new CallbackSession(state, access, save, stop.signal);
   expect(await session.handle("stop_callbacks", {})).toBe("blocked");
-  expect(await blockedCall(tx as never, owner.userId, PHONE_CALL_INPUT.to)).toHaveProperty("error");
+  expect(await blockedCall(tx as never, owner.spaceId, PHONE_CALL_INPUT.to)).toHaveProperty(
+    "error",
+  );
   expect(await blockedCall(tx as never, "another", PHONE_CALL_INPUT.to)).toBeUndefined();
 });
 
@@ -446,4 +481,172 @@ it("rejects speech with a delayed start event and a yes after a new audio questi
   session.caption();
   session.party(quote);
   expect(await tool("confirm_time", confirmation)).toBe("booked");
+});
+
+it.each([
+  "Perfetto! Giovedì tre gennaio alle 10:00, va bene?",
+  "Giovedì 3 gennaio alle 10, va bene?",
+])("checks equivalent spoken dates and clocks in %s", async (line) => {
+  const { session, tool, ask } = fixture();
+  await tool("available_times");
+  await ask();
+  session.played("Un attimo, controllo l’agenda");
+  session.played(line);
+  session.speaking();
+  session.party("Sì.");
+  expect(await tool("confirm_time", { start, decision: "accept" })).toBe("booked");
+});
+it("never authorizes a different clock", async () => {
+  const { session, tool, ask, write } = fixture();
+  await tool("available_times");
+  session.played((await ask()).replace("dieci", "undici"));
+  session.speaking();
+  session.party(quote);
+  expect(await tool("confirm_time", confirmation)).not.toBe("booked");
+  expect(write).not.toHaveBeenCalled();
+});
+it("waits for the matching transcript and joins short fragments", async () => {
+  const { session, tool, ask, judge } = fixture();
+  await tool("available_times");
+  session.played(await ask());
+  session.speaking("first");
+  const pending = tool("confirm_time", { start, decision: "accept" });
+  session.party("Sì", Date.now(), "first");
+  session.speaking("next");
+  session.party("va bene", Date.now(), "next");
+  await vi.advanceTimersByTimeAsync(500);
+  expect(await pending).toBe("booked");
+  expect(judge.mock.calls[0]?.[0].answer).toBe("Sì va bene");
+});
+it("uses the start of the reply, allowing a padded timestamp but rejecting actual overlap", async () => {
+  const { session, tool, ask } = fixture();
+  await tool("available_times");
+  session.played(await ask());
+  await vi.advanceTimersByTimeAsync(150);
+  session.speaking("a");
+  session.party("D’accordo", Date.now() - 300, "a");
+  expect(
+    await (async () => {
+      const promise = tool("confirm_time", { start, decision: "accept" });
+      await vi.advanceTimersByTimeAsync(400);
+      return promise;
+    })(),
+  ).toBe("booked");
+});
+it("keeps a response started at thirteen seconds while the tool catches up", async () => {
+  const { session, tool, ask } = fixture();
+  await tool("available_times");
+  session.played(await ask());
+  await vi.advanceTimersByTimeAsync(13000);
+  session.speaking();
+  await vi.advanceTimersByTimeAsync(2200);
+  session.party("Sì perfetto");
+  expect(await tool("confirm_time", { start, decision: "accept" })).toBe("booked");
+});
+it.each([
+  "No, assolutamente no",
+  "Anzi no",
+  "Sì, ma devo chiedere",
+  "Credo di sì",
+  "Sì, sono io",
+  "Anzi, venerdì",
+  "Le passo mia sorella",
+])("denies a false positive on %s", async (answer) => {
+  const { ready, judge, tool, write } = fixture();
+  await ready(answer);
+  judge.mockResolvedValueOnce("unclear");
+  expect(
+    JSON.parse((await tool("confirm_time", { ...confirmation, quote: answer }))!).question,
+  ).toContain("Conferma");
+  expect(write).not.toHaveBeenCalled();
+});
+it("times out the independent check and stops on a second missing transcript", async () => {
+  const { ready, judge, tool, session } = fixture();
+  await ready();
+  judge.mockImplementationOnce(() => new Promise(() => {}));
+  const pending = tool("confirm_time", confirmation);
+  await vi.advanceTimersByTimeAsync(1100);
+  const retry = JSON.parse((await pending)!);
+  session.played(retry.question);
+  session.speaking("new");
+  const next = tool("confirm_time", { ...confirmation, turn: retry.turn });
+  await vi.advanceTimersByTimeAsync(1500);
+  expect(await next).toBe("not_booked");
+});
+it("detects caller audio during playback before a late caption arrives", async () => {
+  const { session, ask, tool, write } = fixture();
+  await tool("available_times");
+  const line = await ask();
+  session.input(Buffer.alloc(160, 1).toString("base64"));
+  session.played(line);
+  session.caption();
+  session.party(quote);
+  expect(await tool("confirm_time", confirmation)).not.toBe("booked");
+  expect(write).not.toHaveBeenCalled();
+});
+it("checks an unsupported success claim against the stored result", async () => {
+  const { session, judge, notify } = fixture();
+  judge.mockResolvedValueOnce("wrong");
+  await session.audit("Perfetto, è prenotato per giovedì alle dieci!");
+  expect(notify).toHaveBeenCalledWith(expect.stringContaining("I have not booked"));
+});
+it("keeps Thursday open next to all-day events in the known zone", async () => {
+  const { tool, read } = fixture();
+  read.mockResolvedValueOnce({
+    events: [
+      {
+        ...event,
+        allDay: true,
+        start: "2030-01-02",
+        end: "2030-01-03",
+        timeZone: "Europe/Rome",
+      } as typeof event,
+    ],
+  });
+  expect(JSON.parse((await tool("available_times"))!)[0].start).toBe(start);
+});
+it.each(["block", ""])(
+  "checks the final transcript even after the caller hangs up (%s)",
+  async (verdict) => {
+    const { session, stop, judge, changes } = fixture();
+    stop.abort();
+    session.party("Non chiamatemi più");
+    judge.mockResolvedValueOnce(verdict);
+    expect(await session.finish()).toBe(true);
+    expect(changes).toContainEqual({ kind: "stop" });
+  },
+);
+it("adds only the simulated independent review time", async () => {
+  const { ready, judge, tool } = fixture();
+  await ready();
+  judge.mockImplementationOnce(
+    () => new Promise((resolve) => setTimeout(() => resolve("accept"), 420)),
+  );
+  const before = Date.now();
+  const result = tool("confirm_time", confirmation);
+  await vi.advanceTimersByTimeAsync(420);
+  expect(await result).toBe("booked");
+  expect(Date.now() - before).toBe(420);
+});
+it("recognizes a quarter hour without relying on a quoted reply", async () => {
+  const selected = "2030-01-03T09:15:00.000Z";
+  const { tool, session, ask } = fixture([selected]);
+  await tool("available_times");
+  session.played((await ask(selected)).replace("10:15", "dieci e un quarto"));
+  session.speaking();
+  session.party("Sì perfetto");
+  expect(await tool("confirm_time", { start: selected, decision: "accept" })).toBe("booked");
+});
+it("compensates a verified withdrawal during creation only for that saved event", async () => {
+  const { session, tool, ready, judge, write, undo, changes } = fixture();
+  await ready();
+  write.mockImplementationOnce(async () => {
+    session.speaking();
+    session.party("Anzi no");
+    return { id: "new", calendar };
+  });
+  judge.mockResolvedValueOnce("accept").mockResolvedValueOnce("withdraw");
+  expect(await tool("confirm_time", confirmation)).toBe("not_booked");
+  expect(undo).toHaveBeenCalledWith("new");
+  expect(changes.map((c) => c.kind)).toEqual(["claim", "withdrawn"]);
 });

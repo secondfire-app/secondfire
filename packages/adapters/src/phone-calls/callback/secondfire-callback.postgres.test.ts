@@ -4,12 +4,31 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import { PHONE_CALL_INPUT, phoneCallFixture, postgresOnly } from "../phone-call.test-support.js";
 import { PHONE_CALL_LEASE_MS, phoneCallLeaseKey } from "../phone-call-recovery.js";
 import { slotInfo } from "./plan.js";
-import { callbackStore } from "./store.js";
+import { blockedCall, callbackStore, withoutClaims } from "./store.js";
 
 describe.runIf(postgresOnly)("callback persistence with the phone emulator", () => {
   const db = phoneCallFixture();
   afterAll(() => db.close());
+  it("blocks ordinary calls throughout one Space even after hangup", async () => {
+    const owner = await db.seed(),
+      other = await db.seed();
+    const { calls } = db.service();
+    const id = await db.placed(calls, owner);
+    await db.fixture(() =>
+      withLease(db.prisma, phoneCallLeaseKey(id), { ttlMs: PHONE_CALL_LEASE_MS }, async (lease) => {
+        expect(await callbackStore(db.prisma, id, lease)({ kind: "stop" })).toBe(true);
+      }),
+    );
+    expect(
+      await db.fixture(() => blockedCall(db.prisma, owner.spaceId, PHONE_CALL_INPUT.to)),
+    ).toEqual({ error: "This number is blocked in this Space." });
+    expect(
+      await db.fixture(() => blockedCall(db.prisma, other.spaceId, PHONE_CALL_INPUT.to)),
+    ).toBeUndefined();
+    expect(await calls.readForBot(owner, id)).toMatchObject({ callback: { doNotCall: true } });
+  });
   it("fences competing writes, reads sealed answers and blocks a later ordinary call", async () => {
+    vi.stubEnv("SECONDFIRE_PHONE_CALLBACKS", "1");
     const owner = await db.seed();
     const { calls, telephony } = db.service();
     const dial = vi.spyOn(telephony, "placeCall");
@@ -49,6 +68,7 @@ describe.runIf(postgresOnly)("callback persistence with the phone emulator", () 
         ),
       );
     expect((await Promise.all([claim(first), claim(second)])).sort()).toEqual([false, true]);
+    expect(await withoutClaims(db.prisma, callback.binding, [slot])).toEqual([]);
     await db.fixture(() =>
       withLease(
         db.prisma,
@@ -66,5 +86,6 @@ describe.runIf(postgresOnly)("callback persistence with the phone emulator", () 
     });
     expect(await db.place(calls, owner)).toHaveProperty("error");
     expect(dial).toHaveBeenCalledTimes(2);
+    vi.unstubAllEnvs();
   });
 });

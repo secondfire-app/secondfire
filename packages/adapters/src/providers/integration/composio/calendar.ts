@@ -16,6 +16,7 @@ import { getLogger } from "@rakazo/logging";
 import * as z from "zod";
 import { accessRefusal, isComposioOutage, sanitizeIntegrationError } from "./composio-errors.js";
 import { CALENDAR_READ_ONLY_DETAIL } from "./composio-refusals.prompt.js";
+import { appointmentRollback } from "./secondfire-rollback.js"; // SECONDFIRE: phone-callbacks
 import { ianaZone } from "./windows-zones.js";
 
 type ProxyRequest = Omit<ToolProxyParams, "connectedAccountId">;
@@ -144,6 +145,13 @@ export function connectedCalendarProvider(
 ): ConnectedCalendarProvider {
   return {
     supportsCalendar: supportsConnectedCalendar,
+    // SECONDFIRE: phone-callbacks
+    rollbackAppointment: appointmentRollback(
+      toolsForAccount,
+      supportsConnectedCalendar,
+      `${googleUrl}/calendars`,
+      `${graphUrl}/me/calendars`,
+    ),
     calendar: async (connection, operation, writeKey, context) => {
       const connectedAccountId = connection.providerRef?.trim();
       if (!connectedAccountId || !supportsConnectedCalendar(connection))

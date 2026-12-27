@@ -101,11 +101,10 @@ export function callbackTools(plan: Plan): RealtimeVoiceTool[] {
     );
     add(
       "confirm_time",
-      "Quote the complete reply verbatim with the last question's turn. Use accept for an unconditional yes without a time, clock or period for clear agreement referring to the matching time or part of day, change for any correction or different time, decline for refusal, unrelated for another topic, speaker_changed for a different person. Use unclear for qualification, hesitation, noise or any uncertainty.",
+      "Use the last question's turn. The server already has the transcript. Use accept for an unconditional yes without a time, clock or period for clear agreement referring to the matching time or part of day, change for any correction or different time, decline for refusal, unrelated for another topic, speaker_changed for a different person. Use unclear for qualification, hesitation, noise or any uncertainty.",
       {
         start: { type: "string" },
         turn: { type: "string" },
-        quote: { type: "string" },
         decision: {
           type: "string",
           enum: [

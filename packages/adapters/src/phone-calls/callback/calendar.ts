@@ -10,6 +10,7 @@ import type { RunContext } from "../../runs/assembly/run-context.js";
 import type { ExecutorDeps } from "../../runs/executor/executor-deps.js";
 import { refusal } from "../../runs/turn/tool-refusal.js";
 import type { PlaceCallInput } from "../phone-call-service.js";
+import { destinationLabel } from "../secondfire-destinations.js";
 import type { Plan, Schedule, Slot } from "./plan.js";
 import { slotInfo } from "./plan.js";
 
@@ -17,7 +18,11 @@ type Owner = { userId: string; spaceId: string; id: string };
 export type CalendarDeps = Pick<ExecutorDeps, "connectors" | "prisma">;
 export function calendarAccess(deps: CalendarDeps, owner: Owner, plan: Plan, stop: AbortSignal) {
   const { userId, spaceId, id } = owner;
-  return async (operation: ConnectedCalendarOperation, guard = () => true) => {
+  return async (
+    operation: ConnectedCalendarOperation,
+    guard = () => true,
+    undoId?: string,
+  ): Promise<{ binding: string; data: unknown; undo?: (id: string) => Promise<boolean> }> => {
     const signal = AbortSignal.any([stop, AbortSignal.timeout(6000)]);
     const target = plan.schedule?.calendar;
     if (
@@ -56,6 +61,22 @@ export function calendarAccess(deps: CalendarDeps, owner: Owner, plan: Plan, sto
       throw new Error("Changed calendar");
     signal.throwIfAborted();
     if (!guard()) throw new Error("Call changed");
+    if (undoId) {
+      if (operation.action !== "create_calendar_event" || !provider.rollbackAppointment)
+        throw new Error("Cannot verify cancellation");
+      const removed = await withAbort(
+        provider.rollbackAppointment(account, target.calendarId, undoId, `callback:${id}`, {
+          userId,
+          spaceId,
+          operationId: id,
+          traceId: id,
+          signal,
+          connectedConnections: [account],
+        }),
+        signal,
+      );
+      return { binding, data: removed };
+    }
     const result = await withAbort(
       provider.calendar(account, operation, `callback:${id}`, {
         userId,
@@ -68,7 +89,13 @@ export function calendarAccess(deps: CalendarDeps, owner: Owner, plan: Plan, sto
       signal,
     );
     if (result.status !== "ok") throw new Error("Calendar did not confirm");
-    return { binding, data: result.data };
+    return {
+      binding,
+      data: result.data,
+      undo: async (eventId) =>
+        (await calendarAccess(deps, owner, plan, stop)(operation, () => true, eventId)).data ===
+        true,
+    };
   };
 }
 export type Access = ReturnType<typeof calendarAccess>;
@@ -76,6 +103,8 @@ export type Access = ReturnType<typeof calendarAccess>;
 async function prepareCallback(
   ctx: RunContext,
   plan: Plan,
+  name: string,
+  italian: boolean,
 ): Promise<{ error: string } | { lines: string[] }> {
   if (
     !ctx.source.ownerStartedRun ||
@@ -91,7 +120,9 @@ async function prepareCallback(
   )
     return { error: "Use the owner's exact standalone follow-up statement or omit it." };
   const lines = [
-    "Requested callback. Record any request to stop future calls or speak to a person.",
+    italian
+      ? "Richiamo richiesto. Registra eventuali richieste di blocco o di parlare con una persona."
+      : "Requested callback. Record any request to stop future calls or speak to a person.",
   ];
   const schedule = plan.schedule;
   if (schedule) {
@@ -131,20 +162,44 @@ async function prepareCallback(
       )
         return unavailable;
       plan.binding = binding;
+      plan.calendarZone = match.timeZone;
+      plan.title = (italian ? "Appuntamento con " : "Appointment with ") + name;
+      if (plan.title.length > 80 || /[\p{Cc}\p{Cf}]/u.test(plan.title)) return unavailable;
       lines.push(
-        `Check availability and book one ${schedule.minutes}-minute appointment after confirmation on ${match.accountName} / ${match.name}.`,
+        plan.title,
+        italian
+          ? "Annulla se ritira il consenso durante la scrittura."
+          : "Undo if consent is withdrawn during creation.",
+        italian
+          ? `Controlla e prenota dopo conferma per ${schedule.minutes} minuti su ${match.accountName} / ${match.name}.`
+          : `Check availability and book one ${schedule.minutes}-minute appointment after confirmation on ${match.accountName} / ${match.name}.`,
         ...schedule.starts.map((s) => slotInfo(schedule, s).label),
       );
     } catch {
       return unavailable;
     }
   }
-  for (const field of plan.fields) lines.push(`Ask for ${field.name} (${field.type}, optional).`);
-  if (plan.humanReply) lines.push(`If they request a person: ${plan.humanReply}`);
+  for (const field of plan.fields)
+    lines.push(
+      italian
+        ? `Chiedi ${field.name} (${{ text: "testo", number: "numero", boolean: "sì/no" }[field.type]}, facoltativo).`
+        : `Ask for ${field.name} (${field.type}, optional).`,
+    );
+  if (plan.humanReply)
+    lines.push(
+      italian
+        ? `Se chiede una persona: ${plan.humanReply}`
+        : `If they request a person: ${plan.humanReply}`,
+    );
   return { lines };
 }
 
-export async function freeSlots(access: Access, schedule: Schedule, starts = schedule.starts) {
+export async function freeSlots(
+  access: Access,
+  schedule: Schedule,
+  starts = schedule.starts,
+  calendarZone?: string,
+) {
   const slots = starts
     .map((s) => slotInfo(schedule, s))
     .filter((s) => Date.parse(s.start) > Date.now());
@@ -169,6 +224,20 @@ export async function freeSlots(access: Access, schedule: Schedule, starts = sch
   return slots.filter(
     (slot) =>
       !page.events.some((e) => {
+        const zone = e.timeZone ?? calendarZone;
+        if (e.allDay && zone) {
+          const local = (instant: number) =>
+            new Intl.DateTimeFormat("sv-SE", {
+              timeZone: zone,
+              year: "numeric",
+              month: "2-digit",
+              day: "2-digit",
+            }).format(instant);
+          return (
+            local(Date.parse(slot.start)) < e.end.slice(0, 10) &&
+            local(Date.parse(slot.end) - 1) >= e.start.slice(0, 10)
+          );
+        }
         // A provider can omit the zone of an all-day event. Treat its entire possible UTC span as busy.
         const margin = e.allDay ? 14 * 3600000 : 0;
         return (
@@ -184,15 +253,16 @@ export async function createAppointment(
   schedule: Schedule,
   slot: Slot,
   guard: () => boolean,
+  title: string,
 ) {
   const { calendar, timeZone } = schedule;
-  const { data } = await access(
+  const { data, undo } = await access(
     {
       action: "create_calendar_event",
       input: {
         calendar,
         event: {
-          title: "Phone appointment",
+          title,
           timing: { start: slot.start, end: slot.end, allDay: false, timeZone },
         },
       },
@@ -203,7 +273,7 @@ export async function createAppointment(
   return (
     saved.calendar.accountId === calendar.accountId &&
     saved.calendar.calendarId === calendar.calendarId &&
-    saved.calendar.source === "connected"
+    saved.calendar.source === "connected" && { undo: () => undo?.(saved.id) }
   );
 }
 
@@ -212,7 +282,29 @@ export async function callbackApproval(
   args: PlaceCallInput,
   summary: FleetCardSummary,
 ) {
-  const extra = await prepareCallback(ctx, args.callback!);
+  const user = await ctx.deps.prisma.user.findUnique({
+    where: { id: ctx.run.userId },
+    select: { locale: true },
+  });
+  const italian = user?.locale?.split("-")[0] === "it";
+  if (italian) {
+    summary = {
+      ...summary,
+      title: `Chiamare ${args.name} al ${destinationLabel(args.to, args.to)}?`,
+      lines: [
+        `Obiettivo: ${args.goal}`,
+        ...(args.language ? [`Lingua: ${args.language}`] : []),
+        ...args.facts.map((f) => `Può dire ${f.label}: ${f.value}`),
+        "Si presenta come assistente IA. La telefonata viene trascritta.",
+        `Durata massima: ${ctx.deps.phoneCalls!.limits.maxCallMinutes} minuti.`,
+        ...(summary.lines.length > 3 + args.facts.length + Number(!!args.language)
+          ? ["Attiva un numero per le tue telefonate."]
+          : []),
+      ],
+    };
+  }
+  args.callback!.italian = italian;
+  const extra = await prepareCallback(ctx, args.callback!, args.name, italian);
   if ("error" in extra) return refusal("callback_invalid", extra.error);
   const lines = [...summary.lines, ...extra.lines];
   if (lines.join("\n").length > approvalDetailLength("place_call"))

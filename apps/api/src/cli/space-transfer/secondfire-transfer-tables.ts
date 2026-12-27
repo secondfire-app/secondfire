@@ -68,7 +68,6 @@ export const REQUIRED_CONTENT: Readonly<Record<string, Readonly<Record<string, s
     secondfire_freefall_rule_origins: SPACE,
   },
   "callback restrictions and upcoming appointments": {
-    phone_callback_blocks: "owner_id = ANY($2)",
     phone_callback_claims:
       'ends > now() AND call_id IN (SELECT id FROM phone_calls WHERE "spaceId" = ANY($1))',
   },

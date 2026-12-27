@@ -16,7 +16,7 @@ import {
 } from "./phone-call.test-support.js";
 import { PhoneCallBridge } from "./phone-call-bridge.js";
 import { phoneCallTopic } from "./phone-call-service.js";
-import { checkPhoneModelOutcome } from "./secondfire-phone-model.test-support.js"; // SECONDFIRE: phone-model
+import { checkLastWords, checkPhoneModelOutcome } from "./secondfire-phone-model.test-support.js"; // SECONDFIRE: phone-model
 import { twilioMediaCodec } from "./twilio-wire-format.js";
 
 const postgres = postgresOnly ? describe : describe.skip;
@@ -424,6 +424,7 @@ postgres("phone call bridge (PostgreSQL)", () => {
   });
 
   // SECONDFIRE: phone-model
+  it("saves a final opt-out on an ordinary call", () => checkLastWords(connect, db));
   it("shows a model refusal in the call outcome", () => checkPhoneModelOutcome(connect, db.card));
 
   it("transfers a live call when voice setup fails during drain", async () => {

@@ -25,7 +25,7 @@ import { PhoneCallFact as PhoneCallFactSchema } from "@rakazo/contracts";
 import {
   abortableDelay,
   ClientError,
-  callableNumber,
+  // SECONDFIRE: phone-destinations
   deadlineSignal,
   displayPhoneNumber,
   sliceWellFormed,
@@ -44,8 +44,14 @@ import { advisoryLock } from "../locks/advisory-lock.js";
 import { runLeaseFor } from "../runs/assembly/run-messages.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
-import { CallbackPlan, callbackReport, callbacksEnabled, initialFacts } from "./callback/plan.js"; // SECONDFIRE: phone-callbacks
-import { blockedCall } from "./callback/store.js"; // SECONDFIRE: phone-callbacks
+import {
+  CallbackPlan,
+  callbackOutcome,
+  callbackReport,
+  callbacksEnabled,
+  initialFacts,
+} from "./callback/plan.js"; // SECONDFIRE: phone-callbacks
+import { blockedCall, refreshOutcome } from "./callback/store.js"; // SECONDFIRE: phone-callbacks
 import type { PhoneCallBlock } from "./phone-call-cards.js";
 import {
   appendPhoneCallLines,
@@ -68,6 +74,7 @@ import {
   settleLateHangup,
 } from "./phone-call-recovery.js";
 import { createCallWake } from "./phone-call-wakes.js";
+import { destinationLabel, phoneDestination } from "./secondfire-destinations.js"; // SECONDFIRE: phone-destinations
 import { checkPhoneModel } from "./secondfire-phone-model.js"; // SECONDFIRE: phone-model
 
 const NO_PENDING_HANGUP = { endReason: null, userHangupPending: false } as const;
@@ -147,7 +154,7 @@ export function canonicalPlaceCall(args: unknown): PlaceCallInput | { error: str
   // SECONDFIRE: phone-callbacks
   if (parsed.data.callback && !callbacksEnabled())
     return { error: "Requested callbacks are disabled." };
-  const number = callableNumber(parsed.data.to);
+  const number = phoneDestination(parsed.data.to); // SECONDFIRE: phone-destinations
   if ("error" in number) return number;
   return { ...parsed.data, to: number.number };
 }
@@ -159,7 +166,7 @@ export function placeCallCardSummary(
   newLine: boolean,
 ) {
   return {
-    title: `Call ${input.name} at ${displayPhoneNumber(input.to)}?`,
+    title: `Call ${input.name} at ${destinationLabel(input.to, displayPhoneNumber(input.to))}?`, // SECONDFIRE: phone-destinations
     lines: [
       `Goal: ${input.goal}`,
       ...(input.language ? [`Speaks ${input.language}`] : []),
@@ -229,6 +236,12 @@ export class PhoneCallService {
       this.deps.prisma.phoneCall.findUnique({ where: { id: callId }, select: { status: true } }),
     );
     if (existing) return { ok: true, callId, status: existing.status as PhoneCallStatus };
+    if (input.callback && !callbacksEnabled())
+      return { error: "Requested callbacks are disabled." }; // SECONDFIRE: phone-callbacks
+    // SECONDFIRE: phone-destinations
+    const destination = phoneDestination(input.to);
+    if ("error" in destination) return destination;
+    if (destination.number !== input.to) return { error: "Approve the full international number." };
     // SECONDFIRE: phone-model
     const incompatible = await checkPhoneModel(this.deps.prisma, run);
     if (incompatible) return incompatible;
@@ -239,7 +252,7 @@ export class PhoneCallService {
     if (refused) return refused;
     // SECONDFIRE: phone-callbacks
     const blocked = await runAsSystem("check callback suppression", () =>
-      blockedCall(this.deps.prisma, run.userId, input.to),
+      blockedCall(this.deps.prisma, run.spaceId, input.to),
     );
     if (blocked) return blocked;
     const line = await this.lineFor(run);
@@ -270,7 +283,7 @@ export class PhoneCallService {
           });
           if (placed) return placed;
           // SECONDFIRE: phone-callbacks
-          const blocked = await blockedCall(tx, run.userId, input.to);
+          const blocked = await blockedCall(tx, run.spaceId, input.to, this.deps.prisma);
           if (blocked) return blocked;
           const refused = await this.dailyLimitRefusal(tx, run.userId);
           if (refused) return refused;
@@ -630,6 +643,7 @@ export class PhoneCallService {
             status: true,
             endReason: true,
             userHangupPending: true,
+            facts: true, // SECONDFIRE: phone-callbacks
             outcome: true,
             connectedAt: true,
             maxSeconds: true,
@@ -639,7 +653,7 @@ export class PhoneCallService {
         // Placement may have published an ID since recovery read the call.
         if (input.unplaced && call.externalId) return { recheck: true };
         const given = input.outcome && sliceWellFormed(input.outcome, 2000);
-        const outcome = given || call.outcome || undefined;
+        const outcome = callbackOutcome(call.facts, given || call.outcome || undefined); // SECONDFIRE: phone-callbacks
         const endedAt = input.endedAt ?? new Date();
         const durationSeconds =
           input.durationSeconds ??
@@ -709,6 +723,11 @@ export class PhoneCallService {
       await this.wakeAfterMedia(callId, call.threadId);
     }
     if (result.wakeId) await wakeRun(this.deps.jobs, result.wakeId);
+  }
+
+  // SECONDFIRE: phone-callbacks
+  async refreshCallbackOutcome(call: { id: string; threadId: string }) {
+    await refreshOutcome(this.deps, call);
   }
 
   /** The media holder calls this after flushing and releasing its lease. Recovery covers a crash. */

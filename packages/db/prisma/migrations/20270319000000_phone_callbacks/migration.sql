@@ -1,8 +1,8 @@
--- Keep suppression independent of thread and Space deletion.
+-- Keep suppression independent of thread or member deletion.
 CREATE TABLE phone_callback_blocks (
-  owner_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  "spaceId" text NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,
   destination text NOT NULL,
-  PRIMARY KEY (owner_id, destination)
+  PRIMARY KEY ("spaceId", destination)
 );
 ALTER TABLE phone_callback_blocks ENABLE ROW LEVEL SECURITY;
 CREATE POLICY phone_callback_system ON phone_callback_blocks USING ((SELECT app_rls_bypass()));
@@ -11,6 +11,7 @@ CREATE POLICY phone_callback_system ON phone_callback_blocks USING ((SELECT app_
 CREATE TABLE phone_callback_claims (
   call_id text PRIMARY KEY REFERENCES phone_calls(id) ON DELETE CASCADE,
   calendar_key text NOT NULL,
+  confirmed_at timestamptz,
   starts timestamptz NOT NULL,
   ends timestamptz NOT NULL CHECK (ends > starts)
 );

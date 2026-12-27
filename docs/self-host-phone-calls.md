@@ -37,7 +37,8 @@ Twilio must reach the API at a public HTTPS and WSS origin: the API's public add
 1. Create a Twilio account and upgrade it. Trial accounts can only call numbers you have verified.
 2. Copy the Account SID and Auth Token from the Console.
 3. Create a Standard API key and copy its SID and secret.
-4. Under Voice geographic permissions, allow only the United States and Canada. This is the operator's backstop against calls to expensive destinations, whatever Rakazo allows.
+<!-- SECONDFIRE: phone-destinations -->
+4. Under Voice geographic permissions, allow only the destinations needed and leave high-risk ranges off. By default the server retains US and Canadian dialing. Set `TELEPHONY_ALLOWED_COUNTRIES` on all servers to a comma-separated subset of `US,CA,IT` and restart. For Italy alone use `IT`. Italian numbers require `+39` and the initial zero for a landline. This does not change the originating number.
 
 Rakazo buys each user a US number of their own when their first call is approved, and the operator's account pays for it: about $1.15 a month per number, plus Twilio's per-minute call charges. Release numbers you no longer need from the Twilio Console.
 
@@ -58,3 +59,14 @@ Rakazo does not record call audio. Audio passes through the API to the user's vo
 ## Test without placing a real call
 
 Set `TELEPHONY_PROVIDER=emulator` in a development process. The emulator buys numbers and answers calls in memory, and speaks the same media socket format as Twilio, so tests can play both ends of a call. It opens no media socket of its own, so no call agent speaks unless a test connects one. It refuses to start when `NODE_ENV=production`.
+
+<!-- SECONDFIRE: phone-callbacks -->
+## Requested callbacks and number blocks
+
+Leave `SECONDFIRE_PHONE_CALLBACKS` empty on the API and worker until the database migration and the new servers are in place. Set it to `1` on both to allow a one-time approved callback plan. Use a personal writable calendar and a bot with a chosen personal model connection. Its separate, tool-free review checks consent and spoken outcomes. A missing or slow review cannot authorize a booking. A withdrawal during creation can undo only the matching newly created event. If the result is uncertain, check the exact calendar and time before confirming. The server hides unresolved claims from offers. A confirmed claim relies on the calendar again after two minutes, so manual cancellations can reopen a slot.
+
+All outbound calls, including ordinary calls with plans disabled, accept stop requests. The bot's personal model reviews caller speech on hangup. If review is inconclusive, unavailable or times out, the number is blocked for the entire Space. Only the call owner receives the call report. Colleagues see that the number is blocked. Space transfers carry the keyed blocks, while unresolved future booking claims prevent transfer.
+
+**Before rollback, disable outbound calls and drain active calls. Keep telephony disabled on older versions. They ignore number blocks even when requested callbacks are off.** Restore the current server and verify the blocks before resuming calls.
+
+When Italy is enabled use international numbers with a leading plus sign. The San Marino range 0549 is excluded. Select US to retain supported North American toll-free numbers.

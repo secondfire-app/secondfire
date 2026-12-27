@@ -48,6 +48,9 @@ export const CallbackPlan = z.strictObject({
     .refine((fields) => new Set(fields.map((f) => f.name)).size === fields.length),
   humanReply: label.optional(),
   schedule: schedule.optional(),
+  italian: z.boolean().optional(),
+  title: label.optional(),
+  calendarZone: label.optional(),
   binding: z.string().length(64).optional(),
 });
 export type Plan = z.infer<typeof CallbackPlan>;
@@ -112,3 +115,27 @@ export function slotInfo(schedule: Schedule, start: string) {
   };
 }
 export type Slot = ReturnType<typeof slotInfo>;
+
+export function callbackOutcome(facts: unknown, fallback?: string) {
+  const state = PlanState.safeParse(facts).data;
+  if (!state) return fallback;
+  const it = state.plan.italian;
+  const lines: string[] = [];
+  if (state.optedOut)
+    lines.push(it ? "Numero bloccato per tutto lo Space." : "Number blocked across this Space.");
+  if (state.plan.schedule) {
+    const booking = state.booking;
+    if (booking?.status === "booked")
+      lines.push(
+        (it ? "Prenotato: " : "Booked: ") + slotInfo(state.plan.schedule, booking.start).label,
+      );
+    else if (booking)
+      lines.push(
+        it
+          ? "Esito incerto. Verifica l’agenda prima di confermare."
+          : "Booking uncertain. Check the calendar before confirming.",
+      );
+    else lines.push(it ? "Nessun appuntamento prenotato." : "No appointment booked.");
+  } else if (fallback) lines.push(fallback);
+  return lines.join(" ").slice(0, 2000) || fallback;
+}
