@@ -83,7 +83,12 @@ export function FlamePicker({
         const label = group ? i18n._(group.label) : t`Color`;
         return (
           <View key={group?.label.id ?? "color"}>
-            <Text style={{ color: tokens.foreground, fontWeight: "600" }}>{label}</Text>
+            <Text
+              accessibilityRole="header"
+              style={{ color: tokens.foreground, fontWeight: "600" }}
+            >
+              {label}
+            </Text>
             <View style={styles.row} accessibilityLabel={label}>
               {(group?.items ?? flames).map((item, index) => {
                 const i = index + (group?.start ?? 0);

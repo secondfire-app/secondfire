@@ -10,6 +10,7 @@ import {
   flameValue,
   newFlameInput,
 } from "./index.js";
+import { jobTerms, suggestedShape } from "./objects.js";
 import { widgetFlame } from "./widget.js";
 
 it("keeps all 144 combinations across a save, including the last four shapes", () => {
@@ -221,4 +222,26 @@ it("shares object layers with widgets and notifications at every tint", () => {
 
 it("keeps unknown indices in the old simple shape cycle", () => {
   expect(flameLook("#abc::shape_44").shape).toBe(0);
+});
+
+it.each(["Contabilita", "CONTABILITA", "Contabilita\u0300"])(
+  "suggests the calculator for %s regardless of accents",
+  (name) => {
+    expect(suggestedShape(name, "")).toBe(13);
+    expect(suggestedShape("Nova", name)).toBe(13);
+  },
+);
+
+it("assigns each normalized term to one job and keeps phrases together", () => {
+  const terms = jobTerms.map(([term]) => term);
+  expect(new Set(terms).size).toBe(terms.length);
+  for (const [term, shape] of jobTerms) {
+    expect(suggestedShape("Nova", term)).toBe(shape);
+  }
+  expect(suggestedShape("Risorse del progetto", "")).toBe(22);
+  expect(suggestedShape("Human resources", "sales")).toBe(21);
+  expect(suggestedShape("Risorse umane", "")).toBe(21);
+  expect(suggestedShape("Vendite", "ordini")).toBe(20);
+  expect(suggestedShape("Avvocato", "fattura")).toBe(16);
+  expect(suggestedShape("Warehouse", "")).toBe(17);
 });

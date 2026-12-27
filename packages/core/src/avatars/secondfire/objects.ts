@@ -27,7 +27,8 @@ const jobs = [
   {
     id: "calendar",
     message: "Calendar",
-    words: "agenda calendario appuntamenti calendar appointments schedule",
+    words:
+      "agenda, agende, calendario, calendari, appuntamento, appuntamenti, calendar, calendars, appointment, appointments, schedule, schedules",
     art: face(
       [
         [3, 12],
@@ -74,7 +75,8 @@ const jobs = [
   {
     id: "calculator",
     message: "Calculator",
-    words: "contabilità contabile fatture fatturazione accounting accountant invoices billing",
+    words:
+      "contabilità, contabile, contabili, commercialista, commercialisti, fattura, fatture, fatturazione, accounting, accountant, accountants, invoice, invoices, billing, bookkeeping",
     art: face(
       box(5, 1.5, 22, 29, 5),
       10,
@@ -85,7 +87,7 @@ const jobs = [
   {
     id: "person",
     message: "Person",
-    words: "clienti cliente crm customers clients",
+    words: "cliente, clienti, crm, customer, customers, client, clients",
     art: face(dot(16, 12.6, 11.2), 13, [
       [
         [2.5, 30.5],
@@ -96,7 +98,8 @@ const jobs = [
   {
     id: "alarm-clock",
     message: "Alarm clock",
-    words: "scadenze promemoria sveglia deadlines reminders alarm",
+    words:
+      "scadenza, scadenze, promemoria, sveglia, sveglie, deadline, deadlines, reminder, reminders, alarm, alarms",
     art: face(
       dot(16, 17.6, 12.6),
       17,
@@ -124,7 +127,8 @@ const jobs = [
   {
     id: "shield",
     message: "Shield",
-    words: "contratti legale contracts legal",
+    words:
+      "contratto, contratti, legale, legali, avvocato, avvocati, contract, contracts, legal, lawyer, lawyers, attorney, attorneys",
     art: face(
       [
         [16, 1.4],
@@ -155,7 +159,8 @@ const jobs = [
   {
     id: "box",
     message: "Box",
-    words: "archivio documenti archive documents",
+    words:
+      "archivio, archivi, documento, documenti, magazzino, magazzini, inventario, inventari, archive, archives, document, documents, warehouse, warehouses, inventory, inventories",
     art: face(
       box(3.4, 6, 25.2, 24.5, 4),
       18.6,
@@ -166,7 +171,7 @@ const jobs = [
   {
     id: "envelope",
     message: "Envelope",
-    words: "posta email mail inbox",
+    words: "posta, email, emails, mail, inbox, inboxes",
     art: face(
       box(1.5, 10.5, 29, 20, 4.5),
       17.6,
@@ -197,7 +202,8 @@ const jobs = [
   {
     id: "shopping-bag",
     message: "Shopping bag",
-    words: "acquisti ordini purchasing orders shopping",
+    words:
+      "acquisto, acquisti, ordine, ordini, purchasing, purchase, purchases, order, orders, shopping, procurement",
     art: face(
       [
         [7.6, 9.4],
@@ -237,7 +243,8 @@ const jobs = [
   {
     id: "price-tag",
     message: "Price tag",
-    words: "preventivi preventivo quotes estimates",
+    words:
+      "preventivo, preventivi, vendita, vendite, quote, quotes, estimate, estimates, sale, sales",
     art: face(
       [
         [13.4, 2.2],
@@ -259,13 +266,14 @@ const jobs = [
   {
     id: "id-badge",
     message: "ID badge",
-    words: "personale dipendenti hr staff employees",
+    words:
+      "personale, dipendente, dipendenti, hr, staff, employee, employees, risorsa umana, risorse umane, human resource, human resources",
     art: face(box(6, 6, 20, 25, 4.5), 16.4, [], [box(12, 1, 8, 9.5, 2.6), ...lines], 12.2, 19.8),
   },
   {
     id: "puzzle-piece",
     message: "Puzzle piece",
-    words: "progetti progetto projects project",
+    words: "progetto, progetti, project, projects",
     art: face(
       [
         [3, 13],
@@ -291,7 +299,7 @@ const jobs = [
   {
     id: "headset",
     message: "Headset",
-    words: "assistenza supporto support helpdesk",
+    words: "assistenza, supporto, support, helpdesk",
     art: face(
       dot(16, 17, 11.6),
       17,
@@ -323,16 +331,26 @@ export const objects = jobs.map(({ id, message, art }, i) => ({
   shapeLabel: { id: `secondfire.object.${id}`, message },
 }));
 
-const roles = new Map(
-  jobs.flatMap(({ words }, i) =>
-    words.split(" ").map((word) => [word, flames.length + i] as const),
-  ),
+function fold(text: string) {
+  return text
+    .normalize("NFD")
+    .replace(/\p{M}+/gu, "")
+    .toLowerCase();
+}
+
+export const jobTerms = jobs.flatMap(({ words }, i) =>
+  fold(words)
+    .split(", ")
+    .map((word) => [word, flames.length + i] as const),
 );
+const roles = new Map(jobTerms);
 
 export function suggestedShape(name: string, description: string) {
   for (const text of [name, description]) {
-    for (const word of text.toLowerCase().split(/[^\p{L}\p{M}]+/u)) {
-      const shape = roles.get(word);
+    const words = fold(text).split(/[^\p{L}]+/u);
+    for (const [i, word] of words.entries()) {
+      const next = words[i + 1];
+      const shape = roles.get(word) ?? (next ? roles.get(`${word} ${next}`) : undefined);
       if (shape !== undefined) return shape;
     }
   }
