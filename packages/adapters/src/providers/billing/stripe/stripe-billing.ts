@@ -21,7 +21,6 @@ import {
 import type { BillingCancellationReason, ByokTier } from "@rakazo/contracts";
 import {
   BILLING_CANCELLATION_REASONS,
-  BYOK_TIERS,
   ByokTierSchema,
   HeldCreditAmountSchema,
   ModelCreditAmountSchema,
@@ -406,7 +405,8 @@ export class StripeBillingProvider implements BillingProvider {
       tier === "standard"
         ? // SECONDFIRE: brand
           "Secondfire own-key plan"
-        : `Secondfire own-key plan (${BYOK_TIERS[tier].name})`,
+        : // The tier id, not the deployment's plan name, so a renamed plan keeps its invoice line.
+          `Secondfire own-key plan (${tier.charAt(0).toUpperCase()}${tier.slice(1)})`,
       interval,
     );
   }

@@ -100,6 +100,7 @@ export async function installUpdate() {
     if (state.phase !== "ready") return state;
   }
   desktop.quitting = true;
+  desktop.installingUpdate = true;
   await leftBehindStopSettled();
   // Another install already replaced the app on disk: open that one instead of this download.
   if (desktop.desktopUpdater.installedElsewhere()) {
@@ -110,7 +111,10 @@ export async function installUpdate() {
   const state = await desktop.desktopUpdater.install();
   // A failed install returns to ready for retry and reports a message. Restore normal
   // window behavior while the user keeps working after that failure.
-  if (state.phase !== "installing" || state.message !== null) desktop.quitting = false;
+  if (state.phase !== "installing" || state.message !== null) {
+    desktop.quitting = false;
+    desktop.installingUpdate = false;
+  }
   return state;
 }
 /** Keeps the menu item's label and the Dock or taskbar progress bar in step with the updater. */

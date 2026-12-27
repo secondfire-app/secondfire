@@ -95,23 +95,13 @@ describe.skipIf(!enabled)(
 
     /** A bot has just asked the person something, in the given chat. */
     async function asks(threadId: string, botId = bot.botId, updatedAt = new Date()) {
-      const task = await system.task.create({
-        data: {
-          spaceId: actor.spaceId,
-          userId: actor.userId,
-          botId,
-          threadId,
-          prompt: "Choose a city",
-          status: "waiting_input",
-        },
-      });
       const run = await system.run.create({
         data: {
           spaceId: actor.spaceId,
           userId: actor.userId,
           botId,
           threadId,
-          taskId: task.id,
+          prompt: "Choose a city",
           status: "waiting_input",
           trigger: "user",
           checkpoint: JSON.stringify({ pending: true }),
@@ -199,23 +189,13 @@ describe.skipIf(!enabled)(
     });
 
     it("refuses queued words while the bot waits for the person to take over its computer", async () => {
-      const task = await system.task.create({
-        data: {
-          spaceId: actor.spaceId,
-          userId: actor.userId,
-          botId: bot.botId,
-          threadId: bot.threadId,
-          prompt: "Sign in",
-          status: "waiting_takeover",
-        },
-      });
       const run = await system.run.create({
         data: {
           spaceId: actor.spaceId,
           userId: actor.userId,
           botId: bot.botId,
           threadId: bot.threadId,
-          taskId: task.id,
+          prompt: "Sign in",
           status: "waiting_takeover",
           trigger: "user",
         },

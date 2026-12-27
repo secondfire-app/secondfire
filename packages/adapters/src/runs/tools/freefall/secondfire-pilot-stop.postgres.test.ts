@@ -155,11 +155,8 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
     runAsSystem("pilot stop run", async () => {
       const { spaceId, botId } = identity;
       const scope = { spaceId, userId: fields.userId ?? identity.userId, botId, threadId };
-      const task = await system.task.create({
-        data: { ...scope, status: "running", prompt: "Prova" },
-      });
       const run = await system.run.create({
-        data: { ...scope, taskId: task.id, status: "running", trigger: "user", ...fields },
+        data: { ...scope, prompt: "Prova", status: "running", trigger: "user", ...fields },
       });
       return run.id;
     });

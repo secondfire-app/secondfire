@@ -17,7 +17,6 @@ const RUN_TASK_STATUS: Record<string, TaskStatus> = {
   cancelled: "cancelled",
 };
 
-/** A task follows its newest run; a task whose run is not written yet is still starting. */
 export function publicTaskStatus(runStatus: string | undefined): TaskStatus {
   return (runStatus && RUN_TASK_STATUS[runStatus]) || "working";
 }
@@ -52,14 +51,12 @@ function questionOf(block: MessageBlock): string | null {
   return null;
 }
 
-type TaskRow = { id: string; botId: string; createdAt: Date; updatedAt: Date };
-type RunRow = { id?: string; status: string; updatedAt: Date };
-type ReplyRow = { id: string; runId?: string | null; blocks: unknown; createdAt?: Date };
+type TaskRow = { taskId: string; status: string; botId: string; createdAt: Date; updatedAt: Date };
+type ReplyRow = { id: string; blocks: unknown; createdAt?: Date };
 
-/** What the public API says about a task: its newest run's state and the bot's replies. */
-export function publicTaskView(task: TaskRow, runs: RunRow[], replies: ReplyRow[]): PublicTask {
-  const latest = runs.at(-1);
-  const runStatus = publicTaskStatus(latest?.status);
+/** What the public API says about a task: its run's state and the bot's replies. */
+export function publicTaskView(task: TaskRow, replies: ReplyRow[]): PublicTask {
+  const runStatus = publicTaskStatus(task.status);
   const texts: string[] = [];
   let question: string | null = null;
   for (const reply of replies) {
@@ -70,20 +67,17 @@ export function publicTaskView(task: TaskRow, runs: RunRow[], replies: ReplyRow[
       question = questionOf(block) ?? question;
     }
   }
-  const latestReplies =
-    latest?.id !== undefined ? replies.filter((reply) => reply.runId === latest.id) : replies;
-  const toolQuestion = latestReplies
+  const toolQuestion = replies
     .flatMap((reply) => storedMessageBlocks(reply))
     .some(openToolQuestion);
   const status = runStatus === "working" && toolQuestion ? "needs_input" : runStatus;
   // A new reply changes the task even when its run row does not.
   const updatedAt = [
     task.updatedAt,
-    ...runs.map((run) => run.updatedAt),
     ...replies.flatMap((reply) => (reply.createdAt ? [reply.createdAt] : [])),
   ].reduce((a, b) => (b > a ? b : a));
   return {
-    id: task.id,
+    id: task.taskId,
     object: "task",
     bot_id: task.botId,
     status,
@@ -95,17 +89,19 @@ export function publicTaskView(task: TaskRow, runs: RunRow[], replies: ReplyRow[
   };
 }
 
-export async function readPublicTaskWithLatestRun(
+export async function readPublicTaskWithRun(
   prisma: PrismaClient | Prisma.TransactionClient,
   owner: { taskId: string; userId: string; spaceId: string },
   /** Reads only the replies written before this message seq. */
   beforeSeq?: number,
-): Promise<{ task: PublicTask; latestRun: { id: string; createdAt: Date } | null } | null> {
-  const task = await prisma.task.findFirst({
-    where: { id: owner.taskId, userId: owner.userId, spaceId: owner.spaceId },
+): Promise<{ task: PublicTask; run: { id: string; createdAt: Date } } | null> {
+  const task = await prisma.run.findFirst({
+    where: { taskId: owner.taskId, userId: owner.userId, spaceId: owner.spaceId },
     select: {
       id: true,
       threadId: true, // SECONDFIRE: data-levels
+      taskId: true,
+      status: true,
       botId: true,
       createdAt: true,
       updatedAt: true,
@@ -115,10 +111,6 @@ export async function readPublicTaskWithLatestRun(
           access: true,
           members: { where: { userId: owner.userId }, select: { userId: true } },
         },
-      },
-      runs: {
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        select: { id: true, status: true, createdAt: true, updatedAt: true },
       },
     },
   });
@@ -135,19 +127,18 @@ export async function readPublicTaskWithLatestRun(
   // with its last reply, never as ended without it. Its end event reads both again.
   const replies = await prisma.message.findMany({
     where: {
-      runId: { in: task.runs.map((run) => run.id) },
+      runId: task.id,
       role: "bot",
       ...(beforeSeq === undefined ? {} : { seq: { lt: beforeSeq } }),
     },
     orderBy: { seq: "asc" },
-    select: { id: true, runId: true, blocks: true, createdAt: true },
+    select: { id: true, blocks: true, createdAt: true },
   });
-  const latest = task.runs.at(-1);
   const restricted = await restrictedMemoryThreadIds(prisma, [task.threadId]); // SECONDFIRE: data-levels
   return {
-    task: publicTaskView(task, task.runs, restricted.size ? [] : replies),
-    latestRun: latest ? { id: latest.id, createdAt: latest.createdAt } : null,
-  };
+    task: publicTaskView(task, restricted.size ? [] : replies),
+    run: { id: task.id, createdAt: task.createdAt },
+  }; // SECONDFIRE: data-levels
 }
 
 /**
@@ -160,6 +151,6 @@ export async function readPublicTask(
   /** Reads only the replies written before this message seq. */
   beforeSeq?: number,
 ): Promise<PublicTask | null> {
-  const result = await readPublicTaskWithLatestRun(prisma, owner, beforeSeq);
+  const result = await readPublicTaskWithRun(prisma, owner, beforeSeq);
   return result?.task ?? null;
 }

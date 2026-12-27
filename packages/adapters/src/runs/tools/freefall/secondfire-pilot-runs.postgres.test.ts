@@ -136,11 +136,14 @@ describePostgres("Which runs are Pilot runs, on PostgreSQL", () => {
       const userId = who === "colleague" ? colleague : who === "guest" ? guest : identity.userId;
       const create = async (threadId: string, fields: Partial<Prisma.RunUncheckedCreateInput>) => {
         const scope = { spaceId, userId, botId, threadId };
-        const task = await system.task.create({
-          data: { ...scope, prompt: "Guarda lo schermo", status: "queued" },
-        });
         const run = await system.run.create({
-          data: { ...scope, taskId: task.id, trigger: "user", status: "queued", ...fields },
+          data: {
+            ...scope,
+            prompt: "Guarda lo schermo",
+            trigger: "user",
+            status: "queued",
+            ...fields,
+          },
         });
         return run.id;
       };

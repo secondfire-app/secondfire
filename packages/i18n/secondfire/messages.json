@@ -5287,6 +5287,238 @@
     "br969w": {
       "message": "Your trial ends and Google Play charges {price} today.",
       "translation": "Oggi termina la prova e Google Play ti addebita {price}."
+    },
+    "vZiKwJ": {
+      "message": "API keys must contain at least {ORGANIZATION_MODEL_API_KEY_MIN_LENGTH} characters.",
+      "translation": "Le chiavi API devono contenere almeno {ORGANIZATION_MODEL_API_KEY_MIN_LENGTH} caratteri."
+    },
+    "S6jGz_": {
+      "message": "All caught up",
+      "translation": "Niente in sospeso"
+    },
+    "a7elOM": {
+      "message": "App connection",
+      "translation": "Collegamento all’app"
+    },
+    "yb_fjw": {
+      "message": "Approval",
+      "translation": "Approvazione"
+    },
+    "qmV0qR": {
+      "message": "Approval queue",
+      "translation": "Richieste da approvare"
+    },
+    "UCzDhN": {
+      "message": "Back to chats",
+      "translation": "Torna alle chat"
+    },
+    "uqf-ye": {
+      "message": "Bot knowledge",
+      "translation": "Conoscenze del bot"
+    },
+    "gHCMwp": {
+      "message": "Bot message",
+      "translation": "Messaggio del bot"
+    },
+    "vdfSg5": {
+      "message": "Call model ID",
+      "translation": "ID del modello per le chiamate"
+    },
+    "e5TCRC": {
+      "message": "Card context",
+      "translation": "Contesto della richiesta"
+    },
+    "_wR7sz": {
+      "message": "Cards you approve or answer will appear here.",
+      "translation": "Qui vedrai le richieste che hai approvato o a cui hai risposto."
+    },
+    "xIf6Mc": {
+      "message": "Check for duplicate or reserved header names and invalid characters.",
+      "translation": "Controlla se ci sono intestazioni duplicate, nomi riservati o caratteri non validi."
+    },
+    "fb0Jyp": {
+      "message": "Choice",
+      "translation": "Scelta"
+    },
+    "1VZU4b": {
+      "message": "Could not load cards right now.",
+      "translation": "Al momento non riesco a caricare le richieste."
+    },
+    "jwIPZG": {
+      "message": "Could not load cards.",
+      "translation": "Impossibile caricare le richieste."
+    },
+    "NQwqYF": {
+      "message": "Could not reach the model server.",
+      "translation": "Impossibile raggiungere il server del modello."
+    },
+    "cw_vp3": {
+      "message": "Could not test model",
+      "translation": "Impossibile provare il modello"
+    },
+    "ZCiA6h": {
+      "message": "Create {name} OAuth client (personal)",
+      "translation": "Crea un client OAuth personale per {name}"
+    },
+    "7p5kLi": {
+      "message": "Dashboard",
+      "translation": "Riepilogo"
+    },
+    "Y1WnIF": {
+      "message": "Enter a URL",
+      "translation": "Inserisci un indirizzo web"
+    },
+    "1ncUZE": {
+      "message": "Follow-up",
+      "translation": "Seguito"
+    },
+    "QBcnOU": {
+      "message": "Knowledge & apps",
+      "translation": "Conoscenze e app"
+    },
+    "C9tUam": {
+      "message": "Multi-account client",
+      "translation": "Client per più account"
+    },
+    "uTjOjq": {
+      "message": "No resolved cards yet",
+      "translation": "Nessuna richiesta risolta"
+    },
+    "6I7cJR": {
+      "message": "Open chat",
+      "translation": "Apri chat"
+    },
+    "rP5Sci": {
+      "message": "Others can use",
+      "translation": "Cosa possono usare gli altri"
+    },
+    "OTxVso": {
+      "message": "Pending ({pendingCount})",
+      "translation": "In attesa ({pendingCount})"
+    },
+    "xyudit": {
+      "message": "Pending approval cards from your bots will appear here.",
+      "translation": "Qui vedrai le richieste di approvazione dei tuoi bot."
+    },
+    "SBjT6C": {
+      "message": "People in this room can read {botName}’s memory, skills, and pages, and use its connected apps.",
+      "translation": "Chi partecipa a questa stanza può leggere la memoria, le competenze e le pagine di {botName} e usare le app collegate."
+    },
+    "4vU8pc": {
+      "message": "People in this room can read {botName}’s memory, skills, and pages.",
+      "translation": "Chi partecipa a questa stanza può leggere la memoria, le competenze e le pagine di {botName}."
+    },
+    "DWmvFc": {
+      "message": "People in this room can read {bot}’s memory, skills, and pages, and use its connected apps.",
+      "translation": "Chi partecipa a questa stanza può leggere la memoria, le competenze e le pagine di {bot} e usare le app collegate."
+    },
+    "u3Zrqc": {
+      "message": "People in this room can read {bot}’s memory, skills, and pages.",
+      "translation": "Chi partecipa a questa stanza può leggere la memoria, le competenze e le pagine di {bot}."
+    },
+    "J4AwcA": {
+      "message": "Pick a resolved card on the left to review its context.",
+      "translation": "Scegli una richiesta risolta a sinistra per rileggere la conversazione."
+    },
+    "c9Vt69": {
+      "message": "Primary bot",
+      "translation": "Bot principale"
+    },
+    "OQvcJM": {
+      "message": "Proactive suggestions",
+      "translation": "Suggerimenti spontanei"
+    },
+    "bfgr_e": {
+      "message": "Question",
+      "translation": "Domanda"
+    },
+    "tYr3fo": {
+      "message": "Review and answer pending approval cards across your bots in one place",
+      "translation": "Rivedi le richieste di approvazione di tutti i bot e rispondi qui"
+    },
+    "YVhTD-": {
+      "message": "Select a card",
+      "translation": "Seleziona una richiesta"
+    },
+    "sMfWgP": {
+      "message": "Send a sample request to the saved model. Your provider may charge for it. No tools will run.",
+      "translation": "Invia una richiesta di prova al modello salvato. Il fornitore potrebbe addebitarti un costo. Nessuno strumento verrà usato."
+    },
+    "GjpPc4": {
+      "message": "Speech server",
+      "translation": "Server vocale"
+    },
+    "q2RH-n": {
+      "message": "Test model",
+      "translation": "Prova il modello"
+    },
+    "UmT-VH": {
+      "message": "Test model?",
+      "translation": "Vuoi provare il modello?"
+    },
+    "ZuV38b": {
+      "message": "Testing…",
+      "translation": "Prova in corso…"
+    },
+    "EAzS5a": {
+      "message": "The model replied without the expected tool call.",
+      "translation": "Il modello ha risposto senza richiedere lo strumento previsto."
+    },
+    "ewiVIg": {
+      "message": "The model returned a valid tool call.",
+      "translation": "Il modello ha richiesto correttamente lo strumento."
+    },
+    "YutkIA": {
+      "message": "The model test timed out.",
+      "translation": "Il modello non ha risposto in tempo."
+    },
+    "D1lZbZ": {
+      "message": "The server accepted the request but the reply was incomplete.",
+      "translation": "Il server ha accettato la richiesta ma la risposta è incompleta."
+    },
+    "VcEljf": {
+      "message": "The server denied access. Check the connection credentials.",
+      "translation": "Il server ha negato l’accesso. Controlla le credenziali del collegamento."
+    },
+    "1B7qWN": {
+      "message": "The server returned an error. Check the model, thinking level and protocol or try again later.",
+      "translation": "Errore del server. Controlla il modello, il livello di ragionamento e il protocollo o riprova più tardi."
+    },
+    "wDxE_P": {
+      "message": "This prompt is no longer awaiting an answer.",
+      "translation": "Questa richiesta non attende più una risposta."
+    },
+    "Z72HBE": {
+      "message": "This room only",
+      "translation": "Solo questa stanza"
+    },
+    "kjAL4v": {
+      "message": "Ticket",
+      "translation": "Attività"
+    },
+    "2lN9cx": {
+      "message": "Unavailable connection",
+      "translation": "Collegamento non disponibile"
+    },
+    "7_m144": {
+      "message": "View thread",
+      "translation": "Vedi discussione"
+    },
+    "2-9yy9": {
+      "message": "View thread: {excerpt}",
+      "translation": "Vedi discussione “{excerpt}”"
+    },
+    "a8hlUc": {
+      "message": "When a bot asks for your approval, its conversation context and card appear here.",
+      "translation": "Quando un bot chiede la tua approvazione, qui trovi la richiesta e i messaggi precedenti."
+    },
+    "vZb9-_": {
+      "message": "{label} (speech only)",
+      "translation": "{label} (solo sintesi vocale)"
+    },
+    "PfmldK": {
+      "message": "{label}, Thread",
+      "translation": "{label}, discussione"
     }
   },
   "ja": {

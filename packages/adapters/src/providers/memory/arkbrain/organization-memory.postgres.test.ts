@@ -410,10 +410,9 @@ it.skipIf(!enabled || !url || !keyFile)(
         status: "running",
       };
       const run = await directory(async () => {
-        const task = await prisma.task.create({
-          data: { ...now, prompt: "Read the Acero files." },
+        return prisma.run.create({
+          data: { ...now, prompt: "Read the Acero files.", trigger: "user" },
         });
-        return prisma.run.create({ data: { ...now, taskId: task.id, trigger: "user" } });
       });
       const agent = { ...context, runId: run.id, threadId: run.threadId };
       const restrictedThread = () =>
@@ -815,7 +814,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       const laterRun = await directory(async () => {
         await prisma.bot.update({ where: { id: bot.id }, data: { notifyOnFinish: true } });
         const later = await prisma.run.create({
-          data: { ...now, taskId: run.taskId, trigger: "user", status: "completed" },
+          data: { ...now, prompt: "Follow up", trigger: "user", status: "completed" },
         });
         await prisma.message.create({
           data: {

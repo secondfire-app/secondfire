@@ -2,7 +2,11 @@ import { isBackgroundRunTrigger } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { findDefaultVoiceCredential } from "@rakazo/db";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
-import { createVoiceProvider, isVoiceProviderId } from "../voice/voice-factory.js";
+import {
+  createVoiceProvider,
+  isVoiceProviderId,
+  voiceCatalogEntry,
+} from "../voice/voice-factory.js";
 import { knownVoiceProvider } from "../voice/voice-providers.js"; // SECONDFIRE: continuous-voice
 
 /**
@@ -68,5 +72,6 @@ async function realtimeVoiceReady(
   if (!credential || !isVoiceProviderId(credential.provider)) return false;
   // SECONDFIRE: continuous-voice
   if (knownVoiceProvider(credential.provider)?.personalLiveOnly) return false;
+  if (voiceCatalogEntry(credential.provider)?.realtimeOnly) return false;
   return createVoiceProvider(credential.provider).describe().capabilities.realtime === true;
 }

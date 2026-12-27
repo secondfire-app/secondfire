@@ -363,11 +363,11 @@ describe.skipIf(!enabled)("Koala guest memory and skill access on PostgreSQL", (
         expect(routineRunIds).toHaveLength(1);
         for (const id of [runId, routineRunIds[0]!]) {
           const run = await system.run.findUniqueOrThrow({
+            select: { prompt: true },
             where: { id },
-            include: { task: true },
           });
-          if (allowed) expect(run.task.prompt).toContain(spec.body);
-          else expect(run.task.prompt).toBe(prompt);
+          if (allowed) expect(run.prompt).toContain(spec.body);
+          else expect(run.prompt).toBe(prompt);
         }
 
         await runAsTenant(person, async () => {

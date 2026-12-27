@@ -37,15 +37,12 @@ export async function stageJohnnyTurn(
   const preferred = bot.modelProvider === "local" ? bot.modelId : process.env.PI_DEFAULT_MODEL;
   const modelId = preferred && granted.has(preferred) ? preferred : [...granted].sort()[0];
   if (!modelId) return;
-  const task = await tx.task.create({
-    data: { ...owner, botId, threadId: chat.id, prompt: input.text, status: "queued" },
-  });
   const run = await tx.run.create({
     data: {
       ...owner,
       botId,
       threadId: chat.id,
-      taskId: task.id,
+      prompt: input.text,
       status: "queued",
       trigger: "user",
       modelProvider: "local",

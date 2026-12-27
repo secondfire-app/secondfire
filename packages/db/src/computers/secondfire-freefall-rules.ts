@@ -57,7 +57,6 @@ export async function freefallStandingRun(
       threadId,
       trigger,
       bot: { spaceId, userId, archivedAt: null },
-      task: { ...scope, threadId },
       thread: {
         spaceId,
         userId,
@@ -110,16 +109,15 @@ export async function freefallStandingRun(
     },
     select: {
       id: true,
-      task: scheduled && {
-        select: { prompt: true, routinePromptLength: true, routinePromptSnapshot: true },
-      },
+      prompt: scheduled,
+      routinePromptLength: scheduled,
+      routinePromptSnapshot: scheduled,
     },
   });
   if (!current) return false;
   if (!scheduled) return true;
   // The queued task keeps the original boundary even if the watch was edited.
-  const task = current.task;
-  return task.routinePromptSnapshot || task.routinePromptLength === task.prompt.length;
+  return current.routinePromptSnapshot || current.routinePromptLength === current.prompt.length;
 }
 
 // A settings edit has no bot. Only a verified owner approval in a private run

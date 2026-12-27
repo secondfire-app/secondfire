@@ -18,7 +18,7 @@ import {
   PrivateChatComputerOffError,
   parseComputerMode,
 } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import { getLogger } from "@rakazo/logging";
 import { createApprovedEffectReplayQueue } from "../../approvals/approval-effect.js";
 import { replayOutsideText, taskPromptIsOutside } from "../../approvals/review-target-sources.js";
 import { loadGroupContext } from "../../bots/group-handoff.js";
@@ -53,7 +53,10 @@ import { phoneCallToolAccess } from "../../phone-calls/phone-call-tool-access.js
 import { backOffRoutineAfterAccountError } from "../../routines/routine-backoff.js";
 import { pauseRoutineAfterRepeatedFailures } from "../../routines/routine-failure-pause.js";
 import { ROUTINE_WATCH_NOTE_START } from "../../routines/routine-watch.prompt.js"; // SECONDFIRE: command-lab
-import { filterStrategicInitiativeTools } from "../../routines/strategic-initiative.js";
+import {
+  filterStrategicInitiativeTools,
+  isPersonalCheckIn,
+} from "../../routines/strategic-initiative.js";
 import {
   createEarlierFileQueue,
   listCurrentTurnFiles,
@@ -67,7 +70,6 @@ import {
   recentThreadFilesInstruction,
 } from "../../storage/thread-artifacts.prompt.js";
 import { helperToolAllowed } from "../../tasks/background-helpers.js";
-import { runningHelpers } from "../../tasks/running-helpers.js";
 import { TASK_CATALOG_GUIDANCE } from "../../tasks/task-catalog.prompt.js";
 import { agentConnectionTools } from "../../tools/builtin.tool-definition.js";
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
@@ -93,7 +95,12 @@ import { RECENT_TURN_IMAGE_TURNS } from "../turn/run-turn-images.js";
 import { refreshTakeoverContinuePlan } from "../turn/takeover-resume.js";
 import { newestHistoryResults } from "../turn/tool-step-calls.js";
 import type { ThreadHistory, TurnContext } from "./run-assembly-history.js";
-import type { ConnectedRun, RunRecords, SavedTurn } from "./run-assembly-records.js";
+import type {
+  ConnectedRun,
+  PreloadedRunMetadata,
+  RunRecords,
+  SavedTurn,
+} from "./run-assembly-records.js";
 import { isFreshChat } from "./run-assembly-records.js";
 import { runBrowserRouting } from "./run-browser-routing.js";
 import {
@@ -500,63 +507,6 @@ export async function prepareRunComputer(
 
 export type PreparedRunComputer = Awaited<ReturnType<typeof prepareRunComputer>>;
 
-type PreloadedRunMetadata = {
-  hasMessagingIdentity: boolean;
-  emailName: { name: string } | null;
-  teammates: Array<{ id: string; name: string; description: string }>;
-  otherGroups: Array<{ id: string }>;
-  runningSubagents: Awaited<ReturnType<typeof runningHelpers>> | undefined;
-};
-
-export async function preloadRunMetadata(
-  hold: RunHold,
-  records: RunRecords,
-): Promise<PreloadedRunMetadata> {
-  const { deps, run } = hold;
-  const { bot, conversationThread, privateMemberUserId, thread } = records;
-  const [hasMessagingIdentity, emailName, teammates, otherGroups, runningSubagents] =
-    await Promise.all([
-      deps.messaging?.hasIdentity(bot, privateMemberUserId) ?? false,
-      deps.inboundEmailDomain
-        ? deps.prisma.botEmailAddress.findUnique({
-            where: { botId: bot.id },
-            select: { name: true },
-          })
-        : null,
-      conversationThread.groupId
-        ? []
-        : deps.prisma.bot.findMany({
-            where: {
-              spaceId: run.spaceId,
-              archivedAt: null,
-              id: { not: bot.id },
-              thread: { isNot: null },
-            },
-            select: { id: true, name: true, description: true },
-            orderBy: { createdAt: "asc" },
-            take: BOT_DIRECTORY_LIMIT,
-          }),
-      deps.prisma.chatGroup.findMany({
-        where: {
-          spaceId: run.spaceId,
-          archivedAt: null,
-          thread: { isNot: null },
-          members: { some: { botId: bot.id } },
-          ...(conversationThread.groupId ? { id: { not: conversationThread.groupId } } : {}),
-        },
-        select: { id: true },
-        take: 1,
-      }),
-      helperToolAllowed("stop_subagent", run.trigger) && !records.nonOwnerChatRun
-        ? bestEffort(
-            "load running subagents",
-            runningHelpers(deps.prisma, { threadId: thread.id, botId: run.botId }),
-          )
-        : Promise.resolve(undefined),
-    ]);
-  return { hasMessagingIdentity, emailName, teammates, otherGroups, runningSubagents };
-}
-
 export async function resolveRunCapabilities(
   services: RunExecutorServices,
   hold: RunHold,
@@ -576,8 +526,15 @@ export async function resolveRunCapabilities(
   const { deps, run, runId } = hold;
   const { pinnedTurnModels, savedComputerMode, resolveCheckpointModel, storedTurnCheckpoint } =
     parts.saved;
-  const { bot, messagingChannelRun, nonOwnerChatRun, conversationRun, conversationThread, origin } =
-    parts.records;
+  const {
+    bot,
+    messagingChannelRun,
+    nonOwnerChatRun,
+    teamChatAccess,
+    conversationRun,
+    conversationThread,
+    origin,
+  } = parts.records;
   const { people } = parts.thread;
   const { scripted } = parts.model; // SECONDFIRE: memory
   const { computerAvailable, graphical, modelSeesImages } = parts.computer;
@@ -629,7 +586,7 @@ export async function resolveRunCapabilities(
       messagingChannelRun
         ? messagingChannelPrivacyBlock()
         : nonOwnerChatRun
-          ? nonOwnerChatPrivacyBlock()
+          ? nonOwnerChatPrivacyBlock(teamChatAccess)
           : null,
     ]
       .filter(Boolean)
@@ -767,6 +724,7 @@ export async function selectRunTools(
     conversationRun,
     nonOwnerMessagingRun,
     nonOwnerChatRun,
+    teamChatAccess,
     sourceBlocks,
     task,
     conversationThread,
@@ -898,6 +856,7 @@ export async function selectRunTools(
       cloudAgentCleanupEnabled,
       paymentWalletEnabled,
       messagingChannelRun: nonOwnerChatRun,
+      teamChatAccess: nonOwnerMessagingRun ? teamChatAccess : undefined,
       voiceCall,
       disabledBuiltinTools: botDisabledTools, // SECONDFIRE: guests
       fleetManagement: bot.fleetManagement,
@@ -930,18 +889,22 @@ export async function selectRunTools(
       ? agentConnectionTools.filter((tool) => !disabledBuiltinTools.has(tool.name))
       : []),
   ];
-  const strategicBuiltins = filterStrategicInitiativeTools(builtins, {
-    trigger: run.trigger,
-    clientNonce: run.clientNonce,
-  });
+  const strategicBuiltins = isPersonalCheckIn(run)
+    ? []
+    : filterStrategicInitiativeTools(builtins, run);
   const exposedConnectorTools = discovered.flatMap((tool) => {
     const name = dispatchToolName(tool);
     return name ? [{ ...tool, name }] : [];
   });
-  const strategicConnectorTools = filterStrategicInitiativeTools(exposedConnectorTools, {
-    trigger: run.trigger,
-    clientNonce: run.clientNonce,
-  });
+  const strategicConnectorTools = isPersonalCheckIn(run)
+    ? exposedConnectorTools.filter((tool) =>
+        connectedPlugins.some(
+          (connection) =>
+            connection.connectorId === tool.route?.connectorId &&
+            (!tool.route.connectionId || tool.route.connectionId === connection.id),
+        ),
+      )
+    : filterStrategicInitiativeTools(exposedConnectorTools, run);
   const connectorTools = new Map(strategicConnectorTools.map((tool) => [tool.name, tool] as const));
   const trustLoaders = createRunTrustLoaders(deps, {
     run,
@@ -969,9 +932,9 @@ export async function selectRunTools(
   }
   const initialOutsideText = replayOutsideText(recordedHistory, newestHistoryResults(history));
   // The creation intro only asks what the bot is for (see selectBuiltinToolsForRun),
-  // and non-owner chat runs never reach the owner's connected apps.
+  // and non-owner chat runs reach connected apps only when the room's policy allows them.
   const tools =
-    run.trigger === "created" || nonOwnerMessagingRun
+    run.trigger === "created" || (nonOwnerMessagingRun && teamChatAccess !== "knowledge_and_apps")
       ? strategicBuiltins
       : [...strategicBuiltins, ...strategicConnectorTools];
   const unavailableToolReasons = unavailableBuiltinToolReasons(

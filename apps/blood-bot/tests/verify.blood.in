@@ -23,7 +23,9 @@ priv fn drive(mut d: Driver, mut sh: ui.Window, mut w: ui.Scene<Msg>, mut s: Sta
     d.sequence += 1
     d.changed = true
     if get(data, "quit").as_bool() ?? false { return false }
-    if !field(data, "shot").is_empty() {
+    if get(data,"commands").as_bool() ?? false {
+        w.input_with(mut s,.Key { key:.Char {ch:'k'},mods:ui.Mods {cmd:true} },draw,on)
+    } else if !field(data, "shot").is_empty() {
         d.shot = field(data, "shot")
         w.invalidate()
     } else if get(data, "width").as_u64() is .Some(width) {
@@ -52,6 +54,8 @@ priv fn drive(mut d: Driver, mut sh: ui.Window, mut w: ui.Scene<Msg>, mut s: Sta
         w.input_with(mut s,.Wheel {x:140.0,y:300.0,dy:dy.to_f32()},draw,on)
     } else if get(data, "text").as_str() is .Some(value) {
         let id = if field(data, "field") == "search" { ui.key("window").child("root").child("sidebar").child("top").child("filter") }
+        else if field(data,"field")=="origin" {ui.key("window").child("root").child("servers").child("form").child("origin")}
+        else if field(data,"field").starts_with("account-") {ui.key("window").child("root").child("login").child("form").child(std.text.strip_prefix(field(data,"field"),"account-") ?? "")}
         else if field(data,"field")=="remote" {ui.key("window").child("root").child("chat").child("work").child("remote-controls").child("input")}
         else if field(data,"field")=="group" {ui.key("window").child("root").child("organize").child("name")}
         else if field(data,"field")=="organization" {ui.key("window").child("organize-shade").child("dialog").child("content").child("name")}
@@ -75,7 +79,11 @@ priv fn drive(mut d: Driver, mut sh: ui.Window, mut w: ui.Scene<Msg>, mut s: Sta
             let .Some(n) = w.slab.v.decl.msg[i] else { continue }
             if w.bindings[w.routing.current ?? 0].msgs[n.to_u64()].label == target {
                 let id = w.slab.v.decl.id[i]
-                if get(data,"pointer").as_bool() ?? false {
+                if get(data,"hover").as_bool() ?? false {
+                    let .Some(rect)=w.rect_of(id) else {return true}
+                    w.input_with(mut s,.Move {x:rect.x+rect.w*0.5,y:rect.y+rect.h*0.5},draw,on)
+                    w.invalidate()
+                } else if get(data,"pointer").as_bool() ?? false {
                     let .Some(rect)=w.rect_of(id) else {return true}
                     let x=rect.x+rect.w*0.5
                     let y=rect.y+rect.h*0.5

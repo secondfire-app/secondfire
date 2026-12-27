@@ -99,11 +99,8 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
       const scope = { spaceId, userId, botId };
       const thread = await system.thread.findFirst({ where: { botId } });
       const at = { ...scope, threadId: thread!.id };
-      const task = await system.task.create({
-        data: { ...at, prompt: "Ordine 12", status: "running" },
-      });
       const run = await system.run.create({
-        data: { ...at, taskId: task.id, trigger: "user", status: "running" },
+        data: { ...at, prompt: "Ordine 12", trigger: "user", status: "running" },
       });
       const { id: job } = await system.externalEffect.create({
         data: {

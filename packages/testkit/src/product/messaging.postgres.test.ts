@@ -260,22 +260,12 @@ describeMessaging("messaging surface journeys", () => {
 
     // The owner started a turn in the app; it is still queued when the text arrives.
     const thread = await prisma.thread.findFirstOrThrow({ where: { botId: identity.botId } });
-    const task = await prisma.task.create({
-      data: {
-        spaceId: identity.spaceId,
-        botId: identity.botId,
-        threadId: thread.id,
-        userId: identity.userId,
-        prompt: "Plan the offsite",
-        status: "queued",
-      },
-    });
     const appRun = await prisma.run.create({
       data: {
         spaceId: identity.spaceId,
         botId: identity.botId,
         threadId: thread.id,
-        taskId: task.id,
+        prompt: "Plan the offsite",
         userId: identity.userId,
         status: "queued",
         trigger: "user",
@@ -365,15 +355,13 @@ describeMessaging("messaging surface journeys", () => {
     const identity = await requireIdentity(sender);
     const runsBefore = await prisma.run.count({ where: { botId: identity.botId } });
 
-    // SECONDFIRE: tests
-    // 2. Only a verified reply can approve the invitation.
+    // 2. The owner approves by text command over iMessage; SMS cannot prove the sender.
     await waitForInviteSent(sender);
     const yes = await app.request(
       emulator.buildInboundRequest({
         fromNumber: sender,
         content: "YES",
         handle: `grp-yes-${stamp}`,
-        service: "iMessage", // SECONDFIRE: tests
       }),
     );
     expect(yes.status).toBe(200);

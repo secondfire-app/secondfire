@@ -6,6 +6,7 @@ import path from "node:path";
 import type { HostScreen } from "@rakazo/adapters/host-screen";
 import { startUserDeviceClient } from "@rakazo/adapters/user-device-client";
 import type { DesktopLocalStackState, DesktopSetup } from "@rakazo/contracts";
+import { setForkNode } from "@rakazo/core/node/node-process";
 import { bestEffort } from "@rakazo/logging";
 import type { Session } from "electron";
 import {
@@ -65,6 +66,7 @@ import "./system/desktop-push-install.js";
 import { liveWindowFrames, macControlHelper } from "./point-ask/point-backend.js";
 import { liveWindowTarget } from "./point-ask/point-controller.js";
 import { startWindowWatch } from "./secondfire-window-watch/window-watch-electron.js"; // SECONDFIRE: own-window-watch
+import { installGpuCrashFallback } from "./system/gpu-fallback.js";
 import {
   configureDesktopMonitoring,
   desktopReportsErrors,
@@ -75,6 +77,7 @@ import {
 } from "./system/monitoring.js";
 import { createSystemSpeech } from "./system/system-speech.js";
 import { focusDesktopComposer } from "./system/tray-quick-ask.js";
+import { forkUtility } from "./system/utility-process.js";
 import {
   confirmRemoteComputerAccess,
   createComputerAccessHandler,
@@ -168,6 +171,8 @@ import { isMcpOAuthServerId, mcpOAuthPartition } from "./windows/window-open.js"
 
 process.setSourceMapsEnabled(true);
 installDesktopEarlyErrorReporting();
+// The packaged binary cannot run as Node, so Node scripts run in utility processes.
+setForkNode(forkUtility);
 const PERFORMANCE_USER_DATA = process.env.RAKAZO_PERFORMANCE_USER_DATA;
 /** Test hook: where the app-managed stack answers. Mode `new` still requires loopback. */
 const LOCAL_WEB_URL = process.env.RAKAZO_LOCAL_WEB_URL?.trim() || DEFAULT_LOCAL_WEB_URL;
@@ -183,6 +188,7 @@ const updaterEnvironment = {
   packaged: app.isPackaged && existsSync(path.join(process.resourcesPath, "app-update.yml")),
   version: app.getVersion(),
   disabled: secondfireDesktop.updatesOff() || process.env.RAKAZO_DISABLE_AUTO_UPDATE === "1", // SECONDFIRE: distribution
+  installOnQuit: process.platform !== "win32",
   installedVersion: process.platform === "darwin" ? installedBundleVersion : undefined,
 };
 let hostScreen: HostScreen | undefined;
@@ -601,6 +607,7 @@ const deepLinks = hasSingleInstanceLock
     })
   : undefined;
 if (!hasSingleInstanceLock) app.quit();
+else installGpuCrashFallback(app);
 app.whenReady().then(async () => {
   if (await secondfireDesktop.awaitLegacyAppClosed()) return; // SECONDFIRE: brand
   if (!hasSingleInstanceLock) return;
@@ -621,7 +628,7 @@ app.whenReady().then(async () => {
     },
     undefined,
     () => {
-      desktop.quitting = false;
+      desktop.quitting = desktop.installingUpdate = false;
     },
     !secondfireDesktop.updatesOff() && process.platform === "linux" // SECONDFIRE: distribution
       ? (update) => verifyDownloadedLinuxUpdate(update, (url, signal) => net.fetch(url, { signal }))
@@ -800,7 +807,7 @@ app.whenReady().then(async () => {
       ...stackDeps,
       hostComputer: desktop.hostComputer?.connection,
       serverBundle: bundle,
-      nodeBinary: process.execPath,
+      forkNode: forkUtility,
       env: process.env,
       uid: process.getuid?.() ?? 0,
       fetch: (url, init) => net.fetch(url, { ...init, bypassCustomProtocolHandlers: true }),
@@ -929,9 +936,7 @@ app.whenReady().then(async () => {
   handleIpc("desktop.update.install", () => installUpdate(), updateState);
   handleIpc("desktop.offline.state", (event) => offlineStateFor(event.sender));
   handleIpc("desktop.offline.retry", (event) => retryOfflineWindow(event.sender));
-  handleIpc("desktop.offline.changeServer", () => {
-    showSetupWindow();
-  });
+  handleIpc("desktop.offline.changeServer", () => void showSetupWindow());
   registerSetupIpc({
     userDataDir,
     appOpener,
@@ -974,11 +979,9 @@ app.whenReady().then(async () => {
       void desktop.localStack.start();
       showSetupWindow();
     }
-  } else if (target.source !== "env") {
+  } else {
     // A stack an earlier session left running is taken back when it answers at the saved address.
     if (target.source === "saved") await desktop.localStack.servesAddress(target.url);
-    await openInitialServer(target.url);
-  } else {
     await openInitialServer(target.url);
   }
   deepLinks?.finishStartup(tray.startTray());
