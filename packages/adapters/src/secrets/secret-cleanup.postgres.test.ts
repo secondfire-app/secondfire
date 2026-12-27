@@ -158,7 +158,8 @@ describePostgres("secret cleanup (PostgreSQL)", () => {
     const subscriptions = "pilot_web_push_devices.ciphertext";
     // Pilot only seals sign-ins locally, with the vault key or EncryptedSecretStore.
     // SECONDFIRE: freefall-engine
-    const local = [archives, subscriptions, "pilot_sign_ins.ciphertext"];
+    const signIns = ["pilot_sign_ins", "pilot_person_sign_ins"].map((one) => `${one}.ciphertext`);
+    const local = [archives, subscriptions, ...signIns]; // SECONDFIRE: freefall-engine
     expect(columns.map(({ name }) => name).sort()).toEqual(
       [...holderColumns.checked, ...holderColumns.neverRemote, ...local].sort(),
     );

@@ -3123,6 +3123,27 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
     });
 
+    it("deletes what the site gave them with the person, bot or space", async () => {
+      asksToSignIn();
+      signsIn();
+      await signedIn();
+      const { userId, botId, spaceId } = identity;
+      await system.$transaction(async (tx) => {
+        const rows = () => tx.$queryRaw`SELECT 1 FROM pilot_person_sign_ins`;
+        for (const remove of [
+          () => tx.user.delete({ where: { id: userId } }),
+          () => tx.bot.delete({ where: { id: botId } }),
+          () => tx.space.delete({ where: { id: spaceId } }),
+        ]) {
+          expect(await rows()).toHaveLength(1);
+          await tx.$executeRaw`SAVEPOINT before_removal`;
+          await remove();
+          expect(await rows()).toHaveLength(0);
+          await tx.$executeRaw`ROLLBACK TO SAVEPOINT before_removal`;
+        }
+      });
+    });
+
     it("keeps their sign-in from before until the new one is there", async () => {
       asksToSignIn();
       signsIn();
