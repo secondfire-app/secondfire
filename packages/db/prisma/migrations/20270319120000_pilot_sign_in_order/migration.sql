@@ -12,14 +12,16 @@ ALTER TABLE pilot_sign_ins
 CREATE INDEX pilot_sign_ins_yes ON pilot_sign_ins (yes_id);
 
 -- A login may be chosen for bots of several Spaces, and whoever changes it works in one of them. Both tables hold
--- their owner to the Space at work too, so each Space is entered in turn. All of it ends with the function.
+-- their owner to the Space at work too, so each Space is entered in turn, and left at the end. The settings of the
+-- function cannot say so: only a superuser may put these two there, and the owner of a database often is none.
 CREATE FUNCTION pilot_end_sign_ins() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
-SET app.space_id = ''
-SET app.user_id = ''
 AS $$
-DECLARE one record;
+DECLARE
+  one record;
+  space text := COALESCE(current_setting('app.space_id', true), '');
+  person text := COALESCE(current_setting('app.user_id', true), '');
 BEGIN
   PERFORM set_config('app.user_id', NEW."userId", true);
   FOR one IN SELECT b.id, b."spaceId" FROM public.vault_credential_bots b WHERE b."credentialId" = NEW.id
@@ -27,6 +29,8 @@ BEGIN
     PERFORM set_config('app.space_id', one."spaceId", true);
     DELETE FROM public.pilot_sign_ins WHERE link_id = one.id;
   END LOOP;
+  PERFORM set_config('app.space_id', space, true);
+  PERFORM set_config('app.user_id', person, true);
   RETURN NULL;
 END $$;
 REVOKE ALL ON FUNCTION pilot_end_sign_ins() FROM PUBLIC;
