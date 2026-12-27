@@ -3,7 +3,7 @@ import { pilotCardTexts as wire } from "@rakazo/contracts";
 
 const says = (): Record<string, string> => ({
   [wire.job]: t({
-    message: "Let Pilot do this on the bot's screen?",
+    message: "Let Pilot do this in its own browser?",
     context: "computer command preview",
   }),
   [wire.step]: t({ message: "Allow this one action?", context: "computer command preview" }),
@@ -60,6 +60,10 @@ const says = (): Record<string, string> => ({
     context: "computer command preview",
   }),
   [wire.downloads]: t({ message: "It downloads a file.", context: "computer command preview" }),
+  [wire.plain]: t({
+    message: "This site is not secure: others on the network could read what you send.",
+    context: "computer command preview",
+  }),
   [wire.draft]: t({ message: "Only this can leave, once:", context: "computer command preview" }),
   [wire.address]: t({
     message: "It goes to this address of the site:",
@@ -138,6 +142,10 @@ export function pilotCardView({ text, detail }: { text: string; detail?: string 
     change(1, said);
     if (lines[name] === wire.nameless) change(name, said);
     for (let at = name + 1; at < lines.length; at += 1) change(at, said);
-  } else change(lines.length - 1, said);
+  } else {
+    change(lines.length - 1, said);
+    // Before it comes an address, or what is said of one.
+    if (lines.at(-2) === wire.plain) change(lines.length - 2, said);
+  }
   return { text: said[text]!, detail: lines.join("\n") };
 }

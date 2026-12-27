@@ -1,3 +1,4 @@
+import type { PilotComputer } from "@rakazo/contracts";
 import { PILOT_SITES_MAX, PilotPlanSchema } from "@rakazo/contracts";
 import { ClientError, isRecord } from "@rakazo/core";
 import type { Prisma } from "../database/client.js";
@@ -32,6 +33,12 @@ export function pilotCardOpen(request: Prisma.JsonValue) {
 }
 
 /**
+ * How a job names the start it was allowed on, now that it works in a browser of its own. A version where
+ * Pilot worked in the bot's own browser wrote the bare start, so neither ever goes on with a job of the other.
+ */
+export const inOwnBrowser = (boot: string) => `own ${boot}`;
+
+/**
  * In the transaction that wins the answer. The first card of a job gives ten minutes from this
  * moment. A later card allows its one gesture, or one more site, and never adds time. A no ends the
  * whole job.
@@ -58,14 +65,14 @@ export async function answerPilotWork(
     INSERT INTO pilot_work
       (run_id, effect_id, space_id, user_id, bot_id, computer_id, boot, activation, sites,
         expires_at)
-    SELECT r.run_id, c.effect_id, r.space_id, r.user_id, r.bot_id, r.computer_id, r.boot,
+    SELECT r.run_id, c.effect_id, r.space_id, r.user_id, r.bot_id, r.computer_id, ${plan.boot},
       p.activation, ARRAY[${plan.site}], clock_timestamp() + interval '10 minutes'
     FROM secondfire_pilot_runs r
     JOIN secondfire_pilot_confirmations c ON c.effect_id = ${id}
     JOIN secondfire_pilot_bots p ON p.space_id = r.space_id AND p.bot_id = r.bot_id
       AND p.activation = c.activation
     WHERE r.run_id = ${run.id} AND r.space_id = ${run.spaceId} AND r.user_id = ${run.userId}
-      AND r.bot_id = ${run.botId} AND r.computer_id = ${plan.computerId} AND r.boot = ${plan.boot}
+      AND r.bot_id = ${run.botId} AND r.computer_id = ${plan.computerId} AND ${inOwnBrowser("")} || r.boot = ${plan.boot}
       AND NOT r.computer ? 'listed'
     ON CONFLICT (run_id) DO UPDATE SET effect_id = EXCLUDED.effect_id,
       computer_id = EXCLUDED.computer_id, boot = EXCLUDED.boot, activation = EXCLUDED.activation,
@@ -91,11 +98,11 @@ export async function pilotWorkGrant(
     JOIN runs r ON r.id = w.run_id AND r."spaceId" = w.space_id AND r."userId" = w.user_id
       AND r."botId" = w.bot_id AND r.status = 'running'
     JOIN secondfire_pilot_runs s ON s.run_id = w.run_id AND s.computer_id = w.computer_id
-      AND s.boot = w.boot
+      AND ${inOwnBrowser("")} || s.boot = w.boot
     WHERE w.run_id = ${run.id} AND w.effect_id = ${job} AND w.space_id = ${run.spaceId}
-      AND w.user_id = ${run.userId} AND w.bot_id = ${run.botId} AND w.boot = ${boot ?? ""}
+      AND w.user_id = ${run.userId} AND w.bot_id = ${run.botId} AND w.boot = ${inOwnBrowser(boot ?? "")}
       AND NOT EXISTS (SELECT 1 FROM secondfire_pilot_burned_starts b
-        WHERE b.computer_id = w.computer_id AND b.boot = w.boot)`;
+        WHERE b.computer_id = w.computer_id AND b.boot = s.boot)`;
   if (!row || (await pilotActivation(db, run))?.id !== row.activation) return;
   const { left, calls, sites, steps } = row;
   return { left: Math.floor(left), calls, sites, steps };
@@ -150,6 +157,81 @@ export async function pilotAtWork(db: Tx, computerId: string, runId: string | nu
       AND NOT EXISTS (SELECT 1 FROM pilot_work own WHERE own.run_id = ${runId}
         AND (own.expires_at, own.run_id) < (w.expires_at, w.run_id))`;
   return Boolean(row);
+}
+
+/**
+ * The computer Pilot has for this job. Without one: it is about to be turned on, so the end of the job
+ * looks for it even when nobody heard which it was; one that is known already stays. False when the job is over.
+ */
+export async function keepPilotBrowser(
+  db: Tx,
+  runId: string,
+  job: string,
+  browser?: PilotComputer,
+) {
+  const kept = await db.$executeRaw`
+    UPDATE secondfire_pilot_runs p
+    SET browser = CASE WHEN ${browser === undefined} AND p.browser->>'job' = ${job} THEN p.browser
+      ELSE ${JSON.stringify({ ...browser, job })}::jsonb END
+    WHERE p.run_id = ${runId}
+      AND EXISTS (SELECT 1 FROM pilot_work w WHERE w.run_id = p.run_id AND w.effect_id = ${job})`;
+  return kept === 1;
+}
+
+/** Also once the job has no permission any more: its end has to find it. */
+export async function pilotBrowser(db: Tx, runId: string, job: string) {
+  const [row] = await db.$queryRaw<Array<{ browser: PilotComputer }>>`
+    SELECT browser - 'job' AS browser FROM secondfire_pilot_runs
+    WHERE run_id = ${runId} AND browser->>'job' = ${job} AND browser ? 'id'`;
+  return row?.browser;
+}
+
+/** Which run of the bot has this computer now, as every look at a screen reads it. */
+type ScreenLease = { runId: string; fence: number; expiresAt: Date };
+
+/**
+ * Whether Pilot is on for this bot, and where it works right now for this person, while they may use it,
+ * beside this computer of the bot. In one read with the `lease` that a look at any screen needs, so a bot
+ * without Pilot costs its people nothing.
+ */
+export async function pilotBrowserOn(
+  db: Tx,
+  { computerId, userId, botId }: { computerId: string; userId: string; botId: string },
+): Promise<{
+  on: boolean;
+  lease: ScreenLease | null;
+  spaceId?: string;
+  browser?: PilotComputer;
+}> {
+  const [row] = await db.$queryRaw<
+    Array<
+      { [K in keyof ScreenLease]: ScreenLease[K] | null } & {
+        spaceId: string | null;
+        browser: PilotComputer | null;
+        activation: string | null;
+      }
+    >
+  >`
+    SELECT b.space_id AS "spaceId", j.browser, j.activation, l."runId", l.fence, l."expiresAt"
+    FROM (SELECT 1) one
+    LEFT JOIN computer_execution_leases l
+      ON l."computerId" = ${computerId} AND l."botId" = ${botId}
+    LEFT JOIN secondfire_pilot_bots b ON b.bot_id = ${botId}
+    LEFT JOIN LATERAL (
+      SELECT p.browser - 'job' AS browser, w.activation
+      FROM pilot_work w JOIN secondfire_pilot_runs p ON p.run_id = w.run_id
+      JOIN runs r ON r.id = w.run_id
+      WHERE w.computer_id = ${computerId} AND w.user_id = ${userId} AND w.bot_id = b.bot_id
+        AND r.status IN ('running', 'waiting_input') AND p.browser->>'job' = w.effect_id
+        AND p.browser ? 'id'
+        AND w.expires_at + interval '11 minutes' > clock_timestamp()
+      ORDER BY w.expires_at LIMIT 1) j ON true`;
+  const { spaceId, browser, activation, runId, fence, expiresAt } = row!;
+  const lease = runId && fence !== null && expiresAt ? { runId, fence, expiresAt } : null;
+  if (!spaceId) return { on: false, lease };
+  const mine =
+    browser && (await pilotActivation(db, { spaceId, botId, userId }))?.id === activation;
+  return { on: true, lease, spaceId, ...(mine && { browser }) };
 }
 
 /** One yes is for one job: once it is over, however it went, the next one asks again. */

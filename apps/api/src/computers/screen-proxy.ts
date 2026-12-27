@@ -1,12 +1,23 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { hasActiveComputerControl } from "@rakazo/adapters";
-import { openScreenCapability, SCREEN_TARGET_ENDPOINT } from "@rakazo/core/node/screen-capability";
+import {
+  needsScreenVisitor, // SECONDFIRE: freefall-engine
+  openScreenCapability,
+  SCREEN_TARGET_ENDPOINT,
+  SCREEN_VISITOR_HEADER, // SECONDFIRE: freefall-engine
+} from "@rakazo/core/node/screen-capability";
 import type { PrismaClient } from "@rakazo/db";
 import { computerServesBot, runAsSystem } from "@rakazo/db";
 import type { Hono } from "hono";
 import { requestBodyLimit } from "../http/request-body-limit.js";
+import { pilotLinkHolds } from "./secondfire-pilot-screen.js"; // SECONDFIRE: freefall-engine
 
-export function mountScreenTarget(app: Hono, prisma: PrismaClient, secret: string) {
+export function mountScreenTarget(
+  app: Hono,
+  prisma: PrismaClient,
+  secret: string,
+  signedIn?: (cookie: string) => Promise<string | undefined>, // SECONDFIRE: freefall-engine
+) {
   app.post(SCREEN_TARGET_ENDPOINT, requestBodyLimit(16 * 1024), async (c) => {
     c.header("cache-control", "no-store");
     const supplied = Buffer.from(c.req.header("authorization") ?? "");
@@ -63,6 +74,11 @@ export function mountScreenTarget(app: Hono, prisma: PrismaClient, secret: strin
           computer.controlLeaseId !== scope.controlLeaseId ||
           computer.controlBotId !== scope.botId))
     )
+      return c.body(null, 403);
+    // SECONDFIRE: freefall-engine
+    const visitor = async () => signedIn?.(c.req.header(SCREEN_VISITOR_HEADER) ?? "");
+    const page = needsScreenVisitor(body.path, scope.pilot) ? visitor : undefined;
+    if (!target.interactive && !(await pilotLinkHolds(prisma, scope, page)))
       return c.body(null, 403);
     return c.json(target);
   });

@@ -18,7 +18,8 @@ SECONDFIRE_PILOT_CHROMIUM and the packaged Freefall in SECONDFIRE_FREEFALL_WORKE
 With --server the jobs run on a real installation, on the bot's saved model: this spends its usage.
   --server=<url>         The installation
   --bot=<id>             A bot with its own computer, where the person already turned Pilot on
-  --exec="<prefix>"      How to run a program on that computer, e.g. "docker exec -i my-computer"
+  --exec="<prefix>"      How to run a program where the invented site goes, e.g. "ssh my-server"
+  --address=<ip>         An address of that machine which the computers of the installation reach
   SECONDFIRE_MEASURE_COOKIE holds the signed-in person's cookie. It is never printed.
 
   --rounds=<n>           Rounds of the three kinds (default: 3)
@@ -29,6 +30,7 @@ const { values } = parseArgs({
     server: { type: "string" },
     bot: { type: "string" },
     exec: { type: "string" },
+    address: { type: "string" },
     rounds: { type: "string", default: "3" },
     "answer-ms": { type: "string", default: "0" },
     out: { type: "string", default: "test-report/pilot" },
@@ -70,11 +72,12 @@ async function main() {
   if (values.help) return console.log(USAGE);
   const options = { rounds: Number(values.rounds), log: console.log };
   if (values.server) {
-    if (!values.bot || !values.exec) throw new Error(`--bot and --exec are needed.\n\n${USAGE}`);
+    if (!values.bot || !values.exec || !values.address)
+      throw new Error(`--bot, --exec and --address are needed.\n\n${USAGE}`);
     const server = values.server.replace(/\/$/, "");
     const headers = { cookie: needed("SECONDFIRE_MEASURE_COOKIE"), origin: server };
-    const computer = values.exec.split(" ").filter(Boolean);
-    const done = await measure({ server, headers, botId: values.bot, computer }, options);
+    const place = { run: values.exec.split(" ").filter(Boolean), address: values.address };
+    const done = await measure({ server, headers, botId: values.bot, place }, options);
     return save("real", "Pilot and the ordinary tools", done);
   }
   const engine = needed("SECONDFIRE_FREEFALL_WORKER");

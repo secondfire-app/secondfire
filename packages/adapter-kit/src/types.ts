@@ -26,6 +26,8 @@ export interface AdapterContext {
   pilotBoot?: string; // SECONDFIRE: freefall-engine
   /** "<container id> <start>" a Pilot Stop turned off: it starts again as it is. */
   pilotKeep?: string; // SECONDFIRE: freefall-engine
+  /** A job of Pilot has, or had, a computer beside the start that a Stop turns off. */
+  pilotBeside?: boolean; // SECONDFIRE: freefall-engine
   /** Close the browser when the run's desktop route ends. */
   browserEgressActive?: boolean;
   signal: AbortSignal;

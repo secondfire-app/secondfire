@@ -7,6 +7,15 @@ export const CHECK_ANSWER_MS = 8_000;
 export const STOPPED = "This computer was turned off by Stop.";
 /** The supervisor's answer to a Pilot run's request on a start that ended. */
 export const PILOT_COMPUTER_STOPPED = "pilot_computer_stopped";
+/** On Pilot's own computer: the bot's computer and the start of it that it belongs to. */
+export const PILOT_COMPUTER_LABEL = "secondfire.pilot";
+/** Whose it is, on a Docker host that several installations share. */
+export const PILOT_OWNER_LABEL = "secondfire.pilotOwner";
+/** On the network of Pilot's own computer, which goes by this key. No bot has such an id. */
+export const pilotNetworkLabels = (key: string, owner: string) =>
+  /^pilot-[0-9a-f]{24}$/.test(key)
+    ? { [PILOT_COMPUTER_LABEL]: key, [PILOT_OWNER_LABEL]: owner }
+    : undefined;
 /** How long a Docker read under the bot's lock waits, so one that never answers frees it. */
 const DOCKER_READ_MS = 15_000;
 
@@ -24,6 +33,12 @@ const START_IDENTITY =
  * one that began on the named start ends with it, as every process in it does.
  */
 export const START_GUARD = `${START_IDENTITY}; [ "$b:$f" = "$0" ] || { echo "${STOPPED}" >&2; exit 125; }; exec "$@"`;
+
+/**
+ * Ends a computer's start from inside it: its first process shuts down as Docker's stop would
+ * ask, and whatever ignores that is killed after a short grace.
+ */
+export const TURN_OFF = 'trap "" TERM; kill -TERM 1; sleep 2; kill -KILL -1';
 
 /** Each computer's latest start, by Docker's start time, and what tells it apart inside. */
 const identities = new Map<string, { boot: string; identity: Promise<string> }>();

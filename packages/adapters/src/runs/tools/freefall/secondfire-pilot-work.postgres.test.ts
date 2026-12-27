@@ -27,6 +27,8 @@ import {
   asSystem,
   createDb,
   createThreadEvents,
+  keepPilotBrowser,
+  pilotBrowser,
   pilotHistory,
   pilotLogins,
   pilotWorkGrant,
@@ -198,7 +200,6 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       return { ok: true, clock };
     }
     const { site } = page;
-    if (command.op === "where") return { ok: true, clock, site };
     if (command.op === "end") {
       page.ends.push(command.job);
       const waited = page.hand && { closed: [SHOP], unsent: "refused" };
@@ -277,19 +278,50 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     return { ok: true, clock, done: "done", ...(draft && { sent: true }) };
   }
 
-  const machine = { boot: "start-1" };
+  const machine = {
+    boot: "start-1",
+    /** Every computer that was turned on for a job, and why one is not. */
+    on: [] as string[],
+    refuses: undefined as "full" | "off" | undefined,
+    onStart: undefined as (() => Promise<unknown>) | undefined,
+  };
   class Computer extends FakeSandboxProvider {
     override async provision(...args: Parameters<FakeSandboxProvider["provision"]>) {
       return { ...(await super.provision(...args)), kind: "docker" } as ComputerRef;
     }
-    async pageBrowser(_computer: ComputerRef, command: PageBrowserCommand) {
+    async pageBrowser(
+      computer: ComputerRef,
+      command: PageBrowserCommand,
+      { pilotBoot }: AdapterContext,
+    ) {
       switch (command.command) {
+        case "freefall_computer": {
+          if (pilotBoot !== machine.boot) throw new Error("Not the start of the bot's computer");
+          if (command.off) {
+            machine.on = machine.on.filter((one) => one !== `pilot-${command.job}`);
+            return { ok: false, error: "off" };
+          }
+          if (machine.refuses) return { ok: false, error: machine.refuses };
+          const id = `pilot-${command.job}`;
+          machine.on.push(id);
+          await machine.onStart?.();
+          return { ok: true, computer: { id, botId: `pilot-${computer.botId}`, boot: `on-${id}` } };
+        }
         case "freefall_boot":
           return { ok: true, boot: machine.boot };
         case "freefall_stop":
           return { ok: true, stopped: true };
-        case "freefall_pilot":
-          return pilotPage(command);
+        case "freefall_pilot": {
+          // Only the computer of this very job: never the bot's, never one that is off.
+          const own = machine.on.at(-1);
+          if (!own || computer.id !== own || computer.providerRef !== own)
+            throw new Error("Not Pilot's own computer");
+          if (computer.botId === identity.botId || pilotBoot !== `on-${own}`)
+            throw new Error("Not the start of Pilot's own computer");
+          const reply = await pilotPage(command);
+          if (command.op === "end") machine.on.pop();
+          return reply;
+        }
         default:
           throw new Error(`Unexpected ${command.command}`);
       }
@@ -513,7 +545,12 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       signs: undefined,
       logins: [],
     });
-    machine.boot = `start-${randomUUID()}`;
+    Object.assign(machine, {
+      boot: `start-${randomUUID()}`,
+      on: [],
+      refuses: undefined,
+      onStart: undefined,
+    });
     await switchTo(true);
   });
   afterEach(async () => {
@@ -554,7 +591,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(offered).toContain("pilot_work");
     const first = await pending(runId);
     expect(first.card).toMatchObject({
-      text: "Let Pilot do this on the bot's screen?",
+      text: "Let Pilot do this in its own browser?",
       actions: [{ id: "allow" }, { id: "deny" }],
     });
     expect(first.card.detail).toContain("Prepara l'ordine 12\nhttps://shop.example/orders");
@@ -754,18 +791,114 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(JSON.stringify(last())).not.toContain(page.words);
   });
 
-  it("names the site in front when the job starts there, and refuses one without a site", async () => {
+  it("ends the links to the bot's screen from before it was turned on", async () => {
+    await switchTo(false);
+    const links = async () =>
+      (await system.bot.findUniqueOrThrow({ where: { id: identity.botId } })).screenGeneration;
+    const before = await links();
+    await switchTo(true);
+    expect(await links()).toBeGreaterThan(before);
+  });
+
+  it("asks for the site of every job, since its browser starts empty", async () => {
     calls = [{ task: "Prepara l'ordine 12" }];
-    engine.session = async (say) => {
-      await say(finished);
-    };
     const runId = await ask();
-    expect((await pending(runId)).card.detail).toContain("Prepara l'ordine 12\nshop.example\n");
-    await answer(runId, "allow");
-    expect(page.opened).toEqual([]);
-    page.site = "";
-    await ask();
     expect(last()).toMatchObject({ error: PILOT_NEEDS_URL });
+    expect([await cards(runId), machine.on]).toEqual([[], []]);
+  });
+
+  it.each(["full", "off"] as const)(
+    "ends the job when its own computer is %s, and never takes the bot's browser",
+    async (why) => {
+      machine.refuses = why;
+      const runId = await ask();
+      expect(await answer(runId, "allow")).toMatchObject({ status: "completed" });
+      expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS[why] });
+      expect([page.opened, page.did, page.ends, engine.tasks]).toEqual([[], [], [], []]);
+      expect(await permits()).toEqual([]);
+    },
+  );
+
+  it("turns off a computer that started after the person said stop", async () => {
+    const runId = await ask();
+    machine.onStart = () => system.$executeRaw`DELETE FROM pilot_work WHERE run_id = ${runId}`;
+    await answer(runId, "allow");
+    expect(machine.on).toEqual([]);
+    expect([page.opened, page.did, engine.tasks]).toEqual([[], [], []]);
+  });
+
+  it("finds the computer of a job when nobody heard which one it got, and turns it off", async () => {
+    const runId = await ask();
+    machine.onStart = async () => {
+      // Written before it is asked for, or a server that ends right now would leave it on.
+      const [row] = await system.$queryRaw<unknown[]>`
+        SELECT browser FROM secondfire_pilot_runs WHERE run_id = ${runId}`;
+      expect(row).toEqual({ browser: { job: expect.any(String) } });
+      throw new Error("The answer was lost");
+    };
+    expect(await answer(runId, "allow")).toMatchObject({ status: "completed" });
+    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.off });
+    expect([machine.on, page.opened, await permits()]).toEqual([[], [], []]);
+  });
+
+  it("keeps which computer a job has when that job asks for it once more", async () => {
+    const runId = await upToSend();
+    const job = (await permits())[0]!.effect_id;
+    const own = await pilotBrowser(system, runId, job);
+    expect(own).toBeDefined();
+    expect(await keepPilotBrowser(system, runId, job)).toBe(true);
+    expect(await pilotBrowser(system, runId, job)).toEqual(own);
+  });
+
+  it("finds it also when this server ended before it could write which one it was", async () => {
+    const runId = await ask();
+    const { messageId, card } = await pending(runId);
+    const job = card.approvalEffectId!;
+    const { spaceId, threadId, userId } = identity;
+    const yes = { spaceId, threadId, runId, messageId, approvalEffectId: job, answer: "allow" };
+    await answerRunInput(system, { ...yes, answeredByUserId: userId });
+    // What a server that ended there leaves behind.
+    await system.externalEffect.update({ where: { id: job }, data: { status: "executing" } });
+    expect(await keepPilotBrowser(system, runId, job)).toBe(true);
+    expect(await pilotBrowser(system, runId, job)).toBeUndefined();
+    machine.on = [`pilot-${job}`];
+    calls = [];
+    await work(runId);
+    expect([machine.on, page.opened, await permits()]).toEqual([[], [], []]);
+  });
+
+  it("never goes on with a job of a version where Pilot worked in the bot's own browser", async () => {
+    const runId = await upToSend();
+    const did = [...page.did];
+    const { card } = await pending(runId);
+    const start = JSON.stringify(machine.boot);
+    expect(JSON.stringify(await permits())).not.toContain(start);
+    await system.$executeRaw`
+      UPDATE external_effects SET request = jsonb_set(request, '{pilot,boot}', ${start}::jsonb)
+      WHERE id = ${card.approvalEffectId}`;
+    await system.$executeRaw`UPDATE pilot_work SET boot = ${machine.boot} WHERE run_id = ${runId}`;
+    await system.$executeRaw`UPDATE secondfire_pilot_runs SET browser = NULL WHERE run_id = ${runId}`;
+    const job = (await permits())[0]!.effect_id;
+    const { spaceId, userId, botId } = identity;
+    await system.run.update({ where: { id: runId }, data: { status: "running" } });
+    const run = { id: runId, spaceId, userId, botId };
+    expect(await pilotWorkGrant(system, run, job, machine.boot)).toBeUndefined();
+    await system.run.update({ where: { id: runId }, data: { status: "waiting_input" } });
+    expect(await answer(runId, "allow")).toMatchObject({ status: "completed" });
+    expect([page.did, page.sent, page.freed]).toEqual([did, [], []]);
+    expect(last()).toMatchObject({ ok: false, uncertain: true });
+    expect(await permits()).toEqual([]);
+  });
+
+  it("takes no yes to a first card of such a version", async () => {
+    const runId = await ask();
+    const { card } = await pending(runId);
+    await system.$executeRaw`
+      UPDATE external_effects
+      SET request = jsonb_set(request, '{pilot,boot}', ${JSON.stringify(machine.boot)}::jsonb)
+      WHERE id = ${card.approvalEffectId}`;
+    await expect(answer(runId, "allow")).rejects.toThrow("no longer available");
+    expect([await permits(), page.opened, machine.on]).toEqual([[], [], []]);
   });
 
   it("lets one gesture reach the site on its card, and asks before going on there", async () => {

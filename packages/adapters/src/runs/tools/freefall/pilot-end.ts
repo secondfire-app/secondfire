@@ -1,6 +1,6 @@
 import type { ComputerRef } from "@rakazo/adapter-kit";
-import type { MessageBlock, PilotEnded } from "@rakazo/contracts";
-import { PilotPageReplySchema, PilotPlanSchema, pilotSite } from "@rakazo/contracts";
+import type { MessageBlock, PilotComputer, PilotEnded } from "@rakazo/contracts";
+import { PilotPlanSchema, pilotSite } from "@rakazo/contracts";
 import { isFreefallEnabled, isRecord } from "@rakazo/core";
 import {
   amendPilotAction,
@@ -12,10 +12,12 @@ import {
   pilotHistory,
   pilotJobOpen,
 } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
 import type { RunContext } from "../../assembly/run-context.js";
 import { publishOrReplaceRunBlock } from "../../assembly/run-messages.js";
 import type { ExecutorDeps } from "../../executor/executor-deps.js";
 import type { RunHold } from "../../lifecycle/run-attempt.js";
+import { dropPilotBrowser, endPilotBrowser } from "./pilot-browser.js";
 import { PILOT_ENDED } from "./pilot-work.prompt.js";
 
 /** Longer than the computer takes to close every page, and then to do it the hard way. */
@@ -58,32 +60,38 @@ export async function endPilotJob(deps: ExecutorDeps, run: Run, job: string, car
   return ended;
 }
 
-/** The start of the computer the job worked on is asked, whoever has its screen now. */
+/** The job's own computer is asked, and goes off. A job that never had one has nothing to close. */
 async function askEnd(
   { prisma, sandbox }: ExecutorDeps,
   run: Run,
   job: string,
 ): Promise<PilotEnded> {
-  const [start] = await prisma.$queryRaw<Array<{ computer: ComputerRef; boot: string }>>`
-    SELECT computer, boot FROM secondfire_pilot_runs WHERE run_id = ${run.id} AND boot <> ''`;
-  try {
-    const reply = PilotPageReplySchema.parse(
-      await sandbox.pageBrowser!(
-        start!.computer,
-        { command: "freefall_pilot", op: "end", job },
-        {
-          operationId: "pilot-end",
-          traceId: run.id,
-          spaceId: run.spaceId,
-          userId: run.userId,
-          botId: run.botId,
-          runId: run.id,
-          pilotBoot: start!.boot,
-          signal: AbortSignal.timeout(END_MS),
-        },
-      ),
+  const [own] = await prisma.$queryRaw<
+    Array<{ computer: ComputerRef; boot: string; browser: PilotComputer | { id: null } }>
+  >`
+    SELECT computer, boot, browser - 'job' AS browser FROM secondfire_pilot_runs
+    WHERE run_id = ${run.id} AND browser->>'job' = ${job}`;
+  if (!own) return { sure: false, none: true };
+  const { computer, boot, browser } = own;
+  const context = {
+    operationId: "pilot-end",
+    traceId: run.id,
+    spaceId: run.spaceId,
+    userId: run.userId,
+    botId: run.botId,
+    runId: run.id,
+    signal: AbortSignal.timeout(END_MS),
+  };
+  if (!browser.id) {
+    await bestEffort(
+      "turn off a computer of Pilot that never answered",
+      dropPilotBrowser({ sandbox }, computer, job, { ...context, pilotBoot: boot }),
     );
-    if ("ended" in reply) return reply.ended;
+    return { sure: false, none: true };
+  }
+  try {
+    const ended = await endPilotBrowser({ sandbox }, computer, browser, job, context);
+    if (ended) return ended;
   } catch {
     // Nobody knows how it ended, and that is what is told.
   }

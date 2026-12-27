@@ -7,6 +7,7 @@ import { computerResourceLimits } from "./computer-spec.js";
 import { computerEgressSetting, screenNetworkMode } from "./context.js";
 import { ensureComputerEgress } from "./egress.js";
 import { registerFreefall } from "./freefall/engine.js"; // SECONDFIRE: freefall-engine
+import { sweepPilotBrowsers } from "./freefall/pilot-computer.js"; // SECONDFIRE: freefall-engine
 import { reclaimIdleComputerNetworks, watchWebPeerStarts } from "./networks.js";
 import { supervisorApp } from "./routes.js";
 
@@ -26,6 +27,7 @@ async function startSupervisor() {
       logger.error("computer egress probe failed", error),
     );
   }
+  void sweepPilotBrowsers(); // SECONDFIRE: freefall-engine
   void reclaimIdleComputerNetworks().catch((error) => {
     logger.error("computer network reclaim failed", error);
   });

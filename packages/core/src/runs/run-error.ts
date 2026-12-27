@@ -19,7 +19,7 @@ export const SAVED_MODEL_UNAVAILABLE = "This model is unavailable. Choose anothe
 
 /** Nobody accepted yet who would receive the screen of a bot with Pilot on. */
 export const PILOT_HELD_RUN_ERROR = // SECONDFIRE: freefall-engine
-  "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.";
+  "Nothing was sent: images of Pilot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.";
 
 /** Nothing could show the model what its turn did before a restart, so it may not act again. */
 export const EARLIER_ACTIONS_UNDELIVERED_ERROR = // SECONDFIRE: interrupted-actions

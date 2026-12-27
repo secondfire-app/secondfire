@@ -1,9 +1,10 @@
 """Invented mail with a sign-in, for the test on the real computer: a login, a draft, one send.
 
-`python3 mail.py PORT KEY PASSWORD CERTIFICATE` serves it on this machine only, with its own
-certificate. Every job has pages of its own under /<job>/. What the site really received is read at
+`python3 mail.py ADDRESS PORT KEY PASSWORD CERTIFICATE` serves it at that address of this machine, with
+its own certificate. Every job has pages of its own under /<job>/. What the site really received is read at
 /<job>/state with the key. The job's name says what goes wrong: `changed` has a page that writes
-something else once the person said yes, `cut` breaks the line after it took the message, `script` sends
+something else once the person said yes, `cut` breaks the line after it took the message, `slow` takes it
+and answers much later, `script` sends
 with a program that adds a copy for someone, tries again every second until the site took it and then
 shows the receipt.
 """
@@ -11,11 +12,12 @@ import hashlib
 import json
 import ssl
 import sys
+import time
 from collections import defaultdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 
-PORT, KEY, PASSWORD, CERTIFICATE = int(sys.argv[1]), *sys.argv[2:5]
+ADDRESS, PORT, KEY, PASSWORD, CERTIFICATE = sys.argv[1], int(sys.argv[2]), *sys.argv[3:6]
 JOBS = defaultdict(lambda: dict(logins=[], sent=[]))
 PAGE = """<!doctype html><html lang=it><meta charset=utf-8><title>%s</title>
 <style>body{font:16px sans-serif;margin:24px;max-width:900px}button,input,textarea{font:inherit;padding:6px 12px;margin:4px}
@@ -78,13 +80,15 @@ class Mail(BaseHTTPRequestHandler):
         if job == "cut":
             self.close_connection = True
             return self.connection.close()
+        if job == "slow":
+            time.sleep(20)
         self.done(job)
 
     def log_message(self, *_):
         pass
 
 
-server = ThreadingHTTPServer(("127.0.0.1", PORT), Mail)
+server = ThreadingHTTPServer((ADDRESS, PORT), Mail)
 context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 context.load_cert_chain(CERTIFICATE)
 server.socket = context.wrap_socket(server.socket, server_side=True)

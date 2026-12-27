@@ -14,6 +14,8 @@ export type BurnedStart = {
   botId: string;
   userId: string;
   computer: ComputerRef;
+  /** A job of Pilot was on this start, or was about to be. */
+  beside: boolean;
 };
 export type StopDeps = { prisma: PrismaClient; sandbox: Pick<SandboxProvider, "pageBrowser"> };
 
@@ -24,7 +26,9 @@ export const STARTS = 3;
 const STOP_TIMEOUT_MS = 20_000;
 
 export const burnedColumns = Prisma.sql`b.computer_id AS "computerId", b.boot,
-  b.space_id AS "spaceId", b.bot_id AS "botId", b.user_id AS "userId", b.computer`;
+  b.space_id AS "spaceId", b.bot_id AS "botId", b.user_id AS "userId", b.computer,
+  EXISTS (SELECT 1 FROM secondfire_pilot_runs p WHERE p.computer_id = b.computer_id
+    AND p.boot = b.boot AND p.browser IS NOT NULL) AS beside`;
 
 class PilotStopUnconfirmedError extends ClientError {
   constructor() {
@@ -64,7 +68,7 @@ export class PilotComputerGoneError extends ClientError {
  * so a computer with no room left for another process stops too.
  */
 async function turnOffStart(deps: StopDeps, start: BurnedStart, force?: true) {
-  const { computerId, boot, spaceId, botId, userId, computer } = start;
+  const { computerId, boot, spaceId, botId, userId, computer, beside } = start;
   if (!deps.sandbox.pageBrowser) return false;
   const context = {
     operationId: "stop",
@@ -72,6 +76,7 @@ async function turnOffStart(deps: StopDeps, start: BurnedStart, force?: true) {
     spaceId,
     userId,
     botId,
+    ...(beside && { pilotBeside: true }),
     signal: AbortSignal.timeout(STOP_TIMEOUT_MS),
   };
   try {

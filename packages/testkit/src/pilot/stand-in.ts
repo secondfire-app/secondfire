@@ -12,6 +12,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import type { ComputerRef, PageBrowserCommand, SandboxProvider } from "@rakazo/adapter-kit";
+import { approvalExpireJob } from "@rakazo/adapter-kit";
 import { DockerSandboxProvider, FakeSandboxProvider } from "@rakazo/adapters";
 import type { SecondfirePilot } from "@rakazo/contracts";
 import { asSystem } from "@rakazo/db";
@@ -225,9 +226,12 @@ class Computer extends FakeSandboxProvider {
   override async provision(...args: Parameters<FakeSandboxProvider["provision"]>) {
     return { ...(await super.provision(...args)), kind: "docker" } as ComputerRef;
   }
-  async pageBrowser(_computer: ComputerRef, command: PageBrowserCommand) {
+  async pageBrowser({ botId }: ComputerRef, command: PageBrowserCommand) {
     if (command.command === "freefall_boot") return { ok: true, boot: this.boot };
     if (command.command === "freefall_stop") return { ok: true, stopped: true };
+    // One Chromium plays both computers: here only the time each piece takes counts.
+    if (command.command === "freefall_computer")
+      return { ok: true, computer: { id: "pilot", botId: `pilot-${botId}`, boot: this.boot } };
     if (command.command === "purchase_check")
       return { ok: true, url: "http://127.0.0.1/", title: "" };
     const turn = this.last.then(() =>
@@ -393,7 +397,10 @@ export async function openStandIn(
     asked,
     refused: sandbox instanceof RealComputer ? sandbox.refused : [],
     prisma,
-    target: { server, headers, botId: bot.id, computer: [] as string[] },
+    /** The time to answer a card is over now. */
+    expire: (runId: string, card: string) =>
+      handles.jobs.enqueue(approvalExpireJob(runId, card, new Date())),
+    target: { server, headers, botId: bot.id, place: { run: [], address: "127.0.0.1" } },
     close: async () => {
       await handles.stop().catch(() => undefined);
       await new Promise((resolve) => listener.close(resolve));
