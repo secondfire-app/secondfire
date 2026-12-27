@@ -513,8 +513,8 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
 
     it("lists the sites that know them, and forgets one, for that person and bot only", async () => {
       const keep = (userId: string, site: string) => system.$executeRaw`
-        INSERT INTO pilot_person_sign_ins (space_id, user_id, bot_id, site, activation, job, ciphertext)
-        VALUES (${spaceId}, ${userId}, ${botId}, ${site}, 'on', 'before', 'sealed-nothing')`;
+        INSERT INTO pilot_person_sign_ins (space_id, user_id, bot_id, site, activation, job, job_at, ciphertext)
+        VALUES (${spaceId}, ${userId}, ${botId}, ${site}, 'on', 'before', now(), 'sealed-nothing')`;
       await keep(owner, "https://posta.example");
       await keep(owner, "https://shop.example");
       await keep(colleague, "https://posta.example");
