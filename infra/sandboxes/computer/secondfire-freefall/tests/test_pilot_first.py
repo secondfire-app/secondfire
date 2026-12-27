@@ -92,7 +92,26 @@ class FirstPageTest(PageTest):
                 tree = self.lab.client.call("Page.getFrameTree", session_id=self.lab.session)["frameTree"]
                 time.sleep(0.02)
             time.sleep(0.2)
-        self.assertEqual(self.start("/reads", begins="chrome://new-tab-page/", ready=framed)["done"], "done")
+        found = self.start("/reads", begins="chrome://new-tab-page/", ready=framed)
+        self.assertEqual(found.get("done"), "done", found)
+        self.assertEqual(self.lab.end(), dict(sure=True))
+
+    def test_a_frame_that_comes_just_as_pilot_begins_to_watch_keeps_nobody_waiting(self):
+        """It stands still before its first script, and answers nothing that takes a moment."""
+        watched, came = pilot_gate.Gate.all_watched, []
+
+        def comes(gate):
+            watched(gate)
+            if not came:
+                came.append(len(gate.lines.worlds))
+                self.lab.js("document.body.append(Object.assign(document.createElement('iframe'), { src: '/reads?frame' })) ?? 1")
+                while len(gate.lines.worlds) == came[0]:
+                    gate.client.call("Browser.getVersion")
+                watched(gate)
+
+        with patch.object(pilot_gate.Gate, "all_watched", comes):
+            found = self.start("/reads", begins=self.lab.site + "/menu")
+        self.assertEqual((len(came), found.get("done")), (1, "done"), found)
         self.assertEqual(self.lab.end(), dict(sure=True))
 
     def test_no_address_is_asked_for_while_that_page_is_still_there(self):
