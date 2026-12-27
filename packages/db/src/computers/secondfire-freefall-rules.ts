@@ -133,9 +133,10 @@ export async function rememberFreefallOrigin(
     !isSecondfirePilot() ||
     rule.userId !== run.userId ||
     rule.effect !== "always_allow" ||
-    rule.matchKind !== "tool" ||
-    freefallBrowserAction(rule.matchValue) ||
-    !SecondfireFreefallActionKindSchema.safeParse(rule.matchValue).success ||
+    (rule.matchKind !== "command" &&
+      (rule.matchKind !== "tool" ||
+        freefallBrowserAction(rule.matchValue) ||
+        !SecondfireFreefallActionKindSchema.safeParse(rule.matchValue).success)) ||
     !(await freefallStandingRun(tx, run)) ||
     (await freefallChannelThread(tx, run.threadId))
   )
@@ -153,16 +154,24 @@ export async function freefallAccountRuleApplies(
   name: string,
   rules: ActionApprovalRule[],
 ) {
-  const rule = rules.find(
-    (r) => r.effect === "always_allow" && r.matchKind === "tool" && r.matchValue === name,
+  // The account resolver has already matched the command prefixes. A chain needs
+  // a local origin for every match, even if one command was approved elsewhere.
+  const matches = rules.filter(
+    (r) =>
+      r.effect === "always_allow" &&
+      ((r.matchKind === "tool" && r.matchValue === name) ||
+        (name === "shell" && r.matchKind === "command")),
   );
-  if (!rule || !("id" in rule) || typeof rule.id !== "string") return false;
+  const ids = matches.flatMap((rule) =>
+    "id" in rule && typeof rule.id === "string" ? [rule.id] : [],
+  );
+  if (!ids.length || ids.length !== matches.length) return false;
   const rows = await db.$queryRaw<{ found: number }[]>`
     SELECT 1 AS found FROM secondfire_freefall_rule_origins
-    WHERE rule_id = ${rule.id} AND space_id = ${scope.spaceId}
+    WHERE rule_id = ANY(${ids}::text[]) AND space_id = ${scope.spaceId}
       AND user_id = ${scope.userId} AND bot_id = ${scope.botId}
   `;
-  return rows.length > 0;
+  return rows.length === ids.length;
 }
 
 export async function answerKind(

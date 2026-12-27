@@ -893,6 +893,7 @@ export class PhoneCallBridge {
       await closeSession();
       // SECONDFIRE: phone-callbacks
       await Promise.allSettled(toolCalls);
+      if (redirected) await callback.finish(false); // SECONDFIRE: phone-callbacks
       interruptReplies();
       // Closing can deliver final lines. Keep the lease until the next owner can read them.
       await writing;

@@ -182,6 +182,7 @@ export { deploymentMessagingDescriptor } from "./messaging/deployment-messaging-
 export * from "./messaging/deployment-messaging-settings.js";
 export * from "./messaging/deployment-messaging-surface.js";
 export * from "./messaging/installed-messaging-surface.js";
+export * from "./messaging/intake/message-nonce.js";
 export * from "./messaging/intake/settle-inbound.js";
 export * from "./messaging/messaging-composition.js";
 export * from "./messaging/messaging-context.js";
@@ -211,6 +212,7 @@ export { hostedModelCreditObserver } from "./models/credits/model-credit-observe
 export * from "./models/credits/model-credit-reconciler.js";
 export * from "./models/deployment-model.js";
 export { dataRetentionForConnect } from "./models/endpoints/data-retention.js";
+export { daybreakForConnect } from "./models/endpoints/daybreak.js";
 export * from "./models/endpoints/openai-compatible-url.js";
 export * from "./models/endpoints/openrouter-usage.js";
 export * from "./models/model-ai-recipient.js";
@@ -518,5 +520,6 @@ export * from "./web/web-ssrf.js";
 export * from "./web/web-tools.js";
 export * from "./webhooks/audit-forwarding.js";
 export * from "./webhooks/destination-emulator.js";
+export * from "./webhooks/github-payload.js";
 export * from "./webhooks/github-webhook-emulator.js";
 export * from "./webhooks/inbound-delivery.js";

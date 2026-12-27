@@ -22,6 +22,18 @@ export function callbackProperties(enabled: boolean) {
                 additionalProperties: false,
               },
             },
+            noiseReply: {
+              type: "string",
+              maxLength: 80,
+              description:
+                "Only the owner's exact standalone follow-up line for noise preventing confirmation. Otherwise omit.",
+            },
+            changeReply: {
+              type: "string",
+              maxLength: 80,
+              description:
+                "Only the owner's exact standalone follow-up line for changes after booking. Otherwise omit.",
+            },
             humanReply: {
               type: "string",
               maxLength: 80,

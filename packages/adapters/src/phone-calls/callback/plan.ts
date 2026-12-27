@@ -47,6 +47,8 @@ export const CallbackPlan = z.strictObject({
     .max(5)
     .refine((fields) => new Set(fields.map((f) => f.name)).size === fields.length),
   humanReply: label.optional(),
+  noiseReply: label.optional(),
+  changeReply: label.optional(),
   schedule: schedule.optional(),
   italian: z.boolean().optional(),
   title: label.optional(),
@@ -67,6 +69,7 @@ export const PlanState = z.object({
     .object({
       start: z.string(),
       changeRequested: z.boolean().optional(),
+      needsReview: z.boolean().optional(),
       status: z.enum(["uncertain", "booked"]),
     })
     .optional(),
@@ -144,6 +147,12 @@ export function callbackOutcome(facts: unknown, fallback?: string) {
           ? "Richiesta di modifica o disdetta. L’appuntamento è ancora in agenda."
           : "Change or cancellation requested. The appointment is still booked.",
       );
+    else if (booking?.needsReview)
+      lines.push(
+        it
+          ? "Verifica nella trascrizione se è stata chiesta una modifica o una disdetta."
+          : "Review the transcript for a possible change or cancellation.",
+      );
     if (booking?.status === "booked")
       lines.push(
         (it ? "Prenotato: " : "Booked: ") + slotInfo(state.plan.schedule, booking.start).label,
@@ -155,8 +164,8 @@ export function callbackOutcome(facts: unknown, fallback?: string) {
           : "Booking uncertain. Check the calendar before confirming.",
       );
     else lines.push(it ? "Nessun appuntamento prenotato." : "No appointment booked.");
-    if (state.human && !booking && !state.optedOut && state.doubts === 2)
-      lines.push(it ? "Richiama la persona." : "Call the person back.");
+    if (state.human && !booking && !state.optedOut)
+      lines.push(it ? "Richiesta da gestire." : "Follow-up requested.");
   } else if (fallback) lines.push(fallback);
   return lines.join(" ").slice(0, 2000) || fallback;
 }

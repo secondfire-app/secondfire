@@ -113,7 +113,14 @@ export default {
       : []),
   ],
   publish: null,
-  beforePack: async ({ packager }) => {
+  beforePack: async (context) => {
+    const { packager } = context;
+    if (!signing && context.electronPlatformName === "darwin") {
+      const { default: configureTestBuild } = await import(
+        new URL(build.beforePack, new URL("../desktop/", import.meta.url)).href
+      );
+      await configureTestBuild(context);
+    }
     const dist = path.join(packager.projectDir, "dist");
     for (const file of ["main.js", "page-app.js", "launch.js"]) {
       await assertNoAuthorAddresses(path.join(dist, file));

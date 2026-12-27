@@ -249,11 +249,14 @@ export async function prepareApprovalRuleSuggestion(
     };
   const now = currentEffect(shown);
   const mode = preference ? approvalModeFromPreference(preference) : undefined;
-  // Never ask honours only blocks, so any other rule, or removing one, would change nothing.
+  const awayMode = preference?.awayMode;
+  // Never ask honours only blocks, unless "When you're away" uses Auto or Ask.
   if (
     mode === "never" &&
     !isMacReadRule({ matchKind, matchValue }) && // SECONDFIRE: mac-reads
-    (effect ? !approvalRuleApplies(mode, effect) : now !== "deny")
+    (effect
+      ? !approvalRuleApplies(mode, effect, awayMode)
+      : now !== "deny" && !approvalRuleApplies(mode, "always_allow", awayMode))
   )
     return {
       code: "approval_rule_never_ask",
@@ -319,7 +322,10 @@ async function suggestApprovalRule(ctx: RunContext, call: ToolCall) {
         preference &&
         approvalModeFromPreference(preference) === "never" &&
         !isMacReadRule({ matchKind, matchValue }) && // SECONDFIRE: mac-reads
-        (effect ? !approvalRuleApplies("never", effect) : currentEffect(current) !== "deny")
+        (effect
+          ? !approvalRuleApplies("never", effect, preference.awayMode)
+          : currentEffect(current) !== "deny" &&
+            !approvalRuleApplies("never", "always_allow", preference.awayMode))
       )
         throw new ApprovalRulesChangedError();
       if (effect) {
