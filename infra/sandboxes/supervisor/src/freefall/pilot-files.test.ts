@@ -1,8 +1,18 @@
 import { execFile } from "node:child_process";
-import { link, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  link,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  symlink,
+  utimes,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PILOT_FILE_MAX } from "@rakazo/core";
+import { PILOT_FILE_MAX, PILOT_FILES_MAX, pollUntil } from "@rakazo/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const host = vi.hoisted(() => ({
@@ -10,6 +20,8 @@ const host = vi.hoisted(() => ({
   root: "",
   /** The start of the bot's computer that runs now. */
   boot: "start-1",
+  /** The copy to the bot's computer dies half way. */
+  dies: false,
 }));
 vi.mock("dockerode", () => ({
   default: class {
@@ -41,7 +53,14 @@ vi.mock("../exec.js", () => ({
         { env: { PATH: process.env.PATH, HOME: disk }, maxBuffer: 3 * PILOT_FILE_MAX },
         (error, stdout, stderr) => resolve({ code: error ? 1 : 0, stdout, stderr }),
       );
-      child.stdin?.end(fileInput);
+      if (!fileInput || !host.dies) return child.stdin?.end(fileInput);
+      // It is killed while it reads.
+      child.stdin?.on("error", () => undefined);
+      child.stdin?.write(fileInput.subarray(0, 1 << 20));
+      const arrived = async () =>
+        (await readdir(join(disk, "Downloads", "Pilot")).catch(() => [])).length > 0;
+      const kill = () => child.kill("SIGKILL");
+      void pollUntil(arrived, { intervalMs: 20, timeoutMs: 5_000, onTimeout: kill }).then(kill);
     }),
 }));
 
@@ -51,7 +70,7 @@ const at = (computer: "pilot" | "bot", ...names: string[]) =>
   join(host.root, computer, "Downloads", ...names);
 beforeEach(async () => {
   host.root = await mkdtemp(join(tmpdir(), "pilot-files-"));
-  host.boot = "start-1";
+  Object.assign(host, { boot: "start-1", dies: false });
   await mkdir(at("pilot"), { recursive: true });
   await mkdir(at("bot"), { recursive: true });
 });
@@ -60,12 +79,41 @@ afterEach(() => rm(host.root, { recursive: true, force: true }));
 it("passes a file as it is, beside one of the same name", async () => {
   const content = Buffer.from([0, 255, 10, 13, 128]);
   await writeFile(at("pilot", "fattura.pdf"), content);
-  await writeFile(at("bot", "fattura.pdf"), "di prima");
+  await mkdir(at("bot", "Pilot"));
+  await writeFile(at("bot", "Pilot", "fattura.pdf"), "di prima");
   expect(await passPilotFiles("pilot", [{ name: "fattura.pdf" }])).toEqual([
     { name: "fattura (1).pdf" },
   ]);
-  expect(await readFile(at("bot", "fattura (1).pdf"))).toEqual(content);
-  expect(await readFile(at("bot", "fattura.pdf"), "utf8")).toBe("di prima");
+  expect(await readFile(at("bot", "Pilot", "fattura (1).pdf"))).toEqual(content);
+  expect(await readFile(at("bot", "Pilot", "fattura.pdf"), "utf8")).toBe("di prima");
+});
+
+it("gives a file its name only once all of it is there", async () => {
+  await writeFile(at("pilot", "archivio.zip"), Buffer.alloc(3 << 20, 1));
+  host.dies = true;
+  expect(await passPilotFiles("pilot", [{ name: "archivio.zip" }])).toEqual([
+    { name: "archivio.zip", why: "failed" },
+  ]);
+  const [part, ...others] = await readdir(at("bot", "Pilot"));
+  expect([part, others]).toEqual([expect.stringMatching(/^\.arriving-/), []]);
+  // What a copy that died left goes with a later one.
+  await utimes(at("bot", "Pilot", part!), 1, 1);
+  host.dies = false;
+  expect(await passPilotFiles("pilot", [{ name: "archivio.zip" }])).toEqual([
+    { name: "archivio.zip" },
+  ]);
+  expect(await readdir(at("bot", "Pilot"))).toEqual(["archivio.zip"]);
+});
+
+it("passes ten files, whatever the computer of the job names", async () => {
+  const names = Array.from({ length: PILOT_FILES_MAX + 2 }, (_, index) => `${index}.txt`);
+  for (const name of names) await writeFile(at("pilot", name), "x");
+  const passed = await passPilotFiles(
+    "pilot",
+    names.map((name) => ({ name })),
+  );
+  expect(passed.slice(PILOT_FILES_MAX).map(({ why }) => why)).toEqual(["many", "many"]);
+  expect(await readdir(at("bot", "Pilot"))).toHaveLength(PILOT_FILES_MAX);
 });
 
 it("passes no link, no name that leaves the folder, and nothing over the limit", async () => {
@@ -88,16 +136,19 @@ it("passes no link, no name that leaves the folder, and nothing over the limit",
   expect(await readdir(at("bot"))).toEqual([]);
 });
 
-it("writes through no link the bot left where its Downloads should be", async () => {
-  await writeFile(at("pilot", "a.txt"), "x");
-  await mkdir(join(host.root, "elsewhere"));
-  await rm(at("bot"), { recursive: true });
-  await symlink(join(host.root, "elsewhere"), at("bot"));
-  expect(await passPilotFiles("pilot", [{ name: "a.txt" }])).toEqual([
-    { name: "a.txt", why: "failed" },
-  ]);
-  expect(await readdir(join(host.root, "elsewhere"))).toEqual([]);
-});
+it.each([[], ["Pilot"]])(
+  "writes through no link the bot left where its folder should be",
+  async (...inside) => {
+    await writeFile(at("pilot", "a.txt"), "x");
+    await mkdir(join(host.root, "elsewhere"));
+    await rm(at("bot", ...inside), { recursive: true, force: true });
+    await symlink(join(host.root, "elsewhere"), at("bot", ...inside));
+    expect(await passPilotFiles("pilot", [{ name: "a.txt" }])).toEqual([
+      { name: "a.txt", why: "failed" },
+    ]);
+    expect(await readdir(join(host.root, "elsewhere"))).toEqual([]);
+  },
+);
 
 it("passes nothing to a later start of the bot's computer", async () => {
   await writeFile(at("pilot", "a.txt"), "x");

@@ -29,17 +29,21 @@ import {
   redactSecrets,
   SECONDFIRE_FREEFALL_MAX_DETAIL_CHARS,
 } from "@rakazo/core";
-import type { PilotWorkStep } from "@rakazo/db";
+import type { PilotUsedLogin, PilotWorkStep } from "@rakazo/db";
 import {
   amendPilotAction,
   endPilotLogin,
+  forgetPilotSignIn,
   keepPilotStep,
   markPilotAction,
+  markPilotLoginWorks,
   notePilotWork,
   pilotBrowser,
   pilotCardSteps,
   pilotLoginTried,
   pilotSendInDoubt,
+  pilotTurnTaken,
+  pilotUsedLogin,
   pilotWorkGrant,
   standingPilotLogin,
   startPilotAction,
@@ -48,7 +52,7 @@ import * as z from "zod";
 import type { RunContext } from "../../assembly/run-context.js";
 import { openLogin, siteLogin } from "./login.js";
 import { pilotRef } from "./pilot-browser.js";
-import { readPilotSignIns } from "./pilot-sign-ins.js";
+import { claimPersonSignIn, claimSignIn, takeSignIn } from "./pilot-sign-ins.js";
 import type { PilotEnding } from "./pilot-work.prompt.js";
 import { PILOT_UNSEEN, pilotPersonStep, pilotTask } from "./pilot-work.prompt.js";
 import type { Planner } from "./planner.js";
@@ -61,7 +65,7 @@ const CALLS = 200;
 const RESTARTS = 3;
 const command = "freefall_pilot" as const;
 /** Those that need the browser held for this very job. */
-const HOLDS = ["act", "back", "login", "send"];
+const HOLDS = ["start", "act", "back", "login", "send"];
 /** Every request but what is known of the job as a whole. */
 type Request = PilotPageCommand extends infer One
   ? One extends { sites: unknown }
@@ -284,7 +288,7 @@ export async function pilotPage(job: Job) {
           pilotRef(computer, browser),
           {
             ...request,
-            ...(request.op !== "open" && { sites }),
+            sites,
             ...(holds && {
               job: id,
               own: {
@@ -299,7 +303,7 @@ export async function pilotPage(job: Job) {
       );
     } catch {
       // Cut off by Stop, the clock or the connection: the press may have left already.
-      if (holds || request.op === "open") throw new PilotStopped("uncertain");
+      if (holds) throw new PilotStopped("uncertain");
       signal.throwIfAborted();
       throw new PilotStopped("closed");
     }
@@ -375,12 +379,25 @@ export async function pilotPage(job: Job) {
     );
     return reply;
   };
-  return { job, live, send, note, record, signed };
+  /** Whether the supervisor said that it knows this. One of an earlier version refuses what it does not know. */
+  const knows = (what: string) => Boolean(browser.knows?.includes(what));
+  /**
+   * Something is about to be done on a site. The login it got before works once something was done there since then
+   * and its page still asks for no password: right after a login it may show just that something went wrong.
+   */
+  const works = async (site: string, signal: AbortSignal) => {
+    const used = await pilotUsedLogin(prisma, ctx.runId, id, site);
+    if (!used?.acted || used.works) return;
+    const page = (await send({ command, op: "report" }, signal))?.page;
+    if (page && !page.asks && new URL(page.url).origin === site)
+      await markPilotLoginWorks(prisma, ctx.runId, id, site);
+  };
+  return { job, live, send, note, record, signed, knows, works };
 }
 type Page = Awaited<ReturnType<typeof pilotPage>>;
 
 type Told = Omit<NonNullable<Reply["page"]>, "asks">;
-/** `asks`: the site, when its page asks to sign in. */
+/** `asks`: the site, when its page asks to sign in, and no login of this job worked there. */
 export type Seen = { page?: Told | { elsewhere: string }; asks?: string };
 
 /** What an approved site says at the end, also once the ten minutes are over. Never another one. */
@@ -391,8 +408,8 @@ export async function finalPage(page: Page, signal: AbortSignal): Promise<Seen> 
     const { asks, ...told } = found;
     if (!asks) return { page: told };
     const site = new URL(told.url).origin;
-    await notSignedIn(page.job, site);
-    return { page: told, asks: site };
+    // A login that worked is not what this page asks about.
+    return { page: told, ...(!(await notSignedIn(page.job, site)) && { asks: site }) };
   } catch (error) {
     if (error instanceof PilotElsewhere) return { page: { elsewhere: pilotSite(error.site) } };
     if (error instanceof PilotStopped) return {};
@@ -401,12 +418,18 @@ export async function finalPage(page: Page, signal: AbortSignal): Promise<Seen> 
 }
 
 /**
- * The site asks again after the saved login went there. A yes for good would send it at every job, until the site
- * locks the account: it ends here, and the next time the person is asked.
+ * The site asks for a password: how it knew this browser is worth nothing any more. A yes for good would send the
+ * login at every job, until the site locks the account: when nothing shows that the site ever took it, or what was
+ * kept of it, that yes ends too, and the next time the person is asked. Nobody calls that a refusal. Once the login
+ * worked, a second question, such as one before a change, takes nothing away. Whether it had worked.
  */
-async function notSignedIn({ ctx }: Job, site: string) {
+async function notSignedIn({ ctx, id }: Job, site: string) {
   const { prisma } = ctx.deps;
-  if (await pilotLoginTried(prisma, ctx.runId, site)) await endPilotLogin(prisma, ctx.run, site);
+  const used = await pilotUsedLogin(prisma, ctx.runId, id, site);
+  if (used?.works) return true;
+  await forgetPilotSignIn(prisma, id, site);
+  if (used) await endPilotLogin(prisma, ctx.run, used);
+  return false;
 }
 
 /** Passwords, codes and cards never pass through Pilot, not even when the model already has them. */
@@ -414,25 +437,53 @@ const unwritable = (ctx: RunContext, gesture: PilotGesture) =>
   gesture.kind === "type" &&
   (hasCardNumber(gesture.text) || containsSecret(gesture.text, secretsOf(ctx)));
 
-/** Opens the page the person approved together with the job. */
+/** How the site knows its person, or the saved login with a yes for good, from a job before. They said yes to the site. */
+async function knownThere({ ctx, id: job }: Job, site: string, signal: AbortSignal) {
+  try {
+    const login = await siteLogin(ctx, site);
+    const run = { ...ctx.run, id: ctx.runId };
+    const known = await takeSignIn({ ...ctx, run, job }, site, login);
+    if (!known) return;
+    const { signIn, stands, given } = known;
+    if (!given || !login) return { signIn, stands };
+    const { credentialId, savedAt } = login;
+    const used = { site, credentialId, savedAt, given: given.toISOString(), back: true } as const;
+    return { signIn, stands, login: used };
+  } catch {
+    // The job signs in again.
+    signal.throwIfAborted();
+  }
+}
+
+/** Opens the page the person approved together with the job. Nothing it wants to send by itself leaves. */
 export async function openPilotPage(page: Page, url: string, signal: AbortSignal) {
-  const { ctx } = page.job;
-  const signIns = await readPilotSignIns(ctx);
-  const line = { action: "open", control: "", site: new URL(url).origin } as const;
-  const open = { command, op: "open", url, ...(signIns.length && { signIns }) } as const;
-  if (!(await page.record(line, () => page.send(open, signal)))) throw new PilotStopped("engine");
-  await page.note({ what: `opened ${JSON.stringify(url)}` });
+  const { origin: site } = new URL(url);
+  const line = { action: "open", control: "", site } as const;
+  const known = page.knows("sign-ins") ? await knownThere(page.job, site, signal) : undefined;
+  const { left } = await page.live();
+  const expiresAt = Date.now() + left;
+  const start = { command, op: "start", url, expiresAt } as const;
+  const what = `opened ${JSON.stringify(url)}`;
+  const used: { login?: PilotUsedLogin } = {};
+  const reply = await doubted(what, () =>
+    page.record(line, async () => {
+      if (!known || !(await known.stands())) return page.send(start, signal);
+      used.login = known.login;
+      return page.send({ ...start, signIn: known.signIn }, signal);
+    }),
+  );
+  if (!reply) throw new PilotStopped("engine");
+  await page.note({ what, ...went(reply), ...used });
+  if (reply.empty) throw new PilotStopped("empty");
 }
 
 /**
- * Opens the page of the job for its person, in a browser that nothing of Pilot goes on with. What it then shows is
- * theirs to see, whichever site it leads to. False when it did not open.
+ * Opens the page of the job for its person, in an empty browser that nothing of Pilot goes on with. What it then shows
+ * is theirs to see, whichever site it leads to. False when it did not open.
  */
-export async function openForPerson(page: Page, url: string, site: string, signal: AbortSignal) {
-  const signIns = await readPilotSignIns(page.job.ctx, site);
+export async function openForPerson(page: Page, url: string, signal: AbortSignal) {
   try {
-    const open = { command, op: "open", url, ...(signIns.length && { signIns }) } as const;
-    return Boolean(await page.send(open, signal));
+    return Boolean(await page.send({ command, op: "open", url }, signal));
   } catch (error) {
     signal.throwIfAborted();
     if (error instanceof PilotElsewhere) return true;
@@ -443,6 +494,7 @@ export async function openForPerson(page: Page, url: string, site: string, signa
 
 /** After the person: only what this site knows of them is left, and its page is opened again and read anew. */
 export async function openAfterPerson(page: Page, url: string, signal: AbortSignal) {
+  const { ctx, id: job } = page.job;
   const site = new URL(url).origin;
   const { left } = await page.live();
   const back = { command, op: "back", url, expiresAt: Date.now() + left } as const;
@@ -456,6 +508,7 @@ export async function openAfterPerson(page: Page, url: string, signal: AbortSign
     throw error;
   }
   if (!reply) throw new PilotStopped("engine");
+  await claimPersonSignIn({ ...ctx, run: { ...ctx.run, id: ctx.runId }, job }, site);
   await page.note({ what, person: true, ...went(reply) });
 }
 
@@ -627,12 +680,24 @@ async function signIn(
   expiresAt: number,
   signal: AbortSignal,
 ): Promise<boolean> {
-  const opened = await openLogin(page.job.ctx, "pilot_work", site, login);
+  const { ctx, id: job } = page.job;
+  const { prisma } = ctx.deps;
+  const run = { ...ctx.run, id: ctx.runId };
+  const opened = await openLogin(ctx, "pilot_work", site, login);
   if (!opened) throw new PilotStopped("login");
   const { values, recordUse } = opened;
   const what = `signed in on ${pilotSite(site)} with the saved login`;
+  const { credentialId, savedAt } = login;
+  const given = await prisma.$transaction((tx) => standingPilotLogin(tx, run, { ...login, site }));
+  const used: PilotUsedLogin = {
+    site,
+    credentialId,
+    savedAt,
+    ...(given && { given: given.toISOString() }),
+  };
   let left = true;
-  let doubt = true;
+  // The next time the person is asked: the site refused the login, or nobody knows what it made of it.
+  let asks = true;
   let reply: Reply | undefined;
   try {
     reply = await doubted(what, () =>
@@ -641,15 +706,24 @@ async function signIn(
       ),
     );
     left = reply?.done === "done";
-    doubt = Boolean(reply?.refused);
+    asks = Boolean(reply?.refused);
     if (!reply) return false;
     if (reply.done === "held") throw new PilotStopped("login");
+  } catch (error) {
+    // Stopped before anything left.
+    if (error instanceof PilotElsewhere || (pilotEnding(error) ?? "uncertain") !== "uncertain")
+      asks = false;
+    throw error;
   } finally {
     if (left) await recordUse();
-    if (doubt) await endPilotLogin(page.job.ctx.deps.prisma, page.job.ctx.run, site);
+    if (asks) {
+      await endPilotLogin(prisma, ctx.run, used);
+      await forgetPilotSignIn(prisma, job, site);
+    }
   }
   page.signed(values.username);
-  await page.note({ what: what + besides(reply), ...went(reply) });
+  await page.note({ what: what + besides(reply), ...went(reply), login: used });
+  if (!asks) await claimSignIn({ ...ctx, run, job }, used);
   return true;
 }
 
@@ -746,6 +820,7 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
         if (asked) return { ending: "engine" as const };
         return facts.disabled ? "element_disabled" : "off_target_element";
       }
+      if (gesture.kind !== "scroll") await page.works(reply.target.site, signal);
       // Freefall's question is about the whole line: only giving a text field the keyboard, before
       // writing in it, is not what it asks about.
       const toWrite = index < gestures.length - 1 && facts.role === "field";
@@ -794,7 +869,7 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
         return askHeld(page, { gesture, seal, step }, pressed, expiresAt, signal);
       }
       if (gesture.kind !== "scroll" || pressed.aside || pressed.kept)
-        await page.note({ what, ...typed });
+        await page.note({ what, ...typed, ...(gesture.kind !== "scroll" && { on: site }) });
       await page.live();
     }
   }
@@ -815,10 +890,16 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
     const { target, login: press } = found;
     if (!target?.pin || !press) throw new PilotStopped("login");
     const { site } = target;
-    if (await pilotLoginTried(ctx.deps.prisma, ctx.runId, site)) {
-      await notSignedIn(job, site);
-      throw new PilotStopped("signed");
-    }
+    // Once the person had their turn no login goes there either: each try more can lock the account.
+    const { prisma } = ctx.deps;
+    if (
+      (await pilotLoginTried(prisma, ctx.runId, site)) ||
+      (await pilotTurnTaken(prisma, ctx.runId, id))
+    )
+      throw new PilotStopped((await notSignedIn(job, site)) ? "again" : "signed");
+    // What was kept from before, by a login or by the person, is worth nothing here any more. Nothing of this login is
+    // written in its place, and the person is asked.
+    await notSignedIn(job, site);
     const login = await siteLogin(ctx, site);
     if (!login) throw new PilotStopped("login");
     const ask = await stepOf(

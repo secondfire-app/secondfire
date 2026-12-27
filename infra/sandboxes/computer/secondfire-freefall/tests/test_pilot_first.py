@@ -1,0 +1,121 @@
+"""The first page of a job opens in an empty browser that is held already: it reads what it likes, and sends nothing."""
+import time
+import unittest
+from unittest.mock import patch
+
+from test_pilot import HEAD, PageTest
+
+import pilot_page
+
+ASKS = "fetch('/send', { method: 'POST', body: '{ orders { id } }' })"
+SHOWS = "document.body.insertAdjacentHTML('beforeend', '<p>Ordine 12, consegnato<p><button id=again>Ordina di nuovo</button>')"
+LOGIN = "<form method=post action=/login><input type=email aria-label=Email><input type=password><button>Entra</button></form>"
+PAGES = {
+    "/app": f"<!doctype html><title>Ordini</title><p id=wait>Un momento…</p><script>{ASKS}.then(() => {SHOWS}, () => 0)</script>",
+    "/menu": HEAD + f"<nav><a id=help href=/data>Aiuto</a></nav><script>{ASKS}.then(() => {SHOWS})</script>",
+    "/says": f"<!doctype html><title>Ordini</title><script>{ASKS}.catch(() => setTimeout(() => {SHOWS}, 1000))</script>",
+    # What it knows of the person is too old: it renews that by itself, and asks them when it cannot.
+    "/renews": HEAD + f"<h1>Conto</h1><script>fetch('/refresh', {{ method: 'POST' }}).then(() => {SHOWS},"
+                      f" () => document.body.insertAdjacentHTML('beforeend', `{LOGIN}`))</script>",
+    "/reads": f"<!doctype html><title>Ordini</title><script>fetch('/data').then((r) => r.text()).then(() => {SHOWS})</script>",
+    "/data": "12",
+    "/waits": HEAD + "<p>Ordine 12</p><img src=/late>",
+    "/blank": "<!doctype html><title>Ordini</title>",
+    "/counted": "<!doctype html><title>Ordini</title><script>navigator.sendBeacon('/visit', '1')</script>",
+    # As the new tab page of Google Chrome does.
+    "/sends": "<!doctype html><script>setInterval(() => fetch('/log', { method: 'POST' }).catch(() => 0), 2)</script>",
+    "/leads": "<!doctype html><script>location.replace('/tries')</script>",
+    "/tries": HEAD + "<p>Ordine 12, consegnato ieri al vicino</p><script>setInterval(() => fetch('/send', { method: 'POST' }).catch(() => 0), 100)</script>",
+}
+
+
+class FirstPageTest(PageTest):
+    pages = PAGES
+
+    def start(self, path, at=None, begins="about:blank", **more):
+        self.lab.end()
+        self.lab.join()
+        self.lab.client.call("Page.navigate", {"url": begins}, session_id=self.lab.session)
+        while self.lab.browser.front_tab(self.lab.port)[1] != begins:
+            time.sleep(0.02)
+        self.lab.posts.clear()
+        found = self.lab.step("start", url=at or self.lab.site + path, expiresAt=int(time.time() * 1000) + 60_000, **more)
+        self.lab.join()
+        return found
+
+    def how(self, path):
+        """What the computer says of the page, once it is sure that nothing reached the site."""
+        found = self.start(path)
+        self.assertEqual((found["ok"], found.get("done"), self.sent()), (True, "done", []), found)
+        return {key for key in ("kept", "opened", "empty", "leaked") if key in found}
+
+    def test_content_that_is_asked_for_with_a_send_does_not_come(self):
+        self.assertEqual(self.how("/app"), {"kept", "opened", "empty"})
+        self.closes()
+
+    def test_a_page_that_still_has_something_to_use_is_not_called_empty(self):
+        self.assertEqual(self.how("/menu"), {"kept", "opened"})
+        # Nor one that finds another way a moment later.
+        self.assertEqual(self.how("/says"), {"kept", "opened"})
+
+    def test_a_sign_in_that_renews_itself_is_stopped_and_the_page_asks_again(self):
+        self.assertEqual(self.how("/renews"), {"kept", "opened"})
+        self.assertIn("Entra", self.lab.step("report")["page"]["text"])
+
+    def test_a_page_that_only_reads_opens_whole(self):
+        self.assertEqual(self.how("/reads"), set())
+        self.assertIn("Ordine 12, consegnato", self.lab.step("report")["page"]["text"])
+        self.assertEqual(self.lab.end(), dict(sure=True))
+
+    def test_what_the_page_that_a_browser_begins_with_sends_is_not_of_the_job(self):
+        self.lab.pages["/framed"] = f"<!doctype html><iframe src={self.lab.other}/sends></iframe>"
+        for begins in ("/sends", "/framed"):
+            with self.subTest(begins):
+                found = self.start("/reads", begins=self.lab.site + begins)
+                self.assertEqual((found.get("done"), {"kept", "leaked", "late"} & found.keys()), ("done", set()), found)
+                self.assertEqual(self.lab.end(), dict(sure=True))
+
+    def test_no_address_is_asked_for_while_that_page_is_still_there(self):
+        self.lab.gets.clear()
+        with patch.object(pilot_page, "BLANK_S", 0), patch.object(
+                pilot_page.page_secrets, "main_frame", return_value={"url": "chrome://newtab/"}):
+            found = self.start("/reads")
+        self.assertEqual((found["ok"], found["uncertain"], found["error"]), (False, False, "freefall_unwatched"), found)
+        self.assertNotIn("/reads", self.lab.gets)
+
+    def test_a_page_that_is_empty_for_another_reason_is_only_opened(self):
+        self.assertEqual(self.how("/blank"), set())
+        self.assertEqual(self.how("/counted"), {"kept", "opened"})
+
+    def test_all_that_is_stopped_before_the_first_gesture_is_of_the_page_that_opened(self):
+        self.assertEqual(self.how("/leads"), {"kept", "opened"})
+        time.sleep(0.3)
+        ended = self.lab.end()
+        self.assertEqual((ended["sure"], ended["late"], ended.get("lateOpened")), (True, [self.lab.site], True))
+
+    def test_a_site_nobody_said_yes_to_is_not_read(self):
+        self.assertEqual(self.how("/away"), set())
+        found = self.lab.step("capture", edge=1280)
+        self.assertEqual((found["error"], found["site"]), ("freefall_elsewhere", self.lab.other))
+
+    def test_an_address_that_was_asked_for_is_never_called_not_opened(self):
+        """The site heard of it, and only the answer is missing."""
+        found = self.start("/drop")
+        self.assertEqual((found["ok"], found.get("uncertain")), (False, True), found)
+        # The same when whoever is at the screen comes in between.
+        with patch.object(self.lab, "check_input", side_effect=[None, None, ValueError("Screen interrupted")]) as asked:
+            found = self.start("/reads")
+        self.assertEqual((asked.call_count, found["ok"], found.get("uncertain")), (3, False, True), found)
+
+    def test_a_site_that_nobody_could_ask_opens_nothing(self):
+        found = self.start("", at="http://localhost:9/")
+        self.assertEqual((found["error"], found.get("uncertain")), ("freefall_no_page", None))
+
+    def test_a_page_that_never_comes_to_rest_is_open_in_part(self):
+        self.lab.slow["/late"] = 3
+        with patch.object(pilot_page, "LOADS_S", 1):
+            self.assertEqual(self.how("/waits"), {"kept", "opened"})
+
+
+if __name__ == "__main__":
+    unittest.main()

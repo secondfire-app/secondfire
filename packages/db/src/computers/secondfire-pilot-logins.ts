@@ -11,6 +11,13 @@ type Tx = Prisma.TransactionClient;
 type Run = Parameters<typeof freefallStandingRun>[1];
 type Login = Pick<NonNullable<PilotStep["login"]>, "credentialId" | "savedAt">;
 
+/**
+ * A saved login as a job used it on a site. `given`: when the person had said yes for good, if they had: only that
+ * yes ends when the site refuses. `back`: only what was kept of an earlier job was given back. `works`: the job then
+ * did something there, and the page after that asked for no password.
+ */
+export type PilotUsedLogin = Login & { site: string; given?: string; back?: true; works?: true };
+
 /** Only an ordinary saved login card can offer or record a standing permission. */
 export function pilotCardLogin(request: Prisma.JsonValue) {
   const { data } = PilotPlanSchema.safeParse(isRecord(request) ? request.pilot : undefined);
@@ -99,18 +106,22 @@ export async function removePilotLogin(
   scope: { spaceId: string; userId: string; botId: string },
   id: string,
 ) {
+  // What was kept of it goes along.
   await db.$executeRaw`
     DELETE FROM pilot_logins WHERE id = ${id} AND space_id = ${scope.spaceId}
       AND user_id = ${scope.userId} AND bot_id = ${scope.botId}`;
 }
 
-/** The yes for good to sign in on this site ends, whoever gave it for this bot and person. */
+/** The yes for good that this login was used with ends. One the person gave since then stays. */
 export async function endPilotLogin(
   db: Pick<Tx, "$executeRaw">,
   scope: { spaceId: string; userId: string; botId: string },
-  site: string,
+  { site, credentialId, savedAt, given }: PilotUsedLogin,
 ) {
+  if (!given) return;
   await db.$executeRaw`
     DELETE FROM pilot_logins WHERE space_id = ${scope.spaceId} AND user_id = ${scope.userId}
-      AND bot_id = ${scope.botId} AND site = ${site}`;
+      AND bot_id = ${scope.botId} AND site = ${site} AND credential_id = ${credentialId}
+      AND saved_at = ${new Date(savedAt)}
+      AND date_trunc('milliseconds', created_at) = ${new Date(given)}`;
 }

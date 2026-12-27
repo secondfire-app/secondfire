@@ -112,6 +112,37 @@ describePostgres("Secondfire row-level security (PostgreSQL)", () => {
     expect(beside).toHaveLength(1);
   });
 
+  it("ends what Pilot kept of a login in every Space, when its person changes it in one", async () => {
+    const client = await owner.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(`
+        INSERT INTO "user" (id, name, email, "updatedAt") VALUES ('u', 'u', 'u@example.test', now());
+        SET LOCAL session_replication_role = replica;
+        INSERT INTO vault_credentials (id, "userId", name, origin, auth, ciphertext, "updatedAt")
+          VALUES ('c', 'u', 'n', 'https://a.example', '{}', 'x', now());
+        INSERT INTO vault_credential_bots (id, "credentialId", "botId", "userId", "spaceId")
+          VALUES ('l1', 'c', 'b1', 'u', 's1'), ('l2', 'c', 'b2', 'u', 's2');
+        INSERT INTO pilot_sign_ins (link_id, space_id, bot_id, user_id, saved_at, activation, job)
+          VALUES ('l1', 's1', 'b1', 'u', now(), 'a', 'j'), ('l2', 's2', 'b2', 'u', now(), 'a', 'j');
+        SET LOCAL session_replication_role = origin;
+        SET LOCAL ROLE rakazo_app;
+        SET LOCAL app.user_id = 'u';
+        SET LOCAL app.space_id = 's1';
+        SET LOCAL app.vault_access_version = '2';
+        UPDATE vault_credentials SET title = 't', "updatedAt" = now() + interval '1 second'`);
+      const { rows } = await client.query(
+        "SELECT current_setting('app.space_id') AS space, current_setting('app.user_id') AS person",
+      );
+      expect(rows).toEqual([{ space: "s1", person: "u" }]);
+      await client.query("RESET ROLE");
+      expect((await client.query("SELECT 1 FROM pilot_sign_ins")).rowCount).toBe(0);
+    } finally {
+      await client.query("ROLLBACK");
+      client.release();
+    }
+  });
+
   it("lets nobody call an owner-rights function without a grant", async () => {
     // A trigger function may keep PostgreSQL's default grant: it cannot be called directly.
     const open = await owner.prisma.$queryRaw<Array<{ name: string }>>`

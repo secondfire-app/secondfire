@@ -16,6 +16,7 @@ SENDS = "fetch('/send', { method: 'POST', body: 'ciao' })"
 NAME = "<input id=who name=who autocomplete='username webauthn' aria-label='Email o telefono'>"
 PAGES = {
     "/home": HEAD + "<h1>Conto</h1>",
+    "/told": HEAD + "<h1>Conto entrato-a-mano-1</h1>",
     "/eager": HEAD + f"<h1>Conto</h1><script>{SENDS}</script>",
     "/mine": HEAD + f"""<input id=note value=SEGRETA88><script>new SharedWorker('/busy.js');
       addEventListener('pagehide', () => open('/home', '_blank'))</script>""",
@@ -72,6 +73,15 @@ class BackTest(PageTest):
         self.assertEqual([one["name"] for one in self.lab.client.call("Storage.getCookies")["cookies"]], ["sid"])
         self.assertEqual(list(self.folder.iterdir()), [])
 
+    def test_the_job_goes_on_with_all_that_goes_to_its_site(self):
+        for name, domain, more in (("suo", "posta.luna.example", {}), ("comune", ".luna.example", dict(httpOnly=True)),
+                                   ("calendario", "calendario.luna.example", {}), ("altro", ".sole.example", {})):
+            self.lab.client.call("Storage.setCookies", {"cookies": [dict(more, name=name, value="x", path="/", domain=domain, secure=True)]})
+        self.assertTrue(pilot_kept.only(self.lab.browser, "https://posta.luna.example/ordini?da=pilot"))
+        left = self.lab.client.call("Storage.getCookies")["cookies"]
+        self.assertEqual({one["name"]: (one["domain"], one["httpOnly"]) for one in left},
+                         {"suo": ("posta.luna.example", False), "comune": (".luna.example", True)})
+
     def test_nothing_goes_on_when_a_page_of_theirs_stays(self):
         self.lab.show("/home")
         with patch.object(pilot_kept, "close_tabs", lambda *_: set()), patch.object(pilot_kept, "CLOSES_S", 0.2):
@@ -91,6 +101,15 @@ class BackTest(PageTest):
         found = self.back("/home?da=pilot")
         self.assertEqual((found["ok"], found["done"], "kept" in found), (True, "done", False))
         self.assertEqual(self.lab.js("location.search"), "?da=pilot")
+
+    def test_what_knows_the_person_stays_hidden_once_the_site_replaced_it(self):
+        self.lab.client.call("Storage.setCookies", {"cookies": [
+            dict(url=self.lab.site, secure=True, httpOnly=True, name="sid", value="entrato-a-mano-1")]})
+        with patch.dict(self.lab.says, {"/told": {"Set-Cookie": "sid=dopo-di-loro-22; Secure; HttpOnly; Path=/"}}):
+            self.back("/told")
+        said = self.lab.step("report")["page"]["text"]
+        self.assertIn("Conto", said)
+        self.assertNotIn("entrato-a-mano-1", said)
 
     def test_another_site_is_not_read(self):
         found = self.back("/leads")

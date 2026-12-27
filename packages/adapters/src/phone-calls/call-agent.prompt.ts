@@ -7,6 +7,7 @@ export interface CallBriefing {
   goal: string;
   facts: PhoneCallFact[];
   language?: string;
+  callback?: string; // SECONDFIRE: phone-callbacks
 }
 
 /**
@@ -28,9 +29,10 @@ export function callAgentInstructions(
         .map((line) => `${line.speaker}: ${line.text.replaceAll("<", "‹")}`)
         .join("\n")}\n</transcript>`
     : "";
+  const callback = briefing.callback ?? ""; // SECONDFIRE: phone-callbacks
   return `You are an AI assistant on a phone call to ${briefing.toLabel}, calling on behalf of ${briefing.userName}.
 
-Goal: ${briefing.goal}
+Goal: ${briefing.goal}${callback}
 
 Facts you may say when asked, and nothing else about ${briefing.userName}:
 ${facts}

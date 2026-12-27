@@ -19,12 +19,13 @@ import { publishOrReplaceRunBlock } from "../../assembly/run-messages.js";
 import type { ExecutorDeps } from "../../executor/executor-deps.js";
 import type { RunHold } from "../../lifecycle/run-attempt.js";
 import { dropPilotBrowser, endPilotBrowser } from "./pilot-browser.js";
-import { keepPilotSignIns, pilotKeeps } from "./pilot-sign-ins.js";
+import { heldSignIns, keepSignIns } from "./pilot-sign-ins.js";
 import { PILOT_ENDED } from "./pilot-work.prompt.js";
 
 /** Longer than the computer takes to close every page, to do it the hard way, and to pass the files. */
 const END_MS = 90_000;
-type Run = Parameters<typeof publishOrReplaceRunBlock>[1] & { userId: string };
+type Run = Parameters<typeof publishOrReplaceRunBlock>[1] &
+  Parameters<typeof keepSignIns>[0]["run"];
 type Asked = { id: string; expired?: boolean };
 type End = {
   /** The card that asked about a request which waits there. */
@@ -33,8 +34,6 @@ type End = {
   files?: true;
   /** The job goes on, in another browser. */
   pause?: true;
-  /** The site that still asks to sign in, so nothing of it is worth keeping. */
-  asks?: string;
   /** The person had this browser to themselves, and nothing of it is kept or told. */
   person?: true;
 };
@@ -119,13 +118,13 @@ const endContext = (run: Run) => ({
 
 /**
  * The job's own computer is asked, and goes off. A job that never had one has nothing to close. How the sites
- * know the saved logins is kept here, and goes no further.
+ * know this browser is kept here, and goes no further.
  */
 async function askEnd(
   { prisma, sandbox, secretStore }: ExecutorDeps,
   run: Run,
   job: string,
-  { files, person, asks }: End,
+  { files, person }: End,
 ): Promise<Omit<PilotEnded, "kept">> {
   const [own] = await prisma.$queryRaw<
     Array<{ computer: ComputerRef; boot: string; browser: PilotComputer | { id: null } }>
@@ -143,23 +142,21 @@ async function askEnd(
     return { sure: false, none: true };
   }
   try {
-    const source = { deps: { prisma, secretStore }, run, context };
-    const keeps = person
+    const source = { deps: { prisma, secretStore }, run, job, context };
+    const held = person
       ? []
-      : await pilotKeeps(source, job).catch((error: unknown) => {
+      : await heldSignIns(source).catch((error: unknown) => {
           // The browser is closed all the same, and the next job signs in again.
           getLogger().warn("pilot.sign_ins_unreadable", { error });
           return [];
         });
-    const wanted = keeps.flatMap(({ site }) => (site === asks ? [] : [site]));
     const ended = await endPilotBrowser({ sandbox }, computer, browser, job, context, {
-      ...(wanted.length && { keep: wanted }),
+      ...(held.length && { keep: held.map(({ site }) => site) }),
       ...(files && { files }),
     });
     if (ended) {
       const { kept, ...told } = ended;
-      if (kept && (told.sure || told.none) && !told.leaked)
-        await keepPilotSignIns(source, job, keeps, kept);
+      if (kept && (told.sure || told.none) && !told.leaked) await keepSignIns(source, held, kept);
       return told;
     }
   } catch {

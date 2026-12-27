@@ -1,4 +1,6 @@
 import type { ConnectorTool } from "@rakazo/adapter-kit";
+import { callbackProperties } from "../phone-calls/callback/callback.tool-definition.js"; // SECONDFIRE: phone-callbacks
+import { callbacksEnabled } from "../phone-calls/callback/plan.js"; // SECONDFIRE: phone-callbacks
 import { destinationInstruction } from "../phone-calls/secondfire-destinations.tool-definition.js"; // SECONDFIRE: phone-destinations
 import {
   SCRATCHPAD_NOTES_MAX_LENGTH,
@@ -417,6 +419,7 @@ export const workTools: ConnectorTool[] = [
     inputSchema: {
       type: "object",
       properties: {
+        ...callbackProperties(callbacksEnabled()), // SECONDFIRE: phone-callbacks
         to: { type: "string", description: "The number to call, e.g. +1 800 555 0123." },
         name: {
           type: "string",

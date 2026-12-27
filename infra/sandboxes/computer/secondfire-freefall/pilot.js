@@ -186,7 +186,9 @@ async function _pilot(operation, spec) {
   const first = (node) => {
     if (!/(?:^|\s)username(?:\s|$)/.test(node?.getAttribute?.("autocomplete") ?? "")) return false;
     if (!is(node, "input") || !node.checkVisibility()) return false;
-    const around = node.form ? inputsOf.call(node.form) : node.ownerDocument.querySelectorAll("input");
+    const around = node.form
+      ? inputsOf.call(node.form)
+      : node.ownerDocument.querySelectorAll("input");
     return !Array.from(around).some(
       (field) => field !== node && editable(field) && field.checkVisibility(),
     );
@@ -206,6 +208,16 @@ async function _pilot(operation, spec) {
     };
     walk(document, { x: 0, y: 0 });
     return found;
+  };
+  /** Its words. */
+  const saying = (nodes) => {
+    let text = "";
+    for (const { node } of nodes) {
+      if (is(node, "body")) text += `${node.innerText}\n`;
+      if (node.shadowRoot)
+        for (const el of node.shadowRoot.children) text += `${el.innerText ?? ""}\n`;
+    }
+    return text;
   };
   // What no picture may show: secret fields, and anything the helper cannot read into.
   const covers = () => {
@@ -706,24 +718,28 @@ async function _pilot(operation, spec) {
     return JSON.stringify(parts);
   }
 
+  // Whether a person would find nothing here: no control, no picture, no frame, and no more than a few words, such as
+  // those of a page that says it is loading.
+  if (operation === "empty") {
+    const there = everything().filter(({ node }) => node.checkVisibility());
+    const shows = ({ node }) => control(node) || is(node, "canvas", "img", "video", ...EMBEDDED);
+    return !there.some(shows) && tidy(saying(there)).length < 30;
+  }
+
   // What the page says at the end, for the bot to tell the person: nothing secret, no picture.
   if (operation === "report") {
-    let text = "";
     const fields = [];
     const hide = [];
     let asks = false;
     for (const { node } of everything()) {
       asks ||= (node.type === "password" && node.checkVisibility()) || first(node);
-      if (is(node, "body")) text += `${node.innerText}\n`;
-      if (node.shadowRoot)
-        for (const el of node.shadowRoot.children) text += `${el.innerText ?? ""}\n`;
       if (secret(node)) hide.push(node.innerText, node.value);
       else if (is(node, "select") || (editable(node) && !node.isContentEditable)) {
         const value = is(node, "select") ? node.selectedOptions[0]?.label : node.value;
         if (value) fields.push(`${naming(node)[0] ?? beside(node)}: ${value}`);
       }
     }
-    text = [text, ...fields]
+    let text = [saying(everything()), ...fields]
       .join("\n")
       .replace(/\n\s*\n+/g, "\n")
       .trim();

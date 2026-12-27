@@ -1,5 +1,5 @@
 import type { PilotFile, PilotPlan, PilotWork } from "@rakazo/contracts";
-import { PilotPlanSchema, PilotWorkSchema } from "@rakazo/contracts";
+import { PILOT_FILES_FOLDER, PilotPlanSchema, PilotWorkSchema } from "@rakazo/contracts";
 import {
   containsSecret,
   freefallUserRun,
@@ -186,7 +186,7 @@ export async function pilotWork(
   const { id, work, plan } = approved;
   const job = plan.job ?? id;
   const waits = Boolean(plan.step?.hand);
-  const end = (how: { files?: true; asks?: string } = {}) =>
+  const end = (how: { files?: true } = {}) =>
     endPilotJob(ctx.deps, { ...ctx.run, id: ctx.runId }, job, {
       ...how,
       ...(waits && { card: { id } }),
@@ -299,10 +299,9 @@ export async function pilotWork(
     return answer;
   }
   const { ending, said, what } = outcome;
-  const asks = ["login", "signed", "again"].includes(ending) ? seen.asks : undefined;
   // What the person downloaded while the browser was theirs is not the job's.
-  ended ??= await end({ asks, ...(!theirs && { files: true }) });
-  if (ending === "again") await tellAgain(ctx.deps, { ...ctx.run, id: ctx.runId });
+  ended ??= await end(theirs ? {} : { files: true });
+  if (ending === "still") await tellAgain(ctx.deps, { ...ctx.run, id: ctx.runId });
   const { late, lateOpened, sure, none, leaked, files } = ended;
   if (late) keptLast(steps, lateOpened);
   // A job that ends before its first action has nothing to be sure of.
@@ -324,7 +323,9 @@ function downloaded(ctx: RunContext, files: PilotFile[] = []) {
   const missing = named.flatMap(({ name, why }) =>
     why ? [{ name, why: PILOT_MISSING[why] }] : [],
   );
-  const there = named.flatMap(({ name, why }) => (why ? [] : [`Downloads/${name}`]));
+  const there = named.flatMap(({ name, why }) =>
+    why ? [] : [`Downloads/${PILOT_FILES_FOLDER}/${name}`],
+  );
   return {
     ...(there.length && { files: there }),
     ...(missing.length && { files_missing: missing }),
@@ -358,7 +359,10 @@ function report(ending: PilotEnding, steps: PilotWorkStep[]) {
     ...(unsure.length && { unsure, ...(ending !== "done" && { about_unsure: PILOT_STOPPED }) }),
     ...(opened.length && {
       opened,
-      ...((unsure.length || ending !== "done") && { about_opened: PILOT_OPENED }),
+      // An empty page has nothing more to say of its parts.
+      ...((unsure.length || !["done", "empty"].includes(ending)) && {
+        about_opened: PILOT_OPENED,
+      }),
     }),
     next: PILOT_REPORT,
   };

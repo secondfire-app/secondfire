@@ -76,21 +76,33 @@ let held: DatabaseSync | undefined;
 /**
  * Pilot is of one supervisor in each installation: another one knows nothing of the jobs of the first, so it would
  * turn off their computers as left over, and count places of its own. The lock is on a file where the installation
- * has its data, and the system lets go of it when this process ends, however it does.
+ * has its data, and the system lets go of it when this process ends, however it does. The file also tells the next
+ * supervisor which jobs are over.
  */
 async function hold() {
-  if (held) return;
+  if (held) return held;
   await mkdir(dataDir, { recursive: true });
   const { DatabaseSync } = await import("node:sqlite");
-  if (held) return;
+  if (held) return held;
   const file = new DatabaseSync(path.join(dataDir, "pilot-supervisor.lock"));
   try {
-    file.exec("PRAGMA journal_mode = MEMORY; BEGIN EXCLUSIVE");
+    file.exec(`PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE;
+      CREATE TABLE IF NOT EXISTS over (job TEXT PRIMARY KEY, at INTEGER NOT NULL); COMMIT`);
+    for (const { job, at } of file.prepare("SELECT job, at FROM over").all())
+      over.set(String(job), Number(at));
   } catch (cause) {
     file.close();
     throw new Error("Another supervisor of this installation has Pilot", { cause });
   }
   held = file;
+  return held;
+}
+
+/** Said before anybody is answered: the request to start may reach the supervisor that comes after this one. */
+async function keepOver(job: string, at: number) {
+  const file = await hold();
+  file.prepare("DELETE FROM over WHERE at < ?").run(at - MOST_S * 1_000);
+  file.prepare("INSERT OR REPLACE INTO over (job, at) VALUES (?, ?)").run(job, at);
 }
 
 /** A start of the bot's computer, and the job of Pilot beside it. */
@@ -325,6 +337,7 @@ export async function dropPilotBrowser(
   const now = Date.now();
   for (const [old, at] of over) if (now - at > MOST_S * 1_000) over.delete(old);
   over.set(job, now);
+  await bestEffort("keep that a job of Pilot is over", keepOver(job, now));
   if (boot)
     // After a start that is still going on.
     await withBotLifecycleLock(bot, async () =>

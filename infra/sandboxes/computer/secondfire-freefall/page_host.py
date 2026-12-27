@@ -545,13 +545,11 @@ def run_session(browser, port, args):
 
 
 def browser_process(port):
-    """The managed browser's own process, as it says itself. Its command line reads differently
-    from one build of Chromium to the next, and another program can have a similar one."""
     import page_secrets
+    import pilot_client
 
     with contextlib.closing(page_secrets.connect(port)) as client:
-        found = client.call("SystemInfo.getProcessInfo")["processInfo"]
-    return next(one["id"] for one in found if one["type"] == "browser")
+        return pilot_client.own_process(client)
 
 
 def pilot_session(browser, args):
@@ -584,7 +582,7 @@ def pilot_session(browser, args):
                 if not front_window(process):
                     raise pilot_page.OtherWindow()
 
-            return pilot_page.step(browser, port, args, check_input)
+            return pilot_page.step(browser, port, args, check_input, known=pilot_hold.known)
     except Exception:
         # Before the first event reached the page nothing happened, and that can be said.
         # A gesture is done by another process: nobody here knows how far it was.

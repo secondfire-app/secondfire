@@ -178,7 +178,7 @@ pilot_gate.Gate.all_watched = saying_why(pilot_gate.Gate.all_watched)
 
 
 class Held:
-    """What holds the browser from the first gesture of a job to its end. On the computer that is a process of its
+    """What holds the browser from the first page of a job to its end. On the computer that is a process of its
     own. Here a thread listens between two steps."""
 
     def __init__(self, browser, port):
@@ -212,10 +212,14 @@ class Held:
                 hold.client.close()
                 return self.ended
 
+    def known(self):
+        with self.turns:
+            return set(self.hold.gate.secrets) if self.hold else set()
+
     def does(self, args):
         try:
             if args["op"] not in pilot_hold.GESTURES:
-                return pilot_page.step(self.browser, self.port, args, self.check_input)
+                return pilot_page.step(self.browser, self.port, args, self.check_input, known=self.known)
             with self.turns:
                 if not self.hold:
                     client = pilot_client.PilotClient(page_secrets.discover_ws_url(self.port))
@@ -248,8 +252,15 @@ class Lab(Held):
         # The same server under another name is another site, for Chromium too.
         self.other = self.site.replace("localhost", "127.0.0.1")
         self.sites = [self.site]
-        self.port = free_port()
-        self.profile = tempfile.mkdtemp(prefix="pilot-lab-")
+        while not self.starts(headless, flags):
+            self.end_browser()
+        super().__init__(load_browser(), self.port)
+        self.interrupted = False
+        self.touched = None
+
+    def starts(self, headless, flags):
+        """Whether the browser that answers is this one: another test may have taken the same port a moment before."""
+        self.port, self.profile = free_port(), tempfile.mkdtemp(prefix="pilot-lab-")
         self.process = subprocess.Popen(
             [sys.executable, "-B", str(Path(__file__).with_name("browser_guard.py")), self.profile,
              os.environ["SECONDFIRE_PILOT_CHROMIUM"], f"--remote-debugging-port={self.port}",
@@ -257,9 +268,6 @@ class Lab(Held):
              "--window-size=1000,700", flags, "--force-device-scale-factor=1", "--lang=it", "about:blank"],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True)
         self.browser_pid = int(self.process.stdout.readline())
-        super().__init__(load_browser(), self.port)
-        self.interrupted = False
-        self.touched = None
         end = time.monotonic() + 20
         while True:
             try:
@@ -273,6 +281,10 @@ class Lab(Held):
                 raise RuntimeError("Browser not ready")
             time.sleep(0.05)
         self.client = page_secrets.connect(self.port)
+        if self.profile in self.client.call("SystemInfo.getInfo")["commandLine"]:
+            return True
+        self.client.close()
+        return False
 
     def close(self):
         self.end()
@@ -367,6 +379,4 @@ class Lab(Held):
 
     def step(self, op, **args):
         # What the server sends with every look: the sites a person said yes to.
-        sites = {} if op == "open" else dict(sites=self.sites)
-        args = {**dict(op=op, **sites), **args}
-        return self.does(args)
+        return self.does({**dict(op=op, sites=self.sites), **args})

@@ -34,8 +34,14 @@ MAX_UNSEEN = 60
 MAX_LOOKS = 12
 # How long a page that is opened again may take to be the one it was.
 REOPEN_S = 8
-# How long the page of the job may take to be there, once the person gave the browser back.
-BACK_S = 8
+# How long the site of the job may take to answer, its page to be all there, and an empty one to show something.
+ANSWERS_S, LOADS_S, EMPTY_S = 12, 8, 2
+# And how long the page that the browser begins with may take to go.
+BLANK_S = 3
+# What Chromium says when it found nobody to ask for a page. After anything else the site may have heard of it.
+NEVER_ASKED = {f"net::ERR_{why}" for why in (
+    "NAME_NOT_RESOLVED", "CONNECTION_REFUSED", "ADDRESS_UNREACHABLE", "ADDRESS_INVALID", "INTERNET_DISCONNECTED", "NETWORK_ACCESS_DENIED",
+    "UNSAFE_PORT", "BLOCKED_BY_CLIENT", "PROXY_CONNECTION_FAILED", "CERT_AUTHORITY_INVALID", "CERT_COMMON_NAME_INVALID", "CERT_DATE_INVALID")}
 # What another site's frame says, for a comparison that never leaves this computer.
 WORDS = """[document.documentElement?.innerText,
  ...Array.from(document.querySelectorAll('input,textarea,select'), (field) => field.value)]"""
@@ -534,19 +540,43 @@ def reopen(browser, port, args, check_input, gate):
     raise Changed()
 
 
-def back(browser, port, args, check_input, gate):
-    """The page of the job, after its person had the browser. All of it is held from the very first request on: what
-    was stopped while it opened is told with the step."""
+def leave_start(gate, target, session):
+    """The page that a browser begins with sends things to its maker. It goes before the hold starts, so what it sent
+    until then is not of the job. All that is sent from then on is, whoever it is from. While it is still there no
+    address is asked for."""
+    end = time.monotonic() + BLANK_S
+    with contextlib.suppress(TimeoutError):
+        gate.client.call("Page.navigate", {"url": "about:blank"}, session_id=session, timeout_s=BLANK_S)
+    while page_secrets.main_frame(gate.client, session)["url"] != "about:blank" or gate.of(target) != {session}:
+        if time.monotonic() >= end:
+            raise Unwatched()
+        gate.turn(0.02)
+    gate.decide(all_of_them=True)
+
+
+def first_page(browser, port, args, check_input, gate):
+    """The page of the job, in a browser that is empty until then, or again once its person gave it back. All of it is
+    held from the very first request on: what was stopped while it opened is told with the step."""
+    browser.check_url(args["url"])
     target, _ = browser.front_tab(port)
     session, url = gate.at[target], args["url"].partition("#")[0]
     clearance(args, check_input)()
+    leave_start(gate, target, session)
     gate.holding = True
     gate.nothing_yet(SimpleNamespace(url=url, sites=args["sites"], loader=None, target=target, frame=None),
-                     link=url, own=own(args), follows=True)
-    end = time.monotonic() + BACK_S
-    if gate.client.call("Page.navigate", {"url": args["url"]}, session_id=session, timeout_s=BACK_S).get("errorText"):
+                     link=url, own=own(args), follows=True, first=True)
+    if args.get("signIn"):
+        gate.secrets |= {cookie["value"] for cookie in args["signIn"]["cookies"]}
+        pilot_kept.put(gate.client, args["signIn"])
+    # What the person left there is known before the site can put another one in its place.
+    gate.secrets |= pilot_kept.now(gate.client)
+    # From here on the site may have heard of it, whatever goes wrong.
+    args["started"] = True
+    wrong = gate.client.call("Page.navigate", {"url": args["url"]}, session_id=session, timeout_s=ANSWERS_S).get("errorText")
+    if wrong:
+        args["started"] = wrong not in NEVER_ASKED
         raise NoPage()
-    calm = None
+    end, calm = time.monotonic() + LOADS_S, None
     while time.monotonic() < end and not (calm and time.monotonic() >= calm + QUIET_S):
         gate.turn(0.05)
         there = False
@@ -556,14 +586,36 @@ def back(browser, port, args, check_input, gate):
             there = state["result"].get("value") == "complete"
         # One that is there may still send the browser on.
         calm = (calm or time.monotonic()) if there and not gate.coming else None
+    # One that never came to rest is open, and nobody saw all of it.
+    partly = not calm
     site = front_site(browser, port)[2]
-    if not approved(site, args["sites"]):
+    # One that nobody said yes to is asked about at the next look, which reads nothing of it either. After the person
+    # had the browser there is nobody to ask: it is not where they were to sign in.
+    known = approved(site, args["sites"])
+    if not known and args["op"] == "back":
         raise Elsewhere(site)
+    empty = known and gate.wanted and stays_empty(browser, port, args, gate)
     stopped = gate.between()
     if stopped.get("leaked"):
         return dict(ok=True, leaked=True, done="done")
-    return dict(ok=True, done="done", **(dict(kept=True) if stopped else {}),
-                **(dict(opened=True) if stopped.get("lateOpened") else {}))
+    return dict(ok=True, done="done", **(dict(kept=True, opened=True) if stopped or empty or partly else {}),
+                **(dict(empty=True) if empty else {}))
+
+
+def stays_empty(browser, port, args, gate):
+    """Whether what was stopped left the page with nothing to read and nothing to press. It gets a moment to say so
+    itself, or to find another way."""
+    end = time.monotonic() + EMPTY_S
+    while True:
+        with contextlib.suppress(Changed, NoPage, Elsewhere, RuntimeError, TimeoutError), contextlib.closing(
+                PilotPage(browser, port, args["sites"], gate)) as page:
+            if not page.ask("empty"):
+                return False
+            if time.monotonic() >= end:
+                return True
+        if time.monotonic() >= end:
+            return False
+        gate.turn(0.2)
 
 
 def send(browser, port, args, check_input, gate):
@@ -697,13 +749,9 @@ def report(page, args, check_input):
 
 
 def open_page(browser, port, args, check_input):
-    """Bring the page the person approved with the job to the front tab."""
+    """The page of the job for its person, in an empty browser that Pilot does not go on with."""
     browser.check_url(args["url"])
-    if args.get("signIns"):
-        pilot_kept.put(port, args["signIns"])
-    target, url = browser.front_tab(port)
-    if url == args["url"]:
-        return dict(ok=True)
+    target, _ = browser.front_tab(port)
     with contextlib.closing(PilotClient(page_secrets.discover_ws_url(port))) as client:
         client.connect()
         session = page_secrets.attach(client, target)
@@ -717,33 +765,35 @@ def open_page(browser, port, args, check_input):
 LOOKS, GESTURES = dict(capture=capture, check=check, report=report), dict(act=act, login=login)
 
 
-def step(browser, port, args, check_input, gate=None):
-    """One operation, and the time it ended: the next one asks that nobody touched the screen since."""
+def step(browser, port, args, check_input, gate=None, known=set):
+    """One operation, and the time it ended: the next one asks that nobody touched the screen since. `known`: says what
+    a look may not tell, once it is over."""
     since = args.get("since")
     try:
         check_input(0 if since is None else max(0, int(time.time() * 1000) - since))
-        if args["op"] == "open":
+        if gate:
+            gate.open()
+        if args.get("reopen"):
+            reopen(browser, port, args, check_input, gate)
+        if args["op"] in ("start", "back", "send"):
+            result = dict(start=first_page, back=first_page, send=send)[args["op"]](browser, port, args, check_input, gate)
+        elif args["op"] == "open":
             result = open_page(browser, port, args, check_input)
         else:
-            if gate:
-                gate.open()
-            if args.get("reopen"):
-                reopen(browser, port, args, check_input, gate)
-            if args["op"] in ("back", "send"):
-                result = (back if args["op"] == "back" else send)(browser, port, args, check_input, gate)
-            else:
-                with contextlib.closing(PilotPage(browser, port, args["sites"], gate)) as page:
-                    result = (GESTURES if gate else LOOKS)[args["op"]](page, args, check_input)
+            with contextlib.closing(PilotPage(browser, port, args["sites"], gate)) as page:
+                result = (GESTURES if gate else LOOKS)[args["op"]](page, args, check_input)
+        with contextlib.nullcontext(gate.client) if gate else contextlib.closing(page_secrets.connect(port)) as client:
+            result = pilot_kept.hidden(client, result, gate.secrets if gate else known())
         check_input(0)
         return dict(result, clock=int(time.time() * 1000))
-    except Changed:
-        return dict(ok=False, error="freefall_page_changed", clock=int(time.time() * 1000))
+    except (Changed, NoPage) as error:
+        if args.get("started"):
+            return dict(ok=False, stopped=True, uncertain=True, error="freefall_stopped")
+        return dict(ok=False, error="freefall_no_page" if isinstance(error, NoPage) else "freefall_page_changed", clock=int(time.time() * 1000))
     except OtherWindow:
         return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_window")
     except Elsewhere as found:
         return dict(ok=False, error="freefall_elsewhere", site=str(found)[:200], clock=int(time.time() * 1000))
-    except NoPage:
-        return dict(ok=False, error="freefall_no_page", clock=int(time.time() * 1000))
     except Unwatched:
         return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_unwatched")
     except Repeats:

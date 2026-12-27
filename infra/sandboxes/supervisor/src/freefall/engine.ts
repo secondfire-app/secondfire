@@ -2,6 +2,7 @@ import {
   FreefallBootCommandSchema,
   FreefallBrowserCommandSchema,
   FreefallStopCommandSchema,
+  PILOT_KNOWS,
   PilotComputerCommandSchema,
   PilotFilesSchema,
   PilotPageCommandSchema,
@@ -43,10 +44,12 @@ export function registerFreefall(app: typeof supervisorApp) {
     const { data: computer } = PilotComputerCommandSchema.safeParse(request);
     if (bot && space && computer) {
       const { job } = computer;
+      if ("off" in computer) return c.json(await dropPilotBrowser(id, bot, space, job));
+      const reply = await startPilotBrowser(id, bot, space, job, computer.person, signal);
       return c.json(
-        "off" in computer
-          ? await dropPilotBrowser(id, bot, space, job)
-          : await startPilotBrowser(id, bot, space, job, computer.person, signal),
+        computer.says && reply.ok
+          ? { ...reply, computer: { ...reply.computer, knows: PILOT_KNOWS } }
+          : reply,
       );
     }
     const pilot = PilotPageCommandSchema.safeParse(request);
@@ -62,7 +65,7 @@ export function registerFreefall(app: typeof supervisorApp) {
       stopped: true,
       uncertain:
         body.command === "freefall_pilot"
-          ? ["act", "back", "open", "login", "send", "end"].includes(body.op)
+          ? ["start", "back", "open", "act", "login", "send", "end"].includes(body.op)
           : body.permission !== "preview",
       error: "freefall_stopped",
     };
@@ -95,8 +98,12 @@ export function registerFreefall(app: typeof supervisorApp) {
       const job = "job" in body ? body.job : undefined;
       if (pilot.success && !(await isPilotComputer(id, bot, space, job))) return c.json(failure);
       const said = await answer().catch(() => failure);
-      const files = PilotFilesSchema.safeParse(said.ended?.files);
-      if (files.success) said.ended.files = await passPilotFiles(id, files.data);
+      const files = PilotFilesSchema.safeParse(said?.ended?.files);
+      // Whatever becomes of its files, the computer of the job goes off.
+      if (files.success)
+        said.ended.files = await passPilotFiles(id, files.data).catch(() =>
+          files.data.map(({ name, why }) => ({ name, why: why ?? "failed" })),
+        );
       if (end) await endPilotBrowser(id);
       return c.json(said);
     } catch {

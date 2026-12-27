@@ -60,6 +60,8 @@ class HoldTest(PageTest):
             patched.start()
             self.addCleanup(patched.stop)
         self.place = pilot_hold.folder()
+        # The last word of a job in another test.
+        (self.place / "ended").unlink(missing_ok=True)
         self.addCleanup(self.ask, "end")
 
     def ask(self, op, stops=lambda stop: None, **args):
@@ -101,6 +103,20 @@ class HoldTest(PageTest):
         self.assertEqual(self.press("nothing").get("error"), "freefall_stopped")
         self.job = "job-2"
         self.assertEqual(self.press("nothing").get("done"), "done")
+
+    def test_it_tells_a_look_what_only_the_browser_may_have_and_nobody_else_can(self):
+        """The site gives a value, and then another one. Both are known to the end."""
+        self.assertEqual(pilot_hold.known(), set())
+        self.lab.pages.update({"/gives": "x", "/turns": "x"})
+        for path, value in (("/gives", "primo-biscotto-1234"), ("/turns", "secondo-biscotto-5678")):
+            self.lab.says[path] = {"Set-Cookie": f"sid={value}; HttpOnly; Path=/"}
+        self.assertEqual(self.press("nothing").get("done"), "done")
+        self.assertEqual(self.lab.js("fetch('/gives').then(() => fetch('/turns')).then(() => 1)"), 1)
+        values = {"primo-biscotto-1234", "secondo-biscotto-5678"}
+        self.assertLessEqual(values, pilot_hold.known())
+        self.assertLessEqual(values, set(self.ask("end")["known"]))
+        # It is over: what it knew is gone, and a look that comes now tells nothing.
+        self.assertRaises(RuntimeError, pilot_hold.known)
 
     def test_the_end_closes_what_was_stopped_and_says_so_twice_alike(self):
         self.assertEqual(self.press("one").get("done"), "held")
@@ -173,6 +189,17 @@ class HoldTest(PageTest):
             found = self.press("nothing")
         self.assertEqual((found["ok"], found["uncertain"], found["error"], self.lab.js("document.title")),
                          (False, False, "freefall_stopped", "Prova"))
+
+    def test_the_first_page_is_not_even_asked_for_when_no_guard_can_start(self):
+        more = dict(url=f"{self.lab.site}/two", sites=self.lab.sites, own=dict(wrote=[], shown=[]))
+        self.lab.gets.clear()
+        with patch.dict(os.environ, PILOT_LAB_ALONE="1"):
+            self.assertFalse(self.ask("start", expiresAt=int(time.time() * 1000) + 60_000, **more)["ok"])
+        self.assertEqual(self.lab.gets, [])
+        self.job = "job-2"
+        found = self.ask("start", expiresAt=int(time.time() * 1000) + 60_000, **more)
+        self.assertEqual(found.get("done"), "done", found)
+        self.assertIn("/two", self.lab.gets)
 
     def test_a_person_at_the_screen_ends_it(self):
         self.assertEqual(self.press("one").get("done"), "held")

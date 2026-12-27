@@ -5,6 +5,7 @@ import type { Prisma } from "../database/client.js";
 import { pilotActivation } from "./secondfire-freefall-access.js";
 import type { PilotAnswer } from "./secondfire-pilot-history.js";
 import { recordPilotAnswer } from "./secondfire-pilot-history.js";
+import type { PilotUsedLogin } from "./secondfire-pilot-logins.js";
 
 type Tx = Pick<Prisma.TransactionClient, "$queryRaw" | "$executeRaw">;
 type Run = { id: string; spaceId: string; userId: string; botId: string };
@@ -15,6 +16,7 @@ type Run = { id: string; spaceId: string; userId: string; botId: string };
  * it. `kept`: something its page wanted to send was stopped, so nobody knows whether it went through.
  * `opened`: a link opened its page, and only what that page wanted to send was stopped.
  * `person`: here the person used the browser. What was on the page before is gone.
+ * `login`: it signed in with this one. `on`: the site where it did something.
  */
 export type PilotWorkStep = {
   what: string;
@@ -24,6 +26,8 @@ export type PilotWorkStep = {
   kept?: true;
   opened?: true;
   person?: true;
+  login?: PilotUsedLogin;
+  on?: string;
 };
 /** A job's permission as it is now. `left` is zero or less once its ten minutes are over. */
 type PilotWorkGrant = { left: number; calls: number; sites: string[]; steps: PilotWorkStep[] };
@@ -139,16 +143,6 @@ export async function pilotTurnTaken(db: Tx, runId: string, job: string) {
   return rows.length > 0;
 }
 
-/** The site the person was asked to sign in on, once they said that they are done. */
-export async function pilotTurnGiven(db: Tx, runId: string, job: string) {
-  const [row] = await db.$queryRaw<Array<{ site: string }>>`
-    SELECT request #>> '{pilot,signIn,site}' AS site FROM external_effects
-    WHERE "runId" = ${runId} AND request #>> '{pilot,job}' = ${job}
-      AND request #> '{pilot,signIn}' IS NOT NULL AND status IN ('approved', 'executing', 'completed')
-    LIMIT 1`;
-  return row?.site;
-}
-
 /** What a job did so far, for its report, even once its permission no longer holds. */
 export async function pilotWorkSteps(db: Tx, runId: string, job: string) {
   const [row] = await db.$queryRaw<Array<{ steps: PilotWorkStep[] }>>`
@@ -182,6 +176,32 @@ export async function keepPilotStep(db: Tx, runId: string, job: string, opened?:
     UPDATE pilot_work SET steps = jsonb_set(steps, ${[-1, opened ? "opened" : "kept"].map(String)}, 'true')
     WHERE run_id = ${runId} AND effect_id = ${job} AND jsonb_array_length(steps) > 0
       AND NOT steps->-1 ? 'sent' AND NOT steps->-1 ? 'changed'`;
+}
+
+/**
+ * The login that this job signed in with last on a site. `acted`: it did something there since then. None once the
+ * person had the browser: how the site knows them from then on is their own doing.
+ */
+export async function pilotUsedLogin(db: Tx, runId: string, job: string, site: string) {
+  const [row] = await db.$queryRaw<Array<{ login: PilotUsedLogin; acted: boolean }>>`
+    SELECT s.step->'login' AS login, EXISTS (
+      SELECT 1 FROM jsonb_array_elements(steps) WITH ORDINALITY later(step, at)
+      WHERE later.at > s.at AND later.step->>'on' = ${site}) AS acted
+    FROM pilot_work, jsonb_array_elements(steps) WITH ORDINALITY s(step, at)
+    WHERE run_id = ${runId} AND effect_id = ${job} AND s.step #>> '{login,site}' = ${site}
+      AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(steps) WITH ORDINALITY later(step, at)
+        WHERE later.at > s.at AND later.step ? 'person')
+    ORDER BY s.at DESC LIMIT 1`;
+  return row && { ...row.login, acted: row.acted };
+}
+
+/** After the last login on a site something was done there, and its page still asked for no password. */
+export async function markPilotLoginWorks(db: Tx, runId: string, job: string, site: string) {
+  await db.$executeRaw`
+    UPDATE pilot_work w SET steps = jsonb_set(w.steps, ARRAY[(last.at - 1)::text, 'login', 'works'], 'true')
+    FROM (SELECT max(s.at) AS at FROM pilot_work, jsonb_array_elements(steps) WITH ORDINALITY s(step, at)
+      WHERE run_id = ${runId} AND effect_id = ${job} AND s.step #>> '{login,site}' = ${site}) last
+    WHERE w.run_id = ${runId} AND w.effect_id = ${job} AND last.at IS NOT NULL`;
 }
 
 /**

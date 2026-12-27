@@ -347,16 +347,24 @@ const PilotComputerJob = z.strictObject({
   job: z.string().min(1).max(200),
 });
 export const PilotComputerCommandSchema = z.union([
-  /** Whose job it is: nobody has every place there is. */
-  PilotComputerJob.extend({ person: z.string().min(1).max(200) }),
+  PilotComputerJob.extend({
+    /** Whose job it is: nobody has every place there is. */
+    person: z.string().min(1).max(200),
+    /** Asks the supervisor to say what it knows. */
+    says: z.literal(true).optional(),
+  }),
   /** Turns off the one this job may have got, when nobody heard which it is. */
   PilotComputerJob.extend({ off: z.literal(true) }),
 ]);
+/** What a supervisor knows beside the pages of a job. It is only told, or asked for, what it said it knows. */
+export const PILOT_KNOWS = ["sign-ins", "files"];
 /** Where a job's requests go. `botId`: the name this computer is known by, which is no bot's. */
 export const PilotComputerSchema = z.strictObject({
   id: z.string().min(1).max(64),
   botId: z.string().min(1).max(200),
   boot: z.string().min(1).max(64),
+  /** Only when it was asked. A later version may know more than this one. */
+  knows: z.array(z.string().max(40)).max(20).optional(),
 });
 export type PilotComputer = z.infer<typeof PilotComputerSchema>;
 /** `full`: as many are on as this installation allows. `yours`: this person has as many on as one person may. `off`: it did not start, and nothing is on. */
@@ -374,7 +382,10 @@ export type PilotStop = z.infer<typeof PilotStopSchema>;
 
 export type FreefallBrowserCommand = z.infer<typeof FreefallBrowserCommandSchema>;
 export type FreefallStopCommand = z.infer<typeof FreefallStopCommandSchema>;
-export type PilotComputerCommand = z.infer<typeof PilotComputerCommandSchema>;
+/** The second is how a supervisor of an earlier version is asked. This one refuses it. */
+export type PilotComputerCommand =
+  | z.infer<typeof PilotComputerCommandSchema>
+  | z.infer<typeof PilotComputerJob>;
 export type FreefallBootCommand = z.infer<typeof FreefallBootCommandSchema>;
 export type FreefallProposal = z.infer<typeof FreefallProposalSchema>;
 

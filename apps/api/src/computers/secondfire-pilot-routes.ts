@@ -41,7 +41,9 @@ export function secondfireComputerRoutes(ctx: RouterContext) {
       }),
       leave: authed.pilot.leave.handler(async ({ context, input }) => {
         const { id: botId } = await createRepos(deps.prisma).getBot(context.actor, input.botId);
-        await leavePilotSite(deps.prisma, { ...context.actor, botId, site: input.site });
+        await deps.prisma.$transaction((tx) =>
+          leavePilotSite(tx, { ...context.actor, botId }, input.site),
+        );
         return { ok: true as const };
       }),
       set: authed.pilot.set.handler(({ context, input }) =>

@@ -1,4 +1,5 @@
 """What outlives the browser of a job: how a site knows that somebody signed in, and the files it gave."""
+import json
 import os
 import tempfile
 import threading
@@ -6,13 +7,16 @@ import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import quote
 
 import pilot_lab
 import test_pilot_login
 from test_pilot import HEAD, PageTest
 
 import page_secrets
+import pilot_gate
 import pilot_kept
+import pilot_page
 
 SURE = dict(ok=True, ended=dict(sure=True))
 
@@ -22,10 +26,12 @@ class KeptTest(PageTest):
     def setUpClass(cls):
         # The same site with https, and none of the tests that go with it.
         test_pilot_login.LoginTest.setUpClass.__func__(cls)
-        cls.lab.pages.update({path: HEAD + "<h1>Conto</h1>" for path in ("/in", "/always", "/plain", "/account")})
-        cls.lab.says.update({"/in": {"Set-Cookie": "__Host-sid=dentro; Secure; HttpOnly; SameSite=Lax; Path=/"},
-                             "/always": {"Set-Cookie": "ricordami=si; Max-Age=86400; Secure; Path=/account"},
-                             "/plain": {"Set-Cookie": "lingua=it; Path=/"}})
+        cls.lab.pages.update({path: HEAD + "<h1>Conto</h1>" for path in ("/in", "/always", "/plain", "/open", "/account")})
+        cls.lab.says.update({"/in": {"Set-Cookie": "__Host-sid=dentro-davvero-1; Secure; HttpOnly; SameSite=Lax; Path=/"},
+                             "/always": {"Set-Cookie": "ricordami=per-sempre-7f3a; Max-Age=86400; Secure; HttpOnly; Path=/account"},
+                             # A script can read the first, and the second would travel without https.
+                             "/plain": {"Set-Cookie": "lingua=it; Secure; Path=/"},
+                             "/open": {"Set-Cookie": "aperto=si; HttpOnly; Path=/"}})
 
     @classmethod
     def tearDownClass(cls):
@@ -36,49 +42,128 @@ class KeptTest(PageTest):
         return pilot_kept.take(self.lab.client, sites)
 
     def fill(self, site, *cookies):
-        self.lab.client.call("Storage.setCookies", {"cookies": [dict(url=site, secure=True, **one) for one in cookies]})
+        self.lab.client.call("Storage.setCookies", {"cookies": [dict(dict(url=site, secure=True, httpOnly=True), **one) for one in cookies]})
 
     def setUp(self):
         super().setUp()
         self.lab.client.call("Storage.clearCookies")
 
     def test_the_next_browser_is_signed_in_and_only_there(self):
-        for path in ("/in", "/always", "/plain"):
+        for path in ("/in", "/always", "/plain", "/open"):
             self.lab.show(path)
         self.fill(self.lab.other, dict(name="altro", value="x"))
         kept = self.take(self.lab.site)
         self.assertEqual([one["site"] for one in kept], [self.lab.site])
-        self.assertEqual({one["name"]: "expires" in one for one in kept[0]["cookies"]},
-                         {"__Host-sid": False, "ricordami": True, "lingua": False})
+        self.assertEqual({one["name"]: "expires" in one for one in kept[0]["cookies"]}, {"__Host-sid": False, "ricordami": True})
         self.lab.client.call("Storage.clearCookies")
         self.lab.show("/account")
         self.lab.cookies.clear()
-        pilot_kept.put(self.lab.port, kept)
+        pilot_kept.put(self.lab.client, kept[0])
         self.lab.show("/account")
-        self.assertEqual({one for line in self.lab.cookies for one in line.split("; ")}, {"__Host-sid=dentro", "ricordami=si", "lingua=it"})
-        # Not one of them may travel without https from now on, whatever the site said.
+        self.assertEqual({one for line in self.lab.cookies for one in line.split("; ")}, {"__Host-sid=dentro-davvero-1", "ricordami=per-sempre-7f3a"})
         now = self.lab.client.call("Storage.getCookies")["cookies"]
-        self.assertEqual({(one["secure"], one["domain"]) for one in now}, {(True, "localhost")})
+        self.assertEqual({(one["secure"], one["httpOnly"], one["domain"]) for one in now}, {(True, True, "localhost")})
 
-    def test_no_site_gets_the_cookie_of_another(self):
-        self.assertTrue(pilot_kept.of(dict(domain=".luna.example"), "posta.luna.example"))
-        for domain, host in ((".luna.example", "altraluna.example"), ("luna.example", "posta.luna.example"), (".posta.luna.example", "luna.example")):
-            self.assertFalse(pilot_kept.of(dict(domain=domain), host), domain)
-        wrong = dict(name="sid", value="x", domain="127.0.0.1", path="/", httpOnly=True)
-        pilot_kept.put(self.lab.port, [dict(site=self.lab.site, cookies=[wrong]),
-                                       dict(site=self.lab.site.replace("https", "http"), cookies=[dict(wrong, domain="localhost")])])
-        self.assertEqual(self.lab.client.call("Storage.getCookies")["cookies"], [])
-        # One for the whole company never travels without https, whatever the site said.
-        pilot_kept.put(self.lab.port, [dict(site="https://posta.luna.example", cookies=[dict(wrong, domain=".luna.example")])])
-        self.assertEqual([(one["domain"], one["secure"]) for one in self.lab.client.call("Storage.getCookies")["cookies"]], [(".luna.example", True)])
+    def test_a_cookie_that_goes_further_than_its_site_is_not_kept(self):
+        own = dict(name="sid", value="biscotto-finto-1234", domain="posta.luna.example", path="/", httpOnly=True, secure=True)
+        self.assertTrue(pilot_kept.private(own))
+        for more in (dict(domain=".luna.example"), dict(httpOnly=False), dict(secure=False), dict(partitionKey={"topLevelSite": "https://sole.example"})):
+            self.assertFalse(pilot_kept.private({**own, **more}), more)
+        for domain in ("posta.luna.example", ".luna.example", "calendario.luna.example"):
+            self.lab.client.call("Storage.setCookies", {"cookies": [dict(own, domain=domain, name=domain.replace(".", "-"))]})
+        found = self.take("https://posta.luna.example", "https://calendario.luna.example", "http://posta.luna.example")
+        self.assertEqual([(one["site"], [cookie["name"] for cookie in one["cookies"]]) for one in found],
+                         [("https://posta.luna.example", ["posta-luna-example"]), ("https://calendario.luna.example", ["calendario-luna-example"])])
         self.lab.client.call("Storage.clearCookies")
-        self.fill(self.lab.site, dict(name="sid", value="x"))
-        self.assertEqual(self.take(self.lab.site.replace("https", "http")), [dict(site=self.lab.site.replace("https", "http"), cookies=[])])
+        pilot_kept.put(self.lab.client, dict(site="http://posta.luna.example", cookies=[dict(name="sid", value="x", path="/")]))
+        self.assertEqual(self.lab.client.call("Storage.getCookies")["cookies"], [])
+
+    def test_the_first_page_gets_its_sign_in_only_once_all_that_leaves_is_held(self):
+        self.lab.pages["/tries"] = HEAD + "<h1>Conto</h1><script>fetch('/send', { method: 'POST' }).catch(() => 0)</script>"
+        given = dict(site=self.lab.site, cookies=[dict(name="sid", value="dentro-davvero", path="/")])
+
+        def start():
+            self.lab.end()
+            self.lab.join()
+            self.lab.client.call("Page.navigate", {"url": "about:blank"}, session_id=self.lab.session)
+            while self.lab.browser.front_tab(self.lab.port)[1] != "about:blank":
+                time.sleep(0.02)
+            self.lab.cookies.clear()
+            self.lab.posts.clear()
+            found = self.lab.step("start", url=self.lab.site + "/tries", expiresAt=int(time.time() * 1000) + 60_000, signIn=given)
+            self.lab.join()
+            return found
+
+        found = start()
+        self.assertEqual((found["ok"], found.get("done"), self.sent()), (True, "done", []), found)
+        self.assertIn("sid=dentro-davvero", self.lab.cookies)
+        self.lab.client.call("Storage.clearCookies")
+        # Where the first page cannot be held, the browser never hears of it.
+        ready, asked = pilot_gate.Gate.nothing_yet, []
+
+        def nobody_holds(gate, *page, **how):
+            if how.get("first"):
+                asked.append(gate)
+                raise RuntimeError("Nobody holds")
+            return ready(gate, *page, **how)
+
+        with patch.object(pilot_page.pilot_kept, "put") as given_back, patch.object(pilot_gate.Gate, "nothing_yet", nobody_holds):
+            self.assertTrue(start().get("stopped"))
+        self.assertEqual(len(asked), 1)
+        given_back.assert_not_called()
+        self.assertEqual(self.lab.cookies, [])
+
+    def test_what_a_site_knows_the_browser_by_is_told_to_nobody(self):
+        value = "a7f3+biscotto/finto=99"
+        self.fill(self.lab.site, dict(name="sid", value=quote(value, safe=""), httpOnly=True), dict(name="tema", value="scurissimo", httpOnly=True))
+        self.lab.pages["/says"] = (HEAD + f"<title>{value}</title><p>Sessione {value}, tema scurissimo</p>"
+                                   f"<button aria-label='Esci {value}'>Esci</button><a href='/data?s={quote(value, safe='')}'>Dati</a>")
+        self.lab.show(f"/says?s={quote(value, safe='')}")
+        told = self.lab.step("report")
+        self.assertTrue(told["ok"], told)
+        self.assertIn("Sessione •••, tema scurissimo", told["page"]["text"])
+        seen = self.lab.step("capture", edge=1280)
+        checked = self.lab.step("check", gesture=self.click("button"), pin=True)
+        for one in (told, seen, checked):
+            text = json.dumps(dict(one, view=dict(one.get("view") or {}, frame="")), ensure_ascii=False)
+            self.assertIn("•••", text)
+            self.assertNotIn("biscotto", text)
+
+    def test_a_text_that_is_cut_does_not_end_with_the_beginning_of_it(self):
+        self.fill(self.lab.site, dict(name="sid", value="biscotto-finto-1234", httpOnly=True))
+        self.assertEqual(pilot_kept.hidden(self.lab.client, dict(title="Conto biscotto-fin", seal="biscotto-finto-1234"), set()),
+                         dict(title="Conto •••", seal="biscotto-finto-1234"))
 
     def test_a_site_with_more_than_is_kept_starts_anew(self):
         self.fill(self.lab.site, *(dict(name=f"n{one}", value="x" * 4000) for one in range(40)))
-        self.fill(self.lab.other, dict(name="sid", value="x"))
+        self.fill(self.lab.other, dict(name="sid", value="biscotto-finto-1234"))
         self.assertEqual([one["site"] for one in self.take(self.lab.site, self.lab.other)], [self.lab.other])
+
+    def test_a_site_with_a_value_that_nobody_could_hide_starts_anew(self):
+        for value in ("si", "1234567", "scurissimo"):
+            self.fill(self.lab.site, dict(name="sid", value="biscotto-finto-1234"), dict(name="tema", value=value))
+            self.assertEqual(self.take(self.lab.site), [], value)
+        self.fill(self.lab.site, dict(name="tema", value=""))
+        self.assertEqual(len(self.take(self.lab.site)[0]["cookies"]), 2)
+
+    def test_a_value_that_the_site_changed_during_the_job_is_still_told_to_nobody(self):
+        given, second = "primo-biscotto-1234", "secondo-biscotto-5678"
+        self.lab.pages.update({"/first": HEAD + "<p>Uno</p><script>fetch('/turns').then(() => fetch('/turned')).then(() => document.title = 'Fatto')</script>",
+                               "/turns": "x", "/turned": "x"})
+        for path, value in (("/turns", second), ("/turned", "terzo-biscotto-9012")):
+            self.lab.says[path] = {"Set-Cookie": f"sid={value}; Secure; httponly; Path=/"}
+        self.lab.end()
+        self.lab.join()
+        self.lab.client.call("Page.navigate", {"url": "about:blank"}, session_id=self.lab.session)
+        while self.lab.browser.front_tab(self.lab.port)[1] != "about:blank":
+            time.sleep(0.02)
+        found = self.lab.step("start", url=self.lab.site + "/first", expiresAt=int(time.time() * 1000) + 60_000,
+                              signIn=dict(site=self.lab.site, cookies=[dict(name="sid", value=given, path="/")]))
+        self.assertTrue(found["ok"], found)
+        self.lab.join()
+        self.assertEqual({one["value"] for one in self.lab.client.call("Storage.getCookies")["cookies"]}, {"terzo-biscotto-9012"})
+        self.lab.js(f"document.querySelector('p').textContent = 'Era {given}, poi {second}'")
+        self.assertIn("Era •••, poi •••", self.lab.step("report")["page"]["text"])
 
 
 class LeaveTest(unittest.TestCase):
@@ -123,7 +208,7 @@ class LeaveTest(unittest.TestCase):
         arrives = threading.Timer(0.5, lambda: self.folder.joinpath("lento.zip.crdownload").rename(self.folder / "lento.zip"))
         arrives.start()
         self.addCleanup(arrives.join)
-        ended = self.leave(dict(SURE, ended=dict(sure=True)), files=True)["ended"]
+        ended = self.leave(dict(SURE, ended=dict(sure=True), known=[]), files=True)["ended"]
         self.assertTrue(self.gone())
         self.assertEqual({one["name"]: one.get("why") for one in ended["files"]},
                          {"fattura.pdf": None, "_(rm).txt": None, "film.mp4": "large", "lento.zip": None})
@@ -137,6 +222,30 @@ class LeaveTest(unittest.TestCase):
         with patch.object(pilot_kept, "ARRIVES_S", 0.2):
             files = self.leave(dict(SURE, ended=dict(sure=True)), files=True)["ended"]["files"]
         self.assertEqual([one.get("why") for one in files], [None] * 10 + ["many"] * 2 + ["unfinished"])
+
+    def test_no_file_is_whole_while_the_browser_may_still_write(self):
+        self.folder.joinpath("fattura.pdf").write_text("a half")
+        # It answers no more, and is still there.
+        with patch.object(pilot_kept, "ENDS_S", 0.5), patch.object(pilot_kept, "runs", return_value=True):
+            files = self.leave(dict(SURE, ended=dict(sure=True)), files=True)["ended"]["files"]
+        self.assertEqual(files, [dict(name="download", why="unfinished")])
+
+    def test_what_a_site_knows_the_browser_by_is_kept_only_once_the_browser_is_gone(self):
+        kept = [dict(site=self.lab.site, cookies=[])]
+        with patch.object(pilot_kept, "take", return_value=kept):
+            with patch.object(pilot_kept, "ENDS_S", 0.5), patch.object(pilot_kept, "runs", return_value=True):
+                self.assertNotIn("kept", self.leave(dict(SURE, ended=dict(sure=True)), keep=[self.lab.site])["ended"])
+
+    def test_no_file_is_called_like_what_only_the_browser_may_have(self):
+        for name in ("estratto_primo-biscotto_1234.pdf", "fattura.pdf"):
+            self.folder.joinpath(name).write_text("x")
+        ended = self.leave(dict(SURE, ended=dict(sure=True), known=["primo/biscotto+1234"]), files=True)
+        self.assertEqual({one["name"] for one in ended["ended"]["files"]}, {"download.pdf", "fattura.pdf"})
+        self.assertNotIn("known", ended)
+
+    def test_nor_like_anything_when_whoever_knew_that_is_gone(self):
+        self.folder.joinpath("fattura.pdf").write_text("x")
+        self.assertEqual([one["name"] for one in self.leave(dict(SURE, ended=dict(sure=True)), files=True)["ended"]["files"]], ["download.pdf"])
 
     def test_no_file_is_named_when_nobody_would_hear_of_it(self):
         self.folder.joinpath("a.pdf").write_text("x")

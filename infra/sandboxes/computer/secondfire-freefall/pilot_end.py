@@ -6,6 +6,7 @@ import secrets
 import time
 
 import page_secrets
+import pilot_guard
 from pilot_client import EMPTY, close_tabs, origin, tabs
 from pilot_draft import Draft
 from pilot_hand import Hand
@@ -48,7 +49,8 @@ class Ends:
     # -------------------------------------------------------------------------------- how the job ends
     def finish(self):
         """Close every page where something was stopped, with all that works for it, so that nothing of it tries
-        again once nobody looks. Then the browser is free. What was closed, and what else that took along."""
+        again once nobody looks. Then everything else. Only a browser where no site is at work any more is let go.
+        What was closed because of what it tried, and what else that took along."""
         self.closing, self.over, told = True, True, dict(closed=set(), dropped=set())
         if not self.fresh_connections:
             return dict(sure=True)
@@ -77,7 +79,7 @@ class Ends:
         else:
             sure = False
         self.end_workers()
-        sure &= not self.lost
+        sure &= not self.lost and (not self.holding or self.leave_none())
         if sure:
             # Otherwise something of them may still be there, and all stays on hold until the guard has ended it.
             self.untell()
@@ -87,6 +89,20 @@ class Ends:
             self.client.call("Browser.getVersion")
         told = {name: sorted(site for site in sites if site != "null")[:5] for name, sites in told.items()}
         return dict({name: sites for name, sites in told.items() if sites}, sure=sure and not self.lost)
+
+    def leave_none(self):
+        """The job is over, and so is its browser: no page, and no script without one, is there when nobody holds it any
+        more. What they still try as they go is stopped, and told, like all that comes after the last gesture."""
+        own = self.client.call("Target.createTarget", {"url": "about:blank"})["targetId"]
+        for _ in range(MOST_TABS):
+            self.client.call("Browser.getVersion")
+            rest = {target: {self.sites_of.get(target, "null")} for target in self.at if target != own}
+            sites = set().union(*rest.values(), self.served(), (origin(one["url"]) for one in pilot_guard.there(self.client).values()))
+            if not self.shut(rest, sites, dict(closed=set(), dropped=set())):
+                return False
+            if not pilot_guard.there(self.client).keys() - {own}:
+                return True
+        return False
 
     def kin(self, stuck, sites):
         """The tabs that could send what one of these could not, by site: those of the same site, those that opened one
@@ -162,7 +178,7 @@ class Ends:
             return False
 
     def wants_later(self, target):
-        """Whether this site had asked for something to be sent later. Since the first gesture none can, so it is older."""
+        """Whether this site had asked for something to be sent later. Since the first page of the job none can, so it is older."""
         session = self.at.get(target)
         with contextlib.suppress(RuntimeError, TimeoutError, KeyError):
             frame = page_secrets.main_frame(self.client, session)["id"]
@@ -175,6 +191,14 @@ class Ends:
                 contextId=world["executionContextId"], awaitPromise=True, returnByValue=True), session_id=session, timeout_s=TAGS_S)
             return found["result"].get("value") is True
         return False
+
+    def served(self):
+        """The sites that have a service worker, also one that sleeps."""
+        self.serves, session = None, self.fresh_connections.session
+        for word in ("enable", "disable"):
+            self.client.call(f"ServiceWorker.{word}", session_id=session)
+            self.client.call("Browser.getVersion")
+        return {origin(scope) for scope, there in (self.serves or {}).items() if there}
 
     def unregister(self, sites, most_s):
         """The browser itself wakes a service worker, with no page open, to send what did not leave. The sites that

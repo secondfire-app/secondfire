@@ -1,4 +1,4 @@
-"""Nothing that can change something leaves the browser without a person's yes, from the first gesture of a job to
+"""Nothing that can change something leaves the browser without a person's yes, from the first page of a job to
 its end.
 
 Reading a page never tells everything its scripts will do. So Chromium itself asks about each request. One rule
@@ -14,6 +14,7 @@ import secrets
 import time
 
 import pilot_end
+import pilot_kept
 from pilot_client import Changed, Dialog, Unwatched, approved, family, origin
 from pilot_draft import Draft
 from pilot_end import WATCHED_S, Ends
@@ -32,6 +33,8 @@ ARRIVE_S = 10
 TELL_S = 0.15
 WATCH = {"autoAttach": True, "waitForDebuggerOnStart": True, "flatten": True}
 PAGES, SHARED = ("page", "iframe"), ("service_worker", "shared_worker")
+# What a page says without waiting for an answer.
+PASSING = ("Ping", "CSPViolationReport")
 PASSWORD = re.compile(r"""<input\b[^>]*\btype\s*=\s*["']?password""", re.I)
 HOLD = [("Fetch.enable", {"patterns": [{"urlPattern": "*"}]}), ("Network.enable", {"maxPostDataSize": 0})]
 HOLD_PAGE = [("Page.enable", {}), ("Network.setBypassServiceWorker", {"bypass": True}), *HOLD]
@@ -92,7 +95,7 @@ LEAVING = """((token) => {
 
 
 class Gate(Ends):
-    """All that the browser sends, from the first gesture of a job to its end, and one gesture at a time in it.
+    """All that the browser sends, from the first page of a job to its end, and one gesture at a time in it.
 
     `gesture` says what the next one may let out. `yes` is a person's own yes to it, `submits` one to sending a form.
     `leads` is the other site that the card of this action showed, if any. `link` is the whole address
@@ -104,10 +107,12 @@ class Gate(Ends):
 
     def __init__(self, client):
         self.client = client
-        # `holding`: since the first gesture, for good. `during`: from the moment of a gesture until it ended.
+        # `holding`: since the first page of the job, for good. `during`: from the moment of a gesture until it ended.
         self.holding = self.during = self.closing = self.unwatched = False
         # `active`: a step is at work, and a question of a page is in its way. `over`: the job is, so nobody answers one.
         self.active = self.opened_once = self.over = False
+        # What the sites gave the browser alone since the job began, also what they replaced since: see pilot_kept.hidden.
+        self.secrets = set()
         # What happened between the gesture before and this one.
         self.earlier = {}
         self.fresh_connections, self.releasing = None, False
@@ -147,7 +152,7 @@ class Gate(Ends):
         self.lines = Lines(self)
         self.nothing_yet()
 
-    def nothing_yet(self, page=None, yes=False, submits=False, leads=None, link=None, wire=None, clear=None, draft=None, own=None, follows=False):
+    def nothing_yet(self, page=None, yes=False, submits=False, leads=None, link=None, wire=None, clear=None, draft=None, own=None, follows=False, first=False):
         """How a gesture begins."""
         self.site, self.sites, self.loader = (origin(page.url), page.sites, page.loader) if page else ("null", [], None)
         self.target, self.frame = (page.target, page.frame) if page else (None, None)
@@ -162,7 +167,7 @@ class Gate(Ends):
         # mark can put anything there, or make the site do something.
         self.link = link
         # `told`: how the gesture ended was said already.
-        self.next, self.told_end = Opened(link if follows else None), False
+        self.next, self.told_end = Opened(link if follows else None, first), False
         # The other tabs that were there before the gesture, with all that is in them. No yes is for them.
         self.elders = self.at.keys() - {self.target}
         self.opened = {}
@@ -174,6 +179,8 @@ class Gate(Ends):
         self.own_words = own or Own()
         # `after`: something of the site or of the job was stopped once the message had left.
         self.after = False
+        # `wanted`: a page that nobody pressed anything on waited for an answer to it.
+        self.wanted = False
         self.stopped, self.draft = False, draft or (wire if isinstance(wire, Draft) else None)
         self.frames = 0
         # The next page is there, and the one before it says its last words.
@@ -425,6 +432,8 @@ class Gate(Ends):
         return not waits and self.lines.ready() and (self.during or not self.lines.unsure())
 
     def hear(self, method, params, session):
+        if method == "Network.responseReceivedExtraInfo":
+            self.secrets |= pilot_kept.given(params["headers"])
         if session in self.readers:
             if method == "Target.attachedToTarget":
                 self.readers.add(params["sessionId"])
@@ -823,6 +832,7 @@ class Gate(Ends):
             return True
         if not self.during:
             # Nobody is at work, so nobody is asked.
+            self.wanted |= kind not in PASSING
             if known or whole or self.own_words.within(params):
                 self.late.append(site)
                 self.next.others |= not self.of_next(params, session)
@@ -833,7 +843,7 @@ class Gate(Ends):
         gone = self.yes and session is None and not params.get("networkId")
         # The page that says it is not there any more, and cannot say it again.
         last = self.yes and (self.going or gone) and not form
-        passing = kind in ("Ping", "CSPViolationReport") or last
+        passing = kind in PASSING or last
         # A page that came after the gesture. A yes to a message or to a login says nothing of what it wants.
         later = not whole and self.parts.get(params.get("networkId")) in self.fresh
         if self.yes and approved(site, self.covered) and (self.submits or not form) and not passing and not (later and self.wire):
@@ -884,6 +894,7 @@ class Gate(Ends):
         root = self.root.get(session)
         new = root in self.next.landed and (later or root != self.target)
         if not self.during:
+            self.wanted = True
             self.late.append(site)
             self.next.others |= not new
             return

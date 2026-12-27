@@ -1,12 +1,12 @@
 import { mkdtempSync } from "node:fs";
-import { rm } from "node:fs/promises";
+import { cp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { PassThrough } from "node:stream";
+import { Duplex, PassThrough } from "node:stream";
 import { deferred } from "@rakazo/core/test-async";
 import * as logging from "@rakazo/logging";
 import { Hono } from "hono";
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 type Created = {
   name: string;
@@ -32,6 +32,10 @@ const host = vi.hoisted(() => ({
   calls: [] as string[],
   /** Docker does not answer a removal. */
   stuck: false,
+  /** Nothing can be run in a computer. */
+  mute: false,
+  /** What the computer answers to whatever is run in it. */
+  said: undefined as object | undefined,
   /** What a creation waits for before it does anything, and what one fails with once its network is there. */
   creating: undefined as Promise<void> | undefined,
   /** What the creation of a network waits for. */
@@ -63,9 +67,18 @@ function container(id: string) {
       find().running = true;
       host.onStart?.(id);
     },
-    exec: async () => {
+    exec: async ({ Tty }: { Tty?: boolean } = {}) => {
       host.calls.push(`exec ${id}`);
-      return { start: async () => new PassThrough() };
+      if (host.mute) throw new Error("no such process");
+      if (!host.said) return { start: async () => new PassThrough() };
+      // What tells this start of it apart.
+      if (Tty) return { start: async () => new PassThrough().end("start:1") };
+      const text = Buffer.from(JSON.stringify(host.said));
+      const head = Buffer.from([1, 0, 0, 0, 0, 0, 0, text.length]);
+      const stream = new Duplex({ read: () => undefined, write: (_chunk, _how, done) => done() });
+      stream.push(Buffer.concat([head, text]));
+      stream.push(null);
+      return { start: async () => stream, inspect: async () => ({ ExitCode: 0 }) };
     },
     wait: async () => find().ended.promise,
     remove: async () => {
@@ -132,6 +145,11 @@ vi.mock("dockerode", () => ({
     };
   },
 }));
+vi.mock("./pilot-files.js", () => ({
+  passPilotFiles: async () => {
+    throw new Error("The bot's computer is gone");
+  },
+}));
 vi.stubEnv("SECONDFIRE_PILOT_COMPUTERS", "2");
 vi.stubEnv("SANDBOX_COMPUTER_EGRESS", "open");
 const data = mkdtempSync(path.join(tmpdir(), "pilot-supervisor-"));
@@ -161,6 +179,14 @@ function turnedOn(id: string, options: Partial<Created>, running = true) {
   return container(id);
 }
 
+const here = { startPilotBrowser, pilotRequest };
+/** Another supervisor, which knows nothing of what this one did. */
+async function another() {
+  vi.resetModules();
+  const { pilotRequest } = await import("./pilot-work.js");
+  return { ...(await import("./pilot-computer.js")), pilotRequest };
+}
+
 /** The computer a bot has today, with a job of Pilot on it. */
 function bot(name: string) {
   turnedOn(name, {
@@ -173,9 +199,9 @@ function bot(name: string) {
   return {
     boot,
     beside,
-    begin: (job = `${name}-job`, person = `${name}-person`, start = startPilotBrowser) =>
-      pilotRequest.run({ id: name, boot, signal }, () =>
-        start(name, name, "space", job, person, signal),
+    begin: (job = `${name}-job`, person = `${name}-person`, from = here) =>
+      from.pilotRequest.run({ id: name, boot, signal }, () =>
+        from.startPilotBrowser(name, name, "space", job, person, signal),
       ),
     drop: (job: string) =>
       pilotRequest.run({ id: name, boot, signal }, () =>
@@ -189,6 +215,8 @@ const beside = () =>
 const reset = {
   deaf: false,
   stuck: false,
+  mute: false,
+  said: undefined,
   creating: undefined,
   joining: undefined,
   full: false,
@@ -399,12 +427,11 @@ it("starts and clears nothing where another supervisor of the installation has P
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   await bot("bot-1").begin();
   const [own] = beside();
-  vi.resetModules();
-  const second = await import("./pilot-computer.js");
+  const second = await another();
   const calls = [...host.calls];
   void second.sweepPilotBrowsers();
   await vi.advanceTimersByTimeAsync(120_000);
-  const begun = bot("bot-2").begin(undefined, undefined, second.startPilotBrowser);
+  const begun = bot("bot-2").begin(undefined, undefined, second);
   expect(await begun).toEqual({ ok: false, error: "off" });
   expect(beside()).toEqual([own]);
   expect([host.calls, host.networks.size]).toEqual([calls, 1]);
@@ -459,6 +486,19 @@ describe("a job that is over before its computer was asked for", () => {
     expect(await one.begin("early-2")).toMatchObject({ ok: true });
   });
 
+  it("gets none from the supervisor that comes after the one that was told, either", async () => {
+    const one = bot("bot-1");
+    await one.drop("early-3");
+    // What a supervisor that dies here leaves for the next one.
+    const left = mkdtempSync(path.join(tmpdir(), "pilot-supervisor-"));
+    onTestFinished(() => rm(left, { recursive: true, force: true }));
+    await cp(data, left, { recursive: true });
+    vi.stubEnv("DATA_DIR", left);
+    const next = await another();
+    expect(await one.begin("early-3", undefined, next)).toEqual({ ok: false, error: "off" });
+    expect(await one.begin("early-4", undefined, next)).toMatchObject({ ok: true });
+  });
+
   it("keeps none that was still starting", async () => {
     const one = bot("bot-1");
     let ended: Promise<unknown> | undefined;
@@ -467,6 +507,61 @@ describe("a job that is over before its computer was asked for", () => {
     };
     expect(await one.begin("halfway-1")).toEqual({ ok: false, error: "off" });
     await ended;
+    expect(beside()).toEqual([]);
+  });
+});
+
+describe("a server and a supervisor of different versions", () => {
+  const app = new Hono();
+  registerFreefall(app as never);
+  const ask = async (id: string, name: string, body: object, boot = "bot-1-start") => {
+    const { signal } = new AbortController();
+    const reply = await pilotRequest.run({ id, boot, signal }, () =>
+      app.request(`/computers/${id}/freefall`, {
+        method: "POST",
+        headers: { "x-rakazo-bot-id": name, "x-rakazo-space-id": "space" },
+        body: JSON.stringify(body),
+      }),
+    );
+    return (await reply.json()) as { ok: boolean; computer: { id: string; botId: string } };
+  };
+  const start = { command: "freefall_computer", job: "job-1", person: "ada" };
+
+  it("tells what it knows only to a server that asks", async () => {
+    bot("bot-1");
+    const before = await ask("bot-1", "bot-1", start);
+    expect(before).toEqual({
+      ok: true,
+      computer: { id: beside()[0]!.id, botId: "pilot-bot-1", boot: `${beside()[0]!.id}-start` },
+    });
+    expect(await ask("bot-1", "bot-1", { ...start, says: true })).toEqual({
+      ok: true,
+      computer: { ...before.computer, knows: ["sign-ins", "files"] },
+    });
+  });
+
+  it("turns the computer off at the end whatever else the server asks for", async () => {
+    bot("bot-1");
+    const { computer } = await ask("bot-1", "bot-1", start);
+    host.mute = true;
+    await ask(computer.id, computer.botId, {
+      command: "freefall_pilot",
+      op: "end",
+      job: "job-1",
+      later: { version: 2 },
+    });
+    expect(beside()).toEqual([]);
+  });
+
+  it("turns the computer off also when its files cannot be passed, and says so", async () => {
+    bot("bot-1");
+    const { computer } = await ask("bot-1", "bot-1", start);
+    host.said = { ok: true, ended: { sure: true, files: [{ name: "a.pdf" }] } };
+    const end = { command: "freefall_pilot", op: "end", job: "job-1", files: true };
+    expect(await ask(computer.id, computer.botId, end, `${computer.id}-start`)).toEqual({
+      ok: true,
+      ended: { sure: true, files: [{ name: "a.pdf", why: "failed" }] },
+    });
     expect(beside()).toEqual([]);
   });
 });

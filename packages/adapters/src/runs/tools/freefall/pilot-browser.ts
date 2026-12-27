@@ -1,4 +1,5 @@
 import type { ComputerRef } from "@rakazo/adapter-kit";
+import { SandboxRequestRejectedError } from "@rakazo/adapter-kit";
 import type { PilotComputer, PilotPageCommand } from "@rakazo/contracts";
 import { PilotComputerReplySchema, PilotPageReplySchema } from "@rakazo/contracts";
 import { keepPilotBrowser } from "@rakazo/db";
@@ -25,18 +26,21 @@ export async function startPilotBrowser(
   job: string,
 ): Promise<"full" | "yours" | "off" | undefined> {
   const { sandbox, prisma } = ctx.deps;
-  const person = ctx.run.userId;
   // Before it is asked for: when this server ends in between, the end of the job still finds it.
   if (!(await keepPilotBrowser(prisma, ctx.runId, job))) return "off";
+  const start = (more?: { person: string; says: true }) =>
+    sandbox.pageBrowser!(computer, { command: "freefall_computer", job, ...more }, ctx.context);
   const { data: reply } = PilotComputerReplySchema.safeParse(
-    await sandbox.pageBrowser!(
-      computer,
-      { command: "freefall_computer", job, person },
-      ctx.context,
-    ).catch((error: unknown) => {
-      ctx.context.signal.throwIfAborted();
-      return { ok: false, error: "off", cause: error };
-    }),
+    await start({ person: ctx.run.userId, says: true })
+      // A supervisor of an earlier version does not know the question, and did nothing. It is asked as before.
+      .catch((error: unknown) => {
+        if (error instanceof SandboxRequestRejectedError) return start();
+        throw error;
+      })
+      .catch((error: unknown) => {
+        ctx.context.signal.throwIfAborted();
+        return { ok: false, error: "off", cause: error };
+      }),
   );
   if (!reply?.ok) return reply?.error ?? "off";
   if (await keepPilotBrowser(prisma, ctx.runId, job, reply.computer)) return;
@@ -65,12 +69,25 @@ export async function endPilotBrowser(
   context: RunContext["context"],
   wanted: Pick<Extract<PilotPageCommand, { op: "end" }>, "keep" | "files"> = {},
 ) {
-  const reply = PilotPageReplySchema.parse(
-    await sandbox.pageBrowser!(
+  const { keep, files } = wanted;
+  // Only what the supervisor said it knows: one that refuses the end would leave the computer on.
+  const known = (what: string) => browser.knows?.includes(what);
+  const more = {
+    ...(keep && known("sign-ins") && { keep }),
+    ...(files && known("files") && { files }),
+  };
+  const end = (asks: typeof more) =>
+    sandbox.pageBrowser!(
       pilotRef(computer, browser),
-      { command: "freefall_pilot", op: "end", job, ...wanted },
+      { command: "freefall_pilot", op: "end", job, ...asks },
       { ...context, pilotBoot: browser.boot },
-    ),
+    );
+  const reply = PilotPageReplySchema.parse(
+    await end(more).catch((error: unknown) => {
+      // It has given way to an earlier version since then, which refused the question and did nothing.
+      if (error instanceof SandboxRequestRejectedError && Object.keys(more).length) return end({});
+      throw error;
+    }),
   );
   return "ended" in reply ? reply.ended : undefined;
 }

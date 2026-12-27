@@ -20,6 +20,7 @@ import type { ContentMigrationMode } from "@rakazo/db";
 import {
   contentEncryptionStatus,
   createDb,
+  emptyPilotSignIns, // SECONDFIRE: freefall-engine
   exportContent,
   migrateContent,
   rewrapSpaceKeys,
@@ -298,6 +299,9 @@ try {
       await rewriteContent("decrypt");
       await rewriteVaultValues("decrypt");
     }
+    // SECONDFIRE: freefall-engine
+    if (!dryRun && !process.exitCode && !["status", "export"].includes(command))
+      write(`kept sign-ins of Pilot: ${await prisma.$transaction(emptyPilotSignIns)} removed`);
   });
 } catch (error) {
   process.stderr.write(

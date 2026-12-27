@@ -9,6 +9,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 
@@ -20,6 +21,8 @@ def main():
     try:
         browser = subprocess.Popen([*command[:1], f"--user-data-dir={profile}", *command[1:]],
                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, start_new_session=True)
+        # One that a test ended is gone at once, as on a bot's computer.
+        threading.Thread(target=browser.wait, daemon=True).start()
         print(browser.pid, flush=True)
         sys.stdin.buffer.read()
     finally:

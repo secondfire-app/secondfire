@@ -16,6 +16,11 @@ import {
 } from "./phone-call.test-support.js";
 import { PhoneCallBridge } from "./phone-call-bridge.js";
 import { phoneCallTopic } from "./phone-call-service.js";
+import {
+  checkLastWords,
+  checkPhoneModelOutcome,
+  checkReviewEnd,
+} from "./secondfire-phone-model.test-support.js"; // SECONDFIRE: phone-model
 import { twilioMediaCodec } from "./twilio-wire-format.js";
 
 const postgres = postgresOnly ? describe : describe.skip;
@@ -84,7 +89,8 @@ postgres("phone call bridge (PostgreSQL)", () => {
   const db = phoneCallFixture();
   afterAll(() => db.close());
 
-  async function connect(beforeOpen?: () => Promise<void>) {
+  // SECONDFIRE: phone-callbacks
+  async function connect(beforeOpen?: () => Promise<void>, review?: () => Promise<string>) {
     const realtime = new InMemoryRealtimeFanout();
     const { calls, telephony } = db.service({ realtime });
     const run = await db.seed();
@@ -99,6 +105,7 @@ postgres("phone call bridge (PostgreSQL)", () => {
         jobs: fakeJobs(),
         realtime,
         service: calls,
+        review: review ?? (async () => "clear"), // SECONDFIRE: phone-callbacks
         openRealtime: async (_owner, request) => {
           await beforeOpen?.();
           const session = new FakeSession(request, () => firstAudio.resolve());
@@ -421,6 +428,14 @@ postgres("phone call bridge (PostgreSQL)", () => {
     await bridge.drain();
     expect(telephony.calls.get(externalId)?.status).toBe("completed");
   });
+
+  // SECONDFIRE: phone-model
+  // SECONDFIRE: phone-callbacks
+  it.each([true, false])("reviews only at terminal close, handover=%s", (handover) =>
+    checkReviewEnd(connect, db, handover),
+  );
+  it("saves a final opt-out on an ordinary call", () => checkLastWords(connect, db));
+  it("shows a model refusal in the call outcome", () => checkPhoneModelOutcome(connect, db.card));
 
   it("transfers a live call when voice setup fails during drain", async () => {
     const { bridge, telephony, externalId, start } = await connect(async () => {
