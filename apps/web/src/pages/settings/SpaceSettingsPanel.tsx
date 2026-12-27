@@ -12,6 +12,7 @@ import type { RpcClient } from "../../lib/query/rpc";
 import type { SettingsSpace } from "../shell/create-delete-dialogs";
 import { DeleteSpaceDialog } from "../shell/create-delete-dialogs";
 import { ExportBotsDialog } from "./ExportBotsDialog";
+import { BlockLink, BlockPage } from "./phone/SecondfireBlockedNumbers"; // SECONDFIRE: phone-callbacks
 import { SpaceBrowserSetting } from "./SpaceBrowserSetting";
 import { SpaceBrowserSyncSetting } from "./SpaceBrowserSyncSetting";
 import { SpacePolicySettings } from "./SpacePolicySettings";
@@ -70,6 +71,8 @@ export function SpaceSettingsPanel({
     onBusyChange?.(busy);
   }, [busy, onBusyChange]);
 
+  const [blocks, showBlocks] = useState(false); // SECONDFIRE: phone-callbacks
+  if (blocks) return <BlockPage back={() => showBlocks(false)} />; // SECONDFIRE: phone-callbacks
   function save() {
     if (pending || draft === null) return;
     const trimmed = draft.trim();
@@ -120,6 +123,8 @@ export function SpaceSettingsPanel({
       <SpaceMembersSettings space={space} onLeft={onLeft} />
       {space.canRename ? <SpaceBrowserSetting /> : null}
       {space.canRename ? <SpaceBrowserSyncSetting /> : null}
+      {/* SECONDFIRE: phone-callbacks */}
+      <BlockLink open={() => showBlocks(true)} />
       <SpacePolicySettings spaceId={space.id} />
       {/* SECONDFIRE: bot-computer-defaults */}
       <SecondfireComputerDefaults scope="space" />

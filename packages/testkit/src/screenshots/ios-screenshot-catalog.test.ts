@@ -17,6 +17,8 @@ const UNCOVERED: Record<string, string> = {
   "feedback/index": "opens only on billing deployments; the catalog fixtures run without billing",
   "integration-setup": "redirects to Integrations",
   "secondfire-approvals": "Koala settings screen; the catalog fixtures do not open it", // SECONDFIRE: pages
+  "secondfire-blocked-numbers":
+    "The catalog has no Space phone blocks. See the previews in docs/secondfire/blocked-numbers.", // SECONDFIRE: phone-callbacks
   "secondfire-info": "Koala settings screen; the catalog fixtures do not open it", // SECONDFIRE: pages
   "secondfire-pilot-sites":
     "opens only for a bot Pilot is on for; the catalog fixtures keep it off", // SECONDFIRE: freefall-engine

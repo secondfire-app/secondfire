@@ -59,6 +59,7 @@ import {
 import { threadSnapshot } from "../threads/thread-snapshot.js";
 import { resolveThreadTarget } from "../threads/thread-target.js";
 import type { RouterContext } from "./context.js";
+import { phoneBlockRoutes } from "./phone/secondfire-blocked-numbers.js"; // SECONDFIRE: phone-callbacks
 import { meDto } from "./shared.js";
 
 /**
@@ -111,6 +112,7 @@ export function spacesRoutes(ctx: RouterContext) {
   }
   return {
     spaceSettings: {
+      ...phoneBlockRoutes(ctx), // SECONDFIRE: phone-callbacks
       browser: authed.spaceSettings.browser.handler(async ({ context: { actor } }) => {
         if (!(await isSpaceOwner(deps.prisma, actor))) return null;
         const choices = await browserChoices(actor);

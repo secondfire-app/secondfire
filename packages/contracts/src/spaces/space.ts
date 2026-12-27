@@ -161,6 +161,7 @@ export const SpaceChangeKind = z.enum([
   "chatQueue", // SECONDFIRE: chat-send-queue
   "windowWatch", // SECONDFIRE: own-window-watch
   "browserRouting",
+  "phoneBlocks", // SECONDFIRE: phone-callbacks
   "browserSync",
   "capabilities",
   "deploymentModel",

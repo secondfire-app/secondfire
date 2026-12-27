@@ -25,6 +25,7 @@ const settingsScreens = new Set([
   "labs",
   // SECONDFIRE: pages
   "secondfire-approvals",
+  "secondfire-blocked-numbers", // SECONDFIRE: phone-callbacks
   "secondfire-info",
   "secondfire-workspace",
   "secondfire-window-watch", // SECONDFIRE: own-window-watch
