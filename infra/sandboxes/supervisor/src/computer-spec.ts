@@ -13,6 +13,7 @@ import { BROWSER_GPU_ENV, computerGpuHostConfig } from "./computer-gpu.js";
 import type { ComputerLocale } from "./computer-locale.js";
 import { computerLocaleEnv } from "./computer-locale.js";
 import { browserImageFiles } from "./freefall/image.js"; // SECONDFIRE: freefall-engine
+import { pilotNetworkLabels } from "./freefall/pilot-work.js"; // SECONDFIRE: freefall-engine
 import { computerControlCredentials } from "./secondfire-computer-control.js"; // SECONDFIRE: agent-desktop
 /**
  * The computer image. RAKAZO_COMPUTER_IMAGE_TAG is appended the way Compose does, so a
@@ -595,7 +596,12 @@ export function computerNetworkCreateOptions(
     CheckDuplicate: true,
     ...(ipv6 && egress === "open" ? { EnableIPv6: true } : {}),
     ...(subnet ? { IPAM: { Config: [{ Subnet: subnet }] } } : {}),
-    Labels: { "rakazo.computerOwner": owner, "rakazo.botId": botId },
+    // SECONDFIRE: freefall-engine
+    Labels: {
+      "rakazo.computerOwner": owner,
+      "rakazo.botId": botId,
+      ...pilotNetworkLabels(botId, owner),
+    },
     ...(egress === "restricted"
       ? { Options: { "com.docker.network.bridge.name": computerBridgeNameFor(botId) } }
       : {}),

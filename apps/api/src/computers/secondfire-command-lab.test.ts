@@ -339,8 +339,8 @@ it("keeps screenUrl view-only, refuses input, and omits cmd_ lease from status d
     },
     dataDir: "/tmp/rakazo-command-lab-test",
     prisma: {
-      // No job of Pilot is on.
-      $queryRaw: vi.fn(async () => []),
+      // Pilot is off for this bot, and no run has its computer.
+      $queryRaw: vi.fn(async () => [{ spaceId: null }]),
       bot: {
         findFirst: vi.fn(async () => bot),
         findUnique: vi.fn(async () => bot),

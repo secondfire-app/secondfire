@@ -5,6 +5,8 @@ import tls from "node:tls";
 import type { ScreenProxyTarget } from "@rakazo/core/node/screen-capability";
 import {
   isScreenProxyTarget,
+  needsScreenVisitor, // SECONDFIRE: freefall-engine
+  openScreenCapability, // SECONDFIRE: freefall-engine
   SCREEN_RECHECK_MS,
   SCREEN_TARGET_ENDPOINT,
   SCREEN_UNCONFIRMED_MAX_MS,
@@ -63,6 +65,8 @@ export async function resolveNovncTarget(
     onFailure?.("invalid_path");
     return null;
   }
+  // SECONDFIRE: freefall-engine
+  const asked = visitor && openScreenCapability(url, secret)?.scope.pilot;
   try {
     const response = await fetch(new URL(SCREEN_TARGET_ENDPOINT, api), {
       method: "POST",
@@ -71,7 +75,8 @@ export async function resolveNovncTarget(
       headers: {
         authorization: `Bearer ${secret}`,
         "content-type": "application/json",
-        ...(visitor && { [SCREEN_VISITOR_HEADER]: visitor }), // SECONDFIRE: freefall-engine
+        // SECONDFIRE: freefall-engine
+        ...(asked && needsScreenVisitor(url, asked) && { [SCREEN_VISITOR_HEADER]: visitor }),
       },
       body: JSON.stringify({ path: url }),
     });

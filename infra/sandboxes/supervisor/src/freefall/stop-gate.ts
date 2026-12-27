@@ -9,7 +9,7 @@ import { withBotLifecycleLock } from "../locks.js";
 import { inspectNetworkIfPresent, reconnectBotComputer } from "../networks.js";
 import { computerScreenBoots, computerScreens } from "../screens.js";
 import { clearComputerScreenRegistry } from "../supervisor-logic.js";
-import { pilotBrowserBeside, stopPilotBrowser } from "./pilot-computer.js";
+import { pilotBrowserBeside, pilotMayBeBeside, stopPilotBrowser } from "./pilot-computer.js";
 import {
   CHECK_ANSWER_MS,
   endPilotRequests,
@@ -123,7 +123,8 @@ export async function pilotBoot(id: string, bot: string, space: string) {
  * `check`, nothing is turned off: the answer only says whether the start already ended. With
  * `force`, Docker turns it off from outside, which needs no process in the computer; its
  * network stays connected. Pilot's own computer beside that start goes first, also when the bot's is
- * gone: without the proof that it is off nothing is called stopped.
+ * gone: without the proof that it is off nothing is called stopped. A start that never had one asks
+ * Docker nothing more for it. `beside`: the server knows of a job of Pilot on this start.
  */
 export async function stopPilotComputer(
   id: string,
@@ -132,6 +133,7 @@ export async function stopPilotComputer(
   boot: string,
   check = false,
   force = false,
+  beside = false,
 ) {
   const container = docker.getContainer(id);
   let turnedOff = false;
@@ -140,9 +142,11 @@ export async function stopPilotComputer(
   const turnOff = async (signal: AbortSignal) => {
     const before = await inspect(container, signal);
     if (before && !isRakazoContainer(before, bot, space)) return false;
-    const beside = { id, boot, bot, space };
-    if (check) return ended(before) && !(await withAbort(pilotBrowserBeside(beside), signal));
-    await withAbort(stopPilotBrowser(beside), signal);
+    const start = { id, boot, bot, space };
+    const pilot = pilotMayBeBeside(start, beside);
+    if (check)
+      return ended(before) && !(pilot && (await withAbort(pilotBrowserBeside(start), signal)));
+    if (pilot) await withAbort(stopPilotBrowser(start), signal);
     if (ended(before)) return true;
     if (!before) return false;
     if (force) {
