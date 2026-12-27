@@ -98,10 +98,19 @@ class KeptTest(PageTest):
         self.assertEqual((found["ok"], found.get("done"), self.sent()), (True, "done", []), found)
         self.assertIn("sid=dentro-davvero", self.lab.cookies)
         self.lab.client.call("Storage.clearCookies")
-        # Where nothing can be held, the browser never hears of it.
-        with patch.object(pilot_page.pilot_kept, "put", side_effect=AssertionError("Given too early")), \
-                patch.object(pilot_gate.Gate, "nothing_yet", side_effect=RuntimeError("Nobody holds")):
+        # Where the first page cannot be held, the browser never hears of it.
+        ready, asked = pilot_gate.Gate.nothing_yet, []
+
+        def nobody_holds(gate, *page, **how):
+            if how.get("first"):
+                asked.append(gate)
+                raise RuntimeError("Nobody holds")
+            return ready(gate, *page, **how)
+
+        with patch.object(pilot_page.pilot_kept, "put") as given_back, patch.object(pilot_gate.Gate, "nothing_yet", nobody_holds):
             self.assertTrue(start().get("stopped"))
+        self.assertEqual(len(asked), 1)
+        given_back.assert_not_called()
         self.assertEqual(self.lab.cookies, [])
 
     def test_what_a_site_knows_the_browser_by_is_told_to_nobody(self):

@@ -186,7 +186,9 @@ async function _pilot(operation, spec) {
   const first = (node) => {
     if (!/(?:^|\s)username(?:\s|$)/.test(node?.getAttribute?.("autocomplete") ?? "")) return false;
     if (!is(node, "input") || !node.checkVisibility()) return false;
-    const around = node.form ? inputsOf.call(node.form) : node.ownerDocument.querySelectorAll("input");
+    const around = node.form
+      ? inputsOf.call(node.form)
+      : node.ownerDocument.querySelectorAll("input");
     return !Array.from(around).some(
       (field) => field !== node && editable(field) && field.checkVisibility(),
     );
@@ -731,9 +733,6 @@ async function _pilot(operation, spec) {
     let asks = false;
     for (const { node } of everything()) {
       asks ||= (node.type === "password" && node.checkVisibility()) || first(node);
-      if (is(node, "body")) text += `${node.innerText}\n`;
-      if (node.shadowRoot)
-        for (const el of node.shadowRoot.children) text += `${el.innerText ?? ""}\n`;
       if (secret(node)) hide.push(node.innerText, node.value);
       else if (is(node, "select") || (editable(node) && !node.isContentEditable)) {
         const value = is(node, "select") ? node.selectedOptions[0]?.label : node.value;

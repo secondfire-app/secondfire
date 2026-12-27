@@ -20,17 +20,19 @@ databaseTest(
     await shared.pool.query(`CREATE DATABASE ${name}`);
     const { pool } = createDb(own.href);
     try {
-      await pool.query("CREATE TABLE pilot_sign_ins (link_id text)");
+      const tables = ["pilot_sign_ins", "pilot_person_sign_ins"];
+      for (const table of tables) await pool.query(`CREATE TABLE ${table} (kept text)`);
       const left = async (...words: string[]) => {
-        await pool.query("INSERT INTO pilot_sign_ins VALUES ('one')");
+        for (const table of tables) await pool.query(`INSERT INTO ${table} VALUES ('one')`);
         await new Promise((done) =>
           execFile(process.execPath, ["--import", "tsx", cli, ...words], {
             env: { PATH: process.env.PATH, DATABASE_URL: own.href },
           }).once("close", done),
         );
-        return (await pool.query("SELECT link_id FROM pilot_sign_ins")).rowCount;
+        const kept = tables.map((table) => `SELECT kept FROM ${table}`).join(" UNION ALL ");
+        return (await pool.query(kept)).rowCount;
       };
-      expect(await left("rotate", "--dry-run")).toBe(1);
+      expect(await left("rotate", "--dry-run")).toBe(2);
       for (const words of [["rotate"], ["rotate", "--reencrypt"], ["migrate"], ["decrypt"]])
         expect(await left(...words), words.join(" ")).toBe(0);
     } finally {

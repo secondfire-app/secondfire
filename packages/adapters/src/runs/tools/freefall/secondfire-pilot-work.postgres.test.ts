@@ -2440,6 +2440,19 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await pilotLogins(system, actor())).toHaveLength(1);
   });
 
+  it("leaves nothing of a job before once the site refuses the login", async () => {
+    await save();
+    shop();
+    await signedJob();
+    signInPage();
+    page.holds = undefined;
+    page.onAct = () => ({ ok: true, clock: page.clock, done: "done", refused: true });
+    await signedJob();
+    expect(page.got.at(-1)).toEqual(session());
+    expect(page.logins).toHaveLength(1);
+    expect(await keptRows()).toEqual([]);
+  });
+
   it.each([
     ["the key is gone", "unable to authenticate data", 0],
     ["the key cannot be asked just now", "The key manager did not answer", 1],
@@ -2487,9 +2500,9 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       await say(act(click(0)));
       await say(finished);
     };
-    await signedJob();
+    const runId = await signedJob();
     expect(page.logins).toHaveLength(1);
-    expect(last().ended).toBe(PILOT_ENDINGS.signed);
+    expect((await pending(runId)).card.pilotSignIn).toEqual({ site: SHOP });
     expect(await pilotLogins(system, actor())).toHaveLength(1);
     expect(await tablesWith(sealedAs(COOKIE))).toEqual(["pilot_sign_ins"]);
   });
