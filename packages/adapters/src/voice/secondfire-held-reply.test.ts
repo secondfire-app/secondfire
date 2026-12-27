@@ -99,7 +99,7 @@ describe.each([
     };
   }
 
-  it.each(["invalid_request_error", "conversation_already_has_active_response"])(
+  it.each(["invalid_request_error"])(
     "ignores untagged %s before a successful result",
     async (code) => {
       const c = await call([
@@ -302,4 +302,77 @@ it("releases an outcome if the callback voice never acknowledges the waiting req
   } finally {
     vi.useRealTimers();
   }
+});
+
+import { HeldReply } from "./secondfire-held-reply.js";
+
+it.each(["busy", "unknown", "tagged busy", "started"])(
+  "handles a result rejection once: %s",
+  (mode) => {
+    vi.useFakeTimers();
+    try {
+      const send = vi.fn();
+      const queue = HeldReply.forCallbacks({ tools: [{ name: "confirm_time" }] }, send)!;
+      queue.request(true);
+      const busy = mode.includes("busy");
+      queue.rejected(mode === "tagged busy" ? send.mock.calls[0]![0] : undefined, busy);
+      if (busy || mode === "started") queue.started();
+      vi.advanceTimersByTime(900);
+      expect(send).toHaveBeenCalledTimes(mode === "unknown" ? 2 : 1);
+      queue.finished("completed", []);
+      expect(send).toHaveBeenCalledTimes(mode === "started" ? 1 : 2);
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+);
+
+it.each([true, false])(
+  "recovers a result when another response starts before the busy error (tagged: %s)",
+  (tagged) => {
+    const send = vi.fn();
+    const queue = HeldReply.forCallbacks({ tools: [{ name: "confirm_time" }] }, send)!;
+    queue.request(true);
+    queue.started();
+    queue.rejected(tagged ? send.mock.calls[0]![0] : undefined, true);
+    expect(send).toHaveBeenCalledOnce();
+    queue.finished("completed", []);
+    expect(send).toHaveBeenCalledTimes(2);
+    queue.started();
+    queue.finished("completed", []);
+    expect(send).toHaveBeenCalledTimes(2);
+  },
+);
+it.each([true, false])(
+  "does not repeat a late result when the speculative retry is busy (started: %s)",
+  (started) => {
+    vi.useFakeTimers();
+    try {
+      const send = vi.fn();
+      const queue = HeldReply.forCallbacks({ tools: [{ name: "confirm_time" }] }, send)!;
+      queue.request(true);
+      queue.rejected();
+      vi.advanceTimersByTime(700);
+      expect(send).toHaveBeenCalledTimes(2);
+      if (started) queue.started();
+      queue.rejected(undefined, true);
+      if (!started) queue.started();
+      queue.finished("completed", []);
+      expect(send).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+);
+it("keeps a speaking response active after a late unrelated refusal", () => {
+  const send = vi.fn();
+  const queue = HeldReply.forCallbacks({ tools: [{ name: "confirm_time" }] }, send)!;
+  queue.request(true);
+  queue.started();
+  queue.rejected(send.mock.calls[0]![0]);
+  queue.request(true);
+  expect(send).toHaveBeenCalledOnce();
+  queue.finished("completed", []);
+  expect(send).toHaveBeenCalledTimes(2);
+  queue.callerSpeaks();
 });
