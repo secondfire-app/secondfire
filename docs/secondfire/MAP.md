@@ -169,6 +169,8 @@ The official engine proposes opening a document in an enrolled test application.
 
 **Pilot sign-in, sends and history.** [What they promise and what they do not](../secondfire-freefall-updates.md#a-saved-login). A password field makes `enterLogin` look for the one vault login chosen for this bot, space and exact origin (`siteLogin`); its values go from the vault to the computer in one command (`login`), where `pilot_send.Login` puts random marks in the page and the real words only in the one request already stopped by the gate. An explicit engine question about a login always takes a one-time card (reason `engine`). A standing yes for a login is a row of its own (`pilot_logins`), pinned to the credential and its last change; `secondfire-standing.ts` writes it only from a card that offered it. A press that sends a form carries a `draft`: the card shows it whole, its seal is compared before the press and `pilot_draft.Draft` compares the request as it leaves, value by value: only what the card showed (`fields`) or told of (`unseen`) may go. Anything else is `differs`: that very request stays in hand in the browser and a second card shows it (`hand`, `adds`). Its yes is the operation `send`, which looks at the page again, lets out that request and presses nothing. It waits ten minutes at most (`WAITS_S`), and `void` tells why one did not leave. The step holds its name, never its content. `FreshConnections` closes Chromium's kept connections first, so that Chromium itself cannot repeat a send. Each action writes a row in `pilot_history` before it starts; a row still `started` when its run is over is told as uncertain. Migration `20270315000000_pilot_history_and_logins` adds these two tables and nothing else, with space row security, and the previous release never reads them.
 
+**Pilot's kept sign-ins and files.** [What is kept, when and for how long](../secondfire-freefall-updates.md#staying-signed-in). The browser of a job starts empty. A saved login with a yes for good can leave how its site knows it to the next job (`pilot-sign-ins.ts`): `claimSignIn` ties it to the job that signed in, `end` asks the computer for it by site (`keep`), and `start` gives it back (`signIn`) for the site of the first page alone, where `first_page` puts it once the hold is on. `pilot_kept.py` takes only host-only, https, script-hidden cookies, and `hidden` covers their values in all a step tells. In `pilot_sign_ins` there is one row for each login and bot, sealed with the vault's key and tied to `vault_credential_bots`, the login's last change, Pilot's activation and the job: `own` in `secondfire-pilot-sign-ins.ts` checks all of them in the statement that reads or writes. Nothing but `pilot-sign-ins.ts` reads the table, no Prisma model names it, and a space transfer skips it. `apps/api/src/cli/content-encryption.ts` empties it when keys change. A refusal ends the standing yes and the row (`endPilotLogin`, `forgetPilotSignIn`); a password field after the login worked (`page.works`) ends neither. Files: `end` with `files` closes the browser, proves that its process is gone and names the downloads; the supervisor (`pilot-files.ts`) counts them again and passes them to `Downloads/Pilot` of the bot's computer, on the very start the job belongs to. A supervisor tells what it knows (`PILOT_KNOWS`) only when the server asks (`says`), and the server sends the new fields only then; `end` ignores a field it does not know. Migration `20270319000000_pilot_sign_ins` adds one table that the previous release never reads.
+
 **Screen navigation.** [Set up a read-only account and a list of tab titles](../secondfire-freefall-updates.md#remote-desktop-on-a-canvas). The optional `screen` enrollment requires an interactive run and the pinned vault login first. An isolated world ties the resulting canvas to this run. One separate approval starts the official planner for a single destination. Stop discards queued input. The browser checks the exact origin, title, screen revision, focus, deadline and allowed gestures before dispatch. Screen assignments also require a fixed application viewport and a reviewed native pixel digest per title. Only the cropped application reaches the worker. A mismatch ends the approval and requests a fresh step. Rebuild the worker, supervisor and browser together. Older title-only settings are rejected. Account permissions enforce read-only access. No migration. Run `node packages/testkit/secondfire-login.mjs local` with the pinned worker dependencies.
 
 **Saved login.** One ten-minute, one-use approval covers opening the page if needed, filling both fields and pressing the named button. The owner's pending response reads the visible username from the explicitly assigned item in the active vault. Stored messages and effects carry a placeholder and an account fingerprint instead of the username. Missing and unassigned logins use separate messages in the shared language catalog. For a closed site, an isolated Chromium context uses the browser's user agent and proxy. Read only the bounded initial HTML response, before redirects or scripts, without session cookies. Bind the form to the browser and run independently of unrelated tab changes. Recheck the screen, assignment, item version and form before input. A changed form requires fresh consent. Disconnect the recorder before clicking with one-use markers. CDP substitutes credentials only in the matching paused same-origin POST. Allow 301, 302 and 303 only when the next request is the linked bodyless HTTPS GET. Block 307 and 308. Audit uncertain dispatches and never retry them. No grant or run-only item applies. Enrolled remote bots use redacted text snapshots instead of screen captures. No migration. Run `node --test packages/testkit/secondfire-login.mjs` with Python 3, OpenSSL and the workspace Playwright Chromium installed. The test starts a temporary local HTTPS site and proxy. The `SECONDFIRE: freefall-engine` hook in `.github/workflows/playwright.yml` reuses Chromium in the first web shard. `packages/testkit/secondfire-login.py` drives the host's request gate.
@@ -240,6 +242,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_guard.py` — Closes everything when what holds the browser dies or is silent.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_hand.py` — The one request that waits in the browser for a yes, and what must still be true when the yes comes.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_hold.py` — The process that holds the browser for a whole job, and the socket each step asks it through.
+- `infra/sandboxes/computer/secondfire-freefall/pilot_kept.py` — What outlives the browser of a job: cookies of the saved logins, and downloads.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_lines.py` — Stops what a page would say on WebSocket, WebRTC and WebTransport, and tells what could not be stopped.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_opened.py` — Whether a click did nothing but open the page of its link, so that what was stopped is only of that page.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_own.py` — Whether a stopped request carries something of the job, or cannot be read. Then its page is closed, whoever it was for.
@@ -256,6 +259,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_slow.py` — Pages that answer late, or never.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_window.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_login.py`
+- `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_kept.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_first.py` — What the first page of a job may do as it opens.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_closing.py` — Tabs a page wrote into are gone before a job calls its pages closed, and tabs that have nothing to do with it stay.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_draft.py` — The rule on invented requests, without a browser.
@@ -284,6 +288,8 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/supervisor/src/freefall/pilot-work.ts`
 - `infra/sandboxes/supervisor/src/freefall/pilot-computer.ts` — Turns Pilot's own computer on for a job, and off whatever happens.
 - `infra/sandboxes/supervisor/src/freefall/pilot-computer.test.ts`
+- `infra/sandboxes/supervisor/src/freefall/pilot-files.ts` — Passes the downloads of a job to the bot's computer.
+- `infra/sandboxes/supervisor/src/freefall/pilot-files.test.ts`
 - `apps/api/src/messaging/secondfire-pilot-stop-reply.ts`
 - `packages/testkit/src/computers/secondfire-stop.docker.test.ts`
 - `packages/adapters/src/runs/tools/freefall/approval.ts`
@@ -303,16 +309,20 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/db/src/threads/approval/secondfire-standing.ts`
 - `packages/testkit/secondfire-login.mjs`
 - `packages/testkit/secondfire-login.py`
+- `apps/api/src/cli/content-encryption.ts` — Deletes the kept sign-ins of Pilot when the keys change.
+- `apps/api/src/cli/secondfire-content-encryption.postgres.test.ts`
 - `apps/api/src/computers/secondfire-pilot-screen.ts` — Who sees Pilot's browser, and for how long.
 - `apps/api/src/computers/secondfire-pilot-screen.postgres.test.ts`
 - `apps/web/server/secondfire-screen-visitor.test.ts`
 - `packages/core/src/node/secondfire-pilot-screen.ts` — What a link to the screen of a bot with Pilot is bound to.
 - `packages/db/prisma/migrations/20270317010000_secondfire_pilot_browser/migration.sql` — Which computer a job has.
+- `packages/db/prisma/migrations/20270319000000_pilot_sign_ins/migration.sql` — Additive.
 - `apps/api/src/computers/secondfire-pilot-restart.ts` — Restart after a Pilot Stop: the same container, or a new computer only when that one is gone.
 - `packages/adapters/src/runs/tools/freefall/pilot-work.ts` — From the call to the card, and from a yes to the work it allows.
 - `packages/adapters/src/runs/tools/freefall/pilot-session.ts` — One Freefall session and each of its gestures.
 - `packages/adapters/src/runs/tools/freefall/pilot-browser.ts` — Asks for that computer, and tells it that the job is over.
 - `packages/adapters/src/runs/tools/freefall/pilot-browser.test.ts`
+- `packages/adapters/src/runs/tools/freefall/pilot-sign-ins.ts` — Seals and opens how a site knows a saved login, for one bot and person.
 - `packages/adapters/src/runs/tools/freefall/pilot-end.ts` — The end of a job: what the computer closed, and what the history and the card say of it.
 - `packages/adapters/src/runs/tools/freefall/pilot-work.prompt.ts`
 - `packages/adapters/src/runs/tools/freefall/pilot-work.tool-definition.ts`
@@ -327,6 +337,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/db/prisma/migrations/20270315000000_pilot_history_and_logins/migration.sql` — The history of a job and the standing yes for a login.
 - `packages/db/src/computers/secondfire-pilot-history.ts` — Writes and reads that history.
 - `packages/db/src/computers/secondfire-pilot-logins.ts` — Gives, checks, lists and removes that standing yes.
+- `packages/db/src/computers/secondfire-pilot-sign-ins.ts`
 - `packages/core/src/computers/secondfire-pilot-runs.ts` — Under which message a job's history goes, for web and phone.
 - `packages/core/src/computers/secondfire-pilot-runs.test.ts`
 - `packages/i18n/src/secondfire/pilot-send.ts` — The card before a send.

@@ -1,10 +1,11 @@
-import type { PilotPlan, PilotWork } from "@rakazo/contracts";
-import { PilotPlanSchema, PilotWorkSchema } from "@rakazo/contracts";
+import type { PilotFile, PilotPlan, PilotWork } from "@rakazo/contracts";
+import { PILOT_FILES_FOLDER, PilotPlanSchema, PilotWorkSchema } from "@rakazo/contracts";
 import {
   containsSecret,
   freefallUserRun,
   hasCardNumber,
   isRecord,
+  redactSecrets,
   SECONDFIRE_FREEFALL_EXPIRY_MS,
 } from "@rakazo/core";
 import type { PilotWorkStep, PrismaClient } from "@rakazo/db";
@@ -38,6 +39,8 @@ import type { PilotEnding } from "./pilot-work.prompt.js";
 import {
   PILOT_ARGUMENTS,
   PILOT_ENDINGS,
+  PILOT_FILES,
+  PILOT_MISSING,
   PILOT_NEEDS_URL,
   PILOT_OPENED,
   PILOT_REPORT,
@@ -173,8 +176,8 @@ export async function pilotWork(
   const { id, work, plan } = approved;
   const job = plan.job ?? id;
   const waits = Boolean(plan.step?.hand);
-  const end = () =>
-    endPilotJob(ctx.deps, { ...ctx.run, id: ctx.runId }, job, waits ? { id } : undefined);
+  const end = (files?: true) =>
+    endPilotJob(ctx.deps, { ...ctx.run, id: ctx.runId }, job, waits ? { id } : undefined, files);
   if (!pilotWorkRun(ctx) || !ctx.deps.sandbox.pageBrowser) {
     await end();
     return call.finish(refusal("pilot_work_closed", PILOT_ENDINGS.closed));
@@ -264,7 +267,7 @@ export async function pilotWork(
   }
   const { ending, said, what } = outcome;
   const seen = page && (await finalPage(page, ctx.context.signal));
-  const { late, lateOpened, sure, none, leaked } = await end();
+  const { late, lateOpened, sure, none, leaked, files } = await end(true);
   if (late) keptLast(steps, lateOpened);
   // A job that ends before its first action has nothing to be sure of.
   const lost = leaked || !(sure || (none && !steps.length));
@@ -274,7 +277,25 @@ export async function pilotWork(
     ...(what && { unknown: what }),
     ...(said && { said }),
     ...(seen && { page: seen }),
+    ...downloaded(ctx, files),
   });
+}
+
+/** Where the bot finds what the job downloaded. The names come from the site. */
+function downloaded(ctx: RunContext, files: PilotFile[] = []) {
+  if (!files.length) return {};
+  const named = files.map((file) => ({ ...file, name: redactSecrets(file.name, ctx.secrets) }));
+  const missing = named.flatMap(({ name, why }) =>
+    why ? [{ name, why: PILOT_MISSING[why] }] : [],
+  );
+  const there = named.flatMap(({ name, why }) =>
+    why ? [] : [`Downloads/${PILOT_FILES_FOLDER}/${name}`],
+  );
+  return {
+    ...(there.length && { files: there }),
+    ...(missing.length && { files_missing: missing }),
+    about_files: PILOT_FILES,
+  };
 }
 
 /** What was stopped after the last step had ended makes that step one nobody can call done. */

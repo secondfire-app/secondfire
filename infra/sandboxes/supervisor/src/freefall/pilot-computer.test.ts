@@ -28,6 +28,8 @@ const host = vi.hoisted(() => ({
   calls: [] as string[],
   /** Docker does not answer a removal. */
   stuck: false,
+  /** Nothing can be run in a computer. */
+  mute: false,
   /** What a creation waits for before it does anything, and what one fails with once its network is there. */
   creating: undefined as Promise<void> | undefined,
   full: false,
@@ -59,6 +61,7 @@ function container(id: string) {
     },
     exec: async () => {
       host.calls.push(`exec ${id}`);
+      if (host.mute) throw new Error("no such process");
       return { start: async () => new PassThrough() };
     },
     wait: async () => find().ended.promise,
@@ -175,6 +178,7 @@ const beside = () =>
 const reset = {
   deaf: false,
   stuck: false,
+  mute: false,
   creating: undefined,
   full: false,
   busy: 0,
@@ -410,6 +414,49 @@ describe("a job that is over before its computer was asked for", () => {
     };
     expect(await one.begin("halfway-1")).toEqual({ ok: false, error: "off" });
     await ended;
+    expect(beside()).toEqual([]);
+  });
+});
+
+describe("a server and a supervisor of different versions", () => {
+  const app = new Hono();
+  registerFreefall(app as never);
+  const ask = async (id: string, name: string, body: object) => {
+    const { signal } = new AbortController();
+    const reply = await pilotRequest.run({ id: "bot-1", boot: "bot-1-start", signal }, () =>
+      app.request(`/computers/${id}/freefall`, {
+        method: "POST",
+        headers: { "x-rakazo-bot-id": name, "x-rakazo-space-id": "space" },
+        body: JSON.stringify(body),
+      }),
+    );
+    return (await reply.json()) as { ok: boolean; computer: { id: string; botId: string } };
+  };
+  const start = { command: "freefall_computer", job: "job-1" };
+
+  it("tells what it knows only to a server that asks", async () => {
+    bot("bot-1");
+    const before = await ask("bot-1", "bot-1", start);
+    expect(before).toEqual({
+      ok: true,
+      computer: { id: beside()[0]!.id, botId: "pilot-bot-1", boot: `${beside()[0]!.id}-start` },
+    });
+    expect(await ask("bot-1", "bot-1", { ...start, says: true })).toEqual({
+      ok: true,
+      computer: { ...before.computer, knows: ["sign-ins", "files"] },
+    });
+  });
+
+  it("turns the computer off at the end whatever else the server asks for", async () => {
+    bot("bot-1");
+    const { computer } = await ask("bot-1", "bot-1", start);
+    host.mute = true;
+    await ask(computer.id, computer.botId, {
+      command: "freefall_pilot",
+      op: "end",
+      job: "job-1",
+      later: { version: 2 },
+    });
     expect(beside()).toEqual([]);
   });
 });

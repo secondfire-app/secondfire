@@ -51,6 +51,7 @@ export * from "./computers/secondfire-freefall-temporary.js"; // SECONDFIRE: com
 export * from "./computers/secondfire-pilot-choice.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/secondfire-pilot-history.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/secondfire-pilot-logins.js"; // SECONDFIRE: freefall-engine
+export * from "./computers/secondfire-pilot-sign-ins.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/secondfire-pilot-work.js"; // SECONDFIRE: freefall-engine
 export * from "./database/client.js";
 export * from "./database/database-access.js";

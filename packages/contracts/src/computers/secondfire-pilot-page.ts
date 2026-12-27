@@ -149,17 +149,46 @@ const PilotStart = z
     );
   });
 
+/**
+ * One cookie as a browser holds it, of exactly the site it is told with: sent only there, only with https, and never
+ * shown to a script. Only the server and the computer of a job ever have one: never a model, an answer of the API, a
+ * log or an error.
+ */
+const PilotCookieSchema = z.strictObject({
+  name: z.string().min(1).max(4096),
+  value: z.string().max(4096),
+  path: z.string().max(1024),
+  /** Without it the site meant it to end with the browser. */
+  expires: z.number().positive().optional(),
+  sameSite: z.enum(["Strict", "Lax", "None"]).optional(),
+});
+/** How a site knows that somebody signed in there. */
+const PilotSignInSchema = z.strictObject({
+  site: origin.startsWith("https://"),
+  cookies: z.array(PilotCookieSchema).max(200),
+});
+export type PilotSignIn = z.infer<typeof PilotSignInSchema>;
+export const PilotCookiesSchema = PilotSignInSchema.shape.cookies;
+const signIns = z.array(PilotSignInSchema).max(PILOT_SITES_MAX);
+
 export const PilotPageCommandSchema = z.discriminatedUnion("op", [
   /** Opens the page of the job in its empty browser, with the hold on before the first request. */
-  z.strictObject({
-    command,
-    op: z.literal("start"),
-    job,
-    url: PilotStart,
-    expiresAt: z.number().int().positive(),
-    own: PilotOwnSchema,
-    sites,
-  }),
+  z
+    .strictObject({
+      command,
+      op: z.literal("start"),
+      job,
+      url: PilotStart,
+      /** How the site of that address knows the saved login from a job before. */
+      signIn: PilotSignInSchema.optional(),
+      expiresAt: z.number().int().positive(),
+      own: PilotOwnSchema,
+      sites,
+    })
+    .refine(
+      ({ signIn, url, sites }) =>
+        !signIn || (signIn.site === new URL(url).origin && sites.includes(signIn.site)),
+    ),
   z.strictObject({ command, op: z.literal("capture"), edge: z.literal(1280), sites, since }),
   /** The words of the page at the end of the job, for the bot to check the result. */
   z.strictObject({ command, op: z.literal("report"), sites, since }),
@@ -230,8 +259,19 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     sites,
     since,
   }),
-  /** The job is over: every page where something was stopped is closed, and then the browser is free. */
-  z.strictObject({ command, op: z.literal("end"), job }),
+  /**
+   * The job is over: every page where something was stopped is closed, and then the browser is free. What a later
+   * server may add is left out here, never refused: the computer has to go off.
+   */
+  z.object({
+    command,
+    op: z.literal("end"),
+    job,
+    /** The sites whose sign-in the server keeps for the next job. */
+    keep: z.array(origin).max(PILOT_SITES_MAX).optional(),
+    /** Pass what the job downloaded to the bot. Only when somebody will be told of it. */
+    files: z.literal(true).optional(),
+  }),
 ]);
 export type PilotPageCommand = z.infer<typeof PilotPageCommandSchema>;
 
@@ -259,6 +299,18 @@ const PilotTargetSchema = z.strictObject({
 export type PilotTarget = z.infer<typeof PilotTargetSchema>;
 const clock = z.number().int().positive();
 const few = z.array(z.string().max(200)).max(5);
+/** The most a downloaded file may have, and how many one job passes. */
+export const PILOT_FILE_MAX = 25 * 1024 * 1024;
+export const PILOT_FILES_MAX = 10;
+/** Where they go, inside the Downloads of the bot: a place of their own, so that everybody sees they are of a site. */
+export const PILOT_FILES_FOLDER = "Pilot";
+/** A file of a job, by its name in that folder, or `why` it did not get there. */
+const PilotFileSchema = z.strictObject({
+  name: z.string().min(1).max(200),
+  why: z.enum(["large", "many", "unfinished", "failed"]).optional(),
+});
+export type PilotFile = z.infer<typeof PilotFileSchema>;
+export const PilotFilesSchema = z.array(PilotFileSchema).max(20);
 /** How the hold of a job ended. What the computer cannot be `sure` of is told as uncertain. */
 const PilotEndedSchema = z.strictObject({
   /** Every page where something was stopped is closed, and nothing left on the way. */
@@ -274,6 +326,9 @@ const PilotEndedSchema = z.strictObject({
   late: few.optional(),
   lateOpened: z.literal(true).optional(),
   leaked: z.literal(true).optional(),
+  /** For the server alone, and only at a sure end. A site that is missing had more than is kept. */
+  kept: signIns.optional(),
+  files: PilotFilesSchema.optional(),
 });
 export type PilotEnded = z.infer<typeof PilotEndedSchema>;
 export const PilotPageReplySchema = z.union([
@@ -345,6 +400,8 @@ export const PilotPageReplySchema = z.union([
           url: z.string().max(2000),
           title: z.string().max(200),
           text: z.string().max(12_000),
+          /** It shows a password field: nobody is signed in there. */
+          asks: z.literal(true).optional(),
         })
         .optional(),
     })

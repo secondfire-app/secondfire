@@ -1,5 +1,6 @@
 import type { ComputerRef } from "@rakazo/adapter-kit";
-import type { PilotComputer } from "@rakazo/contracts";
+import { SandboxRequestRejectedError } from "@rakazo/adapter-kit";
+import type { PilotComputer, PilotPageCommand } from "@rakazo/contracts";
 import { PilotComputerReplySchema, PilotPageReplySchema } from "@rakazo/contracts";
 import { keepPilotBrowser } from "@rakazo/db";
 import type { RunContext } from "../../assembly/run-context.js";
@@ -27,13 +28,23 @@ export async function startPilotBrowser(
   const { sandbox, prisma } = ctx.deps;
   // Before it is asked for: when this server ends in between, the end of the job still finds it.
   if (!(await keepPilotBrowser(prisma, ctx.runId, job))) return "off";
+  const start = (says?: true) =>
+    sandbox.pageBrowser!(
+      computer,
+      { command: "freefall_computer", job, ...(says && { says }) },
+      ctx.context,
+    );
   const { data: reply } = PilotComputerReplySchema.safeParse(
-    await sandbox.pageBrowser!(computer, { command: "freefall_computer", job }, ctx.context).catch(
-      (error: unknown) => {
+    await start(true)
+      // A supervisor of an earlier version does not know the question, and did nothing. It is asked as before.
+      .catch((error: unknown) => {
+        if (error instanceof SandboxRequestRejectedError) return start();
+        throw error;
+      })
+      .catch((error: unknown) => {
         ctx.context.signal.throwIfAborted();
         return { ok: false, error: "off", cause: error };
-      },
-    ),
+      }),
   );
   if (!reply?.ok) return reply?.error ?? "off";
   if (await keepPilotBrowser(prisma, ctx.runId, job, reply.computer)) return;
@@ -60,11 +71,21 @@ export async function endPilotBrowser(
   browser: PilotComputer,
   job: string,
   context: RunContext["context"],
+  wanted: Pick<Extract<PilotPageCommand, { op: "end" }>, "keep" | "files"> = {},
 ) {
+  const { keep, files } = wanted;
+  // Only what the supervisor said it knows: one that refuses the end would leave the computer on.
+  const known = (what: string) => browser.knows?.includes(what);
   const reply = PilotPageReplySchema.parse(
     await sandbox.pageBrowser!(
       pilotRef(computer, browser),
-      { command: "freefall_pilot", op: "end", job },
+      {
+        command: "freefall_pilot",
+        op: "end",
+        job,
+        ...(keep && known("sign-ins") && { keep }),
+        ...(files && known("files") && { files }),
+      },
       { ...context, pilotBoot: browser.boot },
     ),
   );

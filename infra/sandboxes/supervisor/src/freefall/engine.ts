@@ -2,7 +2,9 @@ import {
   FreefallBootCommandSchema,
   FreefallBrowserCommandSchema,
   FreefallStopCommandSchema,
+  PILOT_KNOWS,
   PilotComputerCommandSchema,
+  PilotFilesSchema,
   PilotPageCommandSchema,
 } from "@rakazo/core";
 import { runContainerCommand } from "../exec.js";
@@ -15,6 +17,7 @@ import {
   isPilotComputer,
   startPilotBrowser,
 } from "./pilot-computer.js";
+import { passPilotFiles } from "./pilot-files.js";
 import { pilotBoot, stopPilotComputer } from "./stop-gate.js";
 
 // Register after the supervisor's authentication and body limits. The ordinary
@@ -40,11 +43,13 @@ export function registerFreefall(app: typeof supervisorApp) {
       return c.json(await pilotBoot(id, bot, space).catch(() => ({ ok: false })));
     const { data: computer } = PilotComputerCommandSchema.safeParse(request);
     if (bot && space && computer) {
-      const { job, off } = computer;
+      const { job, off, says } = computer;
+      if (off) return c.json(await dropPilotBrowser(id, bot, space, job));
+      const reply = await startPilotBrowser(id, bot, space, job, signal);
       return c.json(
-        off
-          ? await dropPilotBrowser(id, bot, space, job)
-          : await startPilotBrowser(id, bot, space, job, signal),
+        says && reply.ok
+          ? { ...reply, computer: { ...reply.computer, knows: PILOT_KNOWS } }
+          : reply,
       );
     }
     const pilot = PilotPageCommandSchema.safeParse(request);
@@ -78,7 +83,8 @@ export function registerFreefall(app: typeof supervisorApp) {
             "RAKAZO_BROWSER_WATCH_STDIN=1",
             "RAKAZO_BROWSER_ARGS_STDIN=1",
           ],
-          timeoutMs: 25_000,
+          // The end also closes the browser, and may wait for a file.
+          timeoutMs: end ? 40_000 : 25_000,
           signal,
           stdin: `${JSON.stringify(body)}\n`,
         },
@@ -92,6 +98,8 @@ export function registerFreefall(app: typeof supervisorApp) {
       const job = "job" in body ? body.job : undefined;
       if (pilot.success && !(await isPilotComputer(id, bot, space, job))) return c.json(failure);
       const said = await answer().catch(() => failure);
+      const files = PilotFilesSchema.safeParse(said.ended?.files);
+      if (files.success) said.ended.files = await passPilotFiles(id, files.data);
       if (end) await endPilotBrowser(id);
       return c.json(said);
     } catch {

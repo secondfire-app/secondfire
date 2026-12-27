@@ -15,6 +15,8 @@ import type {
   PilotHistoryEntry,
   PilotStop,
   RunsListOutput,
+  SecondfireFreefallAllowRule,
+  SecondfirePilot,
   ThreadSnapshot,
 } from "@rakazo/contracts";
 import { encodeLoginSecret, pilotCardTexts } from "@rakazo/contracts";
@@ -83,10 +85,10 @@ async function openSupervisor() {
   await new Promise((done) => probe.close(done));
   const folder = fileURLToPath(new URL("../../../../infra/sandboxes/supervisor/", import.meta.url));
   let process_: ChildProcess;
-  const start = async () => {
+  const start = async (more: NodeJS.ProcessEnv = {}) => {
     process_ = spawn(process.execPath, ["--import", "tsx", path.join(folder, "src/index.ts")], {
       cwd: folder,
-      env: { ...process.env, SUPERVISOR_PORT: String(port) },
+      env: { ...process.env, SUPERVISOR_PORT: String(port), ...more },
       stdio: ["ignore", "ignore", "inherit"],
     });
     await vi.waitFor(async () => expect(await answers("127.0.0.1", port)).toBe(true), {
@@ -308,7 +310,12 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     for (const words of expected) expect(`${card.text}\n${card.detail}`).toContain(words);
     return { id, card };
   }
-  async function answer(runId: string, expected: string[], yes: boolean, before = async () => {}) {
+  async function answer(
+    runId: string,
+    expected: string[],
+    yes: boolean | "always",
+    before = async () => {},
+  ) {
     const { id, card } = await question(runId, expected);
     await before();
     await call("threads/answer", {
@@ -316,7 +323,7 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
       runId,
       messageId: id,
       ...(card.approvalEffectId && { approvalEffectId: card.approvalEffectId }),
-      answer: yes ? "allow" : "deny",
+      answer: yes === "always" ? yes : yes ? "allow" : "deny",
     });
   }
   const stop = async () => {
@@ -348,6 +355,44 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
       },
       { timeout: 60_000, interval: 250 },
     );
+
+  it("leaves the bot's own browser signed in, through another image of its computer and back", async () => {
+    const { botId } = standIn.target;
+    const { receivers } = await call<SecondfirePilot>("pilot/get", { botId });
+    const turn = (on: boolean) =>
+      call("pilot/set", { botId, on, ...(on && { receivers: receivers.map(({ key }) => key) }) });
+    const visit = async (way: Job["way"]) => {
+      await turn(way === "pilot");
+      const { runId } = await send(
+        request({ id: "own", kind: "records", way, round: 1 }, site.url),
+      );
+      // Without Pilot the bot asks before it opens an address, as it always did.
+      await answer(runId, [way === "pilot" ? pilotCardTexts.job : `${site.url}/own`], true);
+      expect((await ended(runId)).status).toBe("completed");
+      return (await site.state("own")).known;
+    };
+    expect(await visit("classic")).toEqual([false]);
+    // Pilot's browser is another one: it neither has what the bot's has, nor changes it.
+    expect(await visit("pilot")).toEqual([false, false]);
+    // The browser writes it to its profile within half a minute.
+    await vi.waitFor(() => docker("exec", computer, "grep", "-rqa", "invented-account", "/home"), {
+      timeout: 60_000,
+      interval: 1_000,
+    });
+    const other = await mkdtemp(path.join(tmpdir(), "image-"));
+    await writeFile(path.join(other, "Dockerfile"), `FROM ${IMAGE}\nLABEL invented=other\n`);
+    docker("build", "--quiet", "--tag", `${IMAGE}-other`, other);
+    for (const [at, image] of [`${IMAGE}-other`, IMAGE].entries()) {
+      await call("computer/stop", { botId });
+      await supervisor.kill();
+      await supervisor.start({ RAKAZO_COMPUTER_IMAGE: image });
+      await boot();
+      computer = docker("ps", "--quiet", "--no-trunc", "--filter", `label=rakazo.botId=${botId}`);
+      expect(docker("inspect", "--format", "{{.Config.Image}}", computer)).toBe(image);
+      expect(await visit("classic")).toEqual([false, false, ...Array(at + 1).fill(true)]);
+    }
+    await turn(true);
+  }, 300_000);
 
   it("fills a form, asks before it sends it, and tells what the page answered", async () => {
     const job: Job = { id: "whole", kind: "form", way: "pilot", round: 1 };
@@ -462,6 +507,49 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
       }
     };
     expect(files()).toBe("");
+  }, 240_000);
+
+  it("stays signed in for the next job only after a yes for good, until that is taken back", async () => {
+    const { botId } = standIn.target;
+    const job = async (login?: true | "always") => {
+      const { runId } = await write("stays");
+      await answer(runId, [pilotCardTexts.job, MAIL], true);
+      if (login) await answer(runId, signIn, login);
+      await answer(runId, draft, true);
+      expect((await ended(runId)).said).toContain((await mail("stays")).receipt);
+      return { logins: (await mail("stays")).logins, history: await history(runId) };
+    };
+    const sent = ["send", MAIL, "sent", "step"];
+    // A yes for one time keeps nothing: the next job signs in once more.
+    expect((await job(true)).logins).toEqual([true]);
+    expect((await job("always")).logins).toEqual([true, true]);
+    expect(await job()).toEqual({ logins: [true, true], history: [sent] });
+    const [rule] = (
+      await call<SecondfireFreefallAllowRule[]>("freefallRules/list", {
+        botId,
+        includeTemporary: true,
+      })
+    ).filter(({ login }) => login);
+    await call("freefallRules/remove", { ...rule });
+    expect((await job(true)).logins).toEqual([true, true, true]);
+  }, 420_000);
+
+  it("passes what the site lets Pilot download to the bot", async () => {
+    const there = () =>
+      docker("exec", computer, "find", "/home", "-name", "*scheda*.txt")
+        .split("\n")
+        .filter(Boolean);
+    const page = `${site.url}/given/gives`;
+    const { runId } = await send(
+      `Nel browser del tuo computer apri ${page} e apri la scheda D14 e dimmi il codice di ritiro che mostra.`,
+    );
+    await answer(runId, [pilotCardTexts.job, page], true);
+    const { status, said } = await ended(runId);
+    const { told } = await site.state("given");
+    expect([status, said]).toEqual(["completed", expect.stringContaining(told.records)]);
+    expect(standIn.asked.at(-1)).toContain("Downloads/Pilot/scheda.txt");
+    expect(there()).toEqual([expect.stringMatching(/\/Downloads\/Pilot\/scheda\.txt$/)]);
+    expect(docker("exec", computer, "cat", there()[0]!)).toBe(told.file);
   }, 240_000);
 
   it("sends nothing when the page writes to someone else after the yes", async () => {

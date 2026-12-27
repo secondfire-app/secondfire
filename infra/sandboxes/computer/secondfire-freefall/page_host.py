@@ -545,18 +545,17 @@ def run_session(browser, port, args):
 
 
 def browser_process(port):
-    """The managed browser's own process, as it says itself. Its command line reads differently
-    from one build of Chromium to the next, and another program can have a similar one."""
     import page_secrets
+    import pilot_client
 
     with contextlib.closing(page_secrets.connect(port)) as client:
-        found = client.call("SystemInfo.getProcessInfo")["processInfo"]
-    return next(one["id"] for one in found if one["type"] == "browser")
+        return pilot_client.own_process(client)
 
 
 def pilot_session(browser, args):
     import pilot_client
     import pilot_hold
+    import pilot_kept
     import pilot_page
     from input_guard import front_window, input_guard
 
@@ -569,6 +568,8 @@ def pilot_session(browser, args):
 
     browser.before_exit = stop
     try:
+        if args["op"] == "end":
+            return pilot_kept.leave(browser, args, pilot_hold.ask(browser, args, stops.append))
         if args["op"] in pilot_hold.GESTURES:
             return pilot_hold.ask(browser, args, stops.append)
         port = browser.cdp_port()
