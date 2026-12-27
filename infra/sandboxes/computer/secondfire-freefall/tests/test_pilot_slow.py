@@ -11,8 +11,10 @@ from unittest.mock import patch
 from pilot_lab import Lab
 from test_pilot import HEAD, PageTest
 
+import page_secrets
 import pilot_end
 import pilot_gate
+import pilot_page
 
 LEAVES = """addEventListener('pagehide', () => { %s; fetch('http://localhost:' + location.port + '/leaving',
  { method: 'POST', keepalive: true, mode: 'no-cors', body: 'x' }) });"""
@@ -93,6 +95,8 @@ LAST = {
 for name, (first, press) in LAST.items():
     PAGES[f"/last-{name}"] = HEAD + f"""<button id=go type=button>Apri scheda</button><script>{first}
 go.onclick = () => {{ {press}; location = 'http://127.0.0.1:' + location.port + '/next' }};</script>"""
+for name, press in (("goes", "location = '/next'"), ("stays", "0")):
+    PAGES[f"/{name}"] = HEAD + f"<button id=go type=button onclick=\"{press}\">Apri scheda</button>"
 STAYS = {
     "worker": "const worker = new Worker('/worker.js')",
     "shared": "const worker = new SharedWorker('/worker.js').port",
@@ -228,6 +232,20 @@ class SlowTest(PageTest):
             found, left = self.go(None, "/boxed", wait=2)
             self.assertEqual((found["ok"], left), (True, []), found)
             self.assertNotEqual(found["done"], "done", found)
+
+    def test_the_next_page_does_not_answer_for_the_one_before(self):
+        """Asked how much of the click arrived, it is the first that has nothing to say. One that stayed is doubted."""
+        ask = pilot_page.PilotPage.ask
+        for page, done in (("/goes", "done"), ("/stays", "part")):
+            def late(at, operation, page=page, **spec):
+                if operation != "disarm":
+                    return ask(at, operation, **spec)
+                while page == "/goes" and page_secrets.main_frame(at.client, at.session)["loaderId"] == at.loader:
+                    time.sleep(0.02)
+
+            with self.subTest(page), patch.object(pilot_page.PilotPage, "ask", late):
+                found, left = self.go(None, page)
+                self.assertEqual((found["ok"], found.get("done"), left), (True, done, []), found)
 
     def test_a_page_that_was_stopped_is_waited_for_as_it_is_closed(self):
         for name in ("frame", "tab"):

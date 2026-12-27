@@ -372,21 +372,14 @@ class PilotPage:
             return "done"
         except (RuntimeError, TimeoutError):
             # A page about to be replaced may not answer until the next one is there.
-            gate.settle()
-            try:
-                with self.reading():
-                    frame = page_secrets.main_frame(self.client, self.session)
-            except Leaving:
-                # A form waits for a yes, of this page or of the next one that is there already.
-                return "done"
-            # The page left because of the gesture: only an accepted one can do that.
-            if frame["loaderId"] != self.loader:
+            if self.moved_on(gate):
                 return "done"
             raise
         if kind == "scroll":
             return "done"
         if seen is None:
-            return "part"
+            # The next page may have answered in its place, and that one saw no gesture.
+            return "done" if self.moved_on(gate) else "part"
         passed, blocked = seen["passed"], seen["blocked"]
         if blocked == "submit":
             gate.held.append(seen["sends"])
@@ -397,6 +390,17 @@ class PilotPage:
         if blocked and not [name for name in passed if name != "pointerdown"]:
             return "none"
         return "part"
+
+    def moved_on(self, gate):
+        """Whether the page left because of the gesture: only an accepted one can do that."""
+        gate.settle()
+        try:
+            with self.reading():
+                frame = page_secrets.main_frame(self.client, self.session)
+        except Leaving:
+            # A form waits for a yes, of this page or of the next one that is there already.
+            return True
+        return frame["loaderId"] != self.loader
 
     def undo(self, before):
         """Take back what was written, when saving it is what was held back. False when it stays."""

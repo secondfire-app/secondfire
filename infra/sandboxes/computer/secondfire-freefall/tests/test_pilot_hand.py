@@ -14,6 +14,7 @@ from test_pilot_send import SendTest
 # Found by what those load.
 import pilot_client  # noqa: E402
 import pilot_gate  # noqa: E402
+import pilot_guard  # noqa: E402
 import pilot_hand  # noqa: E402
 import pilot_page  # noqa: E402
 
@@ -220,9 +221,13 @@ class HandTest(SendTest):
         # There is none left for a second time.
         found, left = self.say_yes_to(hand)
         self.assertEqual((found.get("error"), left), ("freefall_page_changed", ["/send"]), found)
-        # Nothing was stopped, so the page stays.
+        # Nothing was stopped, so there is nothing to tell. The page goes all the same.
         self.assertEqual(self.lab.end(), dict(sure=True))
-        self.assertEqual(self.lab.js("location.pathname"), "/timer")
+        self.empty()
+
+    def empty(self):
+        """No page and no script of a site is there any more, only the tab that no page knows."""
+        self.assertEqual([one["url"] for one in pilot_guard.there(self.lab.client).values()], ["about:blank"])
 
     def test_the_first_one_waits_and_the_others_of_the_same_gesture_are_refused(self):
         found, left = self.press("/pair")
@@ -316,8 +321,7 @@ class HandTest(SendTest):
                     None, "freefall_page_changed", []), found)
                 self.assertEqual(self.lab.end().get("unsent"), "moved" if does else None)
 
-    def test_what_a_site_wanted_to_send_later_from_before_the_job_is_deleted_only_with_its_page_and_told(self):
-        waits = "navigator.serviceWorker.ready.then((one) => one.sync.getTags()).then((all) => all.join())"
+    def test_what_a_site_wanted_to_send_later_from_before_the_job_is_told_only_with_its_page(self):
         for path, dropped in (("/saves", None), ("/gives", [self.lab.site])):
             with self.subTest(path):
                 self.look("/outbox")
@@ -329,8 +333,7 @@ class HandTest(SendTest):
                 self.assertEqual(found.get("done"), "held" if dropped else "done", found)
                 ended = self.lab.end()
                 self.assertEqual((ended["sure"], ended.get("dropped"), self.sent()), (True, dropped, []), ended)
-                if not dropped:
-                    self.assertEqual(self.lab.js(waits), "old")
+                self.empty()
 
     def test_what_the_browser_does_not_tell_is_asked_again(self):
         """For some seconds it does not do as told and forget the site, also when the page is closed already. It is sure
