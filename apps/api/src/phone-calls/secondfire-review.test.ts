@@ -1,16 +1,18 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import { phoneReviewer } from "./secondfire-review.js";
 
-afterEach(() => vi.unstubAllEnvs());
 it.each(["deployment", "organization", "credits", "api_key"])(
   "isolates reviews from %s defaults and voice decisions",
   async (billing) => {
-    vi.stubEnv("KOALA_PILOT", "0");
     const run = vi.fn(async function* () {
       yield { type: "done", text: "unclear" };
     });
     const review = phoneReviewer(
-      {} as never,
+      {
+        thread: { findFirst: async () => ({ id: "thread" }) },
+        message: { findMany: async () => [] },
+        $queryRaw: async () => [],
+      } as never,
       () =>
         ({
           runtime: { run },
