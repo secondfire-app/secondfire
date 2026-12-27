@@ -7,6 +7,8 @@ it("drops a stale filter below six blocks and matches formatted numbers or names
     name: i === 0 ? "Test" : null,
     origin: "manual" as const,
     date: "",
+    display: "",
+    version: String(i),
   }));
   expect(visibleBlocks(rows, "415 555-0101")).toEqual({ searchable: true, items: [rows[1]] });
   expect(visibleBlocks(rows, "TEST").items).toEqual([rows[0]]);

@@ -45,7 +45,7 @@ function Page({ spaceId }: { spaceId: string }) {
     save: (input: BlockChange, send) => send("spaceSettings/changeBlock", input),
     onSaved: (result) => {
       if (result !== "changed") Alert.alert(c.title, c[result]);
-      if (result !== "invalid") {
+      if (result !== "invalid" && result !== "prefix") {
         clear();
         search("");
       }
@@ -54,10 +54,14 @@ function Page({ spaceId }: { spaceId: string }) {
   });
   function confirm(input: BlockChange) {
     const action = input.action === "add" ? c.block : c.remove;
-    Alert.alert(`${action} ${input.number}?`, c.confirmation(input), [
-      { text: c.cancel, style: "cancel" },
-      { text: action, style: "destructive", onPress: () => change.run(input) },
-    ]);
+    Alert.alert(
+      `${action} ${input.action === "remove" ? (data?.rows.find((row) => row.version === input.version)?.display ?? input.number) : input.number}?`,
+      c.confirmation(input),
+      [
+        { text: c.cancel, style: "cancel" },
+        { text: action, style: "destructive", onPress: () => change.run(input) },
+      ],
+    );
   }
   const { items, searchable } = visibleBlocks(data?.rows ?? [], query);
   return (
@@ -118,13 +122,13 @@ function Page({ spaceId }: { spaceId: string }) {
             {searchable && (
               <ListSearchInput query={query} setQuery={search} placeholder={c.search} />
             )}
-            <SettingsGroup footer={c.scope}>
+            <SettingsGroup footer={c.scope(data.spaceName)}>
               {items.length ? (
                 items.map((row) => (
                   <SettingsRow
-                    key={row.number}
-                    title={row.name || row.number}
-                    detail={(row.name ? `${row.number}\n` : "") + c.detail(row)}
+                    key={row.version}
+                    title={row.name || row.display}
+                    detail={(row.name ? `${row.display}\n` : "") + c.detail(row)}
                     trailing={
                       data.manage ? (
                         <NativeActionButton
@@ -132,11 +136,16 @@ function Page({ spaceId }: { spaceId: string }) {
                           variant="text"
                           size="compact"
                           fill={false}
-                          accessibilityLabel={`${c.remove} ${row.number}`}
+                          accessibilityLabel={`${c.remove} ${row.display}`}
                           label={c.remove}
                           disabled={change.pending}
                           onPress={() =>
-                            confirm({ action: "remove", number: row.number, origin: row.origin })
+                            confirm({
+                              action: "remove",
+                              number: row.number,
+                              origin: row.origin,
+                              version: row.version,
+                            })
                           }
                         />
                       ) : undefined

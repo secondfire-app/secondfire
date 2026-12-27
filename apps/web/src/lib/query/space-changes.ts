@@ -15,7 +15,10 @@ type Procedure = {
 }[keyof RpcClient & string];
 
 const READS: Record<ReadChangeKind, readonly Procedure[]> = {
-  phoneBlocks: [["spaceSettings", "blockedNumbers"]], // SECONDFIRE: phone-callbacks
+  phoneBlocks: [
+    ["spaceSettings", "blockedNumbers"],
+    ["spaceSettings", "blockAccess"],
+  ], // SECONDFIRE: phone-callbacks
   browserRouting: [
     ["bots", "browserEgress"],
     ["spaceSettings", "browser"],

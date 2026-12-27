@@ -5,14 +5,22 @@ const contact = z.object({
   number: z.string().max(48),
   name: z.string().trim().max(120).nullable(),
 });
-const origin = z.enum(["caller", "manual"]);
+const shown = { origin: z.enum(["caller", "manual"]), version: z.uuid() };
 export const blockedNumberRpc = {
   blockAccess: oc.output(z.boolean()),
   blockedNumbers: oc.output(
     z
       .object({
         manage: z.boolean(),
-        rows: z.array(contact.extend({ name: z.string().nullable(), origin, date: z.string() })),
+        spaceName: z.string(),
+        rows: z.array(
+          contact.extend({
+            name: z.string().nullable(),
+            ...shown,
+            display: z.string(),
+            date: z.string(),
+          }),
+        ),
       })
       .nullable(),
   ),
@@ -20,8 +28,8 @@ export const blockedNumberRpc = {
     .input(
       z.discriminatedUnion("action", [
         contact.extend({ action: z.literal("add") }),
-        z.object({ action: z.literal("remove"), number: z.string().max(48), origin }),
+        z.object({ action: z.literal("remove"), number: z.string().max(48), ...shown }),
       ]),
     )
-    .output(z.enum(["changed", "unchanged", "invalid"])),
+    .output(z.enum(["changed", "unchanged", "invalid", "duplicate", "prefix"])),
 };

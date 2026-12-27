@@ -1,9 +1,9 @@
-import { blockAccess, blockedNumbers, changeBlock } from "@rakazo/adapters";
+import { blockedNumbers, changeBlock, showPhoneBlocks } from "@rakazo/adapters";
 import type { RouterContext } from "../context.js";
 export function phoneBlockRoutes({ deps, authed: { spaceSettings: routes } }: RouterContext) {
   return {
-    blockAccess: routes.blockAccess.handler(
-      async ({ context: { actor } }) => !!(await blockAccess(deps.prisma, actor)),
+    blockAccess: routes.blockAccess.handler(async ({ context: { actor } }) =>
+      showPhoneBlocks(deps.prisma, actor, deps.phoneCalls?.enabled(actor.spaceId) ?? false),
     ),
     blockedNumbers: routes.blockedNumbers.handler(({ context: { actor } }) =>
       blockedNumbers(deps.prisma, actor),

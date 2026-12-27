@@ -48,7 +48,7 @@ export function BlockPage({ back }: { back: () => void }) {
     onSaved: (result) => {
       confirm(undefined);
       setNotice(result === "changed" ? "" : c[result]);
-      if (result !== "invalid") {
+      if (result !== "invalid" && result !== "prefix") {
         clear();
         search("");
       }
@@ -80,7 +80,7 @@ export function BlockPage({ back }: { back: () => void }) {
       ) : (
         data && (
           <>
-            <p className="text-body text-muted-foreground">{c.scope}</p>
+            <p className="text-body text-muted-foreground">{c.scope(data.spaceName)}</p>
             {notice && <Notice tone="error">{notice}</Notice>}
             {data.manage && adding && (
               <form
@@ -129,13 +129,13 @@ export function BlockPage({ back }: { back: () => void }) {
               {items.length ? (
                 items.map((row) => (
                   <SettingsRow
-                    key={row.number}
-                    label={<span className="break-words">{row.name || row.number}</span>}
+                    key={row.version}
+                    label={<span className="break-words">{row.name || row.display}</span>}
                     description={
                       <>
                         {row.name && (
                           <>
-                            {row.number}
+                            {row.display}
                             <br />
                           </>
                         )}
@@ -147,9 +147,14 @@ export function BlockPage({ back }: { back: () => void }) {
                         <Button
                           size="sm"
                           variant="ghost"
-                          aria-label={`${c.remove} ${row.number}`}
+                          aria-label={`${c.remove} ${row.display}`}
                           onClick={() =>
-                            confirm({ action: "remove", number: row.number, origin: row.origin })
+                            confirm({
+                              action: "remove",
+                              number: row.number,
+                              origin: row.origin,
+                              version: row.version,
+                            })
                           }
                         >
                           {c.remove}
@@ -164,7 +169,7 @@ export function BlockPage({ back }: { back: () => void }) {
             </SettingsGroup>
             {data.manage && confirmation && (
               <ConfirmDialog
-                title={`${button} ${confirmation.number}?`}
+                title={`${button} ${confirmation.action === "remove" ? (data.rows.find((row) => row.version === confirmation.version)?.display ?? confirmation.number) : confirmation.number}?`}
                 description={c.confirmation(confirmation)}
                 confirmLabel={button}
                 busy={change.pending}
