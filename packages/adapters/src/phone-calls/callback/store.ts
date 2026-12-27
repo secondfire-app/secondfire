@@ -15,7 +15,7 @@ import { callbackOutcome, PlanState } from "./plan.js";
 import type { Reviewer } from "./review.js";
 import { suppressionReview } from "./review.js";
 
-async function destination(prisma: unknown, spaceId: string, to: string) {
+export async function destination(prisma: unknown, spaceId: string, to: string) {
   const ring = contentEncryptionOf(prisma)?.ring;
   if (!ring) throw new Error("Space encryption is required for phone calls");
   // The original Space key travels with the Space and survives data-key rotation.
@@ -60,12 +60,13 @@ export async function unblockNumber(
   spaceId: string,
   number: string,
   userId: string,
+  origin?: "manual" | "caller",
 ) {
   if (!/^\+[1-9]\d{6,14}$/.test(number)) return false;
   const token = await destination(prisma, spaceId, number);
   return prisma.$transaction(async (tx) => {
     const removed =
-      await tx.$executeRaw`DELETE FROM phone_callback_blocks WHERE "spaceId"=${spaceId} AND destination=${token}`;
+      await tx.$executeRaw`DELETE FROM phone_callback_blocks WHERE "spaceId"=${spaceId} AND destination=${token} AND (${origin ?? null}::text IS NULL OR origin=${origin ?? null})`;
     if (!removed) return false;
     await recordAuditEventInTransaction(tx, {
       action: "phone.unblocked",
@@ -133,7 +134,7 @@ export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease
               },
               JSON.stringify({ number: call.toNumber, name: call.toLabel || null }),
             );
-            await tx.$executeRaw`INSERT INTO phone_callback_blocks("spaceId",destination,details,origin) VALUES (${call.spaceId},${token},${details},'caller') ON CONFLICT DO NOTHING`;
+            await tx.$executeRaw`INSERT INTO phone_callback_blocks("spaceId",destination,details,origin) VALUES (${call.spaceId},${token},${details},'caller') ON CONFLICT ("spaceId",destination) DO UPDATE SET origin=excluded.origin,details=excluded.details,created_at=now() WHERE phone_callback_blocks.origin='manual'`;
             state.optedOut = true;
             break;
           }

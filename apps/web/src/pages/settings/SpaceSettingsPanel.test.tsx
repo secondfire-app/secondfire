@@ -49,7 +49,7 @@ vi.mock("../../components/spaces/SpaceMembersSettings", () => ({
 vi.mock("./SpacePolicySettings", () => ({ SpacePolicySettings: () => null }));
 
 const client = vi.hoisted(() => ({
-  spaceSettings: { browser: vi.fn(async () => null) },
+  spaceSettings: { browser: vi.fn(async () => null), blockAccess: vi.fn(async () => false) }, // SECONDFIRE: phone-callbacks
   browserSync: {
     status: vi.fn(async () => ({ enabled: false, connection: null, sites: [] })),
   },

@@ -14,6 +14,7 @@ import {
   OrganizationPolicyKeySchema,
   OrganizationRoleSchema,
 } from "./organization.js";
+import { blockedNumberRpc } from "./secondfire-blocked-numbers.js"; // SECONDFIRE: phone-callbacks
 import {
   SpaceInviteLinkSchema,
   SpaceInvitePreviewSchema,
@@ -169,6 +170,7 @@ export const spacesRpc = {
   },
   /** Which account settings the bound Space overrides for the member. */
   spaceSettings: {
+    ...blockedNumberRpc, // SECONDFIRE: phone-callbacks
     browser: oc.output(
       z
         .object({

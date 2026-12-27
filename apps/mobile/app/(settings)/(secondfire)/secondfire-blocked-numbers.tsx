@@ -1,0 +1,141 @@
+import { useLingui } from "@lingui/react/macro";
+import type { BlockChange } from "@rakazo/i18n/blocked-numbers";
+import { blockCopy, visibleBlocks } from "@rakazo/i18n/blocked-numbers";
+import { useQuery } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { Alert, Button } from "react-native";
+import { glassHeaderOptions } from "../../../components/native/glass-title";
+import {
+  SettingsGroup,
+  SettingsInputRow,
+  SettingsRow,
+} from "../../../components/settings/settings-group";
+import { SettingsScreen } from "../../../components/settings/settings-screen";
+import { ListSearchInput } from "../../../components/ui/list-search-input";
+import { queryClient, rpcQuery, useSave } from "../../../lib/query/query";
+
+export default function BlockedNumbers() {
+  const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
+  return typeof spaceId === "string" && spaceId ? <Page key={spaceId} spaceId={spaceId} /> : null;
+}
+function Page({ spaceId }: { spaceId: string }) {
+  const { i18n } = useLingui();
+  const c = blockCopy(i18n.locale);
+  const read = rpcQuery("spaceSettings/blockedNumbers", undefined, spaceId);
+  const { data, error, refetch } = useQuery({ ...read, gcTime: 0 }, queryClient);
+  const [query, search] = useState("");
+  const [adding, add] = useState(false);
+  const [number, setNumber] = useState("");
+  const [name, setName] = useState("");
+  function clear() {
+    add(false);
+    setName("");
+    setNumber("");
+  }
+  const change = useSave({
+    sensitive: true,
+    target: { scope: "space", spaceId },
+    stale: [read.queryKey],
+    save: (input: BlockChange, send) => send("spaceSettings/changeBlock", input),
+    onSaved: (result) => {
+      if (result !== "changed") Alert.alert(c.title, c[result]);
+      if (result !== "invalid") {
+        clear();
+        search("");
+      }
+    },
+    onFailed: () => Alert.alert(c.title, c.failed),
+  });
+  function confirm(input: BlockChange) {
+    const action = input.action === "add" ? c.block : c.remove;
+    Alert.alert(`${action} ${input.number}?`, c.confirmation(input), [
+      { text: c.cancel, style: "cancel" },
+      { text: action, style: "destructive", onPress: () => change.run(input) },
+    ]);
+  }
+  const { items, searchable } = visibleBlocks(data?.rows ?? [], query);
+  return (
+    <SettingsScreen
+      contentContainerStyle={{ padding: 20, gap: 20 }}
+      keyboardShouldPersistTaps="handled"
+    >
+      <Stack.Screen
+        options={{
+          ...glassHeaderOptions(c.title),
+          headerRight: () =>
+            data?.manage ? (
+              <Button
+                title={adding ? c.cancel : c.add}
+                onPress={() => (adding ? clear() : add(true))}
+              />
+            ) : null,
+        }}
+      />
+      {error ? (
+        <Button title={c.retry} onPress={() => void refetch()} />
+      ) : data === undefined ? (
+        <SettingsRow title={c.loading} />
+      ) : (
+        data && (
+          <>
+            {data.manage && adding && (
+              <SettingsGroup>
+                <SettingsInputRow
+                  keyboardType="phone-pad"
+                  maxLength={48}
+                  accessibilityLabel={c.number}
+                  placeholder={c.number}
+                  value={number}
+                  onChangeText={setNumber}
+                />
+                <SettingsInputRow
+                  maxLength={120}
+                  accessibilityLabel={c.name}
+                  placeholder={c.name}
+                  value={name}
+                  onChangeText={setName}
+                />
+                <SettingsRow
+                  tinted
+                  title={c.block}
+                  disabled={!number.trim() || change.pending}
+                  onPress={() =>
+                    confirm({ action: "add", name: name.trim() || null, number: number.trim() })
+                  }
+                />
+              </SettingsGroup>
+            )}
+            {searchable && (
+              <ListSearchInput query={query} setQuery={search} placeholder={c.search} />
+            )}
+            <SettingsGroup footer={c.scope}>
+              {items.length ? (
+                items.map((row) => (
+                  <SettingsRow
+                    key={row.number}
+                    title={row.name || row.number}
+                    detail={(row.name ? `${row.number}\n` : "") + c.detail(row)}
+                    trailing={
+                      data.manage ? (
+                        <Button
+                          title={c.remove}
+                          disabled={change.pending}
+                          onPress={() =>
+                            confirm({ action: "remove", number: row.number, origin: row.origin })
+                          }
+                        />
+                      ) : undefined
+                    }
+                  />
+                ))
+              ) : (
+                <SettingsRow title={data.rows.length ? c.none : c.empty} />
+              )}
+            </SettingsGroup>
+          </>
+        )
+      )}
+    </SettingsScreen>
+  );
+}

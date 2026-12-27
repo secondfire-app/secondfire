@@ -73,7 +73,13 @@ All outbound calls, including ordinary calls with plans disabled, accept stop re
 
 When Italy is enabled use international numbers with a leading plus sign. The San Marino range 0549 is excluded. Select US to retain supported North American toll-free numbers.
 
-### Remove a number block
+### Manage blocked numbers
+
+Open **Space settings → Blocked numbers** on web, desktop or mobile. Non-guest Space members can see the number, optional name, date and source, including blocks from private conversations. The list excludes transcripts and author identities. Search appears at six entries. Only Space owners and Space admins can confirm changes. An organization role alone grants no edit rights.
+
+Use an international number with the country code. Formatting variants share one block. A caller request takes precedence over a manual entry. Before unblocking, check whether the person agreed to receive calls again. Blocks apply at placement even for previously scheduled calls. They do not disconnect calls already in progress.
+
+### Remove a number block from the command line
 
 This is an operator command. Verify the request and its approver independently. A caller may have explicitly asked never to be called again. Check permission to resume calling before proceeding. The command checks that the approving user is a Space owner or administrator. It removes just the matching block in that Space. It does not place a call.
 

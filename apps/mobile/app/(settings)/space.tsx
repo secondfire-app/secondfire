@@ -15,6 +15,7 @@ import {
   ApprovalModeRow,
   ApprovalRulesRow,
 } from "../../components/settings/approval-settings-rows";
+import { BlockLink } from "../../components/settings/secondfire-block-link"; // SECONDFIRE: phone-callbacks
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
 import { SettingsScreen } from "../../components/settings/settings-screen";
 import { SpacePolicyGroup } from "../../components/settings/space-policy-group";
@@ -224,6 +225,8 @@ export default function SpaceSettings() {
       {space ? <SpacePolicyGroup spaceId={space} target={target} /> : null}
       {/* SECONDFIRE: bot-computer-defaults */}
       {space ? <SecondfireComputerDefaults scope="space" spaceId={space} /> : null}
+      {/* SECONDFIRE: phone-callbacks */}
+      {space ? <BlockLink spaceId={space} /> : null}
     </SettingsScreen>
   );
 }
