@@ -1,5 +1,5 @@
 import type { LogoAvatarActivity } from "@rakazo/core";
-import { flameArt, flames } from "@rakazo/core";
+import { flameArt, flameShapes } from "@rakazo/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flameGesture, flamePose } from "./flame-motion.js";
 
@@ -78,6 +78,6 @@ export function useFlame({
       : preview
         ? flamePose("arrive", 0, units, frame?.pose ? undefined : frame?.shape)
         : undefined;
-  const previous = pose?.outgoing === undefined ? undefined : flames[pose.outgoing];
+  const previous = pose?.outgoing === undefined ? undefined : flameShapes[pose.outgoing];
   return { ...art, ...(units === 24 ? previous?.compact : previous?.full), ...pose };
 }

@@ -11,30 +11,48 @@ function path(contour: Contour, scale: number) {
 }
 
 // Keep the same centered gaze on all twelve silhouettes. Widen the ovals on the 24 px grid.
-function eyes(radiusX: number, radiusY: number): Contour[] {
+function eyes(
+  radiusX: number,
+  radiusY: number,
+  y: number,
+  leftX: number,
+  rightX: number,
+): Contour[] {
   const cap = (4 * radiusY) / 3;
-  return [12, 20].map((x) => {
+  return [leftX, rightX].map((x) => {
     const left = x - radiusX;
     const right = x + radiusX;
     return [
-      [left, 16],
-      [left, 16 - cap, right, 16 - cap, right, 16],
-      [right, 16 + cap, left, 16 + cap, left, 16],
+      [left, y],
+      [left, y - cap, right, y - cap, right, y],
+      [right, y + cap, left, y + cap, left, y],
     ];
   });
 }
 
-const eyeContours = eyes(1.8, 2.3);
-const fullEyes = eyeContours.map((eye) => path(eye, 1)).join("");
-const compactEyes = eyes(2.1, 2.6)
-  .map((eye) => path(eye, 0.75))
-  .join("");
-
-function face(body: Contour) {
+export function face(
+  body: Contour,
+  y = 16,
+  back: Contour[] = [],
+  front: Contour[] = [],
+  leftX = 12,
+  rightX = 20,
+) {
+  const full = eyes(1.8, 2.3, y, leftX, rightX);
+  function drawing(scale: number, gaze: Contour[]) {
+    const paths = (list: Contour[]) => list.map((item) => path(item, scale)).join("");
+    return {
+      units: 32 * scale,
+      body: path(body, scale),
+      eyes: paths(gaze),
+      back: paths(back),
+      front: paths(front),
+    };
+  }
   return {
-    contours: { body, eyes: eyeContours },
-    full: { units: 32, body: path(body, 1), eyes: fullEyes },
-    compact: { units: 24, body: path(body, 0.75), eyes: compactEyes },
+    contours: { body, eyes: full, back, front },
+    full: drawing(1, full),
+    compact: drawing(0.75, eyes(2.1, 2.6, y, leftX, rightX)),
   };
 }
 
@@ -61,7 +79,7 @@ export const flames = [
     shapeLabel: { id: "secondfire.flame.calendar", message: "Rounded square" },
     colorLabel: { id: "secondfire.color.antique-rose", message: "Violet" },
     hex: palette.violet,
-    fill: "#9480C2",
+    fill: "#9A6BFF",
     ...face([
       [16, 2],
       [26.8, 2, 30, 5.2, 30, 16],
@@ -74,7 +92,7 @@ export const flames = [
     shapeLabel: { id: "secondfire.flame.accounting", message: "Pebble" },
     colorLabel: { id: "secondfire.color.sage", message: "Sky blue" },
     hex: palette.skyBlue,
-    fill: "#548DC7",
+    fill: "#3B93FF",
     ...face([
       [2, 18.3],
       [2, 9.5, 10.2, 2.4, 19, 2.4],
@@ -85,9 +103,9 @@ export const flames = [
   },
   {
     shapeLabel: { id: "secondfire.flame.clients", message: "Five-lobed blob" },
-    colorLabel: { id: "secondfire.color.mauve", message: "Teal" },
+    colorLabel: { id: "secondfire.color.mauve", message: "Emerald green" },
     hex: palette.emerald,
-    fill: "#419B8E",
+    fill: "#12C97F",
     ...face([
       [16, 1.5],
       [19.9, 1.5, 22.7, 4.2, 23.8, 7.2],
@@ -100,9 +118,9 @@ export const flames = [
   },
   {
     shapeLabel: { id: "secondfire.flame.deadlines", message: "Rounded triangle" },
-    colorLabel: { id: "secondfire.color.terracotta", message: "Dusty rose" },
+    colorLabel: { id: "secondfire.color.terracotta", message: "Orange" },
     hex: palette.tangerine,
-    fill: "#BB7695",
+    fill: "#FF8A2E",
     ...face([
       [16, 2.2],
       [21.5, 2.2, 30.7, 17, 30.7, 22.8],
@@ -113,9 +131,9 @@ export const flames = [
   },
   {
     shapeLabel: { id: "secondfire.flame.contracts", message: "Arch" },
-    colorLabel: { id: "secondfire.color.lavender", message: "Slate blue" },
+    colorLabel: { id: "secondfire.color.lavender", message: "Indigo" },
     hex: palette.graphite,
-    fill: "#768EA5",
+    fill: "#6B7FFF",
     ...face([
       [3.1, 24.3],
       [3.1, 15.2],
@@ -131,7 +149,7 @@ export const flames = [
     shapeLabel: { id: "secondfire.flame.archive", message: "Cloud" },
     colorLabel: { id: "secondfire.color.denim", message: "Ice blue" },
     hex: palette.cloudWhite,
-    fill: "#DEEAF2",
+    fill: "#F3F6FF",
     ...face([
       [10.1, 27.9],
       [4.4, 27.9, 1.2, 24.4, 1.2, 19.7],
@@ -144,9 +162,9 @@ export const flames = [
   },
   {
     shapeLabel: { id: "secondfire.flame.mail", message: "Rounded diamond" },
-    colorLabel: { id: "secondfire.color.ochre", message: "Periwinkle" },
+    colorLabel: { id: "secondfire.color.ochre", message: "Sun yellow" },
     hex: palette.sunYellow,
-    fill: "#7886C4",
+    fill: "#FFC91F",
     ...face([
       [16, 1],
       [19.6, 1, 22.2, 4.4, 26.4, 8.9],
@@ -161,9 +179,9 @@ export const flames = [
   },
   {
     shapeLabel: { id: "secondfire.flame.purchasing", message: "Bean" },
-    colorLabel: { id: "secondfire.color.olive", message: "Sage green" },
+    colorLabel: { id: "secondfire.color.olive", message: "Lime" },
     hex: palette.lime,
-    fill: "#69987E",
+    fill: "#A3DB25",
     ...face([
       [2, 13.3],
       [2, 5.8, 7, 1.7, 12.9, 1.7],
@@ -177,7 +195,7 @@ export const flames = [
     // The petrol key labels orchid in the picker. Saved petrol resolves to turquoise.
     colorLabel: { id: "secondfire.color.petrol", message: "Orchid" },
     hex: palette.orchid,
-    fill: "#AE79B5",
+    fill: "#DB62F7",
     ...face([
       [2.6, 18.8],
       [2.6, 10.4, 12.2, 4.2, 24.3, 1.9],
@@ -188,9 +206,9 @@ export const flames = [
   },
   {
     shapeLabel: { id: "secondfire.flame.staff", message: "Clover" },
-    colorLabel: { id: "secondfire.color.heather", message: "Coral pink" },
+    colorLabel: { id: "secondfire.color.heather", message: "Coral red" },
     hex: palette.coralRed,
-    fill: "#C57580",
+    fill: "#FF5B55",
     ...face([
       [16, 5.1],
       [24, -2.5, 34.4, 7.5, 27, 16],
@@ -204,7 +222,7 @@ export const flames = [
     // The slate key labels the hot pink slot in the picker. Saved slate resolves to graphite.
     colorLabel: { id: "secondfire.color.slate", message: "Pink" },
     hex: palette.hotPink,
-    fill: "#C16FA7",
+    fill: "#FF4B9F",
     ...face([
       [16, 1.1],
       [22.5, 1.1, 26.8, 5.8, 26.8, 12.7],
@@ -219,7 +237,7 @@ export const flames = [
     shapeLabel: { id: "secondfire.flame.support", message: "Slanted lozenge" },
     colorLabel: { id: "secondfire.color.jade", message: "Cyan" },
     hex: palette.turquoise,
-    fill: "#4097B0",
+    fill: "#0CCBD6",
     ...face([
       [12.7, 4],
       [23.7, 4],

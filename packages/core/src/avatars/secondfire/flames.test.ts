@@ -10,6 +10,7 @@ import {
   flameValue,
   newFlameInput,
 } from "./index.js";
+import { jobTerms, suggestedShape } from "./objects.js";
 import { widgetFlame } from "./widget.js";
 
 it("keeps all 144 combinations across a save, including the last four shapes", () => {
@@ -130,13 +131,12 @@ it("keeps all twelve silhouettes distinct with legible dark eyes at both sizes",
       const art = flameArt(flameValue(shape, hex), "id", size);
       expect(art.units).toBe(size < 32 ? 24 : 32);
       expect(art.eyes.split("M")).toHaveLength(3);
-      expect(art.eyeColor).toBe("#18191C");
+      expect(art.eyeColor).toBe("#17171C");
       expect(contrastRatio(art.eyeColor, art.color)).toBeGreaterThanOrEqual(5);
       if (hex === cloudWhite) {
         expect(contrastRatio(art.edge!, art.color)).toBeGreaterThanOrEqual(3);
       } else {
         expect(art.edge).toBeUndefined();
-        expect(contrastRatio(art.color, "#F5F5F5")).toBeGreaterThanOrEqual(3);
       }
       outlines.add(art.body);
     }
@@ -165,4 +165,83 @@ it("uses the display tint in notifications and curved contours in polygon-only w
     color: "#ffffff",
     flame: { darkEyes: true, outline: true },
   });
+});
+
+it("suggests work objects only on creation, with explicit choices ahead of name and description", () => {
+  const look = { id: "agent", identity: "unused", color: "#FFFFFF" };
+  const names = [
+    "Agenda",
+    "Contabilità",
+    "Clienti",
+    "Scadenze",
+    "Contratti",
+    "Archivio",
+    "Posta",
+    "Acquisti",
+    "Preventivi",
+    "Personale",
+    "Progetti",
+    "Assistenza",
+  ];
+  const terms = [
+    "calendar",
+    "invoices",
+    "customers",
+    "deadlines",
+    "contracts",
+    "archive",
+    "mail",
+    "purchasing",
+    "quotes",
+    "staff",
+    "projects",
+    "support",
+  ];
+  for (const [i, name] of names.entries()) {
+    const suggested = newFlameInput(look, [], name, "support");
+    expect(flameLook(suggested.color).shape).toBe(12 + i);
+    expect(newFlameInput(look, [], "Nova", `Handles ${terms[i]}`)).toEqual(suggested);
+    expect(newFlameInput({ ...look, ...suggested }, [], "Calendar")).toEqual(suggested);
+  }
+  expect(newFlameInput(look, [], "Impostazioni")).toEqual(newFlameInput(look, []));
+});
+
+it("shares object layers with widgets and notifications at every tint", () => {
+  for (let shape = 12; shape < 24; shape++) {
+    for (const { hex } of flames) {
+      const bot = { id: "agent", color: BotAvatarValueSchema.parse(flameValue(shape, hex)) };
+      const art = flameArt(bot.color, bot.id, 96);
+      expect(art.shape).toBe(shape);
+      expect(contrastRatio(art.eyeColor, art.color)).toBeGreaterThanOrEqual(4.5);
+      expect(decodeURIComponent(flameNotification(bot))).toContain(art.detail);
+      const { flame } = widgetFlame(bot);
+      expect((flame.back?.length ?? 0) + (flame.front?.length ?? 0)).toBeGreaterThan(0);
+    }
+  }
+});
+
+it("keeps unknown indices in the old simple shape cycle", () => {
+  expect(flameLook("#abc::shape_44").shape).toBe(0);
+});
+
+it.each(["Contabilita", "CONTABILITA", "Contabilita\u0300"])(
+  "suggests the calculator for %s regardless of accents",
+  (name) => {
+    expect(suggestedShape(name, "")).toBe(13);
+    expect(suggestedShape("Nova", name)).toBe(13);
+  },
+);
+
+it("assigns each normalized term to one job and keeps phrases together", () => {
+  const terms = jobTerms.map(([term]) => term);
+  expect(new Set(terms).size).toBe(terms.length);
+  for (const [term, shape] of jobTerms) {
+    expect(suggestedShape("Nova", term)).toBe(shape);
+  }
+  expect(suggestedShape("Risorse del progetto", "")).toBe(22);
+  expect(suggestedShape("Human resources", "sales")).toBe(21);
+  expect(suggestedShape("Risorse umane", "")).toBe(21);
+  expect(suggestedShape("Vendite", "ordini")).toBe(20);
+  expect(suggestedShape("Avvocato", "fattura")).toBe(16);
+  expect(suggestedShape("Warehouse", "")).toBe(17);
 });

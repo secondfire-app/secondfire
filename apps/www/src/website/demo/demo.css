@@ -188,7 +188,6 @@
   flex: 1;
 }
 .queue-results i[data-done="true"] { background: var(--positive); }
-.team-avatar { filter: saturate(.55); }
 .panels { display: none; }
 .panels button { position: relative; }
 .unread {

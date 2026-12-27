@@ -17,7 +17,8 @@ export function Flame(props: {
   label?: string;
 }) {
   const { size, label, className, svgRef } = props;
-  const { color, body, eyes, units, edge, eyeColor, cut, transform, gaze } = useFlame(props);
+  const { color, body, eyes, back, front, detail, units, edge, eyeColor, cut, transform, gaze } =
+    useFlame(props);
   const clip = useId();
   return (
     <svg
@@ -38,6 +39,7 @@ export function Flame(props: {
       )}
       <g className={size >= 24 && props.moving && !props.paused ? "secondfire-flame" : undefined}>
         <g transform={transform} clipPath={cut ? `url(#${clip})` : undefined}>
+          {back && <path d={back} fill={detail} />}
           {edge && (
             <path
               d={body}
@@ -48,6 +50,7 @@ export function Flame(props: {
             />
           )}
           <path d={body} fill={color} />
+          {front && <path d={front} fill={detail} />}
           <path d={eyes} fill={eyeColor} transform={gaze} />
         </g>
       </g>
