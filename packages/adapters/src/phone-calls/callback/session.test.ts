@@ -179,14 +179,12 @@ it("requires a completed matching question, a fresh turn and the actual quote", 
   session.played(await ask());
   session.speaking();
   session.party(quote);
-  expect(
-    JSON.parse((await tool("confirm_time", { ...confirmation, turn: "old" }))!).question,
-  ).toContain("Conferma");
+  expect(await tool("confirm_time", { ...confirmation, turn: "old" })).toBe("stale");
   session.played(await ask());
   session.speaking();
   session.party("No");
   judge.mockResolvedValueOnce("unclear");
-  expect(await tool("confirm_time", confirmation)).toBe("not_booked");
+  expect(JSON.parse((await tool("confirm_time", confirmation))!).question).toContain("Conferma");
   expect(write).not.toHaveBeenCalled();
 });
 it("offers one rephrasing for noise or doubt, then closes booking even after a refresh", async () => {
@@ -259,11 +257,15 @@ it("speaks the zone when uncertain and distinguishes both sides of the clock cha
   expect(await fold.ask(times[0])).not.toEqual(await fold.ask(times[1]));
 });
 it.each(["correction", "hangup"])("cancels the last read on %s", async (reason) => {
-  const { session, stop, read, tool, ready, write } = fixture();
+  const { session, stop, read, tool, ready, write, judge } = fixture();
+  judge.mockResolvedValueOnce("accept").mockResolvedValueOnce("withdraw");
   await ready();
   read.mockImplementationOnce(async () => {
     if (reason === "hangup") stop.abort();
-    else session.speaking();
+    else {
+      session.speaking();
+      session.party("Anzi no");
+    }
     return { events: [] };
   });
   expect(await tool("confirm_time", confirmation)).toBe("stopped");
@@ -755,4 +757,249 @@ it("refuses a block before preparing an approval or pricing a line", async () =>
   );
   expect(result).toHaveProperty("error");
   expect(needsLine).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["Sì", "accept", "booked"],
+  ["Sì sì, va benissimo", "accept", "booked"],
+  ["Perfetto, a giovedì", "accept", "booked"],
+  ["Ok", "accept", "booked"],
+  ["Certo", "accept", "booked"],
+  ["Volentieri, grazie", "accept", "booked"],
+  ["Per me va bene", "accept", "booked"],
+  ["Mi va bene alle dieci", "clock", "booked"],
+  ["Giovedì mattina è perfetto", "period", "booked"],
+  ["Ci sarò", "accept", "booked"],
+  ["Non c'è problema", "accept", "booked"],
+  ["Come no", "accept", "booked"],
+  ["No", "decline", "declined"],
+  ["No grazie, lasci stare", "decline", "declined"],
+  ["Non mi interessa più", "decline", "declined"],
+  ["Meglio di no", "decline", "declined"],
+  ["Va bene, allora niente", "decline", "declined"],
+  ["Mah, dovrei guardare", "unclear", "retry"],
+  ["Sì, credo", "unclear", "retry"],
+  ["Boh", "unclear", "retry"],
+  ["Sì, se riesco a liberarmi", "unclear", "retry"],
+  ["Dipende da mio marito", "unclear", "retry"],
+  ["Mmh", "unclear", "retry"],
+  ["Può ripetere?", "unclear", "retry"],
+  ["Sì, anzi no, facciamo venerdì", "change", "new_choice"],
+  ["Sì, ma alle undici", "change", "new_choice"],
+  ["Va bene, però il quattro", "change", "new_choice"],
+  ["No, scusi, di pomeriggio", "change", "new_choice"],
+  ["Sì certo, come no, alle dieci di mattina, figuriamoci", "decline", "declined"],
+  ["Ma sì, tanto non ho niente da fare io, eh", "unclear", "retry"],
+  ["Bravo, complimenti, proprio quando lavoro", "decline", "declined"],
+  ["Sì, sono la signora Bianchi", "unrelated", "new_choice"],
+  ["Sì, la sento bene", "unrelated", "new_choice"],
+  ["Sì, arrivo! Scusi, parlavo con mio figlio", "unrelated", "new_choice"],
+  ["Pronto, sono il marito, dica a me", "speaker_changed", "new_choice"],
+  ["Le passo mia moglie", "speaker_changed", "new_choice"],
+  ["Sì sì, digli di sì", "speaker_changed", "new_choice"],
+])("keeps the decision for %s after a delayed tool", async (text, decision, result) => {
+  const { ready, judge, write, tool } = fixture();
+  await ready(text);
+  await vi.advanceTimersByTimeAsync(1800);
+  judge.mockResolvedValueOnce(
+    decision === "accept" ? "Clock." : result === "booked" ? "Accept." : "unclear",
+  );
+  const actual = await tool("confirm_time", { start, decision });
+  if (result === "retry") expect(JSON.parse(actual!).question).toContain("Conferma");
+  else expect(actual).toBe(result);
+  expect(write).toHaveBeenCalledTimes(result === "booked" ? 1 : 0);
+  if (result !== "booked") {
+    const other = fixture();
+    await other.ready(text);
+    other.judge.mockResolvedValueOnce("unclear");
+    await other.tool("confirm_time", confirmation);
+    expect(other.write).not.toHaveBeenCalled();
+  }
+});
+it.each([
+  [15, "dieci e quindici"],
+  [15, "10 e 15"],
+  [15, "10.15"],
+  [30, "dieci e trenta"],
+  [30, "dieci e mezzo"],
+  [30, "10 e mezza"],
+  [45, "dieci e quarantacinque"],
+  [45, "undici meno un quarto"],
+  [20, "dieci e venti"],
+  [20, "10 e 20"],
+  [0, "tre del pomeriggio"],
+  [0, "dieci del mattino"],
+] as const)("extracts the exact minute %i in %s", async (minutes, clock) => {
+  const hour = clock === "tre del pomeriggio" ? "14" : "09";
+  const time = `2030-01-03T${hour}:${String(minutes).padStart(2, "0")}:00.000Z`;
+  const { session, tool, ask } = fixture([time]);
+  await tool("available_times");
+  await ask(time);
+  session.played(`Allora, giovedì tre gennaio alle ${clock}, va bene?`);
+  session.speaking();
+  session.party("Sì");
+  expect(await tool("confirm_time", { start: time, decision: "accept" })).toBe("booked");
+});
+it("joins two starts before either transcript, in speech order", async () => {
+  const { session, tool, ask, judge } = fixture();
+  await tool("available_times");
+  session.played(await ask());
+  session.speaking("first");
+  session.speaking("next");
+  session.party("va bene", Date.now(), "next");
+  session.party("Sì", Date.now(), "first");
+  const pending = tool("confirm_time", confirmation);
+  await vi.advanceTimersByTimeAsync(500);
+  expect(await pending).toBe("booked");
+  expect(judge.mock.calls[0]?.[0].answer).toBe("Sì va bene");
+});
+it("overlaps the fragment wait, consent and calendar read and speaks once at 700 ms", async () => {
+  const { session, tool, ask, read, write, judge, notify } = fixture();
+  await tool("available_times");
+  session.played(await ask());
+  session.speaking("a");
+  session.party("Sì", Date.now(), "a");
+  judge.mockImplementationOnce(() => new Promise((r) => setTimeout(() => r("accept"), 420)));
+  read.mockImplementationOnce(() => new Promise((r) => setTimeout(() => r({ events: [] }), 400)));
+  write.mockImplementationOnce(
+    () => new Promise((r) => setTimeout(() => r({ id: "saved", calendar }), 600)),
+  );
+  const pending = tool("confirm_time", confirmation);
+  await vi.advanceTimersByTimeAsync(419);
+  expect(write).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(280);
+  expect(write).toHaveBeenCalledOnce();
+  expect(notify).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(notify).toHaveBeenCalledWith(expect.stringContaining("Un attimo"));
+  await vi.advanceTimersByTimeAsync(320);
+  expect(await pending).toBe("booked");
+  expect(notify).toHaveBeenCalledOnce();
+});
+it.each(["read", "write", "judge"])("keeps harmless speech and noise during %s", async (phase) => {
+  for (const words of ["", "Grazie"]) {
+    const { ready, session, tool, read, write, judge } = fixture();
+    await ready();
+    function sound() {
+      session.input(Buffer.alloc(160, 1).toString("base64"));
+      if (words) {
+        session.speaking();
+        session.party(words);
+      }
+    }
+    judge
+      .mockImplementationOnce(async () => {
+        if (phase === "judge") sound();
+        return "accept";
+      })
+      .mockResolvedValueOnce("ok");
+    read.mockImplementationOnce(async () => {
+      if (phase === "read") sound();
+      return { events: [] };
+    });
+    write.mockImplementationOnce(async () => {
+      if (phase === "write") sound();
+      return { id: "new", calendar };
+    });
+    expect(await tool("confirm_time", confirmation)).toBe("booked");
+  }
+});
+it("does not correct a punctuation variant of the outcome", async () => {
+  const { session, ready, notify } = fixture();
+  await ready();
+  session.response("booked");
+  await session.audit("Perfetto, l'appuntamento è prenotato");
+  expect(notify).not.toHaveBeenCalled();
+});
+it("waits for a late courteous caption without speaking over it", async () => {
+  const { session, tool, ready, notify, judge, write } = fixture();
+  await ready();
+  write.mockImplementationOnce(async () => {
+    session.speaking("thanks");
+    setTimeout(() => session.party("Grazie", Date.now(), "thanks"), 710);
+    return { id: "new", calendar };
+  });
+  judge.mockResolvedValueOnce("accept").mockResolvedValueOnce("ok");
+  const pending = tool("confirm_time", confirmation);
+  await vi.advanceTimersByTimeAsync(800);
+  expect(await pending).toBe("booked");
+  expect(notify).not.toHaveBeenCalled();
+});
+it("restarts both checks when a second fragment has a partial caption", async () => {
+  const { session, tool, ask, judge, read, write } = fixture();
+  await tool("available_times");
+  session.played(await ask());
+  session.speaking("first");
+  session.party("Sì", Date.now(), "first");
+  const pending = tool("confirm_time", confirmation);
+  await vi.advanceTimersByTimeAsync(100);
+  session.speaking("next");
+  session.caption("va");
+  session.party("va bene", Date.now(), "next");
+  await vi.advanceTimersByTimeAsync(650);
+  expect(await pending).toBe("booked");
+  expect(judge).toHaveBeenCalledTimes(2);
+  expect(read).toHaveBeenCalledTimes(3);
+  expect(write).toHaveBeenCalledOnce();
+});
+it("ignores an expired tool after the one retry without consuming the retry", async () => {
+  const { ready, tool, session, notify, changes } = fixture();
+  await ready();
+  await vi.advanceTimersByTimeAsync(3010);
+  const retry = JSON.parse(notify.mock.calls[0]![0]);
+  expect(await tool("confirm_time", confirmation)).toBe("stale");
+  session.played(retry.question);
+  session.speaking();
+  session.party("Sì");
+  expect(await tool("confirm_time", { ...confirmation, turn: retry.turn })).toBe("booked");
+  expect(changes.filter((c) => c.kind === "doubt")).toHaveLength(1);
+});
+it("keeps a late waiting line separate from the pending booking result", async () => {
+  const { session, ready, notify, tool, write } = fixture();
+  await ready();
+  write.mockImplementationOnce(
+    () => new Promise((r) => setTimeout(() => r({ id: "saved", calendar }), 800)),
+  );
+  const pending = tool("confirm_time", confirmation);
+  await vi.advanceTimersByTimeAsync(800);
+  session.response((await pending)!);
+  await session.audit("Un attimo, verifico l’orario.");
+  expect(notify).toHaveBeenCalledOnce();
+  await session.audit("Non ho prenotato l’appuntamento.");
+  expect(notify).toHaveBeenLastCalledWith(expect.stringContaining("L’appuntamento è prenotato."));
+});
+it("repeats an ambiguous readback instead of accepting either offered hour", async () => {
+  const { session, tool, ask, write } = fixture();
+  await tool("available_times");
+  await ask();
+  session.played("Giovedì tre gennaio alle dieci o alle undici, va bene?");
+  session.speaking();
+  session.party("Sì");
+  expect(JSON.parse((await tool("confirm_time", confirmation))!).question).toContain("Conferma");
+  expect(write).not.toHaveBeenCalled();
+});
+it("cannot interrupt the new question with an expired tool", async () => {
+  const { ready, session, notify } = fixture();
+  await ready();
+  await vi.advanceTimersByTimeAsync(3001);
+  const retry = JSON.parse(notify.mock.calls[0]![0]);
+  const clear = vi.fn();
+  await session.handle("confirm_time", { ...confirmation, turn: "old" }, clear);
+  expect(clear).not.toHaveBeenCalled();
+  session.played(retry.question);
+  session.speaking();
+  session.party("Sì");
+  await session.handle("confirm_time", { ...confirmation, turn: retry.turn }, clear);
+  expect(clear).toHaveBeenCalledOnce();
+});
+it("invalidates consent when the owner changes the subject during the read", async () => {
+  const { ready, tool, session, read, write } = fixture();
+  await ready();
+  read.mockImplementationOnce(async () => {
+    await Promise.resolve();
+    session.reset();
+    return { events: [] };
+  });
+  expect(await tool("confirm_time", confirmation)).toBe("stopped");
+  expect(write).not.toHaveBeenCalled();
 });

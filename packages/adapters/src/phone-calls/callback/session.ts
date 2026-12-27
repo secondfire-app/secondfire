@@ -6,7 +6,14 @@ import { callbackInstructions } from "./callback.prompt.js";
 import { callbackTools } from "./callback.tool-definition.js";
 import type { Slot, State } from "./plan.js";
 import { callbacksEnabled, PlanState } from "./plan.js";
-import { correction, matchesQuestion, outcomeLine, questionFor } from "./readback.prompt.js";
+import {
+  correction,
+  matchesQuestion,
+  outcomeLine,
+  questionFor,
+  sameOutcome,
+  waitingLine,
+} from "./readback.prompt.js";
 import type { Judge, Reviewer } from "./review.js";
 import { review, voiced } from "./review.js";
 import type { Change } from "./store.js";
@@ -67,6 +74,8 @@ type Readback = {
   started?: boolean;
   spoken?: string;
   item?: string;
+  fragments?: Map<string, string | undefined>;
+  mismatch?: boolean;
   last?: number;
   waiting?: () => void;
   confirming?: boolean;
@@ -88,7 +97,9 @@ export class CallbackSession {
   private partial = "";
   private expectedOutcome?: string;
   private stopped = false;
-  private changedDuringWrite = false;
+  private callerSpeaking = false;
+  private lastSound = 0;
+  private waitingAudio = false;
   constructor(
     private state: State,
     private access: Access,
@@ -106,7 +117,7 @@ export class CallbackSession {
     this.reserved = Boolean(state.booking);
   }
   get silent() {
-    return this.busy || !!this.pending?.started;
+    return !this.waitingAudio && (this.busy || !!this.pending?.started);
   }
   reset() {
     this.revision++;
@@ -157,11 +168,13 @@ export class CallbackSession {
     return JSON.stringify({ result, outcome: this.expectedOutcome });
   }
   async audit(spoken: string) {
+    this.waitingAudio = false;
     if (!this.state.plan.schedule || this.signal.aborted) return;
+    if (sameOutcome(waitingLine(this.italian), spoken)) return;
     const expected = this.expectedOutcome;
     this.expectedOutcome = undefined;
     if (expected) {
-      if (spoken.trim() !== expected) this.notify?.(correction(expected));
+      if (!sameOutcome(expected, spoken)) this.notify?.(correction(expected));
       return;
     }
     const status = this.state.booking?.status ?? (this.reserved ? "uncertain" : "not_booked");
@@ -199,17 +212,15 @@ export class CallbackSession {
     if (!this.pending && !this.busy) return;
     if (!voiced(payload)) return;
     if (this.pending && this.pending.heardAt === undefined) this.pending.overlap = true;
-    if (this.busy) {
-      this.changedDuringWrite = true;
-      this.revision++;
-    }
+    this.lastSound = Date.now();
+    this.waitingAudio = false;
   }
   agentAudio() {
     if (this.pending?.heardAt !== undefined && !this.pending.started) this.reset();
   }
   caption(text = "") {
     this.partial = text;
-    if (this.busy) this.speaking();
+    if (this.busy && !this.pending) this.speaking();
     else if (this.pending && !this.pending.started) this.speaking();
   }
   private expire(target: Readback, ms: number) {
@@ -225,20 +236,35 @@ export class CallbackSession {
     const target = this.pending;
     if (!target) return;
     if (target.heardAt !== undefined || target.overlap) return this.reset();
-    if (!matchesQuestion(target.question, text, target.slot, target.italian)) return;
+    if (!matchesQuestion(target.question, text, target.slot, target.italian)) {
+      target.mismatch = true;
+      return;
+    }
+    target.mismatch = false;
     target.heardAt = Date.now();
     target.spoken = text;
     this.readings.set(target.slot.start, target.slot);
     this.expire(target, replyWindow);
   }
   speaking(item?: string) {
-    this.revision++;
-    if (this.busy) this.changedDuringWrite = true;
+    this.waitingAudio = false;
+    this.callerSpeaking = true;
     const target = this.pending;
+    if (this.busy && !target) return;
+    this.revision++;
+    if (target?.mismatch) return;
     if (!target?.heardAt || (!target.started && Date.now() - target.heardAt >= replyWindow))
       return this.reset();
-    if (target.started && (target.last === undefined || Date.now() - target.last > 650))
+    if (
+      target.started &&
+      (target.last === undefined ? !item || !target.item : Date.now() - target.last > 650)
+    )
       return this.reset();
+    if (item) {
+      target.fragments ??= new Map();
+      if (target.fragments.has(item)) return;
+      target.fragments.set(item, undefined);
+    }
     target.last = undefined;
     target.item = item;
     target.started = true;
@@ -246,38 +272,68 @@ export class CallbackSession {
   }
   party(text: string, began = Date.now(), item?: string) {
     this.partial = "";
+    this.callerSpeaking = false;
     if (text.trim()) this.partyLines.push(text.trim());
-    this.revision++;
     const target = this.pending;
+    if (this.busy && !target) return;
+    this.revision++;
+    if (target?.mismatch) {
+      this.expire(target, 3000);
+      return;
+    }
     if (
       !target?.started ||
       !target.heardAt ||
-      target.item !== item ||
       began + (item ? 300 : 0) < target.heardAt ||
       target.overlap
     )
       return this.reset();
-    target.quote = [target.quote, text.trim()].filter(Boolean).join(" ");
+    if (item) {
+      const fragments = target.fragments;
+      if (!fragments?.has(item) || fragments.get(item) !== undefined) return this.reset();
+      fragments.set(item, text.trim());
+      if ([...fragments.values()].includes(undefined)) return;
+      target.quote = [...fragments.values()].join(" ").trim();
+    } else {
+      if (target.item) return this.reset();
+      target.quote = [target.quote, text.trim()].filter(Boolean).join(" ");
+    }
     target.last = Date.now();
     target.waiting?.();
-    this.expire(target, 1300);
+    this.expire(target, 3000);
   }
   private async transcript(target: Readback) {
-    const nextFragment = () =>
-      new Promise<void>((resolve) => {
-        const timeout = setTimeout(resolve, 750);
-        target.waiting = () => {
-          clearTimeout(timeout);
-          resolve();
-        };
-      });
-    if (target.quote === undefined) await nextFragment();
-    if (target.item && target.quote !== undefined) {
-      await new Promise<void>((resolve) => setTimeout(resolve, 350));
-      if (target.last === undefined && this.pending === target) await nextFragment();
-    }
+    if (target.last !== undefined) return;
+    await new Promise<void>((resolve) => {
+      const timeout = setTimeout(resolve, 750);
+      target.waiting = () => {
+        clearTimeout(timeout);
+        resolve();
+      };
+    });
   }
-  async handle(name: string, args: Record<string, unknown>) {
+  private agrees(raw: unknown, slot: Slot) {
+    if (typeof raw !== "string") return false;
+    const decision = raw.trim().toLowerCase().replace(/\.$/, "");
+    if (decision === "accept") return true;
+    const period = decision === "period";
+    return (
+      (period || decision === "clock") &&
+      ![...this.readings.values()].some(
+        (other) =>
+          other.start !== slot.start && reference(other, period) === reference(slot, period),
+      )
+    );
+  }
+  private async followUp(offset: number, question: string) {
+    if (this.callerSpeaking) await new Promise<void>((resolve) => setTimeout(resolve, 750));
+    const count = this.partyLines.length;
+    const answer = [...this.partyLines.slice(offset), this.partial].join(" ").trim();
+    if (!answer) return { count, verdict: "ok" };
+    const verdict = await review(this.judge, { kind: "withdrawal", question, answer }, this.signal);
+    return { count, verdict: verdict.trim().toLowerCase().replace(/\.$/, "") };
+  }
+  async handle(name: string, args: Record<string, unknown>, clearPlayback?: () => void) {
     if (!this.tools.some((t) => t.name === name)) return;
     if (this.signal.aborted && name !== "stop_callbacks" && name !== "request_person")
       return "stopped";
@@ -292,6 +348,8 @@ export class CallbackSession {
           ? "blocked"
           : JSON.stringify({ recorded: true, promise: this.state.plan.humanReply ?? null });
       }
+      if (name === "confirm_time" && this.pending && this.pending.turn !== args.turn)
+        return "stale";
       if (this.halted || this.busy) return "stopped";
       if (name === "save_answer") {
         this.reset();
@@ -329,6 +387,7 @@ export class CallbackSession {
       }
       const slot = this.offers.find((s) => s.start === args.start);
       const target = this.pending;
+
       if (!slot) {
         this.reset();
         return "unavailable";
@@ -338,58 +397,90 @@ export class CallbackSession {
         return this.ask(slot, args.language === "it", args.sameZone === true);
       }
       if (!target || target.confirming) return "new_choice";
-      if (!target.heardAt || target.turn !== args.turn || target.slot !== slot) {
+      if (!target.heardAt || target.slot !== slot) {
         this.reset();
         return this.doubt(target);
       }
       target.confirming = true;
-      if (target.quote === undefined || target.item) await this.transcript(target);
-      if (this.pending !== target) return "new_choice";
-      this.reset();
-      if (!target.quote || target.last === undefined) return this.doubt(target);
+      clearPlayback?.();
       const decision = args.decision;
-      if (decision === "decline") return "declined";
-      if (decision === "change" || decision === "unrelated" || decision === "speaker_changed")
+      if (decision === "decline") {
+        this.reset();
+        return "declined";
+      }
+      if (decision === "change" || decision === "unrelated" || decision === "speaker_changed") {
+        this.reset();
         return "new_choice";
-      const period = decision === "period";
-      const unique =
-        (period || decision === "clock") &&
-        ![...this.readings.values()].some(
-          (other) =>
-            other.start !== slot.start && reference(other, period) === reference(slot, period),
-        );
-      if (!/\p{L}/u.test(target.quote) || (decision !== "accept" && !unique))
-        return this.doubt(target);
-      const revision = this.revision;
-      const current = () =>
-        !this.signal.aborted && revision === this.revision && Date.parse(slot.start) > Date.now();
+      }
       this.busy = true;
-      this.changedDuringWrite = false;
+      const filler = setTimeout(() => {
+        if (
+          this.signal.aborted ||
+          this.halted ||
+          this.callerSpeaking ||
+          Date.now() - this.lastSound < 300 ||
+          (this.pending?.last === undefined && this.pending)
+        )
+          return;
+        this.waitingAudio = true;
+        this.notify?.(JSON.stringify({ waiting: waitingLine(target.italian) }));
+      }, 700);
       try {
-        const second = await review(
-          this.judge,
-          {
-            kind: "consent",
-            question: target.question,
-            spoken: target.spoken,
-            answer: target.quote,
-          },
-          this.signal,
-        );
-        if (!current()) return "stopped";
-        if (second !== decision) return await this.doubt(target);
+        let offset = 0;
+        let revision = this.revision;
+        for (;;) {
+          if (target.last === undefined) await this.transcript(target);
+          if (this.pending !== target) return "stopped";
+          if (
+            !target.quote ||
+            target.last === undefined ||
+            !/\p{L}/u.test(target.quote) ||
+            !this.agrees(decision, slot)
+          ) {
+            this.reset();
+            return await this.doubt(target);
+          }
+          clearTimeout(this.timer);
+          offset = this.partyLines.length;
+          const version = this.revision;
+          // Speculate only on reads. New speech invalidates both results before a claim.
+          const check = Promise.all([
+            review(
+              this.judge,
+              {
+                kind: "consent",
+                question: target.question,
+                spoken: target.spoken,
+                answer: target.quote,
+              },
+              this.signal,
+            ),
+            freeSlots(this.access, schedule, [slot.start], this.state.plan.calendarZone).catch(
+              () => null,
+            ),
+          ]);
+          if (target.item) await new Promise<void>((resolve) => setTimeout(resolve, 350));
+          if (this.pending !== target) return "stopped";
+          if (target.item && version !== this.revision) continue;
+          this.reset();
+          revision = this.revision;
+          const [second, free] = await check;
+          if (this.signal.aborted || this.halted || revision !== this.revision) return "stopped";
+          if (!this.agrees(second, slot)) return await this.doubt(target);
+          if (!free?.length) return "unavailable";
+          break;
+        }
+        const current = () =>
+          !this.signal.aborted &&
+          !this.halted &&
+          revision === this.revision &&
+          Date.parse(slot.start) > Date.now();
         this.offers = [];
-        const free = await freeSlots(
-          this.access,
-          schedule,
-          [slot.start],
-          this.state.plan.calendarZone,
-        );
-        if (!current()) return "stopped";
-        if (!free.length || !(await this.save({ kind: "claim", slot }))) return "unavailable";
+        const { count: checked, verdict } = await this.followUp(offset, target.question);
+        if (verdict !== "ok" || !current() || this.partyLines.length !== checked) return "stopped";
+        if (!(await this.save({ kind: "claim", slot }))) return "unavailable";
         this.reserved = true;
         if (!current()) return "uncertain";
-        const offset = this.partyLines.length;
         const created = await createAppointment(
           this.access,
           schedule,
@@ -397,19 +488,12 @@ export class CallbackSession {
           current,
           this.state.plan.title!,
         );
-        if (!created) return "uncertain";
-        if (this.changedDuringWrite || !current()) {
-          if (this.signal.aborted) return "uncertain";
-          if (this.partyLines.length === offset)
-            await new Promise<void>((resolve) => setTimeout(resolve, 750));
-          const answer = this.partyLines.slice(offset).join(" ");
+        if (!created || !current()) return "uncertain";
+        const { count, verdict: change } = await this.followUp(checked, target.question);
+        if (!current() || this.partyLines.length !== count) return "uncertain";
+        if (change !== "ok") {
           if (
-            answer &&
-            (await review(
-              this.judge,
-              { kind: "withdrawal", question: target.question, answer },
-              this.signal,
-            )) === "withdraw" &&
+            change === "withdraw" &&
             (await created.undo()) &&
             (await this.save({ kind: "withdrawn", slot }))
           ) {
@@ -423,6 +507,8 @@ export class CallbackSession {
         this.state.booking = { start: slot.start, status: "booked" };
         return "booked";
       } finally {
+        clearTimeout(filler);
+        this.waitingAudio = false;
         this.busy = false;
       }
     } catch {

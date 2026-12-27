@@ -625,9 +625,9 @@ export class PhoneCallBridge {
         session?.toolResult(toolCallId, output, respond);
       // SECONDFIRE: phone-callbacks
       if (callback?.tools.some((tool) => tool.name === name)) {
-        if (name === "confirm_time") clearPlayback();
-        const result = await callback.handle(name, args);
-        if (result && !done.signal.aborted) reply(callback.response(result), !muted());
+        const result = await callback.handle(name, args, clearPlayback);
+        if (result && !done.signal.aborted)
+          reply(callback.response(result), result !== "stale" && !muted());
         return;
       }
       callback?.reset();
