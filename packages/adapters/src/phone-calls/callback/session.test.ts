@@ -431,6 +431,9 @@ it("persists an immediate opt-out across calls in the same Space", async () => {
   const { state, access, stop } = fixture();
   const keys = new Set<string>();
   const tx = {
+    space: { findUnique: async () => ({ organizationId: "org", name: "Studio" }) },
+    user: { findUnique: async () => null },
+    auditEvent: { createMany: vi.fn(async () => ({ count: 1 })) },
     $contentEncryption: () => ({
       ring: {
         current: async () => ({ id: "key", spaceId: owner.spaceId, key: Buffer.alloc(32, 42) }),
@@ -462,6 +465,15 @@ it("persists an immediate opt-out across calls in the same Space", async () => {
   );
   const session = new CallbackSession(state, access, save, stop.signal);
   expect(await session.handle("stop_callbacks", {})).toBe("blocked");
+  expect(tx.auditEvent.createMany).toHaveBeenCalledWith({
+    data: [
+      expect.objectContaining({
+        action: "phone.blocked",
+        actorId: owner.userId,
+        metadata: { origin: "caller" },
+      }),
+    ],
+  });
   expect(await blockedCall(tx as never, owner.spaceId, PHONE_CALL_INPUT.to)).toHaveProperty(
     "error",
   );

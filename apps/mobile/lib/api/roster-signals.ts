@@ -85,6 +85,11 @@ async function follow(signal: AbortSignal) {
             void refreshRpcQueriesAfterInFlight("computerDefaults/get");
           if (kind === "scratchpad") void refreshRpcQueriesAfterInFlight("scratchpad/list"); // SECONDFIRE: work-continuity
           if (kind === "browserRouting") void refreshRpcQueries("spaceSettings/browser");
+          if (kind === "phoneBlocks") {
+            // SECONDFIRE: phone-callbacks
+            void refreshRpcQueriesAfterInFlight("spaceSettings/blockAccess");
+            void refreshRpcQueriesAfterInFlight("spaceSettings/blockedNumbers");
+          } // SECONDFIRE: phone-callbacks
           if (kind === "runs") {
             invalidateWatchChat();
             void refreshRpcQueries("mail/threads");

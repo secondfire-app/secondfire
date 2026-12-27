@@ -1077,6 +1077,9 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["autoReview/get"],
       ["autoReview/set"],
       ["spaceSettings/browser"],
+      ["spaceSettings/blockAccess"],
+      ["spaceSettings/blockedNumbers"],
+      ["spaceSettings/changeBlock"], // SECONDFIRE: phone-callbacks
       ["spaceSettings/setBrowser"],
       ["spaceSettings/overrides"],
       ["spaceSettings/setOverride"],

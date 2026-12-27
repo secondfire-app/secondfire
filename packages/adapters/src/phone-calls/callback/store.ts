@@ -15,7 +15,7 @@ import { callbackOutcome, PlanState } from "./plan.js";
 import type { Reviewer } from "./review.js";
 import { suppressionReview } from "./review.js";
 
-async function destination(prisma: unknown, spaceId: string, to: string) {
+export async function destination(prisma: unknown, spaceId: string, to: string) {
   const ring = contentEncryptionOf(prisma)?.ring;
   if (!ring) throw new Error("Space encryption is required for phone calls");
   // The original Space key travels with the Space and survives data-key rotation.
@@ -60,15 +60,18 @@ export async function unblockNumber(
   spaceId: string,
   number: string,
   userId: string,
+  shown?: { origin: "manual" | "caller"; version: string },
 ) {
   if (!/^\+[1-9]\d{6,14}$/.test(number)) return false;
   const token = await destination(prisma, spaceId, number);
   return prisma.$transaction(async (tx) => {
-    const removed =
-      await tx.$executeRaw`DELETE FROM phone_callback_blocks WHERE "spaceId"=${spaceId} AND destination=${token}`;
+    const [removed] = await tx.$queryRaw<
+      { origin: string }[]
+    >`DELETE FROM phone_callback_blocks WHERE "spaceId"=${spaceId} AND destination=${token} AND (${!shown} OR (origin=${shown?.origin ?? null} AND version=${shown?.version ?? null}::uuid)) RETURNING origin`;
     if (!removed) return false;
     await recordAuditEventInTransaction(tx, {
       action: "phone.unblocked",
+      metadata: { origin: removed.origin },
       actor: { type: "user", id: userId },
       spaceId,
     });
@@ -91,6 +94,7 @@ export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease
           where: { id },
           select: {
             spaceId: true,
+            userId: true,
             toNumber: true,
             toLabel: true,
             user: { select: { locale: true } },
@@ -133,7 +137,15 @@ export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease
               },
               JSON.stringify({ number: call.toNumber, name: call.toLabel || null }),
             );
-            await tx.$executeRaw`INSERT INTO phone_callback_blocks("spaceId",destination,details,origin) VALUES (${call.spaceId},${token},${details},'caller') ON CONFLICT DO NOTHING`;
+            const changed =
+              await tx.$executeRaw`INSERT INTO phone_callback_blocks("spaceId",destination,details,origin,"callUserId") VALUES (${call.spaceId},${token},${details},'caller',${call.userId}) ON CONFLICT ("spaceId",destination) DO UPDATE SET version=excluded.version,"callUserId"=excluded."callUserId",origin=excluded.origin,details=excluded.details,created_at=now() WHERE phone_callback_blocks.origin='manual'`;
+            if (changed)
+              await recordAuditEventInTransaction(tx, {
+                action: "phone.blocked",
+                actor: { type: "user", id: call.userId },
+                spaceId: call.spaceId,
+                metadata: { origin: "caller" },
+              });
             state.optedOut = true;
             break;
           }
