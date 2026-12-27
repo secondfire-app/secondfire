@@ -109,7 +109,23 @@ class HoldTest(PageTest):
         self.assertEqual(self.ask("end")["ended"], ended)
         self.gone()
 
+    def test_a_job_that_pressed_nothing_ends_for_sure(self):
+        self.look("/")
+        self.assertEqual(self.ask("end")["ended"], dict(sure=True, none=True))
+
     # --------------------------------------------------------------------------------- however it ends
+    def test_nobody_left_to_tell_is_not_the_same_as_nothing_pressed(self):
+        self.assertEqual(self.press("nothing").get("done"), "done")
+        holds, guard = running(self.place)
+        os.kill(holds, signal.SIGSTOP)
+        for one in (guard, holds):
+            os.kill(one, signal.SIGKILL)
+        end = time.monotonic() + 5
+        while running(self.place) and time.monotonic() < end:
+            time.sleep(0.05)
+        self.assertEqual(self.ask("end")["ended"], dict(sure=False))
+        self.assertEqual(self.press("nothing").get("error"), "freefall_stopped")
+
     def test_nothing_leaves_when_it_is_killed(self):
         for number, way in enumerate(("one", "kept", "leaves", "worker", "tab")):
             with self.subTest(way):
@@ -157,6 +173,17 @@ class HoldTest(PageTest):
             found = self.press("nothing")
         self.assertEqual((found["ok"], found["uncertain"], found["error"], self.lab.js("document.title")),
                          (False, False, "freefall_stopped", "Prova"))
+
+    def test_the_first_page_is_not_even_asked_for_when_no_guard_can_start(self):
+        more = dict(url=f"{self.lab.site}/two", sites=self.lab.sites, own=dict(wrote=[], shown=[]))
+        self.lab.gets.clear()
+        with patch.dict(os.environ, PILOT_LAB_ALONE="1"):
+            self.assertFalse(self.ask("start", expiresAt=int(time.time() * 1000) + 60_000, **more)["ok"])
+        self.assertEqual(self.lab.gets, [])
+        self.job = "job-2"
+        found = self.ask("start", expiresAt=int(time.time() * 1000) + 60_000, **more)
+        self.assertEqual(found.get("done"), "done", found)
+        self.assertIn("/two", self.lab.gets)
 
     def test_a_person_at_the_screen_ends_it(self):
         self.assertEqual(self.press("one").get("done"), "held")

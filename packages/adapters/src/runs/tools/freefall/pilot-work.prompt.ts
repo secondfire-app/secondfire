@@ -4,6 +4,8 @@
  */
 export const PILOT_ENDINGS = {
   done: "Freefall says the task is complete.",
+  empty:
+    "To open, this site has to send something by itself. Pilot stopped that, so the page stayed empty and Pilot cannot work here. Nothing was pressed or written. Tell the person just that, and let them do it on the site themselves. Do not start it again: it ends the same way.",
   asked: "Freefall stopped with a question. Ask the person, then start a new job.",
   engine: "Freefall gave up before the end.",
   time: "The ten minutes of this permission are over. Say what is missing. More work needs a new pilot_work call and a new yes.",
