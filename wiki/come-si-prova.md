@@ -10,6 +10,12 @@ updated_at: 2026-12-19T03:05:00Z
 
 Tre prove: sul Mac, sul server di prova, sui telefoni. I clic e i comandi interi stanno sul ramo `secondfire/linea-attiva`, in inglese, nei file `docs/secondfire/PRODUCT-CHECK.md` (prova a mano), `CUTOVER.md` (installare e tornare indietro), `PHONES.md` (telefoni) e `LOCAL-DATABASE.md` (database di prova sul Mac). Fino al 10/12 erano in `docs/koala-nuovo/`, in italiano; quei file ora stanno negli artefatti. Qui c'è che cosa deve riuscire. Solo dati inventati. Le password non vanno nel repository. Le iscrizioni restano chiuse.
 
+## Testing changes after v0.43.0
+
+- On a configured test installation, add the site to the iPhone Home Screen and enable notifications in Settings. Close the app. Trigger a question, approval and completion with synthetic data. Check that each alert hides the message and opens the correct chat. Sign out and verify that alerts stop.
+- On iOS 26 or later, use the built-in speaker or wired headphones with echo cancellation, voice consent and microphone and speech permissions. Speak during a saved reply. Check that playback stops and the bot listens.
+- In a test browser, grant standing permission for a saved login. Trigger an explicit Freefall login question. Verify that the login waits for a new approval.
+
 Come è fatto il prodotto: [Koala nuovo](./koala-nuovo.md). Decisioni: [decisioni](./decisioni.md). Che cosa manca: lo stato aggiornato è nella wiki locale (Open Knowledge).
 
 Dal 19/12, sul Mac, `koala-nuovo/unione-2` è a `96a771ef35`: sopra l'unione v0.33.0 (`5049178e1c`) c'è solo la Guida, con citazioni, più competenze, scorrimento ai più recenti, chiamata dal vivo e routine da un evento. La mappa non è cambiata (663 file, 2.438 segni, 21 eccezioni) e non è stata ricontrollata, perché sul Mac gira già il controllo completo del candidato. La rilettura della Guida è chiusa. Il candidato con la v0.35.0 (`5a5db7e29e`) è superato dalla linea attiva.

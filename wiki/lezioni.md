@@ -9,6 +9,8 @@ updated_at: 2026-12-19T03:05:00Z
 
 Una riga per lezione: che cosa è successo, la regola da seguire, la data. Il Koala nuovo è in [Koala nuovo](./koala-nuovo.md).
 
+- 26/12/2026 — A running browser can remove and recreate a directory during an upgrade. Recheck the replacement before reopening the site. Stop if it is a symbolic link. Compare browser versions before reusing a profile because an older browser can erase newer profile data (PRs 108 and 110).
+
 ## Koala nuovo
 
 - 2026-12-26 — A small rehearsal can underestimate downtime. File comparisons take time even when little data changes. Measure the final sync separately from the initial online copy.

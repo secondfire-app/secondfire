@@ -74,6 +74,13 @@ Dal 19/12 le unioni entrano con le PR sulla linea attiva:
 - v0.42.0 (PR 96) added app events for routines and shared password collections for bots.
 
 - v0.43.0 (PR 105) added list visibility settings in the sidebar. Board migrations check copied records before dropping old data.
+- In v0.43.0, Account on iPhone and Android shows the Secondfire release separately from the native build number. An over-the-air update can change the release while the build number stays the same (PR 111).
+
+### Changes after v0.43.0 on the development branch
+
+- Web notifications for questions, approvals and completed tasks require server configuration and opt-in on each device. Opening an alert takes you to the chat without exposing message text in the alert (PR 114).
+- On supported iPhones, speaking interrupts a saved reply or spoken wait message. Outbound calls use the selected live voice model. Installations can opt into ordinary Italian landline and mobile numbers with `TELEPHONY_ALLOWED_COUNTRIES` (PRs 113, 116, 118 and 121).
+- Pilot checks outgoing requests throughout a job, including after a click. Freefall 0.3.2 requires fresh approval whenever the engine explicitly asks about a saved login, even with standing permission (PRs 112, 117 and 124).
 
 Per contare le novità si parte dal commit scritto in `docs/secondfire/UPSTREAM`, non dal confronto fra i rami: ogni PR entra in un commit unico, git perde la parentela e conta anche il lavoro già unito.
 
