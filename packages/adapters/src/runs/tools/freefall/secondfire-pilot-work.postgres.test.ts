@@ -34,10 +34,13 @@ import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
   answerRunInput,
   asSystem,
+  claimPilotSignIn,
   createDb,
   createThreadEvents,
+  endPilot,
   endPilotWork,
   keepPilotBrowser,
+  keepPilotSignIn,
   leavePilotSite,
   pilotBrowser,
   pilotHistory,
@@ -47,7 +50,10 @@ import {
   provisionMessagingIdentity,
   removePilotLogin,
   runAsSystem,
+  savePilotLogin,
+  takePilotSignIn,
 } from "@rakazo/db";
+import { getLogger } from "@rakazo/logging";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sleepComputerIfIdle } from "../../../computers/computer-idle.js";
 import { InMemoryRealtimeFanout } from "../../../notifications/realtime.js";
@@ -60,7 +66,7 @@ import { stopThreadRuns } from "../../lifecycle/thread-stop.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import { computerTools } from "../run-tools-computer.js";
 import { readPilotSetting } from "./pilot-receivers.js";
-import { takeSignIn } from "./pilot-sign-ins.js";
+import { heldSignIns, keepSignIns, takeSignIn } from "./pilot-sign-ins.js";
 import { switchPilot } from "./pilot-switch.js";
 import {
   PILOT_ARGUMENTS,
@@ -170,7 +176,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     backs: [] as string[],
     onBack: undefined as (() => void) | undefined,
     /** What the computer stopped as the first page opened. */
-    starts: undefined as object | undefined,
+    starts: undefined as object | (() => Promise<unknown>) | undefined,
     /** The site in front, and where an address that is opened really ends. */
     site: SHOP,
     lands: undefined as string | undefined,
@@ -225,7 +231,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       page.opened.push(command.url);
       page.got.push(command.signIn);
       page.site = page.lands ?? new URL(command.url).origin;
-      return { ok: true, clock, done: "done", ...page.starts };
+      const said = typeof page.starts === "function" ? await page.starts() : page.starts;
+      return { ok: true, clock, done: "done", ...(said as object | undefined) };
     }
     const { site } = page;
     if (command.op === "end") {
@@ -1715,10 +1722,15 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       await say(act(click(0)));
       await say(finished);
     };
-    page.ended = () => ({ sure: false });
+    page.ended = () => ({ sure: false, why: ["leaving"] });
+    const warned = vi.spyOn(getLogger(), "warn");
     const runId = await ask();
     await answer(runId, "allow");
     expect(last()).toMatchObject({ ok: false, uncertain: true, also: [PILOT_ENDED.uncertain] });
+    // The reason is for whoever looks after the server, and for nobody else.
+    expect(warned).toHaveBeenCalledWith("pilot.end_unsure", { runId, why: ["leaving"] });
+    expect(JSON.stringify([results, sentToModel])).not.toContain("leaving");
+    warned.mockRestore();
     expect(await lines(runId)).toEqual(["job done", "open done", "click uncertain"]);
   });
 
@@ -2263,6 +2275,56 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await tablesWith(sealedAs(COOKIE))).toEqual(["pilot_sign_ins"]);
   });
 
+  const externalStore = () => ({
+    ...secretStore,
+    describe: () => ({ ...secretStore.describe(), id: "external" }),
+    put: vi.fn(secretStore.put),
+    load: vi.fn(secretStore.load),
+  });
+
+  it("never sends a Pilot sign-in to an external secret store, even with a prepared list", async () => {
+    await save();
+    shop();
+    const id = await signedJob();
+    const [row] = await system.$queryRaw<Array<{ job: string }>>`
+      SELECT job FROM pilot_sign_ins WHERE bot_id = ${identity.botId}`;
+    const source = {
+      deps: deps(),
+      run: { ...identity, id, trigger: "user", routineId: null },
+      job: row!.job,
+      context: {} as AdapterContext,
+    };
+    const held = await heldSignIns(source);
+    expect(held).toHaveLength(1);
+    const remote = externalStore();
+    const other = { ...source, deps: { ...source.deps, secretStore: remote } };
+    expect(await heldSignIns(other)).toEqual([]);
+    await keepSignIns(other, held, [session()]);
+    expect(remote.put).not.toHaveBeenCalled();
+  });
+
+  it("deletes Pilot sign-ins with the person, bot, space or login", async () => {
+    const credentialId = await save();
+    shop();
+    await signedJob();
+    const { userId, botId, spaceId } = identity;
+    await system.$transaction(async (tx) => {
+      const rows = () => tx.$queryRaw`SELECT 1 FROM pilot_sign_ins WHERE bot_id = ${botId}`;
+      for (const remove of [
+        () => tx.user.delete({ where: { id: userId } }),
+        () => tx.bot.delete({ where: { id: botId } }),
+        () => tx.space.delete({ where: { id: spaceId } }),
+        () => tx.vaultCredential.delete({ where: { id: credentialId } }),
+      ]) {
+        expect(await rows()).toHaveLength(1);
+        await tx.$executeRaw`SAVEPOINT before_removal`;
+        await remove();
+        expect(await rows()).toHaveLength(0);
+        await tx.$executeRaw`ROLLBACK TO SAVEPOINT before_removal`;
+      }
+    });
+  });
+
   it("gives a job only the sign-in of the site it was allowed on", async () => {
     await save();
     await save({ origin: "https://mail.example" });
@@ -2332,14 +2394,18 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     const id = await save();
     shop();
     const first = await signedJob();
-    const read = async (runId: string, more: Partial<typeof identity> = {}) => {
+    const read = async (
+      runId: string,
+      more: Partial<typeof identity> = {},
+      store = secretStore,
+    ) => {
       const run = { ...(await system.run.findUniqueOrThrow({ where: { id: runId } })), ...more };
       const { savedAt } = {
         savedAt: (await system.vaultCredential.findUniqueOrThrow({ where: { id } })).updatedAt,
       };
       const taken = await takeSignIn(
         {
-          deps: deps(),
+          deps: { ...deps(), secretStore: store },
           run: { ...run, userId: run.userId! },
           job: (await permits())[0]?.effect_id ?? "over",
           context: {} as AdapterContext,
@@ -2358,9 +2424,11 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       data: { credentialId: id, userId, spaceId, botId: other },
     });
     expect(await read(first)).toBeUndefined();
+    const remote = externalStore();
     const found: unknown[] = [];
     page.onAct = async () => {
       const [live] = await permits();
+      found.push(await read(live!.run_id, {}, remote));
       for (const more of [
         { userId: randomUUID() },
         { spaceId: randomUUID() },
@@ -2371,7 +2439,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       return undefined;
     };
     await signedJob();
-    expect(found).toEqual([undefined, undefined, undefined, session()]);
+    expect(remote.load).not.toHaveBeenCalled();
+    expect(found).toEqual([undefined, undefined, undefined, undefined, session()]);
     await system.bot.delete({ where: { id: other } });
   });
 
@@ -2438,6 +2507,133 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(opened).toHaveBeenCalledTimes(1);
     expect(page.got.slice(1).filter(Boolean)).toEqual([]);
   });
+
+  /** The login and the run of the job at work, as the server reads them. */
+  const atWork = async (id: string) => {
+    const [{ run_id, effect_id: job } = { run_id: "", effect_id: "" }] = await permits();
+    const run = await system.run.findUniqueOrThrow({ where: { id: run_id } });
+    const { updatedAt } = await system.vaultCredential.findUniqueOrThrow({ where: { id } });
+    const login = { site: SHOP, credentialId: id, savedAt: updatedAt.toISOString() };
+    return { run: { ...run, userId: run.userId! }, job, login };
+  };
+
+  it.each([
+    ...meanwhile.filter(([name]) => /^the (login|person takes)/.test(name)),
+    [
+      "the login is taken from the bot",
+      (id: string) => system.vaultCredentialBot.deleteMany({ where: { credentialId: id } }),
+    ] as const,
+    [
+      "the person leaves the site",
+      () => system.$transaction((tx) => leavePilotSite(tx, identity, SHOP)),
+    ] as const,
+  ])("does nothing more once %s after its browser was given the sign-in", async (_name, change) => {
+    const id = await save();
+    shop();
+    await signedJob();
+    // The last check is over, and the browser is being given what was kept.
+    page.starts = async () => void (await change(id));
+    await signedJob("allow");
+    expect(page.got.at(-1)).toEqual(session());
+    expect([page.did, page.logins]).toEqual([[], []]);
+    expect(last()).toMatchObject({ ended: PILOT_ENDINGS.closed });
+    expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
+  });
+
+  it("does not take a yes that was given again for the one it began with", async () => {
+    const id = await save();
+    shop();
+    await signedJob();
+    const load = secretStore.load.bind(secretStore);
+    const again = vi.fn(async () => {
+      const { run, login } = await atWork(id);
+      // It is the same line of the same table.
+      await system.$transaction((tx) => savePilotLogin(tx, run, login));
+    });
+    vi.spyOn(secretStore, "load").mockImplementation(async (value, ...more) => {
+      if (value.startsWith("sealed|sign-in:")) await again();
+      return load(value, ...more);
+    });
+    await signedJob();
+    vi.mocked(secretStore.load).mockRestore();
+    expect(again).toHaveBeenCalledTimes(1);
+    expect(page.got.at(-1)).toBeUndefined();
+    // Under the new one it signs in by itself.
+    expect(page.logins).toHaveLength(1);
+  });
+
+  it("knows which of two jobs is the later one when both were asked for at the same moment", async () => {
+    const id = await save();
+    shop();
+    const first = await signedJob();
+    const { id: before } = await system.externalEffect.findFirstOrThrow({
+      where: { runId: first, kind: "pilot_work" },
+      orderBy: { createdAt: "asc" },
+    });
+    const owners = () => system.$queryRaw<Array<{ job: string }>>`
+      SELECT job FROM pilot_sign_ins WHERE bot_id = ${identity.botId}`;
+    let seen: unknown;
+    page.onAct = async () => {
+      const { run, job, login } = await atWork(id);
+      await system.$executeRaw`UPDATE external_effects SET "createdAt" = now()
+        WHERE id IN (${before}, ${job})`;
+      // The earlier one is still there, and slow.
+      await system.$executeRaw`
+        INSERT INTO pilot_work (run_id, effect_id, space_id, user_id, bot_id, computer_id, boot,
+          activation, sites, expires_at, turn)
+        SELECT ${first}, ${before}, space_id, user_id, bot_id, computer_id, boot, activation, sites,
+          expires_at, turn - 1 FROM pilot_work WHERE run_id = ${run.id}`;
+      const early = { ...run, id: first };
+      const taken = await system.$transaction(async (tx) => {
+        await claimPilotSignIn(tx, early, before, login);
+        return takePilotSignIn(tx, early, before, login);
+      });
+      seen = [taken, (await owners()).map((row) => row.job === job)];
+      await endPilotWork(system, [first]);
+      return undefined;
+    };
+    await signedJob();
+    expect(seen).toEqual([undefined, [true]]);
+  });
+
+  it.each(["Pilot goes off", "a sign-in is kept"])(
+    "never stands still when %s first and the other comes in between",
+    async (first) => {
+      const id = await save();
+      shop();
+      const { spaceId, botId } = identity;
+      let stops = 0;
+      let kept: Promise<unknown> | undefined;
+      let ended: PromiseSettledResult<unknown>[] = [];
+      page.onAct = async () => {
+        const { run, job, login } = await atWork(id);
+        await system.$transaction((tx) => claimPilotSignIn(tx, run, job, login));
+        const keep = async (wait: number) =>
+          system.$transaction(async (tx) => {
+            await keepPilotSignIn(tx, run, job, login, "beside");
+            await pause(wait);
+          });
+        const off = () =>
+          endPilot(system, { spaceId, botId }, async (tx) => {
+            stops += 1;
+            kept ??= keep(0);
+            await pause(300);
+            await endPilotWork(tx, [run.id]);
+          });
+        if (first !== "Pilot goes off") {
+          kept = keep(300);
+          await pause(100);
+        }
+        ended = await Promise.allSettled([off(), pause(200).then(() => kept)]);
+        return undefined;
+      };
+      await signedJob();
+      // Neither had to be broken off, or tried again.
+      expect(ended.map(({ status }) => status)).toEqual(["fulfilled", "fulfilled"]);
+      expect(stops).toBe(1);
+      expect(await keptRows()).toEqual([]);
+    },
+  );
 
   /** A change that is under way, and not yet visible to anyone, when the job goes on. */
   const underWay = async (change: (tx: Prisma.TransactionClient) => Promise<unknown>) => {
@@ -2524,8 +2720,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await tablesWith(sealedAs(COOKIE))).toEqual(["pilot_sign_ins"]);
     page.ended = undefined;
     page.onAct = async () => {
-      await system.$executeRaw`UPDATE pilot_sign_ins SET job = 'later',
-        job_at = clock_timestamp() + interval '1 minute'`;
+      await system.$executeRaw`UPDATE pilot_sign_ins SET job = 'later', turn = turn + 1000`;
       return undefined;
     };
     await signedJob();
@@ -2913,6 +3108,19 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       vi.mocked(secretStore.load).mockRestore();
       await going!.ends;
       expect(page.got.slice(given).filter(Boolean)).toEqual([]);
+    });
+
+    it("does nothing more once they leave the site after its browser was given what it knew", async () => {
+      asksToSignIn();
+      signsIn();
+      await signedIn();
+      page.did = [];
+      page.starts = async () => void (await leave());
+      await asked();
+      expect(page.got.at(-1)).toEqual(session());
+      expect(page.did).toEqual([]);
+      expect(last()).toMatchObject({ ended: PILOT_ENDINGS.closed });
+      expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
     });
 
     it("keeps their sign-in from before until the new one is there", async () => {

@@ -13,7 +13,7 @@ import http from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { Person } from "../secondfire/rehearsal/client.mjs";
+import { differences, Person } from "../secondfire/rehearsal/client.mjs";
 import { compare } from "../secondfire/trial/compare.mjs";
 import { makeFolder } from "../secondfire/trial/empty-machine.mjs";
 import {
@@ -77,6 +77,18 @@ function runTrial(script, extra, { args = () => [], before = () => ({}), after =
 }
 
 const prepare = (extra) => runTrial("prepare", extra);
+
+test("stopping releases only lease rows, never their schema or other tables", () => {
+  const full = { count: 3, digest: "before", columns: ["key", "fence"] };
+  const empty = { ...full, count: 0, digest: "" };
+  const before = { "public.leases": full, "public.messages": full };
+  const after = { "public.leases": empty, "public.messages": empty };
+  assert.deepEqual(differences(before, after), ["public.messages had 3 rows, now 0"]);
+  assert.deepEqual(
+    differences(before, { ...before, "public.leases": { ...empty, columns: ["key"] } }),
+    ["public.leases lost fence"],
+  );
+});
 
 test("the trial install refuses a machine that has anything of Secondfire", () => {
   for (const [extra, found] of [

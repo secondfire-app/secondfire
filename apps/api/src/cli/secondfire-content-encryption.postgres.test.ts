@@ -46,8 +46,8 @@ databaseTest(
       const keep = `SET LOCAL session_replication_role = replica;
         INSERT INTO pilot_sign_ins (link_id, space_id, bot_id, user_id, saved_at, activation, job)
         VALUES ('one', 's', 'b', 'u', now(), 'a', 'j') ON CONFLICT DO NOTHING;
-        INSERT INTO pilot_person_sign_ins (space_id, user_id, bot_id, site, activation, job, job_at)
-        VALUES ('s', 'u', 'b', 'https://shop.example', 'a', 'j', now()) ON CONFLICT DO NOTHING`;
+        INSERT INTO pilot_person_sign_ins (space_id, user_id, bot_id, site, activation, job, turn)
+        VALUES ('s', 'u', 'b', 'https://shop.example', 'a', 'j', 0) ON CONFLICT DO NOTHING`;
       const rows = async () =>
         (
           await pool.query(

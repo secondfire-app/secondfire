@@ -326,6 +326,25 @@ const PilotFileSchema = z.strictObject({
 });
 export type PilotFile = z.infer<typeof PilotFileSchema>;
 export const PilotFilesSchema = z.array(PilotFileSchema).max(20);
+const PILOT_DOUBTS = [
+  "unasked",
+  "line",
+  "call",
+  "more",
+  "coming",
+  "later",
+  "ending",
+  "working",
+  "answer",
+  "leaving",
+  "closing",
+  "silent",
+  "full",
+  "tab",
+  "worker",
+  "crowded",
+  "holder",
+] as const;
 /** How the hold of a job ended. What the computer cannot be `sure` of is told as uncertain. */
 const PilotEndedSchema = z.strictObject({
   /** Every page where something was stopped is closed, and nothing left on the way. */
@@ -341,6 +360,9 @@ const PilotEndedSchema = z.strictObject({
   late: few.optional(),
   lateOpened: z.literal(true).optional(),
   leaked: z.literal(true).optional(),
+  /** Why nobody is sure, for the log of the server: `DOUBTS` in `pilot_end.py` says what each means. A page has no
+   * word in it, and an end that is sure and lost nothing has none, so a server of the version before still reads it. */
+  why: z.array(z.enum(PILOT_DOUBTS)).max(PILOT_DOUBTS.length).optional(),
   /** For the server alone, and only at a sure end. A site that is missing had more than is kept. */
   kept: signIns.optional(),
   files: PilotFilesSchema.optional(),

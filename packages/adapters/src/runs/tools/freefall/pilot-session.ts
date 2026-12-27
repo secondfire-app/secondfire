@@ -428,7 +428,7 @@ async function notSignedIn({ ctx, id }: Job, site: string) {
   const used = await pilotUsedLogin(prisma, ctx.runId, id, site);
   if (used?.works) return true;
   await forgetPilotSignIn(prisma, id, site);
-  if (used) await endPilotLogin(prisma, ctx.run, used);
+  if (used) await endPilotLogin(prisma, ctx.run, id, used);
   return false;
 }
 
@@ -444,11 +444,11 @@ async function knownThere({ ctx, id: job }: Job, site: string, signal: AbortSign
     const run = { ...ctx.run, id: ctx.runId };
     const known = await takeSignIn({ ...ctx, run, job }, site, login);
     if (!known) return;
-    const { signIn, stands, given } = known;
-    if (!given || !login) return { signIn, stands };
+    const { signIn, hands, given } = known;
+    if (!given || !login) return { signIn, hands };
     const { credentialId, savedAt } = login;
     const used = { site, credentialId, savedAt, given: given.toISOString(), back: true } as const;
-    return { signIn, stands, login: used };
+    return { signIn, hands, login: used };
   } catch {
     // The job signs in again.
     signal.throwIfAborted();
@@ -467,7 +467,7 @@ export async function openPilotPage(page: Page, url: string, signal: AbortSignal
   const used: { login?: PilotUsedLogin } = {};
   const reply = await doubted(what, () =>
     page.record(line, async () => {
-      if (!known || !(await known.stands())) return page.send(start, signal);
+      if (!known || !(await known.hands())) return page.send(start, signal);
       used.login = known.login;
       return page.send({ ...start, signIn: known.signIn }, signal);
     }),
@@ -693,7 +693,7 @@ async function signIn(
     site,
     credentialId,
     savedAt,
-    ...(given && { given: given.toISOString() }),
+    ...(given && { given: given.since.toISOString() }),
   };
   let left = true;
   // The next time the person is asked: the site refused the login, or nobody knows what it made of it.
@@ -717,7 +717,7 @@ async function signIn(
   } finally {
     if (left) await recordUse();
     if (asks) {
-      await endPilotLogin(prisma, ctx.run, used);
+      await endPilotLogin(prisma, ctx.run, job, used);
       await forgetPilotSignIn(prisma, job, site);
     }
   }
@@ -915,7 +915,7 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
       standingPilotLogin(tx, run, { ...login, site }),
     );
     if (!standing) return { ask, expiresAt };
-    const line = { action: "login", control: "", site, standing } as const;
+    const line = { action: "login", control: "", site, standing: standing.since } as const;
     await signIn(page, line, ask, login, expiresAt, signal);
     return "again";
   }

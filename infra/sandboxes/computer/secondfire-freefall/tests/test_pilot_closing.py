@@ -9,6 +9,7 @@ from unittest.mock import patch
 from test_pilot import HEAD, PageTest
 
 import pilot_end
+from pilot_client import EMPTY, PilotClient
 from pilot_end import Ends
 
 RETRY = "const retry = () => fetch(at + '/again', { method: 'POST', body: 'x' }).catch(() => setTimeout(retry, 200)); retry();"
@@ -184,6 +185,36 @@ class ClosingTest(PageTest):
         self.lab.close_other_tabs()
         time.sleep(1)
         self.assertEqual(self.lab.posts, [])
+
+    def test_the_tab_that_stays_is_none_of_those_that_go(self):
+        """Chromium does not always say in time that a tab that has only just come is empty."""
+        self.look("/?way=tells")
+        self.press()
+        told, call = [], PilotClient.call
+
+        def called(client, method, params=None, **more):
+            told.append((method, params))
+            return call(client, method, *([] if params is None else [params]), **more)
+
+        with patch.object(PilotClient, "call", called):
+            self.assertEqual(self.lab.end()["sure"], True)
+        self.assertEqual([params["url"] for method, params in told if method in ("Target.createTarget", "Page.navigate")], ["about:blank", EMPTY])
+        self.lab.close_other_tabs()
+
+    def test_an_empty_page_need_not_say_that_it_goes(self):
+        self.look("/?way=tells")
+        self.press()
+        gate, close = self.lab.hold.gate, pilot_end.close_tabs
+
+        def closed(client, targets, within_s):
+            # It came a moment before its tab closed.
+            for target in targets:
+                gate.hear("Runtime.bindingCalled", dict(name=gate.token, payload=json.dumps(["", "late"])), gate.at[target])
+            return close(client, targets, within_s)
+
+        with patch.object(pilot_end, "close_tabs", closed):
+            self.assertEqual(self.lab.end()["sure"], True)
+        self.lab.close_other_tabs()
 
     def test_a_browser_that_keeps_a_tab_is_not_let_go(self):
         self.look("/?way=nothing")

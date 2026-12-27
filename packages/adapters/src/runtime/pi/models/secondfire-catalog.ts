@@ -1,8 +1,7 @@
 import type { Api, Model, MutableModels } from "@earendil-works/pi-ai";
 import saved from "./secondfire-saved-models.json" with { type: "json" };
 
-// Chat cards present in Pi 1.7.0 but absent in 1.11.0. Preserve the exact endpoint,
-// limits and price of an existing choice without offering it to new users.
+// Keep the endpoint, limits and price for retired chat cards without offering them to new users.
 const previous: Record<string, Model<Api>[]> = saved as Record<string, Model<Api>[]>;
 const savedIds = new Set(
   Object.values(previous)
@@ -14,8 +13,11 @@ export function savedModelOnly(provider: string, id: string) {
   return savedIds.has(`${provider}:${id}`);
 }
 
+// Google routes 3.5 Flash to 3.6 Flash at the same rates.
+// https://ai.google.dev/gemini-api/docs/deprecations
 const flash = new Set([
   "gemini-2.5-pro",
+  "gemini-3.5-flash",
   "gemini-3.6-flash",
   "gemini-3.7-flash",
   "gemini-3.8-flash",

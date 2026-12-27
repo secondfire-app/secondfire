@@ -415,6 +415,32 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     return { scope, answer, card };
   }
 
+  it("accepts a local blanket shell grant despite a narrower grant from another bot", async () => {
+    const { scope } = await ordinaryCard("shell");
+    await runAsTenant(scope, async () => {
+      const grant = async (botId: string, matchKind: "tool" | "command", matchValue: string) => {
+        const rule = { effect: "always_allow", matchKind, matchValue } as const;
+        const { id } = await db.prisma.userActionApprovalRule.create({
+          data: { ...rule, userId: scope.userId },
+        });
+        await db.prisma.$executeRaw`
+          INSERT INTO secondfire_freefall_rule_origins (space_id, user_id, bot_id, rule_id)
+          VALUES (${scope.spaceId}, ${scope.userId}, ${botId}, ${id})
+        `;
+        return { ...rule, id };
+      };
+      const general = await grant(scope.botId, "tool", "shell");
+      const narrow = await grant(bot2, "command", "git push");
+      const applies = (botId: string) =>
+        freefallAccountRuleApplies(db.prisma, { ...scope, botId }, "shell", [narrow, general]);
+      expect(await applies(scope.botId)).toBe(true);
+      expect(await applies(bot2)).toBe(false);
+      await removeApprovalRule(db.prisma, scope, general.id);
+      expect(await applies(scope.botId)).toBe(false);
+      await removeApprovalRule(db.prisma, scope, narrow.id);
+    });
+  });
+
   it("binds an ordinary account approval to its original bot and space until revoked", async () => {
     const { scope, answer } = await ordinaryCard("shell");
     expect(await answer("always")).toBe(true);

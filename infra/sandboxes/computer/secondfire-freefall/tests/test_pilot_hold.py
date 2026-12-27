@@ -14,6 +14,7 @@ from unittest.mock import patch
 from test_pilot import HEAD, PageTest
 
 import pilot_hold
+from pilot_hold import GONE
 
 HERE = Path(__file__).resolve().parent
 PAGE = HEAD + """<button id=go type=button>Invia</button><script>
@@ -139,7 +140,7 @@ class HoldTest(PageTest):
         end = time.monotonic() + 5
         while running(self.place) and time.monotonic() < end:
             time.sleep(0.05)
-        self.assertEqual(self.ask("end")["ended"], dict(sure=False))
+        self.assertEqual(self.ask("end")["ended"], GONE)
         self.assertEqual(self.press("nothing").get("error"), "freefall_stopped")
 
     def test_nothing_leaves_when_it_is_killed(self):
@@ -149,7 +150,7 @@ class HoldTest(PageTest):
                 self.assertEqual(self.press(way).get("done"), "held")
                 os.kill(running(self.place)[0], signal.SIGKILL)
                 self.gone()
-                self.assertEqual(self.ask("end")["ended"], dict(sure=False))
+                self.assertEqual(self.ask("end")["ended"], GONE)
                 # The browser still works, for this job no more and for the next one.
                 self.assertEqual(self.press("nothing").get("error"), "freefall_stopped")
 
@@ -157,7 +158,7 @@ class HoldTest(PageTest):
         self.assertEqual(self.press("one").get("done"), "held")
         os.kill(running(self.place)[0], signal.SIGSTOP)
         self.gone()
-        self.assertEqual((running(self.place), self.ask("end")["ended"]), ([], dict(sure=False)))
+        self.assertEqual((running(self.place), self.ask("end")["ended"]), ([], GONE))
 
     def test_without_its_guard_it_closes_everything_and_presses_nothing_more(self):
         self.assertEqual(self.press("one").get("done"), "held")
@@ -174,14 +175,14 @@ class HoldTest(PageTest):
                     self.assertEqual(self.press("one").get("done"), "held")
                     if alone:
                         os.kill(running(self.place)[1], signal.SIGKILL)
-                    self.assertEqual(self.ask("end")["ended"], dict(sure=False))
+                    self.assertEqual(self.ask("end")["ended"], dict(sure=False, why=[]))
                     self.gone()
 
     def test_a_tab_that_does_not_close_is_never_called_closed(self):
         """All stays on hold until the guard has ended it."""
         with patch.dict(os.environ, PILOT_LAB_STAYS="1"):
             self.assertEqual(self.press("tab").get("done"), "held")
-            self.assertEqual(self.ask("end")["ended"], dict(sure=False))
+            self.assertEqual(self.ask("end")["ended"], dict(sure=False, why=["tab"]))
             self.gone()
 
     def test_nothing_is_pressed_when_no_guard_can_start(self):

@@ -1661,10 +1661,10 @@
       "context": "computer command preview",
       "translation": "Number of characters:"
     },
-    "3nzZkN": {
-      "message": "A first request left, the next one was stopped: outcome uncertain",
+    "UvStUX": {
+      "message": "The site answered. A later request was stopped.",
       "context": "Pilot history",
-      "translation": "A first request left, the next one was stopped: outcome uncertain"
+      "translation": "The site answered. A later request was stopped."
     },
     "I9dED2": {
       "message": "Sign in to {site}, then press “I’m done”.",
@@ -4916,10 +4916,10 @@
       "context": "computer command preview",
       "translation": "Numero di caratteri:"
     },
-    "3nzZkN": {
-      "message": "A first request left, the next one was stopped: outcome uncertain",
+    "UvStUX": {
+      "message": "The site answered. A later request was stopped.",
       "context": "Pilot history",
-      "translation": "Una prima richiesta è partita, quella dopo è stata fermata: esito incerto"
+      "translation": "Il sito ha risposto. Una richiesta successiva è stata fermata."
     },
     "oi7IlL": {
       "message": "Computer erased",
@@ -5055,6 +5055,142 @@
       "message": "You used Pilot's browser yourself",
       "context": "Pilot history",
       "translation": "Hai usato tu il browser di Pilot"
+    },
+    "ehL0OV": {
+      "message": "When you’re away",
+      "translation": "Quando non ci sei"
+    },
+    "WnwKPk": {
+      "message": "Routines, webhooks, and messages from others.",
+      "translation": "Automazioni, richieste da altri servizi e messaggi di altre persone."
+    },
+    "kQ3Pxg": {
+      "message": "In your chats, asks only before purchases and the first use of your computer.",
+      "translation": "Nelle tue chat chiede conferma solo prima di un acquisto e al primo uso del tuo computer."
+    },
+    "nTqNY2": {
+      "message": "Always allow these commands",
+      "translation": "Consenti sempre questi comandi"
+    },
+    "LMUw1U": {
+      "message": "App",
+      "translation": "Applicazione"
+    },
+    "u0C34K": {
+      "message": "Ask your workspace owner to start the paid plan.",
+      "translation": "Chiedi al titolare dello spazio di attivare il piano a pagamento."
+    },
+    "g0awHa": {
+      "message": "Choose an app",
+      "translation": "Scegli un’app"
+    },
+    "Su4Nzt": {
+      "message": "Could not switch model",
+      "translation": "Non è stato possibile cambiare modello"
+    },
+    "Hp4rRh": {
+      "message": "Custom endpoint",
+      "translation": "Indirizzo personalizzato"
+    },
+    "XOU0fE": {
+      "message": "Daybreak",
+      "translation": "Daybreak"
+    },
+    "event": {
+      "message": "event",
+      "translation": "evento"
+    },
+    "Wc8c4J": {
+      "message": "Get permission to record and transcribe. Saved locally.",
+      "translation": "Chiedi il permesso di registrare e trascrivere. La registrazione viene salvata sul dispositivo."
+    },
+    "U6yb2Z": {
+      "message": "Image and video generation starts when your trial ends.",
+      "translation": "Potrai creare immagini e video al termine della prova."
+    },
+    "PDgT8E": {
+      "message": "Image and video generation starts with the paid plan.",
+      "translation": "Per creare immagini e video serve il piano a pagamento."
+    },
+    "w-Cp0F": {
+      "message": "In-person recording is unavailable.",
+      "translation": "La registrazione delle riunioni in presenza non è disponibile."
+    },
+    "Jjtfz9": {
+      "message": "Loading recordings…",
+      "translation": "Caricamento delle registrazioni…"
+    },
+    "8cky7n": {
+      "message": "More apps…",
+      "translation": "Altre app…"
+    },
+    "u5mgy_": {
+      "message": "New recording",
+      "translation": "Nuova registrazione"
+    },
+    "hkStNx": {
+      "message": "Not sent to chat",
+      "translation": "Non inviata in chat"
+    },
+    "UDcC3U": {
+      "message": "Opening recording…",
+      "translation": "Apertura della registrazione…"
+    },
+    "dKtrhm": {
+      "message": "Plan started",
+      "translation": "Piano attivato"
+    },
+    "msScUp": {
+      "message": "Private chat with {name}",
+      "translation": "Chat privata con {name}"
+    },
+    "-QtmEP": {
+      "message": "Search tools or commands",
+      "translation": "Cerca strumenti o comandi"
+    },
+    "ZJbQdU": {
+      "message": "Shared chat with {name}",
+      "translation": "Chat condivisa con {name}"
+    },
+    "794lv8": {
+      "message": "Shell commands",
+      "translation": "Comandi del terminale"
+    },
+    "FmJD5A": {
+      "message": "Start your plan in the mobile app's Billing settings.",
+      "translation": "Per attivare il piano, apri le impostazioni dell’app sul telefono e scegli «Fatturazione»."
+    },
+    "WVzGc2": {
+      "message": "Subscription",
+      "translation": "Abbonamento"
+    },
+    "Fxckhz": {
+      "message": "Tools and commands",
+      "translation": "Strumenti e comandi"
+    },
+    "trigger": {
+      "message": "trigger",
+      "translation": "evento di avvio"
+    },
+    "hAbjrI": {
+      "message": "Waiting for microphone audio…",
+      "translation": "In attesa dell’audio del microfono…"
+    },
+    "workflow": {
+      "message": "workflow",
+      "translation": "flusso di lavoro"
+    },
+    "GWN3pu": {
+      "message": "You're out of Secondfire credits.",
+      "translation": "Hai esaurito i crediti Secondfire."
+    },
+    "YPHwoa": {
+      "message": "You're out of this month's included AI usage.",
+      "translation": "Hai esaurito la quota di IA inclusa per questo mese."
+    },
+    "br969w": {
+      "message": "Your trial ends and Google Play charges {price} today.",
+      "translation": "Oggi termina la prova e Google Play ti addebita {price}."
     }
   },
   "ja": {

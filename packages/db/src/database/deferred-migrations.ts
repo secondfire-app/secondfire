@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Client } from "pg";
+import { isAtomicSpaceMigration } from "./secondfire-space-migration.js"; // SECONDFIRE: install
 
 /** First line of a migration that may only run once the release before it has stopped. */
 export const DEFERRED_MIGRATION_MARKER = "-- deferred";
@@ -181,7 +182,9 @@ async function rollBackLockConflict(migrationUrl: string, migrationsPath: string
     const statement = sql.replace(/--[^\r\n]*/g, (comment) =>
       /['"$]|\*\//.test(comment) ? comment : " ",
     );
-    if (UNSAFE_TO_RETRY.test(statement)) return undefined;
+    // SECONDFIRE: install
+    if (UNSAFE_TO_RETRY.test(statement) && !isAtomicSpaceMigration(failed.migration_name, sql))
+      return undefined;
     await client.query(
       "UPDATE _prisma_migrations SET rolled_back_at = now() WHERE id = $1 AND finished_at IS NULL AND rolled_back_at IS NULL",
       [failed.id],

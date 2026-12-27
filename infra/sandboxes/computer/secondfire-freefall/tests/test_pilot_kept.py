@@ -243,6 +243,11 @@ class LeaveTest(unittest.TestCase):
         self.assertEqual({one["name"] for one in ended["ended"]["files"]}, {"download.pdf", "fattura.pdf"})
         self.assertNotIn("known", ended)
 
+    def test_a_short_value_with_signs_is_kept_out_of_a_name_as_out_of_a_text(self):
+        for value, name in (("a1-b2_c3", "estratto a1-b2_c3.pdf"), ("a1/b2+c3", "estratto a1_b2 c3.pdf"), ("-_-_-_-_", "estratto -_-_-_-_.pdf")):
+            self.assertTrue(pilot_kept.written({value}))
+            self.assertEqual((pilot_kept.named(name, {value}), pilot_kept.named("fattura.pdf", {value})), ("download.pdf", "fattura.pdf"))
+
     def test_nor_like_anything_when_whoever_knew_that_is_gone(self):
         self.folder.joinpath("fattura.pdf").write_text("x")
         self.assertEqual([one["name"] for one in self.leave(dict(SURE, ended=dict(sure=True)), files=True)["ended"]["files"]], ["download.pdf"])

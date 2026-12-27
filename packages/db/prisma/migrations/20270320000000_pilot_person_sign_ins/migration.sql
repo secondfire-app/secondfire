@@ -11,8 +11,8 @@ CREATE TABLE pilot_person_sign_ins (
   -- Pilot being on, as it was for the job, and the last job that had this sign-in: no other writes or deletes it.
   activation text NOT NULL,
   job text NOT NULL,
-  -- When that job was asked for: of two, the later one has it.
-  job_at timestamptz NOT NULL,
+  -- The turn of that job: of two, the later one has it.
+  turn bigint NOT NULL,
   -- Sealed as a saved login is. Nothing but a Pilot job ever opens it. None until that job ends for sure.
   ciphertext text,
   updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),

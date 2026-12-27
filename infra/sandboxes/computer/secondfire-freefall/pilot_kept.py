@@ -162,12 +162,13 @@ def arriving(folder):
 
 
 def named(name, known):
-    """What a file is called: nothing of it by which a site knows the browser, however the browser wrote that. `known`:
-    None when whoever knew that is gone."""
+    """What a file is called: nothing of it by which a site knows the browser, however the browser wrote that. What counts
+    is the same as in a text, also where only a few letters are left of it without its signs. `known`: None when whoever
+    knew that is gone."""
     def plain(text):
         return re.sub(r"[\W_]+", "", text).lower()
 
-    if known is not None and not any(plain(form) in plain(name) for form in written(known) if len(plain(form)) >= 8):
+    if known is not None and not any(form in name or plain(form) and plain(form) in plain(name) for form in written(known)):
         return name
     return "download" + re.sub(r"[^.a-z0-9]", "", Path(name).suffix.lower())[:6]
 
