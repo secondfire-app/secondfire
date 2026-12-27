@@ -3317,6 +3317,37 @@ Users with a personal Claude (Anthropic) or Grok (xAI) subscription automaticall
 - `packages/adapters/src/model-credits/funding.test.ts` — Uses a real Claude model, because one without a card no longer runs on a personal API key.
 - `packages/adapters/src/index.ts`, `apps/api/src/index.ts`, and `apps/worker/src/index.ts` — Export and start the non-blocking 6-hour background refresh, which never keeps a stopping process alive.
 
+## `phone-callbacks` — Requested callbacks
+
+The server setting `SECONDFIRE_PHONE_CALLBACKS=1` enables per-call plans. Stop calls before rollback because earlier releases ignore Space blocks. All calls support suppression. See `docs/self-host-phone-calls.md` and the four Compose configurations under `infra/compose`.
+
+### Secondfire files
+
+- `apps/api/src/cli/admin/secondfire-unblock.ts` and `apps/api/src/cli/admin/secondfire-unblock.test.ts` implement confirmed operator removal through the short hook in `apps/api/src/cli/admin/commands.ts`. Input comes from a pipe. The database holds an authenticated encrypted contact alongside the keyed lookup, origin and timestamp. Only clear requests block calls. A failed personal review adds a private warning after the line closes. An interrupted handover checks the stored transcript at terminal status. Removing a block records the Space and approver in the same transaction.
+- `packages/db/src/encryption/secondfire-phone-blocks.ts` reseals contacts under current Space keys through the re-encryption hook in `packages/db/src/encryption/content-migration.ts`. Lookup fingerprints stay stable.
+- `apps/api/src/cli/space-transfer/secondfire-transfer-tables.ts` stops transfers with upcoming claims. Blocks travel with their Space and its keys.
+- `apps/api/src/phone-calls/secondfire-review.ts`, `apps/api/src/phone-calls/secondfire-review.prompt.ts` and `apps/api/src/phone-calls/secondfire-review.test.ts` isolate the chosen personal model from the voice decision. `packages/adapters/src/phone-calls/callback/review.ts` bounds its wait and detects overlapping caller audio.
+- `packages/adapters/src/providers/integration/composio/secondfire-rollback.ts` and `packages/adapters/src/providers/integration/composio/secondfire-rollback.test.ts` guard conditional withdrawal by event, version and call token.
+- `packages/adapters/src/phone-calls/callback/plan.ts` validates at most five optional answers and six proposed times. A planned call keeps the approved plan, answers and booking outcome in the sealed facts column. Only the original shareable facts reach the voice briefing.
+- `packages/adapters/src/phone-calls/callback/calendar.ts` resolves a writable personal calendar, binds it to the owner, Space and account, and rechecks access for each operation. Incomplete results fail closed. Device and organization calendars are excluded.
+- `packages/adapters/src/phone-calls/callback/session.ts` verifies playback, the next speaker turn, the server transcript and a 15-second reply-start deadline. Stale turns are ignored. The tool has three seconds after transcription. A fragment wait, independent consent check and fresh availability read run together before a claim. A waiting line can be requested once after 1,200 ms of processing. Sustained caller audio without a transcript triggers doubt. After a successful write, one new question can verify that same event. Only verified withdrawals undo a write. Partial speech survives hangup. A second fragment can invalidate agreement. Divergent outcome text triggers a correction. One rephrasing is allowed per call. The voice model and a separate personal model must agree before booking. Live transcription and free speech outside the muted interval still need evaluation.
+- `packages/adapters/src/phone-calls/callback/readback.prompt.ts` renders a single English or Italian question and compares spoken Italian dates and minute values against the slot. The exact instant stays on the server. Speak the zone for uncertain locations and ambiguous local clocks.
+- `packages/adapters/src/phone-calls/callback/store.ts` and `packages/db/prisma/migrations/20270319000000_phone_callbacks/migration.sql` persist Space-wide keyed number suppression and serialize overlapping booking claims. A lost write reply leaves the claim uncertain. Check the calendar manually before following up. External edits can still race a provider's separate read and create operations.
+- `packages/adapters/src/phone-calls/callback/callback.prompt.ts` and `packages/adapters/src/phone-calls/callback/callback.tool-definition.ts` describe the optional plan and limited voice actions. Only an entire line written by the owner in the current run is eligible for a follow-up promise.
+- `packages/adapters/src/phone-calls/callback/clock.test.ts` checks five-minute slots and spoken time variations.
+- `packages/adapters/src/voice/secondfire-held-reply.ts` and `packages/adapters/src/voice/secondfire-held-reply.test.ts` serialize the booking result behind the waiting line.
+- `packages/adapters/src/phone-calls/callback/session.test.ts` exercises simulated sessions and account isolation. `packages/adapters/src/phone-calls/callback/secondfire-callback.postgres.test.ts` covers encrypted state, overlapping claims and suppression using the phone emulator.
+
+### Upstream hooks
+
+- `packages/adapters/src/voice/realtime-ws.ts` and `packages/adapters/src/providers/voice/google/google-realtime.ts` release pending speech after the active reply.
+- `apps/api/src/app.ts` and `apps/api/src/phone-calls/app-phone-calls.ts` pass the connector registry and review function into the server bridge.
+- `packages/adapter-kit/src/personal-calendar.ts` and `packages/adapters/src/providers/integration/composio/calendar.ts` expose a conditional write reversal. `apps/api/src/cli/space-transfer/transfer-tables.ts` includes the Space block table.
+- `infra/compose/docker-compose.yml`, `infra/compose/docker-compose.prod.yml`, `infra/compose/docker-compose.standalone.yml` and `infra/compose/docker-compose.images.yml` pass the optional flag.
+- `packages/adapters/src/tools/builtin-work.tool-definition.ts` and `packages/adapters/src/runs/tools/run-tools-phone-calls.ts` offer the plan and extend the existing one-time approval. Reject plans that would truncate the card.
+- `packages/adapters/src/phone-calls/phone-call-service.ts` enforces suppression and stores the approved plan. The bot reads typed results through the existing call report.
+- `packages/adapters/src/phone-calls/phone-call-readers.ts`, `packages/adapters/src/phone-calls/call-agent.prompt.ts` and `packages/adapters/src/phone-calls/phone-call-bridge.ts` separate the approved briefing, observe interruptions and playback, and route callback tools.
+
 ## `web-push` — Web notifications
 
 A signed-in browser or installed Home Screen site can receive and test private bot alerts when the tab is closed. [Setup and rollback](web-push.md) cover the VAPID pair, contact and separate push-only service worker. Nothing is enabled without all three settings. The additive migration `20270317000000_web_push` binds encrypted devices to a login and applies system-only row security. The 0.43.0 server ignores it.
@@ -3368,12 +3399,14 @@ Run `pnpm exec vitest run packages/adapters/src/providers/notifications/web-push
 
 ### Secondfire files
 
-- `packages/adapters/src/phone-calls/secondfire-phone-model.ts` and `packages/adapters/src/phone-calls/secondfire-phone-model.test.ts` reject unavailable and app-only choices before line acquisition.
+- `packages/adapters/src/phone-calls/secondfire-phone-model.ts` and `packages/adapters/src/phone-calls/secondfire-phone-model.test.ts` reject unavailable and app-only choices before line acquisition. An app-only provider requires switching providers.
 - `apps/api/src/calls/voice-secondfire.test.ts` verifies the selected model reaches the live session.
+- `packages/adapters/src/phone-calls/secondfire-phone-model.test-support.ts` checks the stored call card after a model refusal.
 
 ### Upstream hooks
 
 - `packages/adapters/src/voice/voice-provider-descriptor.ts`, `packages/adapters/src/providers/voice/openai/openai-voice.ts` and `packages/adapters/src/providers/voice/google/google-voice.ts` declare app-only models.
+- `packages/adapters/src/phone-calls/phone-call-bridge.postgres.test.ts` runs the model outcome check with the phone emulator.
 - `packages/adapters/src/runs/tools/run-tools-phone-calls.ts` checks before approval. `packages/adapters/src/phone-calls/phone-call-bridge.ts` preserves only the safe model refusal if the choice changes at answer or handover. `docs/voice-and-calls.md` lists compatible choices.
 - `packages/adapters/src/phone-calls/phone-call-service.ts` checks the current choice after replay detection. `packages/adapters/src/phone-calls/phone-call.test-support.ts` seeds a compatible preference through the credential relation.
 - `packages/adapters/src/index.ts` and `apps/api/src/phone-calls/phone-call-voice.ts` recheck the loaded connection and pass its model.

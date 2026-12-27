@@ -25,7 +25,9 @@ it.each([
     "test",
     {},
   );
-  expect(result).toEqual({ error: expect.stringContaining("Call model") });
+  expect(result).toEqual({
+    error: expect.stringContaining(provider === "elevenlabs" ? "another provider" : "Call model"),
+  });
   expect(acquire).not.toHaveBeenCalled();
 });
 

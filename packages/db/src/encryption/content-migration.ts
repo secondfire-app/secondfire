@@ -11,6 +11,7 @@ import {
 import { contentEncryptionOf, ENCRYPTED_MODELS } from "./content-encryption.js";
 import type { ContentKeyRing } from "./content-keys.js";
 import { OUTBOUND_KEY_SCOPE, OUTBOUND_OWNER_SQL } from "./content-keys.js";
+import { resealPhoneBlocks } from "./secondfire-phone-blocks.js"; // SECONDFIRE: phone-callbacks
 
 /**
  * - encrypt: seal plaintext rows (the rollout migration).
@@ -428,6 +429,8 @@ export async function migrateContent(
     }
     results.push(progress);
   }
+  if (options.mode === "reencrypt")
+    results.push(await resealPhoneBlocks(prisma, encryption.ring, options)); // SECONDFIRE: phone-callbacks
   return results;
 }
 

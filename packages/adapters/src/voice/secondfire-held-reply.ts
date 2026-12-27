@@ -31,6 +31,24 @@ export class HeldReply {
     return tools.some((tool) => tool?.name === HANDS_OVER) ? new HeldReply(...rest) : undefined;
   }
 
+  // Phone audio streams directly. Serialize only response requests, including
+  // the interval before the provider acknowledges the waiting line.
+  static forCallbacks(session: Record<string, unknown>, send: () => void) {
+    if (
+      !Array.isArray(session.tools) ||
+      !session.tools.some((tool) => tool?.name === "confirm_time")
+    )
+      return;
+    const queue: HeldReply = new HeldReply(
+      () => {},
+      () => {
+        queue.started();
+        send();
+      },
+    );
+    return queue;
+  }
+
   started(): void {
     this.active = true;
     this.clear();
@@ -73,5 +91,25 @@ export class HeldReply {
   private clear(): void {
     this.events = [];
     this.heldChars = 0;
+  }
+}
+
+// Some services accept a tool response directly, without a response.create.
+// Delay its delivery only while the voice is actually speaking.
+export class SpokenTurn {
+  private speaking = false;
+  private pending?: () => void;
+  start() {
+    this.speaking = true;
+  }
+  finish() {
+    this.speaking = false;
+    const pending = this.pending;
+    this.pending = undefined;
+    pending?.();
+  }
+  deliver(name: string, send: () => void) {
+    if (name === "confirm_time" && this.speaking) this.pending = send;
+    else send();
   }
 }
