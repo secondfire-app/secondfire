@@ -2420,6 +2420,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       "a change of the login",
       (tx, id) => tx.vaultCredential.update({ where: { id }, data: { title: "Negozio nuovo" } }),
     ],
+    ["Pilot going off", (tx) => tx.$executeRaw`DELETE FROM secondfire_pilot_bots`],
   ];
   it.each(changes)("hands nothing over beside %s that is under way", async (_name, change) => {
     const id = await save();
@@ -2465,6 +2466,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
         (await keptRows()).filter((row) => row.ciphertext),
         moment,
       ).toEqual([]);
+      await switchTo(true);
     }
   });
 

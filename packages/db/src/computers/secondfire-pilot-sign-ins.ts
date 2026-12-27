@@ -84,7 +84,7 @@ export async function pilotSignInStands(tx: Tx, run: Run, job: string, login: Lo
   if (!hold) return false;
   const [row] = await tx.$queryRaw<unknown[]>`
     SELECT 1 FROM pilot_sign_ins s, LATERAL (SELECT 1 ${same(run, job, login, hold)}) one
-    WHERE s.job = ${job}`;
+    WHERE s.job = ${job} FOR KEY SHARE OF s`;
   return Boolean(row);
 }
 
