@@ -16,7 +16,13 @@ import {
   resolveBotAvatarSet,
   storedDisabledBuiltinTools,
 } from "@rakazo/contracts";
-import { ClientError, displayName, phoneCallSettings } from "@rakazo/core"; // SECONDFIRE: data-levels
+import {
+  ClientError,
+  displayName,
+  isSecondfirePilot, // SECONDFIRE: flames
+  phoneCallSettings,
+  suggestedFlame, // SECONDFIRE: flames
+} from "@rakazo/core"; // SECONDFIRE: data-levels
 import { isOwnerRole } from "../billing/billing.js";
 import type { ComputerMode } from "../computers/computers.js";
 import {
@@ -707,7 +713,8 @@ export function createRepos(
                   select: { id: true, color: true },
                 })
               : [],
-            input.color,
+            input.color ??
+              (isSecondfirePilot() ? suggestedFlame(input.name, input.description) : undefined), // SECONDFIRE: flames
             { family: input.avatarFamily, avatarSet, id: input.id },
           );
           // SECONDFIRE: bot-computer-defaults

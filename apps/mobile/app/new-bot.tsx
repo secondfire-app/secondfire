@@ -67,8 +67,8 @@ export default function NewBot() {
     (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1";
   const identity = pilot ? look.id : newBotPreviewIdentity(avatarSet, look);
   const appearance = useMemo(
-    () => (pilot ? newFlameInput(look, targetBots) : newBotLookInput(avatarSet, look)),
-    [pilot, look, targetBots, avatarSet],
+    () => (pilot ? newFlameInput(look, targetBots, name) : newBotLookInput(avatarSet, look)),
+    [pilot, look, targetBots, avatarSet, name], // SECONDFIRE: flames
   );
   // The Space the bot is created in, kept from the Create tap so a later switch leaves it shown.
   const tappedIn = useRef<string | undefined>(undefined);

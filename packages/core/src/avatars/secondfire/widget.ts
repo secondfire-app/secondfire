@@ -1,6 +1,6 @@
 import { expandHex } from "../bot-avatar-colors.js";
 import type { Contour } from "./art.js";
-import { flameArt, flames } from "./index.js";
+import { flameArt, flameShapes } from "./index.js";
 
 // WidgetKit draws closed polygons. Sample each cubic in the 32-unit master so existing
 // widgets can draw the curves without a change to the shared JSON format.
@@ -26,18 +26,32 @@ function polygon([start, ...segments]: Contour) {
   return points.map(([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100]);
 }
 
-const shapes = new Map<number, { body: number[][][]; eyes: number[][][] }>();
+const shapes = new Map<
+  number,
+  { body: number[][][]; eyes: number[][][]; back?: number[][][]; front?: number[][][] }
+>();
 
 export function widgetFlame(bot: { id: string; color: string }) {
-  const { color, shape, edge, eyeColor } = flameArt(bot.color, bot.id, 48);
+  const { color, shape, edge, eyeColor, detail } = flameArt(bot.color, bot.id, 48);
   let paths = shapes.get(shape);
   if (!paths) {
-    const { body, eyes } = flames[shape]!.contours;
-    paths = { body: [polygon(body)], eyes: eyes.map(polygon) };
+    const { body, eyes, back, front } = flameShapes[shape]!.contours;
+    paths = {
+      body: [polygon(body)],
+      eyes: eyes.map(polygon),
+      back: back.length ? back.map(polygon) : undefined,
+      front: front.length ? front.map(polygon) : undefined,
+    };
     shapes.set(shape, paths);
   }
   return {
     color: `#${expandHex(color)}`,
-    flame: { ...paths, outline: Boolean(edge), darkEyes: eyeColor !== "#FFFFFF" },
+    flame: {
+      ...paths,
+      detail: Number.parseInt(detail.slice(1), 16),
+      outline: Boolean(edge),
+      darkEyes: eyeColor !== "#FFFFFF",
+      blackEyes: eyeColor === "#000000" || undefined,
+    },
   };
 }

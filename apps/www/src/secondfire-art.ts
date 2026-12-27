@@ -14,5 +14,8 @@ const examples = [
 
 export function demoFlame(key: string) {
   const shape = examples.find(({ role, color }) => role === key || color === key)?.shape ?? 0;
-  return flameNotification({ id: key, color: flameValue(shape, flames[shape]!.hex) });
+  return flameNotification({
+    id: key,
+    color: flameValue(flames.length + shape, flames[shape]!.hex),
+  });
 }

@@ -79,8 +79,8 @@ export function CreateBotDialog({
   const pilot = import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT;
   const identity = pilot ? look.id : newBotPreviewIdentity(avatarSet, look);
   const appearance = useMemo(
-    () => (pilot ? newFlameInput(look, targetBots) : newBotLookInput(avatarSet, look)),
-    [pilot, look, targetBots, avatarSet],
+    () => (pilot ? newFlameInput(look, targetBots, name) : newBotLookInput(avatarSet, look)),
+    [pilot, look, targetBots, avatarSet, name], // SECONDFIRE: flames
   );
   // Creating the bot closes this dialog, so a success keeps it held.
   const save = useSave({ save: onCreate, closesScreen: true });

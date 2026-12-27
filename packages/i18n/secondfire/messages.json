@@ -3758,6 +3758,62 @@
       "message": "Read and send Google Chat messages",
       "translation": "Leggi e invia messaggi di Google Chat"
     },
+    "secondfire.object.calendar": {
+      "message": "Calendar",
+      "translation": "Agenda"
+    },
+    "secondfire.object.calculator": {
+      "message": "Calculator",
+      "translation": "Calcolatrice"
+    },
+    "secondfire.object.person": {
+      "message": "Person",
+      "translation": "Persona"
+    },
+    "secondfire.object.alarm-clock": {
+      "message": "Alarm clock",
+      "translation": "Sveglia"
+    },
+    "secondfire.object.shield": {
+      "message": "Shield",
+      "translation": "Scudo"
+    },
+    "secondfire.object.box": {
+      "message": "Box",
+      "translation": "Scatola"
+    },
+    "secondfire.object.envelope": {
+      "message": "Envelope",
+      "translation": "Busta"
+    },
+    "secondfire.object.shopping-bag": {
+      "message": "Shopping bag",
+      "translation": "Borsa"
+    },
+    "secondfire.object.price-tag": {
+      "message": "Price tag",
+      "translation": "Etichetta"
+    },
+    "secondfire.object.id-badge": {
+      "message": "ID badge",
+      "translation": "Tesserino"
+    },
+    "secondfire.object.puzzle-piece": {
+      "message": "Puzzle piece",
+      "translation": "Tassello"
+    },
+    "secondfire.object.headset": {
+      "message": "Headset",
+      "translation": "Cuffie"
+    },
+    "secondfire.object.jobs": {
+      "message": "Jobs",
+      "translation": "Mestieri"
+    },
+    "secondfire.object.simple-shapes": {
+      "message": "Simple shapes",
+      "translation": "Forme semplici"
+    },
     "secondfire.flame.calendar": {
       "message": "Rounded square",
       "translation": "Quadrato arrotondato"
@@ -3779,24 +3835,24 @@
       "translation": "Macchia a cinque lobi"
     },
     "secondfire.color.mauve": {
-      "message": "Teal",
-      "translation": "Verde petrolio"
+      "message": "Emerald green",
+      "translation": "Verde smeraldo"
     },
     "secondfire.flame.deadlines": {
       "message": "Rounded triangle",
       "translation": "Triangolo arrotondato"
     },
     "secondfire.color.terracotta": {
-      "message": "Dusty rose",
-      "translation": "Rosa antico"
+      "message": "Orange",
+      "translation": "Arancione"
     },
     "secondfire.flame.contracts": {
       "message": "Arch",
       "translation": "Arco"
     },
     "secondfire.color.lavender": {
-      "message": "Slate blue",
-      "translation": "Blu ardesia"
+      "message": "Indigo",
+      "translation": "Indaco"
     },
     "secondfire.flame.archive": {
       "message": "Cloud",
@@ -3811,16 +3867,16 @@
       "translation": "Rombo arrotondato"
     },
     "secondfire.color.ochre": {
-      "message": "Periwinkle",
-      "translation": "Pervinca"
+      "message": "Sun yellow",
+      "translation": "Giallo sole"
     },
     "secondfire.flame.purchasing": {
       "message": "Bean",
       "translation": "Fagiolo"
     },
     "secondfire.color.olive": {
-      "message": "Sage green",
-      "translation": "Verde salvia"
+      "message": "Lime",
+      "translation": "Verde lime"
     },
     "secondfire.flame.quotes": {
       "message": "Drop",
@@ -3835,8 +3891,8 @@
       "translation": "Quadrifoglio"
     },
     "secondfire.color.heather": {
-      "message": "Coral pink",
-      "translation": "Rosa corallo"
+      "message": "Coral red",
+      "translation": "Rosso corallo"
     },
     "secondfire.flame.projects": {
       "message": "Vertical capsule",

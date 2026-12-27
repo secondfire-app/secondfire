@@ -1,10 +1,25 @@
 import { botPaletteColor, parseBotAvatarValue } from "@rakazo/contracts";
 import type { ExistingBotLook, NewBotLook } from "../../bots/bot-look.js";
 import { pickLeastUsed } from "../../bots/bot-look.js";
-import { contrastRatio, shippedHash, shippedRandom } from "../bot-avatar-colors.js";
+import { contrastRatio, expandHex, shippedHash, shippedRandom } from "../bot-avatar-colors.js";
 import { flames, palette } from "./art.js";
 
+import { objects, suggestedShape } from "./objects.js";
+
 export { flames };
+export const flameShapes = [...flames, ...objects];
+export const flameGroups = [
+  {
+    label: { id: "secondfire.object.jobs", message: "Jobs" },
+    start: flames.length,
+    items: objects,
+  },
+  {
+    label: { id: "secondfire.object.simple-shapes", message: "Simple shapes" },
+    start: 0,
+    items: flames,
+  },
+];
 export const cloudWhite = palette.cloudWhite;
 
 const fills = new Map<string, string>(flames.map(({ hex, fill }) => [hex, fill]));
@@ -52,20 +67,32 @@ export function flameLook(value: string, identity = "") {
   const index = parsed.kind === "shape" ? Number(value.split("::shape_")[1]) : -1;
   const shape =
     Number.isSafeInteger(index) && index >= 0
-      ? (legacyShapes[index] ?? (index - legacyShapes.length) % flames.length)
+      ? (legacyShapes[index] ?? (index - legacyShapes.length) % flameShapes.length)
       : shippedHash(identity || value) % flames.length;
   const stored =
     "color" in parsed && /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(parsed.color)
       ? parsed.color
       : undefined;
-  const color = stored ? (colors.get(stored.toUpperCase()) ?? stored) : flames[shape]!.hex;
+  const color = stored ? (colors.get(stored.toUpperCase()) ?? stored) : flameShapes[shape]!.hex;
   return { shape, color };
 }
 
+export function suggestedFlame(name: string, description = "") {
+  const shape = suggestedShape(name, description);
+  return shape === undefined ? undefined : flameValue(shape, flameShapes[shape]!.hex);
+}
+
 /** A reserved id breaks ties predictably. Use every profile before repeating it in a space. */
-export function newFlameInput(look: NewBotLook, existing: readonly ExistingBotLook[]) {
+export function newFlameInput(
+  look: NewBotLook,
+  existing: readonly ExistingBotLook[],
+  name = "",
+  description = "",
+) {
   const { id, color } = look;
   if (parseBotAvatarValue(color).kind === "shape") return { id, color };
+  const suggested = suggestedFlame(name, description);
+  if (suggested) return { id, color: suggested };
   const used = existing.map((bot) => flameLook(bot.color ?? "", bot.id));
   const random = shippedRandom(shippedHash(id));
   const shape = pickLeastUsed(
@@ -73,7 +100,7 @@ export function newFlameInput(look: NewBotLook, existing: readonly ExistingBotLo
     used.map((bot) => bot.shape),
     random,
   );
-  const preferred = flames[shape]!.hex;
+  const preferred = flameShapes[shape]!.hex;
   const repeated = used.filter((bot) => bot.shape === shape).map((bot) => bot.color);
   const tint = !used.some((bot) => bot.color === preferred)
     ? preferred
@@ -86,31 +113,53 @@ export function newFlameInput(look: NewBotLook, existing: readonly ExistingBotLo
   return { id, color: flameValue(shape, tint) };
 }
 
+function detailFill(color: string) {
+  if (color === "#F3F6FF") return "#B4C3E6";
+  const hex = expandHex(color);
+  return (
+    "#" +
+    [30, 16, 70]
+      .map((ink, i) =>
+        Math.round(Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16) * 0.7 + ink * 0.3)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
+}
+
 export function flameArt(value: string, identity: string | undefined, size: number) {
   const { shape, color: swatch } = flameLook(value, identity);
   const color = flameFill(swatch);
-  const drawing = flames[shape]!;
+  const drawing = flameShapes[shape]!;
   const art = size < 32 ? drawing.compact : drawing.full;
   // Only the white slot (now ice blue) and low-contrast custom colors need a neutral keyline.
   // Leave the other silhouettes flat in both themes.
   const lightContrast = contrastRatio(color, "#FFFFFF");
-  const darkContrast = contrastRatio(color, "#18191C");
-  const outline = Math.min(darkContrast, lightContrast) < 3;
+  const darkContrast = contrastRatio(color, "#17171C");
+  const outline =
+    swatch === cloudWhite || (!fills.has(swatch) && Math.min(darkContrast, lightContrast) < 3);
   return {
     ...art,
     shape,
     color,
+    detail: detailFill(color),
     edge: outline ? "#777980" : undefined,
-    eyeColor: darkContrast >= lightContrast ? "#18191C" : "#FFFFFF",
+    eyeColor: darkContrast >= 4.5 ? "#17171C" : lightContrast >= 4.5 ? "#FFFFFF" : "#000000",
   };
 }
 
 export function flameNotification(bot: { id: string; color: string }) {
-  const { body, eyes, color, edge, eyeColor, units } = flameArt(bot.color, bot.id, 96);
+  const { body, eyes, color, edge, eyeColor, units, back, front, detail } = flameArt(
+    bot.color,
+    bot.id,
+    96,
+  );
+  const layer = (path: string) => (path ? `<path fill="${detail}" d="${path}"/>` : "");
   return (
     "data:image/svg+xml," +
     encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 ${units} ${units}"><path fill="${color}" stroke="${edge ?? "none"}" stroke-width="0.66" stroke-linejoin="round" d="${body}"/><path fill="${eyeColor}" d="${eyes}"/></svg>`,
+      `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 ${units} ${units}">${layer(back)}<path fill="${color}" stroke="${edge ?? "none"}" stroke-width="0.66" stroke-linejoin="round" d="${body}"/>${layer(front)}<path fill="${eyeColor}" d="${eyes}"/></svg>`,
     )
   );
 }

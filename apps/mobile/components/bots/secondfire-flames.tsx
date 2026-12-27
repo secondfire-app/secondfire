@@ -1,9 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import type { AvatarMotionMode, LogoAvatarActivity } from "@rakazo/core";
-import { flameArt, flameLook, flames, flameValue } from "@rakazo/core";
+import { flameArt, flameGroups, flameLook, flames, flameValue } from "@rakazo/core";
 import { useFlame } from "@rakazo/secondfire-brand/preferences";
 import { useId, useSyncExternalStore } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Svg, { ClipPath, Defs, G, Path } from "react-native-svg";
 import { mobileLogoAvatarActivity as store } from "../../lib/bots/logo-avatar-activity";
 import { useSecondfireMotion } from "../../lib/bots/secondfire-motion";
@@ -45,6 +45,7 @@ function Drawing({ art, size }: { art: ReturnType<typeof useFlame>; size: number
         </Defs>
       )}
       <G transform={art.transform} clipPath={art.cut ? `url(#${clip})` : undefined}>
+        {art.back ? <Path d={art.back} fill={art.detail} /> : null}
         {art.edge && (
           <Path
             d={art.body}
@@ -55,6 +56,7 @@ function Drawing({ art, size }: { art: ReturnType<typeof useFlame>; size: number
           />
         )}
         <Path d={art.body} fill={art.color} />
+        {art.front ? <Path d={art.front} fill={art.detail} /> : null}
         <Path d={art.eyes} fill={art.eyeColor} transform={art.gaze} />
       </G>
     </Svg>
@@ -76,47 +78,51 @@ export function FlamePicker({
   const { shape, color } = flameLook(value, identity);
   return (
     <View style={styles.picker}>
-      {[true, false].map((form) => (
-        <View
-          key={form ? "shape" : "color"}
-          style={styles.row}
-          accessibilityLabel={form ? t`Shape` : t`Color`}
-        >
-          {flames.map((item, i) => {
-            const selected = form ? i === shape : item.hex === color;
-            const next = form ? flameValue(i, color) : flameValue(shape, item.hex);
-            return (
-              <Pressable
-                key={item.hex}
-                accessibilityRole="button"
-                accessibilityLabel={i18n._(form ? item.shapeLabel : item.colorLabel)}
-                accessibilityState={{ selected, disabled }}
-                disabled={disabled}
-                style={styles.button}
-                onPress={() => onChange(next)}
-              >
-                <View
-                  style={[
-                    styles.choice,
-                    { borderColor: selected ? tokens.foreground : "transparent" },
-                  ]}
-                >
-                  {form ? (
-                    <Still value={next} />
-                  ) : (
+      {[...flameGroups, undefined].map((group) => {
+        const form = Boolean(group);
+        const label = group ? i18n._(group.label) : t`Color`;
+        return (
+          <View key={group?.label.id ?? "color"}>
+            <Text style={{ color: tokens.foreground, fontWeight: "600" }}>{label}</Text>
+            <View style={styles.row} accessibilityLabel={label}>
+              {(group?.items ?? flames).map((item, index) => {
+                const i = index + (group?.start ?? 0);
+                const selected = form ? i === shape : item.hex === color;
+                const next = form ? flameValue(i, color) : flameValue(shape, item.hex);
+                return (
+                  <Pressable
+                    key={item.hex}
+                    accessibilityRole="button"
+                    accessibilityLabel={i18n._(form ? item.shapeLabel : item.colorLabel)}
+                    accessibilityState={{ selected, disabled }}
+                    disabled={disabled}
+                    style={styles.button}
+                    onPress={() => onChange(next)}
+                  >
                     <View
                       style={[
-                        styles.swatch,
-                        { backgroundColor: item.fill, borderColor: tokens.border },
+                        styles.choice,
+                        { borderColor: selected ? tokens.foreground : "transparent" },
                       ]}
-                    />
-                  )}
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-      ))}
+                    >
+                      {form ? (
+                        <Still value={next} />
+                      ) : (
+                        <View
+                          style={[
+                            styles.swatch,
+                            { backgroundColor: item.fill, borderColor: tokens.border },
+                          ]}
+                        />
+                      )}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        );
+      })}
     </View>
   );
 }

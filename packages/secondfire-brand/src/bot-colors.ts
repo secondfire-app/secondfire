@@ -33,7 +33,7 @@ export function chatUserBubbleColors(value: string, identity: string) {
   const color = flameFill(swatch);
   const bubble = originalBubble(color, identity);
   if (!bubble) return;
-  // Keep the muted fill on the avatar and the same hue behind normal-sized white text.
+  // Darken the vivid hue until normal-sized white text is readable.
   return {
     ...bubble,
     background: botNameColor(color, { muted: bubble.foreground, foreground: "#000000" }),

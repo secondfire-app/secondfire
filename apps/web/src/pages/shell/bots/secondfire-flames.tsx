@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
-import { flameLook, flames, flameValue } from "@rakazo/core";
+import { flameGroups, flameLook, flames, flameValue } from "@rakazo/core";
 import { Flame } from "@rakazo/secondfire-brand/web";
 import { BotAvatar, Dialog, DialogContent, DialogTitle, DialogTrigger } from "@rakazo/ui-web";
 import { Button } from "@rakazo/ui-web/components/ui/button";
@@ -11,29 +11,33 @@ export function FlamePicker({ value, identity, onChange }: PickerProps) {
   const { shape, color } = flameLook(value, identity);
   return (
     <div className="@container space-y-5">
-      <fieldset
-        aria-label={t`Shape`}
-        className="grid min-w-0 grid-cols-4 @min-[308px]:grid-cols-6 gap-1 justify-items-center"
-      >
-        {flames.map(({ shapeLabel }, i) => (
-          <Button
-            type="button"
-            key={shapeLabel.id}
-            variant="ghost"
-            size="xl"
-            aria-label={i18n._(shapeLabel)}
-            aria-pressed={i === shape}
-            className="secondfire-choice aspect-square px-0 rounded-xl aria-pressed:ring-2 aria-pressed:ring-ring"
-            onClick={() => onChange(flameValue(i, color))}
-          >
-            <Flame size={32} color={flameValue(i, color)} moving={false} paused />
-          </Button>
-        ))}
-      </fieldset>
-      <fieldset
-        aria-label={t`Color`}
-        className="grid min-w-0 grid-cols-4 @min-[308px]:grid-cols-6 gap-1 justify-items-center"
-      >
+      {flameGroups.map(({ label, start, items }) => (
+        <fieldset
+          key={label.id}
+          className="grid min-w-0 grid-cols-4 @min-[308px]:grid-cols-6 gap-1 justify-items-center"
+        >
+          <legend className="mb-1 text-sm font-medium">{i18n._(label)}</legend>
+          {items.map(({ shapeLabel }, index) => {
+            const i = start + index;
+            return (
+              <Button
+                type="button"
+                key={shapeLabel.id}
+                variant="ghost"
+                size="xl"
+                aria-label={i18n._(shapeLabel)}
+                aria-pressed={i === shape}
+                className="secondfire-choice aspect-square px-0 rounded-xl aria-pressed:ring-2 aria-pressed:ring-ring"
+                onClick={() => onChange(flameValue(i, color))}
+              >
+                <Flame size={32} color={flameValue(i, color)} moving={false} paused />
+              </Button>
+            );
+          })}
+        </fieldset>
+      ))}
+      <fieldset className="grid min-w-0 grid-cols-4 @min-[308px]:grid-cols-6 gap-1 justify-items-center">
+        <legend className="mb-1 text-sm font-medium">{t`Color`}</legend>
         {flames.map((c) => (
           <Button
             type="button"
