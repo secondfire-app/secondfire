@@ -95,6 +95,19 @@ describe.each([
     };
   }
 
+  it("queues a phone result until the waiting line finishes", async () => {
+    const c = await call([
+      { name: "confirm_time", description: "confirm", parameters: { type: "object" } },
+    ]);
+    c.session.instruct("Please wait");
+    c.begin("One moment");
+    await c.caughtUp();
+    c.session.toolResult("time", "booked", true);
+    await c.caughtUp();
+    expect(c.replies()).toBe(1);
+    c.end();
+    await vi.waitFor(() => expect(c.replies()).toBe(2));
+  });
   it("drops what the voice said ahead of asking the bot", async () => {
     const c = await call();
     c.begin("I have no access.");
@@ -147,4 +160,63 @@ describe.each([
     await c.caughtUp();
     expect(c.events.map(({ type }) => type)).toEqual(["audio", "transcript"]);
   });
+});
+
+it("releases the calendar result after the Gemini waiting turn", async () => {
+  const { openGoogleRealtimeSession } = await import(
+    "../providers/voice/google/google-realtime.js"
+  );
+  const server = new WebSocketServer({ port: 0, host: "127.0.0.1" });
+  await new Promise<void>((resolve) => server.once("listening", resolve));
+  const received: string[] = [];
+  let service: WebSocket | undefined;
+  server.on("connection", (ws) => {
+    service = ws;
+    ws.on("message", (raw) => {
+      const message = JSON.parse(raw.toString());
+      received.push(Object.keys(message)[0]!);
+      if (message.setup) ws.send(JSON.stringify({ setupComplete: {} }));
+    });
+  });
+  closers.push(() => {
+    service?.terminate();
+    server.close();
+  });
+  const events: RealtimeVoiceEvent[] = [];
+  const session = await openGoogleRealtimeSession(
+    {
+      apiKey: "test",
+      instructions: "",
+      tools: [{ name: "confirm_time", description: "confirm", parameters: { type: "object" } }],
+      onEvent: (e) => events.push(e),
+    },
+    context,
+    { url: `ws://127.0.0.1:${(server.address() as AddressInfo).port}/ws` },
+  );
+  const send = (data: object) => service!.send(JSON.stringify(data));
+  send({ toolCall: { functionCalls: [{ id: "time", name: "confirm_time" }] } });
+  await vi.waitFor(() => expect(events.some((e) => e.type === "tool_call")).toBe(true));
+  session.instruct("Please wait");
+  send({
+    serverContent: {
+      modelTurn: {
+        parts: [
+          {
+            inlineData: {
+              mimeType: "audio/pcm;rate=24000",
+              data: Buffer.alloc(960).toString("base64"),
+            },
+          },
+        ],
+      },
+    },
+  });
+  await vi.waitFor(() => expect(events.some((e) => e.type === "audio")).toBe(true));
+  session.toolResult("time", "booked", true);
+  session.appendAudio(Buffer.alloc(160).toString("base64"));
+  await vi.waitFor(() => expect(received).toContain("realtimeInput"));
+  expect(received).not.toContain("toolResponse");
+  send({ serverContent: { turnComplete: true } });
+  await vi.waitFor(() => expect(received).toContain("toolResponse"));
+  await session.close();
 });
