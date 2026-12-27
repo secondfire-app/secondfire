@@ -48,6 +48,8 @@ const JOB_LABEL = "secondfire.pilotJob";
  * after them, and the end. The computer turns itself off then, even when nobody is left to do it.
  */
 const MOST_S = 35 * 60;
+/** How much longer than the person's ten minutes their browser is there: what they gave back at the last moment counts. */
+const LATE_MS = 20_000;
 const GONE_MS = 10_000;
 /** A start that Docker does not finish by then failed, and nobody waits for it any more. */
 const START_MS = 45_000;
@@ -113,6 +115,9 @@ const ties = new Map<
   { key: string; boot?: string; stream: NodeJS.ReadWriteStream & { destroy(): void } }
 >();
 
+/** When a browser that the person has to themselves goes off, by container, whoever is left to ask for it. */
+const turns = new Map<string, NodeJS.Timeout>();
+
 const answered = () => AbortSignal.timeout(CHECK_ANSWER_MS);
 const labelled = (labels: Labels) =>
   docker.listContainers({
@@ -156,6 +161,7 @@ async function remove(named: string) {
 }
 
 function forget(id: string) {
+  endPilotTurn(id);
   const tie = ties.get(id);
   ties.delete(id);
   tie?.stream.destroy();
@@ -267,6 +273,23 @@ export const pilotBrowserBeside = async (beside: Beside) =>
 /** Stop, for a start of the bot's computer: what Pilot had beside it is gone once this returns. */
 export const stopPilotBrowser = async (beside: Beside) =>
   turnOff(labelsOf(await ownerNow(), beside));
+
+/** From here on the person has this browser to themselves, for no longer than that. */
+export function beginPilotTurn(id: string, left: number) {
+  endPilotTurn(id);
+  const over = () => {
+    const key = ties.get(id)?.key;
+    if (key) jobs.delete(key);
+    void tidy();
+  };
+  turns.set(id, setTimeout(over, left + LATE_MS).unref());
+}
+
+/** Somebody asks for its end by now, or it is gone. */
+export function endPilotTurn(id: string) {
+  clearTimeout(turns.get(id));
+  turns.delete(id);
+}
 
 /** The end of a job, once `isPilotComputer` said that this is its computer. */
 export const endPilotBrowser = async (id: string) => {

@@ -3,10 +3,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
+import { inspect } from "node:util";
 import type {
   AdapterContext,
   AgentRunRequest,
   AgentRuntime,
+  BackgroundJob,
   ComputerRef,
   PageBrowserCommand,
   SandboxProvider,
@@ -22,12 +24,14 @@ import type {
   PilotOwn,
   PilotPageCommand,
   PilotSignIn,
+  PilotTheirs,
 } from "@rakazo/contracts";
 import {
   encodeLoginSecret,
   PILOT_KNOWS,
   PILOT_SITES_MAX,
   PilotPageCommandSchema,
+  PilotPageReplySchema,
 } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
 import type { Prisma, PrismaClient } from "@rakazo/db";
@@ -66,6 +70,7 @@ import { createRunExecutor } from "../../executor/executor.js";
 import { stopThreadRuns } from "../../lifecycle/thread-stop.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import { computerTools } from "../run-tools-computer.js";
+import { closePilotBrowserLater } from "./pilot-end.js";
 import { readPilotSetting } from "./pilot-receivers.js";
 import { heldSignIns, keepSignIns, takeSignIn } from "./pilot-sign-ins.js";
 import { switchPilot } from "./pilot-switch.js";
@@ -175,7 +180,10 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     opened: [] as string[],
     /** Each time its person gave the browser back, and what they had done there by then. */
     backs: [] as string[],
-    onBack: undefined as (() => void) | undefined,
+    onBack: undefined as (() => unknown) | undefined,
+    /** What their browser says of itself as it goes, and what the next one of the job was given of it. */
+    theirs: [] as PilotTheirs | undefined,
+    handed: [] as PilotTheirs[],
     /** What the computer stopped as the first page opened. */
     starts: undefined as object | (() => Promise<unknown>) | undefined,
     /** The site in front, and where an address that is opened really ends. */
@@ -228,6 +236,14 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     const { clock } = page;
     const revision = `page-${page.revision}`;
     const changed = { ok: false, error: "freefall_page_changed", clock };
+    if (command.op === "start" && command.theirs) {
+      page.handed.push(command.theirs);
+      page.site = page.lands ?? new URL(command.url).origin;
+      if (!command.sites.includes(page.site))
+        return { ok: false, error: "freefall_elsewhere", site: page.site, clock };
+      const said = typeof page.starts === "function" ? await page.starts() : page.starts;
+      return { ok: true, clock, done: "done", ...(said as object | undefined) };
+    }
     if (command.op === "start") {
       page.opened.push(command.url);
       page.got.push(command.signIn);
@@ -238,6 +254,11 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     const { site } = page;
     if (command.op === "end") {
       page.ends.push(command.job);
+      if (command.theirs) {
+        page.backs.push(command.theirs);
+        await page.onBack?.();
+        return { ok: true, ended: { sure: true, none: true, theirs: page.theirs } };
+      }
       page.asked = { keep: command.keep, files: command.files };
       const holds = command.keep && page.holds && { kept: page.holds };
       const waited = page.hand && { closed: [SHOP], unsent: "refused" };
@@ -247,13 +268,6 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     if (command.op === "open") {
       page.opened.push(command.url);
       return { ok: true, clock };
-    }
-    if (command.op === "back") {
-      page.backs.push(command.url);
-      page.site = page.lands ?? new URL(command.url).origin;
-      page.onBack?.();
-      if (command.sites.includes(page.site)) return { ok: true, clock, done: "done" };
-      return { ok: false, error: "freefall_elsewhere", site: page.site, clock };
     }
     if (!command.sites.includes(site))
       return { ok: false, error: "freefall_elsewhere", site, clock };
@@ -340,6 +354,10 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     onStart: undefined as (() => Promise<unknown>) | undefined,
     /** A supervisor of the version before, which refuses whatever it does not know. */
     old: false,
+    /** What the supervisor says it knows. */
+    knows: PILOT_KNOWS,
+    /** Nothing there can be turned off, or nobody says so. */
+    stuck: false,
   };
   /** Each time the keyboard and mouse of its screen were taken from the person, and what Pilot had asked it by then. */
   let taken: Array<{ id: string; backs: number }> = [];
@@ -363,6 +381,11 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       command: PageBrowserCommand,
       { pilotBoot }: AdapterContext,
     ) {
+      const ends =
+        command.command === "freefall_stop" ||
+        (command.command === "freefall_computer" && command.off) ||
+        (command.command === "freefall_pilot" && command.op === "end");
+      if (machine.stuck && ends) throw new Error("Docker did not answer");
       switch (command.command) {
         case "freefall_computer": {
           if (machine.old && command.says) throw new SandboxRequestRejectedError();
@@ -381,7 +404,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
               id,
               botId: `pilot-${computer.botId}`,
               boot: `on-${id}`,
-              ...(command.says && { knows: PILOT_KNOWS }),
+              ...(command.says && { knows: machine.knows }),
             },
           };
         }
@@ -471,11 +494,20 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     });
   };
   const job = async () => {};
+  /** What is to be done later, by its key. */
+  const later = new Map<string, BackgroundJob>();
+  const jobs = {
+    enqueue: async (one: BackgroundJob) => void later.set(one.replaceKey!, one),
+    enqueueIn: job,
+    cancel: async (key: string) => void later.delete(key),
+    cancelIn: job,
+  };
+  const closing = () => [...later.values()].find(({ name }) => name === "pilot.close-browser");
   const work = async (runId: string) => {
     const executor = createRunExecutor({
       ...deps(),
       realtime,
-      jobs: { enqueue: job, enqueueIn: job, cancel: job, cancelIn: job },
+      jobs,
       runtime,
       home: new LocalAgentHomeStore(dataDir),
       memory: { read: async () => ({ documents: [] }) },
@@ -640,6 +672,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       opened: [],
       backs: [],
       onBack: undefined,
+      theirs: [],
+      handed: [],
       starts: undefined,
       site: SHOP,
       lands: undefined,
@@ -665,7 +699,10 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       refuses: undefined,
       onStart: undefined,
       old: false,
+      knows: PILOT_KNOWS,
+      stuck: false,
     });
+    later.clear();
     await switchTo(true);
   });
   afterEach(async () => {
@@ -1734,7 +1771,13 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     const warned = vi.spyOn(getLogger(), "warn");
     const runId = await ask();
     await answer(runId, "allow");
-    expect(last()).toMatchObject({ ok: false, uncertain: true, also: [PILOT_ENDED.uncertain] });
+    expect(last()).toMatchObject({
+      ok: false,
+      uncertain: true,
+      also: [PILOT_ENDED.uncertain],
+      done: [expect.stringContaining("opened")],
+      unknown: 'pressed "Apri ordine" on shop.example',
+    });
     // The reason is for whoever looks after the server, and for nobody else.
     expect(warned).toHaveBeenCalledWith("pilot.end_unsure", { runId, why: ["leaving"] });
     expect(JSON.stringify([results, sentToModel])).not.toContain("leaving");
@@ -3100,6 +3143,231 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       expect(await sitesOf(runId)).toBeUndefined();
     });
 
+    it("goes on in a new browser, which gets what this one site knows them by and nothing else", async () => {
+      asksToSignIn();
+      signsIn();
+      const theirs = [{ name: "sid", value: "x", path: "/", secure: true, httpOnly: true }];
+      page.theirs = theirs;
+      const runId = await asked();
+      const [first] = machine.on;
+      const on: string[][] = [];
+      machine.onStart = async () => void on.push([...machine.on]);
+      // A server that ends while it is being closed leaves word to whoever comes after it.
+      let noted: BackgroundJob | undefined;
+      const { onBack } = page;
+      page.onBack = () => {
+        noted = closing();
+        onBack?.();
+      };
+      await answer(runId, "allow");
+      expect(noted).toBeDefined();
+      // Theirs was gone before the next one was turned on.
+      expect(on).toEqual([[first]]);
+      expect(page.handed).toEqual([theirs]);
+      expect(page.backs).toEqual(["https://shop.example/orders"]);
+      expect(last()).toMatchObject({ ok: true });
+      expect(closing()).toBeUndefined();
+    });
+
+    const SHARED = "biscotto-comune-5518";
+    const shared = { name: "sso", value: SHARED, path: "/", domain: ".example" } as const;
+    const companyWide = () => {
+      asksToSignIn();
+      signsIn();
+      page.theirs = [{ ...shared, secure: true, httpOnly: true }];
+    };
+
+    it("gives what a company knows them by on all its sites to the new browser of that job alone", async () => {
+      companyWide();
+      await signedIn();
+      expect(page.handed).toEqual([[expect.objectContaining({ domain: ".example" })]]);
+      page.asks = false;
+      await asked();
+      // The next job gets what is kept of the site itself.
+      expect(page.handed).toHaveLength(1);
+      expect(page.got.at(-1)).toEqual(session());
+      expect(JSON.stringify(page.got)).not.toContain(SHARED);
+    });
+
+    it("never saves what a company knows them by on all its sites", async () => {
+      companyWide();
+      const during: string[] = [];
+      const look = async () => {
+        for (const text of [SHARED, sealedAs(SHARED), Buffer.from(SHARED).toString("base64")])
+          during.push(...(await tablesWith(text)));
+      };
+      page.starts = look;
+      page.ended = async () => {
+        await look();
+        return {};
+      };
+      await signedIn();
+      expect(page.handed).toHaveLength(1);
+      await look();
+      expect(during).toEqual([]);
+      // Even a computer that says it at the end is not believed: it does not fit what is kept.
+      const wide = { site: SHOP, cookies: [shared] };
+      expect(
+        PilotPageReplySchema.safeParse({ ok: true, ended: { sure: true, kept: [wide] } }),
+      ).toMatchObject({
+        success: false,
+      });
+    });
+
+    it.each([
+      ["all goes well", () => {}],
+      [
+        "the new browser does not start",
+        () => {
+          machine.onStart = async () => {
+            throw new Error("Docker did not answer");
+          };
+        },
+      ],
+      [
+        "the page of the job does not open",
+        () => {
+          page.starts = async () => {
+            throw new Error("The line was cut");
+          };
+        },
+      ],
+      [
+        "the computer says something nobody understands",
+        () => {
+          // What refuses this names the field in its error.
+          page.theirs = [{ ...shared, [SHARED]: true }] as never;
+        },
+      ],
+    ])("never writes it in a log, nor tells the bot, when %s", async (_name, wrong) => {
+      const written: unknown[] = [];
+      const log = getLogger();
+      const write = (...said: unknown[]) => void written.push(said);
+      const spies = [
+        vi.spyOn(log, "debug").mockImplementation(write),
+        vi.spyOn(log, "info").mockImplementation(write),
+        vi.spyOn(log, "warn").mockImplementation(write),
+        vi.spyOn(log, "error").mockImplementation(write),
+      ];
+      companyWide();
+      const runId = await asked();
+      wrong();
+      await answer(runId, "allow");
+      for (const spy of spies) spy.mockRestore();
+      expect(page.backs).toHaveLength(1);
+      expect(inspect(written, { depth: 20 })).not.toContain(SHARED);
+      expect(JSON.stringify([sentToModel, results, await kept(runId)])).not.toContain(SHARED);
+      expect(machine.on).toEqual([]);
+    });
+
+    it.each<[string, () => unknown]>([
+      ["theirs cannot be closed", () => Object.assign(machine, { stuck: true })],
+      [
+        "theirs cannot say what the site knows them by",
+        () => Object.assign(page, { theirs: undefined }),
+      ],
+      ["the new one does not start", () => Object.assign(machine, { refuses: "full" })],
+    ])("does nothing more after them when %s", async (_name, wrong) => {
+      asksToSignIn();
+      signsIn();
+      const runId = await asked();
+      const before = page.opened.length;
+      wrong();
+      await answer(runId, "allow");
+      expect([page.opened.length, page.handed, page.did]).toEqual([before, [], []]);
+      expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.after });
+      expect(Boolean(closing())).toBe(machine.stuck);
+      expect(await permits()).toEqual([]);
+      expect(await pilotSignedInSites(system, identity)).toEqual([]);
+    });
+
+    it("tries no saved login after them, not even one that is there by now", async () => {
+      asksToSignIn();
+      const runId = await asked();
+      // It would fit the site, and has a yes for good.
+      await save();
+      signInPage();
+      page.asks = true;
+      await answer(runId, "allow");
+      expect(page.handed).toHaveLength(1);
+      expect(page.logins).toEqual([]);
+      expect(await pending(runId)).toBeUndefined();
+      expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.still });
+    });
+
+    it.each(["deny", "expired"])(
+      "calls their browser closed only once it is, after %s",
+      async (how) => {
+        asksToSignIn();
+        const runId = await asked();
+        machine.stuck = true;
+        await (how === "deny" ? answer(runId, "deny") : expire(runId));
+        const card = async () => (await cards(runId)).at(-1)!.card.pilotSignIn;
+        expect(await card()).toEqual({ site: SHOP });
+        expect(last()).toMatchObject({ also: [PILOT_ENDED.open] });
+        expect(JSON.stringify(last().error)).not.toMatch(/closed/);
+        const { payload, availableAt } = closing() as Extract<
+          BackgroundJob,
+          { name: "pilot.close-browser" }
+        >;
+        expect(availableAt!.getTime()).toBeLessThan(Date.now() + 10_000);
+        const again = () => runAsSystem("again", () => closePilotBrowserLater(deps(), payload));
+        await expect(again()).rejects.toMatchObject({ name: "RetryJobLaterError", held: true });
+        expect([await card(), machine.on.length]).toEqual([{ site: SHOP }, 1]);
+        machine.stuck = false;
+        await again();
+        expect([await card(), machine.on]).toEqual([{ site: SHOP, closed: true }, []]);
+      },
+    );
+
+    it("does not touch the browser of a job that went on when the backup comes late", async () => {
+      asksToSignIn();
+      signsIn();
+      const runId = await asked();
+      let on: string[] = [];
+      page.starts = async () => {
+        const { effect_id: job } = (await permits())[0]!;
+        const until = Date.now() + 60_000;
+        await runAsSystem("late", () => closePilotBrowserLater(deps(), { runId, job, until }));
+        on = [...machine.on];
+      };
+      await answer(runId, "allow");
+      expect(on).toHaveLength(1);
+      expect(last()).toMatchObject({ ok: true });
+    });
+
+    it("keeps nothing when they leave the site during their turn, and goes no further", async () => {
+      asksToSignIn();
+      signsIn();
+      const runId = await asked();
+      await leave();
+      await answer(runId, "allow");
+      expect([page.handed, page.did, machine.on]).toEqual([[], [], []]);
+      expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.closed });
+      expect(await pilotSignedInSites(system, identity)).toEqual([]);
+      expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
+    });
+
+    it("keeps nothing when they leave the site as it opens again after them", async () => {
+      asksToSignIn();
+      signsIn();
+      const runId = await asked();
+      page.starts = async () => void (await leave());
+      await answer(runId, "allow");
+      expect(page.handed).toHaveLength(1);
+      expect(page.did).toEqual([]);
+      expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.closed });
+      expect(await system.$queryRaw`SELECT site FROM pilot_person_sign_ins`).toEqual([]);
+    });
+
+    it("is not asked of them where nobody would end their turn", async () => {
+      machine.knows = PILOT_KNOWS.filter((one) => one !== "person");
+      asksToSignIn();
+      const runId = await asked();
+      expect(await pending(runId)).toBeUndefined();
+      expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.login });
+    });
+
     it("keeps how the site knows them for the next job, and nothing of it anywhere else", async () => {
       asksToSignIn();
       signsIn();
@@ -3454,6 +3722,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       expect(page.ends).toHaveLength(2);
       expect(page.asked).toEqual({});
       expect(await permits()).toEqual([]);
+      expect((await cards(runId)).at(-1)!.card.pilotSignIn).toEqual({ site: SHOP, closed: true });
+      expect(closing()).toBeUndefined();
       expect(await pilotSignedInSites(system, identity)).toEqual([]);
     });
 

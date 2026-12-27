@@ -133,7 +133,12 @@ function answered(messages: Message[], tools: string[]): string | Call {
   return { name: "browser_act", arguments: { actions } };
 }
 
-async function fakeModel(pieces: Pieces, pace: { answerMs: number }, asked: string[]) {
+async function fakeModel(
+  pieces: Pieces,
+  pace: { answerMs: number },
+  asked: string[],
+  plans: string[],
+) {
   const server = createServer((request, response) => {
     if (request.method !== "POST") return void response.writeHead(404).end();
     void timed(pieces, "model", async () => {
@@ -160,7 +165,10 @@ async function fakeModel(pieces: Pieces, pace: { answerMs: number }, asked: stri
           messages,
           body.tools.map((tool) => tool.function.name),
         );
-      else reply = prompt.includes("on the screen, and nothing else") ? planned(prompt) : "Prova";
+      else if (prompt.includes("on the screen, and nothing else")) {
+        plans.push(prompt);
+        reply = planned(prompt);
+      } else reply = "Prova";
       await sleep(pace.answerMs);
       const delta =
         typeof reply === "string"
@@ -340,7 +348,9 @@ export async function openStandIn(
   const pieces: Pieces = {};
   const pace = { answerMs };
   const asked: string[] = [];
-  const model = await fakeModel(pieces, pace, asked);
+  /** Those of them that wanted a plan: one for each look. */
+  const plans: string[] = [];
+  const model = await fakeModel(pieces, pace, asked, plans);
   const real = "supervisor" in screen;
   const dataDir = real ? screen.dataDir : mkdtempSync(path.join(tmpdir(), "pilot-measure-data-"));
   const browser = real ? undefined : await openChromium(screen.chromium);
@@ -402,6 +412,7 @@ export async function openStandIn(
     pace,
     /** Everything the model was ever sent. */
     asked,
+    plans,
     refused: sandbox instanceof RealComputer ? sandbox.refused : [],
     prisma,
     /** The time to answer a card is over now. */

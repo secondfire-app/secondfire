@@ -561,8 +561,8 @@ def leave_start(gate, target, session):
 
 
 def first_page(browser, port, args, check_input, gate):
-    """The page of the job, in a browser that is empty until then, or again once its person gave it back. All of it is
-    held from the very first request on: what was stopped while it opened is told with the step."""
+    """The page of the job, in a browser that is empty until then. All of it is held from the very first request on: what
+    was stopped while it opened is told with the step."""
     browser.check_url(args["url"])
     target, _ = browser.front_tab(port)
     session, url = gate.at[target], args["url"].partition("#")[0]
@@ -574,8 +574,10 @@ def first_page(browser, port, args, check_input, gate):
     if args.get("signIn"):
         gate.secrets |= {cookie["value"] for cookie in args["signIn"]["cookies"]}
         pilot_kept.put(gate.client, args["signIn"])
-    # What the person left there is known before the site can put another one in its place.
-    gate.secrets |= pilot_kept.now(gate.client)
+    if args.get("theirs"):
+        pilot_kept.hand(gate.client, args["url"], args["theirs"])
+        # Known before the site can put another one in its place.
+        gate.secrets |= pilot_kept.now(gate.client)
     # From here on the site may have heard of it, whatever goes wrong.
     args["started"] = True
     wrong = gate.client.call("Page.navigate", {"url": args["url"]}, session_id=session, timeout_s=ANSWERS_S).get("errorText")
@@ -596,9 +598,9 @@ def first_page(browser, port, args, check_input, gate):
         rests = bool(calm) and time.monotonic() >= calm + QUIET_S
     site = front_site(browser, port)[2]
     # One that nobody said yes to is asked about at the next look, which reads nothing of it either. After the person
-    # had the browser there is nobody to ask: it is not where they were to sign in.
+    # signed in there is nobody to ask: it is not where they were to.
     known = approved(site, args["sites"])
-    if not known and args["op"] == "back":
+    if not known and "theirs" in args:
         raise Elsewhere(site)
     empty = known and gate.wanted and stays_empty(browser, port, args, gate)
     stopped = gate.between()
@@ -781,8 +783,8 @@ def step(browser, port, args, check_input, gate=None, known=set):
             gate.open()
         if args.get("reopen"):
             reopen(browser, port, args, check_input, gate)
-        if args["op"] in ("start", "back", "send"):
-            result = dict(start=first_page, back=first_page, send=send)[args["op"]](browser, port, args, check_input, gate)
+        if args["op"] in ("start", "send"):
+            result = dict(start=first_page, send=send)[args["op"]](browser, port, args, check_input, gate)
         elif args["op"] == "open":
             result = open_page(browser, port, args, check_input)
         else:

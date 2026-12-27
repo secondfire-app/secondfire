@@ -1,5 +1,6 @@
 """What outlives the browser of a job, which starts empty and goes away: the cookies by which a site knows that the
-saved login signed in there, and the files the job downloaded. Neither is written anywhere else on this computer.
+saved login signed in there, and the files the job downloaded. Neither is written anywhere else on this computer. The
+browser that a person had to themselves leaves only what the next one of the same job needs to be signed in.
 """
 import contextlib
 import json
@@ -13,15 +14,12 @@ from urllib.parse import quote, unquote, urlsplit
 
 import page_secrets
 from pilot_client import close_tabs, own_process, tabs
-from pilot_guard import there
 
 # The most one site may have, and all of them: an answer to the server has a limit of its own.
 MOST_SITE, MOST_ALL = 150_000, 350_000
 MOST_FILE, MOST_FILES = 25 << 20, 10
 # How long all of it may take, and a file that is still on its way.
 ENDS_S, ARRIVES_S = 12, 8
-# How long the pages of the person may take to be gone.
-CLOSES_S = 8
 
 
 def host_of(site):
@@ -41,6 +39,13 @@ def goes(cookie, host):
     return f".{host}".endswith(domain) if domain.startswith(".") else domain == host
 
 
+def bare(cookie):
+    """What is said of a cookie wherever it goes."""
+    return dict({key: cookie[key] for key in ("name", "value", "path")},
+                **(dict(sameSite=cookie["sameSite"]) if cookie.get("sameSite") else {}),
+                **({} if cookie.get("session") or cookie["expires"] <= 0 else dict(expires=cookie["expires"])))
+
+
 def put(client, one):
     """Before the first page, once all that leaves is held: its site knows this browser again."""
     if not host_of(one["site"]):
@@ -56,10 +61,7 @@ def take(client, sites):
     there, found, total = client.call("Storage.getCookies")["cookies"], [], 0
     for site in sites:
         host = host_of(site)
-        mine = [dict({key: cookie[key] for key in ("name", "value", "path")},
-                     **(dict(sameSite=cookie["sameSite"]) if cookie.get("sameSite") else {}),
-                     **({} if cookie.get("session") or cookie["expires"] <= 0 else dict(expires=cookie["expires"])))
-                for cookie in there if host and private(cookie) and cookie["domain"].lower() == host]
+        mine = [bare(cookie) for cookie in there if host and private(cookie) and cookie["domain"].lower() == host]
         size = len(json.dumps(mine))
         # A value that no text could go without is one that nobody can hide: the whole site starts anew.
         if any(cookie["value"] and not telling(cookie["value"]) for cookie in mine):
@@ -70,38 +72,21 @@ def take(client, sites):
     return found
 
 
-def only(browser, url):
-    """The person gave the browser back. Close all that they left, unread, and leave only the cookies that go to this
-    one site. False when something of theirs may still be there: then nothing of Pilot comes near it."""
-    try:
-        with contextlib.closing(page_secrets.connect(browser.cdp_port())) as client:
-            empty = client.call("Target.createTarget", {"url": "about:blank"})["targetId"]
-            end = time.monotonic() + CLOSES_S
-            # A page that goes away can still open another one.
-            while left := {target: one for target, one in there(client).items() if target != empty}:
-                if time.monotonic() >= end:
-                    return False
-                close_tabs(client, {target for target, one in left.items() if one["type"] == "page"}, 2)
-                for target in (target for target, one in left.items() if one["type"] != "page"):
-                    with contextlib.suppress(RuntimeError):
-                        client.call("Target.closeTarget", {"targetId": target})
-                time.sleep(0.02)
-            host, site = urlsplit(url).hostname, url.partition("?")[0]
-            theirs = [one for one in client.call("Storage.getCookies")["cookies"] if goes(one, host) and not one.get("partitionKey")]
-            client.call("Storage.clearCookies")
-            for one in theirs:
-                given = {key: one[key] for key in ("name", "value", "path", "secure", "httpOnly", "sameSite") if key in one}
-                given.update(dict(domain=one["domain"]) if one["domain"].startswith(".") else dict(url=site))
-                given.update({} if one.get("session") or one["expires"] <= 0 else dict(expires=one["expires"]))
-                # One that this browser does not take back is one the site has to give again.
-                with contextlib.suppress(RuntimeError):
-                    client.call("Storage.setCookies", {"cookies": [given]})
-        # What they downloaded is theirs, and the bot never gets it.
-        for one in downloads().iterdir() if downloads().is_dir() else ():
-            shutil.rmtree(one) if one.is_dir() and not one.is_symlink() else one.unlink()
-        return True
-    except Exception:  # noqa: BLE001 - whatever it was, nobody knows what is still there.
-        return False
+def passes(client, url):
+    """What this browser, which its person had to themselves, would send to that address. It goes to the next computer of
+    the same job, and is written nowhere. More than one site may have is nothing: then nobody is signed in there."""
+    host = urlsplit(url).hostname
+    found = [dict(bare(one), secure=one["secure"], httpOnly=one["httpOnly"], **(dict(domain=one["domain"]) if one["domain"].startswith(".") else {}))
+             for one in client.call("Storage.getCookies")["cookies"] if one["name"] and goes(one, host) and not one.get("partitionKey")]
+    return found if len(found) <= 200 and len(json.dumps(found)) <= MOST_SITE else []
+
+
+def hand(client, url, cookies):
+    """As `put`, for what the browser of the person passed on."""
+    for one in cookies:
+        # One that this browser does not take is one the site has to give again.
+        with contextlib.suppress(RuntimeError):
+            client.call("Storage.setCookies", {"cookies": [one if "domain" in one else dict(one, url=url.partition("?")[0])]})
 
 
 # What a seal, a picture or a name of ours holds is no text of the page.
@@ -203,13 +188,14 @@ def leave(browser, args, reply):
         return reply
     known = set() if ended.get("none") else known if known is None else set(known)
     until, folder, wants = time.monotonic() + ENDS_S, downloads(), bool(args.get("files"))
-    kept, found, over = None, [], False
+    kept, theirs, found, over = None, None, [], False
     # Whatever goes wrong here changes nothing of how the job ended.
     with contextlib.suppress(Exception), contextlib.closing(page_secrets.connect(browser.cdp_port())) as client:
         process = own_process(client)
         there, known = set(tabs(client)), known if known is None else known | now(client)
-        if close_tabs(client, there, 3) == there and args.get("keep"):
-            kept = take(client, args["keep"])
+        if close_tabs(client, there, 3) == there:
+            kept = take(client, args["keep"]) if args.get("keep") else None
+            theirs = passes(client, args["theirs"]) if args.get("theirs") else None
         waits = min(until, time.monotonic() + ARRIVES_S)
         while wants and arriving(folder) and time.monotonic() < waits:
             time.sleep(0.05)
@@ -220,7 +206,8 @@ def leave(browser, args, reply):
         # As long as the browser may still write, nobody can say that a file is whole.
         found = [dict(name="download", why="unfinished")]
     # Of a browser that may still be there nobody can say what it does with them.
-    ended.update(**(dict(kept=kept) if kept is not None and over else {}), **(dict(files=found) if found else {}))
+    ended.update(**{name: one for name, one in dict(kept=kept, theirs=theirs).items() if one is not None and over},
+                 **(dict(files=found) if found else {}))
     return reply
 
 

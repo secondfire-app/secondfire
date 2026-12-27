@@ -26,7 +26,7 @@ import pilot_page
 
 HERE = Path(__file__).resolve().parent
 # Those that need the browser held, and the word that ends it.
-GESTURES = (*pilot_page.GESTURES, "back", "start", "send", "end")
+GESTURES = (*pilot_page.GESTURES, "start", "send", "end")
 # How long it may take to be there, how much longer than its job it stays, and how often it says that it is alive.
 STARTS_S, MORE_S, BEAT_S = 10, 60, 0.5
 # How long the screen may go without a look at who touches it.

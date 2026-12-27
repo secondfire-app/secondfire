@@ -9,11 +9,13 @@ import type {
   PilotPageReply,
   PilotPlan,
   PilotStep,
+  PilotTheirs,
   PilotWork,
 } from "@rakazo/contracts";
 import {
   PILOT_NAME_MAX,
   PILOT_SITES_MAX,
+  PILOT_TURN_MS,
   PilotGestureSchema,
   PilotPageReplySchema,
   pilotCard,
@@ -64,7 +66,7 @@ const CALLS = 200;
 const RESTARTS = 3;
 const command = "freefall_pilot" as const;
 /** Those that need the browser held for this very job. */
-const HOLDS = ["start", "act", "back", "login", "send"];
+const HOLDS = ["start", "act", "login", "send"];
 /** Every request but what is known of the job as a whole. */
 type Request = PilotPageCommand extends infer One
   ? One extends { sites: unknown }
@@ -393,7 +395,7 @@ export async function pilotPage(job: Job) {
   };
   return { job, live, send, note, record, signed, knows, works };
 }
-type Page = Awaited<ReturnType<typeof pilotPage>>;
+export type Page = Awaited<ReturnType<typeof pilotPage>>;
 
 type Told = Omit<NonNullable<Reply["page"]>, "asks">;
 /** `asks`: the site, when its page asks to sign in, and no login of this job worked there. */
@@ -481,7 +483,7 @@ export async function openPilotPage(page: Page, url: string, signal: AbortSignal
  */
 export async function openForPerson(page: Page, url: string, signal: AbortSignal) {
   try {
-    return Boolean(await page.send({ command, op: "open", url }, signal));
+    return Boolean(await page.send({ command, op: "open", url, left: PILOT_TURN_MS }, signal));
   } catch (error) {
     signal.throwIfAborted();
     if (error instanceof PilotElsewhere) return true;
@@ -490,17 +492,22 @@ export async function openForPerson(page: Page, url: string, signal: AbortSignal
   }
 }
 
-/** After the person: only what this site knows of them is left, and its page is opened again and read anew. */
-export async function openAfterPerson(page: Page, url: string, signal: AbortSignal) {
+/** After the person: in a new browser, where the site knows them, its page is opened again and read anew. */
+export async function openAfterPerson(
+  page: Page,
+  url: string,
+  theirs: PilotTheirs,
+  signal: AbortSignal,
+) {
   const { ctx, id: job } = page.job;
   const site = new URL(url).origin;
   const { left } = await page.live();
-  const back = { command, op: "back", url, expiresAt: Date.now() + left } as const;
+  const start = { command, op: "start", url, theirs, expiresAt: Date.now() + left } as const;
   const line = { action: "open", control: "", site } as const;
   const what = pilotPersonStep(pilotSite(site));
   let reply: Reply | undefined;
   try {
-    reply = await page.record(line, () => page.send(back, signal));
+    reply = await page.record(line, () => page.send(start, signal));
   } catch (error) {
     if (error instanceof PilotElsewhere) await page.note({ what, person: true });
     throw error;
@@ -508,6 +515,7 @@ export async function openAfterPerson(page: Page, url: string, signal: AbortSign
   if (!reply) throw new PilotStopped("engine");
   await claimPersonSignIn({ ...ctx, run: { ...ctx.run, id: ctx.runId }, job }, site);
   await page.note({ what, person: true, ...went(reply) });
+  if (reply.empty) throw new PilotStopped("empty");
 }
 
 /**

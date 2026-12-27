@@ -570,8 +570,6 @@ def pilot_session(browser, args):
     try:
         if args["op"] == "end":
             return pilot_kept.leave(browser, args, pilot_hold.ask(browser, args, stops.append))
-        if args["op"] == "back" and not pilot_kept.only(browser, args["url"]):
-            return pilot_hold.STOPPED
         if args["op"] in pilot_hold.GESTURES:
             return pilot_hold.ask(browser, args, stops.append)
         port = browser.cdp_port()

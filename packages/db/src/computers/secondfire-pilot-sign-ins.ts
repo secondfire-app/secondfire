@@ -9,17 +9,19 @@ type Run = Parameters<typeof standingPilotLogin>[1];
 type Whose = Pick<Run, "spaceId" | "userId" | "botId">;
 type Login = Pick<PilotUsedLogin, "site" | "credentialId" | "savedAt">;
 
-/** In `pilot_work.handed`: the browser was given what the person left by themselves, or the person left that site since. */
+/** In `pilot_work.handed`: the browser was given what the person left by themselves, or the person left a site of the job. */
 export const PILOT_HANDED = { person: "person", left: "left" } as const;
 
 /**
- * The job, held until the transaction ends, and its turn. Undefined once it is over. Pilot of the bot comes first, as
- * turning it off ends what is kept before the job.
+ * The job, held until the transaction ends, and its turn. Undefined once it is over, or its person left a site of it:
+ * a job never writes again what they took away while it was going on. Pilot of the bot comes first, as turning it off
+ * ends what is kept before the job.
  */
 async function going(tx: Tx, run: Run, job: string) {
   if (!(await lockPilot(tx, run, "start"))) return;
   const [work] = await tx.$queryRaw<Array<{ turn: bigint }>>`
-    SELECT turn FROM pilot_work WHERE run_id = ${run.id} AND effect_id = ${job} FOR NO KEY UPDATE`;
+    SELECT turn FROM pilot_work WHERE run_id = ${run.id} AND effect_id = ${job}
+      AND handed IS DISTINCT FROM ${PILOT_HANDED.left} FOR NO KEY UPDATE`;
   return work;
 }
 
@@ -286,14 +288,15 @@ export function pilotSignedInSites(
 }
 
 /**
- * Takes away what is kept of one site. A job that is still going on has nothing to write to any more, and one whose
- * browser was given that ends at its next step. The job comes first, as for whoever hands it over.
+ * Takes away what is kept of one site. A job that is going on there ends at its next step, and writes nothing, whether
+ * or not its browser was given that: it may be about to keep a new one. The job comes first, as for whoever hands it
+ * over.
  */
 export async function leavePilotSite(tx: Tx, run: Whose, site: string) {
   await tx.$executeRaw`
     UPDATE pilot_work SET handed = ${PILOT_HANDED.left}
     WHERE space_id = ${run.spaceId} AND user_id = ${run.userId} AND bot_id = ${run.botId}
-      AND handed IS NOT NULL AND ${site} = ANY(sites)`;
+      AND ${site} = ANY(sites)`;
   await dropLoginSignIns(tx, run, site);
   await tx.$executeRaw`DELETE FROM pilot_person_sign_ins s WHERE ${theirs(run, site)}`;
 }

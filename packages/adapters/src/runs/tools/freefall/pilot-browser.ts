@@ -19,11 +19,13 @@ export const pilotRef = (computer: ComputerRef, { id, botId }: PilotComputer): C
 /**
  * Turns on a computer for this job alone, with an empty browser. There is no other way for a job to
  * get a browser: when this one does not start, the job ends, and the bot's is never used instead.
+ * `person`: it is for the person to have to themselves.
  */
 export async function startPilotBrowser(
   ctx: RunContext,
   computer: ComputerRef,
   job: string,
+  person?: true,
 ): Promise<"full" | "off" | undefined> {
   const { sandbox, prisma } = ctx.deps;
   // Before it is asked for: when this server ends in between, the end of the job still finds it.
@@ -47,7 +49,7 @@ export async function startPilotBrowser(
       }),
   );
   if (!reply?.ok) return reply?.error ?? "off";
-  if (await keepPilotBrowser(prisma, ctx.runId, job, reply.computer)) return;
+  if (await keepPilotBrowser(prisma, ctx.runId, job, reply.computer, person)) return;
   // A no or a Stop came first, and nobody else knows of this computer. That Stop ended this run's own signal.
   await endPilotBrowser(ctx.deps, computer, reply.computer, job, {
     ...ctx.context,
@@ -56,7 +58,10 @@ export async function startPilotBrowser(
   return "off";
 }
 
-/** Turns off what a job asked for when nobody heard which computer it got. No page of it was ever open. */
+/**
+ * Turns off the computer of a job, whichever it got, without a word to its pages. It is gone once this returns, and
+ * the job never gets another one.
+ */
 export const dropPilotBrowser = (
   { sandbox }: Pick<RunContext["deps"], "sandbox">,
   computer: ComputerRef,
@@ -71,14 +76,15 @@ export async function endPilotBrowser(
   browser: PilotComputer,
   job: string,
   context: RunContext["context"],
-  wanted: Pick<Extract<PilotPageCommand, { op: "end" }>, "keep" | "files"> = {},
+  wanted: Pick<Extract<PilotPageCommand, { op: "end" }>, "keep" | "files" | "theirs"> = {},
 ) {
-  const { keep, files } = wanted;
+  const { keep, files, theirs } = wanted;
   // Only what the supervisor said it knows: one that refuses the end would leave the computer on.
   const known = (what: string) => browser.knows?.includes(what);
   const more = {
     ...(keep && known("sign-ins") && { keep }),
     ...(files && known("files") && { files }),
+    ...(theirs && known("person") && { theirs }),
   };
   const end = (asks: typeof more) =>
     sandbox.pageBrowser!(

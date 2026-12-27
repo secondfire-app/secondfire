@@ -1,3 +1,4 @@
+import { PILOT_TURN_MS } from "@rakazo/core";
 import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
 import type { Mock } from "vitest";
 import { expect, vi } from "vitest";
@@ -124,11 +125,29 @@ export async function verifyEngineRoute(
     url: "https://shop.example/orders",
     expiresAt: act.expiresAt,
   };
+  const open = (left?: number) => ({
+    command: start.command,
+    op: "open",
+    url: start.url,
+    sites,
+    left,
+  });
+  const shared = {
+    ...{ name: "sso", value: "x", path: "/", domain: ".shop.example" },
+    ...{ secure: true, httpOnly: true },
+  };
   mock.exec.mockClear();
   for (const bad of [
     { ...start, sites: undefined },
     { ...check, x: 1 },
-    { ...start, op: "back", url: "https://ada@shop.example/" },
+    { ...start, url: "https://ada@shop.example/" },
+    // Nothing takes a browser back that the person had: it is always another one that goes on.
+    { ...start, op: "back" },
+    // The person's time has an end that the supervisor knows, and is never longer.
+    open(undefined),
+    open(PILOT_TURN_MS + 1),
+    // A cookie of any other site.
+    { ...start, theirs: [{ ...shared, domain: ".other.example" }] },
     { ...act, pin: undefined },
     { ...act, seal: "a" },
     { ...check, sites: [] },
@@ -141,7 +160,7 @@ export async function verifyEngineRoute(
     [check, false],
     [act, true],
     [start, true],
-    [{ ...start, op: "back" }, true],
+    [open(PILOT_TURN_MS), true],
     [end, true],
   ] as const)
     expect(await (await send(body, "run:2")).json()).toMatchObject({ ok: false, uncertain });
@@ -162,8 +181,8 @@ export async function verifyEngineRoute(
   for (const [body, uncertain] of [
     [check, false],
     [act, true],
-    [start, true],
-    [{ ...start, op: "back" }, true],
+    [{ ...start, theirs: [shared] }, true],
+    [open(PILOT_TURN_MS), true],
   ] as const) {
     mock.exec.mockRejectedValueOnce(new Error("interrupted"));
     expect(await (await send(body, "run:2")).json()).toMatchObject({ stopped: true, uncertain });

@@ -236,10 +236,17 @@ class LeaveTest(unittest.TestCase):
         self.assertEqual(files, [dict(name="download", why="unfinished")])
 
     def test_what_a_site_knows_the_browser_by_is_kept_only_once_the_browser_is_gone(self):
-        kept = [dict(site=self.lab.site, cookies=[])]
-        with patch.object(pilot_kept, "take", return_value=kept):
-            with patch.object(pilot_kept, "ENDS_S", 0.5), patch.object(pilot_kept, "runs", return_value=True):
-                self.assertNotIn("kept", self.leave(dict(SURE, ended=dict(sure=True)), keep=[self.lab.site])["ended"])
+        asked = dict(keep=[self.lab.site], theirs=self.lab.site + "/two")
+        with patch.object(pilot_kept, "ENDS_S", 0.5), patch.object(pilot_kept, "runs", return_value=True):
+            self.assertEqual(self.leave(dict(SURE, ended=dict(sure=True)), **asked)["ended"], dict(sure=True))
+
+    def test_the_browser_of_a_person_passes_on_how_the_site_knows_them_and_none_of_their_files(self):
+        self.folder.joinpath("estratto.pdf").write_text("x")
+        self.lab.client.call("Storage.setCookies", {"cookies": [dict(url=self.lab.site, name="sid", value="biscotto-finto-1234")]})
+        ended = self.leave(dict(SURE, ended=dict(sure=True, none=True)), theirs=self.lab.site + "/two")["ended"]
+        self.assertTrue(self.gone())
+        self.assertEqual([(one["name"], one["value"]) for one in ended.pop("theirs")], [("sid", "biscotto-finto-1234")])
+        self.assertEqual(ended, dict(sure=True, none=True))
 
     def test_no_file_is_called_like_what_only_the_browser_may_have(self):
         for name in ("estratto_primo-biscotto_1234.pdf", "fattura.pdf"):

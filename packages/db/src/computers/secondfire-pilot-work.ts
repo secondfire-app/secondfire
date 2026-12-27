@@ -249,23 +249,25 @@ export async function pilotAtWork(db: Tx, computerId: string, runId: string | nu
 /**
  * The computer Pilot has for this job. Without one: it is about to be turned on, so the end of the job
  * looks for it even when nobody heard which it was; one that is known already stays. False when the job is over.
+ * `person`: it is for the person to have to themselves.
  */
 export async function keepPilotBrowser(
   db: Tx,
   runId: string,
   job: string,
   browser?: PilotComputer,
+  person?: true,
 ) {
   const kept = await db.$executeRaw`
     UPDATE secondfire_pilot_runs p
     SET browser = CASE WHEN ${browser === undefined} AND p.browser->>'job' = ${job} THEN p.browser
-      ELSE ${JSON.stringify({ ...browser, job })}::jsonb END
+      ELSE ${JSON.stringify({ ...browser, job, person })}::jsonb END
     WHERE p.run_id = ${runId}
       AND EXISTS (SELECT 1 FROM pilot_work w WHERE w.run_id = p.run_id AND w.effect_id = ${job})`;
   return kept === 1;
 }
 
-/** The computer of this job is off, and the job goes on in another one, not known yet. */
+/** The computer of this job is surely off. The job is over, or goes on in another one, not known yet. */
 export async function leavePilotBrowser(db: Tx, runId: string, job: string) {
   await db.$executeRaw`
     UPDATE secondfire_pilot_runs SET browser = jsonb_build_object('job', browser->'job')
@@ -275,7 +277,7 @@ export async function leavePilotBrowser(db: Tx, runId: string, job: string) {
 /** Also once the job has no permission any more: its end has to find it. */
 export async function pilotBrowser(db: Tx, runId: string, job: string) {
   const [row] = await db.$queryRaw<Array<{ browser: PilotComputer }>>`
-    SELECT browser - 'job' AS browser FROM secondfire_pilot_runs
+    SELECT browser - 'job' - 'person' AS browser FROM secondfire_pilot_runs
     WHERE run_id = ${runId} AND browser->>'job' = ${job} AND browser ? 'id'`;
   return row?.browser;
 }
@@ -288,8 +290,9 @@ type ScreenLease = { runId: string; fence: number; expiresAt: Date };
 
 /**
  * Whether Pilot is on for this bot, and where it works right now for this person, while they may use it,
- * beside this computer of the bot. `turn`: the person has that browser to themselves. In one read with the
- * `lease` that a look at any screen needs, so a bot without Pilot costs its people nothing.
+ * beside this computer of the bot. `turn`: the person has that browser to themselves. `theirs`: they had it, and what
+ * they did there may still be in it, until it is surely gone. In one read with the `lease` that a look at any screen
+ * needs, so a bot without Pilot costs its people nothing.
  */
 export async function pilotBrowserOn(
   db: Tx,
@@ -300,6 +303,7 @@ export async function pilotBrowserOn(
   spaceId?: string;
   browser?: PilotComputer;
   turn?: PilotTurn;
+  theirs?: true;
 }> {
   const [row] = await db.$queryRaw<
     Array<
@@ -308,17 +312,19 @@ export async function pilotBrowserOn(
         browser: PilotComputer | null;
         activation: string | null;
         turn: PilotTurn | null;
+        theirs: boolean | null;
       }
     >
   >`
-    SELECT b.space_id AS "spaceId", j.browser, j.activation, t.turn, l."runId", l.fence,
+    SELECT b.space_id AS "spaceId", j.browser, j.theirs, j.activation, t.turn, l."runId", l.fence,
       l."expiresAt"
     FROM (SELECT 1) one
     LEFT JOIN computer_execution_leases l
       ON l."computerId" = ${computerId} AND l."botId" = ${botId}
     LEFT JOIN secondfire_pilot_bots b ON b.bot_id = ${botId}
     LEFT JOIN LATERAL (
-      SELECT p.browser - 'job' AS browser, w.activation, w.run_id, w.effect_id
+      SELECT p.browser - 'job' - 'person' AS browser, p.browser ? 'person' AS theirs, w.activation, w.run_id,
+        w.effect_id
       FROM pilot_work w JOIN secondfire_pilot_runs p ON p.run_id = w.run_id
       JOIN runs r ON r.id = w.run_id
       WHERE w.computer_id = ${computerId} AND w.user_id = ${userId} AND w.bot_id = b.bot_id
@@ -336,12 +342,21 @@ export async function pilotBrowserOn(
         AND e.request #> '{pilot,signIn}' IS NOT NULL
         AND (e.request #>> '{pilot,expiresAt}')::float8 > EXTRACT(EPOCH FROM clock_timestamp()) * 1000
       LIMIT 1) t ON true`;
-  const { spaceId, browser, activation, turn, runId, fence, expiresAt } = row!;
+  const { spaceId, browser, activation, turn, theirs, runId, fence, expiresAt } = row!;
   const lease = runId && fence !== null && expiresAt ? { runId, fence, expiresAt } : null;
   if (!spaceId) return { on: false, lease };
   const mine =
     browser && (await pilotActivation(db, { spaceId, botId, userId }))?.id === activation;
-  return { on: true, lease, spaceId, ...(mine && { browser, ...(turn && { turn }) }) };
+  return {
+    on: true,
+    lease,
+    spaceId,
+    ...(mine && {
+      browser,
+      ...(turn && { turn }),
+      ...((theirs || turn) && { theirs: true as const }),
+    }),
+  };
 }
 
 /** One yes is for one job: once it is over, however it went, the next one asks again. */

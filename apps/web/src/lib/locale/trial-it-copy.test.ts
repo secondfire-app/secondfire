@@ -406,7 +406,11 @@ it("tells what Pilot did, how it ended and who said yes", () => {
 it("asks the person to sign in by themselves in their language", () => {
   italian();
   const ask = { kind: "ask", text: "", pilotSignIn: { site: "https://posta.example" } } as const;
-  expect(pilotTurnCard({ ...ask, status: "answered", answer: "deny", expired: true }).note).toBe(
+  const late = { ...ask, status: "answered", answer: "deny", expired: true } as const;
+  expect(pilotTurnCard(late).note).toBe(
+    "Sono passati dieci minuti. Per riprovare, chiedilo di nuovo al bot.",
+  );
+  expect(pilotTurnCard({ ...late, pilotSignIn: { ...ask.pilotSignIn, closed: true } }).note).toBe(
     "Sono passati dieci minuti e il browser di Pilot è stato chiuso. Per riprovare, chiedilo di nuovo al bot.",
   );
   expect(pilotTurnLine()).toBe("Pilot è fermo e non legge quello che scrivi");

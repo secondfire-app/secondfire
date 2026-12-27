@@ -102,8 +102,12 @@ it("says how it ended, and why when time ran out or the site asked again", async
   expect([card(), note()]).toEqual([expect.stringContaining("Done"), undefined]);
   await show({ ...answered, answer: "deny" });
   expect([card(), note()]).toEqual([expect.stringContaining("Skipped"), undefined]);
-  await show({ ...answered, answer: "deny", expired: true });
+  const late = { ...answered, answer: "deny", expired: true as const };
+  await show(late);
   expect(card()).toContain("Expired");
+  // Nobody calls it closed before it is.
+  expect(note()).toBe("Ten minutes went by. To try again, ask the bot again.");
+  await show({ ...late, pilotSignIn: { ...ask.pilotSignIn, closed: true } });
   expect(note()).toMatch(/^Ten minutes went by and Pilot's browser was closed\./);
   await show({ ...answered, answer: "allow", pilotSignIn: { ...ask.pilotSignIn, again: true } });
   expect(note()).toBe("posta.example still asks to sign in. Pilot has stopped.");
