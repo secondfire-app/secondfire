@@ -95,6 +95,8 @@ export const ComputerStatusSchema = z.object({
   controlHolder: z.enum(["bot", "user", "none"]),
   controlBotId: Id.nullable(),
   takeoverRequested: z.boolean(),
+  /** The help it waits for is a sign-in in Pilot's browser, where Pilot does nothing meanwhile. */
+  pilotSignIn: z.literal(true).optional(), // SECONDFIRE: freefall-engine
   screenAvailable: z.boolean(),
   screenWidth: z.number().int().positive(),
   screenHeight: z.number().int().positive(),

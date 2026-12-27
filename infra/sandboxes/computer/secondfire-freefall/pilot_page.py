@@ -556,11 +556,13 @@ def leave_start(gate, target, session):
             raise Unwatched()
         gate.turn(0.02)
     gate.decide(all_of_them=True)
+    # Its frames do not say that they go.
+    gate.ask_again()
 
 
 def first_page(browser, port, args, check_input, gate):
-    """The page of the job, in a browser that is empty until then. All of it is held from the very first request on:
-    what was stopped while it opened is told with the step."""
+    """The page of the job, in a browser that is empty until then, or again once its person gave it back. All of it is
+    held from the very first request on: what was stopped while it opened is told with the step."""
     browser.check_url(args["url"])
     target, _ = browser.front_tab(port)
     session, url = gate.at[target], args["url"].partition("#")[0]
@@ -572,6 +574,8 @@ def first_page(browser, port, args, check_input, gate):
     if args.get("signIn"):
         gate.secrets |= {cookie["value"] for cookie in args["signIn"]["cookies"]}
         pilot_kept.put(gate.client, args["signIn"])
+    # What the person left there is known before the site can put another one in its place.
+    gate.secrets |= pilot_kept.now(gate.client)
     # From here on the site may have heard of it, whatever goes wrong.
     args["started"] = True
     wrong = gate.client.call("Page.navigate", {"url": args["url"]}, session_id=session, timeout_s=ANSWERS_S).get("errorText")
@@ -591,8 +595,12 @@ def first_page(browser, port, args, check_input, gate):
     # One that never came to rest is open, and nobody saw all of it.
     partly = not calm
     site = front_site(browser, port)[2]
-    # One that nobody said yes to is asked about at the next look, which reads nothing of it either.
-    empty = approved(site, args["sites"]) and gate.wanted and stays_empty(browser, port, args, gate)
+    # One that nobody said yes to is asked about at the next look, which reads nothing of it either. After the person
+    # had the browser there is nobody to ask: it is not where they were to sign in.
+    known = approved(site, args["sites"])
+    if not known and args["op"] == "back":
+        raise Elsewhere(site)
+    empty = known and gate.wanted and stays_empty(browser, port, args, gate)
     stopped = gate.between()
     if stopped.get("leaked"):
         return dict(ok=True, leaked=True, done="done")
@@ -746,6 +754,19 @@ def report(page, args, check_input):
     return dict(ok=True, page=found)
 
 
+def open_page(browser, port, args, check_input):
+    """The page of the job for its person, in an empty browser that Pilot does not go on with."""
+    browser.check_url(args["url"])
+    target, _ = browser.front_tab(port)
+    with contextlib.closing(PilotClient(page_secrets.discover_ws_url(port))) as client:
+        client.connect()
+        session = page_secrets.attach(client, target)
+        check_input(0)
+        args["started"] = True
+        failed = client.call("Page.navigate", {"url": args["url"]}, session_id=session, timeout_s=15).get("errorText")
+    return dict(ok=False, error="freefall_no_page") if failed else dict(ok=True)
+
+
 # Those that send something need the browser held: see pilot_hold.
 LOOKS, GESTURES = dict(capture=capture, check=check, report=report), dict(act=act, login=login)
 
@@ -760,8 +781,10 @@ def step(browser, port, args, check_input, gate=None, known=set):
             gate.open()
         if args.get("reopen"):
             reopen(browser, port, args, check_input, gate)
-        if args["op"] in ("start", "send"):
-            result = dict(start=first_page, send=send)[args["op"]](browser, port, args, check_input, gate)
+        if args["op"] in ("start", "back", "send"):
+            result = dict(start=first_page, back=first_page, send=send)[args["op"]](browser, port, args, check_input, gate)
+        elif args["op"] == "open":
+            result = open_page(browser, port, args, check_input)
         else:
             with contextlib.closing(PilotPage(browser, port, args["sites"], gate)) as page:
                 result = (GESTURES if gate else LOOKS)[args["op"]](page, args, check_input)

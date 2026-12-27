@@ -5,19 +5,31 @@ import { standingPilotLogin } from "./secondfire-pilot-logins.js";
 
 type Tx = Prisma.TransactionClient;
 type Run = Parameters<typeof standingPilotLogin>[1];
+type Whose = Pick<Run, "spaceId" | "userId" | "botId">;
 type Login = Pick<PilotUsedLogin, "site" | "credentialId" | "savedAt">;
+
+/** In `pilot_work.handed`: the browser was given what the person left by themselves, or the person left that site since. */
+export const PILOT_HANDED = { person: "person", left: "left" } as const;
+
+/**
+ * The job, held until the transaction ends, and its turn. Undefined once it is over. Pilot of the bot comes first, as
+ * turning it off ends what is kept before the job.
+ */
+async function going(tx: Tx, run: Run, job: string) {
+  if (!(await lockPilot(tx, run, "start"))) return;
+  const [work] = await tx.$queryRaw<Array<{ turn: bigint }>>`
+    SELECT turn FROM pilot_work WHERE run_id = ${run.id} AND effect_id = ${job} FOR NO KEY UPDATE`;
+  return work;
+}
 
 /**
  * What a job may do with the sign-in of a login hangs on the job, on this very version of the login and on the
  * person's yes for good. Each is held until the transaction ends, so a Stop, a change or a no comes either before
  * all of this, and then nothing is done, or after it, and then finds what was done and takes it away. The order is
- * that of whoever ends them, so none waits for the other forever: Pilot of the bot first, as turning it off ends
- * the kept sign-ins before the job.
+ * that of whoever ends them, so none waits for the other forever.
  */
 async function held(tx: Tx, run: Run, job: string, login: Login) {
-  if (!(await lockPilot(tx, run, "start"))) return;
-  const [work] = await tx.$queryRaw<Array<{ turn: bigint }>>`
-    SELECT turn FROM pilot_work WHERE run_id = ${run.id} AND effect_id = ${job} FOR NO KEY UPDATE`;
+  const work = await going(tx, run, job);
   if (!work) return;
   const [saved] = await tx.$queryRaw<unknown[]>`
     SELECT 1 FROM vault_credentials WHERE id = ${login.credentialId} AND origin = ${login.site}
@@ -41,6 +53,15 @@ const own = (run: Run, job: string, login: Login) => Prisma.sql`
   WHERE b."credentialId" = ${login.credentialId} AND b."spaceId" = ${run.spaceId}
     AND b."userId" = ${run.userId} AND b."botId" = ${run.botId}`;
 
+/** Pilot is still on as when the job began, and the job is not over. */
+const lives = (run: Run, job: string) => Prisma.sql`
+  FROM secondfire_pilot_bots p JOIN pilot_work w ON w.run_id = ${run.id} AND w.effect_id = ${job}
+    AND w.activation = p.activation
+  WHERE p.space_id = ${run.spaceId} AND p.bot_id = ${run.botId}`;
+const theirs = (run: Whose, site: string) => Prisma.sql`
+  s.space_id = ${run.spaceId} AND s.user_id = ${run.userId} AND s.bot_id = ${run.botId}
+  AND s.site = ${site}`;
+
 /** What is there is of this very login, yes and activation. */
 const same = (run: Run, job: string, login: Login, { grant }: Hold) => Prisma.sql`
   FROM (SELECT b.id, v."updatedAt" AT TIME ZONE 'UTC' AS saved_at, p.activation
@@ -50,7 +71,8 @@ const same = (run: Run, job: string, login: Login, { grant }: Hold) => Prisma.sq
 
 /**
  * This job signed in with this login, on a yes for good: from now on what the site knows of it is this job's to keep.
- * What an earlier job left stays until this one ends for sure. A later job's is not touched.
+ * What an earlier job, or the person by themselves, left stays until this one ends for sure. A later job's is not
+ * touched.
  */
 export async function claimPilotSignIn(tx: Tx, run: Run, job: string, login: Login) {
   const hold = await held(tx, run, job, login);
@@ -66,7 +88,7 @@ export async function claimPilotSignIn(tx: Tx, run: Run, job: string, login: Log
       job = EXCLUDED.job, turn = EXCLUDED.turn, updated_at = clock_timestamp(),
       ciphertext = CASE WHEN (s.saved_at, s.activation, s.grant_id)
         = (EXCLUDED.saved_at, EXCLUDED.activation, EXCLUDED.grant_id) THEN s.ciphertext END
-    WHERE s.turn < EXCLUDED.turn OR s.job = EXCLUDED.job`;
+    WHERE s.turn <= EXCLUDED.turn`;
 }
 
 /** What was kept of this login, for this job from now on, and the yes that allows it. */
@@ -75,8 +97,7 @@ export async function takePilotSignIn(tx: Tx, run: Run, job: string, login: Logi
   if (!hold) return;
   const [row] = await tx.$queryRaw<Array<{ link: string; ciphertext: string }>>`
     UPDATE pilot_sign_ins s SET job = ${job}, turn = ${hold.turn}
-    ${same(run, job, login, hold)} AND s.ciphertext IS NOT NULL
-      AND (s.turn < ${hold.turn} OR s.job = ${job})
+    ${same(run, job, login, hold)} AND s.ciphertext IS NOT NULL AND s.turn <= ${hold.turn}
     RETURNING s.link_id AS link, s.ciphertext`;
   return row && { ...row, since: hold.since, grant: hold.grant };
 }
@@ -97,17 +118,24 @@ export async function handPilotSignIn(tx: Tx, run: Run, job: string, login: Logi
   return true;
 }
 
-/** The sign-ins that this job may still write. */
-export function pilotSignInsOf(db: Pick<Tx, "$queryRaw">, job: string) {
-  return db.$queryRaw<Array<Login & { link: string }>>`
+/** The sign-ins that this job may still write: of saved logins, and where the person got in by themselves. */
+export async function pilotSignInsOf(db: Pick<Tx, "$queryRaw">, job: string) {
+  const byPerson = await db.$queryRaw<Array<{ site: string; link?: undefined }>>`
+    SELECT site FROM pilot_person_sign_ins WHERE job = ${job} ORDER BY site`;
+  const logins = await db.$queryRaw<Array<Login & { link: string }>>`
     SELECT s.link_id AS link, b."credentialId", v.origin AS site,
       to_char(s.saved_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "savedAt"
     FROM pilot_sign_ins s JOIN vault_credential_bots b ON b.id = s.link_id
     JOIN vault_credentials v ON v.id = b."credentialId" AND v.origin IS NOT NULL
     WHERE s.job = ${job} ORDER BY s.link_id`;
+  return [...byPerson, ...logins];
 }
 
-/** At a sure end. Nothing is written once any of what the job had is not so any more. */
+/**
+ * At a sure end. Nothing is written once any of what the job had is not so any more. One site has one sign-in: this one
+ * takes the place of what the person left by themselves. From then on it is no job's: this one may go on in another
+ * browser, which knows nothing of it.
+ */
 export async function keepPilotSignIn(
   tx: Tx,
   run: Run,
@@ -117,9 +145,21 @@ export async function keepPilotSignIn(
 ) {
   const hold = await held(tx, run, job, login);
   if (!hold) return;
-  await tx.$executeRaw`
-    UPDATE pilot_sign_ins s SET ciphertext = ${ciphertext}, updated_at = clock_timestamp()
+  const kept = await tx.$executeRaw`
+    UPDATE pilot_sign_ins s SET ciphertext = ${ciphertext}, job = '', updated_at = clock_timestamp()
     ${same(run, job, login, hold)} AND s.job = ${job}`;
+  if (kept)
+    await tx.$executeRaw`
+      DELETE FROM pilot_person_sign_ins s WHERE ${theirs(run, login.site)} AND s.turn <= ${hold.turn}`;
+}
+
+/** What this job could not open just now stays for the next one. Nothing of this job is written in its place. */
+export async function returnPilotSignIn(db: Pick<Tx, "$executeRaw">, job: string, site: string) {
+  await db.$executeRaw`
+    UPDATE pilot_sign_ins s SET job = '' FROM vault_credential_bots b, vault_credentials v
+    WHERE s.job = ${job} AND b.id = s.link_id AND v.id = b."credentialId" AND v.origin = ${site}`;
+  await db.$executeRaw`
+    UPDATE pilot_person_sign_ins SET job = '' WHERE job = ${job} AND site = ${site}`;
 }
 
 /** What this job was given, or left, for a site. A later job's stays. */
@@ -127,16 +167,135 @@ export async function forgetPilotSignIn(db: Pick<Tx, "$executeRaw">, job: string
   await db.$executeRaw`
     DELETE FROM pilot_sign_ins s USING vault_credential_bots b, vault_credentials v
     WHERE s.job = ${job} AND b.id = s.link_id AND v.id = b."credentialId" AND v.origin = ${site}`;
+  await db.$executeRaw`DELETE FROM pilot_person_sign_ins WHERE job = ${job} AND site = ${site}`;
+}
+
+async function dropLoginSignIns(tx: Tx, run: Whose, site: string, until = Prisma.empty) {
+  await tx.$executeRaw`
+    DELETE FROM pilot_sign_ins s USING vault_credential_bots b, vault_credentials v
+    WHERE b.id = s.link_id AND v.id = b."credentialId" AND v.origin = ${site}
+      AND s.space_id = ${run.spaceId} AND s.user_id = ${run.userId} AND s.bot_id = ${run.botId}
+      ${until}`;
+}
+
+/**
+ * The person had the browser of this job to themselves on this site: what it knows of them is this job's to keep. What
+ * was kept before stays until this job ends for sure.
+ */
+export async function claimPilotPersonSignIn(tx: Tx, run: Run, job: string, site: string) {
+  const work = await going(tx, run, job);
+  if (!work) return;
+  await tx.$executeRaw`
+    INSERT INTO pilot_person_sign_ins AS s
+      (space_id, user_id, bot_id, site, activation, job, turn)
+    SELECT p.space_id, ${run.userId}, p.bot_id, ${site}, p.activation, ${job}, ${work.turn}
+    ${lives(run, job)}
+    ON CONFLICT (space_id, user_id, bot_id, site) DO UPDATE SET activation = EXCLUDED.activation,
+      job = EXCLUDED.job, turn = EXCLUDED.turn, updated_at = clock_timestamp(),
+      ciphertext = CASE WHEN s.activation = EXCLUDED.activation THEN s.ciphertext END
+    WHERE s.turn <= EXCLUDED.turn`;
+}
+
+/** What was kept where the person signed in by themselves, for this job from now on. */
+export async function takePilotPersonSignIn(tx: Tx, run: Run, job: string, site: string) {
+  const work = await going(tx, run, job);
+  if (!work) return;
+  const [row] = await tx.$queryRaw<Array<{ ciphertext: string }>>`
+    UPDATE pilot_person_sign_ins s SET job = ${job}, turn = ${work.turn}
+    FROM (SELECT p.activation ${lives(run, job)}) now
+    WHERE ${theirs(run, site)} AND s.activation = now.activation AND s.ciphertext IS NOT NULL
+      AND s.turn <= ${work.turn}
+    RETURNING s.ciphertext`;
+  return row;
+}
+
+/** As `handPilotSignIn`: the person may have left the site since, or the job may be over. */
+export async function handPilotPersonSignIn(tx: Tx, run: Run, job: string, site: string) {
+  if (!(await going(tx, run, job))) return false;
+  const [row] = await tx.$queryRaw<unknown[]>`
+    SELECT 1 FROM pilot_person_sign_ins s, (SELECT p.activation ${lives(run, job)}) now
+    WHERE ${theirs(run, site)} AND s.activation = now.activation AND s.job = ${job}
+    FOR KEY SHARE OF s`;
+  if (!row) return false;
+  await tx.$executeRaw`UPDATE pilot_work SET handed = ${PILOT_HANDED.person} WHERE run_id = ${run.id}`;
+  return true;
+}
+
+/**
+ * At a sure end. A site the person left meanwhile has no row any more, and gets none. This one takes the place of what
+ * was kept of a saved login there.
+ */
+export async function keepPilotPersonSignIn(
+  tx: Tx,
+  run: Run,
+  job: string,
+  site: string,
+  ciphertext: string,
+) {
+  const work = await going(tx, run, job);
+  if (!work) return;
+  // In the order of whoever leaves a site, so that none of the two waits for the other forever.
+  await dropLoginSignIns(
+    tx,
+    run,
+    site,
+    Prisma.sql`AND s.turn <= ${work.turn} AND EXISTS (
+      SELECT 1 FROM pilot_person_sign_ins s, (SELECT p.activation ${lives(run, job)}) now
+      WHERE ${theirs(run, site)} AND s.job = ${job} AND s.activation = now.activation)`,
+  );
+  await tx.$executeRaw`
+    UPDATE pilot_person_sign_ins s
+    SET ciphertext = ${ciphertext}, job = '', updated_at = clock_timestamp()
+    FROM (SELECT p.activation ${lives(run, job)}) now
+    WHERE ${theirs(run, site)} AND s.job = ${job} AND s.activation = now.activation`;
+}
+
+/** The sites whose sign-in is kept for this person and bot, however it got there. Never what is kept. */
+export function pilotSignedInSites(
+  db: Pick<Tx, "$queryRaw">,
+  { spaceId, userId, botId }: Whose,
+): Promise<Array<{ site: string }>> {
+  return db.$queryRaw`
+    SELECT site FROM pilot_person_sign_ins
+    WHERE space_id = ${spaceId} AND user_id = ${userId} AND bot_id = ${botId} AND ciphertext IS NOT NULL
+    UNION
+    SELECT v.origin FROM pilot_sign_ins s
+    JOIN vault_credential_bots b ON b.id = s.link_id
+    JOIN vault_credentials v ON v.id = b."credentialId" AND v."updatedAt" AT TIME ZONE 'UTC' = s.saved_at
+    WHERE s.space_id = ${spaceId} AND s.user_id = ${userId} AND s.bot_id = ${botId}
+      AND v.origin IS NOT NULL AND s.ciphertext IS NOT NULL
+    ORDER BY site`;
+}
+
+/**
+ * Takes away what is kept of one site. A job that is still going on has nothing to write to any more, and one whose
+ * browser was given that ends at its next step. The job comes first, as for whoever hands it over.
+ */
+export async function leavePilotSite(tx: Tx, run: Whose, site: string) {
+  await tx.$executeRaw`
+    UPDATE pilot_work SET handed = ${PILOT_HANDED.left}
+    WHERE space_id = ${run.spaceId} AND user_id = ${run.userId} AND bot_id = ${run.botId}
+      AND handed IS NOT NULL AND ${site} = ANY(sites)`;
+  await dropLoginSignIns(tx, run, site);
+  await tx.$executeRaw`DELETE FROM pilot_person_sign_ins s WHERE ${theirs(run, site)}`;
 }
 
 /**
  * When the keys of the vault changed: every site is signed in to anew, and nothing stays under an old key. A job that
- * is about to write waits, and then finds nothing to write to. Before this table is there, nothing is under any key.
+ * is about to write waits, and then finds nothing to write to. Before a table is there, nothing is under any key.
  */
 export async function emptyPilotSignIns(tx: Tx) {
-  const [found] = await tx.$queryRaw<Array<{ there: boolean }>>`
-    SELECT to_regclass('pilot_sign_ins') IS NOT NULL AS there`;
-  if (!found?.there) return 0;
-  await tx.$executeRaw`LOCK TABLE pilot_sign_ins IN SHARE ROW EXCLUSIVE MODE`;
-  return tx.$executeRaw`DELETE FROM pilot_sign_ins`;
+  const [found] = await tx.$queryRaw<Array<{ logins: boolean; persons: boolean }>>`
+    SELECT to_regclass('pilot_sign_ins') IS NOT NULL AS logins,
+      to_regclass('pilot_person_sign_ins') IS NOT NULL AS persons`;
+  let gone = 0;
+  if (found?.logins) {
+    await tx.$executeRaw`LOCK TABLE pilot_sign_ins IN SHARE ROW EXCLUSIVE MODE`;
+    gone += await tx.$executeRaw`DELETE FROM pilot_sign_ins`;
+  }
+  if (found?.persons) {
+    await tx.$executeRaw`LOCK TABLE pilot_person_sign_ins IN SHARE ROW EXCLUSIVE MODE`;
+    gone += await tx.$executeRaw`DELETE FROM pilot_person_sign_ins`;
+  }
+  return gone;
 }

@@ -32,12 +32,13 @@ PAGES = {
 class FirstPageTest(PageTest):
     pages = PAGES
 
-    def start(self, path, at=None, begins="about:blank", **more):
+    def start(self, path, at=None, begins="about:blank", ready=lambda: None, **more):
         self.lab.end()
         self.lab.join()
         self.lab.client.call("Page.navigate", {"url": begins}, session_id=self.lab.session)
         while self.lab.browser.front_tab(self.lab.port)[1] != begins:
             time.sleep(0.02)
+        ready()
         self.lab.posts.clear()
         found = self.lab.step("start", url=at or self.lab.site + path, expiresAt=int(time.time() * 1000) + 60_000, **more)
         self.lab.join()
@@ -74,6 +75,18 @@ class FirstPageTest(PageTest):
                 found = self.start("/reads", begins=self.lab.site + begins)
                 self.assertEqual((found.get("done"), {"kept", "leaked", "late"} & found.keys()), ("done", set()), found)
                 self.assertEqual(self.lab.end(), dict(sure=True))
+
+    def test_a_job_that_only_looks_does_not_wait_for_the_frames_of_the_new_tab_page(self):
+        """The one of Chrome has an empty frame, which never says that it goes."""
+        def framed():
+            tree, end = {}, time.monotonic() + 10
+            while not tree.get("childFrames"):
+                self.assertLess(time.monotonic(), end)
+                tree = self.lab.client.call("Page.getFrameTree", session_id=self.lab.session)["frameTree"]
+                time.sleep(0.02)
+            time.sleep(0.2)
+        self.assertEqual(self.start("/reads", begins="chrome://new-tab-page/", ready=framed)["done"], "done")
+        self.assertEqual(self.lab.end(), dict(sure=True))
 
     def test_no_address_is_asked_for_while_that_page_is_still_there(self):
         self.lab.gets.clear()

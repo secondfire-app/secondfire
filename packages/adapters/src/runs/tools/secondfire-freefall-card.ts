@@ -1,5 +1,5 @@
 import type { FreefallPlan, MessageBlock } from "@rakazo/contracts";
-import { freefallPlanDetail, freefallPlanTitle } from "@rakazo/contracts";
+import { freefallPlanDetail, freefallPlanTitle, PilotPlanSchema } from "@rakazo/contracts";
 import { describeFreefallAction } from "@rakazo/core";
 
 export type FreefallCard = {
@@ -21,6 +21,7 @@ export function buildFreefallProposalAskBlock(
   card?: FreefallCard,
 ): Extract<MessageBlock, { kind: "ask" }> {
   const described = describeFreefallAction(toolName, args, secrets, { elementLabels });
+  const turn = toolName === "pilot_work" && PilotPlanSchema.safeParse(args.pilot).data?.signIn;
   if (toolName === "browser_act" && card?.engine) {
     const { login } = card.engine;
     described.title = freefallPlanTitle(card.engine);
@@ -39,6 +40,7 @@ export function buildFreefallProposalAskBlock(
     ...(allowAlways && card?.temporaryTarget ? { temporaryTarget: card.temporaryTarget } : {}),
     ...(card?.site ? { site: card.site } : {}),
     text: described.title,
+    ...(turn && { pilotSignIn: { site: turn.site } }),
     ...(described.detail
       ? {
           detail: described.detail,
@@ -47,11 +49,11 @@ export function buildFreefallProposalAskBlock(
       : {}),
     status: "pending",
     actions: [
-      { id: "allow", label: "Confirm" },
+      { id: "allow", label: turn ? "I'm done" : "Confirm" },
       ...(allowAlways
         ? [{ id: "always", label: card?.site ? "Always allow on this site" : "Always allow" }]
         : []),
-      { id: "deny", label: "Stop" },
+      { id: "deny", label: turn ? "Skip" : "Stop" },
     ],
   };
 }

@@ -14,6 +14,16 @@ import { COMPUTER_LIFECYCLE_TIMEOUT_MS } from "./computer";
 import { setPilotStarted, usePilotStarted } from "./secondfire-pilot-started";
 
 export type PilotChat = { botId?: string; groupId?: string; sideThreadId?: string };
+/** The computer's screen, which can stop the work of the chat it was opened from. */
+export const computerRoute = (
+  botId: string,
+  name: string,
+  { groupId, sideThreadId }: Omit<PilotChat, "botId">,
+) => ({
+  pathname: "/computer" as const,
+  params: { botId, name, ...(groupId ? { groupId } : sideThreadId && { sideThreadId }) },
+});
+
 /** Shows a message over the screen, as `Alert.alert` does. */
 type Tell = (title: string, message?: string) => void;
 

@@ -5,6 +5,7 @@ import contextlib
 import json
 import os
 import re
+import shutil
 import stat
 import time
 from pathlib import Path
@@ -12,12 +13,15 @@ from urllib.parse import quote, unquote, urlsplit
 
 import page_secrets
 from pilot_client import close_tabs, own_process, tabs
+from pilot_guard import there
 
 # The most one site may have, and all of them: an answer to the server has a limit of its own.
 MOST_SITE, MOST_ALL = 150_000, 350_000
 MOST_FILE, MOST_FILES = 25 << 20, 10
 # How long all of it may take, and a file that is still on its way.
 ENDS_S, ARRIVES_S = 12, 8
+# How long the pages of the person may take to be gone.
+CLOSES_S = 8
 
 
 def host_of(site):
@@ -29,6 +33,12 @@ def private(cookie):
     """One that a browser sends to its own address alone, only with https, and never shows to a script."""
     return bool(cookie.get("httpOnly") and cookie.get("secure") and cookie["name"]
                 and not cookie["domain"].startswith(".") and not cookie.get("partitionKey"))
+
+
+def goes(cookie, host):
+    """Whether a browser sends it to this address."""
+    domain = cookie["domain"].lower()
+    return f".{host}".endswith(domain) if domain.startswith(".") else domain == host
 
 
 def put(client, one):
@@ -58,6 +68,40 @@ def take(client, sites):
             total += size
             found.append(dict(site=site, cookies=mine))
     return found
+
+
+def only(browser, url):
+    """The person gave the browser back. Close all that they left, unread, and leave only the cookies that go to this
+    one site. False when something of theirs may still be there: then nothing of Pilot comes near it."""
+    try:
+        with contextlib.closing(page_secrets.connect(browser.cdp_port())) as client:
+            empty = client.call("Target.createTarget", {"url": "about:blank"})["targetId"]
+            end = time.monotonic() + CLOSES_S
+            # A page that goes away can still open another one.
+            while left := {target: one for target, one in there(client).items() if target != empty}:
+                if time.monotonic() >= end:
+                    return False
+                close_tabs(client, {target for target, one in left.items() if one["type"] == "page"}, 2)
+                for target in (target for target, one in left.items() if one["type"] != "page"):
+                    with contextlib.suppress(RuntimeError):
+                        client.call("Target.closeTarget", {"targetId": target})
+                time.sleep(0.02)
+            host, site = urlsplit(url).hostname, url.partition("?")[0]
+            theirs = [one for one in client.call("Storage.getCookies")["cookies"] if goes(one, host) and not one.get("partitionKey")]
+            client.call("Storage.clearCookies")
+            for one in theirs:
+                given = {key: one[key] for key in ("name", "value", "path", "secure", "httpOnly", "sameSite") if key in one}
+                given.update(dict(domain=one["domain"]) if one["domain"].startswith(".") else dict(url=site))
+                given.update({} if one.get("session") or one["expires"] <= 0 else dict(expires=one["expires"]))
+                # One that this browser does not take back is one the site has to give again.
+                with contextlib.suppress(RuntimeError):
+                    client.call("Storage.setCookies", {"cookies": [given]})
+        # What they downloaded is theirs, and the bot never gets it.
+        for one in downloads().iterdir() if downloads().is_dir() else ():
+            shutil.rmtree(one) if one.is_dir() and not one.is_symlink() else one.unlink()
+        return True
+    except Exception:  # noqa: BLE001 - whatever it was, nobody knows what is still there.
+        return False
 
 
 # What a seal, a picture or a name of ours holds is no text of the page.

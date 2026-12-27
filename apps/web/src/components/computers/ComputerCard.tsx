@@ -49,6 +49,7 @@ export function ComputerCard({
   botId,
   runId,
   canRelease = false,
+  still = true, // SECONDFIRE: freefall-engine
   onOpen,
   onRelease,
 }: {
@@ -57,6 +58,7 @@ export function ComputerCard({
   runId?: string;
   /** Only the person the bot asked may answer the request. */
   canRelease?: boolean;
+  still?: boolean; // SECONDFIRE: freefall-engine
   onOpen: (botId: string | undefined, takeControl?: boolean) => void;
   onRelease: (
     botId: string,
@@ -71,6 +73,7 @@ export function ComputerCard({
         botId={botId}
         runId={runId}
         canRelease={canRelease}
+        still={still} // SECONDFIRE: freefall-engine
         onOpen={onOpen}
         onRelease={onRelease}
       />
@@ -84,6 +87,7 @@ function PendingComputerCard({
   botId,
   runId,
   canRelease,
+  still, // SECONDFIRE: freefall-engine
   onOpen,
   onRelease,
 }: {
@@ -91,6 +95,8 @@ function PendingComputerCard({
   botId: string | undefined;
   runId?: string;
   canRelease: boolean;
+  /** Whether it shows the screen: never one where the person signs in. */
+  still: boolean; // SECONDFIRE: freefall-engine
   onOpen: (botId: string | undefined, takeControl?: boolean) => void;
   onRelease: (
     botId: string,
@@ -103,7 +109,7 @@ function PendingComputerCard({
   const preview = useQuery({
     ...queries.computer.preview.queryOptions({ input: { botId: botId ?? "", runId } }),
     // A card with no run (an imported one) never answers or shows a later request.
-    enabled: Boolean(botId && runId),
+    enabled: still && Boolean(botId && runId), // SECONDFIRE: freefall-engine
     retry: false,
     // A later request must never paint an earlier screen, and a return to the tab redraws it.
     gcTime: 0,
@@ -147,7 +153,7 @@ function PendingComputerCard({
           <PreviewStatus thumbnail />
           <img src={image} alt="" className="block h-auto w-full" draggable={false} />
         </button>
-      ) : preview.isPending && botId && runId ? (
+      ) : still && preview.isPending && botId && runId ? ( // SECONDFIRE: freefall-engine
         <Skeleton className="mt-3 aspect-[16/10] w-full rounded-lg" />
       ) : null}
       <FormActions className="mt-3">

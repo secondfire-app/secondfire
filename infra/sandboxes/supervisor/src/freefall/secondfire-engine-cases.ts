@@ -128,6 +128,7 @@ export async function verifyEngineRoute(
   for (const bad of [
     { ...start, sites: undefined },
     { ...check, x: 1 },
+    { ...start, op: "back", url: "https://ada@shop.example/" },
     { ...act, pin: undefined },
     { ...act, seal: "a" },
     { ...check, sites: [] },
@@ -140,6 +141,7 @@ export async function verifyEngineRoute(
     [check, false],
     [act, true],
     [start, true],
+    [{ ...start, op: "back" }, true],
     [end, true],
   ] as const)
     expect(await (await send(body, "run:2")).json()).toMatchObject({ ok: false, uncertain });
@@ -161,6 +163,7 @@ export async function verifyEngineRoute(
     [check, false],
     [act, true],
     [start, true],
+    [{ ...start, op: "back" }, true],
   ] as const) {
     mock.exec.mockRejectedValueOnce(new Error("interrupted"));
     expect(await (await send(body, "run:2")).json()).toMatchObject({ stopped: true, uncertain });

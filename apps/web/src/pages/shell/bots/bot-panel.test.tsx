@@ -31,6 +31,7 @@ vi.mock("../../../lib/query/rpc", () => {
       emailAddress: vi.fn(async () => null),
       claimEmailAddress: vi.fn(async () => ({ address: "ada@bots.test" })),
     },
+    pilot: { signIns: vi.fn(async () => []) }, // SECONDFIRE: freefall-engine
     botAvatars: { generation: vi.fn(async () => ({ available: false })) },
     voice: { voices: vi.fn().mockResolvedValue([]) },
     models: {

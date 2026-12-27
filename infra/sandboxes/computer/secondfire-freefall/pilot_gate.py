@@ -253,7 +253,10 @@ class Gate(Ends):
             raise Unwatched()
         self.lines.begin(talks)
         self.all_watched()
-        # Whoever is there says so again: a page that went without a word is nobody to wait for.
+        self.ask_again()
+
+    def ask_again(self):
+        """Whoever is there says so again: a page that went without a word is nobody to wait for."""
         self.pages, self.gone, self.here = {page: session for page, session in self.pages.items() if self.silent(session)}, set(), set()
         self.untell()
         asked = {number: session for number, session in self.tell("begin()").items() if not self.silent(session)}

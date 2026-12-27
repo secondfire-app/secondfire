@@ -1,3 +1,4 @@
+import { ORPCError } from "@orpc/server";
 import type { ComputerRef } from "@rakazo/adapter-kit";
 import { pilotRef, wakeableComputerRef } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
@@ -7,6 +8,7 @@ import { addScreenProxyCapability } from "@rakazo/core/node/screen-capability";
 import type { PrismaClient } from "@rakazo/db";
 import {
   IsolationError,
+  notePilotPerson,
   PrivateChatComputerOffError,
   pilotBrowserOn,
   runAsSystem,
@@ -53,34 +55,52 @@ async function signInNow(prisma: PrismaClient, id: string | undefined, userId: s
  * While a job of Pilot is on, the person whose job it is watches Pilot's browser where they always watch the
  * bot's screen. Without `link` there is none: then it is the bot's screen, as ever, and `scope` goes with
  * its link. Nobody else sees Pilot's. This takes the place of the read before a look at the bot's screen.
+ * `interactive`: they hold the screen, which gives them Pilot's browser only while it is theirs to sign in with.
  */
 export async function pilotScreenLink(
   { prisma, sandbox, env }: Pick<RouterDeps, "prisma" | "sandbox" | "env">,
   { actor, sessionId, browserSessionCookie }: Viewer,
   bot: { id: string; screenGeneration: number },
   computer: Watched,
+  interactive = false,
 ): Promise<{ link?: { url: string | null }; scope?: PilotScreenScope } & Read> {
   const place = { botId: bot.id, computerId: computer.id };
-  const { on, browser, lease } = await browserOn(prisma, place, actor.userId);
+  const { on, browser, turn, lease } = await browserOn(prisma, place, actor.userId);
+  if (interactive && !turn) return { lease };
   const scope = on ? { viewer: actor.userId } : undefined;
   if (!browser) return { scope, lease };
   const signIn = await signInNow(prisma, sessionId, actor.userId);
+  const ref = pilotRef(await wakeableComputerRef(prisma, computer), browser);
+  const context = await computerScreenContext(prisma, actor, computer.id, bot.id, "screen", lease);
   const session = signIn
     ? await sandbox
         .connectScreen(
-          pilotRef(await wakeableComputerRef(prisma, computer), browser),
-          { view: "stream", interactive: false },
-          await computerScreenContext(prisma, actor, computer.id, bot.id, "screen", lease),
+          ref,
+          {
+            view: "stream",
+            interactive,
+            ...(interactive && { controlToken: computer.controlLeaseId ?? undefined }),
+          },
+          context,
         )
         .catch((error: unknown) => {
           getLogger().warn("computer.pilot_screen_failed", { error });
         })
     : undefined;
+  if (interactive && session?.url) {
+    const now = await browserOn(prisma, place, actor.userId);
+    if (now.turn?.id !== turn!.id) {
+      // They gave it back meanwhile, and by now it is Pilot's again.
+      await sandbox.setScreenControl!(ref, false, context);
+      return { link: { url: null } };
+    }
+    await notePilotPerson(prisma, { ...now.turn, id: `person:${turn!.id}` });
+  }
   if (session?.url)
     return {
       link: {
         url: addScreenProxyCapability(
-          withViewOnly(session.url, true),
+          withViewOnly(session.url, !interactive),
           env.screenProxySecret,
           env.webOrigin,
           {
@@ -107,8 +127,8 @@ export async function pilotScreenLink(
 }
 
 /**
- * The computer to take a still picture of, for this person. `holds`: whether the picture may still be
- * handed over once it is there, since taking it can last.
+ * The computer to take a still picture of, for this person. None while they sign in there. `holds`: whether
+ * the picture may still be handed over once it is there, since taking it can last.
  */
 export async function pilotPictured(
   prisma: PrismaClient,
@@ -118,15 +138,27 @@ export async function pilotPictured(
   ref: ComputerRef,
 ) {
   const place = { botId, computerId };
-  const { browser, lease } = await browserOn(prisma, place, actor.userId);
+  const { browser, turn, lease } = await browserOn(prisma, place, actor.userId);
+  if (turn) return {};
   if (!browser) return { ref, lease, holds: async () => true };
   const session = await signInNow(prisma, sessionId, actor.userId);
   const pilot = { viewer: actor.userId, browser: browser.id, session };
   return {
     ref: pilotRef(ref, browser),
     lease,
-    holds: () => pilotLinkHolds(prisma, { ...place, pilot }),
+    holds: () => pilotLinkHolds(prisma, { ...place, pilot }, undefined, "picture"),
   };
+}
+
+/** What a person does to sign in is never recorded to be taught. */
+export async function assertNoPilotTurn(
+  prisma: PrismaClient,
+  { userId }: Actor,
+  botId: string,
+  computerId: string,
+) {
+  if ((await browserOn(prisma, { botId, computerId }, userId)).turn)
+    throw new ORPCError("CONFLICT", { message: "Computer is busy" });
 }
 
 /** The same right to the bot that the link was given on, with the same computer. */
@@ -147,18 +179,22 @@ const stillTheirs = (
 
 /**
  * Whether a link to watch still leads where its person should look now, and is still theirs. Asked again every
- * second. `visitor`: the sign-in of the browser that opens the page of the screen.
+ * second. `visitor`: the sign-in of the browser that opens the page of the screen. `use`: whether it also carries
+ * their keyboard and mouse, which reach Pilot's browser only while it is theirs, or is a picture, which is taken
+ * only while it is not.
  */
 export async function pilotLinkHolds(
   prisma: PrismaClient,
   { pilot, ...place }: Place & Pick<ScreenCapabilityScope, "pilot">,
   visitor?: () => Promise<string | undefined>,
+  use: boolean | "picture" = false,
 ) {
   if (!pilot) return true;
   return runAsSystem("check whose screen link this is", async () => {
     const { viewer, session } = pilot;
-    const { spaceId, browser } = await browserOn(prisma, place, viewer);
-    if (browser?.id !== pilot.browser) return false;
+    const { spaceId, browser, turn } = await browserOn(prisma, place, viewer);
+    if (browser?.id !== pilot.browser || (use && (use === "picture") === Boolean(turn)))
+      return false;
     if (!browser) return true;
     if (!session || !spaceId) return false;
     const [id] = session.split(" ");

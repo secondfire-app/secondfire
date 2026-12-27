@@ -5,12 +5,13 @@ import {
   holdsUserControl,
   sandboxKindCapabilities,
 } from "@rakazo/adapters";
-import type { ComputerProposal, ComputerStatus } from "@rakazo/contracts"; // SECONDFIRE: command-lab
+import type { ComputerStatus } from "@rakazo/contracts";
 import { ComputerBackupSchema, ComputerHomeInventorySchema } from "@rakazo/contracts";
 import { ACTIVE_RUN_STATUSES, isConfirmedCommandLease, isFreefallEnabled } from "@rakazo/core"; // SECONDFIRE: command-lab
 import type { PrismaClient } from "@rakazo/db";
 import { readJsonColumn, runsOnComputer } from "@rakazo/db";
 import { commandPreviewAvailable } from "./secondfire-command-preview.js"; // SECONDFIRE: command-lab
+import type { PendingProposal } from "./secondfire-pending-proposal.js"; // SECONDFIRE: command-lab
 
 /** What this bot is doing with its computer: which run holds it, and whether one waits for a person. */
 export async function resolveComputerWork(
@@ -57,7 +58,7 @@ interface ComputerWork {
   takeoverRequested: boolean;
   /** The person the waiting run asked for help. Only they may answer it. */
   takeoverUserId?: string | null;
-  pendingProposal?: ComputerProposal; // SECONDFIRE: command-lab
+  pendingProposal?: PendingProposal; // SECONDFIRE: command-lab
 }
 
 /** Only an explicit null confirms a first boot with no machine to stop. */
@@ -102,6 +103,7 @@ export function toComputerStatus(
   viewerId?: string,
 ): ComputerStatus {
   const commandClaim = isConfirmedCommandLease(computer?.controlLeaseId); // SECONDFIRE: command-lab
+  const signIn = work.pendingProposal?.pilotSignIn && isFreefallEnabled(); // SECONDFIRE: freefall-engine
   const controlledByOther = Boolean(
     !commandClaim && // SECONDFIRE: command-lab
       viewerId &&
@@ -173,7 +175,10 @@ export function toComputerStatus(
     controlBotId: commandClaim ? null : (computer?.controlBotId ?? null), // SECONDFIRE: command-lab
     // Skip and I'm done are answered only by the person the bot asked, so anyone else is told
     // nothing is pending for them and offers Hand back control instead.
-    takeoverRequested: work.takeoverRequested && (!viewerId || work.takeoverUserId === viewerId),
+    // SECONDFIRE: freefall-engine
+    takeoverRequested:
+      signIn || (work.takeoverRequested && (!viewerId || work.takeoverUserId === viewerId)),
+    ...(signIn && { pilotSignIn: true }), // SECONDFIRE: freefall-engine
     screenAvailable: !computer?.maintenanceId && (state === "running" || state === "booting"),
     screenWidth: capabilities.screen.width,
     screenHeight: capabilities.screen.height,
@@ -205,9 +210,11 @@ export function toComputerStatus(
         }
       : {}),
     // SECONDFIRE: command-lab
-    ...(commandPreviewAvailable(computer, state, capabilities) ? { commandPreviewLab: true } : {}),
+    ...(!signIn && commandPreviewAvailable(computer, state, capabilities)
+      ? { commandPreviewLab: true }
+      : {}),
     // SECONDFIRE: command-lab
-    ...(work.pendingProposal && isFreefallEnabled() && !capabilities.unavailable
+    ...(work.pendingProposal && !signIn && isFreefallEnabled() && !capabilities.unavailable
       ? { pendingProposal: work.pendingProposal }
       : {}),
     ...(diskFull ? { diskFullPercent: diskPercent } : {}),

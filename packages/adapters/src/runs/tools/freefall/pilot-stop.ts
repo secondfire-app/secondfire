@@ -16,7 +16,10 @@ import {
   endPilotWork,
   freefallAccess,
   Prisma,
+  pilotTurnScreens,
+  releaseUserControl,
 } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
 import { USER_COMPUTER_ACT_TOOL } from "../../../computers/host/user-computer-tools.js";
 import { advisoryLock } from "../../../locks/advisory-lock.js";
 import type { BurnedStart, StopDeps } from "./pilot-admission.js";
@@ -37,6 +40,8 @@ type PilotTarget = {
   started: boolean;
   device: boolean;
   effectIds: string[];
+  /** How this run's person holds the bot's screen, when the Stop came in their own turn at the browser. */
+  leaseId?: string;
 };
 type Deps = StopDeps & { events: Pick<ThreadEvents, "notify" | "publishSpaceChange"> };
 
@@ -270,6 +275,7 @@ export async function revokePilotWork(
   if (!stopId || !pilotIds.length) return retried;
   await tx.$executeRaw`DELETE FROM secondfire_freefall_temporary WHERE run_id = ANY(${pilotIds})`;
   await endPilotWork(tx, pilotIds);
+  const held = await pilotTurnScreens(tx, pilotIds);
   await tx.externalEffect.updateMany({
     where: { runId: { in: pilotIds }, kind: commands, status: "approved" },
     data: {
@@ -288,7 +294,8 @@ export async function revokePilotWork(
     const own = claimed.filter((effect) => effect.runId === run.id);
     const base = { threadId, stopId, runId: run.id, botId: run.botId, started: own.length > 0 };
     const row = registered.find((item) => item.runId === run.id);
-    if (row) targets.push({ ...base, ...row, device: false, effectIds: [] });
+    const leaseId = held.find((item) => item.runId === run.id)?.leaseId;
+    if (row) targets.push({ ...base, ...row, device: false, effectIds: [], leaseId });
     // Only the person's own device ends its command; this server cannot.
     const device = own.filter((effect) => effect.kind === USER_COMPUTER_ACT_TOOL);
     if (device.length)
@@ -381,6 +388,20 @@ async function settle(deps: Deps, request: { threadId: string; stopId: string })
 }
 
 /**
+ * The person held the bot's screen only to use Pilot's browser, which a Stop ended: the bot has its screen back. In
+ * a transaction of its own, since a release locks the computer before the chat and a Stop the other way round.
+ */
+async function endHeldTurns(deps: Deps, spaceId: string, pilot: PilotTarget[]) {
+  for (const { computerId, botId, leaseId } of pilot) {
+    if (!leaseId) continue;
+    const released = { spaceId, computerId, botId, leaseId, reason: "skipped" as const };
+    if (!(await releaseUserControl(deps.prisma, released))) continue;
+    const thread = await deps.prisma.thread.findUnique({ where: { botId } });
+    if (thread) await deps.events.notify(thread.id, thread.nextEventSeq - 1);
+  }
+}
+
+/**
  * After teardown: the outcome for every computer this Stop asked, recorded so a repeated
  * request reads it again. A target whose record went with its chat stays unconfirmed. A
  * Stop that found nothing answers so, without asking any computer. A Stop sent as a message
@@ -397,6 +418,7 @@ export async function finishPilotStop(
   if (!pilot.length) return isFreefallEnabled() ? NOTHING : undefined;
   const requests = new Map(pilot.map((target) => [`${target.threadId} ${target.stopId}`, target]));
   for (const target of requests.values()) await settle(deps, target);
+  await bestEffort("free the screen after a Stop", endHeldTurns(deps, actor.spaceId, pilot));
   await deps.events.publishSpaceChange?.(actor.spaceId, "runs");
   const rows = await deps.prisma.$queryRaw<
     Array<Outcome & { stopId: string; runId: string; computerId: string }>

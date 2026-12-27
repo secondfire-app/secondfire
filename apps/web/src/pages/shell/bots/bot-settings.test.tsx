@@ -42,6 +42,7 @@ vi.mock("../../../lib/query/rpc", () => {
       get: vi.fn(async () => bot),
       update: (input: unknown) => updateSpeech(input),
     },
+    pilot: { signIns: vi.fn(async () => []) }, // SECONDFIRE: freefall-engine
   };
   return {
     rpc,

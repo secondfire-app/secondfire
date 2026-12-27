@@ -75,6 +75,8 @@ const PilotHistoryEntrySchema = z.object({
     "dropped",
   ]),
   control: z.string(),
+  /** The person had the browser to themselves. With `open`, which is what an older app shows. */
+  byPerson: z.literal(true).optional(),
   /**
    * `allowed`: a yes nothing was done with yet. `started`: happening now. `done`: the page got
    * the gesture, and nothing more is known. `held`: stopped before it left the computer. `asked`: a
@@ -117,6 +119,12 @@ export const secondfirePilotRpc = {
   stopped: oc.input(chatTarget.safeExtend({ stopId: z.uuid() })).output(PilotStopSchema.nullable()),
   /** What Pilot did in one run of this conversation, in order, for whoever can read it. */
   history: oc.input(chatTarget.safeExtend({ runId: Id })).output(z.array(PilotHistoryEntrySchema)),
+  /** The sites that still know Pilot from an earlier job of this bot with the person who asks. */
+  signIns: oc.input(z.object({ botId: Id })).output(z.array(z.object({ site: z.string() }))),
+  /** Takes a site out of them. What a job that is going on now knows of it is not kept either. */
+  leave: oc
+    .input(z.object({ botId: Id, site: z.string().max(200) }))
+    .output(z.object({ ok: z.literal(true) })),
   /**
    * `receivers`: the keys the person was shown and accepted; refused when the saved models reach
    * anyone else nobody accepted before. Turning Pilot off stops its work; `stop` is what

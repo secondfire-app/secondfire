@@ -3,10 +3,13 @@ import { isFreefallEnabled } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { storedMessageBlocks } from "@rakazo/db";
 
+/** `pilotSignIn`: nothing to allow, but a browser that the person has to themselves until they give it back. */
+export type PendingProposal = ComputerProposal & { pilotSignIn?: true };
+
 function extractProposalFromBlocks(
   blocks: readonly MessageBlock[],
   meta: { runId: string; threadId: string; messageId: string },
-): ComputerProposal | undefined {
+): PendingProposal | undefined {
   for (let index = blocks.length - 1; index >= 0; index -= 1) {
     const block = blocks[index];
     if (
@@ -21,6 +24,7 @@ function extractProposalFromBlocks(
         threadId: meta.threadId,
         messageId: meta.messageId,
         text: block.text,
+        ...(block.pilotSignIn && { pilotSignIn: true }),
         ...(block.engineExpiresAt ? { engineExpiresAt: block.engineExpiresAt } : {}),
         ...(block.temporaryTarget ? { temporaryTarget: block.temporaryTarget } : {}),
         ...(block.site ? { site: block.site } : {}),
@@ -48,7 +52,7 @@ export function findPendingComputerProposalFromMessages(
   }>,
   viewerId: string | undefined,
   env: NodeJS.ProcessEnv = process.env,
-): ComputerProposal | undefined {
+): PendingProposal | undefined {
   if (!isFreefallEnabled(env) || !viewerId) return undefined;
   const waitingRunIds = new Set(
     activeRuns
@@ -83,7 +87,7 @@ export async function loadPendingComputerProposal(
     viewerId?: string;
   },
   env: NodeJS.ProcessEnv = process.env,
-): Promise<ComputerProposal | undefined> {
+): Promise<PendingProposal | undefined> {
   if (!isFreefallEnabled(env) || !input.viewerId) return undefined;
   const waitingRuns = await prisma.run.findMany({
     where: {

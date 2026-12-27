@@ -45,13 +45,21 @@ databaseTest(
         );
       const keep = `SET LOCAL session_replication_role = replica;
         INSERT INTO pilot_sign_ins (link_id, space_id, bot_id, user_id, saved_at, activation, job)
-        VALUES ('one', 's', 'b', 'u', now(), 'a', 'j') ON CONFLICT DO NOTHING`;
+        VALUES ('one', 's', 'b', 'u', now(), 'a', 'j') ON CONFLICT DO NOTHING;
+        INSERT INTO pilot_person_sign_ins (space_id, user_id, bot_id, site, activation, job, turn)
+        VALUES ('s', 'u', 'b', 'https://shop.example', 'a', 'j', 0) ON CONFLICT DO NOTHING`;
+      const rows = async () =>
+        (
+          await pool.query(
+            "SELECT 1 FROM pilot_sign_ins UNION ALL SELECT 1 FROM pilot_person_sign_ins",
+          )
+        ).rowCount;
       const left = async (...words: string[]) => {
         await pool.query(keep);
         const code = await run(...words);
-        return [code, (await pool.query("SELECT 1 FROM pilot_sign_ins")).rowCount];
+        return [code, await rows()];
       };
-      expect(await left("rotate", "--dry-run")).toEqual([0, 1]);
+      expect(await left("rotate", "--dry-run")).toEqual([0, 2]);
       for (const words of ["rotate", "rotate --reencrypt", "migrate", "decrypt"])
         expect(await left(...words.split(" ")), words).toEqual([0, 0]);
 
@@ -76,21 +84,23 @@ databaseTest(
       } finally {
         job.release();
       }
-      expect((await pool.query("SELECT 1 FROM pilot_sign_ins")).rowCount).toBe(0);
+      expect(await rows()).toBe(0);
 
       // One item that does not open: the command does the others, and ends badly.
       await pool.query(`SET LOCAL session_replication_role = replica;
         INSERT INTO vault_credentials (id, "userId", name, origin, auth, ciphertext, "updatedAt")
         VALUES ('odd', 'u', 'odd', 'https://shop.example', '{}', 'v1:odd', now())`);
-      expect(await left("migrate")).toEqual([1, 1]);
+      expect(await left("migrate")).toEqual([1, 2]);
       await pool.query("DELETE FROM vault_credentials");
 
       await pool.query("ALTER TABLE space_keys RENAME TO away");
-      expect(await left("rotate")).toEqual([1, 1]);
+      expect(await left("rotate")).toEqual([1, 2]);
       await pool.query("ALTER TABLE away RENAME TO space_keys");
-      // Before its table is there, the command works as it always did.
-      await pool.query("DROP TABLE pilot_sign_ins");
-      expect(await run("rotate")).toBe(0);
+      // Before their tables are there, the command works as it always did.
+      for (const table of ["pilot_person_sign_ins", "pilot_sign_ins"]) {
+        await pool.query(`DROP TABLE ${table}`);
+        expect(await run("rotate"), table).toBe(0);
+      }
     } finally {
       await pool.end();
       await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);

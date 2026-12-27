@@ -78,8 +78,7 @@ export function mountScreenTarget(
     // SECONDFIRE: freefall-engine
     const visitor = async () => signedIn?.(c.req.header(SCREEN_VISITOR_HEADER) ?? "");
     const page = needsScreenVisitor(body.path, scope.pilot) ? visitor : undefined;
-    if (!target.interactive && !(await pilotLinkHolds(prisma, scope, page)))
-      return c.body(null, 403);
+    if (!(await pilotLinkHolds(prisma, scope, page, target.interactive))) return c.body(null, 403);
     return c.json(target);
   });
 }
