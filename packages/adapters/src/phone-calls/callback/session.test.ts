@@ -4,7 +4,14 @@ import { PHONE_CALL_INPUT } from "../phone-call.test-support.js";
 import { canonicalPlaceCall } from "../phone-call-service.js";
 import type { Access, CalendarDeps } from "./calendar.js";
 import { calendarAccess } from "./calendar.js";
-import { CallbackPlan, callbackReport, initialFacts, PlanState, slotInfo } from "./plan.js";
+import {
+  CallbackPlan,
+  callbackOutcome,
+  callbackReport,
+  initialFacts,
+  PlanState,
+  slotInfo,
+} from "./plan.js";
 import type { Review } from "./review.js";
 import { CallbackSession } from "./session.js";
 import type { Change } from "./store.js";
@@ -1065,7 +1072,7 @@ it.each(["accept", "decline", "unclear"])(
     session.played(retry.question);
     session.speaking();
     session.party(decision === "accept" ? "Sì" : decision === "decline" ? "No" : "Forse");
-    judge.mockResolvedValueOnce(decision === "decline" ? "withdraw" : decision);
+    judge.mockResolvedValueOnce(decision === "decline" ? "Withdraw." : decision);
     const result = await tool("confirm_time", { start, turn: retry.turn, decision });
     expect(result).toBe(
       decision === "accept" ? "booked" : decision === "decline" ? "not_booked" : "uncertain",
@@ -1098,4 +1105,143 @@ it("waits for the rest of a loud utterance when a write ends on its first frame"
   await vi.advanceTimersByTimeAsync(4000);
   expect(await pending).toBe("not_booked");
   expect(undo).toHaveBeenCalledOnce();
+});
+
+it("accepts a second yes after unclear speech before the claim", async () => {
+  const { session, ready, judge, write, tool } = fixture();
+  await ready();
+  judge
+    .mockImplementationOnce(async () => {
+      queueMicrotask(() => session.party("Un momento, eh"));
+      return "accept";
+    })
+    .mockResolvedValueOnce("unclear");
+  const retry = JSON.parse((await tool("confirm_time", confirmation))!);
+  expect(write).not.toHaveBeenCalled();
+  session.played(retry.question);
+  session.speaking();
+  session.party("Sì, confermo");
+  expect(await tool("confirm_time", { ...confirmation, turn: retry.turn })).toBe("booked");
+  expect(write).toHaveBeenCalledOnce();
+});
+it("ends two noisy readbacks with human follow-up", async () => {
+  const { session, tool, ask, notify, changes, write } = fixture();
+  await tool("available_times");
+  let line = await ask();
+  for (let i = 0; i < 2; i++) {
+    session.input(Buffer.alloc(160, 1).toString("base64"));
+    session.played(line);
+    await vi.advanceTimersByTimeAsync(1);
+    const reply = JSON.parse(notify.mock.calls[i]![0]);
+    if (!i) line = reply.question;
+    else expect(reply.outcome).toContain("richiamerà");
+  }
+  expect(changes.filter((x) => x.kind === "doubt")).toHaveLength(2);
+  expect(changes).toContainEqual({ kind: "human" });
+  expect(write).not.toHaveBeenCalled();
+});
+it("flags a withdrawal over success without undoing a booked event", async () => {
+  const { session, ready, tool, judge, notify, undo, state, changes } = fixture();
+  await ready();
+  session.response((await tool("confirm_time", confirmation))!);
+  judge.mockResolvedValueOnce("Withdraw.");
+  session.speaking();
+  session.party("No, aspetti, devo disdire");
+  await vi.advanceTimersByTimeAsync(1);
+  expect(changes).toContainEqual({ kind: "change_requested" });
+  expect(callbackOutcome(state)).toContain("still booked");
+  expect(notify).toHaveBeenCalledWith(expect.stringContaining("prenderà in carico"));
+  expect(await tool("confirm_time", { ...confirmation, decision: "decline" })).not.toBe("booked");
+  expect(undo).not.toHaveBeenCalled();
+});
+it("times out even a misread question after creation", async () => {
+  const { session, ready, tool, notify, write } = fixture();
+  await ready();
+  write.mockImplementationOnce(async () => {
+    session.speaking();
+    return { id: "new", calendar };
+  });
+  const pending = tool("confirm_time", confirmation);
+  await vi.advanceTimersByTimeAsync(4000);
+  const retry = JSON.parse((await pending)!);
+  session.played(retry.question.replace("dieci", "undici"));
+  await vi.advanceTimersByTimeAsync(15001);
+  expect(notify).toHaveBeenCalledWith(expect.stringContaining("da verificare"));
+});
+// RMS per 20 ms, in thousandths of peak. Local Italian speech, no recording.
+const levels = [
+  [
+    210, 289, 287, 288, 270, 248, 250, 173, 39, 10, 12, 84, 269, 272, 243, 282, 282, 277, 270, 279,
+    278, 241, 220, 206, 77, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 119, 151, 99, 138, 248, 280, 267, 184,
+    149, 208, 303, 305, 195, 128, 110, 175, 284, 305, 275, 285, 292, 298, 301, 307, 289, 281, 213,
+    47, 9, 0, 4, 161, 276, 253, 221, 199, 172, 31, 68, 50, 6, 10, 9, 10, 9, 10, 10, 11, 72, 124, 77,
+    19,
+  ],
+  [
+    195, 209, 163, 154, 266, 272, 310, 247, 255, 233, 204, 201, 173, 32, 0, 0, 0, 0, 0, 0, 0, 28,
+    174, 111, 30, 8, 7, 3, 0, 0, 7, 178, 277, 296, 259, 267, 211, 3, 0, 0, 0, 0, 0, 5, 2, 258, 276,
+    225, 220, 178, 76, 1, 0, 0, 0, 0, 0, 0, 7, 278, 253, 218, 25, 0, 9, 13, 101, 133, 102, 136, 146,
+    139, 126, 166, 178, 200, 119, 176, 205, 174, 148, 73, 0, 1, 69, 233, 205, 220, 225, 306, 153,
+    100, 98, 172, 338, 322, 323, 279, 276, 292, 257, 231, 190, 163, 148, 127, 120, 110, 23,
+  ],
+  [
+    416, 477, 418, 306, 219, 262, 58, 3, 2, 1, 0, 8, 5, 208, 362, 358, 334, 318, 307, 306, 236, 133,
+    154, 270, 284, 245, 215, 189, 156, 23, 0, 0, 0, 0, 0, 0, 0, 147, 364, 451, 358, 229, 279, 257,
+    177, 320, 414, 281, 250, 52, 85, 133, 165, 145, 145, 144, 123, 54, 0, 0, 12, 203, 195, 242, 270,
+    224, 157, 71, 68, 67, 205, 290, 303, 300, 274, 259, 259, 360, 432, 332, 248, 224, 194, 184, 160,
+    53,
+  ],
+];
+it.each([-3, -10, -16])("detects syllables separated by pauses at %i dB", async (db) => {
+  for (const onset of [0, 330, 480])
+    for (const trace of levels) {
+      const { session, ready, tool, judge, write, undo } = fixture();
+      await ready();
+      judge.mockResolvedValueOnce("accept").mockResolvedValueOnce("withdraw");
+      write.mockImplementationOnce(async () => {
+        const frames = trace.map((level) => {
+          const rms = level * 32.767 * 10 ** (db / 20);
+          return Buffer.from(
+            Array.from({ length: 160 }, (_, i) => {
+              const sample =
+                Math.min(32635, Math.abs(Math.sin((i * Math.PI) / 16)) * rms * Math.SQRT2) + 132;
+              const exponent = Math.floor(Math.log2(sample)) - 7;
+              return 255 - 16 * exponent - ((sample >> (exponent + 3)) & 15);
+            }),
+          ).toString("base64");
+        });
+        for (const [i, payload] of frames.entries())
+          setTimeout(() => session.input(payload), onset + 20 * i);
+        setTimeout(() => session.party("Anzi no"), onset + frames.length * 20 + 500);
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        return { id: "saved", calendar };
+      });
+      const pending = tool("confirm_time", confirmation);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(await pending).toBe("not_booked");
+      expect(undo).toHaveBeenCalledOnce();
+    }
+});
+it("counts a noisy interruption even when clearing playback discards the mark", async () => {
+  const { session, tool, ask, notify } = fixture();
+  await tool("available_times");
+  await ask();
+  session.input(Buffer.alloc(160, 1).toString("base64"));
+  session.speaking();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(notify).toHaveBeenCalledWith(expect.stringContaining("Conferma"));
+});
+it("flags a decline on the booked turn even before a late caption arrives", async () => {
+  const { session, tool, ready, undo, changes } = fixture();
+  await ready();
+  session.response((await tool("confirm_time", confirmation))!);
+  session.speaking();
+  expect(await tool("confirm_time", { ...confirmation, turn: "old", decision: "decline" })).toBe(
+    "stale",
+  );
+  expect(await tool("confirm_time", { ...confirmation, decision: "decline" })).toBe(
+    "change_requested",
+  );
+  expect(changes).toContainEqual({ kind: "change_requested" });
+  expect(undo).not.toHaveBeenCalled();
 });

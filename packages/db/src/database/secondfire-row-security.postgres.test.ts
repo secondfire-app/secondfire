@@ -131,8 +131,10 @@ describePostgres("Secondfire row-level security (PostgreSQL)", () => {
         SET LOCAL app.space_id = 's1';
         SET LOCAL app.vault_access_version = '2';
         UPDATE vault_credentials SET title = 't', "updatedAt" = now() + interval '1 second'`);
-      const { rows } = await client.query("SELECT current_setting('app.space_id') AS space");
-      expect(rows).toEqual([{ space: "s1" }]);
+      const { rows } = await client.query(
+        "SELECT current_setting('app.space_id') AS space, current_setting('app.user_id') AS person",
+      );
+      expect(rows).toEqual([{ space: "s1", person: "u" }]);
       await client.query("RESET ROLE");
       expect((await client.query("SELECT 1 FROM pilot_sign_ins")).rowCount).toBe(0);
     } finally {

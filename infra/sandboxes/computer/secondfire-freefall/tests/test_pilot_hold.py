@@ -60,6 +60,8 @@ class HoldTest(PageTest):
             patched.start()
             self.addCleanup(patched.stop)
         self.place = pilot_hold.folder()
+        # The last word of a job in another test.
+        (self.place / "ended").unlink(missing_ok=True)
         self.addCleanup(self.ask, "end")
 
     def ask(self, op, stops=lambda stop: None, **args):

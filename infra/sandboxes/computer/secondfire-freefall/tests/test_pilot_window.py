@@ -77,8 +77,11 @@ class WindowTest(unittest.TestCase):
     def look(self):
         """The whole way in, as the supervisor asks for it."""
         import page_host
+        import pilot_hold
 
-        with mock.patch.dict(os.environ, RAKAZO_CDP_PORT=str(self.lab.port)):
+        # Tests that hold a browser run beside this one, and all of them would meet in one folder.
+        alone = mock.patch.object(pilot_hold, "folder", lambda: Path(os.environ["HOME"]))
+        with alone, mock.patch.dict(os.environ, RAKAZO_CDP_PORT=str(self.lab.port)):
             return page_host.pilot_session(
                 self.lab.browser, dict(op="capture", edge=1280, sites=self.lab.sites))
 

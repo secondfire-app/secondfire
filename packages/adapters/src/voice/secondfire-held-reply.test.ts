@@ -60,6 +60,7 @@ describe.each([
     const send = (event: object) => service!.send(JSON.stringify(event));
     return {
       session,
+      send,
       events,
       captions,
       replies: () => received.filter((type) => type === "response.create").length,
@@ -95,6 +96,15 @@ describe.each([
     };
   }
 
+  it("releases a phone outcome after a rejected instruction", async () => {
+    const c = await call([
+      { name: "confirm_time", description: "confirm", parameters: { type: "object" } },
+    ]);
+    c.session.instruct("Please wait");
+    c.session.toolResult("time", "booked", true);
+    c.send({ type: "error", error: { code: "invalid_request_error" } });
+    await vi.waitFor(() => expect(c.replies()).toBe(2));
+  });
   it("queues a phone result until the waiting line finishes", async () => {
     const c = await call([
       { name: "confirm_time", description: "confirm", parameters: { type: "object" } },
@@ -197,6 +207,10 @@ it("releases the calendar result after the Gemini waiting turn", async () => {
   send({ toolCall: { functionCalls: [{ id: "time", name: "confirm_time" }] } });
   await vi.waitFor(() => expect(events.some((e) => e.type === "tool_call")).toBe(true));
   session.instruct("Please wait");
+  session.toolResult("time", "booked", true);
+  session.appendAudio(Buffer.alloc(160).toString("base64"));
+  await vi.waitFor(() => expect(received).toContain("realtimeInput"));
+  expect(received).not.toContain("toolResponse");
   send({
     serverContent: {
       modelTurn: {
@@ -212,11 +226,27 @@ it("releases the calendar result after the Gemini waiting turn", async () => {
     },
   });
   await vi.waitFor(() => expect(events.some((e) => e.type === "audio")).toBe(true));
-  session.toolResult("time", "booked", true);
-  session.appendAudio(Buffer.alloc(160).toString("base64"));
-  await vi.waitFor(() => expect(received).toContain("realtimeInput"));
   expect(received).not.toContain("toolResponse");
   send({ serverContent: { turnComplete: true } });
   await vi.waitFor(() => expect(received).toContain("toolResponse"));
   await session.close();
+});
+it("releases an outcome if the callback voice never acknowledges the waiting request", async () => {
+  const { HeldReply, SpokenTurn } = await import("./secondfire-held-reply.js");
+  vi.useFakeTimers();
+  try {
+    const send = vi.fn();
+    const queue = HeldReply.forCallbacks({ tools: [{ name: "confirm_time" }] }, send)!;
+    const turn = new SpokenTurn();
+    turn.start();
+    const deliver = vi.fn();
+    turn.deliver("confirm_time", deliver);
+    queue.request();
+    queue.request();
+    await vi.advanceTimersByTimeAsync(5001);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(deliver).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
 });

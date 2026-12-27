@@ -159,6 +159,14 @@ export function waitingLine(italian: boolean) {
   return italian ? "Un attimo, verifico l'orario." : "One moment, I’m checking the time.";
 }
 export function outcomeLine(status: string, italian: boolean) {
+  if (status === "call_back")
+    return italian
+      ? "Non ho prenotato l’appuntamento. Una persona la richiamerà."
+      : "I have not booked the appointment. Someone will call you back.";
+  if (status === "change_requested")
+    return italian
+      ? "L’appuntamento è ancora in agenda. Una persona prenderà in carico la sua richiesta."
+      : "The appointment is still booked. Someone will handle your request.";
   if (status === "booked")
     return italian ? "L’appuntamento è prenotato." : "Your appointment is booked.";
   if (status === "uncertain")
