@@ -218,3 +218,7 @@ it("shares object layers with widgets and notifications at every tint", () => {
     }
   }
 });
+
+it("keeps unknown indices in the old simple shape cycle", () => {
+  expect(flameLook("#abc::shape_44").shape).toBe(0);
+});

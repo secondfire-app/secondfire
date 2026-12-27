@@ -16,7 +16,7 @@ export function FlamePicker({ value, identity, onChange }: PickerProps) {
           key={label.id}
           className="grid min-w-0 grid-cols-4 @min-[308px]:grid-cols-6 gap-1 justify-items-center"
         >
-          <legend className="mb-1 text-sm font-medium">{i18n._(label)}</legend>
+          <legend className="mb-1 text-body-sm font-medium">{i18n._(label)}</legend>
           {items.map(({ shapeLabel }, index) => {
             const i = start + index;
             return (
@@ -37,7 +37,7 @@ export function FlamePicker({ value, identity, onChange }: PickerProps) {
         </fieldset>
       ))}
       <fieldset className="grid min-w-0 grid-cols-4 @min-[308px]:grid-cols-6 gap-1 justify-items-center">
-        <legend className="mb-1 text-sm font-medium">{t`Color`}</legend>
+        <legend className="mb-1 text-body-sm font-medium">{t`Color`}</legend>
         {flames.map((c) => (
           <Button
             type="button"

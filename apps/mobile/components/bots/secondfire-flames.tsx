@@ -160,7 +160,7 @@ export function IntroFlames({ step }: { step: "team" | "routines" | "models" }) 
         <Still
           key={i}
           size={team ? (i === 0 ? 108 : 78) : 144}
-          value={flameValue(i, flames[i]!.hex)}
+          value={flameValue(flames.length + i, flames[i]!.hex)}
         />
       ))}
     </View>

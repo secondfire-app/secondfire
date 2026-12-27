@@ -3,7 +3,6 @@ import type { ExistingBotLook, NewBotLook } from "../../bots/bot-look.js";
 import { pickLeastUsed } from "../../bots/bot-look.js";
 import { contrastRatio, expandHex, shippedHash, shippedRandom } from "../bot-avatar-colors.js";
 import { flames, palette } from "./art.js";
-
 import { objects, suggestedShape } from "./objects.js";
 
 export { flames };
@@ -65,9 +64,10 @@ export function flameLook(value: string, identity = "") {
   const parsed = parseBotAvatarValue(value);
   // The upstream parser folds the index modulo eight, so read the original suffix.
   const index = parsed.kind === "shape" ? Number(value.split("::shape_")[1]) : -1;
+  const slot = index - legacyShapes.length;
   const shape =
     Number.isSafeInteger(index) && index >= 0
-      ? (legacyShapes[index] ?? (index - legacyShapes.length) % flameShapes.length)
+      ? (legacyShapes[index] ?? (slot < flameShapes.length ? slot : slot % flames.length))
       : shippedHash(identity || value) % flames.length;
   const stored =
     "color" in parsed && /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(parsed.color)

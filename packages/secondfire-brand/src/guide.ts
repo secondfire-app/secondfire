@@ -28,7 +28,7 @@ Se gestisci l’organizzazione e hai uno spazio attivo, apri **Impostazioni → 
 
 Sul web e nell’app per computer, trascina gli agenti nella barra laterale per metterli in ordine. Puoi farlo anche in uno spazio diverso da quello aperto. Ogni agente resta nel suo spazio.
 
-Sul web e nell’app per computer, premi **Personalizza avatar del bot** sulla scheda dell’agente. Scegli una delle dodici fiamme e un colore. La scelta vale anche per le chat e le notifiche.
+Sul web e nell’app per computer, premi **Personalizza avatar del bot** sulla scheda dell’agente. Scegli un oggetto in **Mestieri** o una delle **Forme semplici**, poi scegli il colore. La scelta vale anche per le chat e le notifiche.
 
 Sul telefono premi **Modifica avatar**, scegli forma e colore e premi **Fatto**. Chi può solo usare l’agente non cambia l’immagine.
 

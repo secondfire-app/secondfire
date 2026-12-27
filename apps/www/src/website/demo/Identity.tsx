@@ -6,7 +6,6 @@ export function Avatar({ id, size = 22 }: { id: 0 | 1 | 2; size?: number }) {
   const role = ([1, 7, 8] as const)[id]; // SECONDFIRE: flames
   return (
     <Flame
-      className="team-avatar"
       identity={people[id].name}
       size={size}
       color={flameValue(flames.length + role, flames[role].hex)} // SECONDFIRE: flames
