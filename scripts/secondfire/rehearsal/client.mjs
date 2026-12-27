@@ -101,6 +101,8 @@ export function differences(before, after, { worker = false } = {}) {
     if (!now) return [`${table} is gone`];
     const lost = old.columns.filter((name) => !now.columns.includes(name));
     if (lost.length) return [`${table} lost ${lost.join(", ")}`];
+    // Stopping releases temporary leases. The independent leases_fence_seq keeps advancing.
+    if (table === "public.leases") return [];
     if (worker && JOBS.includes(table)) return [];
     if (worker && WRITTEN_BY_WORKER.includes(table) && now.count >= old.count) return [];
     if (old.count !== now.count) return [`${table} had ${old.count} rows, now ${now.count}`];

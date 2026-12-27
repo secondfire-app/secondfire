@@ -24,6 +24,7 @@ function fixture(t, { original = "<p>before</p>\n\nexport const text = 1;\n", en
     git("-c", "user.name=Map Test", "-c", "user.email=map@example.test", "commit", "-qm", "test");
   }
   git("init", "-q");
+  git("config", "protocol.https.allow", "never");
   write("upstream with spaces.tsx", original);
   write("package.json", "{}\n");
   commit();
@@ -47,6 +48,7 @@ function fixture(t, { original = "<p>before</p>\n\nexport const text = 1;\n", en
   write("package.json", '{ "name": "secondfire" }\n');
   return {
     cwd,
+    git,
     write,
     map,
     commit,
@@ -232,6 +234,25 @@ test("rejects a Secondfire path missing from the commit", (t) => {
   const { status, stderr } = repo.check();
   assert.equal(status, 1);
   assert.match(stderr, /Secondfire file or directory missing in HEAD: ours\/missing\.ts/);
+});
+
+test("fetches only the pinned upstream tree after a squash and leaves refs alone", (t) => {
+  const source = fixture(t, { original: "pinned" });
+  const pin = source.git("rev-parse", "HEAD");
+  source.write("upstream with spaces.tsx", "later");
+  source.commit();
+
+  const repo = fixture(t);
+  repo.git("config", `url.${source.cwd}.insteadOf`, "https://github.com/elie222/rakazo.git");
+  repo.write("docs/secondfire/UPSTREAM", `${pin}\n`);
+  repo.write("upstream with spaces.tsx", "pinned");
+  repo.commit();
+  const refs = repo.git("show-ref");
+  const { status, stderr } = repo.check();
+  assert.equal(status, 0, stderr);
+  assert.equal(repo.git("show-ref"), refs);
+  assert.equal(repo.git("show", `${pin}:upstream with spaces.tsx`), "pinned");
+  assert.ok(!readdirSync(join(repo.cwd, ".git")).includes("FETCH_HEAD"));
 });
 
 test("reports a missing upstream commit", (t) => {

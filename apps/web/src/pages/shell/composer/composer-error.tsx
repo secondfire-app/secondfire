@@ -252,7 +252,7 @@ export function ComposerError({
     creditsOut === "plan"
       ? t`You're out of this month's included AI usage.`
       : creditsOut === "credits"
-        ? t`You're out of Rakazo credits.`
+        ? t`You're out of Secondfire credits.` // SECONDFIRE: brand
         : null;
   const creditsOutAction =
     creditsOut && billing?.canManage

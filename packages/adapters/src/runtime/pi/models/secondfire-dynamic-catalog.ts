@@ -38,7 +38,7 @@ import { DEFAULT_TAR_EXTRACT_LIMITS } from "./secondfire-tar.js";
  * The bundled server cannot look a package up by name from dist, so the version is written here.
  * A test keeps it equal to the dependency in package.json.
  */
-export const INSTALLED_PI_AI_VERSION = "1.11.0";
+export const INSTALLED_PI_AI_VERSION = "1.12.0";
 
 const REFRESH_INTERVAL_MS = 6 * 60 * 60_000;
 const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;

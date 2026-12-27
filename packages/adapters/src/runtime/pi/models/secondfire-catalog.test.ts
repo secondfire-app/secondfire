@@ -3,7 +3,11 @@ import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { normalizeRunError } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
 import { turnCheckpointModelResolver } from "../../../computers/computer-model-settings.js";
-import { selectConfiguredModel } from "../../../models/model-roles.js";
+import {
+  deploymentModelProviders,
+  matchingAdminDeploymentModel,
+} from "../../../models/deployment-model.js";
+import { deploymentModelRole, selectConfiguredModel } from "../../../models/model-roles.js";
 import { runModelChoice } from "../../../models/model-selection.js";
 import { PiAgentRuntime } from "../pi-runtime.js";
 import { resolveRuntimeModel } from "../pi-runtime-models.js";
@@ -27,6 +31,12 @@ describe("saved model compatibility", () => {
     ["openai", "gpt-5"],
     ["openai", "o3"],
     ["openrouter", "google/gemini-2.5-pro"],
+    ["amazon-bedrock", "anthropic.claude-fable-5-2"],
+    ["huggingface", "thinkingmachines/Inkling-Small"],
+    ["opencode", "subq-savant-1.4-free"],
+    ["opencode-go", "subq-savant-1.4-free"],
+    ["openrouter", "scaledown/toolcall-fast:free"],
+    ["vercel-ai-gateway", "moonshotai/kimi-k2.7-code"],
   ])("keeps %s/%s only for saved selections", (provider, id) => {
     const catalog = listPiCatalog();
     const card = expect.objectContaining({ provider, id });
@@ -45,6 +55,24 @@ describe("saved model compatibility", () => {
     expect(
       resolveRuntimeModel({ provider: choice.modelProvider!, id: choice.modelId! }).model?.id,
     ).toBe(saved.modelId);
+  });
+
+  it("keeps a retired admin default for everyone without offering it as a new choice", () => {
+    const provider = "openrouter";
+    const modelId = "scaledown/toolcall-fast:free";
+    const settings = {
+      deploymentModelProvider: provider,
+      deploymentModelId: modelId,
+      deploymentModelCredentialCipher: "fixture",
+    };
+    const deployment = { provider, model: "anthropic/claude-haiku-5.5" };
+    expect(deploymentModelRole("main", { settings, deployment }).primary).toEqual({
+      provider,
+      modelId,
+    });
+    expect(matchingAdminDeploymentModel(settings, provider, modelId)?.cipher).toBe("fixture");
+    const picker = deploymentModelProviders().find((entry) => entry.id === provider);
+    expect(picker?.models.map((entry) => entry.id)).not.toContain(modelId);
   });
 
   it("retains the organization connection and the saved model instead of the deployment default", () => {
@@ -106,18 +134,21 @@ describe("saved model compatibility", () => {
     await expect(resolve!(computer.provider, computer.id, "other")).rejects.toThrow(/pinned/);
   });
 
-  it("switches Google's standard rates at the January boundary without a restart", () => {
-    const card = resolveRuntimeModel({ provider: "google", id: "gemini-3.8-flash" }).model!;
-    const clock = vi.spyOn(Date, "now");
-    try {
-      clock.mockReturnValue(Date.UTC(2027, 0, 1) - 1);
-      expect(card.cost).toMatchObject({ input: 0.75, output: 3.75, cacheRead: 0.075 });
-      clock.mockReturnValue(Date.UTC(2027, 0, 1));
-      expect(card.cost).toMatchObject({ input: 1.5, output: 7.5, cacheRead: 0.15 });
-    } finally {
-      clock.mockRestore();
-    }
-  });
+  it.each(["gemini-3.5-flash", "gemini-3.8-flash"])(
+    "switches Google's standard rates for %s at the January boundary without a restart",
+    (id) => {
+      const card = resolveRuntimeModel({ provider: "google", id }).model!;
+      const clock = vi.spyOn(Date, "now");
+      try {
+        clock.mockReturnValue(Date.UTC(2027, 0, 1) - 1);
+        expect(card.cost).toMatchObject({ input: 0.75, output: 3.75, cacheRead: 0.075 });
+        clock.mockReturnValue(Date.UTC(2027, 0, 1));
+        expect(card.cost).toMatchObject({ input: 1.5, output: 7.5, cacheRead: 0.15 });
+      } finally {
+        clock.mockRestore();
+      }
+    },
+  );
 
   it("fails an unresolved turn before emitting any text or completion", async () => {
     const runtime = new PiAgentRuntime({});
