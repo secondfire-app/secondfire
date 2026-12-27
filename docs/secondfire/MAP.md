@@ -3195,7 +3195,7 @@ People with ChatGPT Plus or Pro can connect it through OpenAI's documented sign-
 
 ## `claude-5-6` — Claude Opus 5.6 and Sonnet 5.6 defaults
 
-Switches Anthropic subscription sign-in defaults to `claude-opus-5-6` (with `low` effort), Anthropic API-key deployment defaults to `claude-sonnet-5-6`, and the internal catalog-translation and PR-screenshot Claude workflows to `claude-sonnet-5-6` (keeping `PR_SCREENSHOT_MODEL` as the override variable and pinning `@anthropic-ai/claude-code@2.1.355` so the CLI natively supports Claude 5.6). Pi 1.11.0 supplies both model cards. Upstream v0.40 ships the same defaults and its own stand-in cards, which Pi's native cards now make unused. Haiku, Fable, saved user choices and other providers stay unchanged.
+Switches Anthropic subscription sign-in defaults to `claude-opus-5-6` (with `low` effort), Anthropic API-key deployment defaults to `claude-sonnet-5-6`, and the internal catalog-translation and PR-screenshot Claude workflows to `claude-sonnet-5-6` (keeping `PR_SCREENSHOT_MODEL` as the override variable and pinning `@anthropic-ai/claude-code@2.1.355` so the CLI natively supports Claude 5.6). Pi supplies both model cards since 1.11.0. Upstream v0.40 ships the same defaults and its own stand-in cards, which Pi's native cards now make unused. Haiku, Fable, saved user choices and other providers stay unchanged.
 
 **Activation.** Always on.
 
@@ -3213,7 +3213,7 @@ Switches Anthropic subscription sign-in defaults to `claude-opus-5-6` (with `low
 
 ## `model-catalog` — Saved models and provider metadata
 
-Pi 1.11.0 supplies current chat models. Existing choices keep their model, endpoint and connection. New selections omit retired cards. An unresolved turn fails and offers a model change.
+Pi 1.12.0 supplies current chat models. Existing choices keep their model, endpoint and connection. New selections omit retired cards. An unresolved turn fails and offers a model change.
 
 **Activation.** Always on. No background downloads.
 
@@ -3221,7 +3221,7 @@ Pi 1.11.0 supplies current chat models. Existing choices keep their model, endpo
 
 **Tests.** `pnpm exec vitest run secondfire-catalog.test.ts pi-current-models.test.ts pi-model-compat.test.ts computer-model-settings.test.ts model-provider-conformance.test.ts run-error.test.ts`.
 
-**Decision.** Preserve chat cards removed between the Pi 1.7.0 and 1.11.0 npm archives for Anthropic, OpenAI and OpenRouter. The JSON is the difference by provider and ID of their `dist/providers/data` files. Retain the OpenAI API context window and supported Astra efforts. Google Flash and Robotics standard rates change on January 1, 2027.
+**Decision.** Keep 74 retired chat cards from Pi 1.7.0 and 1.11.0. Compare `dist/providers/data` by provider and ID with the new npm archive. Keep exact cards missing from the new version and remove any that return, including OpenRouter’s Particle 1 Free in 1.12.0. Retain the OpenAI API context window and supported Astra efforts. Google Flash and Robotics standard rates change on January 1, 2027.
 
 ### Secondfire files
 
