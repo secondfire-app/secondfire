@@ -26,7 +26,7 @@ export const translateRunError: RunErrorTranslator = (message, values) => {
   switch (message) {
     case "This model is unavailable. Choose another model.": // SECONDFIRE: model-catalog
       return i18n._({ id: message, message });
-    case "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.": // SECONDFIRE: freefall-engine
+    case "Nothing was sent: images of Pilot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.": // SECONDFIRE: freefall-engine
       return i18n._({ id: message, message });
     case "This work was stopped to be safe: it had restarted, and the model could not be told what was already done. Check what went out, then ask again.": // SECONDFIRE: interrupted-actions
       return i18n._({ id: message, message });

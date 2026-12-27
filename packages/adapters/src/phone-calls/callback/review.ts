@@ -36,3 +36,11 @@ export function voiced(payload: string) {
     if ((byte & 127) < 64 && ++loud >= Math.max(8, frame.length / 10)) return true;
   return false;
 }
+
+export async function suppressionReview(judge: Judge | undefined, answer: string) {
+  if (answer.length > 16000) return "";
+  const result = await review(judge, { kind: "suppression", answer });
+  if (result === "unchecked") return result;
+  const normalized = result.trim().toLowerCase().replace(/\.$/, "");
+  return normalized === "clear" || normalized === "block" ? normalized : "";
+}

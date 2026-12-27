@@ -74,7 +74,7 @@ class PilotReceiversError extends ClientError {
   constructor() {
     super(
       "CONFLICT",
-      "The bot's model changed meanwhile, so the images of its screen would go to someone else. Read the notice again.",
+      "The bot's model changed meanwhile, so the images of Pilot's screen would go to someone else. Read the notice again.",
       "secondfire_pilot_receivers",
     );
   }
@@ -231,6 +231,9 @@ export async function turnPilotOn(
         INSERT INTO secondfire_pilot_bots (space_id, bot_id, user_id, activation)
         VALUES (${bot.spaceId}, ${botId}, ${actor.userId},
           ${[randomUUID(), ...new Set([...(told ?? []), ...keys])].join(" ")})`;
+      // A link to the screen from before does not know that a job may put another browser in its place.
+      await tx.$executeRaw`
+        UPDATE bots SET "screenGeneration" = "screenGeneration" + 1 WHERE id = ${botId}`;
     });
   });
   await recordChange(actor, botId, true);

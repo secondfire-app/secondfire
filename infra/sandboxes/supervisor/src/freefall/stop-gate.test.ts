@@ -128,6 +128,11 @@ const docker = vi.hoisted(() => ({
 }));
 vi.mock("dockerode", () => ({
   default: class {
+    // Pilot had no computer of its own beside this one.
+    listContainers = async () => {
+      if (!machine.answers) throw new Error("Docker is not answering");
+      return [];
+    };
     getContainer() {
       return docker;
     }

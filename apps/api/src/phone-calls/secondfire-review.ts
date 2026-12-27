@@ -51,7 +51,7 @@ export function phoneReviewer(
         if (event.type === "usage" && !event.accounted) await record(event);
         if (event.type === "done") result = event.text?.trim() ?? "";
       }
-      return result;
+      return input.kind === "suppression" && result === "unchecked" ? "unclear" : result;
     });
   };
 }
