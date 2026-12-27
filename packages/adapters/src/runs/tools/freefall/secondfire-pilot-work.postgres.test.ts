@@ -2226,6 +2226,13 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await tablesWith(sealedAs(COOKIE))).toEqual(["pilot_sign_ins"]);
   });
 
+  const externalStore = () => ({
+    ...secretStore,
+    describe: () => ({ ...secretStore.describe(), id: "external" }),
+    put: vi.fn(secretStore.put),
+    load: vi.fn(secretStore.load),
+  });
+
   it("never sends a Pilot sign-in to an external secret store, even with a prepared list", async () => {
     await save();
     shop();
@@ -2240,17 +2247,10 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     };
     const held = await heldSignIns(source);
     expect(held).toHaveLength(1);
-    const remote = {
-      ...secretStore,
-      describe: () => ({ ...secretStore.describe(), id: "external" }),
-      put: vi.fn(secretStore.put),
-      load: vi.fn(secretStore.load),
-    };
+    const remote = externalStore();
     const other = { ...source, deps: { ...source.deps, secretStore: remote } };
     expect(await heldSignIns(other)).toEqual([]);
-    expect(await takeSignIn(other, held[0]!)).toBeUndefined();
     await keepSignIns(other, held, [session()]);
-    expect(remote.load).not.toHaveBeenCalled();
     expect(remote.put).not.toHaveBeenCalled();
   });
 
@@ -2344,14 +2344,18 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     const id = await save();
     shop();
     const first = await signedJob();
-    const read = async (runId: string, more: Partial<typeof identity> = {}) => {
+    const read = async (
+      runId: string,
+      more: Partial<typeof identity> = {},
+      store = secretStore,
+    ) => {
       const run = { ...(await system.run.findUniqueOrThrow({ where: { id: runId } })), ...more };
       const { savedAt } = {
         savedAt: (await system.vaultCredential.findUniqueOrThrow({ where: { id } })).updatedAt,
       };
       return takeSignIn(
         {
-          deps: deps(),
+          deps: { ...deps(), secretStore: store },
           run: { ...run, userId: run.userId! },
           job: (await permits())[0]?.effect_id ?? "over",
           context: {} as AdapterContext,
@@ -2368,9 +2372,11 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       data: { credentialId: id, userId, spaceId, botId: other },
     });
     expect(await read(first)).toBeUndefined();
+    const remote = externalStore();
     const found: unknown[] = [];
     page.onAct = async () => {
       const [live] = await permits();
+      found.push(await read(live!.run_id, {}, remote));
       for (const more of [
         { userId: randomUUID() },
         { spaceId: randomUUID() },
@@ -2381,7 +2387,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       return undefined;
     };
     await signedJob();
-    expect(found).toEqual([undefined, undefined, undefined, session()]);
+    expect(remote.load).not.toHaveBeenCalled();
+    expect(found).toEqual([undefined, undefined, undefined, undefined, session()]);
     await system.bot.delete({ where: { id: other } });
   });
 

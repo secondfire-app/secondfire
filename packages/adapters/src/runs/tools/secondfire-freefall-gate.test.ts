@@ -108,6 +108,7 @@ function createHarness(
     dedicated?: boolean;
     reservedPeer?: boolean;
     approvalMode?: "ask" | "auto" | "never";
+    awayMode?: "ask";
     approvalRules?: ActionApprovalRule[];
     accountOrigin?: { botId: string; spaceId: string };
     autoReview?: ReturnType<typeof vi.fn>;
@@ -529,7 +530,12 @@ function createHarness(
       attempt: { id: "attempt-1" },
       workerId: "worker-1",
       fence: 1,
-      bot: { id: botId, name: botId === "bot-1" ? "Contabilità" : "Commerciale" },
+      bot: {
+        id: botId,
+        spaceId: "space-1",
+        computerId: "comp-1",
+        name: botId === "bot-1" ? "Contabilità" : "Commerciale",
+      },
       thread: { id: "thread-1", groupId: null },
       replyMode: "chat",
       secrets: [],
@@ -560,6 +566,7 @@ function createHarness(
         copyEarlierFiles: vi.fn(),
         stored: {
           id: "comp-1",
+          spaceId: "space-1",
           kind: computerKind,
           scope: dedicated ? "dedicated" : "team",
           scopeKey: dedicated ? "bot:bot-1" : "team:space-1:user-1",
@@ -695,6 +702,7 @@ function createHarness(
         loadApprovalRules: async () => options.approvalRules ?? [],
         loadAutoReviewPreference: async () => ({
           enabled: options.approvalMode === "auto",
+          awayMode: options.awayMode,
           skipApprovals: options.approvalMode === "never",
         }),
         loadApprovalModel: async () => null,
@@ -2890,19 +2898,72 @@ describe("Freefall real-bot computer action proposals", () => {
     const routine = { trigger: "routine", routineId: "routine-1" };
     const command = "git push origin main";
 
-    it.each(["python3 report.py", "curl https://example.test/", command])(
-      "runs %s on the bot computer only",
-      async (command) => {
-        for (const computerKind of ["docker", "desktop", "unknown"]) {
-          const h = createHarness({ freefall: false, computerKind });
+    describe.each([true, false])("dedicated = %s", (dedicated) => {
+      it.each(["python3 report.py", "curl https://example.test/", command])(
+        "runs %s on the assigned sandbox only",
+        async (command) => {
+          for (const computerKind of ["docker", "desktop", "unknown"]) {
+            const h = createHarness({ freefall: false, computerKind, dedicated });
+            const ctx = h.makeCtx();
+            Object.assign(ctx.run, routine);
+            const result = await applyTool(
+              ctx,
+              "shell",
+              { command, computerKind: "docker" },
+              "cmd",
+            );
+            expect(isApprovalPausedResult(result)).toBe(computerKind !== "docker");
+            expect(h.mocks.sandboxExecute).toHaveBeenCalledTimes(computerKind === "docker" ? 1 : 0);
+          }
+        },
+      );
+
+      it.each(["ask", "auto", "never"] as const)(
+        "honors Ask when away even in %s mode",
+        async (approvalMode) => {
+          const h = createHarness({ freefall: false, dedicated, approvalMode, awayMode: "ask" });
           const ctx = h.makeCtx();
           Object.assign(ctx.run, routine);
-          const result = await applyTool(ctx, "shell", { command, computerKind: "docker" }, "cmd");
-          expect(isApprovalPausedResult(result)).toBe(computerKind !== "docker");
-          expect(h.mocks.sandboxExecute).toHaveBeenCalledTimes(computerKind === "docker" ? 1 : 0);
-        }
-      },
-    );
+          const result = await applyTool(ctx, "shell", { command }, "cmd");
+          expect(isApprovalPausedResult(result)).toBe(true);
+          expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+        },
+      );
+    });
+
+    it.each([
+      "external trigger",
+      "mismatched registered kind",
+      "native environment",
+      "different space",
+      "different assignment",
+      "different home",
+      "member computer",
+      "another bot",
+    ])("asks despite a routine ID (%s)", async (reason) => {
+      const h = createHarness({ freefall: false, dedicated: reason === "another bot" });
+      const ctx = h.makeCtx();
+      Object.assign(ctx.run, routine);
+      const { stored, lazy } = ctx.computer;
+      if (reason === "external trigger") Object.assign(ctx.run, { trigger: "webhook" });
+      if (reason === "mismatched registered kind") stored.kind = "desktop";
+      if (reason === "native environment")
+        Object.assign(ctx.computer, { hostEnvironment: { platform: "darwin" } });
+      if (reason === "different space")
+        Object.assign(stored, { spaceId: "other", scopeKey: "team:other:user-1" });
+      if (reason === "different assignment") ctx.bot.computerId = "other";
+      if (reason === "different home")
+        Object.assign(lazy, { ready: { ...lazy.ready, botId: "other" } });
+      if (reason === "member computer")
+        Object.assign(stored, { scope: "member", scopeKey: "member:bot-1:user-1" });
+      if (reason === "another bot") {
+        stored.homeKey = "bot-2";
+        Object.assign(lazy, { ready: { ...lazy.ready, botId: "bot-2" } });
+      }
+      const result = await applyTool(ctx, "shell", { command }, "cmd");
+      expect(isApprovalPausedResult(result)).toBe(true);
+      expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+    });
 
     it.each(["desktop", "unknown"])(
       "asks if the opened computer is %s despite a bot target",
@@ -2918,12 +2979,11 @@ describe("Freefall real-bot computer action proposals", () => {
       },
     );
 
-    it.each(["chat", "check-in", "shared", "Pilot", "require_approval", "deny"])(
+    it.each(["chat", "check-in", "Pilot", "require_approval", "deny"])(
       "preserves %s decisions",
       async (reason) => {
         const h = createHarness({
           freefall: reason === "Pilot",
-          dedicated: reason !== "shared",
           approvalRules:
             reason === "deny" || reason === "require_approval"
               ? [{ ...shellRule, matchKind: "command", matchValue: "git push", effect: reason }]
