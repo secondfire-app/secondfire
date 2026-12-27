@@ -3,7 +3,11 @@ import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { normalizeRunError } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
 import { turnCheckpointModelResolver } from "../../../computers/computer-model-settings.js";
-import { selectConfiguredModel } from "../../../models/model-roles.js";
+import {
+  deploymentModelProviders,
+  matchingAdminDeploymentModel,
+} from "../../../models/deployment-model.js";
+import { deploymentModelRole, selectConfiguredModel } from "../../../models/model-roles.js";
 import { runModelChoice } from "../../../models/model-selection.js";
 import { PiAgentRuntime } from "../pi-runtime.js";
 import { resolveRuntimeModel } from "../pi-runtime-models.js";
@@ -51,6 +55,24 @@ describe("saved model compatibility", () => {
     expect(
       resolveRuntimeModel({ provider: choice.modelProvider!, id: choice.modelId! }).model?.id,
     ).toBe(saved.modelId);
+  });
+
+  it("keeps a retired admin default for everyone without offering it as a new choice", () => {
+    const provider = "openrouter";
+    const modelId = "scaledown/toolcall-fast:free";
+    const settings = {
+      deploymentModelProvider: provider,
+      deploymentModelId: modelId,
+      deploymentModelCredentialCipher: "fixture",
+    };
+    const deployment = { provider, model: "anthropic/claude-haiku-5.5" };
+    expect(deploymentModelRole("main", { settings, deployment }).primary).toEqual({
+      provider,
+      modelId,
+    });
+    expect(matchingAdminDeploymentModel(settings, provider, modelId)?.cipher).toBe("fixture");
+    const picker = deploymentModelProviders().find((entry) => entry.id === provider);
+    expect(picker?.models.map((entry) => entry.id)).not.toContain(modelId);
   });
 
   it("retains the organization connection and the saved model instead of the deployment default", () => {
