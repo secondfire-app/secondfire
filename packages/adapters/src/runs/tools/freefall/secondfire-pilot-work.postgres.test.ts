@@ -49,13 +49,14 @@ import {
   keepPilotSignIn,
   leavePilotBrowser,
   leavePilotSite,
+  overPilotLogin,
   pilotBrowser,
   pilotHistory,
   pilotLoginHeld,
   pilotLogins,
+  pilotLoginTurn,
   pilotSignedInSites,
   pilotWorkGrant,
-  provePilotLogin,
   provisionMessagingIdentity,
   removePilotLogin,
   runAsSystem,
@@ -3402,6 +3403,97 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       expect(await pilotLogins(system, actor())).toHaveLength(1);
     });
 
+    /** Another job of the same person and bot, on another computer. Its run holds up none of the chat. */
+    const beside = async ({ run, job }: Awaited<ReturnType<typeof atWork>>) => {
+      const [id, effect] = [randomUUID(), randomUUID()];
+      await system.$executeRaw`
+        INSERT INTO runs SELECT (jsonb_populate_record(r, ${JSON.stringify({ id, status: "completed" })}::jsonb)).* FROM runs r
+        WHERE id = ${run.id}`;
+      await system.$executeRaw`
+        INSERT INTO secondfire_pilot_runs
+        SELECT (jsonb_populate_record(p, ${JSON.stringify({ run_id: id, computer_id: "another" })}::jsonb)).*
+        FROM secondfire_pilot_runs p WHERE run_id = ${run.id}`;
+      await system.$executeRaw`
+        INSERT INTO external_effects SELECT (jsonb_populate_record(e, ${JSON.stringify({ id: effect, runId: id, idempotencyKey: effect })}::jsonb)).*
+        FROM external_effects e WHERE id = ${job}`;
+      await system.$executeRaw`
+        INSERT INTO pilot_work (run_id, effect_id, space_id, user_id, bot_id, computer_id, boot, activation, sites, expires_at)
+        SELECT ${id}, ${effect}, space_id, user_id, bot_id, 'another', boot, activation, sites, expires_at
+        FROM pilot_work WHERE run_id = ${run.id}`;
+      return { run: { ...run, id }, job: effect };
+    };
+    /** Whether a job gets to send by the yes that stands, right before it would. */
+    const goes = async (
+      { run, job }: Awaited<ReturnType<typeof beside>>,
+      login: Awaited<ReturnType<typeof atWork>>["login"],
+    ) => {
+      const [yes] = await pilotLogins(system, actor());
+      return Boolean(
+        await system.$transaction((tx) => pilotLoginTurn(tx, run, job, login, yes!.grantId)),
+      );
+    };
+
+    it("sends one login at a time, whichever job and computer it is of", async () => {
+      const id = await save();
+      signInPage();
+      const others: Array<Awaited<ReturnType<typeof beside>>> = [];
+      const seen: boolean[] = [];
+      let login: Awaited<ReturnType<typeof atWork>>["login"] | undefined;
+      await first(async () => {
+        const at = await atWork(id);
+        ({ login } = at);
+        others.push(await beside(at), await beside(at));
+        // The first one is on its way, and nobody knows yet what comes of it.
+        seen.push(await goes(others[0]!, login));
+      });
+      expect(seen).toEqual([false]);
+      // It is over. Of two that come at the very same moment one goes.
+      const went = await Promise.all(others.map((one) => goes(one, login!)));
+      expect(went.toSorted()).toEqual([false, true]);
+      // Meanwhile a job on its own asks its person.
+      await system.$executeRaw`UPDATE pilot_work SET expires_at = expires_at - interval '5 minutes'`;
+      expect(await next()).toMatchObject({ alone: 0, asked: true });
+      expect(await pilotLogins(system, actor())).toHaveLength(1);
+    });
+
+    it("takes an attempt that was cut off before its end was written for a doubt", async () => {
+      const id = await save();
+      signInPage();
+      const cut: Array<Awaited<ReturnType<typeof beside>>> = [];
+      let login: Awaited<ReturnType<typeof atWork>>["login"] | undefined;
+      await first(async () => {
+        const at = await atWork(id);
+        ({ login } = at);
+        cut.push(await beside(at), await beside(at));
+      });
+      const dies = async (one: Awaited<ReturnType<typeof beside>>) => {
+        expect(await goes(one, login!)).toBe(true);
+        // The server went down here. Whoever starts again ends the job, and knows no more of it.
+        await endPilotWork(system, [one.run.id]);
+      };
+      await dies(cut[0]!);
+      const { runId: second, ...once } = await next();
+      expect([once, await ended(second)]).toMatchObject([{ alone: 1, asked: false }, 0]);
+      await dies(cut[1]!);
+      const { runId: third, ...twice } = await next();
+      expect([twice, await ended(third)]).toMatchObject([{ alone: 0, asked: true }, 1]);
+      expect(await pilotLogins(system, actor())).toEqual([]);
+    });
+
+    it("counts a page that says that it was wrong, and not one that says nothing", async () => {
+      await save();
+      signInPage();
+      await first(() => said({}));
+      for (let job = 0; job < 3; job += 1)
+        expect(await next(() => said({}))).toMatchObject({ alone: 1, asked: false });
+      expect(last().logins).toEqual([{ site: "shop.example", came: "tried" }]);
+      await next(() => said({ wrong: true }));
+      expect(await pilotLogins(system, actor())).toHaveLength(1);
+      const { runId } = await next(() => said({ wrong: true }));
+      expect(await ended(runId)).toBe(1);
+      expect(await pilotLogins(system, actor())).toEqual([]);
+    });
+
     type Late = Parameters<typeof settlePilotLogin>;
     it.each<[string, (...late: Late) => Promise<unknown>]>([
       ["a doubt", settlePilotLogin],
@@ -3411,7 +3503,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       ],
       [
         "what a site had turned away",
-        (db, run, _job, used) => provePilotLogin(db, run, used, "late"),
+        (db, run, job, used) => overPilotLogin(db, run, job, used, "late"),
       ],
       ["a later job that got in", (db, run, _job, used) => pilotLoginHeld(db, run, used, TURNED)],
     ])(

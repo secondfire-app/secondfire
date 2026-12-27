@@ -6,6 +6,7 @@ import { Prisma } from "../database/client.js";
 import { organizationPolicyForSpace } from "../spaces/organization-policy.js";
 import { pilotActivation } from "./secondfire-freefall-access.js";
 import { freefallChannelThread, freefallStandingRun } from "./secondfire-freefall-rules.js";
+import { notePilotEnd } from "./secondfire-pilot-history.js";
 
 type Tx = Prisma.TransactionClient;
 type Run = Parameters<typeof freefallStandingRun>[1];
@@ -76,7 +77,8 @@ export async function savePilotLogin(tx: Tx, run: Run, login: Login & { site: st
       ${new Date(login.savedAt)}, ${login.site}, ${activation}, ${grant})
     ON CONFLICT (space_id, user_id, bot_id, credential_id) DO UPDATE SET
       saved_at = EXCLUDED.saved_at, site = EXCLUDED.site, activation = EXCLUDED.activation,
-      grant_id = EXCLUDED.grant_id, created_at = clock_timestamp(), doubted_by = NULL, proof = NULL`;
+      grant_id = EXCLUDED.grant_id, created_at = clock_timestamp(), doubted_by = NULL, proof = NULL,
+      trying = NULL`;
   await tx.$executeRaw`
     DELETE FROM pilot_sign_ins s USING pilot_logins l
     WHERE l.grant_id = ${grant} AND s.yes_id = l.id AND s.grant_id <> ${grant}`;
@@ -92,6 +94,44 @@ export async function standingPilotLogin(tx: Tx, run: Run, login: Login & { site
       AND credential_id = ${login.credentialId} AND saved_at = ${new Date(login.savedAt)}
       AND site = ${login.site} AND activation = ${activation}`;
   return row && (await pilotLoginMayStand(tx, run, login)) ? row : undefined;
+}
+
+/**
+ * The yes for good by which this job may send the login without asking. Such logins leave one at a time, whichever job
+ * or computer sends them, so that each one finds what came of the one before: the job writes itself on the yes right
+ * before it sends, and what came of it takes it off again. An attempt whose job is over without a word may have left,
+ * and is a doubt.
+ *
+ * Undefined when the person must be asked: there is no such yes, another job is sending it, or that doubt ended it.
+ * `sends`: the very yes to write this job on. The job comes first, as for whoever ends it.
+ */
+export async function pilotLoginTurn(
+  tx: Tx,
+  run: Run,
+  job: string,
+  login: Login & { site: string },
+  sends?: string,
+) {
+  const [work] = await tx.$queryRaw<unknown[]>`
+    SELECT 1 FROM pilot_work WHERE run_id = ${run.id} AND effect_id = ${job} FOR KEY SHARE`;
+  if (!work) return;
+  const yes = await standingPilotLogin(tx, run, login);
+  if (!yes || (sends && yes.grant !== sends)) return;
+  const [row] = await tx.$queryRaw<Array<{ trying: string | null }>>`
+    SELECT trying FROM pilot_logins WHERE ${thisYes(run, yes.grant)} FOR UPDATE`;
+  if (!row) return;
+  if (row.trying) {
+    // Nothing of a job leaves its computer any more eleven minutes after its own ten.
+    const open = await tx.$queryRaw<unknown[]>`
+      SELECT 1 FROM pilot_work WHERE effect_id = ${row.trying}
+        AND expires_at + interval '11 minutes' > clock_timestamp()`;
+    if (open.length) return;
+    const cut = { ...login, grant: yes.grant, came: "unknown" } as const;
+    if (await settlePilotLogin(tx, run, job, cut, row.trying)) return;
+  }
+  if (sends)
+    await tx.$executeRaw`UPDATE pilot_logins SET trying = ${job} WHERE ${thisYes(run, sends)}`;
+  return yes;
 }
 
 /**
@@ -153,39 +193,56 @@ export async function removePilotLogin(
  *   try more can lock the account. What was kept does not count once it held in a later job: a site that forgets it
  *   after some days did let the login in.
  *
- * True when the count ended it, which the person is told.
+ * `tried`: the job that this is of, when it is over and this one found that out.
+ *
+ * True when the count ended it, which the person is told in the history of this job.
  */
 export async function settlePilotLogin(
-  db: Pick<Tx, "$executeRaw">,
-  scope: Required<YesScope>,
+  db: Pick<Tx, "$executeRaw" | "$queryRaw">,
+  run: Required<YesScope> & { id: string },
   job: string,
-  { grant, came, back }: PilotUsedLogin,
+  { grant, site, came, back }: PilotUsedLogin,
+  tried = job,
 ) {
   if (!grant) return false;
-  const yes = thisYes(scope, grant);
+  const yes = thisYes(run, grant);
+  const over = Prisma.sql`trying = NULLIF(trying, ${tried})`;
   if (came === "confirmed") {
-    await db.$executeRaw`UPDATE pilot_logins SET doubted_by = NULL WHERE ${yes}`;
+    await db.$executeRaw`UPDATE pilot_logins SET doubted_by = NULL, ${over} WHERE ${yes}`;
     return false;
   }
   if (came !== "refused") {
     const worked = Prisma.sql`${Boolean(back)} AND proof IS NOT DISTINCT FROM ${HELD}`;
     const stays = await db.$executeRaw`
-      UPDATE pilot_logins SET doubted_by = CASE WHEN ${worked} THEN doubted_by ELSE ${job} END
-      WHERE ${yes} AND (${worked} OR coalesce(doubted_by, ${job}) = ${job})`;
+      UPDATE pilot_logins
+      SET doubted_by = CASE WHEN ${worked} THEN doubted_by ELSE ${tried} END, ${over}
+      WHERE ${yes} AND (${worked} OR coalesce(doubted_by, ${tried}) = ${tried})`;
     if (stays) return false;
   }
-  return (await endPilotLogin(db, scope, job, grant)) > 0 && came !== "refused";
+  const ended = (await endPilotLogin(db, run, job, grant)) > 0 && came !== "refused";
+  if (ended)
+    await notePilotEnd(db, {
+      ...{ id: `${job}:always:${site}`, runId: run.id, job },
+      ...{ action: "always", site },
+    });
+  return ended;
 }
 const HELD = "held";
 
-/** The login left: `turned` is the seal of the address that its site had turned away before, if it had. */
-export const provePilotLogin = (
+/**
+ * The attempt of this job is over, and nothing speaks against it. When the login left, `turned` is the seal of the
+ * address that its site had turned away before, or null.
+ */
+export const overPilotLogin = (
   db: Pick<Tx, "$executeRaw">,
   scope: Required<YesScope>,
+  job: string,
   { grant }: PilotUsedLogin,
-  turned: string | undefined,
+  turned?: string | null,
 ) => db.$executeRaw`
-  UPDATE pilot_logins SET proof = ${turned ?? null} WHERE ${thisYes(scope, grant)}`;
+  UPDATE pilot_logins SET trying = NULLIF(trying, ${job}),
+    proof = CASE WHEN ${turned === undefined} THEN proof ELSE ${turned ?? null} END
+  WHERE ${thisYes(scope, grant)}`;
 
 /**
  * A later job was given what was kept, and its site gave the address with the seal `given`. That it did so says

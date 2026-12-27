@@ -34,6 +34,7 @@ import {
 import type { PilotLoginEnd, PilotUsedLogin, PilotWorkStep } from "@rakazo/db";
 import {
   amendPilotAction,
+  endPilotAttempt,
   keepPilotStep,
   markPilotAction,
   notePilotWork,
@@ -41,11 +42,11 @@ import {
   pilotCardSteps,
   pilotLoginHeld,
   pilotLoginTried,
+  pilotLoginTurn,
   pilotSendInDoubt,
   pilotTurnTaken,
   pilotUsedLogin,
   pilotWorkGrant,
-  provePilotLogin,
   settlePilotSignIn,
   standingPilotLogin,
   startPilotAction,
@@ -682,7 +683,7 @@ async function doubted(what: string, press: () => Promise<Reply | undefined>) {
 /**
  * Signs in once with the saved login the card named, on its own site. The values go from the vault
  * to the computer in this one request, and nothing of them comes back. `grant`: nobody was asked, so it leaves only
- * while this very yes for good is still there.
+ * while this very yes for good is still there and no other job sends by it.
  */
 async function signIn(
   page: Page,
@@ -700,9 +701,15 @@ async function signIn(
   const { values, recordUse } = opened;
   const what = `sent the saved login to ${pilotSite(site)} once`;
   const { credentialId, savedAt } = login;
-  const standing = () =>
-    prisma.$transaction((tx) => standingPilotLogin(tx, run, { ...login, site }));
-  const given = grant ?? (await standing())?.grant;
+  const at = { ...login, site };
+  const given =
+    grant ?? (await prisma.$transaction((tx) => standingPilotLogin(tx, run, at)))?.grant;
+  const mayGo = async () => {
+    const turn =
+      given && (await prisma.$transaction((tx) => pilotLoginTurn(tx, run, job, at, given)));
+    // What the person said yes to just now goes also while another job sends.
+    return Boolean(turn || !grant);
+  };
   const used: PilotUsedLogin = {
     site,
     credentialId,
@@ -719,9 +726,10 @@ async function signIn(
           {
             ...({ command, op: "login", gesture, seal, pin, site, values, expiresAt } as const),
             ...(page.knows("entry") && { entry: true as const }),
+            ...(page.knows("wrong") && { wrong: true as const }),
           },
           signal,
-          grant ? async () => (await standing())?.grant === grant : undefined,
+          mayGo,
         ),
       );
       end.came = loginCame(said);
@@ -745,13 +753,10 @@ async function signIn(
         login: { ...used, came },
       });
     // One that was only tried is as good as the site makes of it from now on.
-    if (came === "tried" || came === "confirmed")
-      await provePilotLogin(prisma, run, used, reply?.turned);
-    if (came && came !== "tried")
-      await settlePilotSignIn(prisma, run, job, site, { ...used, came });
+    await endPilotAttempt(prisma, run, job, { ...used, came }, reply);
   }
   page.signed(values.username);
-  if (end.came === "tried" || end.came === "confirmed")
+  if (!reply?.wrong && (end.came === "tried" || end.came === "confirmed"))
     await claimSignIn({ ...ctx, run, job }, used);
   return true;
 }
@@ -950,8 +955,8 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
     );
     if (asked) return { ask, expiresAt };
     const run = { ...ctx.run, id: ctx.runId };
-    const standing = await ctx.deps.prisma.$transaction((tx) =>
-      standingPilotLogin(tx, run, { ...login, site }),
+    const standing = await prisma.$transaction((tx) =>
+      pilotLoginTurn(tx, run, id, { ...login, site }),
     );
     if (!standing || kept) return { ask, expiresAt };
     const { since, grant } = standing;

@@ -729,6 +729,18 @@ def entered(gate, page):
     return rests == there["loaderId"] and gives(gate, session, there, gate.turned)
 
 
+def says_no(gate, page):
+    """Whether the page that came of a login says that it did not get in, in the one way that needs no reading: it
+    still asks for a password, or marks a field as wrong. Only one that goes on saying so: a site that lets a login
+    in may take a moment to leave its form."""
+    session, end, said = gate.at[page.target], time.monotonic() + LEAVES_S, False
+    while at_rest(gate, session, end):
+        said = gate.asks_password(session, wrong=True)
+        if not said:
+            return False
+    return said and bool(whole(gate, session)) and gate.asks_password(session, wrong=True)
+
+
 def login(page, args, check_input):
     """Sign in with a saved login. The page only ever holds marks: see pilot_send.Login."""
     gesture, clear = args["gesture"], clearance(args, check_input)
@@ -774,15 +786,19 @@ def login(page, args, check_input):
         if not gate.sent:
             # The page wanted the login in a way that is not understood, or not at all.
             return dict(gate.outcome("held"), site=page.site)
-        inside = False
-        if args.get("entry") and wire.answered and not wire.refused:
+        inside = wrong = False
+        if wire.answered and not wire.refused:
             # A page that goes on just then is one that nobody knows of.
             with contextlib.suppress(RuntimeError, TimeoutError):
-                inside = entered(gate, page)
+                inside = bool(args.get("entry")) and entered(gate, page)
+                wrong = bool(args.get("wrong")) and not inside and says_no(gate, page)
         told = gate.outcome("done", sure=wire.sent and wire.answered and not wire.leaked and not gate.held)
-        if not args.get("entry") or told["done"] != "done" or not gate.turned or origin(gate.turned) != page.site:
+        if told["done"] != "done":
             return told
-        return dict(told, turned=address_seal(gate.turned), **(dict(entered=True) if inside else {}))
+        told.update(**(dict(entered=True) if inside else {}), **(dict(wrong=True) if wrong else {}))
+        if args.get("entry") and gate.turned and origin(gate.turned) == page.site:
+            told["turned"] = address_seal(gate.turned)
+        return told
 
 
 def perform(page, args, check_input, facts, found, gate):
