@@ -87,6 +87,7 @@ import { callMediaTool } from "./run-tools-files.js";
 import { callPaidService } from "./run-tools-integrations.js";
 import { USER_COMPUTER_TOOLS, userComputerCallRefusal } from "./run-tools-user-computer.js";
 import * as freefallGate from "./secondfire-freefall-gate.js"; // SECONDFIRE: command-lab
+import { isBotRoutineShell } from "./secondfire-routine-shell.js"; // SECONDFIRE: command-lab
 
 export type AppliedEffect = Awaited<ReturnType<typeof recordEffect>>;
 
@@ -254,7 +255,7 @@ export async function gateToolCall(
     request.heldForApproval ||
     paying ||
     paidRequestToSite ||
-    (name === "shell" && shellVerdict?.tier === "consequential") ||
+    // SECONDFIRE: command-lab
     browserRunConsequential ||
     writesGitControl ||
     lastingWriteKind({ toolName: name, args }) === "routine" ||
@@ -317,7 +318,13 @@ export async function gateToolCall(
   const freefall = freefallState.active; // SECONDFIRE: command-lab
   // SECONDFIRE: command-lab
   effectRequest = freefallGate.freefallEffectRequest(ctx, name, args, freefallState, effectRequest);
-  const requiresApprovalByDefault = freefall || freefallOnce || standardApproval; // SECONDFIRE: command-lab
+  const requiresApprovalByDefault = // SECONDFIRE: command-lab
+    freefall ||
+    freefallOnce ||
+    standardApproval ||
+    (name === "shell" &&
+      shellVerdict?.tier === "consequential" &&
+      (approvalResolved.source !== "default" || !(await isBotRoutineShell(ctx)))); // SECONDFIRE: command-lab
   // A reviewed call still fails closed when its review errors, and keeps its approval key.
   const gated = requiresApprovalByDefault;
   // In Ask and Auto these ask a person every time, whatever started the run.

@@ -148,6 +148,8 @@ The site closes without stopping bot computers. Chromium can remove temporary fi
    echo OK
    ```
 
+   Before proceeding, run `node scripts/secondfire/check-secrets.mjs "$NEW_ENV"` in the new checkout. Stop on a nonzero exit. See [the preflight instructions](CUTOVER.md#install) before changing any credential.
+
 5. Write the list of the migrations of the version in use in the new environment file. The script also checks that `OLD` is really what runs. Without a list it changes nothing:
 
    ```bash list
