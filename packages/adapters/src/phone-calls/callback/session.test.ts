@@ -855,7 +855,7 @@ it("joins two starts before either transcript, in speech order", async () => {
   expect(await pending).toBe("booked");
   expect(judge.mock.calls[0]?.[0].answer).toBe("Sì va bene");
 });
-it("overlaps the fragment wait, consent and calendar read and speaks once at 700 ms", async () => {
+it("overlaps the fragment wait, consent and calendar read and finishes in 1020 ms without a waiting line", async () => {
   const { session, tool, ask, read, write, judge, notify } = fixture();
   await tool("available_times");
   session.played(await ask());
@@ -873,10 +873,10 @@ it("overlaps the fragment wait, consent and calendar read and speaks once at 700
   expect(write).toHaveBeenCalledOnce();
   expect(notify).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(1);
-  expect(notify).toHaveBeenCalledWith(expect.stringContaining("Un attimo"));
+  expect(notify).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(320);
   expect(await pending).toBe("booked");
-  expect(notify).toHaveBeenCalledOnce();
+  expect(notify).not.toHaveBeenCalled();
 });
 it.each(["read", "write", "judge"])("keeps harmless speech and noise during %s", async (phase) => {
   for (const words of ["", "Grazie"]) {
@@ -903,7 +903,9 @@ it.each(["read", "write", "judge"])("keeps harmless speech and noise during %s",
       if (phase === "write") sound();
       return { id: "new", calendar };
     });
-    expect(await tool("confirm_time", confirmation)).toBe("booked");
+    const pending = tool("confirm_time", confirmation);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(await pending).toBe("booked");
   }
 });
 it("does not correct a punctuation variant of the outcome", async () => {
@@ -960,10 +962,14 @@ it("keeps a late waiting line separate from the pending booking result", async (
   const { session, ready, notify, tool, write } = fixture();
   await ready();
   write.mockImplementationOnce(
-    () => new Promise((r) => setTimeout(() => r({ id: "saved", calendar }), 800)),
+    () => new Promise((r) => setTimeout(() => r({ id: "saved", calendar }), 1400)),
   );
   const pending = tool("confirm_time", confirmation);
-  await vi.advanceTimersByTimeAsync(800);
+  await vi.advanceTimersByTimeAsync(1199);
+  expect(notify).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(notify).toHaveBeenCalledOnce();
+  await vi.advanceTimersByTimeAsync(200);
   session.response((await pending)!);
   await session.audit("Un attimo, verifico l’orario.");
   expect(notify).toHaveBeenCalledOnce();
@@ -1004,4 +1010,92 @@ it("invalidates consent when the owner changes the subject during the read", asy
   });
   expect(await tool("confirm_time", confirmation)).toBe("stopped");
   expect(write).not.toHaveBeenCalled();
+});
+
+it.each(["OpenAI", "xAI", "Google"])("never commits a late withdrawal on %s", async (provider) => {
+  for (const phase of ["before", "during"])
+    for (const delay of [300, 700, 900, 1500, 3000]) {
+      const { ready, judge, write, tool, session, undo } = fixture();
+      await ready();
+      function startSpeech() {
+        if (provider === "Google")
+          for (let i = 0; i < 16; i++) session.input(Buffer.alloc(160, 1).toString("base64"));
+        else session.speaking("withdrawal");
+        setTimeout(
+          () =>
+            session.party(
+              "Anzi no, guardi, mi sono ricordata che giovedì non posso",
+              Date.now(),
+              provider === "Google" ? undefined : "withdrawal",
+            ),
+          delay,
+        );
+      }
+      judge
+        .mockImplementationOnce(async () => {
+          if (phase === "before") startSpeech();
+          return "accept";
+        })
+        .mockResolvedValueOnce("withdraw");
+      write.mockImplementationOnce(async () => {
+        if (phase === "during") startSpeech();
+        return { id: "new", calendar };
+      });
+      const pending = tool("confirm_time", confirmation);
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(await pending, [phase, delay].join(" ")).not.toBe("booked");
+      if (phase === "before") expect(write).not.toHaveBeenCalled();
+      else expect(undo).toHaveBeenCalledOnce();
+    }
+});
+it.each(["accept", "decline", "unclear"])(
+  "asks only once about the written event after missing speech, then handles %s",
+  async (decision) => {
+    const { ready, judge, write, tool, session, undo, notify } = fixture();
+    await ready();
+    write.mockImplementationOnce(async () => {
+      session.speaking("missing");
+      return { id: "new", calendar };
+    });
+    const pending = tool("confirm_time", confirmation);
+    await vi.advanceTimersByTimeAsync(4000);
+    const retry = JSON.parse((await pending)!);
+    expect(retry.question).toContain("Conferma");
+    expect(notify).not.toHaveBeenCalled();
+    session.played(retry.question);
+    session.speaking();
+    session.party(decision === "accept" ? "Sì" : decision === "decline" ? "No" : "Forse");
+    judge.mockResolvedValueOnce(decision === "decline" ? "withdraw" : decision);
+    const result = await tool("confirm_time", { start, turn: retry.turn, decision });
+    expect(result).toBe(
+      decision === "accept" ? "booked" : decision === "decline" ? "not_booked" : "uncertain",
+    );
+    expect(undo).toHaveBeenCalledTimes(decision === "decline" ? 1 : 0);
+    expect(write).toHaveBeenCalledOnce();
+  },
+);
+it("tolerates a greeting and farewell around a correct outcome", async () => {
+  const { session, ready, notify } = fixture();
+  await ready();
+  session.response("booked");
+  await session.audit("Bene, l’appuntamento è prenotato. Arrivederci!");
+  session.response("booked");
+  await session.audit("Un attimo, verifico l’orario. L’appuntamento è prenotato.");
+  expect(notify).not.toHaveBeenCalled();
+});
+it("waits for the rest of a loud utterance when a write ends on its first frame", async () => {
+  const { ready, write, session, tool, judge, undo } = fixture();
+  await ready();
+  judge.mockResolvedValueOnce("accept").mockResolvedValueOnce("withdraw");
+  write.mockImplementationOnce(async () => {
+    const frame = () => session.input(Buffer.alloc(160, 1).toString("base64"));
+    frame();
+    for (let i = 1; i < 17; i++) setTimeout(frame, 20 * i);
+    setTimeout(() => session.party("Anzi no"), 3000);
+    return { id: "new", calendar };
+  });
+  const pending = tool("confirm_time", confirmation);
+  await vi.advanceTimersByTimeAsync(4000);
+  expect(await pending).toBe("not_booked");
+  expect(undo).toHaveBeenCalledOnce();
 });

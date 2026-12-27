@@ -8,10 +8,10 @@ itself. So each point has to be seen: whatever is not leaves the outcome uncerta
 
 class Opened:
     """The page behind the pressed link. `link` is its whole address, or None for any gesture but a click that needed
-    no yes."""
+    no yes. `first`: the browser was empty before, so whatever is stopped is of the page that was opened."""
 
-    def __init__(self, link=None):
-        self.link = link
+    def __init__(self, link=None, first=False):
+        self.link, self.first = link, first
         # What is still missing of each page that was asked for at this address, by its loader.
         self.pages, self.tabs = {}, {}
         # New tabs that the page of the link can reach into, and those where only the new page is at work.
@@ -61,5 +61,7 @@ class Opened:
 
     def surely(self, tabs):
         """Whether all of it was seen. `tabs`: every one where another page came of the gesture."""
+        if self.first:
+            return True
         there = [self.tabs[loader] for loader, missing in self.pages.items() if not missing]
         return not self.others and there == [*tabs] and self.landed.issuperset(there)

@@ -303,7 +303,10 @@ function report(ending: PilotEnding, steps: PilotWorkStep[]) {
     ...(unsure.length && { unsure, ...(ending !== "done" && { about_unsure: PILOT_STOPPED }) }),
     ...(opened.length && {
       opened,
-      ...((unsure.length || ending !== "done") && { about_opened: PILOT_OPENED }),
+      // An empty page has nothing more to say of its parts.
+      ...((unsure.length || !["done", "empty"].includes(ending)) && {
+        about_opened: PILOT_OPENED,
+      }),
     }),
     next: PILOT_REPORT,
   };

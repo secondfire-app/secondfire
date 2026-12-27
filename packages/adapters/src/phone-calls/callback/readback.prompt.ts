@@ -63,10 +63,9 @@ export function questionFor(
 export function silenceInstruction(result: string) {
   if (result.startsWith("Correct ")) return result;
   const { outcome, waiting } = JSON.parse(result);
+  if (outcome) return `Speak only this result: ${outcome}`;
   if (waiting) return `Say only this short sentence once, then wait silently: ${waiting}`;
-  return outcome
-    ? `Stop scheduling. Speak only this sentence: ${outcome}`
-    : `No clear answer. Speak only the new question and wait. Use its turn for confirm_time: ${result}`;
+  return `No clear answer. Speak only the new question and wait. Use its turn for confirm_time: ${result}`;
 }
 
 const days =
@@ -83,20 +82,40 @@ function words(text: string) {
     .replace(/[’']/g, "")
     .trim()
     .replace(/\s+/g, " ")
-    .replace(/^(perfetto|allora) /, "");
+    .replace(/^(perfetto|allora|bene) /, "");
 }
 export function sameOutcome(expected: string, spoken: string) {
-  return words(expected) === words(spoken);
+  const actual = words(spoken).replace(/ arrivederci$/, "");
+  return [
+    actual,
+    ...[true, false].map((it) =>
+      actual.startsWith(`${words(waitingLine(it))} `)
+        ? actual.slice(words(waitingLine(it)).length + 1)
+        : actual,
+    ),
+  ].includes(words(expected));
 }
 function numberOf(word: string) {
   if (/^\d{1,2}$/.test(word)) return Number(word);
-  if (word === "quarantacinque") return 45;
+  if (word === "ventitre") return 23;
+  if (word === "una") return 1;
+  if (word === "mezzanotte") return 0;
+  for (const [i, tens] of ["trenta", "quaranta", "cinquanta"].entries()) {
+    for (let n = 0; n < 10; n++) {
+      const prefix = n === 1 || n === 8 ? tens.slice(0, -1) : tens;
+      if (word.replace(/é$/, "e") === prefix + (n ? days[n] : "")) return 30 + 10 * i + n;
+    }
+  }
   return days.indexOf(word);
 }
 function parsed(text: string) {
-  const line = words(text);
+  const line = words(text)
+    .replace(" alluna ", " alle una ")
+    .replace(" a mezzanotte ", " alle mezzanotte ")
+    .replace(" alle ore ", " alle ")
+    .replace(" primo ", " 1 ");
   const match =
-    /^(.*?) (\S+) (\p{L}+) alle ([\p{L}\d]+)(?::(\d\d)| e (un quarto|\w+)| (meno un quarto))?(?: del (pomeriggio|mattino))?(.*)$/u.exec(
+    /^(.*?) (\S+) (\p{L}+) alle ([\p{L}\d]+)(?::(\d\d)| e (un quarto|[\p{L}\d]+)| (meno un quarto))?(?: (?:del|di) (pomeriggio|mattino|mattina|sera))?(.*)$/u.exec(
       line,
     );
   if (!match) return;
@@ -116,7 +135,7 @@ function parsed(text: string) {
   if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || numberOf(day!) < 1) return;
   if (period) {
     if (hour < 1 || hour > 12) return;
-    hour = (hour % 12) + (period === "pomeriggio" ? 12 : 0);
+    hour = (hour % 12) + (period === "pomeriggio" || period === "sera" ? 12 : 0);
   }
   if (quarter) hour = (hour + 23) % 24;
   return { day: numberOf(day!), hour, minute, context: JSON.stringify([prefix, month, tail]) };

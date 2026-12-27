@@ -99,6 +99,9 @@ export class CallbackSession {
   private stopped = false;
   private callerSpeaking = false;
   private lastSound = 0;
+  private loudSamples = 0;
+  private speechDone?: () => void;
+  private reconfirm?: { undo: () => Promise<boolean> | undefined };
   private waitingAudio = false;
   constructor(
     private state: State,
@@ -205,7 +208,15 @@ export class CallbackSession {
   }
   input(payload: string) {
     if (!this.pending && !this.busy) return;
-    if (!voiced(payload)) return;
+    if (!voiced(payload)) {
+      this.loudSamples = 0;
+      return;
+    }
+    if (this.busy) {
+      if (Date.now() - this.lastSound > 100) this.loudSamples = 0;
+      this.loudSamples += Buffer.byteLength(payload, "base64");
+      if (this.loudSamples > 2400) this.callerSpeaking = true;
+    }
     if (this.pending && this.pending.heardAt === undefined) this.pending.overlap = true;
     this.lastSound = Date.now();
     this.waitingAudio = false;
@@ -223,7 +234,7 @@ export class CallbackSession {
     this.timer = setTimeout(async () => {
       if (this.pending !== target) return;
       this.reset();
-      const result = await this.doubt(target);
+      const result = this.reconfirm ? "uncertain" : await this.doubt(target);
       if (!this.signal.aborted && !this.halted) this.notify?.(this.response(result));
     }, ms);
   }
@@ -266,8 +277,11 @@ export class CallbackSession {
     this.expire(target, 3500);
   }
   party(text: string, began = Date.now(), item?: string) {
+    if (this.busy && this.callerSpeaking && !text.trim()) return;
     this.partial = "";
     this.callerSpeaking = false;
+    this.loudSamples = 0;
+    this.speechDone?.();
     if (text.trim()) this.partyLines.push(text.trim());
     const target = this.pending;
     if (this.busy && !target) return;
@@ -321,12 +335,82 @@ export class CallbackSession {
     );
   }
   private async followUp(offset: number, question: string) {
-    if (this.callerSpeaking) await new Promise<void>((resolve) => setTimeout(resolve, 750));
+    // A check can finish between two 20 ms frames of the same utterance.
+    if (!this.callerSpeaking && this.loudSamples && Date.now() - this.lastSound < 100) {
+      const initial = this.loudSamples;
+      await new Promise<void>((resolve) => setTimeout(resolve, 60));
+      if (!this.callerSpeaking && this.loudSamples > initial)
+        await new Promise<void>((resolve) => setTimeout(resolve, 280));
+    }
+    if (this.callerSpeaking && !this.signal.aborted)
+      await new Promise<void>((resolve) => {
+        const done = () => {
+          clearTimeout(timer);
+          this.speechDone = undefined;
+          this.signal.removeEventListener("abort", done);
+          resolve();
+        };
+        const timer = setTimeout(done, 3200);
+        this.speechDone = done;
+        this.signal.addEventListener("abort", done, { once: true });
+      });
     const count = this.partyLines.length;
     const answer = [...this.partyLines.slice(offset), this.partial].join(" ").trim();
+    if (this.callerSpeaking) return { count, verdict: "unclear" };
     if (!answer) return { count, verdict: "ok" };
     const verdict = await review(this.judge, { kind: "withdrawal", question, answer }, this.signal);
+    if (this.callerSpeaking || this.partyLines.length !== count)
+      return { count: this.partyLines.length, verdict: "unclear" };
     return { count, verdict: verdict.trim().toLowerCase().replace(/\.$/, "") };
+  }
+  private async resolveWritten(target: Readback, decision: unknown, clearPlayback?: () => void) {
+    const saved = this.reconfirm!;
+    this.reconfirm = undefined;
+    this.busy = true;
+    try {
+      if (!target.heardAt) return "uncertain";
+      clearPlayback?.();
+      await this.transcript(target);
+      if (target.item) await new Promise<void>((resolve) => setTimeout(resolve, 350));
+      if (this.pending !== target || target.last === undefined || !target.quote) return "uncertain";
+      const revision = this.revision;
+      const declined = decision === "decline" || decision === "change";
+      const result = await review(
+        this.judge,
+        {
+          kind: declined ? "withdrawal" : "consent",
+          question: target.question,
+          spoken: target.spoken,
+          answer: target.quote,
+        },
+        this.signal,
+      );
+      if (this.signal.aborted || revision !== this.revision || this.halted || this.callerSpeaking)
+        return "uncertain";
+      const slot = target.slot;
+      if (
+        declined &&
+        result === "withdraw" &&
+        (await saved.undo()) &&
+        (await this.save({ kind: "withdrawn", slot }))
+      ) {
+        this.state.doubts = 2;
+        this.reserved = false;
+        return "not_booked";
+      }
+      if (
+        this.agrees(decision, slot) &&
+        this.agrees(result, slot) &&
+        (await this.save({ kind: "booked", slot }))
+      ) {
+        this.state.booking = { start: slot.start, status: "booked" };
+        return "booked";
+      }
+      return "uncertain";
+    } finally {
+      this.reset();
+      this.busy = false;
+    }
   }
   async handle(name: string, args: Record<string, unknown>, clearPlayback?: () => void) {
     if (!this.tools.some((t) => t.name === name)) return;
@@ -367,6 +451,13 @@ export class CallbackSession {
           : "unavailable";
       }
       const schedule = this.state.plan.schedule;
+      if (
+        this.reconfirm &&
+        this.pending &&
+        name === "confirm_time" &&
+        args.start === this.pending.slot.start
+      )
+        return await this.resolveWritten(this.pending, args.decision, clearPlayback);
       if (!schedule || this.reserved) return this.state.booking?.status ?? "uncertain";
       if ((this.state.doubts ?? 0) >= 2) return "not_booked";
       if (name === "available_times") {
@@ -419,7 +510,7 @@ export class CallbackSession {
           return;
         this.waitingAudio = true;
         this.notify?.(JSON.stringify({ waiting: waitingLine(target.italian) }));
-      }, 700);
+      }, 1200);
       try {
         let offset = 0;
         let revision = this.revision;
@@ -472,7 +563,8 @@ export class CallbackSession {
           Date.parse(slot.start) > Date.now();
         this.offers = [];
         const { count: checked, verdict } = await this.followUp(offset, target.question);
-        if (verdict !== "ok" || !current() || this.partyLines.length !== checked) return "stopped";
+        if (!current() || this.partyLines.length !== checked) return "stopped";
+        if (verdict !== "ok") return verdict === "withdraw" ? "stopped" : await this.doubt(target);
         if (!(await this.save({ kind: "claim", slot }))) return "unavailable";
         this.reserved = true;
         if (!current()) return "uncertain";
@@ -486,6 +578,10 @@ export class CallbackSession {
         if (!created || !current()) return "uncertain";
         const { count, verdict: change } = await this.followUp(checked, target.question);
         if (!current() || this.partyLines.length !== count) return "uncertain";
+        if (change !== "ok" && change !== "withdraw") {
+          this.reconfirm = created;
+          return this.ask(slot, target.italian, target.sameZone, true);
+        }
         if (change !== "ok") {
           if (
             change === "withdraw" &&

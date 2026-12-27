@@ -58,7 +58,7 @@ const CALLS = 200;
 const RESTARTS = 3;
 const command = "freefall_pilot" as const;
 /** Those that need the browser held for this very job. */
-const HOLDS = ["act", "login", "send"];
+const HOLDS = ["start", "act", "login", "send"];
 /** Every request but what is known of the job as a whole. */
 type Request = PilotPageCommand extends infer One
   ? One extends { sites: unknown }
@@ -280,7 +280,7 @@ export async function pilotPage(job: Job) {
           pilotRef(computer, browser),
           {
             ...request,
-            ...(request.op !== "open" && { sites }),
+            sites,
             ...(holds && {
               job: id,
               own: {
@@ -295,7 +295,7 @@ export async function pilotPage(job: Job) {
       );
     } catch {
       // Cut off by Stop, the clock or the connection: the press may have left already.
-      if (holds || request.op === "open") throw new PilotStopped("uncertain");
+      if (holds) throw new PilotStopped("uncertain");
       signal.throwIfAborted();
       throw new PilotStopped("closed");
     }
@@ -391,12 +391,15 @@ const unwritable = (ctx: RunContext, gesture: PilotGesture) =>
   gesture.kind === "type" &&
   (hasCardNumber(gesture.text) || containsSecret(gesture.text, secretsOf(ctx)));
 
-/** Opens the page the person approved together with the job. */
+/** Opens the page the person approved together with the job. Nothing it wants to send by itself leaves. */
 export async function openPilotPage(page: Page, url: string, signal: AbortSignal) {
   const line = { action: "open", control: "", site: new URL(url).origin } as const;
-  if (!(await page.record(line, () => page.send({ command, op: "open", url }, signal))))
-    throw new PilotStopped("engine");
-  await page.note({ what: `opened ${JSON.stringify(url)}` });
+  const { left } = await page.live();
+  const start = { command, op: "start", url, expiresAt: Date.now() + left } as const;
+  const reply = await page.record(line, () => page.send(start, signal));
+  if (!reply) throw new PilotStopped("engine");
+  await page.note({ what: `opened ${JSON.stringify(url)}`, ...went(reply) });
+  if (reply.empty) throw new PilotStopped("empty");
 }
 
 /**
