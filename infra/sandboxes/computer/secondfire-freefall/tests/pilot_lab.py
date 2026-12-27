@@ -178,7 +178,7 @@ pilot_gate.Gate.all_watched = saying_why(pilot_gate.Gate.all_watched)
 
 
 class Held:
-    """What holds the browser from the first gesture of a job to its end. On the computer that is a process of its
+    """What holds the browser from the first page of a job to its end. On the computer that is a process of its
     own. Here a thread listens between two steps."""
 
     def __init__(self, browser, port):
@@ -367,6 +367,4 @@ class Lab(Held):
 
     def step(self, op, **args):
         # What the server sends with every look: the sites a person said yes to.
-        sites = {} if op == "open" else dict(sites=self.sites)
-        args = {**dict(op=op, **sites), **args}
-        return self.does(args)
+        return self.does({**dict(op=op, sites=self.sites), **args})

@@ -11,10 +11,13 @@ CREATE TABLE pilot_sign_ins (
   user_id text NOT NULL,
   -- The login as it was. Any later change to it ends this.
   saved_at timestamptz NOT NULL,
-  -- Sealed as the login itself is. Nothing but a Pilot job ever opens it.
-  ciphertext text NOT NULL,
+  -- Turning Pilot off, or off and on, ends it.
+  activation text NOT NULL,
+  -- The last job that signed in with it, or was given this. No other one may write here, or take this away.
+  job text NOT NULL,
+  -- Sealed as the login itself is. Nothing but a Pilot job ever opens it. Empty until that job ended for sure.
+  ciphertext text,
   updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-  -- Turning Pilot off for the bot ends it.
   FOREIGN KEY (space_id, bot_id) REFERENCES secondfire_pilot_bots(space_id, bot_id) ON DELETE CASCADE
 );
 

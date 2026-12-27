@@ -66,6 +66,12 @@ def tabs(client):
     return {one["targetId"]: one for one in client.call("Target.getTargets", {"filter": [{"type": "page"}]})["targetInfos"]}
 
 
+def own_process(client):
+    """The managed browser's own process, as it says itself. Its command line reads differently
+    from one build of Chromium to the next, and another program can have a similar one."""
+    return next(one["id"] for one in client.call("SystemInfo.getProcessInfo")["processInfo"] if one["type"] == "browser")
+
+
 def close_tabs(client, targets, within_s):
     """Those that are surely gone: the browser has them no more. What they held must have left them before."""
     if targets and not tabs(client).keys() - targets:

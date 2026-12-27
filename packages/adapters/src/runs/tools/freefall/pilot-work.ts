@@ -1,5 +1,5 @@
 import type { PilotFile, PilotPlan, PilotWork } from "@rakazo/contracts";
-import { PilotPlanSchema, PilotWorkSchema } from "@rakazo/contracts";
+import { PILOT_FILES_FOLDER, PilotPlanSchema, PilotWorkSchema } from "@rakazo/contracts";
 import {
   containsSecret,
   freefallUserRun,
@@ -288,7 +288,9 @@ function downloaded(ctx: RunContext, files: PilotFile[] = []) {
   const missing = named.flatMap(({ name, why }) =>
     why ? [{ name, why: PILOT_MISSING[why] }] : [],
   );
-  const there = named.flatMap(({ name, why }) => (why ? [] : [`Downloads/${name}`]));
+  const there = named.flatMap(({ name, why }) =>
+    why ? [] : [`Downloads/${PILOT_FILES_FOLDER}/${name}`],
+  );
   return {
     ...(there.length && { files: there }),
     ...(missing.length && { files_missing: missing }),
@@ -322,7 +324,10 @@ function report(ending: PilotEnding, steps: PilotWorkStep[]) {
     ...(unsure.length && { unsure, ...(ending !== "done" && { about_unsure: PILOT_STOPPED }) }),
     ...(opened.length && {
       opened,
-      ...((unsure.length || ending !== "done") && { about_opened: PILOT_OPENED }),
+      // An empty page has nothing more to say of its parts.
+      ...((unsure.length || !["done", "empty"].includes(ending)) && {
+        about_opened: PILOT_OPENED,
+      }),
     }),
     next: PILOT_REPORT,
   };

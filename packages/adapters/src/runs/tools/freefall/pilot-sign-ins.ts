@@ -1,96 +1,104 @@
 import type { AdapterContext, SecretStore } from "@rakazo/adapter-kit";
 import type { PilotSignIn } from "@rakazo/contracts";
-import { BotSecretAuth, PILOT_SIGN_INS_MAX, PilotCookiesSchema } from "@rakazo/contracts";
+import { PilotCookiesSchema } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { forgetPilotSignIn, keepPilotSignIn, pilotSignIns } from "@rakazo/db";
-import { openVaultValue, sealVaultValue } from "../../../secrets/vault/vault-values.js";
-import { chosenHere } from "./login.js";
+import {
+  claimPilotSignIn,
+  forgetPilotSignIn,
+  keepPilotSignIn,
+  pilotSignInsOf,
+  takePilotSignIn,
+} from "@rakazo/db";
+import { getLogger } from "@rakazo/logging";
+import {
+  isUnreadableVaultValue,
+  openVaultValue,
+  sealVaultValue,
+} from "../../../secrets/vault/vault-values.js";
 
 /*
- * A browser of a job starts empty. So that it need not sign in again each time, the cookies a site gave after
- * the saved login are kept sealed beside that login, for one bot and one person. They go from here to the
- * computer of a job and back, and nowhere else: whatever fails here fails without a word about them.
+ * A browser of a job starts empty. So that it need not sign in again each time, the cookies a site gave after a
+ * saved login that has a yes for good are kept sealed beside that login, for one bot and one person. They go from
+ * here to the computer of a job and back, and nowhere else: whatever fails here fails without a word about them,
+ * and the next job signs in again.
  */
 type Source = {
   deps: { prisma: PrismaClient; secretStore: SecretStore };
-  run: { userId: string; spaceId: string; botId: string };
+  run: Parameters<typeof takePilotSignIn>[1];
+  job: string;
   context: AdapterContext;
 };
-type PilotLinks = Array<{ link: string; site: string; savedAt: Date }>;
+type Login = Parameters<typeof takePilotSignIn>[3];
+type Held = Awaited<ReturnType<typeof pilotSignInsOf>>;
 
-/** The logins whose sign-in is kept: only where the bot has one for a site, or nobody knows whose it would be. */
-export async function pilotLinks({
-  deps: { prisma, secretStore },
-  run,
-}: Source): Promise<PilotLinks> {
-  // Another store would keep a copy that nothing takes away again.
-  if (secretStore.describe().id !== "app-encrypted") return [];
-  const { userId, spaceId, botId } = run;
-  const rows = await prisma.vaultCredential.findMany({
-    where: await chosenHere({ deps: { prisma }, run }),
-    orderBy: { createdAt: "desc" },
-    select: {
-      origin: true,
-      auth: true,
-      updatedAt: true,
-      bots: { where: { userId, spaceId, botId }, select: { id: true } },
-    },
-  });
-  const links = rows.flatMap(({ origin, auth, updatedAt, bots: [chosen] }) =>
-    origin && chosen && BotSecretAuth.safeParse(auth).data?.type === "login"
-      ? [{ link: chosen.id, site: origin, savedAt: updatedAt }]
-      : [],
-  );
-  return links
-    .filter(({ site }) => links.filter((other) => other.site === site).length === 1)
-    .slice(0, PILOT_SIGN_INS_MAX);
-}
-
+/** Another store would keep a copy that nothing takes away again. */
+const keeps = ({ deps }: Source) => deps.secretStore.describe().id === "app-encrypted";
 const sealed = ({ run }: Source, link: string) => ({
   id: `sign-in:${link}`,
   userId: run.userId,
   spaceId: run.spaceId,
 });
+/** Only what failed, never with what: an error of a store may quote what it was given. */
+const lost = (what: string) => getLogger().warn(`pilot.sign_in_not_${what}`);
 
-/** What a new browser gets. One that cannot be read is one that is not there: Pilot signs in again. */
-export async function readPilotSignIns(source: Source): Promise<PilotSignIn[]> {
+/** The job signed in with this login: what the site knows of it may be kept, if the person said yes for good. */
+export async function claimSignIn(source: Source, login: Login) {
+  if (!keeps(source)) return;
+  const { run, job } = source;
+  await source.deps.prisma.$transaction((tx) => claimPilotSignIn(tx, run, job, login));
+}
+
+/** What the browser of this job gets for one site the person said yes to. */
+export async function takeSignIn(source: Source, login: Login): Promise<PilotSignIn | undefined> {
+  if (!keeps(source)) return;
+  const { run, job, context } = source;
   const { prisma, secretStore } = source.deps;
-  const links = await pilotLinks(source);
-  if (!links.length) return [];
-  const rows = await pilotSignIns(
-    prisma,
-    links.map(({ link }) => link),
-  );
-  const found = await Promise.all(
-    rows.map(async ({ link, ciphertext }) => {
-      try {
-        const row = { ...sealed(source, link), ciphertext };
-        const text = await openVaultValue(prisma, secretStore, row, source.context.signal);
-        const cookies = PilotCookiesSchema.parse(JSON.parse(text));
-        return { site: links.find((one) => one.link === link)!.site, cookies };
-      } catch {
-        return undefined;
-      }
-    }),
-  );
-  return found.filter((one) => one !== undefined);
+  const { site } = login;
+  const row = await prisma.$transaction((tx) => takePilotSignIn(tx, run, job, login));
+  if (!row) return;
+  const { link, ciphertext } = row;
+  const value = { ...sealed(source, link), ciphertext };
+  let text = "";
+  try {
+    text = await openVaultValue(prisma, secretStore, value, context.signal);
+  } catch (error) {
+    // A key that cannot be asked just now may open it the next time. One that is gone never does.
+    if (!isUnreadableVaultValue(error)) {
+      lost("read");
+      return;
+    }
+  }
+  const cookies = text && PilotCookiesSchema.parse(JSON.parse(text));
+  if (cookies) return { site, cookies };
+  await forgetPilotSignIn(prisma, job, site);
+}
+
+/** The sign-ins this job may keep at its end. */
+export async function heldSignIns(source: Source): Promise<Held> {
+  return keeps(source) ? pilotSignInsOf(source.deps.prisma, source.job) : [];
 }
 
 /** At a sure end of a job. A site that has nothing, or more than is kept, starts anew the next time. */
-export async function keepPilotSignIns(source: Source, links: PilotLinks, kept: PilotSignIn[]) {
+export async function keepSignIns(source: Source, held: Held, kept: PilotSignIn[]) {
+  const { run, job, context } = source;
   const { prisma, secretStore } = source.deps;
-  for (const { link, site, savedAt } of links) {
-    const cookies = kept.find((one) => one.site === site)?.cookies ?? [];
+  for (const { link, ...login } of held) {
+    const cookies = kept.find(({ site }) => site === login.site)?.cookies ?? [];
     try {
-      if (!cookies.length) await forgetPilotSignIn(prisma, link);
+      if (!cookies.length) await forgetPilotSignIn(prisma, job, login.site);
       else {
         const text = JSON.stringify(cookies);
-        const row = sealed(source, link);
-        const value = await sealVaultValue(prisma, secretStore, row, text, source.context);
-        await keepPilotSignIn(prisma, link, savedAt, value);
+        const value = await sealVaultValue(
+          prisma,
+          secretStore,
+          sealed(source, link),
+          text,
+          context,
+        );
+        await prisma.$transaction((tx) => keepPilotSignIn(tx, run, job, login, value));
       }
     } catch {
-      // The next job signs in again. The end of this one does not change for it.
+      lost("kept");
     }
   }
 }

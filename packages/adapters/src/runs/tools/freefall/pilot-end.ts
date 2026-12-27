@@ -18,12 +18,13 @@ import { publishOrReplaceRunBlock } from "../../assembly/run-messages.js";
 import type { ExecutorDeps } from "../../executor/executor-deps.js";
 import type { RunHold } from "../../lifecycle/run-attempt.js";
 import { dropPilotBrowser, endPilotBrowser } from "./pilot-browser.js";
-import { keepPilotSignIns, pilotLinks } from "./pilot-sign-ins.js";
+import { heldSignIns, keepSignIns } from "./pilot-sign-ins.js";
 import { PILOT_ENDED } from "./pilot-work.prompt.js";
 
 /** Longer than the computer takes to close every page, to do it the hard way, and to pass the files. */
 const END_MS = 90_000;
-type Run = Parameters<typeof publishOrReplaceRunBlock>[1] & { userId: string };
+type Run = Parameters<typeof publishOrReplaceRunBlock>[1] &
+  Parameters<typeof keepSignIns>[0]["run"];
 type Asked = { id: string; expired?: boolean };
 
 /**
@@ -102,20 +103,19 @@ async function askEnd(
     return { sure: false, none: true };
   }
   try {
-    const source = { deps: { prisma, secretStore }, run, context };
-    const links = await pilotLinks(source).catch((error: unknown) => {
+    const source = { deps: { prisma, secretStore }, run, job, context };
+    const held = await heldSignIns(source).catch((error: unknown) => {
       // The browser is closed all the same, and the next job signs in again.
       getLogger().warn("pilot.sign_ins_unreadable", { error });
       return [];
     });
     const ended = await endPilotBrowser({ sandbox }, computer, browser, job, context, {
-      ...(links.length && { keep: links.map(({ site }) => site) }),
+      ...(held.length && { keep: held.map(({ site }) => site) }),
       ...(files && { files }),
     });
     if (ended) {
       const { kept, ...told } = ended;
-      if (kept && (told.sure || told.none) && !told.leaked)
-        await keepPilotSignIns(source, links, kept);
+      if (kept && (told.sure || told.none) && !told.leaked) await keepSignIns(source, held, kept);
       return told;
     }
   } catch {

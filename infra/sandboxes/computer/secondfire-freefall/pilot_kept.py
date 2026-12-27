@@ -7,10 +7,10 @@ import os
 import stat
 import time
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 import page_secrets
-from pilot_client import close_tabs, tabs
+from pilot_client import close_tabs, own_process, tabs
 
 # The most one site may have, and all of them: an answer to the server has a limit of its own.
 MOST_SITE, MOST_ALL = 150_000, 350_000
@@ -19,51 +19,72 @@ MOST_FILE, MOST_FILES = 25 << 20, 10
 ENDS_S, ARRIVES_S = 12, 8
 
 
-def of(cookie, host):
-    """Whether a browser sends it to this address."""
-    domain = cookie["domain"].lower()
-    return f".{host}".endswith(domain) if domain.startswith(".") else domain == host
-
-
 def host_of(site):
     parts = urlsplit(site)
     return parts.hostname if parts.scheme == "https" else None
 
 
-def put(port, signed):
-    """Before the first page: the sites know this browser again. None of it ever travels without https."""
-    with contextlib.closing(page_secrets.connect(port)) as client:
-        for one in signed:
-            host = host_of(one["site"])
-            for cookie in one["cookies"]:
-                if not host or not of(cookie, host):
-                    continue
-                given = dict(cookie, secure=True)
-                if not cookie["domain"].startswith("."):
-                    given.update(url=one["site"] + "/")
-                    del given["domain"]
-                # One that this browser does not take is one the site has to give again.
-                with contextlib.suppress(RuntimeError):
-                    client.call("Storage.setCookies", {"cookies": [given]})
+def private(cookie):
+    """One that a browser sends to its own address alone, only with https, and never shows to a script."""
+    return bool(cookie.get("httpOnly") and cookie.get("secure") and cookie["name"]
+                and not cookie["domain"].startswith(".") and not cookie.get("partitionKey"))
+
+
+def put(client, one):
+    """Before the first page, once all that leaves is held: its site knows this browser again."""
+    if not host_of(one["site"]):
+        return
+    for cookie in one["cookies"]:
+        # One that this browser does not take is one the site has to give again.
+        with contextlib.suppress(RuntimeError):
+            client.call("Storage.setCookies", {"cookies": [dict(cookie, url=one["site"] + "/", secure=True, httpOnly=True)]})
 
 
 def take(client, sites):
     """The cookies of these sites. One that has more than is kept is left out, and starts anew the next time."""
     there, found, total = client.call("Storage.getCookies")["cookies"], [], 0
     for site in sites:
-        host, mine = host_of(site), []
-        for cookie in there:
-            # One of a frame inside another site says nothing of who signed in here.
-            if not host or not cookie["name"] or cookie.get("partitionKey") or not of(cookie, host):
-                continue
-            mine.append(dict({key: cookie[key] for key in ("name", "value", "domain", "path", "httpOnly")},
-                             **(dict(sameSite=cookie["sameSite"]) if cookie.get("sameSite") else {}),
-                             **({} if cookie.get("session") or cookie["expires"] <= 0 else dict(expires=cookie["expires"]))))
+        host = host_of(site)
+        mine = [dict({key: cookie[key] for key in ("name", "value", "path")},
+                     **(dict(sameSite=cookie["sameSite"]) if cookie.get("sameSite") else {}),
+                     **({} if cookie.get("session") or cookie["expires"] <= 0 else dict(expires=cookie["expires"])))
+                for cookie in there if host and private(cookie) and cookie["domain"].lower() == host]
         size = len(json.dumps(mine))
-        if size <= MOST_SITE and total + size <= MOST_ALL and len(mine) <= 200:
+        if host and size <= MOST_SITE and total + size <= MOST_ALL and len(mine) <= 200:
             total += size
             found.append(dict(site=site, cookies=mine))
     return found
+
+
+# What a seal, a picture or a name of ours holds is no text of the page.
+NOT_TEXT = {"frame", "seal", "pin", "reopen", "revision", "hash", "site", "error"}
+
+
+def telling(value):
+    """Long enough to be how somebody is known, and not simply a word of the page."""
+    return len(value) >= 8 and not (len(value) < 16 and value.isalpha())
+
+
+def hidden(client, reply):
+    """What a step tells, without any cookie that a site meant for the browser alone. A page may still say it."""
+    values = {cookie["value"] for cookie in client.call("Storage.getCookies")["cookies"] if cookie.get("httpOnly")}
+    forms = sorted({form for value in values for form in (value, unquote(value), quote(value, safe="")) if telling(form)}, key=len, reverse=True)
+
+    def clean(told, key=None):
+        if isinstance(told, str):
+            if key in NOT_TEXT:
+                return told
+            for form in forms:
+                told = told.replace(form, "•••")
+                # A text that was cut may end with the beginning of one.
+                cut = next((n for n in range(min(len(form), len(told)), 7, -1) if told.endswith(form[:n])), 0)
+                told = told[:len(told) - cut] + "•••" if cut else told
+            return told
+        if isinstance(told, dict):
+            return {name: clean(one, name) for name, one in told.items()}
+        return [clean(one, key) for one in told] if isinstance(told, list) else told
+
+    return clean(reply) if forms else reply
 
 
 def downloads():
@@ -71,7 +92,8 @@ def downloads():
 
 
 def arriving(folder):
-    return [one for one in folder.glob("*") if one.name.endswith(".crdownload")] if folder.is_dir() else []
+    """The browser gives a file its own name only once all of it is there."""
+    return [one for one in folder.iterdir() if one.name.endswith(".crdownload") or one.name.startswith(".org.chromium.")] if folder.is_dir() else []
 
 
 def files(browser, folder):
@@ -97,31 +119,44 @@ def leave(browser, args, reply):
     ended = reply.get("ended") or {}
     if not (ended.get("sure") or ended.get("none")):
         return reply
-    until, folder = time.monotonic() + ENDS_S, downloads()
+    until, folder, wants = time.monotonic() + ENDS_S, downloads(), bool(args.get("files"))
+    kept, found, over = None, [], False
     # Whatever goes wrong here changes nothing of how the job ended.
     with contextlib.suppress(Exception), contextlib.closing(page_secrets.connect(browser.cdp_port())) as client:
-        close_tabs(client, set(tabs(client)), 3)
-        kept = take(client, args["keep"]) if args.get("keep") else None
-        found = []
-        if args.get("files") and folder.is_dir():
-            waits = min(until, time.monotonic() + ARRIVES_S)
-            while arriving(folder) and time.monotonic() < waits:
-                time.sleep(0.05)
-        shut(client, until)
-        if args.get("files") and folder.is_dir():
+        process = own_process(client)
+        there = set(tabs(client))
+        if close_tabs(client, there, 3) == there and args.get("keep"):
+            kept = take(client, args["keep"])
+        waits = min(until, time.monotonic() + ARRIVES_S)
+        while wants and arriving(folder) and time.monotonic() < waits:
+            time.sleep(0.05)
+        over = shut(client, process, until)
+        if wants and over and folder.is_dir():
             found = files(browser, folder)
-        ended.update(**(dict(kept=kept) if kept is not None else {}), **(dict(files=found) if found else {}))
+    if wants and not over and folder.is_dir() and any(folder.iterdir()):
+        # As long as the browser may still write, nobody can say that a file is whole.
+        found = [dict(name="download", why="unfinished")]
+    ended.update(**(dict(kept=kept) if kept is not None else {}), **(dict(files=found) if found else {}))
     return reply
 
 
-def shut(client, until):
-    """It answers no more once it is gone."""
+def runs(process):
+    """Whether this computer still has it. One that only waits to be counted writes nothing any more."""
+    try:
+        os.kill(process, 0)
+    except ProcessLookupError:
+        return False
+    with contextlib.suppress(OSError):
+        return Path(f"/proc/{process}/stat").read_text().rpartition(")")[2].split()[0] != "Z"
+    return True
+
+
+def shut(client, process, until):
+    """Whether the browser is surely gone: no answer is no proof of it."""
     with contextlib.suppress(Exception):
         client.call("Browser.close")
-    while time.monotonic() < until:
-        try:
-            client.call("Browser.getVersion", timeout_s=1)
-        except Exception:  # noqa: BLE001 - the line is closed.
-            return
+    while runs(process):
+        if time.monotonic() >= until:
+            return False
         time.sleep(0.05)
-    raise RuntimeError("The browser is still there")
+    return True

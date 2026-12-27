@@ -5,6 +5,7 @@ import type { Prisma } from "../database/client.js";
 import { pilotActivation } from "./secondfire-freefall-access.js";
 import type { PilotAnswer } from "./secondfire-pilot-history.js";
 import { recordPilotAnswer } from "./secondfire-pilot-history.js";
+import type { PilotUsedLogin } from "./secondfire-pilot-logins.js";
 
 type Tx = Pick<Prisma.TransactionClient, "$queryRaw" | "$executeRaw">;
 type Run = { id: string; spaceId: string; userId: string; botId: string };
@@ -14,6 +15,7 @@ type Run = { id: string; spaceId: string; userId: string; botId: string };
  * it in what a page sends. Nobody is shown it, and it goes with the job. `sent`: it left once and the site took
  * it. `kept`: something its page wanted to send was stopped, so nobody knows whether it went through.
  * `opened`: a link opened its page, and only what that page wanted to send was stopped.
+ * `login`: it signed in with this one.
  */
 export type PilotWorkStep = {
   what: string;
@@ -22,6 +24,7 @@ export type PilotWorkStep = {
   sent?: true;
   kept?: true;
   opened?: true;
+  login?: PilotUsedLogin;
 };
 /** A job's permission as it is now. `left` is zero or less once its ten minutes are over. */
 type PilotWorkGrant = { left: number; calls: number; sites: string[]; steps: PilotWorkStep[] };
@@ -141,6 +144,23 @@ export async function keepPilotStep(db: Tx, runId: string, job: string, opened?:
     UPDATE pilot_work SET steps = jsonb_set(steps, ${[-1, opened ? "opened" : "kept"].map(String)}, 'true')
     WHERE run_id = ${runId} AND effect_id = ${job} AND jsonb_array_length(steps) > 0
       AND NOT steps->-1 ? 'sent' AND NOT steps->-1 ? 'changed'`;
+}
+
+/** The login that this job signed in with on a site. */
+export async function pilotUsedLogin(db: Tx, runId: string, job: string, site: string) {
+  const [row] = await db.$queryRaw<Array<{ login: PilotUsedLogin }>>`
+    SELECT step->'login' AS login FROM pilot_work, jsonb_array_elements(steps) step
+    WHERE run_id = ${runId} AND effect_id = ${job} AND step #>> '{login,site}' = ${site} LIMIT 1`;
+  return row?.login;
+}
+
+/** The job did something on a site it signed in to, on a page that asked for no password. */
+export async function markPilotLoginWorks(db: Tx, runId: string, job: string, site: string) {
+  await db.$executeRaw`
+    UPDATE pilot_work SET steps = (SELECT jsonb_agg(CASE WHEN step #>> '{login,site}' = ${site}
+        THEN jsonb_set(step, '{login,works}', 'true') ELSE step END ORDER BY at)
+      FROM jsonb_array_elements(steps) WITH ORDINALITY s(step, at))
+    WHERE run_id = ${runId} AND effect_id = ${job} AND jsonb_array_length(steps) > 0`;
 }
 
 /**

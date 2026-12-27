@@ -20,6 +20,7 @@ import type { ContentMigrationMode } from "@rakazo/db";
 import {
   contentEncryptionStatus,
   createDb,
+  emptyPilotSignIns, // SECONDFIRE: freefall-engine
   exportContent,
   migrateContent,
   rewrapSpaceKeys,
@@ -226,6 +227,9 @@ async function moveMcpArgs() {
 // Reads or rewrites every tenant's content, so it runs across Spaces.
 try {
   await runAsSystem("content encryption maintenance", async () => {
+    // SECONDFIRE: freefall-engine
+    if (!dryRun && ["migrate", "rotate", "reencrypt", "decrypt"].includes(command))
+      write(`kept sign-ins of Pilot: ${await emptyPilotSignIns(prisma)} removed`);
     if (command === "status") {
       const status = await contentEncryptionStatus(prisma);
       for (const table of status.tables)
