@@ -11,8 +11,11 @@ import {
   keepPilotPersonSignIn,
   keepPilotSignIn,
   pilotKeysStay,
+  pilotLoginTried,
   pilotSignInsOf,
+  pilotUsedLogin,
   returnPilotSignIn,
+  settlePilotSignIn,
   takePilotPersonSignIn,
   takePilotSignIn,
 } from "@rakazo/db";
@@ -39,10 +42,11 @@ type Source = {
 };
 type Login = Parameters<typeof takePilotSignIn>[3];
 type Held = Awaited<ReturnType<typeof pilotSignInsOf>>;
+type Job = { ctx: RunContext; id: string };
 /** Undefined when nothing was given. */
 type Hands = <T>(give: () => Promise<T>) => Promise<{ given: T } | undefined>;
-/** Longer than a computer takes to say that it opened the first page. */
-const GIVES_MS = 5 * 60_000;
+/** Longer than a computer takes to say that it opened the first page, or that a gesture is over. */
+const USES_MS = 5 * 60_000;
 
 /** Another store would keep a copy that nothing takes away again. */
 const keeps = ({ deps }: Source) => deps.secretStore.describe().id === "app-encrypted";
@@ -54,6 +58,29 @@ const sealed = ({ run }: Source, { link, site }: { link?: string; site: string }
 });
 /** Only what failed, never with what: an error of a store may quote what it was given. */
 const lost = (what: string) => getLogger().warn(`pilot.sign_in_not_${what}`);
+
+/**
+ * Every use of what is kept that is more than one step of the database goes through here: a change of the keys of the
+ * vault waits until `use` is over. Undefined when one is going on, or waits already: then `use` does not begin. It
+ * holds nothing but the keys, so whoever takes a yes back or stops the job never waits for a browser.
+ */
+export async function whileKeysStay<T>(prisma: PrismaClient, use: () => Promise<T>) {
+  let given: Promise<T> | undefined;
+  try {
+    await prisma.$transaction(
+      async (tx) => {
+        if (!(await pilotKeysStay(tx))) return;
+        given = use();
+        await given;
+      },
+      { timeout: USES_MS },
+    );
+  } catch (error) {
+    if (!given) throw error;
+  }
+  // Also when only the hold on the keys was lost: what was begun is told as it ended.
+  return given && { given: await given };
+}
 
 /** The job signed in with this login: what the site knows of it may be kept, if the person said yes for good. */
 export async function claimSignIn(source: Source, login: Login) {
@@ -75,12 +102,16 @@ export async function claimPersonSignIn(source: Source, site: string) {
  * come while it was opened, and then it gives nothing. One that comes later ends the job, but for a change of the
  * keys, which waits until `give` is over.
  */
-export async function takeSignIn(
+export async function takeSignIn(source: Source, site: string, login?: Omit<Login, "site">) {
+  if (!keeps(source)) return;
+  const { prisma } = source.deps;
+  return (await whileKeysStay(prisma, () => openSignIn(source, site, login)))?.given;
+}
+async function openSignIn(
   source: Source,
   site: string,
   login?: Omit<Login, "site">,
 ): Promise<{ signIn: PilotSignIn; grant?: string; hands: Hands } | undefined> {
-  if (!keeps(source)) return;
   const { run, job, context } = source;
   const { prisma, secretStore } = source.deps;
   const row = await prisma.$transaction(
@@ -102,21 +133,18 @@ export async function takeSignIn(
           : handPilotPersonSignIn(tx, run, job, site),
       );
     const hands: Hands = async (give) => {
-      let given: ReturnType<typeof give> | undefined;
+      let begun = false;
       try {
-        // It holds nothing but the keys, so whoever takes a yes back or stops the job never waits for a browser.
-        await prisma.$transaction(
-          async (tx) => {
-            if (!(await pilotKeysStay(tx)) || !(await allowed())) return;
-            given = give();
-            await given;
-          },
-          { timeout: GIVES_MS },
-        );
-      } catch {
-        if (!given) lost("read");
+        const held = await whileKeysStay(prisma, async () => {
+          if (!(await allowed())) return;
+          begun = true;
+          return { given: await give() };
+        });
+        return held?.given;
+      } catch (error) {
+        if (begun) throw error;
+        lost("read");
       }
-      return given && { given: await given };
     };
     if (cookies?.length)
       return { signIn: { site, cookies }, ...(row.grant && { grant: row.grant }), hands };
@@ -169,15 +197,37 @@ export async function keepSignIns(source: Source, held: Held, kept: PilotSignIn[
       if (!cookies.length) await forgetPilotSignIn(prisma, job, one.site);
       else {
         const text = JSON.stringify(cookies);
-        const value = await sealVaultValue(prisma, secretStore, sealed(source, one), text, context);
-        await prisma.$transaction((tx) =>
-          one.link
-            ? keepPilotSignIn(tx, run, job, one, value)
-            : keepPilotPersonSignIn(tx, run, job, one.site, value),
-        );
+        await whileKeysStay(prisma, async () => {
+          const seal = sealed(source, one);
+          const value = await sealVaultValue(prisma, secretStore, seal, text, context);
+          await prisma.$transaction((tx) =>
+            one.link
+              ? keepPilotSignIn(tx, run, job, one, value)
+              : keepPilotPersonSignIn(tx, run, job, one.site, value),
+          );
+        });
       }
     } catch {
       lost("kept");
     }
   }
+}
+
+/** Whether a saved login went to this site already, also one that was refused there. */
+export async function loginTried({ ctx, id }: Job, site: string) {
+  const { prisma } = ctx.deps;
+  if (await pilotLoginTried(prisma, ctx.runId, site)) return true;
+  const used = await pilotUsedLogin(prisma, ctx.runId, id, site);
+  return used !== undefined && !used.back;
+}
+
+/**
+ * The site asks for a password: `settlePilotSignIn` says what that takes away. The login that this job had used there,
+ * if any. In this job none goes by itself any more, also where the yes for good stays.
+ */
+export async function asksAgain({ ctx, id }: Job, site: string) {
+  const { prisma } = ctx.deps;
+  const used = await pilotUsedLogin(prisma, ctx.runId, id, site);
+  await settlePilotSignIn(prisma, { ...ctx.run, id: ctx.runId }, id, site, used);
+  return used;
 }

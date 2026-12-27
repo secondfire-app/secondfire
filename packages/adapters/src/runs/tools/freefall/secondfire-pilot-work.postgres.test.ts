@@ -2661,6 +2661,29 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     changing?.leave();
     changing = undefined;
   });
+  /** Begins a change of the keys in the middle of a use of what is kept, and says what was over first. */
+  const changesDuring = () => {
+    const order: string[] = [];
+    let change: Promise<unknown> | undefined;
+    const waits = async () =>
+      (
+        await system.$queryRaw<unknown[]>`
+          SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted
+            AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`
+      ).length || undefined;
+    return {
+      order,
+      done: async () => void (await change),
+      use: async () => {
+        change ??= changeKeys().then((begun) => {
+          changing = begun;
+          order.push("keys");
+        });
+        await pollUntil(waits, { intervalMs: 20, timeoutMs: 3000, onTimeout: () => undefined });
+        order.push("use");
+      },
+    };
+  };
 
   /** What happens while the computer of a job is still closing its browser. */
   const meanwhile: Array<[string, (id: string) => Promise<unknown>]> = [
@@ -2761,33 +2784,57 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     await save();
     shop();
     await signedJob();
-    const order: string[] = [];
-    let change: Promise<unknown> | undefined;
-    page.starts = async () => {
-      change = changeKeys().then((begun) => {
-        changing = begun;
-        order.push("keys");
-      });
-      const waits = async () =>
-        (
-          await system.$queryRaw<unknown[]>`
-          SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted
-            AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`
-        ).length || undefined;
-      await pollUntil(waits, { intervalMs: 20, timeoutMs: 5000, onTimeout: () => undefined });
-      order.push("given");
-    };
+    const during = changesDuring();
+    page.starts = during.use;
     engine.session = async (say) => {
-      await change;
+      await during.done();
       await say(act(click(0)));
     };
     await signedJob("allow");
     expect(page.got.at(-1)).toEqual(session());
-    expect(order).toEqual(["given", "keys"]);
+    expect(during.order).toEqual(["use", "keys"]);
     expect([page.did, page.logins]).toEqual([[], []]);
     expect(last()).toMatchObject({ ended: PILOT_ENDINGS.closed });
     expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
   });
+
+  it("changes no key before a gesture that has begun is over, and lets no other one begin", async () => {
+    await save();
+    shop();
+    await signedJob();
+    const during = changesDuring();
+    page.onAct = during.use;
+    engine.session = async (say) => {
+      await say(act(click(2)));
+      await during.done();
+      await say(act(click(2)));
+    };
+    await signedJob("allow");
+    expect(page.got.at(-1)).toEqual(session());
+    expect(during.order).toEqual(["use", "keys"]);
+    expect(page.did).toEqual([click(2)]);
+    expect(last()).toMatchObject({ ended: PILOT_ENDINGS.closed });
+  });
+
+  it.each(["load", "put"] as const)(
+    "changes no key before the store is done with a sign-in it was asked to %s",
+    async (what) => {
+      await save();
+      shop();
+      await signedJob();
+      const during = changesDuring();
+      const before = secretStore[what] as (...args: unknown[]) => Promise<never>;
+      const store = vi.spyOn(secretStore, what).mockImplementation(async (...args: unknown[]) => {
+        if (JSON.stringify(args).includes("sign-in:")) await during.use();
+        return before(...args);
+      });
+      await signedJob();
+      await during.done();
+      store.mockRestore();
+      expect(during.order).toEqual(["use", "keys"]);
+      expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
+    },
+  );
 
   it("tells nothing of a job as done whose person left the site before its last word", async () => {
     await save();
