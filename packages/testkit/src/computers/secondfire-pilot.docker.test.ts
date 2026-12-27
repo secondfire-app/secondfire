@@ -390,7 +390,10 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
       expect((await mail(job)).logins).toEqual([true]);
       expect(await history(runId)).toEqual([["login", MAIL, result, "step"]]);
       const { botId } = standIn.target;
-      const rules = await call<SecondfireFreefallAllowRule[]>("freefallRules/list", { botId });
+      const rules = await call<SecondfireFreefallAllowRule[]>("freefallRules/list", {
+        botId,
+        includeTemporary: true,
+      });
       const left = rules.filter(({ login }) => login);
       expect(left).toHaveLength(stays);
       for (const rule of left) await call("freefallRules/remove", { ...rule });
