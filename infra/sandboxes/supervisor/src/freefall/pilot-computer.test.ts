@@ -541,7 +541,7 @@ describe("a server and a supervisor of different versions", () => {
       ok: true,
       computer: {
         ...before.computer,
-        knows: ["sign-ins", "files", "person", "slow", "entry", "wrong"],
+        knows: ["sign-ins", "files", "person", "slow", "wrong"],
       },
     });
   });

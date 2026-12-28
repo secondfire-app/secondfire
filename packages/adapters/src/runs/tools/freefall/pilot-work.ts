@@ -357,7 +357,7 @@ async function also(ctx: RunContext) {
   return notes.length ? { also: notes } : {};
 }
 
-/** What came of each saved login that left. None of them is told as done unless its site surely let it in. */
+/** What came of each saved login that left. None of them is told as done. */
 function loginsOf(steps: PilotWorkStep[]) {
   const logins = steps.flatMap(({ login }) =>
     login?.came ? [{ site: pilotSite(login.site), came: login.came }] : [],
@@ -381,7 +381,7 @@ function report(ending: PilotEnding, steps: PilotWorkStep[]) {
     done: told(
       (step) =>
         !(step.changed || step.kept || step.opened || step.slow || step.refused) &&
-        (!step.login?.came || step.login.came === "confirmed"),
+        !step.login?.came,
     ),
     ...(refused.length && { refused }),
     ...(slow.length && {

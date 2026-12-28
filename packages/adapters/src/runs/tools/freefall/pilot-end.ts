@@ -10,6 +10,7 @@ import { PilotPlanSchema, pilotSite } from "@rakazo/contracts";
 import { isFreefallEnabled, isRecord } from "@rakazo/core";
 import {
   amendPilotAction,
+  clearPilotDoubt,
   endPilotWork,
   finishPilotJob,
   leavePilotSite,
@@ -100,6 +101,7 @@ export async function endPilotJob(
           action,
           site,
         });
+  if (sure && !leaked && !pause) await clearPilotDoubt(prisma, run.id, job);
   if (!pause || !sure || leaked) await closePilotJob(prisma, run.id, job);
   return ended;
 }

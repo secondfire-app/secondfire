@@ -25,9 +25,9 @@ export type PilotUsedLogin = Login & {
 };
 /**
  * `tried`: the site answered, and nothing says whether it let the login in. `refused`: it said that it does not take it.
- * `unknown`: nobody knows what the site heard or answered. `confirmed`: it then gave what it had turned away before.
+ * `unknown`: nobody knows what the site heard or answered. Nothing here says that a login got in.
  */
-export type PilotLoginEnd = "tried" | "refused" | "unknown" | "confirmed";
+export type PilotLoginEnd = "tried" | "refused" | "unknown";
 
 /** Only an ordinary saved login card can offer or record a standing permission. */
 export function pilotCardLogin(request: Prisma.JsonValue) {
@@ -62,11 +62,16 @@ export async function pilotLoginMayStand(tx: Tx, run: Run, login: Login) {
  * In the transaction that wins the answer, after `pilotLoginMayStand`. Each yes is one of its own, also for the same
  * login: what an earlier one allowed ends with it. Only the job it is given in goes on. The trigger `pilot_new_yes` gives
  * the row the name of the new yes and clears what counted against the one before, so the version before does it too.
+ * `grant`: its name, the card where it was said.
  */
-export async function savePilotLogin(tx: Tx, run: Run, login: Login & { site: string }) {
+export async function savePilotLogin(
+  tx: Tx,
+  run: Run,
+  login: Login & { site: string },
+  grant: string,
+) {
   const activation = (await pilotActivation(tx, run))?.id;
   if (!activation) return;
-  const grant = randomUUID();
   await tx.$executeRaw`
     UPDATE pilot_work SET handed = ${grant} WHERE run_id = ${run.id} AND handed IN (
       SELECT grant_id FROM pilot_logins WHERE space_id = ${run.spaceId} AND user_id = ${run.userId}
@@ -184,14 +189,14 @@ export async function removePilotLogin(
 }
 
 /**
- * What a login, or what was kept of one, does to the yes for good that it went by. All of it is decided here, when the
- * login left and when the site asks for a password. One the person gave since then stays as it is.
+ * What a login does to the yes for good that it went by. All of it is decided here, when the login left and when the
+ * site asks for a password. One the person gave since then stays as it is, and so does one that stood beside a card:
+ * the yes on a card is for that card alone.
  *
- * - `confirmed`: whatever was in doubt before is not any more.
  * - `refused`: the yes ends.
  * - Anything else is no refusal: the yes stays, and this job counts, once. A second job in a row ends it, because each
- *   try more can lock the account. What was kept does not count once it held in a later job: a site that forgets it
- *   after some days did let the login in.
+ *   try more can lock the account.
+ * - What was kept of an earlier job counts nothing: a site forgets it after some days.
  *
  * `tried`: the job that this is of, when it is over and this one found that out.
  *
@@ -204,58 +209,34 @@ export async function settlePilotLogin(
   { grant, site, came, back }: PilotUsedLogin,
   tried = job,
 ) {
-  if (!grant) return false;
-  const yes = thisYes(run, grant);
-  const over = Prisma.sql`trying = NULLIF(trying, ${tried})`;
-  if (came === "confirmed") {
-    await db.$executeRaw`UPDATE pilot_logins SET doubted_by = NULL, ${over} WHERE ${yes}`;
-    return false;
-  }
+  if (!grant || back) return false;
   if (came !== "refused") {
-    const worked = Prisma.sql`${Boolean(back)} AND proof IS NOT DISTINCT FROM ${HELD}`;
     const stays = await db.$executeRaw`
-      UPDATE pilot_logins
-      SET doubted_by = CASE WHEN ${worked} THEN doubted_by ELSE ${tried} END, ${over}
-      WHERE ${yes} AND (${worked} OR coalesce(doubted_by, ${tried}) = ${tried})`;
+      UPDATE pilot_logins SET doubted_by = ${tried}, trying = NULLIF(trying, ${tried})
+      WHERE ${thisYes(run, grant)} AND coalesce(doubted_by, ${tried}) = ${tried}`;
     if (stays) return false;
   }
   const ended = (await endPilotLogin(db, run, job, grant)) > 0 && came !== "refused";
   if (ended) await notePilotYesEnded(db, { id: `${job}:always:${site}`, runId: run.id, job, site });
   return ended;
 }
-const HELD = "held";
 
-/**
- * The attempt of this job is over, and nothing speaks against it. When the login left, `turned` is the seal of the
- * address that its site had turned away before, or null.
- */
+/** The attempt of this job is over, and nothing speaks against it. */
 export const overPilotLogin = (
   db: Pick<Tx, "$executeRaw">,
   scope: Required<YesScope>,
   job: string,
   { grant }: PilotUsedLogin,
-  turned?: string | null,
 ) => db.$executeRaw`
-  UPDATE pilot_logins SET trying = NULLIF(trying, ${job}),
-    proof = CASE WHEN ${turned === undefined} THEN proof ELSE ${turned ?? null} END
-  WHERE ${thisYes(scope, grant)}`;
+  UPDATE pilot_logins SET trying = NULLIF(trying, ${job}) WHERE ${thisYes(scope, grant)}`;
 
-/**
- * A later job was given what was kept, and its site gave the address with the seal `given`. That it did so says
- * something only where it had turned that very address away before: any other page may be one that everybody gets.
- * Whether that proves that the login had got in.
- */
-export async function pilotLoginHeld(
-  db: Pick<Tx, "$executeRaw">,
-  scope: Required<YesScope>,
-  { grant }: PilotUsedLogin,
-  given: string,
-) {
-  const held = await db.$executeRaw`
-    UPDATE pilot_logins SET proof = ${HELD}, doubted_by = NULL
-    WHERE ${thisYes(scope, grant)} AND proof = ${given}`;
-  return held > 0;
-}
+/** A job that sent the login is over for sure, and nothing in it spoke against that: two doubts are not in a row any more. */
+export const clearPilotDoubt = (db: Pick<Tx, "$executeRaw">, runId: string, job: string) =>
+  db.$executeRaw`
+    UPDATE pilot_logins l SET doubted_by = NULL
+    FROM pilot_work w, jsonb_array_elements(w.steps) s(step)
+    WHERE w.run_id = ${runId} AND w.effect_id = ${job} AND s.step #>> '{login,came}' = 'tried'
+      AND l.grant_id = s.step #>> '{login,grant}' AND l.doubted_by <> ${job}`;
 
 /** The site or the count ends it, not the person, so this job goes on. */
 async function endPilotLogin(

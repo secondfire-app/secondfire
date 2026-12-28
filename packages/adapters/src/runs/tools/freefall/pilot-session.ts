@@ -40,7 +40,6 @@ import {
   notePilotWork,
   pilotBrowser,
   pilotCardSteps,
-  pilotLoginHeld,
   pilotLoginTurn,
   pilotSendInDoubt,
   pilotTurnTaken,
@@ -415,7 +414,7 @@ export async function pilotPage(job: Job) {
 export type Page = Awaited<ReturnType<typeof pilotPage>>;
 
 type Told = Omit<NonNullable<Reply["page"]>, "asks">;
-/** `asks`: the site, when its page asks to sign in, and no login of this job surely got in there. */
+/** `asks`: the site, when its page asks to sign in. */
 export type Seen = { page?: Told | { elsewhere: string }; asks?: string };
 
 /** What an approved site says at the end, also once the ten minutes are over. Never another one. */
@@ -426,9 +425,8 @@ export async function finalPage(page: Page, signal: AbortSignal): Promise<Seen> 
     const { asks, ...told } = found;
     if (!asks) return { page: told };
     const site = new URL(told.url).origin;
-    // A login that got in is not what this page asks about.
-    const { came } = (await asksAgain(page.job, site)) ?? {};
-    return { page: told, ...(came !== "confirmed" && { asks: site }) };
+    await asksAgain(page.job, site);
+    return { page: told, asks: site };
   } catch (error) {
     if (error instanceof PilotElsewhere) return { page: { elsewhere: pilotSite(error.site) } };
     if (error instanceof PilotStopped) return {};
@@ -452,23 +450,18 @@ export async function openPilotPage(page: Page, url: string, signal: AbortSignal
   const { left } = await page.live();
   const expiresAt = Date.now() + left;
   const start = { command, op: "start", url, expiresAt, ...asksSlow(page) } as const;
-  const entry = page.knows("entry") ? { entry: true as const } : {};
   const what = `opened ${JSON.stringify(url)}`;
   const used: { login?: PilotUsedLogin } = {};
   const reply = await doubted(what, () =>
     page.record(line, async () => {
       const first = await known?.hands(() => {
         used.login = known.login;
-        return page.send({ ...start, ...entry, signIn: known.signIn }, signal);
+        return page.send({ ...start, signIn: known.signIn }, signal);
       });
       return first ? first.given : page.send(start, signal);
     }),
   );
   if (!reply) throw new PilotStopped("engine");
-  const { login } = used;
-  const { ctx } = page.job;
-  if (login && reply.given && (await pilotLoginHeld(ctx.deps.prisma, ctx.run, login, reply.given)))
-    used.login = { ...login, came: "confirmed" };
   await page.note({ what, ...went(reply), ...used });
   if (reply.empty) throw new PilotStopped("empty");
 }
@@ -685,7 +678,8 @@ async function doubted(what: string, press: () => Promise<Reply | undefined>) {
 /**
  * Signs in once with the saved login the card named, on its own site. The values go from the vault
  * to the computer in this one request, and nothing of them comes back. `grant`: nobody was asked, so it leaves only
- * while this very yes for good is still there and no other job sends by it.
+ * while this very yes for good is still there and no other job sends by it. The yes on a card is for that card: only
+ * when it was said there for good does this login go by a yes that stands.
  */
 async function signIn(
   page: Page,
@@ -704,8 +698,11 @@ async function signIn(
   const what = `sent the saved login to ${pilotSite(site)} once`;
   const { credentialId, savedAt } = login;
   const at = { ...login, site };
+  const stands = grant
+    ? undefined
+    : await prisma.$transaction((tx) => standingPilotLogin(tx, run, at));
   const given =
-    grant ?? (await prisma.$transaction((tx) => standingPilotLogin(tx, run, at)))?.grant;
+    grant ?? (stands && "card" in line && stands.grant === line.card ? line.card : undefined);
   const mayGo = async () => {
     const turn =
       given && (await prisma.$transaction((tx) => pilotLoginTurn(tx, run, job, at, given)));
@@ -727,7 +724,6 @@ async function signIn(
         page.send(
           {
             ...({ command, op: "login", gesture, seal, pin, site, values, expiresAt } as const),
-            ...(page.knows("entry") && { entry: true as const }),
             ...(page.knows("wrong") && { wrong: true as const }),
           },
           signal,
@@ -755,11 +751,10 @@ async function signIn(
         login: { ...used, came },
       });
     // One that was only tried is as good as the site makes of it from now on.
-    await endPilotAttempt(prisma, run, job, { ...used, came }, reply);
+    await endPilotAttempt(prisma, run, job, { ...used, came }, reply?.wrong);
   }
   page.signed(values.username);
-  if (!reply?.wrong && (end.came === "tried" || end.came === "confirmed"))
-    await claimSignIn({ ...ctx, run, job }, used);
+  if (given && !reply?.wrong && end.came === "tried") await claimSignIn({ ...ctx, run, job }, used);
   return true;
 }
 
@@ -770,8 +765,7 @@ async function signIn(
 function loginCame(reply: Reply | undefined): PilotLoginEnd | undefined {
   if (!reply || reply.done === "held") return;
   if (reply.refused) return "refused";
-  if (reply.done !== "done") return "unknown";
-  return reply.entered ? "confirmed" : "tried";
+  return reply.done === "done" ? "tried" : "unknown";
 }
 
 /** Goes on by itself until the end, or until something only the person may decide. */
@@ -940,12 +934,10 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
     const { site } = target;
     // Once the person had their turn no login goes there either: each try more can lock the account.
     const { prisma } = ctx.deps;
-    if ((await loginTried(job, site)) || (await pilotTurnTaken(prisma, ctx.runId, id)))
-      throw new PilotStopped(
-        (await asksAgain(job, site))?.came === "confirmed" ? "again" : "signed",
-      );
+    const gone = (await loginTried(job, site)) || (await pilotTurnTaken(prisma, ctx.runId, id));
     // What was kept of a login was given to this browser, and the site still asks: this time the person says.
     const kept = await asksAgain(job, site);
+    if (gone) throw new PilotStopped("signed");
     const login = await siteLogin(ctx, site);
     if (!login) throw new PilotStopped("login");
     const ask = await stepOf(

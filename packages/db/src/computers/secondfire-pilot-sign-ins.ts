@@ -179,9 +179,9 @@ export async function forgetPilotSignIn(db: Pick<Tx, "$executeRaw">, job: string
 }
 
 /**
- * What came of a login is known, or the site asks who is there once more. Unless the login surely got in, what the site
- * knew of this browser is worth nothing, and `settlePilotLogin` says what becomes of the yes for good. All or nothing,
- * so that no job after this one goes by a yes, or a sign-in, that was left behind.
+ * A login was refused, or nobody knows what came of it, or the site asks who is there once more. Then what the site knew
+ * of this browser is worth nothing, and `settlePilotLogin` says what becomes of the yes for good. All or nothing, so
+ * that no job after this one goes by a yes, or a sign-in, that was left behind.
  */
 export async function settlePilotSignIn(
   prisma: Pick<PrismaClient, "$transaction">,
@@ -200,25 +200,24 @@ async function settle(
   used?: PilotUsedLogin,
 ) {
   if (used) await settlePilotLogin(tx, run, job, used);
-  if (used?.came !== "confirmed") await forgetPilotSignIn(tx, job, site);
+  await forgetPilotSignIn(tx, job, site);
 }
 
 /**
  * The attempt of this job is over, however it went: all that came of it is written at once, and the next login may go
- * by that yes. `came` is missing when nothing left. `turned`: see `overPilotLogin`. `wrong`: its page says that it did
- * not get in, which is no refusal of the site, but counts as a doubt.
+ * by that yes. `came` is missing when nothing left. `wrong`: its page asks for the password again, which is no refusal
+ * of the site, but counts as a doubt.
  */
 export async function endPilotAttempt(
   prisma: Pick<PrismaClient, "$transaction">,
   run: Whose & { id: string },
   job: string,
   used: PilotUsedLogin,
-  { turned, wrong }: { turned?: string; wrong?: boolean } = {},
+  wrong?: boolean,
 ) {
   const { came, site } = used;
   await prisma.$transaction(async (tx) => {
-    const got = came === "tried" || came === "confirmed";
-    await overPilotLogin(tx, run, job, used, got ? (turned ?? null) : undefined);
+    await overPilotLogin(tx, run, job, used);
     if (came && (came !== "tried" || wrong)) await settle(tx, run, job, site, used);
   });
 }
