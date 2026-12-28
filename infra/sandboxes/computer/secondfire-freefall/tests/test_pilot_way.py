@@ -1,7 +1,10 @@
 """The one way out, with a real Chromium: what it sends again by itself, and what would go around it."""
+import asyncio
 import contextlib
 import json
 import socket
+import struct
+import threading
 import time
 import unittest
 
@@ -84,6 +87,80 @@ class WayTest(PageTest):
                      "document.head.append(Object.assign(document.createElement('link'), { rel: 'preconnect', href: location.origin }))"):
             with self.subTest(load):
                 self.assertEqual(self.copies(f"setInterval(() => {load}, 5); {SENDS['fetch']}"), (1, "part", None))
+
+    def reaches(self, *words):
+        """A connection through the passage, as the browser has them."""
+        line = socket.create_connection(("127.0.0.1", self.lab.way.port), timeout=3)
+        self.addCleanup(line.close)
+        for word in words:
+            line.sendall(word)
+            line.recv(10)
+        return line
+
+    def led_on(self, how):
+        """The site is shut while a message is on its way, and more waits to go there. Then it sends the browser on."""
+        way, held = self.lab.way, threading.Event()
+        hello, copy = b"\5\1\0", b"POST /copy HTTP/1.1\r\nHost: a\r\nContent-Length: 0\r\n\r\n"
+        wish = b"\5\1\0\3\x09localhost" + struct.pack("!H", self.line.port)
+        carry, shut = way.carry, []
+
+        async def slow(source, sink, up=None):
+            while up and held.is_set() and up.client.getpeername() == waits:
+                await asyncio.sleep(0.01)
+            await carry(source, sink, up)
+        self.ready(how)
+        found = self.press("#go")
+        held.set()
+        way.carry, waits = slow, None
+        self.addCleanup(setattr, way, "carry", carry)
+        breaks, kept = self.reaches(hello, wish), socket.socket()
+        kept.bind(("127.0.0.1", 0))
+        waits = kept.getsockname()
+        self.addCleanup(kept.close)
+        kept.connect(("127.0.0.1", way.port))
+        for word in (hello, wish):
+            kept.sendall(word)
+            kept.recv(10)
+        began = self.reaches(hello)
+
+        def leads():
+            breaks.sendall(b"GET /keep HTTP/1.1\r\n\r\n")
+            breaks.recv(10)
+            breaks.close()
+            kept.sendall(copy)
+            time.sleep(0.3)
+            shut.append(set(way.shut))
+        self.line.leads = leads
+        found, _ = self.say_yes_to(found["hand"])
+        self.assertEqual(shut, [{("localhost", self.line.port)}])
+        held.clear()
+        with contextlib.suppress(OSError):
+            began.sendall(wish + copy)
+        time.sleep(0.3)
+        self.assertNotIn("/copy", self.line.got)
+        return found.get("done"), self.arrived(), set(way.shut)
+
+    def test_a_site_that_is_shut_and_sends_the_browser_on_opens_with_nothing_old_in_it(self):
+        # Nobody knows what another site makes of it.
+        for how, done in (("led on", "done"), ("form led on elsewhere", "part")):
+            with self.subTest(how):
+                self.assertEqual(self.led_on(SENDS[how]), (done, 1, set()))
+                self.lab.end()
+
+    def test_a_site_that_closes_the_line_after_each_answer_goes_on(self):
+        for name, done in (("form", "done"), ("led on", "done"), ("form led on elsewhere", "part")):
+            with self.subTest(name):
+                self.ready(SENDS[name])
+                found = self.press("#go")
+                self.line.closes = True
+                found, _ = self.say_yes_to(found["hand"])
+                self.lab.end()
+                self.line.closes = False
+                self.assertEqual((found.get("done"), self.arrived()), (done, 1))
+
+    def test_a_step_that_pilot_refuses_opens_nothing(self):
+        """Asked to send the same message to another address, the browser does not get there."""
+        self.assertEqual(self.led_on(FORM.format("/again")), ("part", 0, {("localhost", self.line.port)}))
 
     def test_nothing_goes_around_it(self):
         """WebRTC looks for a way of its own, over UDP."""

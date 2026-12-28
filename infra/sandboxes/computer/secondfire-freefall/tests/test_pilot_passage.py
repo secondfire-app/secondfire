@@ -1,6 +1,8 @@
 """The passage by itself, against sites that break a connection when a test says so. No browser."""
 import asyncio
 import contextlib
+import errno
+import itertools
 import os
 import socket
 import struct
@@ -8,10 +10,11 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 import pilot_passage  # noqa: E402
-from pilot_passage import FREE, HOLD, KNOWN, SEND, Passage, public  # noqa: E402
+from pilot_passage import FREE, HOLD, KNOWN, NEXT, SEND, Passage, public  # noqa: E402
 
 HERE = Path(pilot_passage.__file__)
 
@@ -181,6 +184,73 @@ class PassageTest(unittest.IsolatedAsyncioTestCase):
         await asyncio.sleep(0.2)
         self.assertNotIn("copy", "".join(self.site.got))
         self.assertEqual(len(self.site.lines), 2)
+
+    async def test_what_waited_while_it_was_shut_never_goes(self):
+        """In a connection that was open, in one that did not say yet where it goes, and in one nobody took yet."""
+        opens = self.way.opens
+        for word, where in itertools.product((KNOWN, NEXT), ("open", "began", "waits")):
+            with self.subTest(word=word, where=where):
+                self.site.got.clear()
+                self.site.lines.clear()
+                line, kept = await self.message()
+                old, copy = kept, b"copy"
+                if where != "open":
+                    kept.close()
+                    copy = b"\5\1\0\3\x09site.test" + struct.pack("!H", self.port) + b"copy"
+                if where == "began":
+                    old = await self.raw()
+                    old.sendall(b"\5\1\0")
+                    self.assertEqual(await self.hears(old, 2), b"\5\0")
+                self.site.breaks()
+                self.assertFalse(await self.hears(line, 1))
+                if where == "waits":
+                    copy, come = b"\5\1\0" + copy, []
+
+                    async def late():
+                        come.append(await self.raw())
+                        await opens()
+                    self.way.opens = late
+                # All in one moment, before anybody at the passage reads a word.
+                self.holder.sendall(word)
+                if where == "open":
+                    old.sendall(copy)
+                self.assertEqual(await self.hears(self.holder, 1), word)
+                if where == "waits":
+                    old, self.way.opens = come[0], opens
+                with contextlib.suppress(OSError):
+                    old.sendall(copy)
+                await self.reached("message")
+                self.assertEqual(self.way.shut, set())
+                (await self.ask()).sendall(b"next")
+                await self.reached("message", "next")
+                # The step that an answer led to is watched like the first one.
+                self.site.lines[-1].transport.abort()
+                await asyncio.sleep(0.05)
+                self.assertEqual(await self.ask() is None, word == NEXT)
+                await self.say(KNOWN)
+                await self.say(FREE)
+                await asyncio.sleep(0.05)
+
+    async def test_nothing_passes_any_more_when_what_is_old_does_not_close(self):
+        _, kept = await self.message()
+        self.site.breaks()
+        await asyncio.sleep(0.05)
+        self.way.closes = lambda _tunnel: None
+        self.holder.sendall(KNOWN)
+        await asyncio.sleep(pilot_passage.CLOSES_S + 0.2)
+        self.assertNotEqual(await self.hears(self.holder, 1), KNOWN)
+        self.assertIsNone(await self.ask("other.test"))
+
+    async def test_nothing_passes_any_more_when_what_waits_cannot_be_taken(self):
+        await self.message()
+        self.site.breaks()
+        await asyncio.sleep(0.05)
+        listener = self.way.listener
+        self.way.listener = mock.Mock(wraps=listener, accept=mock.Mock(side_effect=OSError(errno.EMFILE, "")))
+        self.holder.sendall(KNOWN)
+        self.assertNotEqual(await self.hears(self.holder, 1), KNOWN)
+        self.way.listener = listener
+        self.assertIsNone(await self.ask("other.test"))
 
     async def test_a_site_whose_connections_hold_goes_on(self):
         line, kept = await self.message()

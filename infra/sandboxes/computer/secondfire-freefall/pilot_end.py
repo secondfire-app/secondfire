@@ -342,7 +342,7 @@ class Ends:
             self.final = status
 
     def whole(self, number):
-        """All of its last answer is there, or it never left."""
+        """All of its last answer is there."""
         if number in self.torn:
             # The browser's own page about the failure arrives under the same number.
             return
@@ -351,10 +351,16 @@ class Ends:
             self.out = set()
             self.tell_way(KNOWN)
 
-    def tell_way(self, *words):
+    def stays(self, number):
+        """It does not leave. When an answer led to it, nobody knows how that would have ended."""
+        if number in self.arriving:
+            self.arriving.remove(number)
+            self.torn.add(number)
+        self.whole(number)
+
+    def tell_way(self, word):
         try:
-            for word in words:
-                self.passage.say(word)
+            self.passage.say(word)
         except Repeats:
             # Gone while something was on its way, so nobody knows what came of that.
             self.lose()

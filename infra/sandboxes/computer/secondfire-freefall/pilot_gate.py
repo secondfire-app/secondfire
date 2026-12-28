@@ -22,7 +22,7 @@ from pilot_hand import Hand
 from pilot_lines import Lines
 from pilot_opened import Opened
 from pilot_own import Own
-from pilot_passage import KNOWN, SEND
+from pilot_passage import NEXT, SEND
 from pilot_send import Hidden, Login, Way
 
 READS = ("GET", "HEAD", "OPTIONS")
@@ -557,9 +557,6 @@ class Gate(Ends):
             if params.get("redirectResponse"):
                 self.heard = True
                 self.answer(params["requestId"], params["redirectResponse"]["status"])
-                if params["requestId"] in self.out:
-                    # That one has its answer. The one it leads to begins, with nothing let go in between.
-                    self.tell_way(KNOWN, SEND)
                 if self.leads_on(params["requestId"]):
                     self.onward, self.final = (params["request"]["url"], session, params["requestId"]), None
             # Only what goes to a site: not what a page says to Pilot as it goes.
@@ -662,12 +659,14 @@ class Gate(Ends):
                 if self.during and self.yes and (form or params["request"]["method"] not in READS):
                     self.leaving.append((params, session))
                 else:
+                    if params.get("networkId") in self.out:
+                        self.tell_way(NEXT)
                     self.client.post("Fetch.continueRequest", asked, session)
             else:
                 self.refuse(asked, session)
                 if params.get("networkId") in self.out:
                     # The site answered, and where it leads to is not asked.
-                    self.whole(params["networkId"])
+                    self.stays(params["networkId"])
         self.release()
 
     def refuse(self, asked, session):
@@ -718,7 +717,7 @@ class Gate(Ends):
                 try:
                     self.client.post("Fetch.continueRequest", dict(requestId=params["requestId"], **more), session, by=end)
                 except Repeats:
-                    self.whole(params.get("networkId"))
+                    self.stays(params.get("networkId"))
                     raise
                 self.leaving.remove(ready[0])
                 self.sent = True
@@ -741,7 +740,7 @@ class Gate(Ends):
             self.clear()
             return end
         except BaseException as error:
-            self.whole(number)
+            self.stays(number)
             if isinstance(error, TimeoutError):
                 raise Repeats() from error
             raise

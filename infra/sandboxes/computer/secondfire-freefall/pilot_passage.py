@@ -3,7 +3,8 @@
 Chromium sends a request again by itself when its connection breaks before the answer, and tells nobody. So while
 something with a yes is on its way, the first connection that breaks shuts its site, name and port: nothing more goes
 up to it, on a new connection, on one that is just opening or on one that is open already. Only the answer to that
-request opens it again. Without one it stays shut for good. What is refused is never sent later. Answers still come in.
+request opens it again, and first every connection from before is closed, also one that did not say yet where it goes:
+nothing old gets out. Without one it stays shut for good. What is refused is never sent later. Answers still come in.
 
 It opens a connection only to a public address, and to the very one it looked at: what a name says a moment later
 changes nothing.
@@ -20,9 +21,10 @@ import struct
 import sys
 
 # What the holder says, one byte each, and hears back once it is done. `KNOWN`: what went out last has its answer.
-HOLD, SEND, KNOWN, FREE = b"H", b"S", b"K", b"F"
-# How long an address may take to answer, and the passage itself.
-OPENS_S, ANSWERS_S = 10, 3
+# `NEXT`: that answer leads on, and the one it leads to is watched from the same moment.
+HOLD, SEND, NEXT, KNOWN, FREE = b"H", b"S", b"N", b"K", b"F"
+# How long an address may take to answer, the passage itself, and what is old to be closed.
+OPENS_S, ANSWERS_S, CLOSES_S = 10, 3, 1
 # In place of a destination: all of them.
 ALL = None
 REFUSED, OPENED = (struct.pack("!BBBBIH", 5, code, 0, 1, 0, 0) for code in (2, 0))
@@ -59,7 +61,7 @@ class Tunnel:
     """One connection of the browser, and the one that goes on from it."""
 
     def __init__(self, client):
-        self.client, self.server, self.key, self.task = client, None, None, None
+        self.client, self.server, self.key, self.task, self.down = client, None, None, None, None
         # The send during which it last carried something up, and whether it is about to carry something, or to open.
         self.turn, self.busy = None, False
 
@@ -88,13 +90,23 @@ class Passage:
     async def run(self):
         self.listener.setblocking(False)
         self.loop = asyncio.get_running_loop()
-        while True:
-            try:
-                client, _ = await self.loop.sock_accept(self.listener)
-            except OSError:
-                await asyncio.sleep(0.05)
-                continue
-            self.take(client)
+        self.loop.add_reader(self.listener, self.accepts)
+        await self.loop.create_future()
+
+    def takes(self):
+        """All that asked so far."""
+        try:
+            while True:
+                self.take(self.listener.accept()[0])
+        except BlockingIOError:
+            pass
+
+    def accepts(self):
+        try:
+            self.takes()
+        except OSError:
+            self.loop.remove_reader(self.listener)
+            self.loop.call_later(0.05, self.loop.add_reader, self.listener, self.accepts)
 
     def take(self, client):
         client.setblocking(False)
@@ -102,29 +114,32 @@ class Passage:
         tunnel = Tunnel(client)
         self.tunnels.add(tunnel)
         tunnel.task = self.loop.create_task(self.serve(tunnel))
+        # Also one that is cut before it began.
+        tunnel.task.add_done_callback(lambda _: self.closes(tunnel))
 
     async def serve(self, tunnel):
-        down = None
         try:
             first = await self.read(tunnel.client, 1)
             if first == HOLD:
                 self.tunnels.discard(tunnel)
                 await self.obey(tunnel.client)
             elif first == b"\5" and await self.open(tunnel):
-                down = self.loop.create_task(self.carry(tunnel.server, tunnel.client))
-                down.add_done_callback(lambda _: (self.breaks(tunnel), tunnel.task.cancel()))
+                tunnel.down = self.loop.create_task(self.carry(tunnel.server, tunnel.client))
+                tunnel.down.add_done_callback(lambda _: (self.breaks(tunnel), tunnel.task.cancel()))
                 await self.carry(tunnel.client, tunnel.server, tunnel)
         except (OSError, ValueError, EOFError):
             pass
         finally:
             self.breaks(tunnel)
-            self.tunnels.discard(tunnel)
-            if down:
-                # Not before the loop let go of them: another connection could get the same number.
-                down.add_done_callback(tunnel.close)
-                down.cancel()
-            else:
-                tunnel.close()
+
+    def closes(self, tunnel):
+        self.tunnels.discard(tunnel)
+        if tunnel.down:
+            # Not before the loop let go of them: another connection could get the same number.
+            tunnel.down.add_done_callback(tunnel.close)
+            tunnel.down.cancel()
+        else:
+            tunnel.close()
 
     async def read(self, sock, size):
         data = b""
@@ -213,13 +228,22 @@ class Passage:
             if tunnel.key == key and tunnel.busy and tunnel is not by:
                 tunnel.cut()
 
-    async def cut(self):
-        self.shut.add(ALL)
-        tasks = [tunnel.task for tunnel in self.tunnels]
-        for tunnel in list(self.tunnels):
+    async def cut(self, which=lambda _tunnel: True):
+        """Close these, and be back once they are."""
+        cut = [tunnel for tunnel in self.tunnels if which(tunnel)]
+        for tunnel in cut:
             tunnel.cut()
-        if tasks:
-            await asyncio.wait(tasks)
+        while any(tunnel.client.fileno() >= 0 for tunnel in cut):
+            await asyncio.sleep(0)
+        return bool(cut)
+
+    async def opens(self):
+        """The answer is there. What is still open from before goes no further: a copy may wait in it."""
+        async with asyncio.timeout(CLOSES_S):
+            while self.shut and (self.takes() or await self.cut(lambda one: one.key is None or one.key in self.shut)):
+                pass
+        # In the same moment in which nothing old was left.
+        self.shut = set()
 
     async def obey(self, holder):
         """What the holder says. A second one, or one after it was lost, hears nothing."""
@@ -231,8 +255,9 @@ class Passage:
                 if word == SEND:
                     # What was shut before stays so: only an answer opens it.
                     self.sends, self.turn = True, self.turn + 1
-                elif word == KNOWN:
-                    self.sends, self.shut = False, set()
+                elif word in (NEXT, KNOWN):
+                    await self.opens()
+                    self.sends, self.turn = word == NEXT, self.turn + 1
                 await self.loop.sock_sendall(holder, word)
                 word = await self.loop.sock_recv(holder, 1)
         except OSError:
@@ -242,6 +267,7 @@ class Passage:
             await self.loop.sock_sendall(holder, word)
         else:
             # For good: the holder stays, though it is gone.
+            self.shut.add(ALL)
             await self.cut()
 
 

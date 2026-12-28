@@ -392,6 +392,8 @@ class Line:
         self.shuts = lambda: None
         # One read is answered only when a test says so.
         self.busy, self.free = threading.Event(), threading.Event()
+        # What happens before it sends the browser on, and whether it closes the line after each answer.
+        self.leads, self.closes = lambda: None, False
         # What makes it one that nobody on the way can read.
         self.seal = lambda sock: sock
         self.server = socket.create_server(("127.0.0.1", 0))
@@ -422,8 +424,12 @@ class Line:
                         return self.drop(sock)
                     file.read(size)
                     self.got.append(line.split()[1].decode())
-                    if onward := {b"/onward": "/last", b"/away": f"{self.away}/last"}.get(line.split()[1]):
-                        sock.sendall(f"HTTP/1.1 303 See Other\r\nLocation: {onward}\r\nContent-Length: 0\r\n\r\n".encode())
+                    if onward := {b"/onward": "303 See /last", b"/away": f"303 See {self.away}/last", b"/again": "307 Same /last"}.get(line.split()[1]):
+                        self.leads()
+                        status, _, to = onward.rpartition(" ")
+                        sock.sendall(f"HTTP/1.1 {status}\r\nLocation: {to}\r\nContent-Length: 0\r\n\r\n".encode())
+                        if self.closes:
+                            return sock.close()
                         continue
                     if self.way == "after":
                         return self.drop(sock)
@@ -461,6 +467,8 @@ class Line:
                     self.free.wait(20)
                 body = self.pages.get(line.split()[1].decode(), "<!doctype html><title>Sent</title>").encode()
                 sock.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: %d\r\n\r\n" % len(body) + body)
+                if self.closes:
+                    return sock.close()
         except OSError:
             pass
 
