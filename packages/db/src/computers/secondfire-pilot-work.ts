@@ -7,6 +7,7 @@ import type { PilotAnswer } from "./secondfire-pilot-history.js";
 import { recordPilotAnswer } from "./secondfire-pilot-history.js";
 import type { PilotUsedLogin } from "./secondfire-pilot-logins.js";
 import {
+  endPilotHold,
   PILOT_HANDED,
   PILOT_HELD,
   PILOT_JOB_OPEN,
@@ -71,14 +72,14 @@ export async function answerPilotWork(
 ) {
   const { data: plan } = PilotPlanSchema.safeParse(isRecord(request) ? request.pilot : undefined);
   if (plan) await recordPilotAnswer(tx, run, { id, plan, ...answer });
-  // Whoever ends their turn later ends this very hold on the screen, if any, and none they took after their answer.
-  if (plan?.signIn && plan.job)
-    await tx.$executeRaw`
-      UPDATE secondfire_pilot_runs p
-      SET browser = p.browser || jsonb_build_object('lease',
-        (SELECT c."controlLeaseId" FROM computers c WHERE ${PILOT_HELD}))
-      WHERE p.run_id = ${run.id} AND p.browser->>'job' = ${plan.job}`;
-  if (!answer.allowed) return endPilotWork(tx, [run.id]);
+  const turnOver = async () => {
+    if (plan?.signIn && plan.job)
+      await endPilotHold(tx, Prisma.sql`p.run_id = ${run.id} AND p.browser->>'job' = ${plan.job}`);
+  };
+  if (!answer.allowed) {
+    await endPilotWork(tx, [run.id]);
+    return turnOver();
+  }
   if (!plan) throw new ClientError("CONFLICT", "This permission for Pilot is no longer available.");
   if (plan.job) {
     // The ten minutes stood still for the person. Only the site they were asked to sign in on stays open to the job.
@@ -92,7 +93,7 @@ export async function answerPilotWork(
         UPDATE pilot_work SET sites = array_append(sites, ${plan.site})
         WHERE run_id = ${run.id} AND effect_id = ${plan.job} AND NOT ${plan.site} = ANY(sites)
           AND cardinality(sites) < ${PILOT_SITES_MAX}`;
-    return;
+    return turnOver();
   }
   // No job begins while the keys of the vault change, or were left halfway.
   const stay = await pilotKeysStay(tx);
@@ -261,8 +262,9 @@ export async function pilotAtWork(db: Tx, computerId: string, runId: string | nu
 
 /**
  * The computer Pilot has for this job, by the `start` that got it. Without one: it is about to be turned on, so the end
- * of the job looks for it even when nobody heard which it was. False when the job is over, when it still has another
- * one, and for the answer to another start. `person`: it is for the person to have to themselves.
+ * of the job looks for it even when nobody heard which it was. That is asked only within its ten minutes and while no key
+ * changes, and from then on no change of the keys begins. False when the job is over, when it still has another one, and
+ * for the answer to another start. `person`: it is for the person to have to themselves.
  */
 export async function keepPilotBrowser(
   db: Tx,
@@ -272,14 +274,17 @@ export async function keepPilotBrowser(
   browser?: PilotComputer,
   person?: true,
 ) {
+  const first = browser === undefined;
+  if (first && !(await pilotKeysStay(db))) return false;
   const kept = await db.$executeRaw`
     UPDATE secondfire_pilot_runs p
     SET browser = ${JSON.stringify({ ...browser, job, start, person })}::jsonb
     WHERE p.run_id = ${runId}
-      AND CASE WHEN ${browser === undefined}
+      AND CASE WHEN ${first}
         THEN (p.browser->>'job' = ${job} AND p.browser ? 'id') IS NOT TRUE
         ELSE p.browser->>'job' = ${job} AND p.browser->>'start' = ${start} END
-      AND EXISTS (SELECT 1 FROM pilot_work w WHERE w.run_id = p.run_id AND w.effect_id = ${job})`;
+      AND EXISTS (SELECT 1 FROM pilot_work w WHERE w.run_id = p.run_id AND w.effect_id = ${job}
+        AND (NOT ${first} OR w.expires_at > clock_timestamp()))`;
   return kept === 1;
 }
 

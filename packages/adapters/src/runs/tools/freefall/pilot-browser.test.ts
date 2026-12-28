@@ -29,6 +29,8 @@ it("still turns off a computer that came on as a Stop ended the run", async () =
   const queued: string[] = [];
   const prisma = {
     $executeRaw,
+    // No change of the keys is going on.
+    $queryRaw: async () => [{ held: true }],
     $transaction: (act: (tx: unknown) => unknown) => act(prisma),
   };
   const jobs = {

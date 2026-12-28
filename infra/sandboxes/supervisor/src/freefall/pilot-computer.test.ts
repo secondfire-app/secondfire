@@ -1,9 +1,14 @@
+import { mkdtempSync } from "node:fs";
+import { cp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { Duplex, PassThrough } from "node:stream";
 import { setTimeout } from "node:timers/promises";
 import { deferred } from "@secondfire/core/test-async";
 import * as logging from "@secondfire/logging";
 import { Hono } from "hono";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 type Created = {
   name: string;
@@ -45,6 +50,8 @@ const host = vi.hoisted(() => ({
   slow: undefined as Promise<void> | undefined,
   /** What a creation waits for before it does anything, and what one fails with once its network is there. */
   creating: undefined as Promise<void> | undefined,
+  /** What the creation of a network waits for. */
+  joining: undefined as Promise<void> | undefined,
   full: false,
   /** The line to Docker breaks as it is asked for a computer: this creates that one, whenever it is called. */
   lost: undefined as ((create: () => void) => void) | undefined,
@@ -139,8 +146,12 @@ vi.mock("dockerode", () => ({
         const Labels = host.listed.get(Id) ?? one.Labels;
         return wears(Labels, filters.label) ? [{ Id, ...one, Labels }] : [];
       });
-    createNetwork = async ({ Name, Labels }: { Name: string; Labels: Record<string, string> }) =>
+    createNetwork = async ({ Name, Labels }: { Name: string; Labels: Record<string, string> }) => {
+      const { joining } = host;
+      host.joining = undefined;
+      await joining;
       host.networks.set(`${Name}-id`, { Name, Labels });
+    };
     listContainers = async ({ filters }: { filters: { label?: string[] } }) => {
       if (host.deaf) throw new Error("Docker is not answering");
       return [...host.machines.values()]
@@ -166,6 +177,9 @@ vi.mock("./pilot-files.js", () => ({
 }));
 vi.stubEnv("SECONDFIRE_PILOT_COMPUTERS", "2");
 vi.stubEnv("SANDBOX_COMPUTER_EGRESS", "open");
+const data = mkdtempSync(path.join(tmpdir(), "pilot-supervisor-"));
+vi.stubEnv("DATA_DIR", data);
+afterAll(() => rm(data, { recursive: true, force: true }));
 
 const {
   dropPilotBrowser,
@@ -178,6 +192,7 @@ const {
 const { registerFreefall } = await import("./engine.js");
 const { stopPilotComputer } = await import("./stop-gate.js");
 const { pilotRequest } = await import("./pilot-work.js");
+const { withBotLifecycleLock } = await import("../locks.js");
 
 function turnedOn(id: string, options: Partial<Created>, running = true) {
   host.machines.set(id, {
@@ -188,6 +203,29 @@ function turnedOn(id: string, options: Partial<Created>, running = true) {
   });
   return container(id);
 }
+
+const here = { startPilotBrowser, pilotRequest };
+/** From here on a supervisor finds what the one before left in the data folder, and no lock. */
+async function unlocked() {
+  const left = mkdtempSync(path.join(tmpdir(), "pilot-supervisor-"));
+  onTestFinished(() => rm(left, { recursive: true, force: true }));
+  await cp(process.env.DATA_DIR!, left, { recursive: true });
+  vi.stubEnv("DATA_DIR", left);
+}
+/** Another supervisor, which knows nothing of what this one did. */
+async function another() {
+  vi.resetModules();
+  const { pilotRequest } = await import("./pilot-work.js");
+  return { ...(await import("./pilot-computer.js")), pilotRequest };
+}
+
+/** The name of the one start of a job, where a test does not ask for more. */
+const starts = new Map<string, string>();
+const startOf = (job: string) => {
+  const start = starts.get(job) ?? crypto.randomUUID();
+  starts.set(job, start);
+  return start;
+};
 
 /** The computer a bot has today, with a job of Pilot on it. */
 function bot(name: string) {
@@ -201,13 +239,16 @@ function bot(name: string) {
   return {
     boot,
     beside,
-    begin: (job = `${name}-job`, start?: string) =>
-      pilotRequest.run({ id: name, boot, signal }, () =>
-        startPilotBrowser(name, name, "space", { job, start }, signal),
+    begin: (
+      job = `${name}-job`,
+      { person = `${name}-person`, start = startOf(job), from = here } = {},
+    ) =>
+      from.pilotRequest.run({ id: name, boot, signal }, () =>
+        from.startPilotBrowser(name, name, "space", { job, start, person }, signal),
       ),
-    drop: (job: string, start?: string) =>
+    drop: (job: string, start: string | null = startOf(job)) =>
       pilotRequest.run({ id: name, boot, signal }, () =>
-        dropPilotBrowser(name, name, "space", { job, start }),
+        dropPilotBrowser(name, name, "space", { job, start: start ?? undefined }),
       ),
   };
 }
@@ -224,12 +265,15 @@ const reset = {
   onSaid: undefined,
   slow: undefined,
   creating: undefined,
+  joining: undefined,
   full: false,
   lost: undefined,
   busy: 0,
   onStart: undefined,
 };
 beforeEach(() => {
+  // Also for a module that a test loads again.
+  vi.stubEnv("DATA_DIR", data);
   host.machines.clear();
   host.networks.clear();
   host.listed.clear();
@@ -269,6 +313,32 @@ describe("the computer of Pilot alone", () => {
     const late = [first, second, third][begun.findIndex((one) => !one.ok)]!;
     expect(await late.begin()).toMatchObject({ ok: true });
     expect(beside()).toHaveLength(2);
+  });
+
+  it("never lets one person have every place", async () => {
+    vi.stubEnv("SECONDFIRE_PILOT_COMPUTERS", "3");
+    const [full, yours] = [
+      { ok: false, error: "full" },
+      { ok: false, error: "yours" },
+    ];
+    const mine = [bot("bot-1"), bot("bot-2"), bot("bot-3")];
+    const begun = await Promise.all(
+      mine.map((one) => one.begin(undefined, { person: "person-1" })),
+    );
+    expect(begun.filter((one) => one.ok)).toHaveLength(2);
+    expect(begun).toContainEqual(yours);
+    expect(await bot("bot-4").begin(undefined, { person: "person-2" })).toMatchObject({ ok: true });
+    expect(await bot("bot-5").begin(undefined, { person: "person-2" })).toEqual(full);
+    vi.stubEnv("SECONDFIRE_PILOT_COMPUTERS", "2");
+    for (const { id } of beside()) await endPilotBrowser(id);
+    expect(await mine[0]!.begin("again", { person: "person-1" })).toMatchObject({ ok: true });
+    expect(await mine[1]!.begin("again", { person: "person-1" })).toEqual(yours);
+    expect(await bot("bot-4").begin("again", { person: "person-2" })).toMatchObject({ ok: true });
+    // Where there is one place, nobody can leave it to others.
+    vi.stubEnv("SECONDFIRE_PILOT_COMPUTERS", "1");
+    for (const { id } of beside()) await endPilotBrowser(id);
+    expect(await mine[0]!.begin("alone", { person: "person-1" })).toMatchObject({ ok: true });
+    expect(await mine[1]!.begin("alone", { person: "person-1" })).toEqual(yours);
   });
 
   it("goes with a Stop of that very start, and says nothing when Docker does not", async () => {
@@ -419,16 +489,16 @@ describe("whose computer is turned off", () => {
   it("ends one start of a job, and never the next one of the same job", async () => {
     const [first, next] = [crypto.randomUUID(), crypto.randomUUID()];
     const one = bot("bot-1");
-    await one.begin("starts-1", first);
+    await one.begin("starts-1", { start: first });
     await one.drop("starts-1", first);
     expect(beside()).toEqual([]);
-    const begun = await one.begin("starts-1", next);
+    const begun = await one.begin("starts-1", { start: next });
     expect(begun).toMatchObject({ ok: true });
     // A late word about the first, and a late request for it.
     await one.drop("starts-1", first);
-    expect(await one.begin("starts-1", first)).toEqual({ ok: false, error: "off" });
+    expect(await one.begin("starts-1", { start: first })).toEqual({ ok: false, error: "off" });
     expect(here()).toHaveLength(1);
-    expect(await one.begin("starts-1", next)).toEqual(begun);
+    expect(await one.begin("starts-1", { start: next })).toEqual(begun);
     await one.drop("starts-1", next);
     expect(beside()).toEqual([]);
   });
@@ -437,9 +507,9 @@ describe("whose computer is turned off", () => {
     const one = bot("bot-1");
     const start = crypto.randomUUID();
     // What an earlier version left in the queue.
-    await one.drop("named-1");
-    expect(await one.begin("named-1", start)).toMatchObject({ ok: true });
-    await one.drop("named-1");
+    await one.drop("named-1", null);
+    expect(await one.begin("named-1", { start })).toMatchObject({ ok: true });
+    await one.drop("named-1", null);
     expect(here()).toHaveLength(1);
     await one.drop("named-1", start);
     expect(beside()).toEqual([]);
@@ -451,7 +521,7 @@ describe("whose computer is turned off", () => {
     host.creating = docker.promise;
     const one = bot("bot-1");
     const start = crypto.randomUUID();
-    const begun = one.begin("slow-1", start);
+    const begun = one.begin("slow-1", { start });
     await vi.advanceTimersByTimeAsync(46_000);
     expect(await begun).toEqual({ ok: false, error: "off" });
     let over = false;
@@ -468,6 +538,21 @@ describe("whose computer is turned off", () => {
     await dropped;
     expect(beside()).toEqual([]);
   });
+});
+
+it("starts and clears nothing where another supervisor of the installation has Pilot", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  await bot("bot-1").begin();
+  const [own] = beside();
+  const second = await another();
+  const calls = [...host.calls];
+  void second.sweepPilotBrowsers();
+  await vi.advanceTimersByTimeAsync(120_000);
+  const begun = bot("bot-2").begin(undefined, { from: second });
+  expect(await begun).toEqual({ ok: false, error: "off" });
+  expect(beside()).toEqual([own]);
+  expect([host.calls, host.networks.size]).toEqual([calls, 1]);
+  expect(await bot("bot-2").begin()).toMatchObject({ ok: true });
 });
 
 describe("Stop of a start where Pilot had nothing", () => {
@@ -547,21 +632,19 @@ describe("a server and a supervisor of different versions", () => {
     );
     return (await reply.json()) as { ok: boolean; computer: { id: string; botId: string } };
   };
-  const start = { command: "freefall_computer", job: "job-1" };
+  const before = { command: "freefall_computer", job: "job-1", start: crypto.randomUUID() };
+  const start = { ...before, person: "ada" };
 
-  it("tells what it knows only to a server that asks", async () => {
+  it("turns on none for a server that does not say whose job it is, and tells the others what it knows", async () => {
     bot("bot-1");
-    const before = await ask("bot-1", "bot-1", start);
-    expect(before).toEqual({
+    expect(await ask("bot-1", "bot-1", before)).toMatchObject({ ok: false });
+    expect(beside()).toEqual([]);
+    const reply = await ask("bot-1", "bot-1", start);
+    const { id } = beside()[0]!;
+    const knows = ["sign-ins", "files", "person", "slow", "wrong"];
+    expect(reply).toEqual({
       ok: true,
-      computer: { id: beside()[0]!.id, botId: "pilot-bot-1", boot: `${beside()[0]!.id}-start` },
-    });
-    expect(await ask("bot-1", "bot-1", { ...start, says: true })).toEqual({
-      ok: true,
-      computer: {
-        ...before.computer,
-        knows: ["sign-ins", "files", "person", "slow", "wrong"],
-      },
+      computer: { id, botId: "pilot-bot-1", boot: `${id}-start`, knows },
     });
   });
 
@@ -776,7 +859,10 @@ describe("what is left on Docker", () => {
     ["the next one", true],
   ])("removes what Docker created long after its answer was lost, in %s", async (_name, again) => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    await unlocked();
     vi.resetModules();
+    const locks = vi.spyOn(DatabaseSync.prototype, "exec");
+    onTestFinished(() => locks.mockRestore());
     const before = await import("./pilot-computer.js");
     await before.sweepPilotBrowsers();
     let create = () => {};
@@ -785,7 +871,7 @@ describe("what is left on Docker", () => {
     };
     const one = bot("bot-1");
     const { signal } = new AbortController();
-    const of = { job: "lost-1", start: crypto.randomUUID() };
+    const of = { job: "lost-1", start: crypto.randomUUID(), person: "person-1" };
     // The store that says which start of the bot's computer asks is of these modules too.
     const asks = (await import("./pilot-work.js")).pilotRequest;
     const from = { id: "bot-1", boot: one.boot, signal };
@@ -795,6 +881,8 @@ describe("what is left on Docker", () => {
     await asks.run(from, () => before.dropPilotBrowser("bot-1", "bot-1", "space", of));
     if (again) {
       vi.clearAllTimers();
+      // The first one died, and the system let go of its lock.
+      (locks.mock.contexts[0] as DatabaseSync).close();
       vi.resetModules();
     }
     // Nothing is left to do, and nobody looks right now.
@@ -846,5 +934,47 @@ describe("what is left on Docker", () => {
     expect(beside().map(({ options }) => options.Labels["rakazo.botId"])).toEqual(["pilot-bot-2"]);
     expect(host.networks.size).toBe(1);
     expect(await stuck.begin()).toMatchObject({ ok: true });
+  });
+
+  it("gives the same job a computer although Docker never answered for its first network", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const docker = deferred<void>();
+    host.joining = docker.promise;
+    const one = bot("bot-1");
+    const waiting = one.begin("the-job");
+    await vi.advanceTimersByTimeAsync(45_000);
+    expect(await waiting).toEqual({ ok: false, error: "off" });
+    let again: unknown;
+    const start = crypto.randomUUID();
+    void one.begin("the-job", { start }).then((reply) => {
+      again = reply;
+    });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(again).toMatchObject({ ok: true });
+    // The first one comes after all, and goes. The second is the one the job has.
+    docker.resolve();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(host.networks.size).toBe(1);
+    expect(beside()).toHaveLength(1);
+    expect(await one.begin("the-job", { start })).toEqual(again);
+  });
+
+  it("answers in time also when the turn of its bot does not come, and starts nothing afterwards", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const before = deferred<void>();
+    void withBotLifecycleLock("bot-1", () => before.promise);
+    let answer: unknown;
+    void bot("bot-1")
+      .begin()
+      .then((reply) => {
+        answer = reply;
+      });
+    await vi.advanceTimersByTimeAsync(44_000);
+    expect(answer).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(answer).toEqual({ ok: false, error: "off" });
+    before.resolve();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect([beside(), host.networks.size]).toEqual([[], 0]);
   });
 });

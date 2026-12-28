@@ -1,4 +1,7 @@
 import { createHash } from "node:crypto";
+import { mkdir } from "node:fs/promises";
+import path from "node:path";
+import type { DatabaseSync } from "node:sqlite";
 import type { PilotComputerReply } from "@secondfire/core";
 import { pollUntil, requestDeadline, retry, withAbort } from "@secondfire/core";
 import { bestEffort, getLogger } from "@secondfire/logging";
@@ -43,6 +46,8 @@ import {
 } from "./pilot-work.js";
 
 const JOB_LABEL = "secondfire.pilotJob";
+/** Whose job it is, so that nobody takes every place. */
+const PERSON_LABEL = "secondfire.pilotPerson";
 /** One start of a job's computer, apart from another for the same job, as the server named it before it asked. */
 const START_LABEL = "secondfire.pilotStart";
 /**
@@ -55,7 +60,7 @@ const LATE_MS = 20_000;
 /** How long a computer has from when its end is asked for: to close every page, pass the files and go off. */
 const END_MS = 100_000;
 const GONE_MS = 10_000;
-/** A start that Docker does not finish by then failed, and nobody waits for it any more. */
+/** A start that is not over by then, from when it was asked for, failed: nobody waits for it any more. */
 const START_MS = 45_000;
 /**
  * How often what nobody here has is looked for. Docker may create a computer after its answer was lost. Nobody ever
@@ -76,11 +81,33 @@ export function resolvePilotComputerLimit(value = process.env.SECONDFIRE_PILOT_C
   return USUAL_LIMIT;
 }
 
+let held: DatabaseSync | undefined;
+/**
+ * Pilot is of one supervisor in each installation: another one knows nothing of the jobs of the first, so it would
+ * turn off their computers as left over, and count places of its own. The lock is on a file where the installation
+ * has its data, and the system lets go of it when this process ends, however it does.
+ */
+async function hold() {
+  if (held) return held;
+  await mkdir(dataDir, { recursive: true });
+  const { DatabaseSync } = await import("node:sqlite");
+  if (held) return held;
+  const file = new DatabaseSync(path.join(dataDir, "pilot-supervisor.lock"));
+  try {
+    file.exec("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE; COMMIT");
+  } catch (cause) {
+    file.close();
+    throw new Error("Another supervisor of this installation has Pilot", { cause });
+  }
+  held = file;
+  return held;
+}
+
 /** A start of the bot's computer, and the job of Pilot beside it. */
 type Beside = { id: string; boot: string; bot: string; space: string };
-/** What a computer is for. A server of an earlier version names no start. */
+/** What a computer is for. Only a word about one of an earlier version names no start. */
 type For = { job: string; start?: string };
-type Job = Beside & For;
+type Job = Beside & { job: string; start: string; person: string };
 type Labels = Record<string, string>;
 
 /** The name Pilot's computer of a bot goes by. No request about the bot itself ever reaches it. */
@@ -105,7 +132,10 @@ const forOf = ({ job, start }: For): Labels => ({
   [JOB_LABEL]: job,
   ...(start && { [START_LABEL]: start }),
 });
-/** One start's own computer and network are named by this, so what it leaves is never another's. */
+/**
+ * One start's own computer and network are named by this, so what it leaves is never another's: also when Docker
+ * does not answer for one, and the same job asks again.
+ */
 const keyOf = (labels: Labels) =>
   `pilot-${createHash("sha256")
     .update(
@@ -117,7 +147,7 @@ const keyOf = (labels: Labels) =>
     .slice(0, 24)}`;
 
 /** The jobs that have a computer of this process, or are getting one, by key. */
-const jobs = new Map<string, { id?: string }>();
+const jobs = new Map<string, { person: string; id?: string }>();
 const startOf = ({ id, boot }: Pick<Beside, "id" | "boot">) => `${id} ${boot}`;
 /**
  * By key, the start of the bot's computer beside which this process began one of Pilot's. It stays until Docker
@@ -210,6 +240,7 @@ async function turnOff(labels: Labels, only?: string) {
  * process, or by a job that is over, also when Docker had removed its computer already.
  */
 async function tidyOnce() {
+  await hold();
   const asked = [...begun.keys()].filter((key) => !jobs.has(key) && !late.has(key));
   const owner = await ownerNow();
   const left = (await labelled({ [OWNER_LABEL]: owner })).filter(({ Id, Labels }) => {
@@ -379,58 +410,74 @@ export async function startPilotBrowser(
   id: string,
   bot: string,
   space: string,
-  of: For,
+  { job, start: named, person }: Pick<Job, "job" | "start" | "person">,
   signal: AbortSignal,
 ): Promise<PilotComputerReply> {
   const boot = pilotRequest.getStore()?.boot;
   // Where all computers share one network, the bot could reach Pilot's.
   if (!boot || screenNetworkMode === "internal") return OFF;
-  const beside = { id, boot, bot, space };
+  const asked = { id, boot, bot, space, job, start: named, person };
+  // Counted from here, whatever it waits for: the turn of its bot, an earlier job that goes off, or Docker.
+  const deadline = requestDeadline(START_MS, "Pilot's computer did not start in time.", signal);
   try {
-    return await withBotLifecycleLock(bot, () => start({ ...beside, ...of }, signal));
+    await withAbort(hold(), deadline.signal);
+    // What a start that failed leaves goes under the turn of its bot, without anybody waiting for it.
+    const started = withBotLifecycleLock(bot, () => start(asked, deadline.signal));
+    return await withAbort(started, deadline.signal);
   } catch (error) {
     getLogger().error("Pilot's computer did not start", error);
     return OFF;
+  } finally {
+    deadline.dispose();
   }
 }
 
 async function start(asked: Job, signal: AbortSignal): Promise<PilotComputerReply> {
-  const { id, boot, bot, space } = asked;
-  const owns = async () => {
-    const info = await inspect(docker.getContainer(id), answered());
-    return Boolean(info && runs(info, boot) && isSecondfireContainer(info, bot, space)) && info;
-  };
-  const beside = await owns();
-  const ended = () => signal.aborted || over.has(asked.start ?? asked.job);
-  if (!beside || ended()) return OFF;
-  const owner = await ownerNow();
-  const labels = { ...labelsOf(owner, asked), ...forOf(asked) };
-  const key = keyOf(labels);
-  const name = nameFor(bot);
-  const has = jobs.get(key)?.id;
-  const on = has ? await inspect(docker.getContainer(has), answered()) : undefined;
-  if (on?.State.Running)
-    return { ok: true, computer: { id: on.Id, botId: name, boot: on.State.StartedAt } };
-  // An earlier job of the same bot is over.
-  await turnOff({ [OWNER_LABEL]: owner, "rakazo.botId": name, "rakazo.spaceId": space });
-  // From the answer to the place taken nothing else runs, so two starts never take the same one.
-  const taken = new Set((await labelled({ [OWNER_LABEL]: owner })).map((one) => keyOf(one.Labels)));
-  for (const other of jobs.keys()) taken.add(other);
-  if (taken.size >= resolvePilotComputerLimit()) {
-    void tidy();
-    return { ok: false, error: "full" };
-  }
-  const mine: { id?: string } = {};
-  jobs.set(key, mine);
-  begun.set(key, startOf(asked));
-
-  const deadline = requestDeadline(START_MS, "Docker did not start Pilot's computer in time.");
+  const { id, boot, bot, space, person } = asked;
   const asks: Promise<unknown>[] = [];
   /** One thing asked of Docker. It may answer after this start gave up. */
   const ask = <T>(call: Promise<T>) => {
     asks.push(call);
-    return withAbort(call, deadline.signal);
+    return withAbort(call, signal);
   };
+  const owns = async () => {
+    const info = await ask(inspect(docker.getContainer(id), answered()));
+    return Boolean(info && runs(info, boot) && isSecondfireContainer(info, bot, space)) && info;
+  };
+  const ended = () => signal.aborted || over.has(asked.start);
+  if (ended()) return OFF;
+  const beside = await owns();
+  if (!beside || ended()) return OFF;
+  const owner = await ask(ownerNow());
+  const labels = { ...labelsOf(owner, asked), ...forOf(asked), [PERSON_LABEL]: person };
+  const key = keyOf(labels);
+  const name = nameFor(bot);
+  const has = jobs.get(key)?.id;
+  const on = has ? await ask(inspect(docker.getContainer(has), answered())) : undefined;
+  if (on?.State.Running)
+    return { ok: true, computer: { id: on.Id, botId: name, boot: on.State.StartedAt } };
+  // An earlier job of the same bot is over.
+  await ask(turnOff({ [OWNER_LABEL]: owner, "rakazo.botId": name, "rakazo.spaceId": space }));
+  // From the answer to the place taken nothing else runs, so two starts never take the same one.
+  const taken = new Map(
+    (await ask(labelled({ [OWNER_LABEL]: owner }))).map(({ Labels }) => [
+      keyOf(Labels),
+      Labels[PERSON_LABEL],
+    ]),
+  );
+  for (const [other, one] of jobs) taken.set(other, one.person);
+  const theirs = [...taken.values()].filter((one) => one === person).length;
+  const limit = resolvePilotComputerLimit();
+  // One place is always left for somebody else, where there is more than one.
+  const yours = theirs >= Math.max(1, limit - 1);
+  if (yours || taken.size >= limit) {
+    void tidy();
+    return { ok: false, error: yours ? "yours" : "full" };
+  }
+  const mine: { person: string; id?: string } = { person };
+  jobs.set(key, mine);
+  begun.set(key, startOf(asked));
+
   const done = () => {
     if (jobs.get(key) === mine) jobs.delete(key);
     void tidy();
@@ -466,8 +513,6 @@ async function start(asked: Job, signal: AbortSignal): Promise<PilotComputerRepl
     await bestEffort("turn off Pilot's computer", turnOff(labels));
     done();
     return OFF;
-  } finally {
-    deadline.dispose();
   }
 }
 
