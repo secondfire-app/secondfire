@@ -45,7 +45,12 @@ test("normalization separates workspace names, runtime contracts and attribution
       .replace("Welcome to Rakazo", "Welcome to Secondfire"),
   );
   assert.equal(normalizeText("packages/example/index.ts", result), result);
-  for (const file of ["NOTICE", "LICENSE", "packages/db/prisma/migrations/old/migration.sql"])
+  for (const file of [
+    "NOTICE",
+    "LICENSE",
+    "patches/example.patch",
+    "packages/db/prisma/migrations/old/migration.sql",
+  ])
     assert.equal(normalizeText(file, source), source);
   assert.equal(
     originalPath("apps/mobile/modules/rakazo-live-audio/ios/a.swift"),

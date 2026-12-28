@@ -11,7 +11,8 @@ const internalPath =
   /rakazo-(?=(?:bot|export)\.(?:js|ts)\b|(?:icon|logo|mascot|mark|wordmark)(?:-preview|-72)?\.(?:png|webp|svg)\b)/g;
 
 function fixed(file) {
-  return MIGRATIONS.test(file) || frozen.test(file);
+  // pnpm pins patch bytes, including comments, in the frozen lockfile.
+  return MIGRATIONS.test(file) || file.endsWith(".patch") || frozen.test(file);
 }
 
 function paths(text) {

@@ -2125,6 +2125,8 @@
   "packages/ui-web/src/group-avatar.tsx": "3 64876ab3ffadf09d5dcc2df198b7f1537b39cb331ab92b57546dcfef4312577c",
   "packages/ui-web/src/logo-avatar.test.tsx": "4 cb7e58a101de1fcf78ffa6ccb4860db08f9fae45983cc2a3c571c6c589e07829",
   "packages/ui-web/src/notification-avatar.test.tsx": "5 5964e7ec71167f3feb080f0f84e3ec75a0d6645ce6a41af4305c7ac8ab865efb",
+  "patches/expo-sharing@58.0.24.patch": "1 3988874841369c29bfa38c6a51b843c51516358a3aecafc35e1b6bdd1d11ac2b",
+  "patches/react-native-enriched-markdown@1.2.0.patch": "2 ec64250061de571265df3d195e55a8c8118ab12546dba87177c97ec6f9dd212f",
   "pnpm-lock.yaml": "1 6bc4e4e7e82a7b42f54cc54797af00fa26106d554cd8bd9d3b75547783f542ce",
   "render.yaml": "7 4bbd0889bd8d678b428b11e58ad6b8d48179371ef9392a227cd5326068b4ccb1",
   "scripts/backup.sh": "8 9c1ab5789d577aea2a6c0273ed488503b77e2ff3e8960d2cb7210e067fe19507",
