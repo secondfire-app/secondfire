@@ -856,7 +856,7 @@ The map check and tests that run Git in disposable checkouts strip inherited `GI
 
 The GitHub workflow runs `pnpm check`, `pnpm exec tsrs -p scripts/secondfire/checks/tsconfig.json`, `pnpm lint` and `pnpm checks` on every pull request and active branch push. Only pushes save the shared typecheck cache. The extra project includes tests and unimported files in the three Secondfire source trees without a Turbo check. It uses the web client’s asset declarations and the array APIs used by the runtime tests. Like the API project, it checks sources without generating declarations. These three workspaces export source files directly.
 
-Review existing shims on every release. Remove resolved entries from `compatibility.json` and `findings.json`. Findings match by rule, path, line number and source line fingerprint, including repeated hits. Check the source before updating a moved line. For example, the Pilot planner mock retains its fingerprint when imports above it change. New findings fail even in a listed file.
+Run `node --test scripts/checks/secondfire-findings.test.mjs scripts/checks/compat-shims.test.mjs` to check the allowances. Review existing shims on every release. Entries in `scripts/secondfire/checks/findings.json` and `compatibility.json` match by rule, file and source line fingerprint. Line numbers only locate errors. Each occurrence consumes one entry, even on a repeated line. Fix new findings in the code and remove each unused entry from the indicated list. For files already tracked by a numeric rule threshold, keep the count in the rule's own baseline and tighten it when the count falls.
 
 ### Secondfire files
 
@@ -868,6 +868,7 @@ Review existing shims on every release. Remove resolved entries from `compatibil
 - `scripts/secondfire/checks/tsconfig.json`
 - `docs/secondfire/`
 - `packages/testkit/src/git-test-env.ts`
+- `scripts/checks/secondfire-findings.test.mjs`
 - `scripts/checks/secondfire-map.test.mjs`
 - `scripts/checks/secondfire-rename-code.test.mjs`
 - `scripts/checks/secondfire-rename-markers.test.mjs`
@@ -2995,7 +2996,8 @@ The list includes only upstream files that change. Brand images are new Secondfi
 | `packages/core/package.json`                                                         | `distribution`          | Exports the desktop scheme and `./published-copy` for the site, auth emails and offline evaluation fixtures.                                          |
 | `scripts/checks/folder-size.baseline.json`                                           | `map`                   | Freeze oversized folders at their current file counts.                                                                                                |
 | `scripts/checks/import-boundaries.allowlist.json`                                    | `map`                   | Existing relative imports and cycle edges, checked individually.                                                                                      |
-| `scripts/checks/ratchets/async/no-silent-catch.baseline.json`                        | `map`                   | Tighten the mobile voice allowance after a discarded rejection was removed.                                                                           |
+| `scripts/checks/ratchets/async/no-silent-catch.baseline.json`                        | `map`                   | Track the computer refresh count and tighten the mobile voice count.                                                                                  |
+| `scripts/checks/ratchets/ui/no-direct-rpc-in-mobile-screens.baseline.json`           | `map`                   | Freeze the existing direct call count for the computer screen.                                                                                        |
 | `scripts/checks/ratchets/max-file-lines.baseline.json`                               | `map`                   | Freeze oversized files at their current line counts.                                                                                                  |
 | `scripts/checks/no-unreferenced-exports.baseline.json`                               | `guests`                | The generated JSON baseline drops the tool-name type used by the guest restrictions.                                                                  |
 | `scripts/checks/ratchets/ui/no-raw-timers-and-listeners-in-components.baseline.json` | `teach-fast-input`      | Removes the listener exception for the overlay after capture moved to a plain module.                                                                 |

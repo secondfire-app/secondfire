@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
-import { matchesKnownFindings } from "../secondfire/checks/findings.mjs"; // SECONDFIRE: map
+import { checkFindings } from "../secondfire/checks/findings.mjs"; // SECONDFIRE: map
 import { count as countDeadlineJoins } from "./ratchets/async/no-inline-deadline-signal.mjs";
 import { count as countClientlessQueries } from "./ratchets/ui/mobile-queries-name-the-client.mjs";
 import {
@@ -102,7 +102,7 @@ test("exempts tests and evals from the file line limit", () => {
 for (const rule of rules) {
   test(`${rule.name}: no file is above its baseline`, () => {
     const offenders = violations(readBaseline(rule), found.get(rule.name));
-    if (matchesKnownFindings(rule.name, offenders)) return; // SECONDFIRE: map
+    if (checkFindings(rule, offenders)) return; // SECONDFIRE: map
     if (offenders.length === 0) return;
     const failure = new Error(report(rule, offenders));
     // The report is the whole story; a stack through the test runner only buries it.

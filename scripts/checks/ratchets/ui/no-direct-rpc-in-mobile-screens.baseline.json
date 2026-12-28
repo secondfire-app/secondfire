@@ -5,7 +5,7 @@
   "apps/mobile/app/(settings)/vault.tsx": 11,
   "apps/mobile/app/(settings)/voice.tsx": 6,
   "apps/mobile/app/_layout.tsx": 1,
-  "apps/mobile/app/computer.tsx": 7,
+  "apps/mobile/app/computer.tsx": 8,
   "apps/mobile/app/pages.tsx": 1,
   "apps/mobile/components/integrations/use-connection-actions.ts": 1,
   "apps/mobile/components/models/model-role-settings.tsx": 1
