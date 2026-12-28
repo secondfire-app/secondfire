@@ -63,6 +63,11 @@ const GONE_MS = 10_000;
 /** A start that is not over by then, from when it was asked for, failed: nobody waits for it any more. */
 const START_MS = 45_000;
 /**
+ * How long an answer of Docker's is waited for after its start gave up. From then on Docker is asked what it has of that
+ * start (`turnOff`), so a request that never gets an answer keeps no Stop and no end waiting for ever.
+ */
+const ASKED_MS = 60_000;
+/**
  * How often what nobody here has is looked for. Docker may create a computer after its answer was lost. Nobody ever
  * turned that one on, so it holds nothing and only waits to be removed.
  */
@@ -85,9 +90,10 @@ let held: DatabaseSync | undefined;
 /**
  * Pilot is of one supervisor in each installation: another one knows nothing of the jobs of the first, so it would
  * turn off their computers as left over, and count places of its own. The lock is on a file where the installation
- * has its data, and the system lets go of it when this process ends, however it does.
+ * has its data, and the system lets go of it when this process ends, however it does. Whatever is asked about Pilot's
+ * computers passes here first (`engine.ts`): to turn one on, to work in it, to end it or to stop it.
  */
-async function hold() {
+export async function holdPilot() {
   if (held) return held;
   await mkdir(dataDir, { recursive: true });
   const { DatabaseSync } = await import("node:sqlite");
@@ -240,7 +246,7 @@ async function turnOff(labels: Labels, only?: string) {
  * process, or by a job that is over, also when Docker had removed its computer already.
  */
 async function tidyOnce() {
-  await hold();
+  await holdPilot();
   const asked = [...begun.keys()].filter((key) => !jobs.has(key) && !late.has(key));
   const owner = await ownerNow();
   const left = (await labelled({ [OWNER_LABEL]: owner })).filter(({ Id, Labels }) => {
@@ -420,7 +426,6 @@ export async function startPilotBrowser(
   // Counted from here, whatever it waits for: the turn of its bot, an earlier job that goes off, or Docker.
   const deadline = requestDeadline(START_MS, "Pilot's computer did not start in time.", signal);
   try {
-    await withAbort(hold(), deadline.signal);
     // What a start that failed leaves goes under the turn of its bot, without anybody waiting for it.
     const started = withBotLifecycleLock(bot, () => start(asked, deadline.signal));
     return await withAbort(started, deadline.signal);
@@ -505,7 +510,8 @@ async function start(asked: Job, signal: AbortSignal): Promise<PilotComputerRepl
     getLogger().error("Pilot's computer did not start", error);
     if (jobs.get(key) === mine) jobs.delete(key);
     // What Docker does late is nobody's, and goes as well.
-    const settled = Promise.allSettled(asks).then(() => {
+    const time = new Promise((over) => setTimeout(over, ASKED_MS).unref());
+    const settled = Promise.race([Promise.allSettled(asks), time]).then(() => {
       late.delete(key);
       done();
     });

@@ -7,6 +7,7 @@ import {
   PilotFilesSchema,
   PilotPageCommandSchema,
 } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { runContainerCommand } from "../exec.js";
 import { managedContainer } from "../identity.js";
 import type { supervisorApp } from "../routes.js";
@@ -15,8 +16,10 @@ import {
   beginPilotTurn,
   dropPilotBrowser,
   endPilotBrowser,
+  holdPilot,
   isPilotComputer,
   pilotEndAsked,
+  pilotMayBeBeside,
   startPilotBrowser,
 } from "./pilot-computer.js";
 import { passPilotFiles } from "./pilot-files.js";
@@ -34,17 +37,30 @@ export function registerFreefall(app: typeof supervisorApp) {
     const lease = c.req.header("x-rakazo-screen-lease-id");
     const request: unknown = await c.req.json();
     const id = c.req.param("id");
+    /** Only the supervisor that has Pilot knows its jobs. Another one does nothing, not even a part, and says why. */
+    const elsewhere = () =>
+      holdPilot().then(
+        () => undefined,
+        (error) => {
+          getLogger().error("Pilot is not asked here", error);
+          return c.json({ ok: false, error: "pilot_elsewhere" }, 409);
+        },
+      );
     // Neither needs a screen: Stop must work while the screen is busy or already gone.
     const stop = FreefallStopCommandSchema.safeParse(request);
     if (bot && space && stop.success) {
       const { boot, check, force } = stop.data;
       const beside = c.req.header("x-secondfire-pilot-beside") !== undefined;
-      return c.json(await stopPilotComputer(id, bot, space, boot, check, force, beside));
+      // The Stop of a start where Pilot has nothing is everybody's.
+      const refused = pilotMayBeBeside({ id, boot }, beside) && (await elsewhere());
+      return refused || c.json(await stopPilotComputer(id, bot, space, boot, check, force, beside));
     }
     if (bot && space && FreefallBootCommandSchema.safeParse(request).success)
       return c.json(await pilotBoot(id, bot, space).catch(() => ({ ok: false })));
     const { data: computer } = PilotComputerCommandSchema.safeParse(request);
     if (bot && space && computer) {
+      const refused = await elsewhere();
+      if (refused) return refused;
       if ("off" in computer) return c.json(await dropPilotBrowser(id, bot, space, computer));
       const reply = await startPilotBrowser(id, bot, space, computer, signal);
       return c.json(
@@ -58,6 +74,8 @@ export function registerFreefall(app: typeof supervisorApp) {
     if (!bot || !space || !parsed.success || !(end || (screen && lease)))
       return c.json({ ok: false, code: "invalid_browser_request" }, 400);
 
+    const refused = pilot.success && (await elsewhere());
+    if (refused) return refused;
     const body = parsed.data;
     const failure = {
       ok: false,
