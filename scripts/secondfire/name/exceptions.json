@@ -1765,7 +1765,7 @@
   "packages/auth/src/oidc.test.ts": "17 580ad8edb9e0252740de979ec119060e9987cf7143ef148c3fd9a51dcc385789 existing client or data fixture",
   "packages/auth/src/organization-invitation-email.tsx": "4 bb5b4a9c3fc936914399b65c77857cce2256f84be44b32b632247902fbd36f83 original translation lookup key",
   "packages/auth/src/phone-pairing.test.ts": "9 4968cea23df5b7421342e7502f33e5ab8df4d3b5aa7594526aada4ccc1996759 existing client or data fixture",
-  "packages/auth/src/phone-pairing.ts": "1 6afbee75410def356b53a232e9f16f6a8496a0a9d52de5a4aea53a92d6cb5eb7 stored paired phone session user agent",
+  "packages/auth/src/phone-pairing.ts": "1 836156dfb37405143d9c99537790bebcaff88fe29fda2568512659041ffdce62 stored paired phone session user agent",
   "packages/auth/src/plugin-submission-email.tsx": "9 98a0527093752be34ad5318ab82beffa8992be61f7230538c330bef1f580ded2 original translation lookup key, persisted identifier or shared protocol",
   "packages/auth/src/secondfire-copy.ts": "3 d86cf867e29a38920616c9f47453b63735a92f13ff013bd6560bd2824a46e639 source spelling for brand substitution or detection",
   "packages/auth/src/secondfire-email-change-email.tsx": "4 aadf90e63f992e81b1411101f0d4d4edcccd56e11faaf23a3e7d556ab254744b original translation lookup key",

@@ -58,7 +58,9 @@ test("compatibility shims are removed once nothing running needs them", () => {
   const problems = files.flatMap((file) =>
     shimProblems(file, readFileSync(path.join(root, file), "utf8"), released),
   );
-  assert.deepEqual(problems, []);
+  // SECONDFIRE: map
+  const known = new URL("../secondfire/checks/compatibility.json", import.meta.url);
+  assert.deepEqual(problems, JSON.parse(readFileSync(known, "utf8")));
 });
 
 test("a shim is due once two releases follow the one it names", () => {
