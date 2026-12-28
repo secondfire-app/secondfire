@@ -2993,6 +2993,7 @@ The list includes only upstream files that change. Brand images are new Secondfi
 | `packages/core/package.json`                                                         | `distribution`          | Exports the desktop scheme and `./published-copy` for the site, auth emails and offline evaluation fixtures.                                          |
 | `scripts/checks/folder-size.baseline.json` | `map` | Freeze oversized folders at their current file counts. |
 | `scripts/checks/import-boundaries.allowlist.json` | `map` | Existing relative imports and cycle edges, checked individually. |
+| `scripts/checks/ratchets/async/no-silent-catch.baseline.json` | `map` | Tighten the mobile voice allowance after a discarded rejection was removed. |
 | `scripts/checks/ratchets/max-file-lines.baseline.json` | `map` | Freeze oversized files at their current line counts. |
 | `scripts/checks/no-unreferenced-exports.baseline.json`                               | `guests`                | The generated JSON baseline drops the tool-name type used by the guest restrictions.                                                                  |
 | `scripts/checks/ratchets/ui/no-raw-timers-and-listeners-in-components.baseline.json` | `teach-fast-input`      | Removes the listener exception for the overlay after capture moved to a plain module.                                                                 |

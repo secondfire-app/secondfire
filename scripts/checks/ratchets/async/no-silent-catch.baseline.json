@@ -92,7 +92,7 @@
   "apps/mobile/lib/thread/send/unsent-sends.ts": 2,
   "apps/mobile/lib/thread/thread-focus.ts": 2,
   "apps/mobile/lib/thread/thread-read.ts": 1,
-  "apps/mobile/lib/thread/thread-voice.ts": 2,
+  "apps/mobile/lib/thread/thread-voice.ts": 1,
   "apps/mobile/lib/voice/bot-voices.ts": 1,
   "apps/mobile/lib/voice/device-voice.ts": 1,
   "apps/mobile/lib/voice/voice.ts": 4,

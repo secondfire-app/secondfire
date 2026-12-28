@@ -42,7 +42,11 @@
   "no-local-retry-after-parser": [
     "packages/adapters/src/providers/notifications/web-push/transport.ts:119 688296db83916385"
   ],
-  "no-middot-join": ["apps/mobile/components/secondfire/projects.tsx:241 791c386a88fc5c51"],
+  "no-middot-join": [
+    "apps/mobile/app/(settings)/voice.tsx:699 249df4a6fdf46208",
+    "apps/mobile/components/secondfire/projects.tsx:241 791c386a88fc5c51",
+    "apps/web/src/pages/settings/VoiceSettingsOverlay.tsx:605 249df4a6fdf46208"
+  ],
   "no-module-mocks-in-adapters-tests": [
     "packages/adapters/src/runs/tools/freefall/secondfire-pilot-work.postgres.test.ts:112 f41b0aa5cf1a5c86"
   ],
