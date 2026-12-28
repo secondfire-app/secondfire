@@ -91,7 +91,8 @@ class LinesTest(PageTest):
         path = f"/keeps?way={way or ''}"
         (show or self.look)(path)
         for _ in range(3):
-            if self.lab.js("Promise.race([all, new Promise((go) => setTimeout(() => go(0), 3000))])"):
+            # A page in front of the others may be asked before its script ran.
+            if self.lab.js("typeof all !== 'undefined' && Promise.race([all, new Promise((go) => setTimeout(() => go(0), 3000))])"):
                 return
             self.lab.goes(path)
         self.fail("No connections")
