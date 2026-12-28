@@ -43,6 +43,9 @@ done`,
 /** What migrate of the new version does with each migration that is not applied yet. */
 export function planMigrations({ done, inUse, next, deferred }) {
   const pending = next.filter((name) => !done.includes(name));
+  const callbackRule = "20270320000002_secondfire_callback_rule";
+  if (next.includes("20270322000001_secondfire_keep_return") && !next.includes(callbackRule))
+    throw new Error(`The image is missing ${callbackRule}. Rebuild it before updating.`);
   // These releases can be skipped. A packaging mistake must not turn a delayed
   // deletion into an immediate one, even when the owner accepts a restore-only update.
   for (const name of [
@@ -52,6 +55,7 @@ export function planMigrations({ done, inUse, next, deferred }) {
     "20270316010000_drop_legacy_boards",
     "20270319000001_drop_ai_data_legacy",
     "20270319010001_drop_routine_trigger_columns",
+    callbackRule,
     "20270320000003_retire_tasks",
   ]) {
     if (pending.includes(name) && !deferred.includes(name))

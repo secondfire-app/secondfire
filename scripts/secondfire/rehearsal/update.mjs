@@ -199,37 +199,11 @@ const compareDatabase = (text, before, options) =>
     if (found.length) throw new Error(`The database changed:\n- ${found.join("\n- ")}`);
   });
 
-// A release that adds a foreign key on a column used by the previous version can
-// only return by restoring the backup. Exercise the documented refusal before
-// simulating the owner's choice, and accept no other unexpected incompatibility.
-async function checkReturn() {
-  const output = await guide("check", { allowFailure: true });
-  if (/^Way back: open\./m.test(output)) {
-    need(output, /^Checks passed\./m);
-    return false;
-  }
-  need(output, /^Way back: ONLY UNTIL THE SITE OPENS/m);
-  need(output, /This update cannot be undone once the site is open/);
-  const changes = output
-    .slice(output.indexOf("Way back:"))
-    .split("\n")
-    .filter((line) => line.startsWith("  - "));
-  if (changes.length !== 1) throw new Error("Unexpected return constraints");
-  need(
-    changes[0],
-    /^ {2}- public\.task_callbacks has a new rule, .*FOREIGN KEY \("taskId"\) REFERENCES runs\("taskId"\) ON UPDATE CASCADE ON DELETE CASCADE NOT VALID$/,
-  );
-  for (const step of ["check", "apply"])
-    rehearsal.blocks.set(step, `${rehearsal.blocks.get(step).trimEnd()} --accept-no-return`);
-  need(await guide("check"), /^Checks passed\./m);
-  return true;
-}
-
 async function rehearse() {
   await guide("list");
   await guide("list");
   need(readFileSync(values.NEW_ENV, "utf8"), /^RAKAZO_DEPLOYED_MIGRATIONS=\w+,\w+,/m);
-  const restore = await checkReturn();
+  need(await guide("check"), /^Way back: open\./m);
   await verify("The version in use after the check", from, { open: true });
   const before = snapshot(PROJECT);
   await stage("Every file before the update", () => filesNow("before"));
@@ -246,32 +220,18 @@ async function rehearse() {
   await guide("open");
   await closedTime("Update, without the test", (rehearsal.startedAt - tested) / 1000);
   await verify("The new version, open", to, { open: true });
-  const previous = restore ? structuredClone(data) : data;
   await write(install(true), data, "on the new version");
-  if (restore) {
-    need(await guide("return", { allowFailure: true }), /Only the backup is left/);
-    await verify("A refused return left the site and new writes intact", to, { open: true });
-  }
 
   cold();
-  if (restore) {
-    const back = rehearsal.blocks.get("return");
-    rehearsal.blocks.set("return", `${back.trimEnd()} --from-backup`);
-    need(await guide("return"), /The database of the new version was set aside/);
-    rehearsal.blocks.set("return", back);
-    data = previous;
-  } else await guide("return");
+  await guide("return");
   await closedTime("Return after the site opened");
-  if (restore)
-    await compareDatabase("The backup restored the original data", before, { worker: true });
-  await verify("The previous version with all expected writes", from, { open: true });
+  await verify("The version from before, with what people wrote on the new one", from, {
+    open: true,
+  });
   await compareFiles("The return kept every file");
   await write(install(true), data, "after the return");
 
-  need(
-    await guide("check"),
-    restore ? /^Way back: ONLY UNTIL THE SITE OPENS/m : /^Way back: open\./m,
-  );
+  need(await guide("check"), /^Way back: open\./m);
   const again = snapshot(PROJECT);
   let killed = false;
   await guide("apply", {

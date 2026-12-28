@@ -3444,7 +3444,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     const beside = async ({ run, job }: Awaited<ReturnType<typeof atWork>>) => {
       const [id, effect] = [randomUUID(), randomUUID()];
       await system.$executeRaw`
-        INSERT INTO runs SELECT (jsonb_populate_record(r, ${JSON.stringify({ id, status: "completed" })}::jsonb)).* FROM runs r
+        INSERT INTO runs SELECT (jsonb_populate_record(r, ${JSON.stringify({ id, taskId: randomUUID(), status: "completed" })}::jsonb)).* FROM runs r
         WHERE id = ${run.id}`;
       await system.$executeRaw`
         INSERT INTO secondfire_pilot_runs
