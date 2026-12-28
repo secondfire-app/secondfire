@@ -11,6 +11,7 @@ import {
   withTransactionRetry,
 } from "@secondfire/db";
 import { createModelConnector } from "../models/model-credentials.js";
+import { assertNewModel } from "../models/secondfire-openai-retirement.js"; // SECONDFIRE: model-catalog
 import type { RouterContext } from "./context.js";
 
 const connectionSummary = { id: true, provider: true, modelId: true, label: true } as const;
@@ -112,6 +113,7 @@ export function organizationModelConnectionRoutes({ deps, authed, codexCatalog }
       );
       if (!organizationId) throw new OrganizationAdminRequiredError();
 
+      assertNewModel(input.provider, input.modelId); // SECONDFIRE: model-catalog
       const { plaintext } = await verifyModelConnection(actor, input, signal, "organization");
       const authError = validateModelAuthAvailability(input.provider, input.modelId, plaintext);
       if (authError) throw new ClientError("BAD_REQUEST", authError);

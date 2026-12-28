@@ -60,6 +60,7 @@ export function createSpeechOwner(): SpeechOwner {
 }
 
 type SpeechOptions = ThreadSpeech & {
+  onEndingSpeech?: () => void; // SECONDFIRE: local-voice
   // SECONDFIRE: local-voice
   onPlaybackStart?: (spoken?: string) => void; // SECONDFIRE: call-interrupt
   deviceOnly?: boolean;
@@ -400,6 +401,7 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
       { requestContext },
     );
     if (!isCurrentSpeech(epoch)) return false;
+    if (prepared.endingSpeech) opts.onEndingSpeech?.(); // SECONDFIRE: local-voice
     if (!prepared.ready) {
       if (playback.status !== "idle") setPlayback(IDLE_PLAYBACK, null);
       return false;

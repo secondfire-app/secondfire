@@ -67,6 +67,12 @@ import {
   unreachableProvider,
 } from "../voice/secondfire-voice-failure.js";
 import { includedBotVoice, loadBotVoiceId } from "./bot-voice.js";
+import {
+  checkReadAloud,
+  displayedSpeechModel,
+  endingSpeech,
+  savedSpeechModel,
+} from "./secondfire-read-aloud.js"; // SECONDFIRE: local-voice
 import type { SpeechSummarizer } from "./speech-summary.js";
 import { voiceLinkOf } from "./voice-model-connection.js";
 import * as secondfireVoice from "./voice-secondfire.js"; // SECONDFIRE: local-voice
@@ -165,7 +171,9 @@ export function toVoiceCredential(row: {
     ...(modelCredentialId ? { modelCredentialId } : {}),
     isDefault: row.isDefault,
     voiceId: row.voiceId,
-    speechModel: row.speechModel ?? "",
+    // SECONDFIRE: local-voice
+    speechModel: displayedSpeechModel(row.speechModel),
+    ...(endingSpeech(row.provider, row.server) ? { endingSpeech: true } : {}),
     ...(row.realtimeModel ? { realtimeModel: row.realtimeModel } : {}),
     transcribe: Boolean(entry?.transcribe) && row.transcriptionEnabled !== false,
     endpoint: row.server?.endpoint ?? "",
@@ -633,10 +641,18 @@ export async function persistVoiceCredential(
           : null;
         const selectedVoiceId =
           voiceId || (choicesChanged ? "" : previousPreference?.voiceId) || "";
-        const speechModel =
+        const override = // SECONDFIRE: local-voice
           requestedSpeechModel !== undefined
             ? requestedSpeechModel
             : previousPreference?.speechModel;
+        // SECONDFIRE: local-voice
+        const speechModel = savedSpeechModel(
+          input.provider,
+          server,
+          previousPreference,
+          override,
+          choicesChanged,
+        );
         await selectVoicePreference(tx, target, credential.id, selectedVoiceId, speechModel);
         if (existing && choicesChanged) {
           // The credential is account-wide but the account and each Space that overrides
@@ -740,8 +756,10 @@ export async function prepareVoice(
 ) {
   // SECONDFIRE: local-voice
   const { target, preview } = await secondfireVoice.voicePlayback(deps.prisma, actor, input);
+  let ending = false; // SECONDFIRE: local-voice
   try {
     const resolved = await resolveVoiceTarget(deps, actor, target);
+    ending = checkReadAloud(resolved); // SECONDFIRE: local-voice
     if (voiceCatalogEntry(resolved.cred.provider)?.realtimeOnly) {
       return { ready: false, utterances: [] as string[] };
     }
@@ -754,6 +772,7 @@ export async function prepareVoice(
   // SECONDFIRE: local-voice
   return {
     ready: true,
+    ...(ending ? { endingSpeech: true } : {}), // SECONDFIRE: local-voice
     utterances: preview ? [await preview()] : await spokenUtterances(deps, actor, input),
   };
 }
@@ -797,6 +816,7 @@ export async function synthesizeVoice(
   // SECONDFIRE: local-voice
   const playback = await secondfireVoice.voicePlayback(deps.prisma, actor, input);
   const target = await resolveVoiceTarget(deps, actor, playback.target);
+  checkReadAloud(target); // SECONDFIRE: local-voice
   if (voiceCatalogEntry(target.cred.provider)?.realtimeOnly) {
     throw new ORPCError("BAD_REQUEST", {
       message: "This voice provider only supports live calls.",

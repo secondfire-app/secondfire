@@ -192,6 +192,10 @@ Se manca uno strumento, l’agente lo cerca prima fra quelli dell’installazion
 
 Dal menu di una risposta scegli **Leggi ad alta voce**. Se Secondfire non ha una voce collegata, il browser può leggere nella lingua dell’app. Nei fili Riservati o di livello ignoto serve una voce locale. Negli altri fili una voce online può inviare il testo al servizio che la fornisce, come Apple, Google o Microsoft. Premi il quadrato accanto alla risposta per fermare la lettura. La lettura automatica dei bot sul web richiede una voce collegata in **Voce**.
 
+Dal 6 gennaio 2027 OpenAI non legge più i messaggi. In **Impostazioni → Voce** scegli un altro fornitore. Su iPhone e Android puoi scegliere **Questo dispositivo** se è disponibile una voce nella tua lingua. OpenAI resta disponibile per dettatura con GPT Transcribe, chiamate e telefonate. La chiave resta salvata. Il testo non passa automaticamente a un altro fornitore.
+
+Dal 14 gennaio 2027 i modelli OpenAI diretti GPT-4o, GPT-4o mini, GPT-4.1 e GPT-4.1 mini non funzionano più. In **Impostazioni → Modelli** cambia le scelte principali e di riserva. Controlla anche il modello nelle impostazioni di ogni agente e automazione.
+
 ## Messaggi in coda
 Sul web e nell’app desktop, se invii un normale messaggio mentre l’agente sta ancora rispondendo, lo vedi in coda sopra il campo di scrittura. La coda è salvata per ogni chat: la vedi uguale in ogni scheda del browser e nell’app desktop, anche dopo aver ricaricato la pagina. L’app per il telefono non mostra ancora la coda, ma i messaggi in coda partono lo stesso. Quando l’agente finisce, i messaggi partono uno alla volta, in ordine.
 

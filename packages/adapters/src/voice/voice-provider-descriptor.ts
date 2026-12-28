@@ -43,6 +43,12 @@ export interface VoiceProviderDefinition {
   liveRate?: { model: string; microsPerUnit: number; source: string; version: string };
   /** A fixed recognition model when the deployment supports one model. */
   transcriptionModel?: string;
+  // SECONDFIRE: local-voice
+  transcriptionPrice?(
+    model: string,
+  ):
+    | { model: string; unit: "seconds"; microsPerUnit: number; source: string; version: string }
+    | undefined;
   /** The unit this transcription model reliably reports and a deployment policy can price. */
   transcriptionUsageUnit?(model: string): VoiceUsage["unit"] | undefined;
   create(options: VoiceProviderOptions): VoiceProvider;

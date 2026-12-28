@@ -7,6 +7,7 @@ import {
   // SECONDFIRE: flames
   speechFromBlocks,
 } from "@secondfire/core";
+import { speechRetirementNotice } from "@secondfire/i18n/secondfire-openai-retirement"; // SECONDFIRE: local-voice
 import { cloudDefaultLabel } from "@secondfire/i18n/voice";
 import { bestEffort } from "@secondfire/logging/best-effort";
 import { resolvePersonaColorDef } from "@secondfire/secondfire-brand/bot-colors"; // SECONDFIRE: flames
@@ -177,7 +178,13 @@ export function useSpeakMessages({
         ];
       });
       if (items.length === 0) return;
-      void speakQueue(items)
+      // SECONDFIRE: local-voice
+      const openSettings = { text: t`Open Voice`, onPress: () => router.push("/voice") };
+      const onEndingSpeech = () =>
+        Alert.alert(t`Voice`, speechRetirementNotice(), [{ text: t`Cancel` }, openSettings]);
+      void speakQueue(
+        items.map((item, index) => (index === 0 ? { ...item, onEndingSpeech } : item)),
+      )
         .then((spoken) => {
           if (!spoken)
             Alert.alert(t`Could not speak`, t`Add a voice provider in Voice settings.`, [
@@ -185,7 +192,13 @@ export function useSpeakMessages({
               { text: t`Open Voice`, onPress: () => router.push("/voice") },
             ]);
         })
-        .catch((err: unknown) => Alert.alert(t`Could not speak`, errorText(err, t`Try again.`)));
+        // SECONDFIRE: local-voice
+        .catch((err: unknown) =>
+          Alert.alert(t`Could not speak`, errorText(err, t`Try again.`), [
+            { text: t`Cancel` },
+            openSettings,
+          ]),
+        );
     },
     // SECONDFIRE: local-voice
     [botId, displayName, mentionBots, members, threadId, visibleMessages],

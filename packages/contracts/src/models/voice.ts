@@ -5,10 +5,12 @@ export const MAX_TRANSCRIPTION_VOCABULARY_LENGTH = 500;
 export const MIN_VOICE_API_KEY_LENGTH = 8;
 
 export const VoiceCatalogEntrySchema = z.object({
+  endingSpeech: z.boolean().optional(), // SECONDFIRE: local-voice
   id: z.string(),
   name: z.string(),
   description: z.string(),
   transcribe: z.boolean(),
+  transcriptionLabel: z.string().optional(), // SECONDFIRE: local-voice
   /** The connection can be used for speech without sending it recordings. */
   optionalTranscription: z.boolean().optional(),
   /** The connection accepts vocabulary hints for transcription. */
@@ -76,6 +78,7 @@ export const VoiceModelInfoSchema = z.object({
 export type VoiceModelInfo = z.infer<typeof VoiceModelInfoSchema>;
 
 export const VoiceCredentialSchema = z.object({
+  endingSpeech: z.boolean().optional(), // SECONDFIRE: local-voice
   id: Id,
   provider: z.string(),
   providerName: z.string().optional(),

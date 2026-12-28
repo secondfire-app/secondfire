@@ -92,6 +92,7 @@ import { rosterChangeFor } from "../bots/roster-procedures.js";
 import { createTaughtSkillsService } from "../bots/taught-skills.js";
 import { createMcpServers } from "../integrations/mcp-servers.js";
 import { createModelConnector, prepareAllowedThinkingLevels } from "../models/model-credentials.js";
+import { assertNewModel, selectableModels } from "../models/secondfire-openai-retirement.js"; // SECONDFIRE: model-catalog
 import type { RouterDeps } from "../router.js";
 import { createRoutineAnnouncer } from "../routines/routines.js";
 import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
@@ -216,7 +217,8 @@ export function createRouterContext(deps: RouterDeps) {
       actor,
       await catalogForSpace(actor, mode, role, reads),
     );
-    return deps.env.agentRuntime === "scripted" ? [...catalog, scriptedCatalogEntry] : catalog;
+    const choices = selectableModels(catalog); // SECONDFIRE: model-catalog
+    return deps.env.agentRuntime === "scripted" ? [...choices, scriptedCatalogEntry] : choices;
   };
   const catalogForSpace = async (
     actor: Actor,
@@ -595,6 +597,7 @@ export function createRouterContext(deps: RouterDeps) {
     let catalog = await modelRoleCatalog(actor, role, "runnable", reads); // SECONDFIRE: auto-models
     for (const choice of choices) {
       assertModelProviderAllowed(choice.provider);
+      assertNewModel(choice.provider, choice.modelId); // SECONDFIRE: model-catalog
       const isPersonalCli = connectablePersonalCli(choice.provider) !== undefined;
       if (isPersonalCli && (role !== "main" || options.allowCli === false)) {
         throw new ORPCError("BAD_REQUEST", {

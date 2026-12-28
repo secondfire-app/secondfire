@@ -383,7 +383,7 @@ describe("OpenAI realtime session", () => {
         audio: {
           input: {
             format: { type: "audio/pcmu" },
-            transcription: { model: "gpt-4o-mini-transcribe", language: "fr" },
+            transcription: { model: "gpt-transcribe", languages: ["fr"] }, // SECONDFIRE: local-voice
             turn_detection: {
               type: "semantic_vad",
               create_response: true,

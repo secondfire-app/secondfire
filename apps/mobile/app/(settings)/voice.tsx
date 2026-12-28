@@ -19,6 +19,7 @@ import {
   voiceUsesServerEndpoint,
 } from "@secondfire/contracts";
 import { fetchFresh, writeSaved } from "@secondfire/core/query";
+import { speechRetirementNotice } from "@secondfire/i18n/secondfire-openai-retirement"; // SECONDFIRE: local-voice
 import { includedVoiceOption } from "@secondfire/i18n/voice";
 import { bestEffort } from "@secondfire/logging/best-effort";
 import { isCancelledError } from "@tanstack/react-query";
@@ -689,6 +690,15 @@ export default function VoiceSettings() {
           />
         </View>
       ) : null}
+      {/* SECONDFIRE: local-voice */}
+      {!showingDevice && (selected?.endingSpeech || credential?.endingSpeech) ? (
+        <Text style={styles.note}>{speechRetirementNotice()}</Text>
+      ) : null}
+      {selected?.transcriptionLabel && !showingDevice ? (
+        <Text style={styles.note}>
+          {t`Transcription`} · {selected.transcriptionLabel}
+        </Text>
+      ) : null}
       {deviceVoiceReady && showingDevice ? (
         <Text style={styles.note}>
           {t`System voice quality varies by device. Connect a voice provider for better calls.`}
@@ -874,7 +884,7 @@ export default function VoiceSettings() {
           {voices.length || (voiceChoices.length && !selected.freeformVoice) ? (
             <View style={styles.group}>
               <MenuPicker
-                label={t`Voice`}
+                label={selected.endingSpeech ? t`Call voice` : t`Voice`} // SECONDFIRE: local-voice
                 disabled={pending !== null}
                 choices={voiceChoices.map((voice) => ({ key: voice.id, label: voice.label }))}
                 value={voiceId}
@@ -916,7 +926,13 @@ export default function VoiceSettings() {
           ) : null}
         </>
       ) : null}
-      {deviceSettings && (deviceVoice || (status?.ready && !activeProviderEntry?.realtimeOnly)) ? (
+      {/* SECONDFIRE: local-voice */}
+      {deviceSettings &&
+      (deviceVoice ||
+        (status?.ready &&
+          !activeProviderEntry?.realtimeOnly &&
+          !activeProviderEntry?.endingSpeech &&
+          !credentials.some((c) => c.isDefault && c.endingSpeech))) ? (
         <NativeActionButton
           disabled={pending !== null}
           label={t`Hear a sample`}

@@ -1,6 +1,10 @@
 import { t } from "@lingui/core/macro";
 import type { Bot, ThreadMessage, ThreadSnapshot } from "@secondfire/contracts";
 import { speechFromBlocks } from "@secondfire/core";
+import {
+  isSpeechRetirementError,
+  speechRetirementNotice,
+} from "@secondfire/i18n/secondfire-openai-retirement"; // SECONDFIRE: local-voice
 // SECONDFIRE: local-voice
 import { localReadAloudUnavailable } from "@secondfire/secondfire-brand/voice";
 import { toast } from "@secondfire/ui-web";
@@ -23,13 +27,19 @@ function readAloud(
   opts: { botId: string; messageId: string; threadId?: string },
   openVoiceSettings: RefObject<(() => void) | null>,
 ) {
-  void speaker.speak(text, opts).then((error) => {
+  // SECONDFIRE: local-voice
+  const onEndingSpeech = () =>
+    toast.warning(speechRetirementNotice(), {
+      id: READ_ALOUD_TOAST,
+      action: { label: t`Open Voice settings`, onClick: () => openVoiceSettings.current?.() },
+    });
+  void speaker.speak(text, { ...opts, onEndingSpeech }).then((error) => {
     if (!error || !openVoiceSettings.current) return;
     toast.error(error, {
       id: READ_ALOUD_TOAST,
       // The toast id is shared and an update keeps unset options, so other failures clear the action.
       action:
-        error === voiceNotReadyText()
+        error === voiceNotReadyText() || isSpeechRetirementError(error) // SECONDFIRE: local-voice
           ? { label: t`Open Voice settings`, onClick: () => openVoiceSettings.current?.() }
           : undefined,
     });

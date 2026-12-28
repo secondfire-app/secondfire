@@ -113,6 +113,18 @@ export function deploymentVoiceFromEnv(
   if (!value) return undefined;
   try {
     const config = deploymentVoiceSchema.parse(JSON.parse(value));
+    // SECONDFIRE: local-voice
+    const price = knownVoiceProvider(config.provider)?.transcriptionPrice?.(
+      config.pricing.transcribe.model,
+    );
+    if (
+      price &&
+      (!config.connection.sttModel ||
+        config.connection.sttModel === config.pricing.transcribe.model)
+    ) {
+      Object.assign(config.pricing.transcribe, price);
+      config.connection.sttModel = price.model;
+    }
     const rate = defaultLiveRate(config.provider);
     const live = config.pricing.live;
     if (
