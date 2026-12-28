@@ -347,6 +347,8 @@ class Line:
 
     def __init__(self, port):
         self.way, self.got = "whole", []
+        # One read is answered only when a test says so.
+        self.busy, self.free = threading.Event(), threading.Event()
         self.server = socket.create_server(("127.0.0.1", 0))
         self.port, self.inner = self.server.getsockname()[1], port
         threading.Thread(target=self.run, daemon=True).start()
@@ -382,6 +384,9 @@ class Line:
                     if self.way == "broken":
                         sock.sendall(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 4\r\n\r\nrotto"[:-1])
                         continue
+                if line.split()[1] == b"/busy":
+                    self.busy.set()
+                    self.free.wait(20)
                 body = (MAIL if line.split()[1] == b"/mail" else "<!doctype html><title>Sent</title>").encode()
                 sock.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: %d\r\n\r\n" % len(body) + body)
         except OSError:

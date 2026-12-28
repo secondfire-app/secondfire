@@ -255,6 +255,7 @@ describe("the computer of Pilot alone", () => {
     expect(HostConfig).toMatchObject({ AutoRemove: true, Binds: undefined, Mounts: undefined });
     expect(HostConfig.NetworkMode).toBe([...host.networks.values()][0]!.Name);
     expect(Env).toContain("TZ=Europe/Rome");
+    expect(Env).toContain("SECONDFIRE_PILOT_BROWSER=1");
     expect(Env.join()).not.toContain("of-the-bot");
     expect(Labels["rakazo.botId"]).toBe("pilot-bot-1");
   });

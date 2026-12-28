@@ -28,13 +28,13 @@ def login(refused=False):
 
 
 def ended(done, sure, answer, wire, held, *, lost=False, astray=False, slips=False, spoke=False, sent=False,
-          hand=None, stopped=False, late=None, opens=False, after=False):
+          hand=None, stopped=False, late=None, opens=False, after=False, again=False):
     """A gate at the end of a step, as each of its parts left it. `late`: what comes as somebody listens for the
     last time. `hand`: a request waits for a yes, or its page gave it up. `opens`: only the page of a link was stopped.
     The gate, and what it said."""
     gate = object.__new__(Gate)
     lines = SimpleNamespace(slipped=lambda: bool(late and late(gate)) or slips, spoke={1} if spoke else set(), talks=False)
-    gate.__dict__.update(yes=True, after=after, stopped=stopped, wire=wire, lines=lines, held=held[:], aside=[], sent=sent, lost=lost, astray=astray,
+    gate.__dict__.update(yes=True, after=after, again=again, stopped=stopped, wire=wire, lines=lines, held=held[:], aside=[], sent=sent, lost=lost, astray=astray,
                          answers={} if answer == "nothing" else {"1": answer}, seen={}, paused=set(), frames=0, main="page", marked=[],
                          hand=SimpleNamespace(over="moved" if hand == "over" else None, site="https://a.example") if hand else None)
     gate.only_opened = lambda: opens
@@ -49,7 +49,7 @@ def ended(done, sure, answer, wire, held, *, lost=False, astray=False, slips=Fal
 
 class OutcomeTest(unittest.TestCase):
     def test_one_part_in_doubt_is_a_doubt_about_all_of_it(self):
-        flags = ("lost", "astray", "slips", "spoke", "sent", "stopped", "opens")
+        flags = ("lost", "again", "astray", "slips", "spoke", "sent", "stopped", "opens")
         mixes = 0
         for done, sure, answer, left, held, hand in itertools.product(
                 ("done", "held", "part"), (True, False), ("nothing", None, "failed", 200, 302, 403, 500),
@@ -58,7 +58,7 @@ class OutcomeTest(unittest.TestCase):
                 now = dict(zip(flags, values))
                 kind, found, after = left or (Login, False, False)
                 stays = held or hand == "waits"
-                doubt = (done == "part" or not sure or answer in (None, "failed", 500) or now["lost"] or now["slips"]
+                doubt = (done == "part" or not sure or answer in (None, "failed", 500) or now["lost"] or now["again"] or now["slips"]
                          or left and now["astray"] or after or (stays or done == "held") and (now["sent"] or now["spoke"] or found))
                 gate, told = ended(done, sure, answer, message(kind, found) if left else login(), held, hand=hand, after=after, **now)
                 mixes += 1

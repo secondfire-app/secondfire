@@ -17,7 +17,7 @@ import { encodeLoginSecret, pilotCardTexts } from "@secondfire/contracts";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { startPostgres } from "../cli/postgres.js";
 import { openHand, screenTarget } from "../pilot/hand.js";
-import { FILL, KILL_ALL, KILL_HOLD, PORTS, REACHED } from "../pilot/inside.js";
+import { FILL, KILL_ALL, KILL_HOLD, PORTS, REACHED, WITHOUT } from "../pilot/inside.js";
 import type { Job } from "../pilot/jobs.js";
 import { request, wrong } from "../pilot/jobs.js";
 import { openSite } from "../pilot/measure.js";
@@ -460,7 +460,12 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
   it("says that nobody knows when the line breaks, and never sends again", async () => {
     const { runId } = await write("cut");
     await answer(runId, [pilotCardTexts.job], true);
-    await answer(runId, signIn, true);
+    await answer(runId, signIn, true, async () => {
+      // On either of these the browser could send it again by itself.
+      expect(JSON.parse(docker("exec", pilot(), "python3", "-I", "-c", WITHOUT))).toEqual([
+        [true, true],
+      ]);
+    });
     await answer(runId, draft, true);
     expect((await ended(runId)).status).toBe("completed");
     expect((await history(runId)).at(-1)).toEqual(["send", MAIL, "uncertain", "step"]);

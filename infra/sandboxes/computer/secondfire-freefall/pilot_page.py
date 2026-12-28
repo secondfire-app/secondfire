@@ -885,6 +885,7 @@ def step(browser, port, args, check_input, gate=None, known=set):
     except Unwatched:
         return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_unwatched")
     except Repeats:
-        return dict(ok=False, stopped=True, uncertain=False, error="freefall_repeats")
+        # Raised before that very request left. One before it may have.
+        return dict(ok=False, stopped=True, uncertain=bool(gate and gate.sent), error="freefall_repeats")
     except Dialog:
         return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_page_asks")

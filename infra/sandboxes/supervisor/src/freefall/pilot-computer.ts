@@ -502,8 +502,12 @@ async function options(
       "pilot",
       ...(image.Config.Cmd as string[]),
     ],
-    // The clock and the language of the bot's computer.
-    Env: [...usual.Env, ...env.filter((entry) => /^(TZ|LANGUAGE)=/.test(entry))],
+    // The clock and the language of the bot's computer. Its browser is told whom it is for.
+    Env: [
+      ...usual.Env,
+      "SECONDFIRE_PILOT_BROWSER=1",
+      ...env.filter((entry) => /^(TZ|LANGUAGE)=/.test(entry)),
+    ],
     Labels: { ...usual.Labels, ...labels },
     // The home is the image's own, and goes with the computer.
     HostConfig: { ...usual.HostConfig, Binds: undefined, Mounts: undefined, AutoRemove: true },

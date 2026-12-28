@@ -88,7 +88,7 @@ jobs:
       matrix:
         # The one in the bot's computer, and a newer one: each stops a page in its own way.
         browser: [Chrome, Chromium]
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
