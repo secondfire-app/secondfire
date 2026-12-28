@@ -22,7 +22,7 @@ from pilot_draft import Draft, fits
 from pilot_end import LEAVES_S, QUIET_S
 from pilot_hand import cookies, place
 from pilot_own import Own
-from pilot_send import Login, sure_of
+from pilot_send import Login
 
 PAGE = "async function (...args) {{\n{}\n{}\nreturn _pilot(...args);\n}}".format(
     *((Path(__file__).resolve().parent / name).read_text(encoding="utf-8") for name in ("pilot_draft.js", "pilot.js")))
@@ -41,7 +41,8 @@ BLANK_S = 3
 # What Chromium says when it found nobody to ask for a page. After anything else the site may have heard of it.
 NEVER_ASKED = {f"net::ERR_{why}" for why in (
     "NAME_NOT_RESOLVED", "CONNECTION_REFUSED", "ADDRESS_UNREACHABLE", "ADDRESS_INVALID", "INTERNET_DISCONNECTED", "NETWORK_ACCESS_DENIED",
-    "UNSAFE_PORT", "BLOCKED_BY_CLIENT", "PROXY_CONNECTION_FAILED", "CERT_AUTHORITY_INVALID", "CERT_COMMON_NAME_INVALID", "CERT_DATE_INVALID")}
+    "UNSAFE_PORT", "BLOCKED_BY_CLIENT", "PROXY_CONNECTION_FAILED", "SOCKS_CONNECTION_FAILED",
+    "CERT_AUTHORITY_INVALID", "CERT_COMMON_NAME_INVALID", "CERT_DATE_INVALID")}
 # What another site's frame says, for a comparison that never leaves this computer.
 WORDS = """[document.documentElement?.innerText,
  ...Array.from(document.querySelectorAll('input,textarea,select'), (field) => field.value)]"""
@@ -860,8 +861,6 @@ def step(browser, port, args, check_input, gate=None, known=set):
         check_input(0 if since is None else max(0, int(time.time() * 1000) - since))
         told = () if gate else known()
         if gate:
-            if args["op"] == "start":
-                sure_of(gate.client)
             gate.open()
         if args.get("reopen"):
             reopen(browser, port, args, check_input, gate)

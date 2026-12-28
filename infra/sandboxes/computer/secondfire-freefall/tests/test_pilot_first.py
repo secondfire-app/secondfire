@@ -8,6 +8,7 @@ from test_pilot import HEAD, PageTest
 
 import pilot_gate
 import pilot_page
+import page_secrets
 import pilot_send
 
 ASKS = "fetch('/send', { method: 'POST', body: '{ orders { id } }' })"
@@ -53,26 +54,18 @@ class FirstPageTest(PageTest):
         self.assertEqual((found["ok"], found.get("done"), self.sent()), (True, "done", []), found)
         return {key for key in ("kept", "opened", "empty", "leaked", "slow") if key in found}
 
-    def ahead(self, value=""):
-        """Whether the browser opens connections ahead, in the profile it uses. `value`: what it is to be from now on."""
-        with pilot_send.Settings(self.lab.client) as settings:
-            if value:
-                settings.ask(f"chrome.settingsPrivate.setPref('{pilot_send.AHEAD}', {value})")
-            return settings.ask(f"chrome.settingsPrivate.getPref('{pilot_send.AHEAD}').then((one) => one.value)")
-
-    def test_no_job_starts_in_a_browser_that_may_send_again_by_itself(self):
-        """Whoever started it, and with whatever profile: it is asked, and nothing of the site is read before."""
-        self.assertEqual(self.ahead("0"), 0)
-        self.assertEqual(self.how("/reads"), set())
-        self.lab.end()
-        self.assertEqual(self.ahead(), 2)
+    def test_no_job_starts_in_a_browser_that_has_another_way_out(self):
+        """Whoever started it: it is asked, and nothing of the site is read before."""
         self.lab.gets.clear()
-        ask = pilot_send.Settings.ask
-        for wrong in (patch.object(pilot_send, "NO_QUIC", "--not-there"),
-                      patch.object(pilot_send.Settings, "ask", lambda *args: 0 if "setPref" in args[1] else ask(*args))):
-            with wrong:
+        client, line = page_secrets.CdpClient, self.lab.client.call("SystemInfo.getInfo")["commandLine"]
+        call, way = client.call, pilot_send.PASSAGE
+        for wrong in (*((one, "") for one in pilot_send.ONLY_WAY), (way, "--proxy-server=http://127.0.0.1:"),
+                      (way, f"--proxy-pac-url=http://localhost/ {way}"), (way, f"--no-proxy-server {way}")):
+            def says(client, method, *args, **more):
+                return dict(commandLine=line.replace(*wrong)) if method == "SystemInfo.getInfo" else call(client, method, *args, **more)
+            with self.subTest(wrong), patch.object(client, "call", says):
                 found = self.start("/reads")
-            self.assertEqual((found.get("error"), found.get("uncertain"), self.lab.gets), ("freefall_repeats", False, []), found)
+                self.assertEqual((found.get("error"), found.get("uncertain"), self.lab.gets), ("freefall_repeats", False, []), found)
 
     def test_content_that_is_asked_for_with_a_send_does_not_come(self):
         self.assertEqual(self.how("/app"), {"kept", "opened", "empty"})

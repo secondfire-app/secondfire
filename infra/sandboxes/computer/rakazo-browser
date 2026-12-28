@@ -541,9 +541,14 @@ FLAGS="--no-sandbox --disable-dev-shm-usage $GPU_FLAGS $LANGUAGE_FLAGS --no-firs
 # SECONDFIRE: freefall-engine
 # Nothing of a page outlives it, and nothing is sent for it later.
 FLAGS="$FLAGS --disable-features=BackForwardCache,FetchLaterAPI,BackgroundFetch"
-# Over QUIC the browser may send a request again by itself, and only its start can turn that off. Pilot asks the browser
-# itself whether it was, before the first page.
-[ -z "${SECONDFIRE_PILOT_BROWSER:-}" ] || FLAGS="$FLAGS --disable-quic"
+# Pilot's browser has one way out, a passage that starts here and is the only one that asks for names and opens
+# connections. Without it the browser does not start. Pilot asks the browser for all of this before the first page.
+if [ -n "${SECONDFIRE_PILOT_BROWSER:-}" ]; then
+  PROXY_PAC_URL=""
+  PASSAGE="$(python3 -I -S -B /opt/secondfire-freefall/pilot_passage.py)"
+  FLAGS="$FLAGS --disable-quic --disable-http2 --webrtc-ip-handling-policy=disable_non_proxied_udp --proxy-server=socks5://127.0.0.1:$PASSAGE --proxy-bypass-list=<-loopback>"
+  set -- "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" "$@"
+fi
 # A Chromium profile records the last directory opened. Keep the original
 # browser on its own directory after switching back from an optional one.
 marker="$ACTUAL_PROFILE/.rakazo-return-profile"

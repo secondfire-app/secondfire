@@ -12,27 +12,20 @@ import time
 from urllib.parse import quote, quote_plus, unquote_plus, urlsplit
 
 import page_secrets
-from pilot_client import Repeats, in_time, tabs
+from pilot_client import Repeats
 from pilot_draft import body, header
+from pilot_passage import Holder
 
-# A hidden tab of Chromium's own. Only from there can its connections be closed.
-SOCKETS = "chrome://net-internals/#sockets"
-# Chromium does not say when it closed them. So a question goes the same way right after: its answer says so.
-CLOSES = """new Promise((heard) => {
-  const id = `pilot-${Math.random()}`, page = (self.cr ??= {}), was = page.webUIResponse;
-  page.webUIResponse = (one, ...more) => one === id ? (page.webUIResponse = was, heard(true)) : was?.(one, ...more);
-  chrome.send('flushSocketPools');
-  chrome.send('hstsQuery', [id, 'localhost']);
-})"""
-
-
-# Its own setting «Preload pages», which opens connections ahead, and what turns QUIC off as it starts.
-AHEAD, NO_QUIC = "net.network_prediction_options", "--disable-quic"
+# What Pilot's browser starts with. All goes through the passage, one connection for one request at a time, and there is
+# no other way out: not over UDP, not for WebRTC, not to this computer.
+ONLY_WAY = ("--disable-quic", "--disable-http2", "--webrtc-ip-handling-policy=disable_non_proxied_udp",
+            "--proxy-bypass-list=<-loopback>")
+PASSAGE = "--proxy-server=socks5://127.0.0.1:"
 
 
 class Hidden:
-    """A page of Chromium's own, open for as long as it is asked something."""
-    url, ready, hidden = None, "true", True
+    """A tab that nobody sees: an empty one, or a page of Chromium's own, open for as long as it is asked something."""
+    url, ready = "about:blank", "true"
 
     def __init__(self, client):
         self.client, self.target = client, None
@@ -40,11 +33,11 @@ class Hidden:
     def __enter__(self):
         try:
             self.target = self.client.call("Target.createTarget", {
-                "url": self.url, "background": True, "hidden": self.hidden})["targetId"]
+                "url": self.url, "background": True, "hidden": True})["targetId"]
             self.session = self.client.call(
                 "Target.attachToTarget", {"targetId": self.target, "flatten": True})["sessionId"]
             end = time.monotonic() + 3
-            while self.ask(f"typeof chrome === 'object' && typeof chrome.send === 'function' && {self.ready}") is not True:
+            while self.ask(self.ready) is not True:
                 if time.monotonic() >= end:
                     raise Repeats()
                 time.sleep(0.01)
@@ -67,50 +60,31 @@ class Hidden:
             session_id=self.session, timeout_s=within_s))
 
 
-class FreshConnections(Hidden):
-    """Chromium itself sends a request again when its connection breaks before the answer, whatever the request does.
-
-    The site gets it twice or more, and nobody is told: not the page, and not who holds its requests. It does so on
-    every connection that was there before: one it kept, one that was busy, one it opened ahead. On a new one it does
-    not, over HTTP/1.1. So this makes a second copy rare, not impossible: HTTP/2 has reasons of its own to send again,
-    and a read that starts right after this can open a connection that the request ends up on.
-    """
-    url = SOCKETS
-
-    def close(self, within_s=3):
-        """Every connection there is, also the busy ones, for what comes next. Back once that is done."""
-        try:
-            done = self.ask(CLOSES, within_s)
-        except (RuntimeError, TimeoutError) as error:
-            raise Repeats() from error
-        if done is not True:
-            raise Repeats()
-
-
-class Settings(Hidden):
-    """The settings of this very browser, in the profile it really uses. Chromium has no hidden tab for them."""
-    url, ready, hidden = "chrome://settings/", "typeof chrome.settingsPrivate === 'object'", False
-
-    def __exit__(self, *_):
-        """Back once its tab is gone, and nothing takes that one for the page in front."""
-        super().__exit__()
-        end = time.monotonic() + 3
-        while self.target in tabs(self.client):
-            in_time(end)
-            time.sleep(0.01)
-
-
-def sure_of(client):
-    """Before the first page: the browser that is open, however it was started, sends nothing on a connection opened
-    ahead and nothing over QUIC. Asked back from it, since a policy or an earlier start may say otherwise."""
-    with Settings(client) as settings:
-        try:
-            said = settings.ask(f"chrome.settingsPrivate.setPref({AHEAD!r}, 2)"
-                                f".then(() => chrome.settingsPrivate.getPref({AHEAD!r})).then(({{ value }}) => value)")
-        except (RuntimeError, TimeoutError) as error:
-            raise Repeats() from error
-    if said != 2 or NO_QUIC not in client.call("SystemInfo.getInfo")["commandLine"].split():
+def passage_of(client):
+    """The port of the passage that the browser which is open was started with. Asked back from it, whoever started it."""
+    said = client.call("SystemInfo.getInfo")["commandLine"].split()
+    ways = [one for one in said if one.startswith(("--proxy-", "--no-proxy-"))]
+    ports = [one.removeprefix(PASSAGE) for one in ways if one.startswith(PASSAGE)]
+    if not {*ONLY_WAY}.issubset(said) or len(ways) != 2 or len(ports) != 1 or not ports[0].isdigit():
         raise Repeats()
+    return int(ports[0])
+
+
+class Way(Holder):
+    """What the browser that is open goes out by. Without it nothing with a yes leaves."""
+
+    def __init__(self, client):
+        port = passage_of(client)
+        try:
+            super().__init__(port)
+        except OSError as error:
+            raise Repeats() from error
+
+    def say(self, word):
+        try:
+            super().say(word)
+        except OSError as error:
+            raise Repeats() from error
 
 
 # ------------------------------------------------------------------------------------ a saved login

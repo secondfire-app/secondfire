@@ -7,9 +7,10 @@ import time
 
 import page_secrets
 import pilot_guard
-from pilot_client import EMPTY, close_tabs, origin, tabs
+from pilot_client import EMPTY, Repeats, close_tabs, origin, tabs
 from pilot_draft import Draft
 from pilot_hand import Hand
+from pilot_passage import FREE
 from pilot_send import Login
 
 # How long the browser may take to say what a site still wants to send later.
@@ -88,7 +89,7 @@ class Ends:
         again once nobody looks. Then everything else. Only a browser where no site is at work any more is let go.
         What was closed because of what it tried, and what else that took along."""
         self.closing, self.over, told = True, True, dict(closed=set(), dropped=set())
-        if not self.fresh_connections:
+        if not self.quiet_tab:
             return dict(sure=True)
         self.lost = self.sent = False
         self.doubts = {}
@@ -126,7 +127,10 @@ class Ends:
             self.untell()
             self.tell("stop()")
             self.lines.close()
-            self.fresh_connections.__exit__()
+            self.quiet_tab.__exit__()
+            # Whoever has the browser next, such as a person, needs no one that holds it.
+            with contextlib.suppress(Repeats):
+                self.passage.say(FREE)
             self.client.call("Browser.getVersion")
         told = {name: sorted(site for site in sites if site != "null")[:5] for name, sites in told.items()}
         return dict({name: sites for name, sites in told.items() if sites}, sure=sure and not self.lost)
@@ -147,7 +151,7 @@ class Ends:
     def alone(self):
         """Whether nothing but the tab that stays is there. A service worker that the browser forgot lives on for as long as it is
         watched, so it is stopped first."""
-        session, end = self.fresh_connections.session, time.monotonic() + ASKED_S
+        session, end = self.quiet_tab.session, time.monotonic() + ASKED_S
         for word in ("enable", "stopAllWorkers", "disable"):
             self.client.call(f"ServiceWorker.{word}", session_id=session)
         while there := pilot_guard.there(self.client).keys() - {self.own}:
@@ -211,7 +215,7 @@ class Ends:
             # What each part of it sends as it goes away is held, and waited for: that runs with the scripts
             # turned off just the same.
             self.settle()
-            self.client.call("Network.clearBrowserCache", session_id=self.fresh_connections.session)
+            self.client.call("Network.clearBrowserCache", session_id=self.quiet_tab.session)
             # What a page sends while its tab is closed can not be held, so first each one must be seen to be empty.
             there = tabs(self.client)
             full = {target for target in stuck.keys() & there.keys() if there[target]["url"] != EMPTY}
@@ -260,7 +264,7 @@ class Ends:
 
     def served(self):
         """The sites that have a service worker, also one that sleeps."""
-        self.serves, session = None, self.fresh_connections.session
+        self.serves, session = None, self.quiet_tab.session
         for word in ("enable", "disable"):
             self.client.call(f"ServiceWorker.{word}", session_id=session)
             self.client.call("Browser.getVersion")
@@ -269,7 +273,7 @@ class Ends:
     def unregister(self, sites, most_s):
         """The browser itself wakes a service worker, with no page open, to send what did not leave. The sites that
         surely have none any more."""
-        session, end = self.fresh_connections.session, time.monotonic() + most_s
+        session, end = self.quiet_tab.session, time.monotonic() + most_s
 
         def left():
             return sites if self.serves is None else {origin(scope) for scope, there in self.serves.items() if there} & sites
@@ -391,7 +395,7 @@ class Ends:
             now = time.monotonic()
             still = now >= min(self.last + QUIET_S, max(start, self.arrived) + MOST_S)
             until = max(until, self.until) if not self.lost else until
-            waits = self.coming or self.leaving or None in self.answers.values()
+            waits = self.coming or self.leaving or self.arriving or None in self.answers.values()
             still = self.lines.settled() and still or now >= until + LEAVES_S
             if still and (now >= until if waits else self.all_said(now)):
                 return
