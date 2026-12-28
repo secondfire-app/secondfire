@@ -47,6 +47,33 @@ it("goes from Home back to the chat left last, with settings still open", async 
   expect(address()).toBe("/app/site?settings=general");
 }, 15_000);
 
+it("keeps an open call over Home and through both changes of look", async () => {
+  startWindow("current");
+  const server = standInServer({ bots: company });
+  await openApp("/app/quotes?settings=general");
+  await part("shell-root");
+  // This test page has no sound.
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue();
+  vi.spyOn(HTMLMediaElement.prototype, "load").mockReturnValue();
+  const { startCall } = await import("../lib/calls/call-session");
+  startCall({ botId: "quotes", botName: "Quotes" });
+  await part("call-view");
+  (await part("new-look-switch")).click();
+  await part("look-bar");
+  press("Home");
+  await part("look-home");
+  await part("call-view");
+  press("Settings");
+  (await part("new-look-switch")).click();
+  await part("shell-root");
+  const ended = () => server.requests.filter((path) => path === "threads/endCall");
+  expect(ended()).toHaveLength(0);
+  await part("call-view");
+  press("Hang up");
+  await vi.waitFor(() => expect(ended()).toHaveLength(1));
+}, 15_000);
+
 it("offers the way back to the current look when the new one breaks", async () => {
   startWindow();
   vi.spyOn(console, "error").mockImplementation(() => {});
