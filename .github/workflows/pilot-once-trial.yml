@@ -1,0 +1,61 @@
+name: Pilot once trial
+on:
+  push:
+    branches: [matteoeusebi/pilot-once-trial]
+permissions:
+  contents: read
+jobs:
+  once:
+    name: ${{ matrix.what }} in ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The one in the bot's computer, and a newer one: each stops a page in its own way.
+        browser: [Chrome, Chromium]
+        what: [all]
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          playwright: "true"
+      - name: Try the page helper on invented pages
+        shell: bash
+        env:
+          BROWSER: ${{ matrix.browser }}
+          WHAT: ${{ matrix.what }}
+        run: |
+          set -euo pipefail
+          # The bot's computer has a real screen: which window is in front is read from it.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb fluxbox python3-xlib
+          if [ "$BROWSER" = Chrome ]; then
+            SECONDFIRE_PILOT_CHROMIUM="$(command -v google-chrome-stable)"
+          else
+            pnpm --dir packages/testkit exec playwright install chromium
+            SECONDFIRE_PILOT_CHROMIUM="$(cd packages/testkit && node -p 'require("@playwright/test").chromium.executablePath()')"
+          fi
+          export SECONDFIRE_PILOT_CHROMIUM
+          "$SECONDFIRE_PILOT_CHROMIUM" --version
+          tests=infra/sandboxes/computer/secondfire-freefall/tests
+          many() { # how often, name, what to run
+            seq "$1" | xargs -P 4 -I{} sh -c "/usr/bin/python3 -B $3 > /tmp/$2-{}.txt 2>&1 || true"
+            echo "$2: passed $(grep -l '^OK' /tmp/$2-*.txt | wc -l) of $1"
+            grep -hE '^(FAIL|ERROR|AssertionError)' /tmp/$2-*.txt | cut -c1-240 | sort | uniq -c | sort -rn | head -40 || true
+          }
+          case "$WHAT" in
+          all)
+            xargs -P 4 -n 1 /usr/bin/python3 -B < <(ls infra/sandboxes/computer/secondfire-freefall/tests/test_pilot*.py)
+
+            ;;
+          new) many 30 once "$tests/test_pilot_once.py" ;;
+          old)
+            git fetch -q --depth 1 https://github.com/${{ github.repository }} ac9ec28eb08079f66bde2f0f744ccc9d16c72a21
+            git checkout -q FETCH_HEAD -- infra/sandboxes/computer/secondfire-freefall/pilot_send.py infra/sandboxes/computer/secondfire-freefall/pilot_gate.py infra/sandboxes/computer/secondfire-freefall/pilot_end.py infra/sandboxes/computer/secondfire-freefall/pilot_page.py
+            many 8 once "$tests/test_pilot_once.py"
+            many 1 outcome "$tests/test_pilot_outcome.py" ;;
+          line) many 200 line "$tests/test_pilot_send.py LineTest.test_a_broken_line_is_told_and_nothing_is_sent_again" ;;
+          esac
