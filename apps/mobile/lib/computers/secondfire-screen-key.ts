@@ -12,10 +12,19 @@ const KEPT = 8;
  */
 const keys = new Map<string, string>();
 
+/**
+ * Secondfire's own address, as this app was told it: the one it signs in at, encrypted. A server that names any other one
+ * for its screen gets no key shown there.
+ */
+function isOurs(uri: string) {
+  const { protocol, origin } = new URL(currentApiBase());
+  return protocol === "https:" && new URL(uri).origin === origin;
+}
+
 /** Takes the key out of what the server answered. What goes on knows only the address. */
 export function keepScreenKey({ url, key }: { url: string | null; key?: string }) {
   const opened = key ? embeddableScreenUrl(url, currentApiBase()) : null;
-  if (key && opened && isProxiedScreenPage(opened)) {
+  if (key && opened && isProxiedScreenPage(opened) && isOurs(opened)) {
     keys.delete(opened);
     keys.set(opened, key);
     for (const old of [...keys.keys()].slice(0, -KEPT)) keys.delete(old);
@@ -28,6 +37,13 @@ export function screenSource(uri: string) {
   const key = keys.get(uri);
   return key ? { uri, headers: { [KEY_HEADER]: key } } : { uri };
 }
+
+/**
+ * Whether the window that shows `uri` may go to `to`. A phone may show the key again wherever it is sent on to, so a
+ * window with a key goes nowhere but to its page.
+ */
+export const screenMayOpen = (uri: string, to: string) =>
+  !keys.has(uri) || new URL(to).href === new URL(uri).href;
 
 /**
  * One window's loads of its page. Only the first carries the key for sure: a window that loads its page again by itself

@@ -387,12 +387,14 @@ export async function pilotBrowserOn(
 
 /**
  * One yes is for one job: once it is over, however it went, the next one asks again. A yes for good that it kept to
- * itself until now is free: see `overPilotLogin`.
+ * itself after its own attempt was answered is free now: see `overPilotLogin`. One whose attempt is still on its way is
+ * not, since a Stop comes here before the browser is gone: see `pilotLoginTurn`.
  */
 export async function endPilotWork(db: Tx, runIds: string[]) {
   await db.$executeRaw`
     UPDATE pilot_logins l SET trying = NULL FROM pilot_work w
     WHERE w.run_id = ANY(${runIds}) AND l.trying = w.effect_id
-      AND w.steps @> '[{"login": {"came": "tried"}}]'`;
+      AND w.steps @> jsonb_build_array(
+        jsonb_build_object('login', jsonb_build_object('came', 'tried', 'grant', l.grant_id)))`;
   await db.$executeRaw`DELETE FROM pilot_work WHERE run_id = ANY(${runIds})`;
 }

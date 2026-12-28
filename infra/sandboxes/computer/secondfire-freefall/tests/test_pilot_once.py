@@ -5,6 +5,7 @@ before the answer. Nobody is told, so nothing but a new connection keeps it from
 """
 import json
 import socket
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -12,6 +13,7 @@ from unittest.mock import patch
 import pilot_lab
 from test_pilot import HEAD
 import page_secrets
+import pilot_client
 import pilot_gate
 from pilot_client import PilotClient, Repeats
 from pilot_send import FreshConnections
@@ -126,15 +128,23 @@ class OnceTest(SendTest):
 
     def test_a_word_that_broke_off_leaves_a_doubt(self):
         """Also one that only gets the browser ready: nobody knows any more what it does with the request on hold."""
-        hand, write = self.card("/reads"), page_secrets.CdpClient._send
+        hand, client = self.card("/reads"), self.lab.hold.client
+        write, line, words = page_secrets.CdpClient._send, client._sock.sock, []
 
-        def half(client, opcode, payload):
-            if b"flushSocketPools" in payload:
-                raise TimeoutError("timed out")
+        class Half:
+            def sendall(self, data):
+                if b"flushSocketPools" in words[-1]:
+                    raise TimeoutError("timed out")
+                line.sendall(data)
+
+            def __getattr__(self, name):
+                return getattr(line, name)
+
+        def said(client, opcode, payload):
+            words.append(payload)
             write(client, opcode, payload)
-        client = self.lab.hold.client
         with self.lab.turns:
-            with patch.object(page_secrets.CdpClient, "_send", half):
+            with patch.object(page_secrets.CdpClient, "_send", said), patch.object(client._sock, "sock", Half()):
                 found, _ = self.say_yes_to(hand)
             with self.assertRaisesRegex(RuntimeError, "Nothing more"):
                 client.call("Browser.getVersion")
@@ -162,16 +172,49 @@ class OnceTest(SendTest):
 
 
 class WordTest(unittest.TestCase):
+    def client(self):
+        """One that talks to a browser which says nothing by itself, and has half a second."""
+        line, browser = socket.socketpair()
+        self.addCleanup(line.close)
+        self.addCleanup(browser.close)
+        line.settimeout(4)
+        client = PilotClient("ws://localhost/")
+        client._sock, client.end = pilot_client.Line(line, client), time.monotonic() + 0.5
+        return client, browser
+
+    def test_a_word_that_took_too_long_to_get_ready_is_not_written(self):
+        """And nothing speaks against the next one, which may close the page."""
+        client, browser = self.client()
+        make = page_secrets.os.urandom
+        with patch.object(page_secrets.os, "urandom", lambda size: time.sleep(0.6) or make(size)), self.assertRaises(Repeats):
+            client.post("Fetch.continueRequest", {}, None)
+        browser.setblocking(False)
+        self.assertRaises(BlockingIOError, browser.recv, 1)
+        self.assertFalse(client.broken)
+        client.end = None
+        client.post("Page.close", {}, None)
+        self.assertGreater(len(browser.recv(100)), 1)
+
+    def test_an_answer_that_comes_in_drops_has_the_same_end(self):
+        client, browser = self.client()
+        over = threading.Event()
+        self.addCleanup(over.set)
+
+        def drops():
+            for byte in b"\x81\x7d" + b" " * 100:
+                if over.wait(0.1):
+                    return
+                browser.sendall(bytes([byte]))
+        threading.Thread(target=drops, daemon=True).start()
+        began = time.monotonic()
+        self.assertRaises((TimeoutError, Repeats), client.call, "Browser.getVersion", timeout_s=4)
+        self.assertLess(time.monotonic() - began, 1)
+
     def test_one_end_holds_for_what_is_written_and_for_what_is_read(self):
         """Against a browser that neither answers nor takes in what it is told."""
         for size in (1, 1_000_000):
             with self.subTest(size):
-                line, browser = socket.socketpair()
-                self.addCleanup(line.close)
-                self.addCleanup(browser.close)
-                line.settimeout(4)
-                client = PilotClient("ws://localhost/")
-                client._sock, client.end = line, time.monotonic() + 0.5
+                client, _browser = self.client()
                 began = time.monotonic()
                 with self.assertRaises((TimeoutError, Repeats)):
                     client.call("Runtime.evaluate", {"expression": "x" * size}, timeout_s=4)
