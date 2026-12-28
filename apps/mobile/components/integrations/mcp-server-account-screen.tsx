@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { canReuseMcpOAuthClient, mcpServerAccountInput } from "@rakazo/core";
+import { canReuseMcpOAuthClient, mcpServerAccountInput } from "@secondfire/core";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text } from "react-native";

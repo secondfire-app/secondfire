@@ -3,9 +3,9 @@ import type {
   BackgroundJob,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import { SandboxDamagedError } from "@rakazo/adapter-kit";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { SandboxDamagedError } from "@secondfire/adapter-kit";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import {
   clearInactiveUserComputerControl,

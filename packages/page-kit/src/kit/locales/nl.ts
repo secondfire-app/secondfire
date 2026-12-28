@@ -74,7 +74,7 @@ export const nl: Messages = {
   loading: "Laden…",
   listFailed: "Deze lijst kon niet worden geladen.",
   tryAgain: "Opnieuw proberen",
-  listElsewhere: "Open deze pagina in Rakazo om deze lijst te zien.",
+  listElsewhere: "Open deze pagina in Secondfire om deze lijst te zien.",
   notSaved: "Opslaan is niet gelukt. Probeer het opnieuw.",
   save: "Opslaan",
   add: "Toevoegen",

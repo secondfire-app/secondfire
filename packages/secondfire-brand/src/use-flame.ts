@@ -1,5 +1,5 @@
-import type { LogoAvatarActivity } from "@rakazo/core";
-import { flameArt, flameShapes } from "@rakazo/core";
+import type { LogoAvatarActivity } from "@secondfire/core";
+import { flameArt, flameShapes } from "@secondfire/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flameGesture, flamePose } from "./flame-motion.js";
 

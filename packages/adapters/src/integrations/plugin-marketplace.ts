@@ -1,5 +1,5 @@
-import type { PluginMarketplaceCatalog, PluginMarketplaceEntry } from "@rakazo/contracts";
-import { comparePlugins, matchesPluginQuery, pluginCategory } from "@rakazo/core";
+import type { PluginMarketplaceCatalog, PluginMarketplaceEntry } from "@secondfire/contracts";
+import { comparePlugins, matchesPluginQuery, pluginCategory } from "@secondfire/core";
 import { z } from "zod";
 import type { PluginCompleteness, PluginTextReader } from "./plugin-connectors.js";
 import {

@@ -8,9 +8,9 @@ import type {
   VoiceSynthesizeRequest,
   VoiceTranscribeRequest,
   VoiceVerifyResult,
-} from "@rakazo/adapter-kit";
-import { ClientError, deadlineSignal, ResponseTooLargeError } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { ClientError, deadlineSignal, ResponseTooLargeError } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import {
   isSpeechModelId,
   readVoiceAudio,
@@ -78,7 +78,7 @@ export class FishAudioVoiceProvider implements VoiceProvider {
     return voice;
   }
 
-  /** Return user-owned then bounded public Fish Audio voices as Rakazo choices. */
+  /** Return user-owned then bounded public Fish Audio voices as Secondfire choices. */
   async listVoices(
     apiKey: string,
     context: AdapterContext,

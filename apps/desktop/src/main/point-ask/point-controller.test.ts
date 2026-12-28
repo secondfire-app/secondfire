@@ -13,7 +13,7 @@ const display = {
 };
 const URL = "https://rakazo.example";
 
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 
 const flush = () => vi.advanceTimersByTimeAsync(0);
 type Panel = ReturnType<PointHost["panelFor"]> & {

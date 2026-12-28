@@ -8,18 +8,18 @@ import type {
   PurchaseCredentialKind,
   PurchaseSnapshot,
   PurchaseStatus,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   PaymentWalletDisconnected,
   PaymentWalletRequestRejected,
   purchasePollJob,
-} from "@rakazo/adapter-kit";
-import type { PurchaseCardField } from "@rakazo/contracts";
-import { PurchaseIdInput, PurchaseRequestInput } from "@rakazo/contracts";
-import { deadlineSignal, withAbort } from "@rakazo/core";
-import type { Purchase } from "@rakazo/db";
-import { recordPayment, releasePayment } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import type { PurchaseCardField } from "@secondfire/contracts";
+import { PurchaseIdInput, PurchaseRequestInput } from "@secondfire/contracts";
+import { deadlineSignal, withAbort } from "@secondfire/core";
+import type { Purchase } from "@secondfire/db";
+import { recordPayment, releasePayment } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { releaseUnpaidPurchase, spendingRefusalError } from "../billing/spending-gate.js";
 import { cardRedactionForms } from "../secrets/bot-secrets.js";
 import {

@@ -45,7 +45,7 @@ signed-in session, and mobile also pauses it while the app is in the background.
 - Readings are not saved on the page, its revisions, share links, reviews, PDFs or exports. Each
   reading is limited to 256 KB and a reader's refreshes are rate limited.
 - Pages opened from a shared link, previews, reviews and PDFs show the snapshot.
-- Live data is read, and refreshed automatically, on web, desktop and mobile. Rakazo Exact shows
+- Live data is read, and refreshed automatically, on web, desktop and mobile. Secondfire Exact shows
   the snapshot.
 
 ## Apps built on your lists
@@ -64,7 +64,7 @@ between the columns of a board, and undo a delete. A change shows up on every op
   records there. The server checks this on every read and change.
 - A page shows up to 8 lists, and up to 5,000 records of each.
 - A page changes nothing until someone taps or clicks in it.
-- Rakazo Exact does not show the records.
+- Secondfire Exact does not show the records.
 
 ## Find your pages
 
@@ -89,7 +89,7 @@ On web and desktop, **Download PDF** saves a copy through your browser's print d
 
 ### Share with specific people
 
-Choose **Specific people** and enter each person's verified Rakazo account email. Send the
+Choose **Specific people** and enter each person's verified Secondfire account email. Send the
 review link, or have them open **Pages shared with you** from their account menu. They can
 read the page from the revision you shared onward and join its review. Remove a person from
 **Share** to revoke their access. Switching away from **Specific people** removes those grants. If someone verifies their

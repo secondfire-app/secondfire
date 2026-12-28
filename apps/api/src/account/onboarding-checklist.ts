@@ -1,9 +1,9 @@
-import type { Actor, OnboardingChecklist, OnboardingChecklistStepId } from "@rakazo/contracts";
+import type { Actor, OnboardingChecklist, OnboardingChecklistStepId } from "@secondfire/contracts";
 import {
   ONBOARDING_CHECKLIST_REWARD_CENTS,
   ONBOARDING_CHECKLIST_STEP_IDS,
-} from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   connectionIn,
   grantOnboardingReward,
@@ -11,8 +11,8 @@ import {
   mcpServerIn,
   onboardingRewardSource,
   personalOrOrganizationItemIn,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import type { RouterDeps } from "../router.js";
 
 const ONBOARDING_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;

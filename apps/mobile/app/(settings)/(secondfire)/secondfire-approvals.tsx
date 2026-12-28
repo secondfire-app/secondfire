@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { deliveriesLabel } from "@rakazo/secondfire-brand/menu";
+import { deliveriesLabel } from "@secondfire/secondfire-brand/menu";
 import { Stack, useRouter } from "expo-router";
 import { glassHeaderOptions } from "../../../components/native/glass-title";
 import { PixelRow } from "../../../components/secondfire/menu";

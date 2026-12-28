@@ -14,9 +14,9 @@ import {
   prepareGraphqlInstall,
   previewPluginInstall,
   verifyMcpInstall,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { ConnectionSetupError, spaceToolKey } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { ConnectionSetupError, spaceToolKey } from "@secondfire/contracts";
 import {
   ClientError,
   CURATED_SKILL_PACKS,
@@ -26,8 +26,8 @@ import {
   mapConcurrent,
   matchesPluginQuery,
   mcpSourcePresetsFor,
-} from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
+} from "@secondfire/core";
+import type { Prisma } from "@secondfire/db";
 import {
   AVAILABILITY_SELECT,
   allowConnectedTool,
@@ -39,8 +39,8 @@ import {
   personalOrOrganizationItemIn,
   spaceAvailability,
   withMcpApprovalTransaction,
-} from "@rakazo/db";
-import { requireSkillEditor } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: guests
+} from "@secondfire/db";
+import { requireSkillEditor } from "@secondfire/secondfire/data-levels"; // SECONDFIRE: guests
 import { requireAdmin } from "../auth/admins.js";
 import {
   PUBLIC_INTEGRATION_CATALOG_URL,

@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/client";
-import type { ProductEvent, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
-import type * as CoreModule from "@rakazo/core";
+import type { ProductEvent, ThreadMessage, ThreadSnapshot } from "@secondfire/contracts";
+import type * as CoreModule from "@secondfire/core";
 import {
   CALL_ECHO_GUARD_MS,
   callIdFromClientNonce,
@@ -10,9 +10,9 @@ import {
   reduceThreadSnapshot,
   runThreadSubscription,
   takeVoiceStop, // SECONDFIRE: continuous-voice
-} from "@rakazo/core";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+} from "@secondfire/core";
+import type { Deferred } from "@secondfire/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { recheckSessionOnUnauthorized, rpc } from "../query/rpc.js";
 import { callAutoLanguage } from "./call-language-preference.js";
@@ -37,7 +37,7 @@ import { speaker } from "./tts.js";
 
 // The macro compiles away in the app build; tests run the source, so tag the template as-is.
 
-vi.mock("@rakazo/core", async (importOriginal) => ({
+vi.mock("@secondfire/core", async (importOriginal) => ({
   ...(await importOriginal<typeof CoreModule>()),
   runThreadSubscription: vi.fn(async () => undefined),
 }));
@@ -99,7 +99,7 @@ vi.mock("../query/rpc.js", () => {
 });
 
 const toastError = vi.hoisted(() => vi.fn());
-vi.mock("@rakazo/ui-web", () => ({ toast: { error: toastError } }));
+vi.mock("@secondfire/ui-web", () => ({ toast: { error: toastError } }));
 
 vi.mock("./live-voice-client.js", () => ({
   // SECONDFIRE: continuous-voice
@@ -527,7 +527,7 @@ describe("call session", () => {
     "keeps live call work after overlapping recovery snapshots %s of the stream",
     async (position) => {
       const actual = await vi.importActual<{ runThreadSubscription: typeof runThreadSubscription }>(
-        "@rakazo/core",
+        "@secondfire/core",
       );
       vi.mocked(runThreadSubscription).mockImplementationOnce(actual.runThreadSubscription);
       const first = eventStream();

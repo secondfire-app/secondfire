@@ -52,9 +52,9 @@ their notes. In **Settings → Memory**, choose **Connect memory provider**:
 - **Supermemory**: its cloud service, or your own instance. Bots can forget a memory by id, but
   only one they can recall: their own, or the Space's shared memory with the Shared scope.
 - **Serenity**: choose **Recall and write**, or **Recall only** to keep it read-only.
-- **Honcho**: saves and recalls facts using Rakazo’s own peers. Optionally, enter a workspace
+- **Honcho**: saves and recalls facts using Secondfire’s own peers. Optionally, enter a workspace
   and **User peer** to also recall what Honcho already knows about you. That existing peer stays
-  read-only; Rakazo writes new facts to its own peers in the same workspace.
+  read-only; Secondfire writes new facts to its own peers in the same workspace.
 - **Hindsight**: its cloud service, or your own server. Each bot keeps its own memory; with the
   Shared scope, bots also share one memory for the Space, including learned direct-chat turns.
   **Learn from conversations** sends bounded excerpts of messages and replies from direct chats,
@@ -65,7 +65,7 @@ their notes. In **Settings → Memory**, choose **Connect memory provider**:
 
   In **Settings → Memory → Edit → Advanced**, enable **Use Sessions** to keep messages in Hindsight
   and extract memories in batches. [Sessions](https://hindsight.ai/oss/developer/sessions) needs
-  document text storage for extraction. If the endpoint returns 404 or 405, Rakazo falls back to
+  document text storage for extraction. If the endpoint returns 404 or 405, Secondfire falls back to
   per-turn saves.
 
   Turns are delivered right after a reply commits, with Graphile Worker backing up failed
@@ -85,25 +85,25 @@ their notes. In **Settings → Memory**, choose **Connect memory provider**:
   With **Isolated** scope, Hindsight reflection answers questions using only the bot's bank. With
   **Shared** scope, bots can also recall facts from the Space bank. Reflection queries both banks
   in parallel and combines the available answers, so it can make two synthesis requests.
-  Summaries of long chats stay in Rakazo: Hindsight learns from the conversation itself, not from
+  Summaries of long chats stay in Secondfire: Hindsight learns from the conversation itself, not from
   summaries of it.
 - **Caura**: enter the server base URL (without `/api/v1`) and a tenant API key that can
   act for multiple agents. Use a dedicated tenant. Each bot has a private Caura identity.
   Shared bots also read from and write new facts to one identity for the Space. Caura
-  attributes shared writes to that identity. Chat history and summaries stay in Rakazo.
+  attributes shared writes to that identity. Chat history and summaries stay in Secondfire.
   Remove saved facts in Caura. Disconnecting leaves them there.
-- **Mnemoverse**: its cloud service only; enter an API key. Rakazo saves explicit facts in a
+- **Mnemoverse**: its cloud service only; enter an API key. Secondfire saves explicit facts in a
   domain per bot. With the Shared scope a fact is saved to one domain for the Space instead, which
   bots recall together with their own; Isolated bots never see it. Bots can forget a memory by id,
   but only one in a domain they can recall from, not the rest of your Mnemoverse account. A fact over 10,000 characters is not saved.
-  Summaries of long chats stay in Rakazo.
+  Summaries of long chats stay in Secondfire.
 
 For Caura and Honcho, **Send new durable notes for search** is off by default.
 When enabled, a bot with permission to save external memories also sends newly saved
 single-line notes to a separate search index for that bot, including notes it writes
 to shared memory. Private member chats, temporary notes and earlier notes are skipped.
 Search uses matches only to rank notes the bot can still read. A failed upload does
-not undo the local save or retry later. Editing or deleting a note in Rakazo leaves
+not undo the local save or retry later. Editing or deleting a note in Secondfire leaves
 the old copy with the provider. Remove those copies directly with the provider.
 
 To change a connected provider's settings, choose **Edit**. You only need to enter the key again

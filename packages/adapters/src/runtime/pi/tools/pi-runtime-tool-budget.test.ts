@@ -1,6 +1,6 @@
 import type { Model } from "@earendil-works/pi-ai";
-import type { AgentRunRequest, ConnectorTool } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
+import type { AgentRunRequest, ConnectorTool } from "@secondfire/adapter-kit";
+import { deferred } from "@secondfire/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import { approvalPausedToolResult } from "../../../approvals/approval-effect.js";
 import type { ToolHost } from "./pi-runtime-tools.js";

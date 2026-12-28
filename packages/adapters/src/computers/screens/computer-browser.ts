@@ -17,9 +17,9 @@ import type {
   PageBrowserCommand,
   PageBrowserResult,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import { SandboxRequestRejectedError } from "@rakazo/adapter-kit";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { SandboxRequestRejectedError } from "@secondfire/adapter-kit";
+import { getLogger } from "@secondfire/logging";
 import type { FakeBrowserProviderOptions } from "../../browser/fake-browser.js";
 import { FakeBrowserProvider } from "../../browser/fake-browser.js";
 import { PAGE_BROWSER_TIMED_OUT } from "./computer-screens.js";

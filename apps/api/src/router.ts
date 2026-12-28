@@ -12,7 +12,7 @@ import type {
   SandboxProvider,
   SecretStore,
   TransactionalEmailProvider,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import type {
   AppTriggerService,
   CloudAgentConnection,
@@ -51,11 +51,11 @@ import type {
   UserDeviceGateway,
   verifyModelServesAgents,
   WorkActivities,
-} from "@rakazo/adapters";
-import { computerProviderRegistry, computerSignInClient } from "@rakazo/adapters";
-import type { Auth } from "@rakazo/auth";
-import type { LabFeature, ModelCredential, NavLink } from "@rakazo/contracts";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/adapters";
+import { computerProviderRegistry, computerSignInClient } from "@secondfire/adapters";
+import type { Auth } from "@secondfire/auth";
+import type { LabFeature, ModelCredential, NavLink } from "@secondfire/contracts";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import type { BillingService } from "./billing/billing.js";
 import type { CreditCode } from "./billing/credit-codes.js";
 import { apiKeysRoutes } from "./bot-access/api-key-routes.js";

@@ -1,5 +1,5 @@
-import { ClientError } from "@rakazo/core";
-import { runAsSystem } from "@rakazo/db";
+import { ClientError } from "@secondfire/core";
+import { runAsSystem } from "@secondfire/db";
 import * as z from "zod";
 import { MemoryStoreUnavailableError } from "../../../memory/secondfire-memory-errors.js";
 import { ArkbrainRequestError, arkbrainClient } from "./arkbrain-client.js";

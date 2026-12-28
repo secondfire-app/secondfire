@@ -1,9 +1,9 @@
-import type { ComputerStatus, ComputerUpdate } from "@rakazo/contracts/computer";
+import type { ComputerStatus, ComputerUpdate } from "@secondfire/contracts/computer";
 import {
   COMPUTER_CONTROL_ALREADY_HELD,
   computerRepairAction,
   computerRepairBlocked,
-} from "@rakazo/contracts/computer";
+} from "@secondfire/contracts/computer";
 import type { Result, Sources } from "../../app.contract.d.ts";
 import { ApiError, KEPT, Refusal, reply, rpc, serverBase } from "../api/client.ts";
 

@@ -1,5 +1,5 @@
 // What This computer runs on an Apple silicon Mac without Docker, fetched only when it is chosen:
-// the Rakazo server bundle and, unless the person already runs one, the computer runtime. Every
+// the Secondfire server bundle and, unless the person already runs one, the computer runtime. Every
 // download is pinned by size and SHA-256 and checked before it is unpacked.
 import { createHash, randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
@@ -7,7 +7,7 @@ import { mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from 
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { bestEffort } from "@rakazo/logging";
+import { bestEffort } from "@secondfire/logging";
 import type { RunDocker } from "./docker-cli.js";
 
 /** Darwin 25 is macOS 26, the first release whose virtualization the computer runtime supports. */

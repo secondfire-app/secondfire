@@ -1,7 +1,7 @@
-import type { AdapterContext, MemoryCommitRequest } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, runAsSystem } from "@rakazo/db";
+import type { AdapterContext, MemoryCommitRequest } from "@secondfire/adapter-kit";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
+import { asSystem, createDb, runAsSystem } from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { MarkdownMemoryStore } from "./index.js";
 

@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { PageSectionAnchor, PageState } from "@rakazo/contracts";
-import type { PageSelection } from "@rakazo/core";
+import { useTimeout } from "@secondfire/chat-ui/hooks";
+import type { PageSectionAnchor, PageState } from "@secondfire/contracts";
+import type { PageSelection } from "@secondfire/core";
 import type { ComponentProps } from "react";
 import { useCallback, useState } from "react";
 import { PageFrame } from "./PageFrame";

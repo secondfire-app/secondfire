@@ -1,6 +1,6 @@
-import type { JobPublisher } from "@rakazo/adapter-kit";
-import { computerSleepJob } from "@rakazo/adapter-kit";
-import { bestEffort } from "@rakazo/logging";
+import type { JobPublisher } from "@secondfire/adapter-kit";
+import { computerSleepJob } from "@secondfire/adapter-kit";
+import { bestEffort } from "@secondfire/logging";
 import {
   computerIdleSleepEnabled,
   routineSleepNotAfter,

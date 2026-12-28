@@ -4,16 +4,16 @@ import type {
   DashboardCardItem,
   DashboardCardStatus,
   LoginFieldInput,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   dashboardMessagePlainText,
   dashboardThreadTarget,
   formatDashboardCardAge,
   isApprovalAskBlock,
   nextDashboardCardId,
-} from "@rakazo/core";
-import { dashboardKindLabel, dashboardTriggerLabel } from "@rakazo/i18n/workspace-apps";
-import { mobileRadius, typeScale } from "@rakazo/ui-tokens";
+} from "@secondfire/core";
+import { dashboardKindLabel, dashboardTriggerLabel } from "@secondfire/i18n/workspace-apps";
+import { mobileRadius, typeScale } from "@secondfire/ui-tokens";
 import { Stack, useIsFocused, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {

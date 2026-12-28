@@ -1,5 +1,5 @@
-import type { ReplyQuoteInput, ThreadMessage } from "@rakazo/contracts";
-import { messageTextFits } from "@rakazo/contracts";
+import type { ReplyQuoteInput, ThreadMessage } from "@secondfire/contracts";
+import { messageTextFits } from "@secondfire/contracts";
 import { replyTextWithComments } from "../messages/message-replies.js";
 import { isRunningHelperCard } from "../runs/run-state.js";
 

@@ -1,5 +1,5 @@
 import { Select as SelectPrimitive } from "@base-ui/react/select";
-import { cn, stateClassName } from "@rakazo/ui-web/lib/utils";
+import { cn, stateClassName } from "@secondfire/ui-web/lib/utils";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import type * as React from "react";
 import type { FieldSize } from "../../lib/control-size.js";

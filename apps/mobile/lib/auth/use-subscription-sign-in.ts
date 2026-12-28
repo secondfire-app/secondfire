@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import { useModelSignIn } from "@rakazo/chat-ui/model-sign-in";
-import type { ModelOAuthBegin, ThinkingLevel } from "@rakazo/contracts";
-import { signInReturnsToBrowserHost } from "@rakazo/contracts"; // SECONDFIRE: chatgpt-app-access
-import { clampCatalogThinkingLevel } from "@rakazo/core";
+import { useModelSignIn } from "@secondfire/chat-ui/model-sign-in";
+import type { ModelOAuthBegin, ThinkingLevel } from "@secondfire/contracts";
+import { signInReturnsToBrowserHost } from "@secondfire/contracts"; // SECONDFIRE: chatgpt-app-access
+import { clampCatalogThinkingLevel } from "@secondfire/core";
 import * as Clipboard from "expo-clipboard";
 import type { RefObject } from "react";
 import { useCallback, useRef } from "react";
@@ -97,7 +97,7 @@ export function useSubscriptionSignIn({
     clearFeedback();
     let error = t`Could not copy the code. Try again.`;
     try {
-      // Finish copying while Rakazo is still in the foreground, before switching apps.
+      // Finish copying while Secondfire is still in the foreground, before switching apps.
       if (login.mode === "device-code") {
         const copied = await Clipboard.setStringAsync(login.userCode);
         if (!isCurrent(loginId)) return;

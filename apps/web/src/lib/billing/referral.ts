@@ -1,4 +1,4 @@
-import type { BillingStatus } from "@rakazo/contracts";
+import type { BillingStatus } from "@secondfire/contracts";
 import type { RpcClient } from "../query/rpc";
 
 const STORAGE_KEY = "rakazo:referral";

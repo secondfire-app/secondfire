@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { takeVoiceStop } from "@rakazo/core"; // SECONDFIRE: continuous-voice
+import { takeVoiceStop } from "@secondfire/core"; // SECONDFIRE: continuous-voice
 import type { ReactNode } from "react";
 import { act, createElement, useEffect } from "react";
 import type { Root } from "react-dom/client";

@@ -1,6 +1,6 @@
 import { defineCollection } from "astro:content";
 import { readFile } from "node:fs/promises";
-import { plainTextFromMarkdown } from "@rakazo/core";
+import { plainTextFromMarkdown } from "@secondfire/core";
 import { z } from "astro/zod";
 import type { collections as marketingCollections } from "marketing-content";
 import { filterPublishedChangelog, parseChangelog, prefixHeadingIds } from "./changelog";

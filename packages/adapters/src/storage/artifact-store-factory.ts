@@ -7,14 +7,14 @@ import type {
   ArtifactStore,
   ArtifactStreamPut,
   ObjectStorage,
-} from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
 import {
   ContentDecryptionError,
   contentEncryptionOf,
   openArtifact,
   sealArtifact,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import {
   MEETING_TRANSCRIPT_STORAGE_PREFIX,
   meetingTranscriptText,

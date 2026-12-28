@@ -1,7 +1,7 @@
 import { t } from "@lingui/core/macro";
-import type { TeachGesture, TeachInputBatch } from "@rakazo/contracts";
-import { mapTeachPointer, modelScreenScale, teachCaptureKey } from "@rakazo/core";
-import { toast } from "@rakazo/ui-web";
+import type { TeachGesture, TeachInputBatch } from "@secondfire/contracts";
+import { mapTeachPointer, modelScreenScale, teachCaptureKey } from "@secondfire/core";
+import { toast } from "@secondfire/ui-web";
 import { enqueueTeachGesture, TeachInputQueueFullError } from "./secondfire-teaching-input-queue";
 
 // An Escape inside one of these belongs to that popup, not to the demo.

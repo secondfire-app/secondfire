@@ -1,5 +1,5 @@
-import { isServerUnreachable } from "@rakazo/core";
-import { writeSaved } from "@rakazo/core/query";
+import { isServerUnreachable } from "@secondfire/core";
+import { writeSaved } from "@secondfire/core/query";
 import { queryClient, rpcQuery, useSave } from "../query/query";
 import { useScreenQuery } from "../query/screen-query";
 

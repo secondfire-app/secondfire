@@ -1,7 +1,7 @@
-import type { AgentHomeStore, JobPublisher, SandboxProvider } from "@rakazo/adapter-kit";
-import { deadlineSignal, pollUntil, withAbort } from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import type { AgentHomeStore, JobPublisher, SandboxProvider } from "@secondfire/adapter-kit";
+import { deadlineSignal, pollUntil, withAbort } from "@secondfire/core";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { ABANDONED_SUSPEND_CLAIM_MS, sleepComputerIfIdle } from "./computer-idle.js";
 import { sandboxKindsWhere } from "./sandbox/sandbox-kind-capabilities.js";
 

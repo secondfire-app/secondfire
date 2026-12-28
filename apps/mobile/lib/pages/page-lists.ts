@@ -1,4 +1,4 @@
-import { createPageLists } from "@rakazo/core";
+import { createPageLists } from "@secondfire/core";
 import { useEffect, useMemo } from "react";
 import { captureApiRequestContext, rpc } from "../api/api";
 import { pageListTicks } from "../api/api-live";

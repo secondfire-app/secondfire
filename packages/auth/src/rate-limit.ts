@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
-import { parseEnvFlag } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import { parseEnvFlag } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { CODE_SIGN_IN_PATH, SEND_SIGN_IN_CODE_PATH } from "./unproven-address.js";

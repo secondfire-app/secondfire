@@ -11,8 +11,8 @@ import type {
   JsonSchemaValidatorResult,
   jsonSchemaValidator,
 } from "@modelcontextprotocol/sdk/validation/types.js";
-import { isRecord } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import { isRecord } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { z } from "zod";
 
 const PATTERN_PREVIEW_CHARS = 160;

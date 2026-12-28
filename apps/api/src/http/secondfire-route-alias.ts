@@ -1,5 +1,5 @@
-import { AnalyticsAppVersion, MOBILE_APP_HEADER } from "@rakazo/contracts";
-import { getLogger } from "@rakazo/logging";
+import { AnalyticsAppVersion, MOBILE_APP_HEADER } from "@secondfire/contracts";
+import { getLogger } from "@secondfire/logging";
 import type { Hono } from "hono";
 
 // compat-shim(after v0.40.0): the installed Mac (0.38.0, 0.40.0) and iPhone (1.0.33) apps, cached

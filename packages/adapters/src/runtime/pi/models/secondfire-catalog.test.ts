@@ -1,6 +1,6 @@
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { normalizeRunError } from "@rakazo/core";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import { normalizeRunError } from "@secondfire/core";
 import { describe, expect, it, vi } from "vitest";
 import { turnCheckpointModelResolver } from "../../../computers/computer-model-settings.js";
 import {

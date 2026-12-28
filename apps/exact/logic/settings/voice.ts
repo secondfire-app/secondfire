@@ -1,10 +1,10 @@
-import type { SettingsScope, VoiceCatalogEntry } from "@rakazo/contracts";
+import type { SettingsScope, VoiceCatalogEntry } from "@secondfire/contracts";
 import {
   activeVoiceProvider,
   MAX_TRANSCRIPTION_VOCABULARY_LENGTH,
   savedVoiceTranscriptionVocabulary,
   voiceConnectionForm,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import type { Sources } from "../../app.contract.d.ts";
 import { reply, rpc } from "../api/client.ts";
 import { modelRef } from "../models/providers.ts";

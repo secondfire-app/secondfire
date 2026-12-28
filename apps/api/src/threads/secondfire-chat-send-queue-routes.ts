@@ -1,5 +1,5 @@
 import { createRouterClient, ORPCError, onError } from "@orpc/server";
-import type { Actor, ChatQueueErrorBody, ChatQueueView } from "@rakazo/contracts";
+import type { Actor, ChatQueueErrorBody, ChatQueueView } from "@secondfire/contracts";
 import {
   CHAT_QUEUE_INVALID_ERROR_CODE,
   CHAT_QUEUE_NO_CHAT_ERROR_CODE,
@@ -7,10 +7,10 @@ import {
   ChatQueueAction,
   ChatQueueSubmitInput,
   Id,
-} from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import { accountPreferencesChangesScope, IsolationError, runAsTenant } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import { accountPreferencesChangesScope, IsolationError, runAsTenant } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import type { Context, Hono } from "hono";
 import * as z from "zod";
 import { isTrustedOrigin } from "../auth/trusted-origins.js";

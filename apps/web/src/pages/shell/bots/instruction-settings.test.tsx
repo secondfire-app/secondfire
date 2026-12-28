@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { i18n } from "@lingui/core";
-import type { Bot } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import type { Bot } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { act } from "react";
 import type { Root } from "react-dom/client";

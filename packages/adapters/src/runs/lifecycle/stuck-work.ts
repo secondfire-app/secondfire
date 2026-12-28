@@ -1,5 +1,9 @@
-import type { JobPublisher, NotificationMessage, NotificationProvider } from "@rakazo/adapter-kit";
-import type { ExpirableWaitStatus, StuckWorkStatus } from "@rakazo/core";
+import type {
+  JobPublisher,
+  NotificationMessage,
+  NotificationProvider,
+} from "@secondfire/adapter-kit";
+import type { ExpirableWaitStatus, StuckWorkStatus } from "@secondfire/core";
 import {
   isStuckWorkStatus,
   STUCK_WORK_NOTICE,
@@ -10,8 +14,8 @@ import {
   stuckWorkReminder,
   stuckWorkStoppedNotification,
   waitExpireAfterMs,
-} from "@rakazo/core";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/core";
+import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   appendEventInTransaction,
   botChatThreadId,
@@ -22,9 +26,9 @@ import {
   runHoldsOwnSecrets,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { ExpoPushProvider } from "../../notifications/expo-push.js";
 import { notificationIdentity } from "../../notifications/notification-identity.js";
 import { wakeRun } from "../wakeups/wake-run.js";

@@ -1,4 +1,4 @@
-import type { VoiceTiming } from "@rakazo/contracts";
+import type { VoiceTiming } from "@secondfire/contracts";
 
 type Milestone = Exclude<
   keyof VoiceTiming,

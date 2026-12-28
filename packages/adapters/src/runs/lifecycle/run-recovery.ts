@@ -1,6 +1,10 @@
-import { BACKGROUND_HELPER_TRIGGER, isTerminal } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { expireComputerExecutionLeases, isPrivateBot, memberComputerScopeKey } from "@rakazo/db";
+import { BACKGROUND_HELPER_TRIGGER, isTerminal } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import {
+  expireComputerExecutionLeases,
+  isPrivateBot,
+  memberComputerScopeKey,
+} from "@secondfire/db";
 import { EXECUTION_LEASE_MS } from "../../computers/computer-lifecycle.js";
 
 type RecoveryRun = {

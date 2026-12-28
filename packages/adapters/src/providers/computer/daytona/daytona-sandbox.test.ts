@@ -14,14 +14,14 @@ import {
   DaytonaRateLimitError,
   DaytonaTimeoutError,
 } from "@daytona/sdk";
-import type { PageBrowserCommand } from "@rakazo/adapter-kit";
+import type { PageBrowserCommand } from "@secondfire/adapter-kit";
 import {
   SandboxRateLimitError,
   SandboxUnavailableError,
   WorkspaceTooLargeError,
-} from "@rakazo/adapter-kit";
-import { shellQuote } from "@rakazo/core/node/desktop-runtime";
-import { deferred } from "@rakazo/core/test-async";
+} from "@secondfire/adapter-kit";
+import { shellQuote } from "@secondfire/core/node/desktop-runtime";
+import { deferred } from "@secondfire/core/test-async";
 import { parse } from "shell-quote";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installPageBrowserCommand } from "../../../browser/page-browser-install.js";
@@ -1169,7 +1169,7 @@ describe("DaytonaSandboxProvider", () => {
     const provider = new DaytonaSandboxProvider({}, fixture.client);
     const computer = await provider.provision({ botId: "bot-a", homePath: "/unused" }, context);
     await provider.prepare(computer, context);
-    // Stopped outside Rakazo, for example from the Daytona dashboard.
+    // Stopped outside Secondfire, for example from the Daytona dashboard.
     fixture.remote.state = "stopped";
     fixture.remote.desiredState = "stopped";
 

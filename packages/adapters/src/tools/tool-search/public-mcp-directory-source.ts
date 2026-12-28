@@ -1,11 +1,11 @@
-import type { ToolSearchHit } from "@rakazo/adapter-kit";
-import type { IntegrationCatalogResult, IntegrationCatalogSurface } from "@rakazo/contracts";
+import type { ToolSearchHit } from "@secondfire/adapter-kit";
+import type { IntegrationCatalogResult, IntegrationCatalogSurface } from "@secondfire/contracts";
 import {
   CATALOG_SEARCH_QUERY_MAX_LENGTH,
   CATALOG_SEARCH_QUERY_MIN_LENGTH,
-} from "@rakazo/contracts";
-import { catalogMcpServers } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { catalogMcpServers } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 
 type PublicMcpCatalogSearch = (
   query: string,

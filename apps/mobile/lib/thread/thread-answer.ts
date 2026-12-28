@@ -1,5 +1,5 @@
-import type { CardAnswer, LoginFieldInput, RpcInput } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { CardAnswer, LoginFieldInput, RpcInput } from "@secondfire/contracts";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { MobileMessage } from "../api/mobile-types";
 import { hapticSuccess } from "../native/haptics";
 

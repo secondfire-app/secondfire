@@ -13,9 +13,9 @@ import {
   SandboxUnreachableError,
   TimeoutError,
 } from "@e2b/desktop";
-import type { CommandRequest, ComputerRef, ProcessEvent } from "@rakazo/adapter-kit";
-import { SandboxRateLimitError } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
+import type { CommandRequest, ComputerRef, ProcessEvent } from "@secondfire/adapter-kit";
+import { SandboxRateLimitError } from "@secondfire/adapter-kit";
+import { deferred } from "@secondfire/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import { sandboxIdleMs, sleepDeferReason } from "../../../computers/computer-idle.js";
 import { shouldSkipPortableWorkspaceFile } from "../../../computers/computer-workspace.js";
@@ -296,7 +296,7 @@ describe("E2B computer backend", () => {
     }
   });
 
-  it("creates new computers from the Rakazo computer template", async () => {
+  it("creates new computers from the Secondfire computer template", async () => {
     const sdk: E2BSandboxSdk = {
       create: vi.fn().mockResolvedValue({ sandboxId: "fresh" }),
       connect: vi.fn(),

@@ -1,5 +1,5 @@
-import type { AgentRuntime } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { AgentRuntime } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
 import type { RunRuntimeEnv } from "../runs/assembly/run-runtime.js";
 import { acpAgentRuntime } from "../runtime/acp/acp-runtime.js";
 import { connectableAgentClis } from "./agent-clis.js";

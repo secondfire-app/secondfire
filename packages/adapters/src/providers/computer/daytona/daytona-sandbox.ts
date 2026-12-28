@@ -14,11 +14,11 @@ import type {
   UnreferencedMachine,
   UnreferencedMachineRecords,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
-import { SandboxFileTooLargeError, SandboxUnavailableError } from "@rakazo/adapter-kit";
-import { abortableDelay, withAbort } from "@rakazo/core";
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { SandboxFileTooLargeError, SandboxUnavailableError } from "@secondfire/adapter-kit";
+import { abortableDelay, withAbort } from "@secondfire/core";
+import { boundedSandboxCommandTimeoutMs } from "@secondfire/core/node/sandbox-command";
+import { getLogger } from "@secondfire/logging";
 import {
   installPageBrowserCommand,
   privatePageInput,

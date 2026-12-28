@@ -1,4 +1,4 @@
-import { ROUTINE_NAME_MAX_LENGTH } from "@rakazo/contracts";
+import { ROUTINE_NAME_MAX_LENGTH } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import { fitRoutineList, readRoutine } from "./routine-list-view.js";
 

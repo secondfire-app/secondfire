@@ -1,4 +1,4 @@
-import { markHiddenCharacters } from "@rakazo/core";
+import { markHiddenCharacters } from "@secondfire/core";
 
 // Isolate app-supplied text from the surrounding question and make hidden edits visible.
 export function approvalText(text: string) {

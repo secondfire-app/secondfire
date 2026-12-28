@@ -3,17 +3,17 @@ import {
   configuredAppTriggerRegistry,
   formatAppTriggerPrompt,
   linkedChatThread,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { RoutineSubscriptionsSchema } from "@rakazo/contracts";
-import { ClientError, routinesMatchingAppTrigger } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { RoutineSubscriptionsSchema } from "@secondfire/contracts";
+import { ClientError, routinesMatchingAppTrigger } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   accountDeactivated,
   runAsTenant,
   SpaceDeletionInProgressError,
   spacePaused,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import type { Hono } from "hono";
 import { z } from "zod";
 import { clientErrorStatus } from "../client-error-status.js";

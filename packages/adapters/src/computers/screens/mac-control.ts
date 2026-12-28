@@ -1,4 +1,4 @@
-import { deadlineSignal, withAbort } from "@rakazo/core";
+import { deadlineSignal, withAbort } from "@secondfire/core";
 import { controlRows } from "./control-rows.js";
 import type { HostScreenAction, HostScreenScope } from "./host-screen.js";
 import { FOREGROUND_APPROVAL_MS, HostScreenError, LIVE_SCREEN_ACTION_MS } from "./host-screen.js";

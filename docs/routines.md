@@ -30,11 +30,11 @@ items over the past 30 days and avoid repeating them.
 
 ### Where replies go
 
-Results stay in Rakazo. New routines also send the final reply to your linked messaging app
+Results stay in Secondfire. New routines also send the final reply to your linked messaging app
 when a schedule, a change watch or **Run now** starts the run in your bot chat. A silent run
 sends nothing. Group conversations and incoming events stay in their original context.
 
-Ask the bot to keep a routine’s replies in Rakazo or to send them to your linked app again.
+Ask the bot to keep a routine’s replies in Secondfire or to send them to your linked app again.
 You can also change **Also send replies to Telegram** in the editor (under **Advanced** on web
 and desktop). The label names your linked app. Existing routines start with this off.
 
@@ -54,7 +54,7 @@ bot to watch, say, what is due before `{{today+2d}}`. Turn on **Post "No changes
 watch can't be combined with a schedule.
 
 For a connected MCP app that offers events, tell the bot which app and change to watch. The bot can
-look up which events and filters the app offers, then create or update the watch in chat. Rakazo
+look up which events and filters the app offers, then create or update the watch in chat. Secondfire
 checks for new events at the selected interval.
 
 ### Webhook

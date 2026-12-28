@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
-import { isMacRead, MAC_DEVICE_PREFIX, NativeCalendarRequest } from "@rakazo/contracts"; // SECONDFIRE: mac-reads
+import { isMacRead, MAC_DEVICE_PREFIX, NativeCalendarRequest } from "@secondfire/contracts"; // SECONDFIRE: mac-reads
 
-import { secureHttpOrigin } from "@rakazo/contracts/network-host";
+import { secureHttpOrigin } from "@secondfire/contracts/network-host";
 
 export async function verifyMacClaim(
   frameUrl: string,

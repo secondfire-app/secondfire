@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Bot, SecondfirePilot } from "@rakazo/contracts";
-import { errorCode } from "@rakazo/core";
-import { pilotDetail, pilotLabel, pilotNotice } from "@rakazo/i18n/secondfire-pilot";
-import { Field, FieldDescription, FieldLabel, Switch } from "@rakazo/ui-web";
+import type { Bot, SecondfirePilot } from "@secondfire/contracts";
+import { errorCode } from "@secondfire/core";
+import { pilotDetail, pilotLabel, pilotNotice } from "@secondfire/i18n/secondfire-pilot";
+import { Field, FieldDescription, FieldLabel, Switch } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";

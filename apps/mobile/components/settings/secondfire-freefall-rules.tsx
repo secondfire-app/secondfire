@@ -1,13 +1,13 @@
 import { MenuView } from "@expo/ui/community/menu";
 import { useLingui } from "@lingui/react/macro";
-import { useCurrentFreefallRules, withoutFreefallRule } from "@rakazo/chat-ui/command-preview";
-import type { SecondfireFreefallAllowRule } from "@rakazo/contracts";
-import { displayName } from "@rakazo/core";
+import { useCurrentFreefallRules, withoutFreefallRule } from "@secondfire/chat-ui/command-preview";
+import type { SecondfireFreefallAllowRule } from "@secondfire/contracts";
+import { displayName } from "@secondfire/core";
 import {
   freefallRuleLabel,
   remainingTime,
   stopPermissionLabel,
-} from "@rakazo/i18n/secondfire-freefall-actions";
+} from "@secondfire/i18n/secondfire-freefall-actions";
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect } from "expo-router";
 import { useCallback } from "react";

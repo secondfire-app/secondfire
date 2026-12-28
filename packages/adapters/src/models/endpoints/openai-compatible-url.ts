@@ -1,4 +1,4 @@
-import type { CompatibleEndpointPreset } from "@rakazo/contracts";
+import type { CompatibleEndpointPreset } from "@secondfire/contracts";
 import {
   ConnectionSetupError,
   ipVersion,
@@ -10,8 +10,8 @@ import {
   normalizeHost,
   normalizeOpenAiCompatibleBaseUrl,
   OPENAI_COMPATIBLE_PROVIDER_ID,
-} from "@rakazo/contracts";
-import { parseEnvFlag } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { parseEnvFlag } from "@secondfire/core";
 import { modelProviderAllowlist } from "../model-provider-allowlist.js";
 
 export { normalizeOpenAiCompatibleBaseUrl, OPENAI_COMPATIBLE_PROVIDER_ID };

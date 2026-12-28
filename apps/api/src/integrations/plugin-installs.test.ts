@@ -1,13 +1,13 @@
 import { createRouterClient } from "@orpc/server";
-import type { SecretStore } from "@rakazo/adapter-kit";
+import type { SecretStore } from "@secondfire/adapter-kit";
 import {
   BUILTIN_AGENT_SKILLS,
   MCP_DYNAMIC_REGISTRATION_UNSUPPORTED,
   McpOAuthBroker,
   previewPluginInstall,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";

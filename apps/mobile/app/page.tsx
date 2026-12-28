@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import { useNativeLinkConfirm } from "@rakazo/chat-ui/native";
-import type { PageDetail } from "@rakazo/contracts";
-import { MAX_REPLY_QUOTES, pageOffersRoutine } from "@rakazo/contracts";
-import type { PageCitation } from "@rakazo/core";
+import { useNativeLinkConfirm } from "@secondfire/chat-ui/native";
+import type { PageDetail } from "@secondfire/contracts";
+import { MAX_REPLY_QUOTES, pageOffersRoutine } from "@secondfire/contracts";
+import type { PageCitation } from "@secondfire/core";
 import {
   citationKey,
   pageAskAnswer,
@@ -17,9 +17,9 @@ import {
   pageSourceAnswer,
   pageSourceRequest,
   pageStateRequest,
-} from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
-import { webTokensForAppearance } from "@rakazo/ui-tokens";
+} from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
+import { webTokensForAppearance } from "@secondfire/ui-tokens";
 import * as Clipboard from "expo-clipboard";
 import { Stack, useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";

@@ -17,7 +17,7 @@ vi.mock("../platform/browser-auth", () => ({
 }));
 vi.mock("../api/api", () => ({
   authHeaders: vi.fn(async () => ({ authorization: "Bearer old-session" })),
-  currentApiBase: vi.fn(() => "https://rakazo.example.test"),
+  currentApiBase: vi.fn(() => "https://secondfire.example.test"),
   fetchMobileJson: vi.fn(),
 }));
 vi.mock("../api/api-server", () => ({
@@ -59,7 +59,7 @@ async function fakeServer(input: unknown, init?: RequestInit): Promise<Reply> {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(replaceSessionTokenIfCurrent).mockReset().mockResolvedValue(true);
-  vi.mocked(currentApiBase).mockReturnValue("https://rakazo.example.test");
+  vi.mocked(currentApiBase).mockReturnValue("https://secondfire.example.test");
   vi.mocked(currentSessionGeneration).mockReturnValue(1);
   vi.mocked(clearSpace).mockResolvedValue(true);
   startReply = {

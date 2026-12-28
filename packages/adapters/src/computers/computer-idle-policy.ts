@@ -1,5 +1,5 @@
-import type { ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { ComputerRef, SandboxProvider } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
 import { sandboxKindCapabilities } from "./sandbox/sandbox-kind-capabilities.js";
 import type { LoadedComputer } from "./secondfire-loaded-computer.js"; // SECONDFIRE: tests
 

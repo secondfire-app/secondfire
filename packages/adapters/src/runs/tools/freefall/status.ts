@@ -1,10 +1,10 @@
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { ComputerStatus, ThreadMessage } from "@rakazo/contracts";
-import { FreefallPlanSchema, matchesFreefallCard } from "@rakazo/contracts";
-import { isFreefallEnabled, isRecord, SECONDFIRE_FREEFALL_EXPIRY_MS } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { freefallAccess } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import type { ComputerStatus, ThreadMessage } from "@secondfire/contracts";
+import { FreefallPlanSchema, matchesFreefallCard } from "@secondfire/contracts";
+import { isFreefallEnabled, isRecord, SECONDFIRE_FREEFALL_EXPIRY_MS } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { freefallAccess } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { pendingUsername } from "./login.js";
 
 const { enrollment, isPrivateComputer } = freefallAccess;

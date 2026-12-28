@@ -6,11 +6,11 @@ import type {
   ConnectorProvider,
   ConnectorTool,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import { ConnectionSetupError } from "@rakazo/contracts";
-import { cancelResponseBody } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { allowedCapabilityInstallWhere, availableInSpace, itemSecretIn } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { ConnectionSetupError } from "@secondfire/contracts";
+import { cancelResponseBody } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { allowedCapabilityInstallWhere, availableInSpace, itemSecretIn } from "@secondfire/db";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 import { readMcpApp } from "../mcp/mcp-app.js";

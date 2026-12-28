@@ -3,9 +3,9 @@ import type {
   ModelCredential,
   ModelHeaderRow,
   ThinkingLevel,
-} from "@rakazo/contracts";
-import { savedCompatibleEndpointMatches } from "@rakazo/contracts";
-import type { ConnectionFormFields } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { savedCompatibleEndpointMatches } from "@secondfire/contracts";
+import type { ConnectionFormFields } from "@secondfire/core";
 import { useCallback, useState } from "react";
 
 /** Hydrate the provider's saved fields separately from keys and custom headers,

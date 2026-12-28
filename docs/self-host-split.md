@@ -1,6 +1,6 @@
-# Run Rakazo as separate services
+# Run Secondfire as separate services
 
-Run each part of Rakazo as its own process, with a PostgreSQL server, file storage and secrets that
+Run each part of Secondfire as its own process, with a PostgreSQL server, file storage and secrets that
 you provide. Nothing here depends on one machine or one cloud: any platform that runs containers
 and can start a one-off job will do.
 
@@ -43,14 +43,14 @@ stop the page loading. See
 
 ## What you provide
 
-| You provide   | It must                                                                                                                                    | Read more                                                                               |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| PostgreSQL    | be version 16 or newer, accept direct connections (no transaction-mode pooler such as PgBouncer) and hold a database of its own for Rakazo | [database](#database), [connections](./self-host-configuration.md#database-connections) |
-| File storage  | be an S3-compatible bucket or an Azure Blob container, set from the first start, so `DATA_DIR` is only scratch space                       | [bot homes in object storage](./self-host-storage.md#bot-homes-in-object-storage)       |
-| Secrets       | reach each process as environment variables, from whatever store you use                                                                   | [secrets](#secrets)                                                                     |
-| Bot computers | come from a provider that needs no Docker socket on your hosts, such as E2B                                                                | [computer providers](./self-host-sandbox-providers.md)                                  |
-| A model key   | be set for the api and worker                                                                                                              | [models](./self-host-models.md)                                                         |
-| HTTPS edge    | end TLS and forward to web as described above                                                                                              | [production deployment](./self-host-production.md)                                      |
+| You provide   | It must                                                                                                                                        | Read more                                                                               |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| PostgreSQL    | be version 16 or newer, accept direct connections (no transaction-mode pooler such as PgBouncer) and hold a database of its own for Secondfire | [database](#database), [connections](./self-host-configuration.md#database-connections) |
+| File storage  | be an S3-compatible bucket or an Azure Blob container, set from the first start, so `DATA_DIR` is only scratch space                           | [bot homes in object storage](./self-host-storage.md#bot-homes-in-object-storage)       |
+| Secrets       | reach each process as environment variables, from whatever store you use                                                                       | [secrets](#secrets)                                                                     |
+| Bot computers | come from a provider that needs no Docker socket on your hosts, such as E2B                                                                    | [computer providers](./self-host-sandbox-providers.md)                                  |
+| A model key   | be set for the api and worker                                                                                                                  | [models](./self-host-models.md)                                                         |
+| HTTPS edge    | end TLS and forward to web as described above                                                                                                  | [production deployment](./self-host-production.md)                                      |
 
 Every process needs to reach PostgreSQL. The api and worker also need the file storage and, for
 computers, the provider's address.
@@ -83,7 +83,7 @@ parts run in separate containers:
 
 ## Database
 
-Create a database for Rakazo on your server, owned by a login that can create roles. That login is
+Create a database for Secondfire on your server, owned by a login that can create roles. That login is
 the owner: its URL is `DATABASE_MIGRATION_URL` and only the migrate job receives it. As the server
 admin:
 
@@ -103,7 +103,7 @@ ALTER SCHEMA public OWNER TO rakazo_owner;
 
 The runtime login is the one named in `DATABASE_URL`. Pick its name and a hexadecimal password
 (they go into a URL and need no escaping). The migrate job creates the group role `rakazo_app`, the
-runtime login and its grants, or updates its password. Rakazo needs no extensions. Managed servers
+runtime login and its grants, or updates its password. Secondfire needs no extensions. Managed servers
 usually require TLS: add `?sslmode=require` to both URLs.
 
 ```text
@@ -119,7 +119,7 @@ CREATE ROLE <runtime login> LOGIN PASSWORD '<password>' NOBYPASSRLS;
 GRANT rakazo_app TO <runtime login>;
 ```
 
-A database for Rakazo may share a server with other applications' databases. Two Rakazo databases on
+A database for Secondfire may share a server with other applications' databases. Two Secondfire databases on
 one server need different runtime login names, because the job rewrites the password of the login it
 is given. Roles belong to the server, so a runtime login of one installation can reach the other's
 database where its policies allow: do not share a server between installations that must stay apart.

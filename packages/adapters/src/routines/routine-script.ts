@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { containsSecret } from "@rakazo/core";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import { containsSecret } from "@secondfire/core";
 import { z } from "zod";
 import type { RunContext } from "../runs/assembly/run-context.js";
 import { codeModeRuntime } from "../runtime/pi/tools/code-mode/code-mode.js";

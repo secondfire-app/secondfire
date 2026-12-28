@@ -1,4 +1,4 @@
-import { BUILD_A_PLUGIN_DOCS_URL } from "@rakazo/core";
+import { BUILD_A_PLUGIN_DOCS_URL } from "@secondfire/core";
 import type { ReactNode } from "react";
 
 export function SecondfirePluginFormatLink({ children }: { children?: ReactNode }) {

@@ -4,9 +4,9 @@ import {
   SIGN_IN_ADDRESS_ERROR,
   SIGN_IN_OTHER_ACCOUNT_ERROR,
   SIGN_IN_PLAN_REFUSED_ERROR,
-} from "@rakazo/contracts";
-import { deadlineSignal, readBoundedJsonResponse, retry } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { deadlineSignal, readBoundedJsonResponse, retry } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import type { JWTPayload } from "jose";
 import { modelSignInHostId } from "./provider-id.js";
 

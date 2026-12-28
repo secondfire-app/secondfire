@@ -46,8 +46,8 @@ def title(t, end=False):
     im = Image.new("RGB", (width, height), bg)
     d = ImageDraw.Draw(im)
     label(d, (70, 76), "RAKAZO     /     BLOOD BOT", 20, accent, True)
-    label(d, (70, 182), "100 chat switches." if end else "Rakazo, rebuilt in Blood.", 74, bold=True)
-    label(d, (70, 260), f"Native macOS client   vs   Rakazo {desktop['version']} on Electron", 32, quiet)
+    label(d, (70, 182), "100 chat switches." if end else "Secondfire, rebuilt in Blood.", 74, bold=True)
+    label(d, (70, 260), f"Native macOS client   vs   Secondfire {desktop['version']} on Electron", 32, quiet)
     im.paste(piper, (990, 108+int(16*(1-ease(t*2)))), piper)
     if not end:
         for i, (name, key, _) in enumerate(metrics):

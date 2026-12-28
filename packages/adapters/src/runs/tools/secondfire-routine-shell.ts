@@ -1,5 +1,5 @@
-import { approvalModeFromPreference } from "@rakazo/core";
-import { computerScopeKey } from "@rakazo/db";
+import { approvalModeFromPreference } from "@secondfire/core";
+import { computerScopeKey } from "@secondfire/db";
 import {
   isKnownSandboxKind,
   sandboxKindCapabilities,

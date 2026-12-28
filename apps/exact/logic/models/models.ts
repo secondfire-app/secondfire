@@ -9,8 +9,8 @@ import type {
   ModelRoleView,
   SettingsScope,
   ThinkingLevel,
-} from "@rakazo/contracts";
-import type { ConnectedBackupOption } from "@rakazo/contracts/model-backups";
+} from "@secondfire/contracts";
+import type { ConnectedBackupOption } from "@secondfire/contracts/model-backups";
 import {
   canAddModelRoleChoice,
   connectedBackupOptions,
@@ -19,9 +19,12 @@ import {
   roleConnectionNames,
   roleModelLabel,
   withConnectionName,
-} from "@rakazo/contracts/model-backups";
-import { MAX_MODEL_BACKUPS, MAX_MODEL_CONNECTION_LABEL } from "@rakazo/contracts/model-connections";
-import { connectionForModelChoice } from "@rakazo/core/model-providers";
+} from "@secondfire/contracts/model-backups";
+import {
+  MAX_MODEL_BACKUPS,
+  MAX_MODEL_CONNECTION_LABEL,
+} from "@secondfire/contracts/model-connections";
+import { connectionForModelChoice } from "@secondfire/core/model-providers";
 import {
   isFirstModelConnection,
   modelRoleListPatch,
@@ -29,13 +32,13 @@ import {
   organizationChoiceKey,
   organizationModelRoleState,
   sameModelRoleChoice,
-} from "@rakazo/core/model-role-settings";
+} from "@secondfire/core/model-role-settings";
 import {
   catalogEntryFor,
   modelSettingsEditable,
   modelThinkingLevels,
-} from "@rakazo/core/model-settings-form";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/core/model-settings-form";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { Result, Sources, Store } from "../../app.contract.d.ts";
 import { ApiError, KEPT, Refusal, reply, rethrowBake, rpc, serverBase } from "../api/client.ts";
 import { THINKING_LABELS } from "../bots/bot-model.ts";

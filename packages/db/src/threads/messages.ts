@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { MessageAuthor, MessageBlock, ReplyQuote, ToolHistory } from "@rakazo/contracts";
-import { CHAT_MOVED_ERROR_CODE, ReplyQuotesSchema } from "@rakazo/contracts";
-import { ClientError, splitToolHistory } from "@rakazo/core";
+import type { MessageAuthor, MessageBlock, ReplyQuote, ToolHistory } from "@secondfire/contracts";
+import { CHAT_MOVED_ERROR_CODE, ReplyQuotesSchema } from "@secondfire/contracts";
+import { ClientError, splitToolHistory } from "@secondfire/core";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { readJsonColumn } from "../database/json-column.js";

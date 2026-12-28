@@ -6,21 +6,21 @@ import {
   remoteImageRenders,
   useLinkFavicon,
   useNativeLinkConfirm,
-} from "@rakazo/chat-ui/native";
-import { productIllustration } from "@rakazo/chat-ui/product-art";
-import { RemoteImageScopeContext } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
-import type { ProductItem } from "@rakazo/contracts";
+} from "@secondfire/chat-ui/native";
+import { productIllustration } from "@secondfire/chat-ui/product-art";
+import { RemoteImageScopeContext } from "@secondfire/chat-ui/reserved-images"; // SECONDFIRE: data-levels
+import type { ProductItem } from "@secondfire/contracts";
 import {
   productLinkHref,
   productListingTarget,
   productPhotos,
   productRestockCard,
   productStoreName,
-} from "@rakazo/core";
-import { productBuyText } from "@rakazo/i18n/product-buy";
-import { restockNotifyText } from "@rakazo/i18n/restock-notify";
-import type { ColorTokens } from "@rakazo/ui-tokens";
-import { darkTokens, fontWeight, typeScale } from "@rakazo/ui-tokens";
+} from "@secondfire/core";
+import { productBuyText } from "@secondfire/i18n/product-buy";
+import { restockNotifyText } from "@secondfire/i18n/restock-notify";
+import type { ColorTokens } from "@secondfire/ui-tokens";
+import { darkTokens, fontWeight, typeScale } from "@secondfire/ui-tokens";
 import type { ReactNode } from "react";
 import { useContext, useRef, useState } from "react";
 import type { StyleProp, ViewInstance, ViewStyle } from "react-native";

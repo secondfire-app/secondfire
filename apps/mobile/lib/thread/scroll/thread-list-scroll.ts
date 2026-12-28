@@ -1,6 +1,6 @@
-import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { ThreadItem } from "@rakazo/core";
-import { reconcileThreadScrollState } from "@rakazo/core";
+import { useTimeout } from "@secondfire/chat-ui/hooks";
+import type { ThreadItem } from "@secondfire/core";
+import { reconcileThreadScrollState } from "@secondfire/core";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type {
   FlatList,

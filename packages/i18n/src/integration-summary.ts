@@ -1,5 +1,5 @@
 import { plural, t } from "@lingui/core/macro";
-import type { RpcOutput } from "@rakazo/contracts";
+import type { RpcOutput } from "@secondfire/contracts";
 
 export function integrationSummary({
   name,

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { PilotStep, SecondfireFreefallAllowRule } from "@rakazo/contracts";
-import { PilotPlanSchema } from "@rakazo/contracts";
-import { isRecord } from "@rakazo/core";
+import type { PilotStep, SecondfireFreefallAllowRule } from "@secondfire/contracts";
+import { PilotPlanSchema } from "@secondfire/contracts";
+import { isRecord } from "@secondfire/core";
 import { Prisma } from "../database/client.js";
 import { organizationPolicyForSpace } from "../spaces/organization-policy.js";
 import { pilotActivation } from "./secondfire-freefall-access.js";

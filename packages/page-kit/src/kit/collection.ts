@@ -5,8 +5,8 @@ import type {
   PageCollectionRead,
   PageCollectionWrite,
   PageRecord,
-} from "@rakazo/contracts";
-import { PAGE_COLLECTION_RECORDS_MAX } from "@rakazo/contracts";
+} from "@secondfire/contracts";
+import { PAGE_COLLECTION_RECORDS_MAX } from "@secondfire/contracts";
 import { useCallback, useSyncExternalStore } from "react";
 import { hostMessage } from "./host-messages.js";
 import type { Words } from "./labels.js";

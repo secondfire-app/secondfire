@@ -7,7 +7,7 @@ import type {
   ListedBot,
   MessageBlock,
   SpaceBot,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   canonicalPiProviderId,
   DEFAULT_NEW_BOT_AVATAR_SET,
@@ -16,14 +16,14 @@ import {
   initialBotMemory,
   resolveBotAvatarSet,
   storedDisabledBuiltinTools,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   ClientError,
   displayName,
   isSecondfirePilot, // SECONDFIRE: flames
   phoneCallSettings,
   suggestedFlame, // SECONDFIRE: flames
-} from "@rakazo/core"; // SECONDFIRE: data-levels
+} from "@secondfire/core"; // SECONDFIRE: data-levels
 import { personalOrganizationSlug } from "../account/bootstrap-user.js";
 import { isOwnerRole } from "../billing/billing.js";
 import type { ComputerMode } from "../computers/computers.js";

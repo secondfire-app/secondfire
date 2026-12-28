@@ -1,5 +1,5 @@
 import type { Message } from "@earendil-works/pi-ai";
-import { getLogger } from "@rakazo/logging";
+import { getLogger } from "@secondfire/logging";
 import { z } from "zod";
 import { withoutSavedToolEvidence } from "../../runs/turn/turn-checkpoint.js";
 import { USE_TOOL } from "../../tools/builtin.tool-definition.js";
@@ -43,7 +43,7 @@ function isRecall(message: Tagged): boolean {
   );
 }
 
-/** What the provider sees of a message: no Rakazo tags, and no tool details it is never sent. */
+/** What the provider sees of a message: no Secondfire tags, and no tool details it is never sent. */
 function sentForm(message: Message): Message {
   const {
     rakazoHistory,

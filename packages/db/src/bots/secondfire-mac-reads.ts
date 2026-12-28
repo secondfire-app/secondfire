@@ -1,5 +1,10 @@
-import type { SpaceSetting } from "@rakazo/contracts";
-import { isMacRead, isMacReadRule, MAC_DEVICE_PREFIX, MAC_READ_ACTIONS } from "@rakazo/contracts";
+import type { SpaceSetting } from "@secondfire/contracts";
+import {
+  isMacRead,
+  isMacReadRule,
+  MAC_DEVICE_PREFIX,
+  MAC_READ_ACTIONS,
+} from "@secondfire/contracts";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { currentDbContext, runAsSystemInTransaction } from "../database/row-security.js";
 

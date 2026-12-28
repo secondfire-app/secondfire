@@ -1,9 +1,9 @@
-import type { MentionLink } from "@rakazo/chat-ui/native";
-import { plainTextLinkParts } from "@rakazo/chat-ui/native";
+import type { MentionLink } from "@secondfire/chat-ui/native";
+import { plainTextLinkParts } from "@secondfire/chat-ui/native";
 
-import type { UserPart } from "@rakazo/chat-ui/user-markdown";
-import type { MentionTextPart, UserMentionTarget } from "@rakazo/core";
-import { splitMentionText } from "@rakazo/core";
+import type { UserPart } from "@secondfire/chat-ui/user-markdown";
+import type { MentionTextPart, UserMentionTarget } from "@secondfire/core";
+import { splitMentionText } from "@secondfire/core";
 import { createContext } from "react";
 
 /** Colors and opens the bots a reply announces where its text names them. */

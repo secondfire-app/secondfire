@@ -1,5 +1,5 @@
-import type { NormalizedAppTriggerEvent } from "@rakazo/adapter-kit";
-import { INBOUND_PAYLOAD_TAG } from "@rakazo/core";
+import type { NormalizedAppTriggerEvent } from "@secondfire/adapter-kit";
+import { INBOUND_PAYLOAD_TAG } from "@secondfire/core";
 
 function escapeTagClose(text: string): string {
   return text.replaceAll(`</${INBOUND_PAYLOAD_TAG}`, `<\\/${INBOUND_PAYLOAD_TAG}`);

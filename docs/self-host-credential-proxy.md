@@ -1,6 +1,6 @@
 # Optional credential proxy for bot shells
 
-A credential proxy keeps API keys outside Rakazo and adds them to the HTTPS calls a bot's shell
+A credential proxy keeps API keys outside Secondfire and adds them to the HTTPS calls a bot's shell
 makes, so the keys never reach the bot or its computer. The bot holds one agent credential, saved
 in the vault as a [command variable](./bot-secrets.md#command-variables). The proxy decides which
 APIs that credential reaches, can ask a person to approve a call first, and records every call.
@@ -25,7 +25,7 @@ the container or VM stacks resolves it to its own machine, so setup fails there 
 runs without the proxy.
 
 `CREDENTIAL_PROXY_ALLOW_INSECURE_HTTP` covers only that API address. The gateway a bot then sends
-its calls through is the one OneCLI advertises in its response, and Rakazo does not check that URL,
+its calls through is the one OneCLI advertises in its response, and Secondfire does not check that URL,
 so keep the gateway on HTTPS as well. Set the opt-in when the API itself speaks plain HTTP on a
 network you trust.
 
@@ -52,13 +52,13 @@ connecting leaves it in place, telling the bot to ask the user to move it first.
 
 Every bot that can use the item goes through the same OneCLI agent session. To keep some bots
 out, limit the item to chosen bots in the Vault. To disconnect, end the session in OneCLI, which
-stops its token. Removing the item only stops Rakazo giving it to new commands. After a session
+stops its token. Removing the item only stops Secondfire giving it to new commands. After a session
 ends, ask the bot to connect again: the new token replaces the saved one in place, so the bots
 the item is limited to stay the same.
 
 ## What changes for a command
 
-Before a bot's shell command runs on a Linux computer, Rakazo reads the credential with the other
+Before a bot's shell command runs on a Linux computer, Secondfire reads the credential with the other
 command variables and adds OneCLI's settings: `HTTPS_PROXY` and `HTTP_PROXY`, `NO_PROXY` for
 local addresses and OneCLI itself, and certificate paths for common tools (`SSL_CERT_FILE`,
 `NODE_EXTRA_CA_CERTS`, `REQUESTS_CA_BUNDLE` and others). The first command of a run on each
@@ -66,14 +66,14 @@ computer first runs OneCLI's setup, which writes OneCLI's certificate and the sy
 `/tmp/onecli` and is skipped while they are there. The credential is redacted from what the bot
 sees, like any command variable.
 
-Rakazo also adds OneCLI's own settings for its CLI (`ONECLI_API_HOST`, `ONECLI_AGENT_TOKEN` and
+Secondfire also adds OneCLI's own settings for its CLI (`ONECLI_API_HOST`, `ONECLI_AGENT_TOKEN` and
 others), unless the bot's command already has an `ONECLI_` variable besides the credential, such
 as an owner's own `ONECLI_API_KEY` from the vault, the computer or a login profile. Then it adds
 none of them, so an owner's own OneCLI settings are never mixed with the deployment's. The
 command's shell checks this after its profile runs, and reads only variable names.
 
 If OneCLI refuses the credential (its session ended, for one), cannot be reached, or its setup
-fails, the command runs without it and the bot is told why. Before a command, Rakazo reads the
+fails, the command runs without it and the bot is told why. Before a command, Secondfire reads the
 session again once its last read is a minute old or its end has passed, so a session ended during
 a run is noticed within a minute. When OneCLI cannot be reached, or does not answer within 10
 seconds, the commands of the next 15 seconds run without it at once rather than each waiting on

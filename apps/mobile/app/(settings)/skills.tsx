@@ -1,7 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { CapabilityInstall, SkillDirectoryEntry } from "@rakazo/contracts";
+import { useTimeout } from "@secondfire/chat-ui/hooks";
+import type { CapabilityInstall, SkillDirectoryEntry } from "@secondfire/contracts";
 import {
   BUILD_A_PLUGIN_DOCS_URL,
   browseSkillPacks,
@@ -10,7 +10,7 @@ import {
   SKILL_DIRECTORY_DEBOUNCE_MS,
   skillDirectoryQuery,
   sortOwnSkills,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";

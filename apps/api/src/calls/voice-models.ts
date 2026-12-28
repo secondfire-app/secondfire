@@ -1,13 +1,13 @@
 import { ORPCError } from "@orpc/server";
-import { VoiceAccountError } from "@rakazo/adapter-kit";
+import { VoiceAccountError } from "@secondfire/adapter-kit";
 import {
   isSpeechModelId,
   knownVoiceProvider, // SECONDFIRE: continuous-voice
   voiceCatalogEntry,
   voiceConnectionName,
   voiceProviderHasModelScopedVoices,
-} from "@rakazo/adapters";
-import type { Actor, SettingsScope, VoiceCredential } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import type { Actor, SettingsScope, VoiceCredential } from "@secondfire/contracts";
 import {
   findModelCredential,
   findVoicePreference,
@@ -17,9 +17,9 @@ import {
   saveVoicePreference,
   voicePreferenceTarget,
   withTransactionRetry,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
-import { assertPersonalConnectionAllowed } from "@rakazo/secondfire/model-grants"; // SECONDFIRE: model-grants
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
+import { assertPersonalConnectionAllowed } from "@secondfire/secondfire/model-grants"; // SECONDFIRE: model-grants
 import type { VoiceDeps } from "./voice.js";
 import {
   loadVoiceCredential,

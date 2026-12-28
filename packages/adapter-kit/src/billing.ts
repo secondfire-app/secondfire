@@ -1,4 +1,4 @@
-import type { BillingCancellationReason, ByokTier } from "@rakazo/contracts";
+import type { BillingCancellationReason, ByokTier } from "@secondfire/contracts";
 import type { AdapterDescriptor } from "./types.js";
 
 /** A seat write must fit inside the lease time reserved for each provider attempt. */

@@ -1,5 +1,5 @@
-import { ClientError } from "@rakazo/core";
-import { readComputerDefault, saveComputerDefault } from "@rakazo/db";
+import { ClientError } from "@secondfire/core";
+import { readComputerDefault, saveComputerDefault } from "@secondfire/db";
 import type { RouterContext } from "../routes/context.js";
 
 export function secondfireComputerDefaultRoutes({ authed, deps }: RouterContext) {

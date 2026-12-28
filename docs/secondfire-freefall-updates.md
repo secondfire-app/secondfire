@@ -126,32 +126,32 @@ These are all the ways there are. Each list has one rule in one place, so a new 
 
 **Seeing.** `screenFor` (`secondfire-pilot-screen.ts`) says which screen a person may have: the bot's, Pilot's or none. It reads the database each time, so a restart changes nothing. A browser that a person signs in with is only for that person with their hands on it. Nobody watches it, that person included, until it is confirmed gone.
 
-| Way to see | What asks the rule |
-| --- | --- |
-| The window and the small live preview, on web, desktop and phone | `computer.screenUrl`, before it gives a link |
-| The window with keyboard and mouse | The same, and once more when the link is ready |
-| A link that is open already, whoever opened it | The screen proxy, at each request and every second |
-| The still preview and «Save screenshot» | `computer.preview`, before the picture and again when it is there |
-| A recording to teach the bot | Before it starts. One that runs already, and the pictures it ends with, are of the bot's computer by its id, so they never show Pilot's |
-| Another person who may look at the bot | The rule looks for a job of the person who asks, so they get the bot's screen |
-| When Pilot's screen does not answer | The rule again. The bot's screen comes back only when the job is over |
+| Way to see                                                       | What asks the rule                                                                                                                      |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| The window and the small live preview, on web, desktop and phone | `computer.screenUrl`, before it gives a link                                                                                            |
+| The window with keyboard and mouse                               | The same, and once more when the link is ready                                                                                          |
+| A link that is open already, whoever opened it                   | The screen proxy, at each request and every second                                                                                      |
+| The still preview and «Save screenshot»                          | `computer.preview`, before the picture and again when it is there                                                                       |
+| A recording to teach the bot                                     | Before it starts. One that runs already, and the pictures it ends with, are of the bot's computer by its id, so they never show Pilot's |
+| Another person who may look at the bot                           | The rule looks for a job of the person who asks, so they get the bot's screen                                                           |
+| When Pilot's screen does not answer                              | The rule again. The bot's screen comes back only when the job is over                                                                   |
 
 These never reach it, with or without the rule: what a voice call sees or controls, which is the person's own computer; the bot's tools, commands, files and terminal, because only the server's own code for a job names Pilot's computer and the supervisor refuses it on every other route (`isRakazoContainer`); other computers, because it has a network of its own; Pilot itself during the person's turn, because nothing is connected to the browser. What is left of the turn afterwards is in the cookies that are passed on, told in [The person signs in](#the-person-signs-in).
 
 **Turning off.** On the server only `closePilotBrowser` (`pilot-browser.ts`) does it. It writes a job in the database that names the one start and its container, tries, and takes the job away only when the supervisor says that it is gone, and never within ten minutes when nobody heard which one it was. On the supervisor only `remove` (`pilot-computer.ts`) does it, by the id of the container after it read its labels again, and the time limit stays until Docker says that it is gone.
 
-| Who turns it off | How it is found |
-| --- | --- |
-| The end of a job, also after a no, a skip or an expired card | Its id |
-| «Ho finito», before the next computer of the job starts | Its id |
-| «Esci» for that site during the turn, at once and by the job written in the same step | Its id |
-| A reopening that fails or leads to another site | Its id |
-| The job written in the database, from before the computer is asked for | Its id, or the name of its start when nobody heard of it |
-| A start that fails, whose answer is lost, or that comes after a no or a Stop | Its id, or the name of its start |
-| Stop, and the end or the next start of the bot's computer. Turning Pilot off for the bot and handing the bot to a guest go the way of Stop | All that are beside that computer |
-| The time limit: ten minutes and twenty seconds for a person, 100 seconds from when its end is asked for | Its id |
-| The clean-up of the supervisor, when it starts and after each attempt | All of this installation that no job has |
-| The computer itself, when the supervisor dies or after thirty-five minutes | Itself |
+| Who turns it off                                                                                                                           | How it is found                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| The end of a job, also after a no, a skip or an expired card                                                                               | Its id                                                   |
+| «Ho finito», before the next computer of the job starts                                                                                    | Its id                                                   |
+| «Esci» for that site during the turn, at once and by the job written in the same step                                                      | Its id                                                   |
+| A reopening that fails or leads to another site                                                                                            | Its id                                                   |
+| The job written in the database, from before the computer is asked for                                                                     | Its id, or the name of its start when nobody heard of it |
+| A start that fails, whose answer is lost, or that comes after a no or a Stop                                                               | Its id, or the name of its start                         |
+| Stop, and the end or the next start of the bot's computer. Turning Pilot off for the bot and handing the bot to a guest go the way of Stop | All that are beside that computer                        |
+| The time limit: ten minutes and twenty seconds for a person, 100 seconds from when its end is asked for                                    | Its id                                                   |
+| The clean-up of the supervisor, when it starts and after each attempt                                                                      | All of this installation that no job has                 |
+| The computer itself, when the supervisor dies or after thirty-five minutes                                                                 | Itself                                                   |
 
 Two of these at the same moment have one outcome. The card takes one answer, and the first of «Ho finito», «Esci», Stop and the end of the time decides. After «Esci» or Stop nothing goes on, also when «Ho finito» came right before. When «Esci» comes while the next browser is being turned on, that one gets nothing of the sign-in and goes off.
 
@@ -167,15 +167,15 @@ The card names the site and the login. When Freefall itself asks, Pilot ignores 
 
 Each yes for good has a name of its own (`grant_id`), new each time one is given, also for the same login and site. These are all the ways in which one ends:
 
-| Way | What tells which yes |
-| --- | --- |
-| The person takes it back in the settings | The name of the yes that the list showed. An old page takes back nothing that was given since |
-| The site refuses the login | The name of the yes the job went by |
-| Two jobs in a row end with [a doubt](#a-saved-login) about the login | The name of the yes the job went by. The count is on that yes |
-| The person says «Always allow» again | The new one takes the place of the old one, with a new name |
-| The login is changed, removed, taken from the bot or set to ask each time | The login and its last change |
-| The organization allows no «Always allow» | All of them stop counting |
-| Pilot is turned off, or the bot is deleted | The bot |
+| Way                                                                       | What tells which yes                                                                          |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| The person takes it back in the settings                                  | The name of the yes that the list showed. An old page takes back nothing that was given since |
+| The site refuses the login                                                | The name of the yes the job went by                                                           |
+| Two jobs in a row end with [a doubt](#a-saved-login) about the login      | The name of the yes the job went by. The count is on that yes                                 |
+| The person says «Always allow» again                                      | The new one takes the place of the old one, with a new name                                   |
+| The login is changed, removed, taken from the bot or set to ask each time | The login and its last change                                                                 |
+| The organization allows no «Always allow»                                 | All of them stop counting                                                                     |
+| Pilot is turned off, or the bot is deleted                                | The bot                                                                                       |
 
 The first three go through one place in the code (`thisYes`), and a job looks at its own yes by the same name before each step. «Esci» for a site does not end the yes: it takes away what was kept, and the next job signs in again.
 
@@ -189,11 +189,11 @@ By one yes one login goes at a time, also when two jobs work on different comput
 
 Pilot signs in once on each site in a job. A refused login goes to the person. What came of it is decided in one place (`loginCame`), from the answer to that very request, and stays with the step until the report:
 
-| State | When | What the bot may say |
-| --- | --- | --- |
-| Tried | It left once, the site answered, and nothing proves more | That it was sent, and what the page shows |
-| Refused | The answer to it had a number from 400 to 499, also when the rest of the step is in doubt | That the site refused it |
-| Unknown | It may have left, and no sure answer came | That nobody knows |
+| State   | When                                                                                      | What the bot may say                      |
+| ------- | ----------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Tried   | It left once, the site answered, and nothing proves more                                  | That it was sent, and what the page shows |
+| Refused | The answer to it had a number from 400 to 499, also when the rest of the step is in doubt | That the site refused it                  |
+| Unknown | It may have left, and no sure answer came                                                 | That nobody knows                         |
 
 A login that did not leave has none of them. The report never counts a login among what was done, and the bot never says that it got in: a page that says «wrong password» can look like any other.
 
@@ -248,13 +248,13 @@ When a page says a cookie that scripts cannot read in its text, the bot and the 
 
 Only the pictures that Freefall and its models get are covered. Pilot covers what it can find as text on the page, and looks again after the picture: when something moved meanwhile, that picture is thrown away. **It does not look for such values in images, canvases, videos and drawings.** They are in the picture as they are, and a model can read what is drawn there.
 
-| What the page shows such a value in | In the picture for the models |
-| --- | --- |
-| Its text, a field, a list, the words that stand for a missing image, a frame of the same site, an open part of the page, the text of a drawing, also where the drawing repeats it (`use`) | Covered |
-| A frame of another site, a closed part of the page | Covered whole, whatever is in it |
-| Text that only a style adds, alone or together with the words right before or after it, in large or small letters | In doubt there is no picture. While that stays so the job goes no further, and ends. Icons, marks and numbers that a style adds are no such value, and change nothing |
-| An image, a canvas, a video and its captions, a drawing from a file of its own | **Not covered.** Pilot does not look inside, and the models get it as it is |
-| Text in another form: scrambled, turned round, or cut in pieces that stand apart | **Not covered.** Pilot does not know it |
+| What the page shows such a value in                                                                                                                                                       | In the picture for the models                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Its text, a field, a list, the words that stand for a missing image, a frame of the same site, an open part of the page, the text of a drawing, also where the drawing repeats it (`use`) | Covered                                                                                                                                                               |
+| A frame of another site, a closed part of the page                                                                                                                                        | Covered whole, whatever is in it                                                                                                                                      |
+| Text that only a style adds, alone or together with the words right before or after it, in large or small letters                                                                         | In doubt there is no picture. While that stays so the job goes no further, and ends. Icons, marks and numbers that a style adds are no such value, and change nothing |
+| An image, a canvas, a video and its captions, a drawing from a file of its own                                                                                                            | **Not covered.** Pilot does not look inside, and the models get it as it is                                                                                           |
+| Text in another form: scrambled, turned round, or cut in pieces that stand apart                                                                                                          | **Not covered.** Pilot does not know it                                                                                                                               |
 
 The person sees the browser as it is: the live view, the small live preview, the still preview and «Save screenshot» are never covered. Only the person whose job it is gets them, and nobody while the browser is [theirs to sign in](#the-person-signs-in), except in the window where they do it. A picture they save is an ordinary file of theirs.
 
@@ -392,12 +392,12 @@ Everything is as before once the job is over, except for the pages that were clo
 
 How many yeses 32 ordinary shapes of a request need. They are invented, written from how such sites are usually made and never tried on a real one, so this shows the rule and says nothing of how often it asks in practice.
 
-| Yeses | Shapes |
-| --- | --- |
-| One (11) | Contact form: plain, with a token, WordPress without a script, Rails, ASP.NET. An order in steps, a booking, a blog comment, classic web mail. A contact form a script sends to the form's own address, in parts or as JSON |
-| Two (18) | WordPress with a script. A contact form with a robot check, or with its source and page. Mail sent by a script: plain, with an identifier and the time, as text and HTML, with an access key in a header, with the mailbox number in the address, JMAP. GraphQL. A chat with a random number. Rich text in pieces or as a tree. A cart, an order with a total the script works out, a ticket with a priority, a change to a profile, a calendar event in UTC |
-| Two, and only the first request leaves (2) | Mail that is saved first and sent after: the draft is saved, the message is not sent. A site that counts the send with a request of its own right after it: the message leaves, the count does not |
-| Never (1) | Data packed or encrypted by the page |
+| Yeses                                      | Shapes                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| One (11)                                   | Contact form: plain, with a token, WordPress without a script, Rails, ASP.NET. An order in steps, a booking, a blog comment, classic web mail. A contact form a script sends to the form's own address, in parts or as JSON                                                                                                                                                                                                                                  |
+| Two (18)                                   | WordPress with a script. A contact form with a robot check, or with its source and page. Mail sent by a script: plain, with an identifier and the time, as text and HTML, with an access key in a header, with the mailbox number in the address, JMAP. GraphQL. A chat with a random number. Rich text in pieces or as a tree. A cart, an order with a total the script works out, a ticket with a priority, a change to a profile, a calendar event in UTC |
+| Two, and only the first request leaves (2) | Mail that is saved first and sent after: the draft is saved, the message is not sent. A site that counts the send with a request of its own right after it: the message leaves, the count does not                                                                                                                                                                                                                                                           |
+| Never (1)                                  | Data packed or encrypted by the page                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 ### The history of a job
 
@@ -456,22 +456,22 @@ And where it asks more than needed:
 
 What a page can send with as it goes away, and what happens to it:
 
-| Way | What Pilot does |
-| --- | --- |
-| `beforeunload`, `pageswap`, `pagehide`, `visibilitychange`, `unload`, with `fetch`, `sendBeacon` or a form | Held. Uncertain when the page stays busy for more than three seconds |
-| The same, listened to only during or after the gesture | Never runs |
-| `freeze`, and a page that wakes up again with Back | Cannot happen: no page is kept |
-| `fetchLater` | Cannot happen: switched off |
-| A timer or a promise of the page that is gone | Never runs |
-| A worker of the page | Waited for, then held |
-| A shared worker | Waited for, then held, or uncertain when it could not be held |
-| A service worker | Waited for, then ended together with its request. It starts again when the site needs it |
-| A service worker that is asleep | Not waited for: it sends nothing. Its requests are held as soon as it wakes |
-| A frame, also of another site, sandboxed, or taken out of the page | As a page of its own |
-| A tab behind or one the gesture closes | As a page of its own |
-| WebSocket, WebRTC and WebTransport, when a script of the page opens one or speaks on it | Held at the call itself. The page is closed when the job ends. After a yes to a card that says so, the page is opened and pressed again |
-| The same, when the browser makes the call by itself, for example a timer on the `send` function alone | Leaves, and the outcome is uncertain |
-| Reports of Chromium itself | Not held |
+| Way                                                                                                        | What Pilot does                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `beforeunload`, `pageswap`, `pagehide`, `visibilitychange`, `unload`, with `fetch`, `sendBeacon` or a form | Held. Uncertain when the page stays busy for more than three seconds                                                                    |
+| The same, listened to only during or after the gesture                                                     | Never runs                                                                                                                              |
+| `freeze`, and a page that wakes up again with Back                                                         | Cannot happen: no page is kept                                                                                                          |
+| `fetchLater`                                                                                               | Cannot happen: switched off                                                                                                             |
+| A timer or a promise of the page that is gone                                                              | Never runs                                                                                                                              |
+| A worker of the page                                                                                       | Waited for, then held                                                                                                                   |
+| A shared worker                                                                                            | Waited for, then held, or uncertain when it could not be held                                                                           |
+| A service worker                                                                                           | Waited for, then ended together with its request. It starts again when the site needs it                                                |
+| A service worker that is asleep                                                                            | Not waited for: it sends nothing. Its requests are held as soon as it wakes                                                             |
+| A frame, also of another site, sandboxed, or taken out of the page                                         | As a page of its own                                                                                                                    |
+| A tab behind or one the gesture closes                                                                     | As a page of its own                                                                                                                    |
+| WebSocket, WebRTC and WebTransport, when a script of the page opens one or speaks on it                    | Held at the call itself. The page is closed when the job ends. After a yes to a card that says so, the page is opened and pressed again |
+| The same, when the browser makes the call by itself, for example a timer on the `send` function alone      | Leaves, and the outcome is uncertain                                                                                                    |
+| Reports of Chromium itself                                                                                 | Not held                                                                                                                                |
 
 ### Compare Pilot with the ordinary tools
 

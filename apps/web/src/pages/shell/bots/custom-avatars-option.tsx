@@ -1,10 +1,10 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import type { Bot } from "@rakazo/contracts";
-import { canCreateAvatarDesigner } from "@rakazo/contracts";
-import { avatarDesignerRequest } from "@rakazo/core";
-import { avatarRequestText } from "@rakazo/i18n/avatar-label";
-import { toast } from "@rakazo/ui-web";
+import type { Bot } from "@secondfire/contracts";
+import { canCreateAvatarDesigner } from "@secondfire/contracts";
+import { avatarDesignerRequest } from "@secondfire/core";
+import { avatarRequestText } from "@secondfire/i18n/avatar-label";
+import { toast } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { readComposerDraft, replaceComposerDraft } from "../../../lib/composer/composer-draft";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";

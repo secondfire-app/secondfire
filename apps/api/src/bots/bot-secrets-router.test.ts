@@ -1,14 +1,14 @@
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import type { Actor, BotSecretMetadata } from "@rakazo/contracts";
+import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
+import type { Actor, BotSecretMetadata } from "@secondfire/contracts";
 import {
   encodeLoginSecret,
   newVaultImportRows,
   parseVaultCsv,
   VAULT_ITEM_LIMIT,
-} from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
@@ -18,7 +18,7 @@ import { handleRpcError } from "../rpc-errors.js";
 const TEST_KEY = ("GEZDGNBV" + "GY3TQOJQ").repeat(2);
 
 const events = vi.hoisted(() => ({ record: vi.fn() }));
-vi.mock("@rakazo/db", async (original) => ({
+vi.mock("@secondfire/db", async (original) => ({
   ...(await original<Record<string, unknown>>()),
   recordSecurityEvent: events.record,
 }));
@@ -31,7 +31,7 @@ type Row = Record<string, unknown>;
 const actor = {
   spaceId: "space-1",
   userId: "user-1",
-  email: "user@rakazo.test",
+  email: "user@secondfire.test",
   isDeploymentOwner: true,
 } satisfies Actor;
 

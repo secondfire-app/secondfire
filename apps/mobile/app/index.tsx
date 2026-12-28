@@ -1,9 +1,9 @@
 import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { SpaceBot, SpaceGroup } from "@rakazo/contracts";
-import { enabledWorkspaceApps } from "@rakazo/contracts";
-import { accountDisplay, chatSnoozed } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { SpaceBot, SpaceGroup } from "@secondfire/contracts";
+import { enabledWorkspaceApps } from "@secondfire/contracts";
+import { accountDisplay, chatSnoozed } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { useQuery } from "@tanstack/react-query";
 import type { Href } from "expo-router";
 import { Redirect, useGlobalSearchParams, useIsFocused, usePathname, useRouter } from "expo-router";

@@ -4,10 +4,10 @@ import type {
   ArtifactStore,
   SandboxProvider,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { createDb, runAsSystem, runAsTenant } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
+import { createDb, runAsSystem, runAsTenant } from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { InMemoryRealtimeFanout } from "../../notifications/realtime.js";
 import { createBackgroundJobHandlers } from "../wakeups/background-job-handlers.js";
@@ -50,7 +50,12 @@ describePostgres("tenant-scoped background jobs (PostgreSQL)", () => {
     });
     for (const t of tenants) {
       await o.user.create({
-        data: { id: t.userId, name: t.name, email: `${t.userId}@rakazo.test`, emailVerified: true },
+        data: {
+          id: t.userId,
+          name: t.name,
+          email: `${t.userId}@secondfire.test`,
+          emailVerified: true,
+        },
       });
       await o.space.create({ data: { id: t.spaceId, organizationId, name: t.name } });
       // SECONDFIRE: guests

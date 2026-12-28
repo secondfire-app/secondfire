@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { LinkFavicons } from "@rakazo/chat-ui/web";
-import { LinkFaviconsContext, RemoteImagesContext } from "@rakazo/chat-ui/web";
+import { useTimeout } from "@secondfire/chat-ui/hooks";
+import type { LinkFavicons } from "@secondfire/chat-ui/web";
+import { LinkFaviconsContext, RemoteImagesContext } from "@secondfire/chat-ui/web";
 import {
   ACCOUNT_EXPORT_PAGE_PATH,
   ACCOUNT_IMPORT_PAGE_PATH,
@@ -10,9 +10,9 @@ import {
   COMPUTER_SIGN_IN_CALLBACK_PATH,
   mcpOAuthAppReturnUrl,
   PAGE_WEB_APP_SPACE_PARAM,
-} from "@rakazo/contracts";
-import { analyticsScreen } from "@rakazo/core";
-import { Button } from "@rakazo/ui-web";
+} from "@secondfire/contracts";
+import { analyticsScreen } from "@secondfire/core";
+import { Button } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from "react-router-dom";

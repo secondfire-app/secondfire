@@ -1,4 +1,4 @@
-import { createReplySwipe, REPLY_OFFSET } from "@rakazo/chat-ui/reply-swipe";
+import { createReplySwipe, REPLY_OFFSET } from "@secondfire/chat-ui/reply-swipe";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { GestureResponderEvent } from "react-native";
 import { Dimensions } from "react-native";

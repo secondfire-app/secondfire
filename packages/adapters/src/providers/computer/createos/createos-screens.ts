@@ -3,8 +3,8 @@ import type {
   ComputerRef,
   ScreenRequest,
   ScreenSession,
-} from "@rakazo/adapter-kit";
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
+} from "@secondfire/adapter-kit";
+import { boundedSandboxCommandTimeoutMs } from "@secondfire/core/node/sandbox-command";
 import { screenSessionKey } from "../../../computers/screens/computer-screens.js";
 import type { CreateOSClient } from "./createos-client.js";
 import {

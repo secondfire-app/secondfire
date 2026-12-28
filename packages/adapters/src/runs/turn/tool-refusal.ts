@@ -1,4 +1,4 @@
-import { containsSecret } from "@rakazo/core";
+import { containsSecret } from "@secondfire/core";
 import { LOCATION_INPUT_UNAVAILABLE } from "../../personal-calendar/mac-app.prompt.js";
 import type { RunContext } from "../assembly/run-context.js";
 

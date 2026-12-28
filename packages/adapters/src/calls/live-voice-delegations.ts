@@ -1,4 +1,4 @@
-import { announcesHangUp, isFarewell } from "@rakazo/core";
+import { announcesHangUp, isFarewell } from "@secondfire/core";
 import { LIVE_VOICE_DELEGATION_REPLIES } from "./live-voice.prompt.js";
 
 const MAX_PENDING_BYTES = 64 * 1024;

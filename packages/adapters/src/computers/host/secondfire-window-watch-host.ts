@@ -1,5 +1,5 @@
-import type { WindowWatchOutcome, WindowWatchProposal } from "@rakazo/contracts";
-import { WindowWatchProposalSchema } from "@rakazo/contracts";
+import type { WindowWatchOutcome, WindowWatchProposal } from "@secondfire/contracts";
+import { WindowWatchProposalSchema } from "@secondfire/contracts";
 import { z } from "zod";
 import { HostScreenError } from "../screens/host-screen.js";
 

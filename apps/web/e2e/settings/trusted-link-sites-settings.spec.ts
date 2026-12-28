@@ -8,7 +8,7 @@ import {
 } from "../helpers/helpers";
 
 test("lists a trusted site in Settings and removes it", async ({ page }, testInfo) => {
-  await signup(page, `trusted-sites-${Date.now()}@rakazo.test`, "password12", "Trusted sites");
+  await signup(page, `trusted-sites-${Date.now()}@secondfire.test`, "password12", "Trusted sites");
   await completeOnboarding(page);
   await rpc(page, "trustedLinkSites/trust", { url: "https://example.com/" });
   const settings = await openUserSettings(page);
@@ -29,7 +29,7 @@ test("opens chat links directly by default and remembers when to ask", async ({
   await page
     .context()
     .route(/^https:\/\/docs\.example\.test\//, (route) => route.fulfill({ body: "Docs" }));
-  await signup(page, `open-links-${Date.now()}@rakazo.test`, "password12", "Open links");
+  await signup(page, `open-links-${Date.now()}@secondfire.test`, "password12", "Open links");
   await completeOnboarding(page);
   // The scripted runtime echoes the prompt back as its reply.
   const composer = page.getByRole("combobox", { name: /^Message/ });

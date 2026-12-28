@@ -1,4 +1,4 @@
-import { flush } from "@rakazo/core/test-async";
+import { flush } from "@secondfire/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { notificationIcon, prepareNotificationIcons, trayIcon } from "./notification-icon.js";
 

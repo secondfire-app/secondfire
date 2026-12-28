@@ -75,7 +75,7 @@ gcloud iam workload-identity-pools providers create-oidc secondfire-oidc \
   --jwk-json-path=/tmp/secondfire-gmail-screen-jwks.json
 ```
 
-   *(Google's default allowed audience for the provider is `https://iam.googleapis.com/projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/secondfire-gmail-screen/providers/secondfire-oidc`, which matches the `aud` claim Secondfire signs automatically.)*
+_(Google's default allowed audience for the provider is `https://iam.googleapis.com/projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/secondfire-gmail-screen/providers/secondfire-oidc`, which matches the `aud` claim Secondfire signs automatically.)_
 
 5. Allow only this federated subject to impersonate the Model Armor service account (`roles/iam.workloadIdentityUser`):
 

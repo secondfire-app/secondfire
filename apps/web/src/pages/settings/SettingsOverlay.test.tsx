@@ -6,8 +6,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 
-vi.mock("@rakazo/ui-web", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@rakazo/ui-web")>()),
+vi.mock("@secondfire/ui-web", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@secondfire/ui-web")>()),
   Button: ({ children, ...props }: React.ComponentProps<"button">) => (
     <button type="button" {...props}>
       {children}

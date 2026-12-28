@@ -3,10 +3,10 @@ import { createReadStream, createWriteStream, existsSync, globSync, statSync } f
 import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
-import type { createApp } from "@rakazo/api/app";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
-import type { runAsSystem as RunAsSystem } from "@rakazo/db";
-import { stageSecondfireMigrations } from "@rakazo/secondfire/stage-migrations"; // SECONDFIRE: install
+import type { createApp } from "@secondfire/api/app";
+import { loadRootEnv } from "@secondfire/core/node/load-root-env";
+import type { runAsSystem as RunAsSystem } from "@secondfire/db";
+import { stageSecondfireMigrations } from "@secondfire/secondfire/stage-migrations"; // SECONDFIRE: install
 import { TEST_BILLING_CONFIGURATION } from "../billing-configuration.js";
 import { createModelConnectionFixtureFetch } from "../model-connection-fixture.js";
 import { pinLocalSecretStore } from "../pin-secret-store.js";
@@ -98,7 +98,7 @@ async function main() {
     process.env.BILLING_CONFIGURATION = JSON.stringify(TEST_BILLING_CONFIGURATION);
     if (!integration) {
       process.env.PHONE_CALLS_ENABLED = "true";
-      process.env.INBOUND_EMAIL_DOMAIN = "bots.rakazo.test";
+      process.env.INBOUND_EMAIL_DOMAIN = "bots.secondfire.test";
       process.env.INBOUND_EMAIL_SECRET = "test-inbound-email-secret-test-32chars";
       // The offline wallet, so Settings shows Wallet and sign-in completes without a provider.
       process.env.PAYMENT_WALLET_PROVIDER = "emulator";
@@ -136,7 +136,7 @@ async function main() {
     }
     process.env.CI = "1";
 
-    await runProcess("pnpm", ["--filter", "@rakazo/db", "generate"], process.env);
+    await runProcess("pnpm", ["--filter", "@secondfire/db", "generate"], process.env);
 
     const playwrightEnv = !integration
       ? {
@@ -147,7 +147,7 @@ async function main() {
           VITE_DEFAULT_UI_LOCALE: "en",
         }
       : undefined;
-    // Start shard discovery after Prisma generate (some nightly specs import @rakazo/db) so it
+    // Start shard discovery after Prisma generate (some nightly specs import @secondfire/db) so it
     // overlaps migrations and API boot without racing on the generated client.
     const balancedSpecsPromise =
       playwrightEnv && shard && !e2eSpec && !e2eGrep
@@ -156,7 +156,10 @@ async function main() {
     // Avoid unhandled rejection if migrations or API boot fail before we await shard discovery.
     balancedSpecsPromise.catch(() => undefined);
 
-    const [adapters, db] = await Promise.all([import("@rakazo/adapters"), import("@rakazo/db")]);
+    const [adapters, db] = await Promise.all([
+      import("@secondfire/adapters"),
+      import("@secondfire/db"),
+    ]);
     await migrateOrRestoreSchema(migrationUrl, db, adapters);
     await db.provisionRuntimeRole(migrationUrl, databaseUrl);
 
@@ -222,7 +225,7 @@ async function main() {
     } = adapters;
     const { drainUnscopedDatabaseAccess, runAsSystem } = db;
     const [{ createApp }, { serve }] = await Promise.all([
-      import("@rakazo/api/app"),
+      import("@secondfire/api/app"),
       import("@hono/node-server"),
     ]);
     const thirdParties = new ThirdPartyConnectorEmulator();
@@ -292,7 +295,7 @@ async function main() {
           "pnpm",
           [
             "--filter",
-            "@rakazo/web",
+            "@secondfire/web",
             "exec",
             "playwright",
             "test",
@@ -414,8 +417,8 @@ async function waitForHealth(url: string, ms: number) {
 
 async function migrateOrRestoreSchema(
   migrationUrl: string,
-  db: typeof import("@rakazo/db"),
-  adapters: typeof import("@rakazo/adapters"),
+  db: typeof import("@secondfire/db"),
+  adapters: typeof import("@secondfire/adapters"),
 ) {
   const schemaCachePath = process.env.CI_POSTGRES_SCHEMA_CACHE?.trim();
   const containerName = process.env.CI_POSTGRES_CONTAINER?.trim();

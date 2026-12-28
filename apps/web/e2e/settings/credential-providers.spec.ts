@@ -45,7 +45,7 @@ test("shows a connected credential provider in the vault and offers a login from
 }, testInfo) => {
   await page.route("**/rpc/credentialProviders/status", answer(status));
   await page.route("**/rpc/credentialProviders/logins", answer([]));
-  await signup(page, `providers-${Date.now()}@rakazo.test`, "password12", "Provider Owner");
+  await signup(page, `providers-${Date.now()}@secondfire.test`, "password12", "Provider Owner");
   await completeOnboarding(page);
   const settings = await openUserSettings(page, "vault");
   const vault = settings.getByTestId("vault");
@@ -99,7 +99,12 @@ test("chooses a shared collection and its bots before showing logins", async ({
     return route.fulfill({ json: { json: connection() } });
   });
 
-  await signup(page, `providers-share-${Date.now()}@rakazo.test`, "password12", "Provider Owner");
+  await signup(
+    page,
+    `providers-share-${Date.now()}@secondfire.test`,
+    "password12",
+    "Provider Owner",
+  );
   await completeOnboarding(page);
   const settings = await openUserSettings(page, "vault");
   const provider = settings.getByTestId("vault").getByTestId("credential-provider");

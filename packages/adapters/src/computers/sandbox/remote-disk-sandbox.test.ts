@@ -10,7 +10,7 @@ import type {
   RemoteDiskMount,
   RemoteDiskProvider,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   RemoteDiskHomeRecord,

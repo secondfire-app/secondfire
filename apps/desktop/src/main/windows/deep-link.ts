@@ -1,6 +1,6 @@
-import { DESKTOP_MCP_OAUTH_STATE_PREFIX } from "@rakazo/contracts";
-import { isBotChatRouteId, isReservedAppSegment } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import { DESKTOP_MCP_OAUTH_STATE_PREFIX } from "@secondfire/contracts";
+import { isBotChatRouteId, isReservedAppSegment } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import type { BrowserWindow } from "electron";
 import { sessionPartitionForServerUrl } from "../setup/setup-config.js";
 import { isOfflineRecovering } from "./offline-recovery.js";

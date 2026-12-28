@@ -5,7 +5,7 @@ import type {
   Bot,
   BotAvatarSet,
   SignInProvider,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   APP_LOCALE_LABELS,
   accountDisplay,
@@ -14,7 +14,7 @@ import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   sameTimeZone,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   Button,
   Field,
@@ -26,7 +26,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";

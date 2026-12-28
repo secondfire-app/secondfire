@@ -9,8 +9,8 @@ import type {
   MemoryStore,
   PortableFile,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
 import { ArkbrainMemoryStore } from "../providers/memory/arkbrain/arkbrain-memory-store.js";
 import { spaceMemoryConnection } from "../providers/memory/arkbrain/organization-memory.js";
 

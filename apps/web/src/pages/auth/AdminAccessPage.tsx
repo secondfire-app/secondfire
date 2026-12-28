@@ -1,6 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { AccessGrant, AccessGrantInput } from "@rakazo/contracts";
-import { formatBillingAmount } from "@rakazo/i18n/billing";
+import type { AccessGrant, AccessGrantInput } from "@secondfire/contracts";
+import { formatBillingAmount } from "@secondfire/i18n/billing";
 import {
   Badge,
   Button,
@@ -11,7 +11,7 @@ import {
   SectionHeading,
   Spinner,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import type { FormEvent } from "react";

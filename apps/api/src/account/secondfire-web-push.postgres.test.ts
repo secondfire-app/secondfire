@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { asSystem, createDb, runAsSystem } from "@rakazo/db";
+import { asSystem, createDb, runAsSystem } from "@secondfire/db";
 import { expect, it } from "vitest";
 import { resetAccountPassword } from "../cli/admin/account-password-reset.js";
 import type { AccountStatusDeps } from "./account-status.js";

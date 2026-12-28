@@ -5,7 +5,7 @@ import {
   flameLook,
   chatUserBubbleColors as originalBubble,
   resolvePersonaColorDef as originalColor,
-} from "@rakazo/core";
+} from "@secondfire/core";
 
 export function isSecondfireRenderer() {
   return typeof document !== "undefined" && document.documentElement.dataset.koalaPilot === "true";

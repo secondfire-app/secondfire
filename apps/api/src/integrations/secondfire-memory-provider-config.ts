@@ -1,6 +1,6 @@
-import type { Actor, SettingsScope } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels";
+import type { Actor, SettingsScope } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { pilotWorkspaceInsider } from "@secondfire/secondfire/data-levels";
 import type { serializeSpaceMemoryConfig } from "./memory-provider-config.js";
 
 type Serializer = typeof serializeSpaceMemoryConfig;

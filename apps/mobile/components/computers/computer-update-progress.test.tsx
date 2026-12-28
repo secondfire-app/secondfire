@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import type { ComputerUpdate } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import type { ComputerUpdate } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";

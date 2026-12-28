@@ -1,17 +1,17 @@
-import type { MessageReaction, RpcOutput } from "@rakazo/contracts";
+import type { MessageReaction, RpcOutput } from "@secondfire/contracts";
 import {
   MAX_REPLY_QUOTES,
   MessageBlock,
   REPLY_QUOTE_COMMENT_MAX_LENGTH,
   truncateReplyQuote,
-} from "@rakazo/contracts";
-import { sideChatQuestion } from "@rakazo/core/composer-slash";
+} from "@secondfire/contracts";
+import { sideChatQuestion } from "@secondfire/core/composer-slash";
 import {
   importSetupStateInput,
   isImportSetupComplete,
   isImportSetupDone,
-} from "@rakazo/core/import-setup";
-import type { LiveThreadMessage, ThreadSnapshotEvent } from "@rakazo/core/live-thread";
+} from "@secondfire/core/import-setup";
+import type { LiveThreadMessage, ThreadSnapshotEvent } from "@secondfire/core/live-thread";
 import {
   appendNewerThreadPage,
   applyThreadSendReceipt,
@@ -24,15 +24,15 @@ import {
   recordThreadImageSkips,
   reduceThreadSnapshot,
   rememberTerminalRun,
-} from "@rakazo/core/live-thread";
-import { pageReply } from "@rakazo/core/page-links";
+} from "@secondfire/core/live-thread";
+import { pageReply } from "@secondfire/core/page-links";
 import {
   isPendingTakeoverComputer,
   isSecretAskBlock,
   MESSAGE_REACTIONS,
-} from "@rakazo/core/thread-cards";
-import { isRetiredImportSetup } from "@rakazo/core/tool-activity";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/core/thread-cards";
+import { isRetiredImportSetup } from "@secondfire/core/tool-activity";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { Overlay, Result, Sources, Store } from "../../app.contract.d.ts";
 import type { LiveEnd } from "../api/client.ts";
 import { ApiError, KEPT, Refusal, reply, rethrowBake, rpc, rpcStream } from "../api/client.ts";
@@ -396,7 +396,7 @@ export const threadSources: Pick<
         (entry) => entry.id === messageId,
       );
       if (!message) throw new Refusal("That passage can’t be quoted.");
-      const { deriveMessageQuote } = await import("@rakazo/core/message-quote");
+      const { deriveMessageQuote } = await import("@secondfire/core/message-quote");
       const blocks = message.blocks as MessageBlock[];
       const format = message.role === "user" ? "plain-text" : "markdown";
       const original = deriveMessageQuote(blocks, hint, format);

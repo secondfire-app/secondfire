@@ -8,7 +8,7 @@ import {
 } from "../helpers/helpers";
 
 test("Enter picks the highlighted slash skill instead of sending", async ({ page }, testInfo) => {
-  await signup(page, `slash-enter-${Date.now()}@rakazo.test`, "password12", "Slash Owner");
+  await signup(page, `slash-enter-${Date.now()}@secondfire.test`, "password12", "Slash Owner");
   await completeOnboarding(page);
   const descriptionPrefix = `Review 👍🏽 ${"i".repeat(60)}`;
   await rpc(page, "agentSkills/create", {
@@ -37,7 +37,7 @@ test("Enter picks the highlighted slash skill instead of sending", async ({ page
 });
 
 test("a slash skill picked mid-message keeps the words around it", async ({ page }, testInfo) => {
-  await signup(page, `slash-inline-${Date.now()}@rakazo.test`, "password12", "Slash Owner");
+  await signup(page, `slash-inline-${Date.now()}@secondfire.test`, "password12", "Slash Owner");
   await completeOnboarding(page);
   await rpc(page, "agentSkills/create", {
     content: [
@@ -64,7 +64,7 @@ test("a slash skill picked mid-message keeps the words around it", async ({ page
 });
 
 test("every slash pick adds another skill to the message", async ({ page }, testInfo) => {
-  await signup(page, `slash-several-${Date.now()}@rakazo.test`, "password12", "Slash Owner");
+  await signup(page, `slash-several-${Date.now()}@secondfire.test`, "password12", "Slash Owner");
   await completeOnboarding(page);
   for (const name of ["weekly-review", "release-notes"]) {
     await rpc(page, "agentSkills/create", {
@@ -99,7 +99,7 @@ test("diagnose opens a copyable report without sharing chat text", async ({
   context,
 }, testInfo) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await signup(page, `diagnose-${Date.now()}@rakazo.test`, "password12", "Demo");
+  await signup(page, `diagnose-${Date.now()}@secondfire.test`, "password12", "Demo");
   await completeOnboarding(page);
   const composer = page.getByRole("combobox", { name: /^Message/ });
   await expect(composer).toBeVisible();

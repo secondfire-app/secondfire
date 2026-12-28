@@ -1,20 +1,20 @@
-import { ChatMarkdown } from "@rakazo/chat-ui/web";
-import type { SecondfireAppearance } from "@rakazo/secondfire-brand/appearance";
+import { ChatMarkdown } from "@secondfire/chat-ui/web";
+import type { SecondfireAppearance } from "@secondfire/secondfire-brand/appearance";
 import {
   SECONDFIRE_EARS,
   SECONDFIRE_FURS,
   SECONDFIRE_NOSES,
-} from "@rakazo/secondfire-brand/appearance";
-import { SECONDFIRE_COLORLESS_FUR } from "@rakazo/secondfire-brand/drawing";
-import { guide } from "@rakazo/secondfire-brand/guide";
-import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences";
+} from "@secondfire/secondfire-brand/appearance";
+import { SECONDFIRE_COLORLESS_FUR } from "@secondfire/secondfire-brand/drawing";
+import { guide } from "@secondfire/secondfire-brand/guide";
+import { SecondfirePreferencesContext } from "@secondfire/secondfire-brand/preferences";
 import {
   isSecondfireRenderer,
   SecondfireFace,
   SecondfireLogo,
   useSecondfireAppearance,
-} from "@rakazo/secondfire-brand/web";
-import { Button, Input, Switch } from "@rakazo/ui-web";
+} from "@secondfire/secondfire-brand/web";
+import { Button, Input, Switch } from "@secondfire/ui-web";
 import { useContext, useEffect, useId, useState } from "react";
 import { ActionForm, optionsOf, Picker, Result } from "./page-controls.js";
 import type { Agent, Named, NewsEntry, PilotPage } from "./page-data.js";

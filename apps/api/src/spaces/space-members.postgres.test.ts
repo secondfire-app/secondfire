@@ -1,9 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { FakeSandboxProvider, listVaultItems } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import { FakeSandboxProvider, listVaultItems } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   claimSpacesLeavingWithAccount,
@@ -19,7 +19,7 @@ import {
   personalOrganizationIds,
   recordAuditEvent,
   runAsTenant,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { mountBotAvatarFiles, rosterAvatarFile } from "../bots/bot-avatar-file.js";

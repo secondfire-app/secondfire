@@ -1,4 +1,4 @@
-import { isRecord } from "@rakazo/core";
+import { isRecord } from "@secondfire/core";
 import type { ActionOutcome } from "./secondfire-interrupted-actions.prompt.js";
 
 /**

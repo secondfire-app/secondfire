@@ -1,5 +1,9 @@
-import type { MemoryProviderDescriptor, SettingsScope, SpaceMemoryConfig } from "@rakazo/contracts";
-import { initialSettingsValues, settingsSubmission } from "@rakazo/core/provider-settings-form";
+import type {
+  MemoryProviderDescriptor,
+  SettingsScope,
+  SpaceMemoryConfig,
+} from "@secondfire/contracts";
+import { initialSettingsValues, settingsSubmission } from "@secondfire/core/provider-settings-form";
 import type { Sources, Store } from "../../app.contract.d.ts";
 import { ApiError, KEPT, Refusal, reply, rpc, serverBase } from "../api/client.ts";
 

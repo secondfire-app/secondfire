@@ -1,7 +1,7 @@
-import type { ComputerFileEntry } from "@rakazo/adapter-kit";
-import { SandboxFileTooLargeError } from "@rakazo/adapter-kit";
-import { computerServesBot } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import type { ComputerFileEntry } from "@secondfire/adapter-kit";
+import { SandboxFileTooLargeError } from "@secondfire/adapter-kit";
+import { computerServesBot } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 import {
   normalizeWorkspacePath,

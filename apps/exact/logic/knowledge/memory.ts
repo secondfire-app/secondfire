@@ -1,9 +1,9 @@
-import type { MemoryDocument } from "@rakazo/contracts";
+import type { MemoryDocument } from "@secondfire/contracts";
 import {
   isDeletableMemoryDocument,
   isEmptyBotMemory,
   omittedMemoryKilobytes,
-} from "@rakazo/contracts/bot-memory";
+} from "@secondfire/contracts/bot-memory";
 import type { Result, Sources, Store } from "../../app.contract.d.ts";
 import { ApiError, reply, rpc } from "../api/client.ts";
 

@@ -1,6 +1,6 @@
-import type { ConnectorApp } from "@rakazo/adapter-kit";
-import { isBackgroundRunTrigger, redactSecrets } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import type { ConnectorApp } from "@secondfire/adapter-kit";
+import { isBackgroundRunTrigger, redactSecrets } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { executeCloudAgentTool } from "../../cloud-agents/cloud-agent-service.js";
 import { connectApp } from "../../integrations/connect-app.js";
 import { withAllowedConnections } from "../../integrations/connection-context.js";

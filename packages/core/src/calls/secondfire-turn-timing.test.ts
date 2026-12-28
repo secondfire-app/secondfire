@@ -1,4 +1,4 @@
-import type { VoiceTiming } from "@rakazo/contracts";
+import type { VoiceTiming } from "@secondfire/contracts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createCallTurnTiming } from "./secondfire-turn-timing.js";
 

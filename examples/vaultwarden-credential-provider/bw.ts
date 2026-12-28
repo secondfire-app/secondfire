@@ -522,7 +522,7 @@ export async function buildCatalog(
         ...(collection ? ["--collectionid", collection] : []),
       ]);
       const items = parseBwJson<BwItem[]>(raw, `${account.id}'s items`);
-      // An empty catalog makes Rakazo drop the account's mirrored logins, so odd output must fail.
+      // An empty catalog makes Secondfire drop the account's mirrored logins, so odd output must fail.
       if (!Array.isArray(items))
         throw new Error(`bw returned unexpected output for ${account.id}.`);
       const listed: CatalogItem[] = [];

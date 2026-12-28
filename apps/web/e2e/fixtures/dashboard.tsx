@@ -1,6 +1,6 @@
 import { I18nProvider } from "@lingui/react";
-import type { DashboardCardItem, ThreadMessage } from "@rakazo/contracts";
-import { WORKSPACE_APPS } from "@rakazo/contracts";
+import type { DashboardCardItem, ThreadMessage } from "@secondfire/contracts";
+import { WORKSPACE_APPS } from "@secondfire/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";

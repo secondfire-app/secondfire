@@ -1,7 +1,7 @@
-import type { HistoryToolStep, RunTrigger } from "@rakazo/contracts";
-import { RUN_TRIGGERS } from "@rakazo/contracts";
-import { appendToolCallSegment } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import type { HistoryToolStep, RunTrigger } from "@secondfire/contracts";
+import { RUN_TRIGGERS } from "@secondfire/contracts";
+import { appendToolCallSegment } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { describe, expect, it, vi } from "vitest";
 import type { ReplyState, RunContext } from "../assembly/run-context.js";
 import { redactBlocks } from "../assembly/run-messages.js";

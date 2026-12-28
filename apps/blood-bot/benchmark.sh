@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 test -x /Applications/Rakazo.app/Contents/MacOS/Rakazo || { echo "Install Rakazo.app in Applications." >&2; exit 1; }
 if [[ ${1:-} == --exact ]]; then
-  : "${EXACT_MAC_BIN:?Set EXACT_MAC_BIN to the local Rakazo Exact development executable}"
+  : "${EXACT_MAC_BIN:?Set EXACT_MAC_BIN to the local Secondfire Exact development executable}"
   test -x "$EXACT_MAC_BIN"
 fi
 mkdir -p test-report/blood-bot

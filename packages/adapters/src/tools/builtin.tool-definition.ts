@@ -1,5 +1,5 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
-import { FLEET_TOOL_NAMES } from "@rakazo/contracts";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
+import { FLEET_TOOL_NAMES } from "@secondfire/contracts";
 import { readUsageTool } from "../billing/read-usage.tool-definition.js";
 import { devSandboxToolDefinition } from "../computers/dev-sandboxes/dev-sandbox.tool-definition.js";
 import { connectCredentialProxyTool } from "../credential-proxy/credential-proxy.tool-definition.js";

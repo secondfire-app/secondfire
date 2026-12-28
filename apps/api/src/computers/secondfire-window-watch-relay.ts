@@ -1,6 +1,6 @@
-import type { UserDeviceGateway } from "@rakazo/adapters";
-import type { WindowWatchProposal } from "@rakazo/contracts";
-import { WINDOW_WATCH_MAX_FRAME_LENGTH } from "@rakazo/contracts";
+import type { UserDeviceGateway } from "@secondfire/adapters";
+import type { WindowWatchProposal } from "@secondfire/contracts";
+import { WINDOW_WATCH_MAX_FRAME_LENGTH } from "@secondfire/contracts";
 
 type Actor = { userId: string; spaceId: string };
 type DeviceRequest = Parameters<UserDeviceGateway["request"]>[1];

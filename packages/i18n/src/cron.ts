@@ -1,6 +1,11 @@
 import { ph, t } from "@lingui/core/macro";
-import type { CronLabels, CronUnit } from "@rakazo/core";
-import { ENGLISH_CRON_LABELS, localizedClock, polishInterval, russianInterval } from "@rakazo/core";
+import type { CronLabels, CronUnit } from "@secondfire/core";
+import {
+  ENGLISH_CRON_LABELS,
+  localizedClock,
+  polishInterval,
+  russianInterval,
+} from "@secondfire/core";
 
 const SUFFIX_INTERVAL_LOCALES = new Set(["ja", "zh-CN", "zh-TW"]);
 

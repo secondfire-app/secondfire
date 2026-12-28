@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { refreshQueriesAfterSignal } from "@rakazo/core";
-import { meetingAttendeesLabel, transcriptTime } from "@rakazo/i18n/meeting";
+import { refreshQueriesAfterSignal } from "@secondfire/core";
+import { meetingAttendeesLabel, transcriptTime } from "@secondfire/i18n/meeting";
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, View } from "react-native";
 import { SettingsGroup, SettingsRow } from "../components/settings/settings-group";

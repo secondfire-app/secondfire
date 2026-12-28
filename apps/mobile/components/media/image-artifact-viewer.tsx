@@ -1,6 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { isMarkableImageMimeType } from "@rakazo/contracts";
+import { isMarkableImageMimeType } from "@secondfire/contracts";
 import type { ComponentRef } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";

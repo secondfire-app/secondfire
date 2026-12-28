@@ -1,5 +1,5 @@
-import type { SpeechRate } from "@rakazo/core";
-import { DEFAULT_SPEECH_RATE } from "@rakazo/core";
+import type { SpeechRate } from "@secondfire/core";
+import { DEFAULT_SPEECH_RATE } from "@secondfire/core";
 import type { AudioPlayer } from "expo-audio";
 import { createAudioPlayer } from "expo-audio";
 import { enterReadAloudAudio } from "../voice/voice";

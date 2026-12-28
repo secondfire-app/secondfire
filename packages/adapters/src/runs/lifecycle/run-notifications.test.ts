@@ -1,4 +1,4 @@
-import type { NotificationMessage } from "@rakazo/adapter-kit";
+import type { NotificationMessage } from "@secondfire/adapter-kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { notifyMemberMessage, notifyMemorySuggestion, notifyRun } from "./run-notifications.js";
@@ -13,8 +13,8 @@ afterEach(() => {
 // Each person's own unread count: Ada has 2 unread chats, Bea 5.
 const snoozing = vi.hoisted(() => new Set<string>());
 const muted = vi.hoisted(() => new Map<string, boolean>());
-vi.mock("@rakazo/db", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@rakazo/db")>()),
+vi.mock("@secondfire/db", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@secondfire/db")>()),
   runAsSystem: (_reason: string, action: () => unknown) => action(),
   countUnreadInboxChats: async (_: unknown, { userId }: { userId: string }) =>
     userId === "user-1" ? 2 : 5,

@@ -1,4 +1,4 @@
-import { PAGE_APP_API_PATH, PAGE_APP_TOKEN_PREFIX } from "@rakazo/contracts";
+import { PAGE_APP_API_PATH, PAGE_APP_TOKEN_PREFIX } from "@secondfire/contracts";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { mountPageAppRoutes } from "./page-app-routes.js";
@@ -90,7 +90,7 @@ describe("mountPageAppRoutes", () => {
 
   it("returns 499 without subscribing when the request signal is already aborted", async () => {
     const { app, followSpaceChanges } = fixture();
-    const request = new Request(`https://rakazo.example.test${PAGE_APP_API_PATH}/changes`, {
+    const request = new Request(`https://secondfire.example.test${PAGE_APP_API_PATH}/changes`, {
       headers: { authorization: `Bearer ${PAGE_APP_TOKEN_PREFIX}${"a".repeat(43)}` },
       signal: AbortSignal.abort(),
     });

@@ -1,13 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useMemberBudget } from "@rakazo/chat-ui/settings";
+import { useMemberBudget } from "@secondfire/chat-ui/settings";
 import type {
   OrganizationInvitation,
   OrganizationMember,
   OrganizationMembers,
-} from "@rakazo/contracts";
-import type { MemberFilter } from "@rakazo/core";
-import { accountDisplay, invitationAddresses } from "@rakazo/core";
-import { organizationMemberView } from "@rakazo/i18n/member-usage";
+} from "@secondfire/contracts";
+import type { MemberFilter } from "@secondfire/core";
+import { accountDisplay, invitationAddresses } from "@secondfire/core";
+import { organizationMemberView } from "@secondfire/i18n/member-usage";
 import {
   Badge,
   Button,
@@ -21,7 +21,7 @@ import {
   Input,
   SectionHeading,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { MoreHorizontal, X } from "lucide-react";
 import { useId, useState } from "react";

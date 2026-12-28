@@ -3,7 +3,7 @@ import { rename, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getHeapStatistics } from "node:v8";
-import { bestEffort, getLogger, logSinkHealth } from "@rakazo/logging";
+import { bestEffort, getLogger, logSinkHealth } from "@secondfire/logging";
 
 export const WORKER_HEALTH_FILE = join(tmpdir(), "rakazo-worker-health.json");
 

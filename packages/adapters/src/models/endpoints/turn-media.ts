@@ -1,7 +1,7 @@
 import type { Api, Model, SimpleStreamOptions } from "@earendil-works/pi-ai";
-import type { AgentRunModel, AgentRunRequest } from "@rakazo/adapter-kit";
-import { isRecord } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import type { AgentRunModel, AgentRunRequest } from "@secondfire/adapter-kit";
+import { isRecord } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { modelProviderDefinition } from "../model-provider-registry.js";
 
 /** Keep attachment bytes out of transcripts, checkpoints and fallback requests. */

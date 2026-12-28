@@ -1,5 +1,5 @@
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { meetingSummaryInstruction, recordedSpeech } from "@rakazo/contracts";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import { meetingSummaryInstruction, recordedSpeech } from "@secondfire/contracts";
 import {
   expandSkillReferencesInPrompt,
   formatSkillRunPrompt,
@@ -9,8 +9,8 @@ import {
   promptInvokesSkill,
   redactSecrets,
   renderBotDirectory,
-} from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import { loadBotGroupDirectory } from "../../bots/group-handoff.js";
 import { parsePlaybook } from "../../bots/teaching-session.js";
 import { interruptedReply } from "../../calls/secondfire-call-turns.js"; // SECONDFIRE: call-answer

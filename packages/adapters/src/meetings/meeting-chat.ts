@@ -1,6 +1,6 @@
-import { sliceWellFormed } from "@rakazo/core";
-import type { Message, Prisma, PrismaClient } from "@rakazo/db";
-import { mayBeChannelMessage } from "@rakazo/db";
+import { sliceWellFormed } from "@secondfire/core";
+import type { Message, Prisma, PrismaClient } from "@secondfire/db";
+import { mayBeChannelMessage } from "@secondfire/db";
 import {
   meetingAttendeesForModel,
   meetingTranscriptText,

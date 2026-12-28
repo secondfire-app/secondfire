@@ -1,4 +1,4 @@
-import type { HistoryToolStep, MessageBlock } from "@rakazo/contracts";
+import type { HistoryToolStep, MessageBlock } from "@secondfire/contracts";
 import {
   callIdFromClientNonce,
   isBackgroundRunTrigger,
@@ -6,8 +6,8 @@ import {
   redactSecrets,
   replySecretRanges,
   splitToolHistory,
-} from "@rakazo/core";
-import type { Prisma, RunLease } from "@rakazo/db";
+} from "@secondfire/core";
+import type { Prisma, RunLease } from "@secondfire/db";
 import {
   appendEventInTransaction,
   assertRunCanWriteHistory,
@@ -15,8 +15,8 @@ import {
   createThreadMessageInTransaction,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 

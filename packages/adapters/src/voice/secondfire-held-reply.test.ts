@@ -1,6 +1,10 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { AdapterContext, RealtimeVoiceEvent, RealtimeVoiceSession } from "@rakazo/adapter-kit";
+import type {
+  AdapterContext,
+  RealtimeVoiceEvent,
+  RealtimeVoiceSession,
+} from "@secondfire/adapter-kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";

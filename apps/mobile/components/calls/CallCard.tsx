@@ -1,7 +1,7 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { accountDisplay, hangUpAndStop } from "@rakazo/core"; // SECONDFIRE: continuous-voice
-import { typeScale } from "@rakazo/ui-tokens";
+import { accountDisplay, hangUpAndStop } from "@secondfire/core"; // SECONDFIRE: continuous-voice
+import { typeScale } from "@secondfire/ui-tokens";
 import { useQuery } from "@tanstack/react-query";
 import { AudioModule } from "expo-audio";
 import { useKeepAwake } from "expo-keep-awake";

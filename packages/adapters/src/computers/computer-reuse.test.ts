@@ -1,9 +1,9 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import path from "node:path";
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import type * as Db from "@rakazo/db";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { computerServesBot } from "@rakazo/db";
+import type { AdapterContext } from "@secondfire/adapter-kit";
+import type * as Db from "@secondfire/db";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
+import { computerServesBot } from "@secondfire/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DockerSandboxProvider } from "../providers/computer/docker/docker-sandbox.js";
 import { FakeSandboxProvider } from "../providers/computer/fake/fake-sandbox.js";
@@ -13,7 +13,7 @@ import { ComputerBusyError, provisionComputer } from "./computer-lifecycle.js";
 import { HostAwareSandbox } from "./sandbox/host-aware-sandbox.js";
 
 // The plan's size is read from billing, which these Prisma doubles do not model.
-vi.mock("@rakazo/db", async (importOriginal) => ({
+vi.mock("@secondfire/db", async (importOriginal) => ({
   ...(await importOriginal<typeof Db>()),
   planComputerSize: vi.fn(async () => "standard"),
   planComputerStart: vi.fn(async () => ({ size: "standard", trial: false })),

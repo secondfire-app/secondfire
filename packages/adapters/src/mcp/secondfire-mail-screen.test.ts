@@ -12,12 +12,16 @@ import {
   ListToolsRequestSchema,
   McpError,
 } from "@modelcontextprotocol/sdk/types.js";
-import type { AppTriggerProvider, NormalizedAppTriggerEvent, ToolAsk } from "@rakazo/adapter-kit";
-import { CATALOG_APPROVAL_TOOL } from "@rakazo/contracts";
-import { expectLinearTime } from "@rakazo/contracts/test-timing";
-import type { PrismaClient } from "@rakazo/db";
-import type { LogEvent } from "@rakazo/logging";
-import { createLogger, installLogger } from "@rakazo/logging";
+import type {
+  AppTriggerProvider,
+  NormalizedAppTriggerEvent,
+  ToolAsk,
+} from "@secondfire/adapter-kit";
+import { CATALOG_APPROVAL_TOOL } from "@secondfire/contracts";
+import { expectLinearTime } from "@secondfire/contracts/test-timing";
+import type { PrismaClient } from "@secondfire/db";
+import type { LogEvent } from "@secondfire/logging";
+import { createLogger, installLogger } from "@secondfire/logging";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { boundDirectApprovalRequest } from "../approvals/approval-effect.js";
 import { AppTriggerRegistry } from "../providers/triggers/configured.js";

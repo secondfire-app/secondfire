@@ -1,11 +1,11 @@
-import { bestEffort } from "@rakazo/logging/best-effort";
-import type { AppearancePreference, ResolvedAppearance } from "@rakazo/ui-tokens";
+import { bestEffort } from "@secondfire/logging/best-effort";
+import type { AppearancePreference, ResolvedAppearance } from "@secondfire/ui-tokens";
 import {
   normalizeAppearancePreference,
   resolveAppearance,
   UI_APPEARANCE_STORAGE_KEY,
   webTokensForAppearance,
-} from "@rakazo/ui-tokens";
+} from "@secondfire/ui-tokens";
 import { createStoredPreference } from "./stored-preference";
 
 export type { AppearancePreference, ResolvedAppearance };

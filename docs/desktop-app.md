@@ -1,6 +1,6 @@
 # Desktop app
 
-The desktop app for Mac, Windows and Linux runs the same Rakazo as the web, and can also run
+The desktop app for Mac, Windows and Linux runs the same Secondfire as the web, and can also run
 everything on your own computer.
 
 ## Install
@@ -12,8 +12,8 @@ Download it from [rakazo.com](https://rakazo.com). On Windows you can also insta
 
 The first time it opens, the app asks which server to use:
 
-- **Rakazo Cloud**: sign in to your rakazo.com account.
-- **This computer**: run your own Rakazo locally in Docker. If Docker isn't installed, the app offers
+- **Secondfire Cloud**: sign in to your rakazo.com account.
+- **This computer**: run your own Secondfire locally in Docker. If Docker isn't installed, the app offers
   the Docker Desktop download (Docker Engine on Linux) and carries on by itself once Docker is
   installed and open; if Docker is installed but stopped, the app opens it. Everything, including
   your bots' computers, then runs on your machine. It is yours alone: once you create your account,
@@ -21,10 +21,10 @@ The first time it opens, the app asks which server to use:
   To connect a phone on an always-on host, turn on **Phone access** in **Settings → Computers & phones**
   and scan the pairing QR code from the mobile app
   ([details](./self-host-clients.md#desktop-this-computer-servers)).
-- **Existing instance**: connect to a Rakazo server you or your team already run. Enter its
+- **Existing instance**: connect to a Secondfire server you or your team already run. Enter its
   **Server address** and choose **Check connection**.
 
-To switch later, pick a previously used server in the app menu or use **Change Rakazo Server…**
+To switch later, pick a previously used server in the app menu or use **Change Secondfire Server…**
 (Cmd+Shift+K, or Ctrl+Shift+K on Windows and Linux). Each server keeps its own sign-in.
 To keep the current server open, choose **Open Server in New Window** and pick another saved
 server. Choosing a server that already has a window brings it to the front.
@@ -42,7 +42,7 @@ files.
   their own isolated computers, or **Use this Mac** (**Use this computer** on Windows and Linux) to
   let them work directly on yours. **Computer Access…** in the app menu changes this later, and
   **Revoke Local Computer Access** turns it off.
-- With **Sandbox**, Rakazo Cloud, or another HTTPS or loopback server, turn on **Let bots use this computer**
+- With **Sandbox**, Secondfire Cloud, or another HTTPS or loopback server, turn on **Let bots use this computer**
   in **Settings → Computers** under **Your devices**. Bots keep their own computers and can also use
   yours. Your computer then shows as **Connected** or
   **Offline** there. Access belongs to the account that turned it on and ends when that account
@@ -59,9 +59,9 @@ Either way, the app asks **Allow bots to use this computer?** before access is g
 ### Recover files from an older desktop workspace
 
 Remote servers now keep separate bot folders. Older folders identify only the bot, and servers
-restored from the same backup can have identical bot IDs. Rakazo leaves those folders in place.
+restored from the same backup can have identical bot IDs. Secondfire leaves those folders in place.
 
-If a remote bot starts with an empty workspace after upgrading, open the Rakazo application data
+If a remote bot starts with an empty workspace after upgrading, open the Secondfire application data
 folder and look under `computers/desktop-computers`. Check the contents to identify the files
 you need. In the intended server window, ask the bot to create a uniquely named empty file in its workspace.
 Find that file under `computers/servers` and copy only the files you recognize into the same
@@ -105,7 +105,7 @@ and installed voices without a voice API key, even when the server runs in Docke
 settings files up to 4 MiB. It leaves larger files untouched and stops setup.
 
 On a Mac, dictation uses the Mac's own speech recognition, so it works without a
-[voice provider](./voice-and-calls.md). If you declined the permission prompt, allow Rakazo under
+[voice provider](./voice-and-calls.md). If you declined the permission prompt, allow Secondfire under
 **Speech Recognition** and **Microphone** in System Settings.
 
 ## Your Mac's calendar
@@ -141,5 +141,5 @@ you are.
 - Typing anywhere outside a text field starts a message.
 
 The dock icon shows a badge count of unread chats. The tray icon also shows unread chats and
-includes **Quick Ask** to bring Rakazo forward and focus the composer. On macOS, the menu bar lists
+includes **Quick Ask** to bring Secondfire forward and focus the composer. On macOS, the menu bar lists
 up to five recently active bots and a **Settings…** (`⌘,`) item.

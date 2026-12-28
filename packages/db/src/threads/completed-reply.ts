@@ -1,4 +1,4 @@
-import type { MessageBlock } from "@rakazo/contracts";
+import type { MessageBlock } from "@secondfire/contracts";
 import type { Prisma } from "../database/client.js";
 
 /** Stamps one turn-level wall-clock duration on the final tool block. */

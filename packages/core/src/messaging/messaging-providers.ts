@@ -2,7 +2,7 @@ import type {
   MessagingChannelMembership,
   MessagingInstallationsStatus,
   MessagingStatus,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 
 const PROVIDER_NAMES: Record<string, string> = {
   sendblue: "iMessage",

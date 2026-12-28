@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import type { ChangeHistoryStats, RealtimeFanout } from "@rakazo/adapter-kit";
-import type { NotificationResumeReason, SpaceChangeKind } from "@rakazo/contracts";
-import { WakeLatch } from "@rakazo/core";
-import { organizationChangesTopic, spaceChangesTopic } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { ChangeHistoryStats, RealtimeFanout } from "@secondfire/adapter-kit";
+import type { NotificationResumeReason, SpaceChangeKind } from "@secondfire/contracts";
+import { WakeLatch } from "@secondfire/core";
+import { organizationChangesTopic, spaceChangesTopic } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { HEARTBEAT_MS } from "./shared.js";
 
 export type ChangeScopes = Map<string, Set<SpaceChangeKind>>;

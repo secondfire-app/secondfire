@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Ratchet, map, and Compose env
+    name: Compose env and database
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -27,8 +27,6 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Check Secondfire map
-        run: node scripts/secondfire/check-map.mjs
       - name: Check Compose dual-read overlays with docker compose config
         run: node scripts/secondfire/check-compose-env.mjs
       - name: Pull PostgreSQL 18 for database rename rehearsal
@@ -47,6 +45,8 @@ jobs:
           fetch-depth: 0
       # Some of the tests read code with packages that come with the workspace.
       - uses: ./.github/actions/setup-workspace
+      - name: Check Secondfire map with the workspace formatter
+        run: node scripts/secondfire/check-map.mjs
       # By pattern, never by name: the general suite skips a change that touches only scripts.
       - run: node --test scripts/checks/secondfire-*.test.mjs
 

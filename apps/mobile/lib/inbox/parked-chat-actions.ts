@@ -1,5 +1,5 @@
-import { chatSnoozed, createChatQueues } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import { chatSnoozed, createChatQueues } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { useSyncExternalStore } from "react";
 import type { MobileBotSection } from "../api/mobile-types";
 import type { inboxAccountTitle } from "../api/server-menu";

@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { MAX_FONT_SCALE, typeScale } from "@rakazo/ui-tokens";
+import { MAX_FONT_SCALE, typeScale } from "@secondfire/ui-tokens";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { AccessibilityInfo, Platform, Text, View } from "react-native";

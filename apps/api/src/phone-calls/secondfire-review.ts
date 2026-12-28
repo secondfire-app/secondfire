@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { recordUsage, runAsTenant } from "@rakazo/db";
-import { assertPilotThreadExportAllowed } from "@rakazo/secondfire/data-levels";
+import type { AgentRunRequest, AgentRuntime } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { recordUsage, runAsTenant } from "@secondfire/db";
+import { assertPilotThreadExportAllowed } from "@secondfire/secondfire/data-levels";
 import { reviewInstructions } from "./secondfire-review.prompt.js";
 
 type Owner = { userId: string; spaceId: string; botId: string; threadId: string };

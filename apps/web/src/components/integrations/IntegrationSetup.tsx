@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { IntegrationCatalogResult } from "@rakazo/contracts";
-import type { CatalogMcpServer } from "@rakazo/core";
-import { catalogMcpServers } from "@rakazo/core";
-import { Button, Disclosure, Input } from "@rakazo/ui-web";
+import type { IntegrationCatalogResult } from "@secondfire/contracts";
+import type { CatalogMcpServer } from "@secondfire/core";
+import { catalogMcpServers } from "@secondfire/core";
+import { Button, Disclosure, Input } from "@secondfire/ui-web";
 import { useState } from "react";
 import { connectMcpEndpoint } from "../../lib/integrations/mcp-connect";
 import { rpc } from "../../lib/query/rpc";

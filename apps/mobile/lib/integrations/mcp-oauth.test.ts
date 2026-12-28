@@ -1,4 +1,4 @@
-import { MOBILE_MCP_OAUTH_CALLBACK_URL } from "@rakazo/contracts";
+import { MOBILE_MCP_OAUTH_CALLBACK_URL } from "@secondfire/contracts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { SystemAuthBrowser } from "../platform/browser-auth";
 import type { SaveSend } from "../query/query";

@@ -3,8 +3,8 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+import type { Deferred } from "@secondfire/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { Agent } from "undici";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MCP_CLOSE_TIMEOUT_MS } from "./mcp-close.js";
@@ -212,7 +212,7 @@ describe("MCP transport seam", () => {
     await session.close();
   });
 
-  it("launches only package bins that Rakazo installed", async () => {
+  it("launches only package bins that Secondfire installed", async () => {
     const session = new McpSession();
     await expect(
       session.connectStdio({

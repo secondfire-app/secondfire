@@ -67,7 +67,7 @@ if [ -n "$CONNECTORS" ]; then
   export ENCRYPTION_KEY=dev-encryption-key-dev-encryption-key
   pnpm exec tsx packages/testkit/src/cli/emulated-connectors-api.ts &
 else
-  pnpm --filter @rakazo/api exec tsx src/index.ts &
+  pnpm --filter @secondfire/api exec tsx src/index.ts &
 fi
 API_PID=$!
 wait "$API_PID"

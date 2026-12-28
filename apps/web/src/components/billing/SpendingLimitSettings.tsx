@@ -5,11 +5,15 @@ import type {
   SpendingPayment,
   SpendingPeriod,
   SpendingStatus,
-} from "@rakazo/contracts";
-import { SPENDING_CURRENCIES } from "@rakazo/contracts";
-import { formatMinorAmount, parseLimitInput } from "@rakazo/core";
-import { writeSaved } from "@rakazo/core/query";
-import { spendingLimitSummary, spendingPeriods, spendingSpentSummary } from "@rakazo/i18n/billing";
+} from "@secondfire/contracts";
+import { SPENDING_CURRENCIES } from "@secondfire/contracts";
+import { formatMinorAmount, parseLimitInput } from "@secondfire/core";
+import { writeSaved } from "@secondfire/core/query";
+import {
+  spendingLimitSummary,
+  spendingPeriods,
+  spendingSpentSummary,
+} from "@secondfire/i18n/billing";
 import {
   Button,
   FormActions,
@@ -20,7 +24,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";

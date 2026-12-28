@@ -1,10 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import { SandboxRateLimitError, SandboxUnresponsiveError } from "@rakazo/adapter-kit";
-import { retry } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import type { AdapterContext } from "@secondfire/adapter-kit";
+import { SandboxRateLimitError, SandboxUnresponsiveError } from "@secondfire/adapter-kit";
+import { retry } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import type { RestoreFiles } from "../../../computers/computer-workspace.js";
 import { shellQuote } from "../../../computers/screens/computer-support.js";
 import type { BoatCommandResult } from "./boat-command-result.js";

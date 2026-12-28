@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
-import type { SignInProvider } from "@rakazo/contracts";
-import { LAST_SIGN_IN_COOKIE, lastSignInChoice, signInProviderGroups } from "@rakazo/contracts";
-import { Button } from "@rakazo/ui-web";
+import type { SignInProvider } from "@secondfire/contracts";
+import { LAST_SIGN_IN_COOKIE, lastSignInChoice, signInProviderGroups } from "@secondfire/contracts";
+import { Button } from "@secondfire/ui-web";
 import { KeyRound, Mail } from "lucide-react";
 import { useState } from "react";
 import { cancelSsoFlow } from "../../lib/auth/sso-flow";

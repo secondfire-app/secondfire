@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
-import type { BotSecretDestination, MessageBlock } from "@rakazo/contracts";
-import { encodeCardSecret, encodeContactSecret, encodeLoginSecret } from "@rakazo/contracts";
-import { createDb, createThreadMessage } from "@rakazo/db";
-import { pageViewerCode } from "@rakazo/page-kit/compile";
+import type { BotSecretDestination, MessageBlock } from "@secondfire/contracts";
+import { encodeCardSecret, encodeContactSecret, encodeLoginSecret } from "@secondfire/contracts";
+import { createDb, createThreadMessage } from "@secondfire/db";
+import { pageViewerCode } from "@secondfire/page-kit/compile";
 import { PNG } from "pngjs";
 import { sessionCookieHeader } from "../index.js";
 import { ensureMcpServer } from "./mcp-server-fixture.js";

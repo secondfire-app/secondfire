@@ -1,4 +1,4 @@
-import { readSecondfireEnv } from "@rakazo/core";
+import { readSecondfireEnv } from "@secondfire/core";
 
 export function parseJohnnySwitch(value: string | undefined) {
   switch (value?.trim().toLowerCase() ?? "") {

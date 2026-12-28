@@ -5,22 +5,22 @@ import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
-import type { AdapterContext } from "@rakazo/adapter-kit";
+import type { AdapterContext } from "@secondfire/adapter-kit";
 import {
   assertBaseMemoryImport, // SECONDFIRE: memory
   carriedBotModelPin,
   carriedRoutineModelPin,
   resolveBotWorkspacePath,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import type {
   AccountExportManifest,
   AccountExportRecord,
   AccountImportResult,
   Actor,
-} from "@rakazo/contracts";
-import { resolveBotAvatarSet } from "@rakazo/contracts";
-import { organicAvatarFamily, STOPPED_HELPER_RESULT } from "@rakazo/core";
-import { restoredAvatarColor } from "@rakazo/core/illustrated-avatar";
+} from "@secondfire/contracts";
+import { resolveBotAvatarSet } from "@secondfire/contracts";
+import { organicAvatarFamily, STOPPED_HELPER_RESULT } from "@secondfire/core";
+import { restoredAvatarColor } from "@secondfire/core/illustrated-avatar";
 import {
   createRepos,
   createSpaceForMember,
@@ -31,12 +31,12 @@ import {
   runAsTenant,
   SpaceLimitError,
   setSidebarPin,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
-import { pageViewerCode } from "@rakazo/page-kit/compile";
-import { isPageIcon } from "@rakazo/page-kit/icon-names";
-import { checkPageSource, pageAbilities } from "@rakazo/page-kit/validate";
-import { pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: guests
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
+import { pageViewerCode } from "@secondfire/page-kit/compile";
+import { isPageIcon } from "@secondfire/page-kit/icon-names";
+import { checkPageSource, pageAbilities } from "@secondfire/page-kit/validate";
+import { pilotWorkspaceInsider } from "@secondfire/secondfire/data-levels"; // SECONDFIRE: guests
 import type { SpaceDeletionDeps } from "../spaces/space-deletion.js";
 import { deleteSpaceWithContent } from "../spaces/space-deletion.js";
 import { isAccountHomePath } from "./account-home-path.js";

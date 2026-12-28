@@ -1,4 +1,4 @@
-import type { MessageBlock } from "@rakazo/contracts";
+import type { MessageBlock } from "@secondfire/contracts";
 import { sliceWellFormed } from "../primitives/utf8.js";
 import { isApprovalAskBlock } from "../runs/action-approval.js";
 import { speechFromBlocks } from "./speech-text.js";

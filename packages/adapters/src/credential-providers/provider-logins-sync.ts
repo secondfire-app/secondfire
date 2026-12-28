@@ -1,14 +1,14 @@
 import { isDeepStrictEqual } from "node:util";
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { ExternalLoginReference, ProviderGrant } from "@rakazo/contracts";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import type { ExternalLoginReference, ProviderGrant } from "@secondfire/contracts";
 import {
   BotSecretAuth,
   encodeExternalLoginReference,
   itemHttpsSites,
   parseExternalLoginReference,
-} from "@rakazo/contracts";
-import { ClientError, deadlineSignal, mapConcurrent, retry, withAbort } from "@rakazo/core";
-import type { HeldLease, PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { ClientError, deadlineSignal, mapConcurrent, retry, withAbort } from "@secondfire/core";
+import type { HeldLease, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   assertLeaseHeld,
   LeaseHeldError,
@@ -16,8 +16,8 @@ import {
   settingsTarget,
   vaultChangesScope,
   withLease,
-} from "@rakazo/db";
-import { bestEffort, getLogger, warnExpectedFailure } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger, warnExpectedFailure } from "@secondfire/logging";
 import type { BotSecretScope } from "../secrets/vault/vault-access.js";
 import {
   lockVault,

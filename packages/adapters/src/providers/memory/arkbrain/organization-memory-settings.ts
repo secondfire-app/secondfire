@@ -1,5 +1,5 @@
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import { ClientError } from "@rakazo/core";
+import type { AdapterContext } from "@secondfire/adapter-kit";
+import { ClientError } from "@secondfire/core";
 import {
   assertLeaseHeld,
   JsonObject,
@@ -8,7 +8,7 @@ import {
   readJsonColumn,
   runAsSystem,
   withLease,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import {
   arkbrainClient,
   arkbrainKey,
@@ -303,4 +303,4 @@ export async function changeOrganizationMemory(
   });
 }
 
-export { organizationMemoryPageVisible as organizationMemoryVisible } from "@rakazo/secondfire/memory/arkbrain-secondfire-memory";
+export { organizationMemoryPageVisible as organizationMemoryVisible } from "@secondfire/secondfire/memory/arkbrain-secondfire-memory";

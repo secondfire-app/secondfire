@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { mcpApprovalSetup, useAppConnectAccount } from "@rakazo/chat-ui/hooks";
-import { useLinkPrompt } from "@rakazo/chat-ui/web";
-import type { BotAvatarSet, McpServer, MessageBlock } from "@rakazo/contracts";
-import type { ChildBotBlock } from "@rakazo/core";
+import { mcpApprovalSetup, useAppConnectAccount } from "@secondfire/chat-ui/hooks";
+import { useLinkPrompt } from "@secondfire/chat-ui/web";
+import type { BotAvatarSet, McpServer, MessageBlock } from "@secondfire/contracts";
+import type { ChildBotBlock } from "@secondfire/core";
 import {
   appConnectedInput,
   appConnectRequest,
@@ -15,8 +15,8 @@ import {
   mcpPresetSite,
   waitForDeviceFlow,
   waitForSignIn,
-} from "@rakazo/core";
-import { localizeSecondfireIntegrationCopy } from "@rakazo/i18n/plugin-catalog"; // SECONDFIRE: translations
+} from "@secondfire/core";
+import { localizeSecondfireIntegrationCopy } from "@secondfire/i18n/plugin-catalog"; // SECONDFIRE: translations
 import {
   BotAvatar,
   Button,
@@ -26,8 +26,8 @@ import {
   DialogTitle,
   FormActions,
   Input,
-} from "@rakazo/ui-web"; // SECONDFIRE: flames
-import { Disclosure } from "@rakazo/ui-web/components/ui/disclosure";
+} from "@secondfire/ui-web"; // SECONDFIRE: flames
+import { Disclosure } from "@secondfire/ui-web/components/ui/disclosure";
 import { useQuery } from "@tanstack/react-query";
 import { UserRound, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -646,7 +646,7 @@ function ChartCanvas({
     void (async () => {
       try {
         const { buildPlotParts, interactivePlotSpec } = await importChunk(
-          () => import("@rakazo/core/plot"),
+          () => import("@secondfire/core/plot"),
         );
         if (cancelled || !ref.current) return;
         const parts = buildPlotParts(interactivePlotSpec(spec), data, document, { width, height });

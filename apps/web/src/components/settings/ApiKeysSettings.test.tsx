@@ -15,7 +15,7 @@ vi.mock("../../lib/query/rpc", () => ({
   createSpaceRpc: () => rpcMock,
   selectedSpaceId: () => null,
 }));
-vi.mock("@rakazo/ui-web", () => ({
+vi.mock("@secondfire/ui-web", () => ({
   Button: ({
     variant: _variant,
     size: _size,

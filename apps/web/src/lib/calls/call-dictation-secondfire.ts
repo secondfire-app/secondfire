@@ -3,7 +3,7 @@ import {
   localDictationLanguageDownloading,
   localDictationUnavailable,
   needsLocalVoice,
-} from "@rakazo/secondfire-brand/voice";
+} from "@secondfire/secondfire-brand/voice";
 import { rpc } from "../query/rpc.js";
 import type { LocalDictationOptions } from "./dictation-secondfire.js";
 

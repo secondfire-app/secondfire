@@ -1,4 +1,4 @@
-import { APPROVAL_RULES_CHANGED } from "@rakazo/contracts";
+import { APPROVAL_RULES_CHANGED } from "@secondfire/contracts";
 import { expect, it, vi } from "vitest";
 import { appToolPermissionActions } from "./approval-rule-settings.js";
 

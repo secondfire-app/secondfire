@@ -1,7 +1,7 @@
-import type { RealtimeFanout } from "@rakazo/adapter-kit";
-import { isSecondfirePilot } from "@rakazo/core";
-import { spaceChangesTopic, threadTopic } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import type { RealtimeFanout } from "@secondfire/adapter-kit";
+import { isSecondfirePilot } from "@secondfire/core";
+import { spaceChangesTopic, threadTopic } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 
 /** Audio held while one recheck runs; a check takes milliseconds, so this is never reached. */
 const MAX_HELD = 500;

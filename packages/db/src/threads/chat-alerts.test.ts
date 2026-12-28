@@ -1,5 +1,5 @@
-import type { ChatAlert } from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { ChatAlert } from "@secondfire/contracts";
+import { deferred, flush } from "@secondfire/core/test-async";
 import { describe, expect, it } from "vitest";
 import { createChatAlerts } from "./chat-alerts.js";
 

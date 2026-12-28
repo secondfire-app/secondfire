@@ -4,8 +4,8 @@ import {
   secondfireMemoryMoveStopped,
   secondfireMemoryReviewKind,
   secondfireMemoryReviewProblem,
-} from "@rakazo/i18n/secondfire-memory-errors"; // SECONDFIRE: memory
-import { Button, Field, FieldLabel, Input, Switch } from "@rakazo/ui-web";
+} from "@secondfire/i18n/secondfire-memory-errors"; // SECONDFIRE: memory
+import { Button, Field, FieldLabel, Input, Switch } from "@secondfire/ui-web";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Unplug } from "lucide-react";
 import { lazy, Suspense, useId, useState } from "react";
@@ -16,7 +16,7 @@ import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRo
 
 import { SecondfireMemoryArchiveRow } from "./secondfire-memory-privacy";
 
-const MemoryHost = lazy(() => import("@rakazo/secondfire-guide/memory"));
+const MemoryHost = lazy(() => import("@secondfire/secondfire-guide/memory"));
 
 type ReviewItem = {
   kind: string;

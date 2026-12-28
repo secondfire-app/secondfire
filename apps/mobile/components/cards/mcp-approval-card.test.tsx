@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { MCP_OAUTH_CLIENT_REQUIRED, MOBILE_MCP_OAUTH_CALLBACK_URL } from "@rakazo/contracts";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+import { MCP_OAUTH_CLIENT_REQUIRED, MOBILE_MCP_OAUTH_CALLBACK_URL } from "@secondfire/contracts";
+import type { Deferred } from "@secondfire/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";

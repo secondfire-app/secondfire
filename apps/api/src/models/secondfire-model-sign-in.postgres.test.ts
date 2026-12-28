@@ -5,10 +5,10 @@ import {
   OPENAI_CHATGPT_PROVIDER_ID,
   resolveStoredModelAuth,
   serializeModelSecret,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import { asSystem, createDb, runAsTenant } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
+import { asSystem, createDb, runAsTenant } from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   answering,

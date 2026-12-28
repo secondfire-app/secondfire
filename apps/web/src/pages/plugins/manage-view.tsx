@@ -1,8 +1,8 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { CapabilityInstall, ConnectionCatalogItem, McpServer } from "@rakazo/contracts";
-import { mcpServerNeedsSignIn } from "@rakazo/contracts";
-import { catalogItemAccounts, catalogItemKey, mcpPresetSite } from "@rakazo/core";
-import { Button } from "@rakazo/ui-web";
+import type { CapabilityInstall, ConnectionCatalogItem, McpServer } from "@secondfire/contracts";
+import { mcpServerNeedsSignIn } from "@secondfire/contracts";
+import { catalogItemAccounts, catalogItemKey, mcpPresetSite } from "@secondfire/core";
+import { Button } from "@secondfire/ui-web";
 import { ChevronRight, Trash2 } from "lucide-react";
 import { useId } from "react";
 import { ErrorNotice } from "../../components/ErrorNotice";

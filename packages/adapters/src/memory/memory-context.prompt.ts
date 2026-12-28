@@ -1,7 +1,7 @@
-import type { MemoryPromptBudget, MemoryPromptDocumentUse } from "@rakazo/contracts";
-import { MEMORY_INDEX_PATH } from "@rakazo/contracts";
-import { byteLength, escapePromptData, truncateUtf8 } from "@rakazo/core";
-import { botMemoryBudget } from "@rakazo/core/node/bot-memory-limit";
+import type { MemoryPromptBudget, MemoryPromptDocumentUse } from "@secondfire/contracts";
+import { MEMORY_INDEX_PATH } from "@secondfire/contracts";
+import { byteLength, escapePromptData, truncateUtf8 } from "@secondfire/core";
+import { botMemoryBudget } from "@secondfire/core/node/bot-memory-limit";
 import { withoutStamp } from "./memory-expiry.js";
 import { selectMemoryLines } from "./memory-query.js";
 

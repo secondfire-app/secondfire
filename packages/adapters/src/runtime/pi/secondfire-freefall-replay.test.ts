@@ -1,7 +1,7 @@
 import type { Message } from "@earendil-works/pi-ai";
-import type { AgentRunRequest, AgentToolCompletion, ConnectorTool } from "@rakazo/adapter-kit";
-import type { ToolStepCall } from "@rakazo/contracts";
-import { meetingTranscriptMessage, TOOL_STEP_CALLS_KEPT } from "@rakazo/core";
+import type { AgentRunRequest, AgentToolCompletion, ConnectorTool } from "@secondfire/adapter-kit";
+import type { ToolStepCall } from "@secondfire/contracts";
+import { meetingTranscriptMessage, TOOL_STEP_CALLS_KEPT } from "@secondfire/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import { searchRunTools } from "../../runs/tools/run-tool-search.js";

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { ThreadMessage } from "@rakazo/contracts";
+import type { ThreadMessage } from "@secondfire/contracts";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";

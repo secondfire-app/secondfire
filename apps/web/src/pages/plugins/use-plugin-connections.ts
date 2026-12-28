@@ -4,8 +4,8 @@ import type {
   Connection,
   ConnectionCatalogItem,
   McpSourcePreset,
-} from "@rakazo/contracts";
-import type { CatalogConnectionTarget } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { CatalogConnectionTarget } from "@secondfire/core";
 import {
   catalogConnectionBegin,
   catalogItemAccounts,
@@ -14,9 +14,9 @@ import {
   connectCatalogItem,
   connectedAppMarks,
   isCatalogItemConnected,
-} from "@rakazo/core";
-import { fetchFresh, writeSaved } from "@rakazo/core/query";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/core";
+import { fetchFresh, writeSaved } from "@secondfire/core/query";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { queryOptions, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { optionalCatalogFeedProbe } from "../../lib/integrations/optional-catalog-feed";

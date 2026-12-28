@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, toast } from "@rakazo/ui-web";
+import { Button, toast } from "@secondfire/ui-web";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Notice } from "../../components/Notice";
 import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";

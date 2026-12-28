@@ -2,7 +2,7 @@ import {
   SIGN_IN_ADDRESS_ERROR,
   SIGN_IN_OTHER_ACCOUNT_ERROR,
   SIGN_IN_PLAN_REFUSED_ERROR,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { terminalOAuthRefreshErrorMarker } from "../../../runtime/pi/models/model-auth-resolution.js";
 import { answering, FakeChatGpt, HOST_ID } from "./fake-service.test-support.js";

@@ -1,5 +1,5 @@
-import { DEFAULT_CONTEXT_STRATEGY, historyCompactJob } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
+import { DEFAULT_CONTEXT_STRATEGY, historyCompactJob } from "@secondfire/adapter-kit";
+import type { MessageBlock } from "@secondfire/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   containsSecret,
@@ -10,8 +10,8 @@ import {
   quietDelegatedReplyBlocks,
   redactSecrets,
   withoutLastToolStepNotes,
-} from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/core";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { resolveBotWorkspacePath } from "../../computers/screens/computer-support.js";
 import { prepareConversationRetention } from "../../memory/conversation-submission.js";
 import {

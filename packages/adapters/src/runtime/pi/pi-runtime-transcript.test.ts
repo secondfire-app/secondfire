@@ -1,6 +1,6 @@
 import type { Message } from "@earendil-works/pi-ai";
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import { createLogger, createTestSink, getLogger, installLogger } from "@secondfire/logging";
 import { describe, expect, it, vi } from "vitest";
 import { internalAgentToolResult } from "../../approvals/approval-effect.js";
 import {

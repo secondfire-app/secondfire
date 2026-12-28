@@ -1,5 +1,5 @@
-import type { PageRoutineAction, PageRoutinePreview } from "@rakazo/contracts";
-import { isServerUnreachable, isUnreadableResponse, newClientId } from "@rakazo/core";
+import type { PageRoutineAction, PageRoutinePreview } from "@secondfire/contracts";
+import { isServerUnreachable, isUnreadableResponse, newClientId } from "@secondfire/core";
 import { useRef, useState } from "react";
 
 type RunFromPage = PageRoutineAction & { revision: string; clientNonce: string };

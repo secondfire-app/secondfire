@@ -76,7 +76,7 @@ export const en = {
   loading: "Loading…",
   listFailed: "This list couldn't be loaded.",
   tryAgain: "Try again",
-  listElsewhere: "Open this page in Rakazo to see this list.",
+  listElsewhere: "Open this page in Secondfire to see this list.",
   notSaved: "That couldn't be saved. Try again.",
   save: "Save",
   add: "Add",

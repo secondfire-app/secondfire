@@ -1,11 +1,11 @@
 import { MenuView } from "@expo/ui/community/menu";
 import { useLingui } from "@lingui/react/macro";
-import type { ComputerDefaultScope, ComputerMode } from "@rakazo/contracts";
-import { writeSaved } from "@rakazo/core/query";
+import type { ComputerDefaultScope, ComputerMode } from "@secondfire/contracts";
+import { writeSaved } from "@secondfire/core/query";
 import {
   computerDefaultOptions,
   computerModeSwitchNotice,
-} from "@rakazo/i18n/secondfire-computer-defaults";
+} from "@secondfire/i18n/secondfire-computer-defaults";
 import { Alert } from "react-native";
 import { selectedSpaceId } from "../../lib/api/api";
 import { errorText } from "../../lib/api/user-error";

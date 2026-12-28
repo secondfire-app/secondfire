@@ -302,37 +302,37 @@ importers:
       '@orpc/server':
         specifier: 1.17.4
         version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.3.5)(ws@8.23.2)
-      '@rakazo/adapter-kit':
+      '@secondfire/adapter-kit':
         specifier: workspace:*
         version: link:../../packages/adapter-kit
-      '@rakazo/adapters':
+      '@secondfire/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
-      '@rakazo/auth':
+      '@secondfire/auth':
         specifier: workspace:*
         version: link:../../packages/auth
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@rakazo/db':
+      '@secondfire/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@rakazo/logging':
+      '@secondfire/logging':
         specifier: workspace:*
         version: link:../../packages/logging
-      '@rakazo/memory':
+      '@secondfire/memory':
         specifier: workspace:*
         version: link:../../packages/memory
-      '@rakazo/page-kit':
+      '@secondfire/page-kit':
         specifier: workspace:*
         version: link:../../packages/page-kit
-      '@rakazo/secondfire':
+      '@secondfire/secondfire':
         specifier: workspace:*
         version: link:../../packages/secondfire
-      '@rakazo/ui-tokens':
+      '@secondfire/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
       fflate:
@@ -363,10 +363,10 @@ importers:
 
   apps/cli:
     dependencies:
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../../packages/core
     devDependencies:
@@ -401,19 +401,19 @@ importers:
       '@playwright/test':
         specifier: 1.66.0
         version: 1.66.0
-      '@rakazo/adapters':
+      '@secondfire/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@rakazo/logging':
+      '@secondfire/logging':
         specifier: workspace:*
         version: link:../../packages/logging
-      '@rakazo/ui-tokens':
+      '@secondfire/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
       electron:
@@ -440,19 +440,19 @@ importers:
       '@orpc/contract':
         specifier: 1.16.2
         version: 1.16.2(@opentelemetry/api@1.10.0)
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@rakazo/i18n':
+      '@secondfire/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@rakazo/logging':
+      '@secondfire/logging':
         specifier: workspace:*
         version: link:../../packages/logging
-      '@rakazo/ui-tokens':
+      '@secondfire/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
       zod:
@@ -480,25 +480,25 @@ importers:
       '@lingui/react':
         specifier: 6.13.0
         version: 6.13.0(@babel/core@7.29.13(supports-color@8.1.1))(react@19.3.1)
-      '@rakazo/chat-ui':
+      '@secondfire/chat-ui':
         specifier: workspace:*
         version: link:../../packages/chat-ui
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@rakazo/i18n':
+      '@secondfire/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@rakazo/logging':
+      '@secondfire/logging':
         specifier: workspace:*
         version: link:../../packages/logging
-      '@rakazo/secondfire-brand':
+      '@secondfire/secondfire-brand':
         specifier: workspace:*
         version: link:../../packages/secondfire-brand
-      '@rakazo/ui-tokens':
+      '@secondfire/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
       '@react-native-vector-icons/ionicons':
@@ -703,16 +703,16 @@ importers:
 
   apps/secondfire:
     dependencies:
-      '@rakazo/chat-ui':
+      '@secondfire/chat-ui':
         specifier: workspace:*
         version: link:../../packages/chat-ui
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@rakazo/secondfire-brand':
+      '@secondfire/secondfire-brand':
         specifier: workspace:*
         version: link:../../packages/secondfire-brand
-      '@rakazo/ui-web':
+      '@secondfire/ui-web':
         specifier: workspace:*
         version: link:../../packages/ui-web
       '@tanstack/react-query':
@@ -764,40 +764,40 @@ importers:
       '@orpc/tanstack-query':
         specifier: 1.17.4
         version: 1.17.4(@opentelemetry/api@1.10.0)(@orpc/client@1.17.4(@opentelemetry/api@1.10.0))(@tanstack/query-core@5.108.7)
-      '@rakazo/adapters':
+      '@secondfire/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
-      '@rakazo/chat-ui':
+      '@secondfire/chat-ui':
         specifier: workspace:*
         version: link:../../packages/chat-ui
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@rakazo/db':
+      '@secondfire/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@rakazo/i18n':
+      '@secondfire/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@rakazo/logging':
+      '@secondfire/logging':
         specifier: workspace:*
         version: link:../../packages/logging
-      '@rakazo/page-kit':
+      '@secondfire/page-kit':
         specifier: workspace:*
         version: link:../../packages/page-kit
-      '@rakazo/secondfire-brand':
+      '@secondfire/secondfire-brand':
         specifier: workspace:*
         version: link:../../packages/secondfire-brand
-      '@rakazo/secondfire-guide':
+      '@secondfire/secondfire-guide':
         specifier: workspace:*
         version: link:../secondfire
-      '@rakazo/ui-tokens':
+      '@secondfire/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
-      '@rakazo/ui-web':
+      '@secondfire/ui-web':
         specifier: workspace:*
         version: link:../../packages/ui-web
       '@rolldown/plugin-babel':
@@ -861,7 +861,7 @@ importers:
       '@playwright/test':
         specifier: 1.66.0
         version: 1.66.0
-      '@rakazo/api':
+      '@secondfire/api':
         specifier: workspace:*
         version: link:../api
       '@types/babel__core':
@@ -888,28 +888,28 @@ importers:
 
   apps/worker:
     dependencies:
-      '@rakazo/adapter-kit':
+      '@secondfire/adapter-kit':
         specifier: workspace:*
         version: link:../../packages/adapter-kit
-      '@rakazo/adapters':
+      '@secondfire/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
-      '@rakazo/auth':
+      '@secondfire/auth':
         specifier: workspace:*
         version: link:../../packages/auth
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@rakazo/db':
+      '@secondfire/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@rakazo/logging':
+      '@secondfire/logging':
         specifier: workspace:*
         version: link:../../packages/logging
-      '@rakazo/memory':
+      '@secondfire/memory':
         specifier: workspace:*
         version: link:../../packages/memory
     devDependencies:
@@ -931,22 +931,22 @@ importers:
       '@astrojs/sitemap':
         specifier: 3.7.8
         version: 3.7.8
-      '@rakazo/chat-ui':
+      '@secondfire/chat-ui':
         specifier: workspace:*
         version: link:../../packages/chat-ui
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@rakazo/ui-tokens':
+      '@secondfire/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
-      '@rakazo/ui-web':
+      '@secondfire/ui-web':
         specifier: workspace:*
         version: link:../../packages/ui-web
-      '@rakazo/web':
+      '@secondfire/web':
         specifier: workspace:*
         version: link:../web
       '@vercel/functions':
@@ -1004,10 +1004,10 @@ importers:
       '@hono/node-server':
         specifier: 2.1.13
         version: 2.1.13(hono@4.13.27)
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../../../packages/core
-      '@rakazo/logging':
+      '@secondfire/logging':
         specifier: workspace:*
         version: link:../../../packages/logging
       dockerode:
@@ -1038,13 +1038,13 @@ importers:
       '@hono/node-server':
         specifier: 2.1.13
         version: 2.1.13(hono@4.13.27)
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@rakazo/logging':
+      '@secondfire/logging':
         specifier: workspace:*
         version: link:../../packages/logging
       hono:
@@ -1066,7 +1066,7 @@ importers:
 
   packages/adapter-kit:
     dependencies:
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../contracts
       zod:
@@ -1199,28 +1199,28 @@ importers:
       '@photon-ai/chat-adapter-imessage':
         specifier: 3.2.1
         version: 3.2.1(@opentelemetry/api@1.10.0)(chat@4.49.0(@opentelemetry/api@1.10.0)(supports-color@8.1.1)(zod@4.6.7(patch_hash=289c9c22eb38400a627c1552516c94baad0a7df2bf272de26e772e32de4856fd)))(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7(patch_hash=289c9c22eb38400a627c1552516c94baad0a7df2bf272de26e772e32de4856fd))
-      '@rakazo/adapter-kit':
+      '@secondfire/adapter-kit':
         specifier: workspace:*
         version: link:../adapter-kit
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../core
-      '@rakazo/db':
+      '@secondfire/db':
         specifier: workspace:*
         version: link:../db
-      '@rakazo/i18n':
+      '@secondfire/i18n':
         specifier: workspace:*
         version: link:../i18n
-      '@rakazo/logging':
+      '@secondfire/logging':
         specifier: workspace:*
         version: link:../logging
-      '@rakazo/page-kit':
+      '@secondfire/page-kit':
         specifier: workspace:*
         version: link:../page-kit
-      '@rakazo/secondfire':
+      '@secondfire/secondfire':
         specifier: workspace:*
         version: link:../secondfire
       '@sigstore/bundle':
@@ -1389,22 +1389,22 @@ importers:
       '@better-auth/scim':
         specifier: 1.7.30
         version: 1.7.30(fc1804df1a01707201380118e6a0edff)
-      '@rakazo/adapter-kit':
+      '@secondfire/adapter-kit':
         specifier: workspace:*
         version: link:../adapter-kit
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../core
-      '@rakazo/db':
+      '@secondfire/db':
         specifier: workspace:*
         version: link:../db
-      '@rakazo/logging':
+      '@secondfire/logging':
         specifier: workspace:*
         version: link:../logging
-      '@rakazo/ui-tokens':
+      '@secondfire/ui-tokens':
         specifier: workspace:*
         version: link:../ui-tokens
       better-auth:
@@ -1435,19 +1435,19 @@ importers:
 
   packages/chat-ui:
     dependencies:
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../core
-      '@rakazo/logging':
+      '@secondfire/logging':
         specifier: workspace:*
         version: link:../logging
-      '@rakazo/ui-tokens':
+      '@secondfire/ui-tokens':
         specifier: workspace:*
         version: link:../ui-tokens
-      '@rakazo/ui-web':
+      '@secondfire/ui-web':
         specifier: workspace:*
         version: link:../ui-web
       katex:
@@ -1533,10 +1533,10 @@ importers:
       '@observablehq/plot':
         specifier: 0.6.19
         version: 0.6.19
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@rakazo/ui-tokens':
+      '@secondfire/ui-tokens':
         specifier: workspace:*
         version: link:../ui-tokens
       '@tanstack/query-core':
@@ -1615,16 +1615,16 @@ importers:
       '@prisma/client':
         specifier: 7.10.1
         version: 7.10.1(prisma@7.10.1(@types/node@24.19.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
-      '@rakazo/adapter-kit':
+      '@secondfire/adapter-kit':
         specifier: workspace:*
         version: link:../adapter-kit
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../core
-      '@rakazo/logging':
+      '@secondfire/logging':
         specifier: workspace:*
         version: link:../logging
       dotenv:
@@ -1655,10 +1655,10 @@ importers:
       '@lingui/core':
         specifier: 6.13.0
         version: 6.13.0(@babel/core@7.29.13(supports-color@8.1.1))
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -1693,14 +1693,14 @@ importers:
 
   packages/memory:
     dependencies:
-      '@rakazo/adapter-kit':
+      '@secondfire/adapter-kit':
         specifier: workspace:*
         version: link:../adapter-kit
-      '@rakazo/db':
+      '@secondfire/db':
         specifier: workspace:*
         version: link:../db
     devDependencies:
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../core
       typescript:
@@ -1715,13 +1715,13 @@ importers:
       '@observablehq/plot':
         specifier: 0.6.19
         version: 0.6.19
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../core
-      '@rakazo/ui-tokens':
+      '@secondfire/ui-tokens':
         specifier: workspace:*
         version: link:../ui-tokens
       esbuild:
@@ -1761,19 +1761,19 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(@cfworker/json-schema@4.1.8)(supports-color@8.1.1)(zod@4.6.7(patch_hash=289c9c22eb38400a627c1552516c94baad0a7df2bf272de26e772e32de4856fd))
-      '@rakazo/adapter-kit':
+      '@secondfire/adapter-kit':
         specifier: workspace:*
         version: link:../adapter-kit
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../core
-      '@rakazo/db':
+      '@secondfire/db':
         specifier: workspace:*
         version: link:../db
-      '@rakazo/secondfire-brand':
+      '@secondfire/secondfire-brand':
         specifier: workspace:*
         version: link:../secondfire-brand
       hono:
@@ -1785,7 +1785,7 @@ importers:
 
   packages/secondfire-brand:
     dependencies:
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../core
       react:
@@ -1813,25 +1813,25 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(@cfworker/json-schema@4.1.8)(supports-color@8.1.1)(zod@4.6.7(patch_hash=289c9c22eb38400a627c1552516c94baad0a7df2bf272de26e772e32de4856fd))
-      '@rakazo/adapter-kit':
+      '@secondfire/adapter-kit':
         specifier: workspace:*
         version: link:../adapter-kit
-      '@rakazo/adapters':
+      '@secondfire/adapters':
         specifier: workspace:*
         version: link:../adapters
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../core
-      '@rakazo/db':
+      '@secondfire/db':
         specifier: workspace:*
         version: link:../db
-      '@rakazo/logging':
+      '@secondfire/logging':
         specifier: workspace:*
         version: link:../logging
-      '@rakazo/page-kit':
+      '@secondfire/page-kit':
         specifier: workspace:*
         version: link:../page-kit
       '@testcontainers/postgresql':
@@ -1853,13 +1853,13 @@ importers:
       '@playwright/test':
         specifier: 1.66.0
         version: 1.66.0
-      '@rakazo/api':
+      '@secondfire/api':
         specifier: workspace:*
         version: link:../../apps/api
       '@rakazo/sandbox-supervisor':
         specifier: workspace:*
         version: link:../../infra/sandboxes/supervisor
-      '@rakazo/secondfire':
+      '@secondfire/secondfire':
         specifier: workspace:*
         version: link:../secondfire
       '@types/pngjs':
@@ -1889,16 +1889,16 @@ importers:
       '@base-ui/react':
         specifier: 1.9.0
         version: 1.9.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@rakazo/contracts':
+      '@secondfire/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@rakazo/core':
+      '@secondfire/core':
         specifier: workspace:*
         version: link:../core
-      '@rakazo/secondfire-brand':
+      '@secondfire/secondfire-brand':
         specifier: workspace:*
         version: link:../secondfire-brand
-      '@rakazo/ui-tokens':
+      '@secondfire/ui-tokens':
         specifier: workspace:*
         version: link:../ui-tokens
       class-variance-authority:

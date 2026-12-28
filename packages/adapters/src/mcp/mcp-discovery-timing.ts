@@ -1,5 +1,5 @@
-import type { McpServer } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { McpServer } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 
 type Outcome = "ok" | "timeout" | "cancelled" | "error" | "installing" | "backoff";
 export type ToolCacheState =

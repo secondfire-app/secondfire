@@ -7,7 +7,7 @@ import type {
   ModelCatalogEntry,
   ReplyMode,
   ThinkingLevel,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   BOT_NAME_MAX_LENGTH,
   botAllowsUserComputer,
@@ -15,9 +15,9 @@ import {
   isUserComputerToolName,
   resolveBotAvatarSet,
   withBotUserComputer,
-} from "@rakazo/contracts";
-import { botModelKey, botModelState, composerDraftKey } from "@rakazo/core";
-import { localizeModelEntry } from "@rakazo/i18n/model-provider";
+} from "@secondfire/contracts";
+import { botModelKey, botModelState, composerDraftKey } from "@secondfire/core";
+import { localizeModelEntry } from "@secondfire/i18n/model-provider";
 import {
   Button,
   DropdownMenu,
@@ -25,7 +25,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   SectionHeading,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";

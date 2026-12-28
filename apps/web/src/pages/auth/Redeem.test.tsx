@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ redeem: vi.fn(), sendOtp: vi.fn() }));
 
-vi.mock("@rakazo/ui-web", () => ({
+vi.mock("@secondfire/ui-web", () => ({
   Button: ({
     variant: _variant,
     size: _size,

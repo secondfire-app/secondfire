@@ -1,7 +1,7 @@
-import type { ProductAnalytics } from "@rakazo/adapter-kit";
-import { AnalyticsTrigger } from "@rakazo/contracts";
-import { normalizeRunError } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import type { ProductAnalytics } from "@secondfire/adapter-kit";
+import { AnalyticsTrigger } from "@secondfire/contracts";
+import { normalizeRunError } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { trackStarterCreditRecovery } from "../billing/starter-credit-recovery.js";
 import type { PrismaClient } from "../database/client.js";
 

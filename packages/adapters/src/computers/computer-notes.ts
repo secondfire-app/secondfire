@@ -1,12 +1,12 @@
-import type { WorkspaceTooLargeError } from "@rakazo/adapter-kit";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { WorkspaceTooLargeError } from "@secondfire/adapter-kit";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
   isUniqueViolation,
   THREAD_LOCK_TRANSACTION_OPTIONS,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 
 /**
  * A computer past its limit that still cannot be saved and stopped keeps running until someone

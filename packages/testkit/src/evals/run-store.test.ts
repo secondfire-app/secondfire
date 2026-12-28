@@ -1,8 +1,8 @@
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { dispatcherFetch, PiAgentRuntime } from "@rakazo/adapters";
-import type { ModelConnectInput } from "@rakazo/contracts";
+import { dispatcherFetch, PiAgentRuntime } from "@secondfire/adapters";
+import type { ModelConnectInput } from "@secondfire/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { startModelEmulator } from "../model-emulator.js";
 import type { EvalCase, Evidence } from "./cases.js";

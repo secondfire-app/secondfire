@@ -1,8 +1,8 @@
 import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
 import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { McpError } from "@modelcontextprotocol/sdk/types.js";
-import { ConnectionSetupError } from "@rakazo/contracts";
-import { isTimeoutError } from "@rakazo/core";
+import { ConnectionSetupError } from "@secondfire/contracts";
+import { isTimeoutError } from "@secondfire/core";
 import { McpResponseTooLargeError } from "../mcp/mcp-response-limit.js";
 import {
   ConnectorRedirectError,

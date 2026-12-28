@@ -7,13 +7,13 @@ import type {
   NotificationProvider,
   SandboxProvider,
   TransactionalEmailProvider,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import type {
   ComposioProvider,
   ConnectorRegistry,
   createRunExecutor,
   RunRuntimeEnv,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import {
   CodexCatalogCache,
   closeServerFoundation,
@@ -57,12 +57,12 @@ import {
   UserDevices,
   verifyModelServesAgents,
   withHostComputerScreen,
-} from "@rakazo/adapters"; // SECONDFIRE: memory
-import { createAuth, emailCopyAvailable, isBlockedAuthPath } from "@rakazo/auth";
-import type { ModelCredential } from "@rakazo/contracts";
-import { settleWithTimeout } from "@rakazo/core";
-import { encryptionKeyWarning } from "@rakazo/core/node/secrets-guard";
-import type { Pool, PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapters"; // SECONDFIRE: memory
+import { createAuth, emailCopyAvailable, isBlockedAuthPath } from "@secondfire/auth";
+import type { ModelCredential } from "@secondfire/contracts";
+import { settleWithTimeout } from "@secondfire/core";
+import { encryptionKeyWarning } from "@secondfire/core/node/secrets-guard";
+import type { Pool, PrismaClient } from "@secondfire/db";
 import {
   configureProviderTransactionPool,
   createDb,
@@ -70,19 +70,19 @@ import {
   databaseOutage,
   parsePositiveInteger,
   runAsSystem,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import {
   bestEffort,
   createServiceLogger,
   getLogger,
   installLogger,
   SERVICE_NAMES,
-} from "@rakazo/logging";
-import { logRouteMiss, requestLogging } from "@rakazo/logging/hono";
-import { MarkdownMemoryStore } from "@rakazo/memory";
+} from "@secondfire/logging";
+import { logRouteMiss, requestLogging } from "@secondfire/logging/hono";
+import { MarkdownMemoryStore } from "@secondfire/memory";
 // SECONDFIRE: install
-import { pilotRuntimeWithPermissions } from "@rakazo/secondfire/data-levels";
-import { pilotNavLinks, pilotServiceHealth } from "@rakazo/secondfire/runtime";
+import { pilotRuntimeWithPermissions } from "@secondfire/secondfire/data-levels";
+import { pilotNavLinks, pilotServiceHealth } from "@secondfire/secondfire/runtime";
 import { Hono } from "hono";
 import { finishStalledOrganizationDeletions } from "./account/account-deletion.js";
 import { mountAccountImportRoute } from "./account/account-import-route.js";

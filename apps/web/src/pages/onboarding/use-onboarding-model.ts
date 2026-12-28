@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { BillingStatus, HeldCreditAmount } from "@rakazo/contracts";
+import type { BillingStatus, HeldCreditAmount } from "@secondfire/contracts";
 import {
   DEFAULT_MONTHLY_CREDIT_AMOUNT,
   ModelCreditAmountSchema,
@@ -10,15 +10,15 @@ import {
   offeredCreditAmounts,
   openAiCompatibleConnectReady,
   providerDisplayName,
-} from "@rakazo/contracts";
-import type { ModelProviderAuth } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { ModelProviderAuth } from "@secondfire/core";
 import {
   connectionFormFields,
   MAIN_MODEL_PROVIDER_OPTIONS,
   pickCatalogModelId,
   popularModelProvidersFirst,
-} from "@rakazo/core";
-import { localizeModelEntry } from "@rakazo/i18n/model-provider";
+} from "@secondfire/core";
+import { localizeModelEntry } from "@secondfire/i18n/model-provider";
 import { useMemo, useState } from "react";
 import { useBilling } from "../../components/billing/SubscriptionGate";
 import { useCopyText } from "../../lib/copy-text";

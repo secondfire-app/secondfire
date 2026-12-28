@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="secondfire_call_channel">Devam eden arama</string>
+  <!-- SECONDFIRE: brand -->
+  <string name="secondfire_call_title">Secondfire araması</string>
+  <string name="secondfire_call_text">Mikrofon açık</string>
+  <string name="secondfire_call_answer">Yanıtla</string>
+  <string name="secondfire_call_decline">Reddet</string>
+</resources>

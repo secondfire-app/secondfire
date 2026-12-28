@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import { secureHttpOrigin } from "@rakazo/contracts/network-host";
+import { secureHttpOrigin } from "@secondfire/contracts/network-host";
 import {
   combineTranscript,
   isAbortError,
@@ -7,7 +7,7 @@ import {
   recognitionLocaleTag,
   speechLocaleTag,
   VOICE_RESPONSE_TIMEOUT_MS,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { getActiveUiLocale } from "../locale/i18n.js";
 import { desktopBridge } from "../platform/desktop.js";
 import { selectedSpaceId } from "../query/rpc.js";

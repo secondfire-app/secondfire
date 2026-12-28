@@ -1,7 +1,10 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { pollUntil } from "@rakazo/core";
-import type { ScreenProxyTarget } from "@rakazo/core/node/screen-capability";
-import { SCREEN_TARGET_ENDPOINT, SCREEN_VISITOR_HEADER } from "@rakazo/core/node/screen-capability";
+import { pollUntil } from "@secondfire/core";
+import type { ScreenProxyTarget } from "@secondfire/core/node/screen-capability";
+import {
+  SCREEN_TARGET_ENDPOINT,
+  SCREEN_VISITOR_HEADER,
+} from "@secondfire/core/node/screen-capability";
 
 const KEYS = { Tab: 0xff09, Enter: 0xff0d, F9: 0xffc6 };
 /** Between two keys, as fast as a person writes. */

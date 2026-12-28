@@ -5,14 +5,14 @@ import type {
   ConnectedCalendarOperation,
   ConnectedCalendarProvider,
   ConnectedConnector,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import type {
   CalendarRef,
   CalendarResponse,
   EventDraft as EventDraftSchema,
-} from "@rakazo/contracts";
-import { CalendarResults } from "@rakazo/contracts";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { CalendarResults } from "@secondfire/contracts";
+import { getLogger } from "@secondfire/logging";
 import * as z from "zod";
 import { accessRefusal, isComposioOutage, sanitizeIntegrationError } from "./composio-errors.js";
 import { CALENDAR_READ_ONLY_DETAIL } from "./composio-refusals.prompt.js";

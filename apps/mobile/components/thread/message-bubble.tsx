@@ -1,8 +1,12 @@
 import { useLingui } from "@lingui/react/macro";
-import { ChatMarkdown, MarkdownLongPressContext, withBlockMentions } from "@rakazo/chat-ui/native";
-import type { CardAnswer, LoginFieldInput, MessageBlock } from "@rakazo/contracts";
-import { isAttachmentAudioMimeType } from "@rakazo/contracts";
-import type { ChildBotBlock, PeerExchange } from "@rakazo/core";
+import {
+  ChatMarkdown,
+  MarkdownLongPressContext,
+  withBlockMentions,
+} from "@secondfire/chat-ui/native";
+import type { CardAnswer, LoginFieldInput, MessageBlock } from "@secondfire/contracts";
+import { isAttachmentAudioMimeType } from "@secondfire/contracts";
+import type { ChildBotBlock, PeerExchange } from "@secondfire/core";
 import {
   askDetailIsMarkdown,
   isApprovalAskBlock,
@@ -11,14 +15,14 @@ import {
   personColors,
   productOffset,
   userMentionTargets,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   cardSummary,
   freefallPreview,
   temporaryActions,
-} from "@rakazo/i18n/secondfire-freefall-actions"; // SECONDFIRE: freefall-engine
-import { isPilotTurn } from "@rakazo/i18n/secondfire-pilot-turn"; // SECONDFIRE: freefall-engine
-import { fontWeight, typeScale } from "@rakazo/ui-tokens";
+} from "@secondfire/i18n/secondfire-freefall-actions"; // SECONDFIRE: freefall-engine
+import { isPilotTurn } from "@secondfire/i18n/secondfire-pilot-turn"; // SECONDFIRE: freefall-engine
+import { fontWeight, typeScale } from "@secondfire/ui-tokens";
 import type { ComponentProps, ReactNode } from "react";
 import { memo, useMemo, useState } from "react";
 import type { PressableProps, TextProps } from "react-native";
@@ -83,6 +87,7 @@ import type { MessageRowActions } from "./message-row";
 import { PeerReceiptLine } from "./peer-receipt-line";
 import { ProductsBlockView } from "./products-block";
 import { RoutineEventRows } from "./routine-event-row";
+import { AgentEventLabel } from "./secondfire-agent-event-label"; // SECONDFIRE: original-name
 import { isSpecialMessageBlock, SpecialMessageCard } from "./special-message-card";
 
 export type MessageActionProps = Pick<
@@ -952,58 +957,4 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
     </View>
   );
 });
-
-function AgentEventLabel({
-  label,
-  detail,
-  expanded,
-  onToggle,
-  actionProps,
-}: {
-  label: string;
-  detail?: string;
-  expanded: boolean;
-  onToggle: () => void;
-  actionProps: MessageActionProps;
-}) {
-  const colorScheme = useResolvedAppearance();
-  const tokens = mobileTokens();
-  const { t } = useLingui();
-  return (
-    <Pressable
-      {...actionProps}
-      onPress={onToggle}
-      accessibilityRole="button"
-      accessibilityLabel={expanded ? t`Hide ${label}` : t`Show ${label}`}
-      style={{ width: "100%", paddingVertical: 4, alignItems: "center" }}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-        <NativeSymbol
-          ios="arrow.left.arrow.right"
-          android="swap-horizontal"
-          size={12}
-          color={tokens.mutedForeground}
-        />
-        <Text style={{ color: tokens.mutedForeground, fontSize: 13.5, textAlign: "center" }}>
-          {label}
-        </Text>
-      </View>
-      {expanded && detail ? (
-        <View
-          style={{
-            width: "100%",
-            marginTop: 6,
-            borderRadius: 14,
-            backgroundColor: tokens.card,
-            paddingHorizontal: 14,
-            paddingVertical: 10,
-          }}
-        >
-          <ChatMarkdown palette={tokens} colorScheme={colorScheme}>
-            {detail}
-          </ChatMarkdown>
-        </View>
-      ) : null}
-    </Pressable>
-  );
-}
+// SECONDFIRE: original-name

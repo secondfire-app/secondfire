@@ -1,4 +1,4 @@
-import { pilotTurn } from "@rakazo/secondfire/runtime";
+import { pilotTurn } from "@secondfire/secondfire/runtime";
 import { agentCli } from "../../../cli-models/agent-clis.js";
 import { modelAcceptsImageInput } from "../../../models/model-vision.js";
 import { MODEL_CANNOT_SEE_MESSAGE } from "../../../models/model-vision.prompt.js";

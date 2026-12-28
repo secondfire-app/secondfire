@@ -1,5 +1,5 @@
-import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
-import { requestDeadline, withAbort } from "@rakazo/core";
+import type { AdapterContext, ComputerRef, SandboxProvider } from "@secondfire/adapter-kit";
+import { requestDeadline, withAbort } from "@secondfire/core";
 
 const SNAPSHOT_TIMEOUT_MS = 3_000;
 

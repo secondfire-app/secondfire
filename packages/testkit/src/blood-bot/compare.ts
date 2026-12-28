@@ -57,7 +57,7 @@ export async function compare(dir: string) {
       pairs.push(`<section id="${key}" hidden>${figures.join("")}</section>`);
     }
   }
-  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Rakazo · Electron and Blood Bot</title>
+  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Secondfire · Electron and Blood Bot</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light dark}body{margin:2.5%;font:14px -apple-system,BlinkMacSystemFont,system-ui}nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}select,button{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid #8885;background:transparent;color:inherit;cursor:pointer}small{margin-left:auto}section:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:16px}figure{margin:16px 0 0;min-width:0}figcaption{font-weight:600;margin:0 0 10px}img{width:100%;border-radius:12px;outline:1px solid #8884;cursor:zoom-in}.large section:not([hidden]){grid-template-columns:1fr}.large img{cursor:zoom-out}p{opacity:.72;line-height:1.45}@media(max-width:780px){section:not([hidden]){grid-template-columns:1fr}small{margin:0}}

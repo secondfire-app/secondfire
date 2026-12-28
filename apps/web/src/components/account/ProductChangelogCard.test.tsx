@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import type { ProductChangelogEntry } from "@rakazo/core";
+import type { ProductChangelogEntry } from "@secondfire/core";
 import { act } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryRoot } from "../../lib/query/query-root.test-support";

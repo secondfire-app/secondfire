@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { IntegrationCatalogSurface, McpSourcePreset } from "@rakazo/contracts";
-import { presetAuth } from "@rakazo/core";
-import { localizeSecondfireIntegrationCopy } from "@rakazo/i18n/plugin-catalog"; // SECONDFIRE: translations
+import type { IntegrationCatalogSurface, McpSourcePreset } from "@secondfire/contracts";
+import { presetAuth } from "@secondfire/core";
+import { localizeSecondfireIntegrationCopy } from "@secondfire/i18n/plugin-catalog"; // SECONDFIRE: translations
 import {
   Button,
   Field,
@@ -10,7 +10,7 @@ import {
   Input,
   OptionSelect,
   SectionHeading,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { PluginLogo } from "../../components/integrations/plugin-marketplace";

@@ -1,4 +1,4 @@
-import type { ProviderSettingsField } from "@rakazo/contracts";
+import type { ProviderSettingsField } from "@secondfire/contracts";
 import type { MemoryProviderDefinition } from "../../../memory/memory-provider-descriptor.js";
 import {
   connectionModeFields,
@@ -64,7 +64,7 @@ export const honchoMemory: MemoryProviderDefinition = {
         checks: [
           RESOURCE_ID,
           {
-            // Rakazo writes to these peers, so they cannot be read as the user's own peer.
+            // Secondfire writes to these peers, so they cannot be read as the user's own peer.
             pattern: UNRESERVED_HONCHO_PEER_PATTERN,
             message: "rakazo-shared and IDs starting with bot- are reserved for Rakazo.",
           },

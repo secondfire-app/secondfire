@@ -3,7 +3,7 @@ import {
   DESKTOP_SSO_RETURN_URL,
   EXACT_SIGN_IN_CALLBACK_URL,
   MOBILE_SSO_RETURN_URLS,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import type { BetterAuthPlugin } from "better-auth";
 import { createAuthEndpoint, createAuthMiddleware } from "better-auth/api";
 import { symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
@@ -20,7 +20,7 @@ const returnsTo = (destination: URL, url: URL) =>
   destination.protocol === url.protocol && destination.host === url.host;
 
 /**
- * Any app on a device can register the Exact alpha's scheme or Rakazo's, so a sign-in
+ * Any app on a device can register the Exact alpha's scheme or Secondfire's, so a sign-in
  * never returns its session there. The return carries a one-time code instead, which only the
  * app that started the sign-in can exchange, with the verifier whose hash it sent as `challenge`
  * (as in PKCE). The exchange hands back every cookie the sign-in set, so the app ends up with
@@ -40,7 +40,7 @@ export function exactSignIn(secondfireReturns: readonly URL[] = []): BetterAuthP
             if (!location || !URL.canParse(location)) return;
             const destination = new URL(location);
             const mobile = MOBILE_RETURNS.some((url) => returnsTo(destination, url));
-            // The returns any app on the device can claim: the Exact alpha's scheme, and Rakazo's.
+            // The returns any app on the device can claim: the Exact alpha's scheme, and Secondfire's.
             if (
               destination.protocol !== EXACT_PROTOCOL &&
               !mobile &&

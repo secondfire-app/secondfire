@@ -1,16 +1,13 @@
-import type { TextDirection } from "@rakazo/core/text-direction";
-import { textDirectionForLocale } from "@rakazo/core/text-direction";
-import { translate } from "@rakazo/core/translate";
-import { matchUiLocale } from "@rakazo/core/ui-locale";
+import type { TextDirection } from "@secondfire/core/text-direction";
+import { textDirectionForLocale } from "@secondfire/core/text-direction";
+import { translate } from "@secondfire/core/translate";
+import { matchUiLocale } from "@secondfire/core/ui-locale";
 import type { DesktopCatalogTag, DesktopMessages } from "./locale-catalogs.js";
 import { desktopCatalogTags, loadDesktopCatalog } from "./locale-catalogs.js";
 import { englishSecondfireUpdateMessages } from "./updates/secondfire-update-messages.js"; // SECONDFIRE: distribution
 
 type DesktopLocale = "en" | DesktopCatalogTag;
-const ENGLISH_MESSAGES: DesktopMessages =
-  (process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) === "1"
-    ? englishSecondfireUpdateMessages
-    : {}; // SECONDFIRE: distribution
+const ENGLISH_MESSAGES: DesktopMessages = englishSecondfireUpdateMessages; // SECONDFIRE: original-name
 const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/;
 
 let activeLocale: DesktopLocale = "en";

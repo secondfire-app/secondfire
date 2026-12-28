@@ -1,6 +1,6 @@
-import type { ThreadSnapshot } from "@rakazo/contracts";
-import { speechLocaleTag, toUtterances } from "@rakazo/core";
-import { needsLocalVoice } from "@rakazo/secondfire-brand/voice";
+import type { ThreadSnapshot } from "@secondfire/contracts";
+import { speechLocaleTag, toUtterances } from "@secondfire/core";
+import { needsLocalVoice } from "@secondfire/secondfire-brand/voice";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getActiveUiLocale } from "../../../lib/locale/i18n";
 

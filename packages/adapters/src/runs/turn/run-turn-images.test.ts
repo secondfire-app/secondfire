@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { blocksToAgentHistoryText } from "@rakazo/core";
+import type { MessageBlock } from "@secondfire/contracts";
+import { blocksToAgentHistoryText } from "@secondfire/core";
 import sharp from "sharp";
 import { expect, it, vi } from "vitest";
 import type { CallTurnMessage } from "../../calls/secondfire-call-turns.js"; // SECONDFIRE: call-answer

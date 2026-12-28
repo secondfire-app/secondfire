@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 // SECONDFIRE: brand
-import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences";
-import { ToggleGroup, ToggleGroupItem, toast } from "@rakazo/ui-web";
+import { SecondfirePreferencesContext } from "@secondfire/secondfire-brand/preferences";
+import { ToggleGroup, ToggleGroupItem, toast } from "@secondfire/ui-web";
 import { lazy, Suspense, useContext } from "react";
 import { uiAppearancePreference } from "../../lib/preferences/ui-appearance";
 import type { AppearanceItem } from "./AppearanceAgentPilot";

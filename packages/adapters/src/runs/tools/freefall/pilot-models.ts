@@ -1,7 +1,7 @@
-import type { AgentRunModel, AgentRunRequest } from "@rakazo/adapter-kit";
-import { ModelAccountError } from "@rakazo/adapter-kit";
-import { PILOT_HELD_RUN_ERROR, parseModelFallbackFailure } from "@rakazo/core";
-import { freefallAccess, holdPilotRun } from "@rakazo/db";
+import type { AgentRunModel, AgentRunRequest } from "@secondfire/adapter-kit";
+import { ModelAccountError } from "@secondfire/adapter-kit";
+import { PILOT_HELD_RUN_ERROR, parseModelFallbackFailure } from "@secondfire/core";
+import { freefallAccess, holdPilotRun } from "@secondfire/db";
 import type { RunContext } from "../../assembly/run-context.js";
 import { consentUnreadable, modelSession } from "./pilot-receivers.js";
 

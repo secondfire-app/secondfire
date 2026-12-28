@@ -1,5 +1,5 @@
-import type { AdapterContext, AgentHomeStore, RealtimeFanout } from "@rakazo/adapter-kit";
-import { COMPUTER_BUSY_ERROR } from "@rakazo/contracts";
+import type { AdapterContext, AgentHomeStore, RealtimeFanout } from "@secondfire/adapter-kit";
+import { COMPUTER_BUSY_ERROR } from "@secondfire/contracts";
 import {
   ACTIVE_RUN_STATUSES,
   abortableDelay,
@@ -10,9 +10,9 @@ import {
   PERSON_RUN_TRIGGERS,
   pollUntil,
   WakeLatch,
-} from "@rakazo/core";
-import { parseScreenLeaseId, screenLeaseId } from "@rakazo/core/node/screen-lease";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import { parseScreenLeaseId, screenLeaseId } from "@secondfire/core/node/screen-lease";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
   computerLeaseTopic,
   computerServesBot,
@@ -20,8 +20,8 @@ import {
   isUniqueViolation,
   runsOnComputer,
   withTransactionRetry,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { ExportClaim } from "../storage/home-records.js";
 export const EXECUTION_LEASE_MS = 5 * 60_000;
 /**

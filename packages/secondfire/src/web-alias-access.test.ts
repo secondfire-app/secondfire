@@ -1,5 +1,5 @@
-import { BOT_AVATAR_FILE_PATH, CHAT_QUEUE_PATH } from "@rakazo/contracts";
-import { currentDbContext } from "@rakazo/db";
+import { BOT_AVATAR_FILE_PATH, CHAT_QUEUE_PATH } from "@secondfire/contracts";
+import { currentDbContext } from "@secondfire/db";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatRequest } from "./chat/http.js";

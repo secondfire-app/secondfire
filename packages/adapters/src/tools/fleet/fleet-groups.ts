@@ -1,13 +1,13 @@
-import type { Group } from "@rakazo/contracts";
+import type { Group } from "@secondfire/contracts";
 import {
   BotSectionName,
   CreateGroupInput,
   GROUP_MEMBER_MAX,
   GROUP_MEMBER_MIN,
   UpdateGroupInput,
-} from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   assertCanChangeBot,
   commitBotUpdate,
@@ -15,8 +15,8 @@ import {
   createRepos,
   IsolationError,
   SpaceDeletionInProgressError,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { stopCancelledGroupRuns } from "../../computers/computer-idle.js";
 import type { FleetDeps, FleetPrepareDeps, FleetPrepared, FleetRun } from "../fleet-tools.js";
 import { actorOf, NOT_FOUND, resolveBot, visibleActiveBotsWhere } from "./fleet-access.js";

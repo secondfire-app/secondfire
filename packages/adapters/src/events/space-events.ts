@@ -1,9 +1,9 @@
-import type { MessageBlock } from "@rakazo/contracts";
+import type { MessageBlock } from "@secondfire/contracts";
 import {
   RoutineSubscriptionsSchema,
   SPACE_EVENT_MAX_BYTES,
   SpaceEventTopicSchema,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   botMessageHopExhausted,
   containsSecret,
@@ -12,8 +12,8 @@ import {
   jsonRoutineEvent,
   nextBotMessageHop,
   routinesMatchingSpaceEvent,
-} from "@rakazo/core";
-import type { CollectionRecordChange } from "@rakazo/db";
+} from "@secondfire/core";
+import type { CollectionRecordChange } from "@secondfire/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
@@ -21,7 +21,7 @@ import {
   spacePaused,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { currentBotMessageHop } from "../messaging/bot-messages.js";
 import { inboundRoutineModelPin } from "../models/model-selection.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";

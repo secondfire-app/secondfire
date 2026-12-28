@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { requestDeadline, withAbort } from "@rakazo/core";
+import { requestDeadline, withAbort } from "@secondfire/core";
 import type Docker from "dockerode";
 
 /** How long one Docker call of Pilot work waits for an answer. */

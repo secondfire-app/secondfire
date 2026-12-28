@@ -1,4 +1,4 @@
-import { forkNode, nodeExit } from "@rakazo/core/node/node-process";
+import { forkNode, nodeExit } from "@secondfire/core/node/node-process";
 
 // A helper process owns its cwd. Every descent verifies the opened directory's inode before
 // touching its contents, so replacing an ancestor pathname with a link cannot redirect removal.

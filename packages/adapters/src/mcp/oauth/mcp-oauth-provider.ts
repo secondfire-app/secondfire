@@ -12,9 +12,9 @@ import type {
   OAuthClientMetadata,
   OAuthTokens,
 } from "@modelcontextprotocol/sdk/shared/auth.js";
-import { parseMcpOAuthAuthorizationParams } from "@rakazo/contracts";
-import { ClientError, isAbortError, mcpOAuthIssuerHint } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import { parseMcpOAuthAuthorizationParams } from "@secondfire/contracts";
+import { ClientError, isAbortError, mcpOAuthIssuerHint } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import { REFRESH_REQUEST_TIMEOUT_MS } from "../../locks/refresh-lock.js";
 import { MCP_DYNAMIC_REGISTRATION_UNSUPPORTED } from "../mcp-server-health.js";
 import { MAX_AUTHORIZATION_URL_LENGTH, validateUrl } from "../mcp-transport.js";

@@ -1,4 +1,4 @@
-import { MacMessagesChat, MacMessagesOperation, MacMessagesResults } from "@rakazo/contracts";
+import { MacMessagesChat, MacMessagesOperation, MacMessagesResults } from "@secondfire/contracts";
 import { reportDesktopError } from "../system/monitoring.js";
 import type { MacAppContext, MacAppHandler } from "./mac-apps.js";
 import { CANCELLED, cut, helperFailure, oneLine, UNAVAILABLE } from "./mac-apps.js";

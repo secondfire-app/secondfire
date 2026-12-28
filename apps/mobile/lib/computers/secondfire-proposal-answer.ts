@@ -1,5 +1,5 @@
-import type { ComputerProposal, ComputerProposalAnswer } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { ComputerProposal, ComputerProposalAnswer } from "@secondfire/contracts";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { rpc } from "../api/api";
 
 /** Answers a pending Freefall proposal via threads/answer and refreshes computer status. */

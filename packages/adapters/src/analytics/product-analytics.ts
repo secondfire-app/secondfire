@@ -1,13 +1,13 @@
 import { createHmac, randomUUID } from "node:crypto";
-import type { ProductAnalytics } from "@rakazo/adapter-kit";
+import type { ProductAnalytics } from "@secondfire/adapter-kit";
 import {
   AnalyticsAppVersion,
   AnalyticsEvent,
   AnalyticsOS,
   AnalyticsPersonProperties,
   AnalyticsVisitorId,
-} from "@rakazo/contracts";
-import { getLogContext, getLogger } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { getLogContext, getLogger } from "@secondfire/logging";
 
 function clientProperties() {
   const context = getLogContext();

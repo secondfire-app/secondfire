@@ -3,15 +3,15 @@ import type {
   SignupSurvey as SignupSurveyAnswers,
   SignupSurveyTeamSize,
   SignupWalkthroughStep,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   SIGNUP_SURVEY_TEAM_SIZE_CHOICES,
   signupSurveyAnswers,
   signupSurveyAsksTeamSize,
   signupWalkthrough,
-} from "@rakazo/contracts";
-import { signupUseChoices } from "@rakazo/i18n/signup-survey";
-import { typeScale } from "@rakazo/ui-tokens";
+} from "@secondfire/contracts";
+import { signupUseChoices } from "@secondfire/i18n/signup-survey";
+import { typeScale } from "@secondfire/ui-tokens";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useContext, useState } from "react";
 import {

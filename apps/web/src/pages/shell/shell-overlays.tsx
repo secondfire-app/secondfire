@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import type { Bot, BotAvatarSet, LabFeature, Me, Space } from "@rakazo/contracts";
-import { parseLabs, withLab } from "@rakazo/contracts";
-import type { connectedAppMarks } from "@rakazo/core";
-import { chatThreadKey } from "@rakazo/core";
+import type { Bot, BotAvatarSet, LabFeature, Me, Space } from "@secondfire/contracts";
+import { parseLabs, withLab } from "@secondfire/contracts";
+import type { connectedAppMarks } from "@secondfire/core";
+import { chatThreadKey } from "@secondfire/core";
 import type { ComponentProps, RefObject } from "react";
 import { Suspense } from "react";
 import { lazyOverlay } from "../../components/ErrorBoundary";

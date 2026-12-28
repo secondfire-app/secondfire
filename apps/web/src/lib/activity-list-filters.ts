@@ -1,17 +1,17 @@
-import type { RunActivityRow } from "@rakazo/contracts";
-import type { ActivityListFilters } from "@rakazo/core/activity-filters";
+import type { RunActivityRow } from "@secondfire/contracts";
+import type { ActivityListFilters } from "@secondfire/core/activity-filters";
 import {
   filterActivityRuns as filterRuns,
   runMatchesActivityFilters as matchesFilters,
-} from "@rakazo/core/activity-filters";
-import { activityPreview } from "@rakazo/i18n/activity";
+} from "@secondfire/core/activity-filters";
+import { activityPreview } from "@secondfire/i18n/activity";
 
-export type { ActivityListFilters, ActivityStatusFilter } from "@rakazo/core/activity-filters";
+export type { ActivityListFilters, ActivityStatusFilter } from "@secondfire/core/activity-filters";
 export {
   activityFiltersActive,
   clearActivityFilterField,
   emptyActivityFilters,
-} from "@rakazo/core/activity-filters";
+} from "@secondfire/core/activity-filters";
 
 export function runMatchesActivityFilters(run: RunActivityRow, filters: ActivityListFilters) {
   return matchesFilters(run, filters, activityPreview);

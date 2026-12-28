@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import { errorCode } from "@rakazo/core";
+import { errorCode } from "@secondfire/core";
 
 /** The server sends these two only in English; the code picks the reader's language. */
 export function passwordErrorText(error: unknown): string | undefined {

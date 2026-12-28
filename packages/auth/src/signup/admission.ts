@@ -1,4 +1,4 @@
-import { emailAllowed, filterDisposableDomains, signupPolicyFromEnv } from "@rakazo/core";
+import { emailAllowed, filterDisposableDomains, signupPolicyFromEnv } from "@secondfire/core";
 import type { AuthEnv } from "../index.js";
 import disposableDomains from "./disposable-domains.json" with { type: "json" };
 

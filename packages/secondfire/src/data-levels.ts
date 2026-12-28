@@ -5,10 +5,10 @@ import type {
   AgentRunRequest,
   AgentRuntime,
   ArtifactStore,
-} from "@rakazo/adapter-kit";
-import { RESERVED_REPLY_PAGE_ERROR_CODE } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { RESERVED_REPLY_PAGE_ERROR_CODE } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   Prisma,
   recordAuditEvent,
@@ -19,7 +19,7 @@ import {
   runAsTenant,
   storedMessageBlocks,
   storedReplyQuotes,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import * as z from "zod";
 import { readPilotSpaceRules } from "./chat/content.js";
 import type { JohnnyEvents } from "./johnny/cases.js";

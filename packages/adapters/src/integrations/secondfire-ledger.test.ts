@@ -1,4 +1,4 @@
-import type { AdapterContext, ConnectorCall } from "@rakazo/adapter-kit";
+import type { AdapterContext, ConnectorCall } from "@secondfire/adapter-kit";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { InstalledConnectorProvider, prepareApiInstall } from "./installed-connectors.js";
 import { bindLedger } from "./secondfire-ledger.js";

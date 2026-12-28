@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient } from "@secondfire/db";
 import { readPageReview } from "./page-collaboration.js";
 import { pageBindings } from "./page-collection-sharing.js";
 import { assertPageListsAllowed } from "./secondfire-page-guests.js";

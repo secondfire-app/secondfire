@@ -1,13 +1,18 @@
-import type { RealtimeFanout, SandboxProvider } from "@rakazo/adapter-kit";
+import type { RealtimeFanout, SandboxProvider } from "@secondfire/adapter-kit";
 import {
   sandboxDisplayedHourMicros,
   sandboxHourlyCostMicros,
   sandboxKindsWhere,
-} from "@rakazo/adapters";
-import type { Actor, ComputerSize, ComputerSizeSetting, SettingsScope } from "@rakazo/contracts";
-import { ComputerSizeSchema } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type {
+  Actor,
+  ComputerSize,
+  ComputerSizeSetting,
+  SettingsScope,
+} from "@secondfire/contracts";
+import { ComputerSizeSchema } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   allowedComputerSizes,
   COMPUTER_SIZE_PLAN_SELECT,
@@ -17,8 +22,8 @@ import {
   runAsSystem,
   sandboxAllowancePlan,
   sandboxRunHoursByComputer,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 
 const sizedKinds = () => sandboxKindsWhere((capabilities) => capabilities.sizedUsage === true);
 

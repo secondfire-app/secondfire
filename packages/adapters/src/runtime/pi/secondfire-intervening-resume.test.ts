@@ -1,5 +1,5 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
 import { describe, expect, it } from "vitest";
 import { toHistory } from "./pi-runtime-history.js";
 import {

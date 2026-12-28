@@ -74,7 +74,7 @@ export const es: Messages = {
   loading: "Cargando…",
   listFailed: "No se pudo cargar esta lista.",
   tryAgain: "Reintentar",
-  listElsewhere: "Abre esta página en Rakazo para ver esta lista.",
+  listElsewhere: "Abre esta página en Secondfire para ver esta lista.",
   notSaved: "No se pudo guardar. Inténtalo de nuevo.",
   save: "Guardar",
   add: "Añadir",

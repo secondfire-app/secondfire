@@ -10,11 +10,11 @@ import type { MailOperation } from "../personal-mail/personal-mail.js";
 import type { NotesOperation } from "../personal-notes/personal-notes.js";
 import type { AppIcon } from "./app-icons.js";
 import type {
-  RakazoDesktopPointAsk,
-  RakazoDesktopPointAskPrefs,
-  RakazoDesktopPointAskSettings,
+  SecondfireDesktopPointAsk,
+  SecondfireDesktopPointAskPrefs,
+  SecondfireDesktopPointAskSettings,
 } from "./desktop-point-ask.js";
-import type { RakazoDesktopPhoneAccess } from "./phone-pairing.js";
+import type { SecondfireDesktopPhoneAccess } from "./phone-pairing.js";
 
 /**
  * `unsupported` covers an unpackaged build and a repository with no published releases, which is
@@ -42,7 +42,7 @@ export interface DesktopUpdateState {
   checkedAt: string | null;
 }
 
-export interface RakazoDesktopUpdate {
+export interface SecondfireDesktopUpdate {
   state: () => Promise<DesktopUpdateState>;
   check: () => Promise<DesktopUpdateState>;
   download: () => Promise<DesktopUpdateState>;
@@ -52,14 +52,14 @@ export interface RakazoDesktopUpdate {
   onChange?: (listener: () => void) => () => void;
 }
 
-export interface RakazoDesktopOAuthCallback {
+export interface SecondfireDesktopOAuthCallback {
   code: string;
   state?: string;
   clientId?: string; // SECONDFIRE: chatgpt-app-access
 }
 
 /** A single sign-on attempt the desktop app started: the nonce names it, the challenge rides on its return link. */
-export interface RakazoDesktopSsoAttempt {
+export interface SecondfireDesktopSsoAttempt {
   nonce: string;
   /** Hash of the verifier the app keeps, which alone can swap the code the return carries. */
   challenge: string;
@@ -67,7 +67,7 @@ export interface RakazoDesktopSsoAttempt {
 }
 
 /** Where a single sign-in the app started in the browser ended: an app page, `error` included. */
-export interface RakazoDesktopSsoResult {
+export interface SecondfireDesktopSsoResult {
   /** Older shells return only the URL, whose destination may have its own error parameter. */
   signedIn?: boolean;
   nonce: string;
@@ -82,14 +82,14 @@ export interface RakazoDesktopSsoResult {
 export const MCP_SIGNIN_WINDOW_PREFIX = "rakazo-mcp-signin:";
 
 /** A code the app's own MCP callback page carried, captured before that page loads. */
-export interface RakazoDesktopMcpOAuthCallback {
+export interface SecondfireDesktopMcpOAuthCallback {
   serverId: string;
   /** Null when the provider refused or the user declined. */
   code: string | null;
   state: string;
 }
 
-export interface RakazoDesktopDevice {
+export interface SecondfireDesktopDevice {
   /** Null until paired. */
   deviceId: string | null;
   name: string;
@@ -101,7 +101,7 @@ export interface RakazoDesktopDevice {
  * `result` carries the session's whole text so far, `error` a Web Speech error code,
  * and `end` always comes last.
  */
-export type RakazoDesktopSpeechEvent =
+export type SecondfireDesktopSpeechEvent =
   | { session: number; type: "result"; text: string }
   | { session: number; type: "error"; error: string }
   | { session: number; type: "end" };
@@ -116,7 +116,7 @@ export const NATIVE_DEVICE_HEADER = "sec-rakazo-native-device";
  * One server request for an app on this Mac. `kind` picks the handler in the desktop main
  * process; `operation` is that kind's own server contract, which the handler validates again.
  */
-export type RakazoDesktopMacAppRequest =
+export type SecondfireDesktopMacAppRequest =
   | { kind: "calendar"; operation: CalendarOperation }
   | { kind: "reminders"; operation: CalendarOperation }
   | { kind: "notes"; operation: NotesOperation }
@@ -126,10 +126,10 @@ export type RakazoDesktopMacAppRequest =
   | { kind: "location"; operation: LocationOperation };
 
 /** Every kind answers in the device request shape the server already checks. */
-export type RakazoDesktopMacAppResponse = CalendarResponse;
+export type SecondfireDesktopMacAppResponse = CalendarResponse;
 
 /** Only the server decides that a request expired. */
-export type RakazoDesktopMacAppFailure = {
+export type SecondfireDesktopMacAppFailure = {
   status: Exclude<CalendarResponse["status"], "ok" | "expired">;
 };
 
@@ -156,13 +156,13 @@ export function isDesktopMenuCommand(value: unknown): value is DesktopMenuComman
   return (DESKTOP_MENU_COMMANDS as readonly unknown[]).includes(value);
 }
 
-export interface RakazoDesktopPageApp {
+export interface SecondfireDesktopPageApp {
   appId: string;
   pageId: string;
   title: string;
 }
 
-export interface RakazoDesktopPageAppInstall extends RakazoDesktopPageApp {
+export interface SecondfireDesktopPageAppInstall extends SecondfireDesktopPageApp {
   /** The app's own token from `pageApps.install`; only the desktop's main process keeps it. */
   token: string;
   abilities: PageAbility[];
@@ -180,7 +180,7 @@ export interface DesktopRecentBot {
   icon?: string;
 }
 
-export interface RakazoDesktop {
+export interface SecondfireDesktop {
   /** Older releases intercept browser navigation without reporting launch failures. */
   openCheckout?: (url: string) => Promise<boolean>;
   /** Optional for older desktop releases. Returns false when the native write is refused. */
@@ -218,9 +218,9 @@ export interface RakazoDesktop {
   /** Optional for compatibility with older desktop releases. */
   device?: {
     /** Null when the app shows its own local server. */
-    state: () => Promise<RakazoDesktopDevice | null>;
+    state: () => Promise<SecondfireDesktopDevice | null>;
     /** Turning it on asks with a native prompt the page cannot answer. */
-    setAllowed: (allowed: boolean) => Promise<RakazoDesktopDevice | null>;
+    setAllowed: (allowed: boolean) => Promise<SecondfireDesktopDevice | null>;
     /** The native app confirms approved sites before granting the bot a browser route. */
     setBrowserEgress?: (botId: string, hosts: string[]) => Promise<string | null>;
   };
@@ -243,8 +243,8 @@ export interface RakazoDesktop {
    */
   pageApps?: {
     /** False when the app could not be made; nothing is left behind then. */
-    install: (input: RakazoDesktopPageAppInstall) => Promise<boolean>;
-    installed: () => Promise<RakazoDesktopPageApp[]>;
+    install: (input: SecondfireDesktopPageAppInstall) => Promise<boolean>;
+    installed: () => Promise<SecondfireDesktopPageApp[]>;
     open: (appId: string) => Promise<boolean>;
     /** Removes the app and revokes its token. */
     uninstall: (appId: string) => Promise<boolean>;
@@ -258,7 +258,7 @@ export interface RakazoDesktop {
      * request once, from this page only; anything else is the answer to report.
      */
     prepare: (
-      request: RakazoDesktopMacAppRequest & {
+      request: SecondfireDesktopMacAppRequest & {
         botId: string;
         remainingMs: number;
         id: string;
@@ -267,16 +267,16 @@ export interface RakazoDesktop {
         deviceKey: string;
         spaceId: string | null;
       },
-    ) => Promise<{ ticket: string } | RakazoDesktopMacAppFailure>;
+    ) => Promise<{ ticket: string } | SecondfireDesktopMacAppFailure>;
     cancel: (id: string) => Promise<void>;
-    perform: (ticket: string) => Promise<RakazoDesktopMacAppResponse>;
+    perform: (ticket: string) => Promise<SecondfireDesktopMacAppResponse>;
   };
   /** Optional for compatibility with older desktop releases. */
   passkeys?: {
     /** Relying parties this build is associated with for system passkeys (macOS); others fail. */
     rpIds: () => Promise<string[]>;
   };
-  pointAsk?: RakazoDesktopPointAsk;
+  pointAsk?: SecondfireDesktopPointAsk;
   pointAskSettings?: {
     onSetup?: (listener: () => void) => () => void;
     setup?: (
@@ -290,12 +290,14 @@ export interface RakazoDesktop {
         | "close"
         | "forgetLive",
       accelerator?: string,
-    ) => Promise<RakazoDesktopPointAskSettings | null>;
-    get: () => Promise<RakazoDesktopPointAskSettings>;
-    set: (prefs: RakazoDesktopPointAskPrefs) => Promise<RakazoDesktopPointAskSettings | null>;
+    ) => Promise<SecondfireDesktopPointAskSettings | null>;
+    get: () => Promise<SecondfireDesktopPointAskSettings>;
+    set: (
+      prefs: SecondfireDesktopPointAskPrefs,
+    ) => Promise<SecondfireDesktopPointAskSettings | null>;
   };
   /** Absent on older desktop releases or remote servers; manages explicit phone access for This computer. */
-  phoneAccess?: RakazoDesktopPhoneAccess;
+  phoneAccess?: SecondfireDesktopPhoneAccess;
   /** macOS builds that can get notifications while closed. Absent elsewhere and on older releases. */
   push?: {
     /** The token for this app's server to push to; null when this build cannot get one. */
@@ -311,7 +313,7 @@ export interface RakazoDesktop {
   };
   /** Absent on older desktop releases. */
   server?: {
-    /** Opens the desktop setup window to pick another Rakazo server. */
+    /** Opens the desktop setup window to pick another Secondfire server. */
     change: () => Promise<void>;
     /** Origins of the other servers this app has used, most recent first. Absent on older releases. */
     saved?: () => Promise<string[]>;
@@ -338,7 +340,7 @@ export interface RakazoDesktop {
     /** Ends the utterance: its final text and `end` still arrive. */
     stop: (session: number) => Promise<void>;
     abort: (session: number) => Promise<void>;
-    onEvent: (listener: (event: RakazoDesktopSpeechEvent) => void) => () => void;
+    onEvent: (listener: (event: SecondfireDesktopSpeechEvent) => void) => () => void;
   };
   /**
    * The browser each MCP server signs in through. Every server gets its own
@@ -360,7 +362,9 @@ export interface RakazoDesktop {
      * Codes captured from the system browser or a legacy per-server popup.
      * Returns an unsubscribe function.
      */
-    onOAuthCallback: (listener: (callback: RakazoDesktopMcpOAuthCallback) => void) => () => void;
+    onOAuthCallback: (
+      listener: (callback: SecondfireDesktopMcpOAuthCallback) => void,
+    ) => () => void;
   };
   platform: string;
   /** Absent on older frameless releases, which still need in-app controls. */
@@ -376,7 +380,7 @@ export interface RakazoDesktop {
     toggleMaximize: () => Promise<void>;
     state: () => Promise<{ minimized: boolean; maximized: boolean; fullScreen: boolean }>;
   };
-  update: RakazoDesktopUpdate;
+  update: SecondfireDesktopUpdate;
   oauth: {
     /**
      * Open system-browser auth. A redirect_uri must be HTTP loopback with state;
@@ -388,11 +392,11 @@ export interface RakazoDesktop {
      * Authorization codes captured from the system browser or a legacy popup.
      * Returns an unsubscribe function.
      */
-    onCallback: (listener: (callback: RakazoDesktopOAuthCallback) => void) => () => void;
+    onCallback: (listener: (callback: SecondfireDesktopOAuthCallback) => void) => () => void;
   };
   /**
    * Single sign-on through the user's browser, where an identity provider's passkey prompt can
-   * complete: the in-app popup cannot serve a passkey for a domain other than Rakazo's own.
+   * complete: the in-app popup cannot serve a passkey for a domain other than Secondfire's own.
    * Absent when the app is not the default handler for rakazo:// links.
    */
   sso?: {
@@ -400,7 +404,7 @@ export interface RakazoDesktop {
      * Starts a sign-in attempt. The app keeps the verifier that answers the challenge, so this page
      * cannot swap the one-time code the return carries for a session.
      */
-    prepare: () => Promise<RakazoDesktopSsoAttempt>;
+    prepare: () => Promise<SecondfireDesktopSsoAttempt>;
     /** Older desktop builds only signal completion after the session exchange. */
     onCallback?: (listener: (nonce: string) => void) => () => void;
     /** Opens the provider's sign-in in the default browser for a prepared attempt. The result arrives through `onComplete`. */
@@ -408,12 +412,12 @@ export interface RakazoDesktop {
     /** Ends this attempt (all in the calling window if omitted) and waits for cookie cleanup. */
     cancel: (nonce?: string) => Promise<void>;
     /** The browser returned to the app with the finished sign-in. Returns an unsubscribe function. */
-    onComplete: (listener: (result: RakazoDesktopSsoResult) => void) => () => void;
+    onComplete: (listener: (result: SecondfireDesktopSsoResult) => void) => () => void;
   };
 }
 
 /**
- * How the desktop app was pointed at a Rakazo server during first-run setup.
+ * How the desktop app was pointed at a Secondfire server during first-run setup.
  * `new` is the Docker Compose stack this app installs and runs on the same computer.
  */
 export type DesktopInstanceMode = "new" | "existing";
@@ -427,7 +431,7 @@ export interface DesktopSetup {
 
 export interface DesktopSetupState {
   defaultLocalUrl: string;
-  /** Hosted Rakazo origin, saved as an `existing` server when chosen. */
+  /** Hosted Secondfire origin, saved as an `existing` server when chosen. */
   cloudUrl: string;
   saved: DesktopSetup | null;
   /** Present when a saved or newly selected server could not be reopened. */
@@ -486,7 +490,7 @@ export type DesktopSetupLink = "docker-download";
  * Bridge exposed only to the first-run setup window. The app window keeps the
  * narrower `rakazoDesktop` bridge so a connected server can never re-point the app.
  */
-export interface RakazoSetup {
+export interface SecondfireSetup {
   /** Used only to reserve space for native window controls in the local setup UI. */
   platform: string;
   /** False where the app cannot run its own server, so setup offers only a remote one. */

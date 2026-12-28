@@ -6,10 +6,10 @@ import type {
   PortableFile,
   RemoteDiskMount,
   RemoteDiskProvider,
-} from "@rakazo/adapter-kit";
-import { SandboxFileTooLargeError, WorkspaceTooLargeError } from "@rakazo/adapter-kit";
-import { withAbort } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { SandboxFileTooLargeError, WorkspaceTooLargeError } from "@secondfire/adapter-kit";
+import { withAbort } from "@secondfire/core";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type {
   ArchilOptions,
   CreateDiskRequest,

@@ -1,5 +1,5 @@
-import type { HeldLease } from "@rakazo/db";
-import { assertLeaseHeld } from "@rakazo/db";
+import type { HeldLease } from "@secondfire/db";
+import { assertLeaseHeld } from "@secondfire/db";
 import * as z from "zod";
 import type { ArkbrainClient } from "./arkbrain-client.js";
 import { ArkbrainRequestError } from "./arkbrain-client.js";

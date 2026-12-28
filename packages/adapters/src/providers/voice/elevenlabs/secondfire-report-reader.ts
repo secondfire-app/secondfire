@@ -1,4 +1,4 @@
-import type { RealtimeVoiceEvent } from "@rakazo/adapter-kit";
+import type { RealtimeVoiceEvent } from "@secondfire/adapter-kit";
 import { reads, spokenWords } from "../../../calls/secondfire-spoken-words.js";
 
 /** The end event of a reply can be missing. Its sound is over after this long without any. */

@@ -1,4 +1,4 @@
-import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
+import { createLogger, createTestSink, getLogger, installLogger } from "@secondfire/logging";
 import type { Notification } from "pg";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RealtimeListenerClient } from "./realtime.js";

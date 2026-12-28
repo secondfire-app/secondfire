@@ -1,8 +1,8 @@
-import type { AdapterContext, MemoryStore } from "@rakazo/adapter-kit";
-import { RoutingMemoryStore } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { assertCanChangeBot, canViewBot, IsolationError } from "@rakazo/db";
+import type { AdapterContext, MemoryStore } from "@secondfire/adapter-kit";
+import { RoutingMemoryStore } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { assertCanChangeBot, canViewBot, IsolationError } from "@secondfire/db";
 
 type NoteAccess = Pick<PrismaClient, "bot" | "spaceMember"> &
   Partial<Pick<PrismaClient, "botMember">>;

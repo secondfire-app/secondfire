@@ -1,7 +1,7 @@
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
-import { toolRequiresApproval } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { AdapterContext } from "@secondfire/adapter-kit";
+import { ATTACHMENT_MAX_BYTES } from "@secondfire/contracts";
+import { toolRequiresApproval } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { OpenRouterMediaGenerationProvider } from "../providers/media/openrouter/openrouter-media.js";
 import { selectBuiltinToolsForRun } from "../runs/tools/run-tool-selection.js";

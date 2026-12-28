@@ -1,4 +1,4 @@
-import { bestEffort } from "@rakazo/logging/best-effort";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { Linking, Platform } from "react-native";
 
 /**

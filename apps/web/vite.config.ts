@@ -1,12 +1,12 @@
 import path from "node:path";
+import babel from "@rolldown/plugin-babel";
 // SECONDFIRE: translations
-import { buildIdAt } from "@rakazo/contracts/client-build";
+import { buildIdAt } from "@secondfire/contracts/client-build";
 import {
   COMPUTER_SCREEN_PREFIX,
   COMPUTER_SCREEN_RUNTIME_PATH,
   contentSecurityPolicyFor,
-} from "@rakazo/contracts/content-security-policy";
-import babel from "@rolldown/plugin-babel";
+} from "@secondfire/contracts/content-security-policy";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";

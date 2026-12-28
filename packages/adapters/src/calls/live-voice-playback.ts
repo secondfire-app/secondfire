@@ -1,4 +1,4 @@
-import { LIVE_VOICE_LONGEST_PAUSE_MS } from "@rakazo/contracts/voice-live";
+import { LIVE_VOICE_LONGEST_PAUSE_MS } from "@secondfire/contracts/voice-live";
 import { audioMs } from "../voice/pcm-duration.js";
 
 /** A player waits for a second chunk before it starts, which is this much. */

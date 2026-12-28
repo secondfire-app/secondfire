@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { ORPCError } from "@orpc/server";
-import { createAdapterContext, runJobKey } from "@rakazo/adapter-kit";
+import { createAdapterContext, runJobKey } from "@secondfire/adapter-kit";
 import {
   claimNativeCalendar,
   closeVoiceCard, // SECONDFIRE: call-answer
@@ -10,11 +10,11 @@ import {
   settleCallRequest,
   stopThreadRuns,
   wakeRun,
-} from "@rakazo/adapters";
-import type { Actor, CardAnswer } from "@rakazo/contracts";
-import { FIRST_BOT_SPAWN_KEY, MAC_DEVICE_PREFIX, sendHasContent } from "@rakazo/contracts";
-import { ClientError, QUEUE_HOLDING_RUN_STATUSES, resolveAskChoice } from "@rakazo/core"; // SECONDFIRE: call-answer
-import type { Prisma } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor, CardAnswer } from "@secondfire/contracts";
+import { FIRST_BOT_SPAWN_KEY, MAC_DEVICE_PREFIX, sendHasContent } from "@secondfire/contracts";
+import { ClientError, QUEUE_HOLDING_RUN_STATUSES, resolveAskChoice } from "@secondfire/core"; // SECONDFIRE: call-answer
+import type { Prisma } from "@secondfire/db";
 import {
   AnswerTooLongError,
   answerToolQuestion,
@@ -35,9 +35,9 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
   touchGroupUpdatedAt,
   withTransactionRetry,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
-import { pilotWorkspaceAppEnabled } from "@rakazo/secondfire/runtime"; // SECONDFIRE: install
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
+import { pilotWorkspaceAppEnabled } from "@secondfire/secondfire/runtime"; // SECONDFIRE: install
 import { assertTeachingSendAllowed, teachingHoldsChat } from "../bots/taught-skills.js";
 import { createReplyPage } from "../content/reply-page.js";
 import {
@@ -92,7 +92,7 @@ import {
   withHeartbeats,
 } from "./shared.js";
 
-export { callMarkerClientNonce } from "@rakazo/adapters"; // SECONDFIRE: call-answer
+export { callMarkerClientNonce } from "@secondfire/adapters"; // SECONDFIRE: call-answer
 
 /** A send with routines that already has runs saved under its nonce. */
 class SavedSubmission extends Error {}

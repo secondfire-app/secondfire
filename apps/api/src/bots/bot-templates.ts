@@ -7,13 +7,13 @@ import type {
   ConnectionCatalogItem,
   CreateRoutineInput as CreateRoutineInputType,
   MessageBlock,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   BOT_TEMPLATE_CHANGED,
   BOT_TEMPLATE_IMPORT_KEY_PREFIX,
   CreateRoutineInput,
   SHARED_BOT_TEMPLATE_PREFIX,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   appConnectCard,
   BOT_TEMPLATES,
@@ -21,8 +21,8 @@ import {
   buildSkillMd,
   findBotTemplate,
   renameSkillMd,
-} from "@rakazo/core";
-import { availableInSpace, Prisma, runAsSystemInTransaction } from "@rakazo/db";
+} from "@secondfire/core";
+import { availableInSpace, Prisma, runAsSystemInTransaction } from "@secondfire/db";
 import type { AgentImportServices, Built } from "./agent-import.js";
 import { savedTimeZone, writeImportedBot } from "./agent-import.js";
 import { requestDigest } from "./agent-import-digest.js";

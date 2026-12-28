@@ -1,6 +1,6 @@
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
-import type { RakazoDesktopSpeechEvent } from "@rakazo/contracts";
-import { secureHttpOrigin } from "@rakazo/contracts/network-host";
+import type { SecondfireDesktopSpeechEvent } from "@secondfire/contracts";
+import { secureHttpOrigin } from "@secondfire/contracts/network-host";
 import type { WebContents } from "electron";
 import { pointAskTarget } from "../desktop-state.js";
 import { isLanguageTag } from "../i18n.js";
@@ -66,7 +66,7 @@ export function createSystemSpeech(
         return false;
       if (active) close(active);
       const sender = event.sender;
-      const send = (message: RakazoDesktopSpeechEvent) => {
+      const send = (message: SecondfireDesktopSpeechEvent) => {
         if (!ended && !sender.isDestroyed()) sender.send(SPEECH_EVENT_CHANNEL, message);
       };
       let ended = false;

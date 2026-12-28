@@ -1,7 +1,7 @@
 import type { MiddlewareNextFn } from "@orpc/server";
-import type { Actor, appContract } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { requireInsider, requireSkillEditor } from "@rakazo/secondfire/data-levels";
+import type { Actor, appContract } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { requireInsider, requireSkillEditor } from "@secondfire/secondfire/data-levels";
 import type { RouterContext } from "./context.js";
 
 type Authed = RouterContext["authed"];

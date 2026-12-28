@@ -7,8 +7,8 @@ import type {
   RpcOutput,
   SettingsScope,
   ThinkingLevel,
-} from "@rakazo/contracts";
-import { canAddModelRoleChoice, modelRoleChoiceKey } from "@rakazo/contracts";
+} from "@secondfire/contracts";
+import { canAddModelRoleChoice, modelRoleChoiceKey } from "@secondfire/contracts";
 
 /** The same model on another connection is another row. */
 export function sameModelRoleChoice(left: ModelRoleChoice, right: ModelRoleChoice): boolean {

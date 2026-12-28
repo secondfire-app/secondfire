@@ -1,5 +1,5 @@
-import { useReplyChain } from "@rakazo/chat-ui/hooks";
-import type { RpcInput } from "@rakazo/contracts";
+import { useReplyChain } from "@secondfire/chat-ui/hooks";
+import type { RpcInput } from "@secondfire/contracts";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { MobileMessage } from "../../lib/api/mobile-types";
 import { queryClient, rpcQuery } from "../../lib/query/query";

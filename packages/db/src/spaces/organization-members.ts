@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import type { OrganizationMember, OrganizationRole } from "@rakazo/contracts";
+import type { OrganizationMember, OrganizationRole } from "@secondfire/contracts";
 import {
   ClientError,
   emailMatchesAllowedDomains,
   MAX_ORGANIZATION_ALLOWED_DOMAINS,
   normalizeAllowedDomain,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import type { AuditEventInput, AuditEventTx } from "../account/audit-events.js";
 import {
   bootstrapUserSpace,

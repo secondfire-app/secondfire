@@ -1,11 +1,11 @@
 import type { SCIMOptions } from "@better-auth/scim";
-import { displayName, isMessagingEmail, isSecondfirePilot } from "@rakazo/core"; // SECONDFIRE: brand
-import type { PrismaClient } from "@rakazo/db";
+import { displayName, isMessagingEmail, isSecondfirePilot } from "@secondfire/core"; // SECONDFIRE: brand
+import type { PrismaClient } from "@secondfire/db";
 import {
   AccountBeingDeletedError,
   AccountDeactivatedError,
   bootstrapSessionSpace,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import type { BetterAuthOptions } from "better-auth";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";

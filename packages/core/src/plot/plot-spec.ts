@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import * as Plot from "@observablehq/plot";
-import { MAX_CHART_DATA_ROWS } from "@rakazo/contracts/chart-limits";
-import { chartStyle } from "@rakazo/ui-tokens";
+import { MAX_CHART_DATA_ROWS } from "@secondfire/contracts/chart-limits";
+import { chartStyle } from "@secondfire/ui-tokens";
 import { autoType, csvParseRows, tsvParseRows } from "d3-dsv";
 
 /**

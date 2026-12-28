@@ -3,19 +3,19 @@ import type {
   RoutineEventFilters,
   RoutineEventTrigger,
   RoutineWatch,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   buildRoutineEventFilters,
   ROUTINE_EVENT_CONTAINS_MAX,
   ROUTINE_EVENT_PHRASE_MAX_LENGTH,
   ROUTINE_EVENT_TRIGGERS,
   routineEventTriggers,
-} from "@rakazo/core/routine-presets";
+} from "@secondfire/core/routine-presets";
 import {
   describeRoutineEventField,
   englishRoutineEventMessage,
   routineEventConditionParts,
-} from "@rakazo/i18n/routine-event-messages";
+} from "@secondfire/i18n/routine-event-messages";
 import type { Result } from "../../app.contract.d.ts";
 import { Refusal } from "../api/client.ts";
 

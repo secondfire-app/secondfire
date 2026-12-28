@@ -1,4 +1,4 @@
-import type { IntegrationCatalogResult } from "@rakazo/contracts";
+import type { IntegrationCatalogResult } from "@secondfire/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { searchPublicMcpDirectoryHits } from "./public-mcp-directory-source.js";
 import { shownToolSearchHit } from "./tool-search.js";

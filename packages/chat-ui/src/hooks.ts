@@ -4,11 +4,12 @@ export {
   useOAuthClientSignIn,
 } from "./app-connect-account.js";
 export { usePageRoutineConfirmation } from "./page-routine-action.js";
+export { usePilotHistoryRows } from "./pilot/secondfire-pilot-history.js"; // SECONDFIRE: original-name
 
-import type { AnalyticsSurface, StarterCreditRecoveryInput } from "@rakazo/contracts";
-import type { LatestGate, ListSearchOptions, VoiceChatGroup } from "@rakazo/core";
-import { createLatestGate, listSearch, nextChatWake, voiceChatDuration } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { AnalyticsSurface, StarterCreditRecoveryInput } from "@secondfire/contracts";
+import type { LatestGate, ListSearchOptions, VoiceChatGroup } from "@secondfire/core";
+import { createLatestGate, listSearch, nextChatWake, voiceChatDuration } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import {
   useCallback,
   useEffect,

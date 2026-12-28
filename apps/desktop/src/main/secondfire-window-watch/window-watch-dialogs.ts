@@ -1,4 +1,4 @@
-import type { WindowWatchProposal } from "@rakazo/contracts";
+import type { WindowWatchProposal } from "@secondfire/contracts";
 import type { MessageBoxOptions } from "electron";
 import { t } from "../i18n.js";
 

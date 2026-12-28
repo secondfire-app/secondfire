@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { blocksToAgentHistoryText } from "@rakazo/core";
+import type { MessageBlock } from "@secondfire/contracts";
+import { blocksToAgentHistoryText } from "@secondfire/core";
 import type { Prisma } from "../database/client.js";
 import { HOLDS_CHAT } from "./chat-holding-runs.js";
 

@@ -5,17 +5,17 @@ import type {
   PaidService,
   PaidServiceCallResult,
   PaidServiceProvider,
-} from "@rakazo/adapter-kit";
-import { BillingKindLimitError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { BillingKindLimitError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   customerPriceUsd,
   organizationForMember,
   recordCreditReceipt,
   recordUsage,
   reserveCredits,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { z } from "zod";
 
 /** Usage and credit rows of these calls share this provider value; the model is the service id. */

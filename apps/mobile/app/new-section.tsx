@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { BOT_SECTION_NAME_MAX_LENGTH } from "@rakazo/contracts";
+import { BOT_SECTION_NAME_MAX_LENGTH } from "@secondfire/contracts";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { AccessibilityInfo, ScrollView, Text, TextInput, View } from "react-native";

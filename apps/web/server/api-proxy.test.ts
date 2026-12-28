@@ -7,7 +7,7 @@ import {
   BROWSER_EGRESS_BROWSER_PATH,
   BROWSER_EGRESS_DESKTOP_PATH,
   USER_DEVICE_CONNECT_PATH,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import type { PreviewServer } from "vite";
 import { preview } from "vite";
 import { afterEach, describe, expect, it } from "vitest";

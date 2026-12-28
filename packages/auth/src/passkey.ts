@@ -1,6 +1,6 @@
 import { isIP } from "node:net";
 import { passkey } from "@better-auth/passkey";
-import { isSecondfirePilot } from "@rakazo/core"; // SECONDFIRE: brand
+import { isSecondfirePilot } from "@secondfire/core"; // SECONDFIRE: brand
 import type { BetterAuthPlugin } from "better-auth";
 
 export interface PasskeyRelyingParty {

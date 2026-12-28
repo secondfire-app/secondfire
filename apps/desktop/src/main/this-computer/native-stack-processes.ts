@@ -4,8 +4,8 @@ import type { WriteStream } from "node:fs";
 import { createWriteStream } from "node:fs";
 import { rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { ForkNode, NodeProcess, NodeScript } from "@rakazo/core/node/node-process";
-import { bestEffort } from "@rakazo/logging";
+import type { ForkNode, NodeProcess, NodeScript } from "@secondfire/core/node/node-process";
+import { bestEffort } from "@secondfire/logging";
 
 const STOP_GRACE_MS = 10_000;
 const STABLE_RUN_MS = 60_000;

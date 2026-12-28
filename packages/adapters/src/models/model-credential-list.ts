@@ -1,8 +1,12 @@
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { Actor, ModelCredential } from "@rakazo/contracts";
-import { canonicalPiProviderId, ThinkingLevelSchema } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { comparePreferenceOrder, newestModelCredentialOrder, personalModelIn } from "@rakazo/db";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import type { Actor, ModelCredential } from "@secondfire/contracts";
+import { canonicalPiProviderId, ThinkingLevelSchema } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import {
+  comparePreferenceOrder,
+  newestModelCredentialOrder,
+  personalModelIn,
+} from "@secondfire/db";
 import type { CodexLiveCatalog } from "../runtime/pi/models/pi-codex-catalog.js";
 import { codexLiveSupportsOptionalDaybreak } from "../runtime/pi/models/pi-codex-catalog.js";
 import { CHATGPT_OAUTH_PROVIDER } from "../runtime/pi/models/pi-oauth.js";

@@ -1,25 +1,25 @@
-import type { AgentHomeStore } from "@rakazo/adapter-kit";
-import { resolveBotWorkspacePath } from "@rakazo/adapters";
-import type { Auth } from "@rakazo/auth";
-import type { Actor, ExportManifest } from "@rakazo/contracts";
+import type { AgentHomeStore } from "@secondfire/adapter-kit";
+import { resolveBotWorkspacePath } from "@secondfire/adapters";
+import type { Auth } from "@secondfire/auth";
+import type { Actor, ExportManifest } from "@secondfire/contracts";
 import {
   AGENT_IMPORT_MAX_FILES,
   GROK_BOT_EXPORT_MAX_LENGTH,
   Id,
   RAKAZO_EXPORT_MAX_BYTES,
-  RakazoBotImportSchema,
   resolveBotAvatarSet,
-} from "@rakazo/contracts";
+  SecondfireBotImportSchema,
+} from "@secondfire/contracts";
 import {
   AGENT_IMPORT_ARCHIVE_LIMITS,
   ClientError,
   GrokBotExportError,
   RAKAZO_BOTS_EXPORT_MAX,
-  rakazoBotExportPaths,
-  readRakazoBotExport,
-} from "@rakazo/core";
-import { restoredAvatarColor } from "@rakazo/core/illustrated-avatar";
-import type { PrismaClient } from "@rakazo/db";
+  readSecondfireBotExport,
+  secondfireBotExportPaths,
+} from "@secondfire/core";
+import { restoredAvatarColor } from "@secondfire/core/illustrated-avatar";
+import type { PrismaClient } from "@secondfire/db";
 import {
   accountDeactivated,
   createRepos,
@@ -31,8 +31,8 @@ import {
   routineActorVisibleWhere,
   runAsTenant,
   runGeneratorAsTenant,
-} from "@rakazo/db";
-import { assertPilotThreadExportAllowed } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: data-levels
+} from "@secondfire/db";
+import { assertPilotThreadExportAllowed } from "@secondfire/secondfire/data-levels"; // SECONDFIRE: data-levels
 import type { Hono } from "hono";
 import * as z from "zod";
 import { zipStream } from "../account/account-export.js";
@@ -141,7 +141,7 @@ async function buildBotExport(
     routines,
   };
   // The import sends only these fields. Files and history can only add leftOut markers.
-  const projection = RakazoBotImportSchema.safeParse({ ...setup, leftOut: [] });
+  const projection = SecondfireBotImportSchema.safeParse({ ...setup, leftOut: [] });
   if (!projection.success || JSON.stringify(projection.data).length > GROK_BOT_EXPORT_MAX_LENGTH) {
     throw new BotExportTooLargeError();
   }
@@ -245,7 +245,7 @@ function exportJson(manifest: ExportManifest): Uint8Array {
 function importable(json: Uint8Array): boolean {
   if (json.length > RAKAZO_EXPORT_MAX_BYTES) return false;
   try {
-    const sent = JSON.stringify(readRakazoBotExport(new TextDecoder().decode(json)));
+    const sent = JSON.stringify(readSecondfireBotExport(new TextDecoder().decode(json)));
     return sent.length <= GROK_BOT_EXPORT_MAX_LENGTH;
   } catch (error) {
     if (error instanceof GrokBotExportError) return false;
@@ -284,7 +284,7 @@ async function* botExports(
   bots: readonly ExportedBot[],
   signal: AbortSignal,
 ): AsyncGenerator<{ bot: ExportedBot; path: string; data: Uint8Array | BotExportTooLargeError }> {
-  const paths = rakazoBotExportPaths(bots.map((bot) => bot.name));
+  const paths = secondfireBotExportPaths(bots.map((bot) => bot.name));
   let room = AGENT_IMPORT_ARCHIVE_LIMITS.archiveBytes;
   for (const [index, bot] of bots.entries()) {
     const path = paths[index]!;

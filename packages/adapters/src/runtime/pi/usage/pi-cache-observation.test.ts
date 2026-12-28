@@ -1,5 +1,5 @@
 import type { Api, Model } from "@earendil-works/pi-ai";
-import type { AgentUsage } from "@rakazo/adapter-kit";
+import type { AgentUsage } from "@secondfire/adapter-kit";
 import { describe, expect, it } from "vitest";
 import { cacheObservation } from "./pi-cache-observation.js";
 

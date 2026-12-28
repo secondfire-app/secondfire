@@ -1,5 +1,5 @@
-import type { RealtimeVoiceEvent } from "@rakazo/adapter-kit";
-import { callLines } from "@rakazo/core";
+import type { RealtimeVoiceEvent } from "@secondfire/adapter-kit";
+import { callLines } from "@secondfire/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LIVE_VOICE_TOOLS } from "../../../calls/live-voice.tool-definition.js";
 import { openElevenLive } from "./secondfire-live.js";

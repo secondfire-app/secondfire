@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { PageAccessLevel } from "@rakazo/contracts";
-import { Button, Input } from "@rakazo/ui-web";
+import type { PageAccessLevel } from "@secondfire/contracts";
+import { Button, Input } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useState } from "react";

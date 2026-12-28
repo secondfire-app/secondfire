@@ -1,5 +1,5 @@
-import { ReservedChatContent, useConfirmedChatLevel } from "@rakazo/chat-ui/reserved-images";
-import type { ThreadSnapshot } from "@rakazo/contracts";
+import { ReservedChatContent, useConfirmedChatLevel } from "@secondfire/chat-ui/reserved-images";
+import type { ThreadSnapshot } from "@secondfire/contracts";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import type { RpcClient } from "../../../lib/query/rpc";

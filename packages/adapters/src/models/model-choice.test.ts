@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { credentialDigest } from "../secrets/credential-digest.js";
 import type { ModelChoice } from "./model-choice.js";

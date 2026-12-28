@@ -1,6 +1,6 @@
-import type { PrismaClient } from "@rakazo/db";
-import { runAsTenant } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsTenant } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { logModelSignIn } from "./model-sign-in-log.js";
 import type { PiOAuthEnd, PiOAuthPending } from "./pi-oauth-ended.js";
 import { PENDING_SIGN_IN_COLUMNS, pendingSignInOfRow, SIGN_IN_EXPIRED } from "./pi-oauth-ended.js";

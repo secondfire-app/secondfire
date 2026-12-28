@@ -86,7 +86,7 @@ export const pl: Messages = {
   loading: "Wczytywanie…",
   listFailed: "Nie udało się wczytać tej listy.",
   tryAgain: "Spróbuj ponownie",
-  listElsewhere: "Otwórz tę stronę w Rakazo, aby zobaczyć tę listę.",
+  listElsewhere: "Otwórz tę stronę w Secondfire, aby zobaczyć tę listę.",
   notSaved: "Nie udało się zapisać. Spróbuj ponownie.",
   save: "Zapisz",
   add: "Dodaj",

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { SpaceNavigation } from "@rakazo/contracts";
+import type { SpaceNavigation } from "@secondfire/contracts";
 
 import {
   captureScreenshot,
@@ -14,7 +14,7 @@ test("a new space starts empty, is renamed in its settings, and is deleted with 
   page,
 }, testInfo) => {
   const stamp = Date.now();
-  await signup(page, `spaces-delete-${stamp}@rakazo.test`, "password12", "Space Owner");
+  await signup(page, `spaces-delete-${stamp}@secondfire.test`, "password12", "Space Owner");
   await completeOnboarding(page);
 
   const sidebar = page.locator("aside").first();
@@ -36,7 +36,7 @@ test("a new space starts empty, is renamed in its settings, and is deleted with 
   }
   await name.press("Enter");
 
-  // The account already has Rakazo, so the new space starts empty with a way to add a bot.
+  // The account already has Secondfire, so the new space starts empty with a way to add a bot.
   await page.waitForURL(/\/app/);
   await expect(sidebar.getByText("Typo space", { exact: true })).toBeVisible();
   await expect(
@@ -155,7 +155,7 @@ test("deleting the last bot in a space stays in the app after first use", {
   tag: "@nightly",
 }, async ({ page }) => {
   const stamp = Date.now();
-  await signup(page, `spaces-empty-${stamp}@rakazo.test`, "password12", "Space Owner");
+  await signup(page, `spaces-empty-${stamp}@secondfire.test`, "password12", "Space Owner");
   await completeOnboarding(page);
   const [firstBot] = await rpc<Array<{ id: string }>>(page, "bots/list", {});
   expect(firstBot).toBeTruthy();
@@ -216,7 +216,7 @@ test("deleting the last bot in a space stays in the app after first use", {
 
 test("deleting every bot leaves an empty space instead of a new Secondfire", async ({ page }) => {
   // SECONDFIRE: brand
-  await signup(page, `spaces-cleared-${Date.now()}@rakazo.test`, "password12", "Space Owner");
+  await signup(page, `spaces-cleared-${Date.now()}@secondfire.test`, "password12", "Space Owner");
   await completeOnboarding(page);
   const [firstBot] = await rpc<Array<{ id: string }>>(page, "bots/list", {});
   expect(firstBot).toBeTruthy();
@@ -235,7 +235,7 @@ test("deleting every bot leaves an empty space instead of a new Secondfire", asy
 test("collapsing a Space hides every section and chat in its sidebar group", async ({
   page,
 }, testInfo) => {
-  await signup(page, `spaces-collapse-${Date.now()}@rakazo.test`, "password12", "Space Owner");
+  await signup(page, `spaces-collapse-${Date.now()}@secondfire.test`, "password12", "Space Owner");
   await completeOnboarding(page);
   const [firstBot] = await rpc<Array<{ id: string }>>(page, "bots/list", {});
   await rpc(page, "botSections/create", { botId: firstBot!.id, name: "Projects" });
@@ -274,7 +274,7 @@ test("collapsing a Space hides every section and chat in its sidebar group", asy
 test("the space Calendar shows Spanish weekdays and all-day entry details", async ({
   page,
 }, testInfo) => {
-  await signup(page, `calendar-es-${Date.now()}@rakazo.test`, "password12", "Calendar Tester");
+  await signup(page, `calendar-es-${Date.now()}@secondfire.test`, "password12", "Calendar Tester");
   await completeOnboarding(page);
 
   const settings = await openUserSettings(page);

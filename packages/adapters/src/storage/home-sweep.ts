@@ -1,5 +1,5 @@
-import type { AgentHomeStore } from "@rakazo/adapter-kit";
-import { getLogger } from "@rakazo/logging";
+import type { AgentHomeStore } from "@secondfire/adapter-kit";
+import { getLogger } from "@secondfire/logging";
 import type { LocalAgentHomeStore } from "./home.js";
 import type { HomeCacheOptions } from "./home-cache-lock.js";
 import { IDLE_CACHE_MS, unwrapObjectAgentHomeStore } from "./home-object-store.js";

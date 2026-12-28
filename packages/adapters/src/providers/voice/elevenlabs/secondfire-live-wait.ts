@@ -1,5 +1,5 @@
-import type { RealtimeVoiceSessionRequest } from "@rakazo/adapter-kit";
-import { callLines, deadlineSignal } from "@rakazo/core";
+import type { RealtimeVoiceSessionRequest } from "@secondfire/adapter-kit";
+import { callLines, deadlineSignal } from "@secondfire/core";
 import { saysLine, spokenWords } from "../../../calls/secondfire-spoken-words.js";
 import { readVoiceJson } from "../../../voice/voice-http.js";
 

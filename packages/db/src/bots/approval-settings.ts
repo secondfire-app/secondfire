@@ -1,10 +1,10 @@
-import type { ApprovalMode, EffectiveApprovalTarget, SettingsScope } from "@rakazo/contracts";
+import type { ApprovalMode, EffectiveApprovalTarget, SettingsScope } from "@secondfire/contracts";
 import {
   ANY_SITE_RULE_VALUE,
   APPROVAL_RULES_CHANGED,
   connectionToolRuleValue,
   ScopedBatchAction,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   approvalRuleTargetKey,
   ClientError,
@@ -12,7 +12,7 @@ import {
   normalizeCommandRuleValue,
   parseStoredApprovalMode,
   toolAllowsStandingApproval,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import * as z from "zod";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";

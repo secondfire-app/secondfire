@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
-import type { ProductAnalytics } from "@rakazo/adapter-kit";
-import type { Actor, Bot } from "@rakazo/contracts";
-import { BOT_COLOR_LIST, FIRST_BOT_SPAWN_KEY } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { BotCreationLockedError, personalOrganizationSlug, runAsSystem } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import type { ProductAnalytics } from "@secondfire/adapter-kit";
+import type { Actor, Bot } from "@secondfire/contracts";
+import { BOT_COLOR_LIST, FIRST_BOT_SPAWN_KEY } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { BotCreationLockedError, personalOrganizationSlug, runAsSystem } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 
 // A deletion keeps the bot id even after a rename, so a later login cannot resurrect it.
@@ -58,7 +58,7 @@ export type FirstBotDeps = {
   promptFocus: (actor: Actor, botId: string) => Promise<void>;
 };
 
-/** Welcome a new account once. Existing accounts get Rakazo through space navigation. */
+/** Welcome a new account once. Existing accounts get Secondfire through space navigation. */
 export async function ensureFirstBot(
   deps: FirstBotDeps,
   actor: Actor,
@@ -66,7 +66,7 @@ export async function ensureFirstBot(
   const botId =
     (await existingFirstBot(deps.prisma, actor)) ??
     (await createFirstBot(deps, actor)) ??
-    // Another tab or device may have made Rakazo between the two reads, so its history is Rakazo.
+    // Another tab or device may have made Secondfire between the two reads, so its history is Secondfire.
     (await existingFirstBot(deps.prisma, actor));
   return { botId };
 }
@@ -110,13 +110,13 @@ async function createFirstBot(deps: FirstBotDeps, actor: Actor): Promise<string 
   // that is already committed, so a concurrent call cannot leave both openers. A bot that is
   // only found is left as it is, since whoever created it greets it.
   await bestEffort("first bot intro run", deps.introduce(actor, bot));
-  // A failed card leaves Rakazo usable; the person can type to it.
+  // A failed card leaves Secondfire usable; the person can type to it.
   await bestEffort("first bot focus prompt", deps.promptFocus(actor, bot.id));
   return bot.id;
 }
 
 /**
- * Whether the person has chatted before. Rakazo welcomes a new account, not a new Space: a chat in
+ * Whether the person has chatted before. Secondfire welcomes a new account, not a new Space: a chat in
  * any Space the person made means they have been here before, so a Space or organization they add
  * later starts empty.
  * A request sees only its own Space, so this one read looks past it, and only at

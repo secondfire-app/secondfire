@@ -15,9 +15,9 @@ import type {
   ScreenRequest,
   WorkspaceDirectoryRequest,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
-import { quiesceBrowserProfilesCommand, shellQuote } from "@rakazo/core/node/desktop-runtime";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { quiesceBrowserProfilesCommand, shellQuote } from "@secondfire/core/node/desktop-runtime";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { RemoteDiskAgentHomeStore } from "../../storage/home-remote-disk.js";
 import { cancelComputerRunWork, probeBackgroundWork, providerKeepsHome } from "../computer-idle.js";
 import { manageComputerWorkspaceDirectories } from "../computer-workspace.js";

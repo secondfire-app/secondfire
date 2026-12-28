@@ -1,5 +1,5 @@
-import type { AdapterContext, AutoReviewRequest } from "@rakazo/adapter-kit";
-import type { connectorKindFromToolName, resolveActionApprovalForTools } from "@rakazo/core";
+import type { AdapterContext, AutoReviewRequest } from "@secondfire/adapter-kit";
+import type { connectorKindFromToolName, resolveActionApprovalForTools } from "@secondfire/core";
 import {
   applyJudgeDecision,
   BACKGROUND_HELPER_TRIGGER,
@@ -7,8 +7,8 @@ import {
   HELPER_RESULT_TRIGGER,
   lastingWriteKind,
   redactSecrets,
-} from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import type { AutoReviewChecker } from "../../approvals/auto-review.js";
 import { ownComputerReviewArgs, redactToolArgsForReview } from "../../approvals/auto-review.js";
 import type { AutoReviewCandidate } from "../../approvals/auto-review-backups.js";

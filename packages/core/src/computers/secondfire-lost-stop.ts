@@ -1,4 +1,4 @@
-import type { PilotStop } from "@rakazo/contracts";
+import type { PilotStop } from "@secondfire/contracts";
 import { newClientId } from "../primitives/client-id.js";
 import { isRetryableError } from "../primitives/retry-policy.js";
 

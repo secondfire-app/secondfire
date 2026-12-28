@@ -1,8 +1,8 @@
 import type { Agent, AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { JsonValue, Message } from "@earendil-works/pi-ai";
 import { validateToolArguments } from "@earendil-works/pi-ai";
-import type { AgentSteeringMessage } from "@rakazo/adapter-kit";
-import { getLogger } from "@rakazo/logging";
+import type { AgentSteeringMessage } from "@secondfire/adapter-kit";
+import { getLogger } from "@secondfire/logging";
 import {
   isTerminatingReplyResult,
   terminatingReplyText,

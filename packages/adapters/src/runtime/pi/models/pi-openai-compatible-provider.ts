@@ -13,7 +13,7 @@ import { anthropicMessagesApi } from "@earendil-works/pi-ai/api/anthropic-messag
 import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
 import { openAIResponsesApi } from "@earendil-works/pi-ai/api/openai-responses.lazy";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
-import type { ModelApiProtocol, ThinkingLevel } from "@rakazo/contracts";
+import type { ModelApiProtocol, ThinkingLevel } from "@secondfire/contracts";
 import {
   ConnectionSetupError,
   DEFAULT_MODEL_CONTEXT_WINDOW,
@@ -27,9 +27,9 @@ import {
   parseModelHeaders,
   ThinkingLevelSchema,
   withModelDefaults,
-} from "@rakazo/contracts";
-import { isAbortError, modelNameContainsSecret } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { isAbortError, modelNameContainsSecret } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import type { Dispatcher } from "undici";
 import { Agent } from "undici";
 import { CODEX_CLIENT_VERSION } from "../../../models/endpoints/codex-model-fields.js";

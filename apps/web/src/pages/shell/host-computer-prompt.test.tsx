@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import type { Me, RakazoDesktop } from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { Me, SecondfireDesktop } from "@secondfire/contracts";
+import { deferred, flush } from "@secondfire/core/test-async";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -12,7 +12,7 @@ const dialog = vi.hoisted(() => ({
   onOpenChange: undefined as ((open: boolean) => void) | undefined,
 }));
 
-vi.mock("@rakazo/ui-web", () => {
+vi.mock("@secondfire/ui-web", () => {
   const Block = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
     Button: ({
@@ -76,7 +76,7 @@ function macWith(computer: Record<string, unknown>) {
       },
       ...computer,
     },
-  } as unknown as RakazoDesktop;
+  } as unknown as SecondfireDesktop;
 }
 
 const docker = { canChooseHostComputer: true, computerHost: "docker" } as Me;

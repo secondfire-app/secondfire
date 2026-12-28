@@ -1,4 +1,4 @@
-import { DevSandboxSizeSchema } from "@rakazo/contracts";
+import { DevSandboxSizeSchema } from "@secondfire/contracts";
 import { z } from "zod";
 import { DEV_SANDBOX_TOOL } from "../../computers/dev-sandboxes/dev-sandbox.tool-definition.js";
 import {

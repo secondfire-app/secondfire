@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import { PHONE_PAIRING_CODE_PATTERN } from "@rakazo/contracts";
+import { PHONE_PAIRING_CODE_PATTERN } from "@secondfire/contracts";
 import type { PendingSignOut } from "../api/api";
 import {
   currentApiBase,

@@ -1,10 +1,10 @@
 # Mobile builds and store releases
 
-Rakazo's public repository does not contain production App Store Connect,
+Secondfire's public repository does not contain production App Store Connect,
 Google Play, Apple team, or private EAS submission identifiers. Those values
 belong in the release operator's private configuration.
 
-Self-hosters normally do not need to publish their own mobile app: the Rakazo
+Self-hosters normally do not need to publish their own mobile app: the Secondfire
 client can select a compatible server from the sign-in screen. If you distribute
 your own branded build, use your own Expo and store accounts.
 
@@ -36,7 +36,7 @@ your own branded build, use your own Expo and store accounts.
    build (or in a local untracked `.env`), because `expo-constants` evaluates
    `app.config.ts` again during the native build phase.
 5. Before a native iOS or Android build, run
-   `pnpm --filter @rakazo/mobile exec expo install --check`. Attachment pickers
+   `pnpm --filter @secondfire/mobile exec expo install --check`. Attachment pickers
    and other Expo native modules must match the SDK. Use
    `pnpm exec expo install --fix` from `apps/mobile` if that check fails.
 
@@ -167,7 +167,7 @@ Builds verify update signatures once `apps/mobile/certs/certificate.pem` is
 committed; without it, updates stay unsigned. To turn signing on, from
 `apps/mobile`:
 
-1. Run `npx expo-updates codesigning:generate --key-output-directory ~/rakazo-update-keys --certificate-output-directory certs --certificate-validity-duration-years 10 --certificate-common-name "Rakazo updates"`.
+1. Run `npx expo-updates codesigning:generate --key-output-directory ~/rakazo-update-keys --certificate-output-directory certs --certificate-validity-duration-years 10 --certificate-common-name "Secondfire updates"`.
    Keep the key directory outside the repository.
 2. Store `private-key.pem` as the `EXPO_UPDATES_SIGNING_KEY` Actions secret and
    in a password manager or other safe offline place. Losing it means shipping

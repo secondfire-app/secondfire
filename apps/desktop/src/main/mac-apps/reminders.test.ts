@@ -1,4 +1,4 @@
-import type { CalendarOperation } from "@rakazo/contracts";
+import type { CalendarOperation } from "@secondfire/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { MacAppContext } from "./mac-apps.js";
 import type { MacHelperAnswer } from "./mac-helper.js";

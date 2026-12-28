@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { ORPCError } from "@orpc/server";
-import type { TransactionalEmail } from "@rakazo/adapter-kit";
-import type { PluginRepoFetcher } from "@rakazo/adapters";
+import type { TransactionalEmail } from "@secondfire/adapter-kit";
+import type { PluginRepoFetcher } from "@secondfire/adapters";
 import {
   assertNoMcpEndpointCredential,
   fetchAnonymousGitHubRepo,
@@ -10,14 +10,14 @@ import {
   pluginDisplayName,
   previewPluginInstall,
   readRemoteMcpDetails,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import {
   emailLocale,
   integrationClaimConfirmEmail,
   pluginSubmissionAdminEmail,
   pluginSubmissionReceivedEmail,
   pluginSubmissionReviewedEmail,
-} from "@rakazo/auth";
+} from "@secondfire/auth";
 import type {
   ApprovedPluginAction,
   ApprovedPluginListing,
@@ -27,7 +27,7 @@ import type {
   PluginSubmissionCounts,
   PluginSubmissionReview,
   PluginSubmissionStatus,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   APPROVED_PLUGINS_PATH,
   ApprovedPluginActionSchema,
@@ -45,12 +45,12 @@ import {
   PluginSubmissionPreviewSchema,
   pluginShareImagePath,
   pluginSharePath,
-} from "@rakazo/contracts";
-import { ClientError, deadlineSignal, pluginCategory } from "@rakazo/core";
-import { hostSite, isPublicSuffix } from "@rakazo/core/egress";
-import type { PluginSubmission as PluginSubmissionRow, Prisma, PrismaClient } from "@rakazo/db";
-import { readJsonColumn } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { ClientError, deadlineSignal, pluginCategory } from "@secondfire/core";
+import { hostSite, isPublicSuffix } from "@secondfire/core/egress";
+import type { PluginSubmission as PluginSubmissionRow, Prisma, PrismaClient } from "@secondfire/db";
+import { readJsonColumn } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { adminRecipients } from "../auth/admins.js";

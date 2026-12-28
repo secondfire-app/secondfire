@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import type { MailFolderView, MailThreadSummaryDto } from "@rakazo/contracts";
-import { MAIL_FOLDERS } from "@rakazo/contracts";
-import { botsForMailboxClaim, formatMailTimestamp, selectedMailbox } from "@rakazo/core";
+import type { MailFolderView, MailThreadSummaryDto } from "@secondfire/contracts";
+import { MAIL_FOLDERS } from "@secondfire/contracts";
+import { botsForMailboxClaim, formatMailTimestamp, selectedMailbox } from "@secondfire/core";
 import { Stack, useIsFocused, useRouter } from "expo-router";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {

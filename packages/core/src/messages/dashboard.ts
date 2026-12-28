@@ -1,4 +1,4 @@
-import type { DashboardCardItem, ThreadMessage } from "@rakazo/contracts";
+import type { DashboardCardItem, ThreadMessage } from "@secondfire/contracts";
 import { plainTextFromMarkdown } from "./markdown-plain.js";
 
 export function formatDashboardCardAge(iso: string, nowMs = Date.now()): string {

@@ -1,4 +1,4 @@
-import type { StreamedPortableFile } from "@rakazo/adapter-kit";
+import type { StreamedPortableFile } from "@secondfire/adapter-kit";
 import { shellQuote } from "../../../computers/screens/computer-support.js";
 import type { StoredFileExport } from "../../../computers/stored-file-export.js";
 import type { ArchiveChunk } from "../../../storage/home-archive.js";

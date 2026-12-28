@@ -1,10 +1,10 @@
 import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Bot, BotSection, Group, Me, Space, ThreadSnapshot } from "@rakazo/contracts";
+import type { Bot, BotSection, Group, Me, Space, ThreadSnapshot } from "@secondfire/contracts";
 
-import { formatShortHistoryDate, inboxFilterPicker } from "@rakazo/core";
-import type { RosterDropAction, RosterDropTarget } from "@rakazo/core/bot-sections";
+import { formatShortHistoryDate, inboxFilterPicker } from "@secondfire/core";
+import type { RosterDropAction, RosterDropTarget } from "@secondfire/core/bot-sections";
 import {
   BotAvatar,
   Button,
@@ -20,7 +20,7 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { ChevronDown, CircleAlert, Globe, Pencil, Settings, Trash2 } from "lucide-react";
 import { useRef } from "react";
 import { IconTooltip } from "../../../components/IconTooltip";

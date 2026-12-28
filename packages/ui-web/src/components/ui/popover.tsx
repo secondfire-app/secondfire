@@ -1,7 +1,7 @@
 "use client";
 
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
-import { cn, stateClassName } from "@rakazo/ui-web/lib/utils";
+import { cn, stateClassName } from "@secondfire/ui-web/lib/utils";
 import type * as React from "react";
 
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {

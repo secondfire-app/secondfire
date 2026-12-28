@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Context, Message } from "@earendil-works/pi-ai";
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
 import { isVerbatimMcpResult, toolCallIdentity } from "../../mcp/verbatim-mcp-result.js";
 import { omittedResult } from "../../runs/tools/secondfire-freefall-source.js"; // SECONDFIRE: command-lab
 import { withoutThinkingFrom } from "../thinking-signatures.js";

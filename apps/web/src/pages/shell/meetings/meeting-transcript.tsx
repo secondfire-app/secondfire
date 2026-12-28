@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { meetingAttendeesLabel, transcriptTime } from "@rakazo/i18n/meeting";
-import { Button } from "@rakazo/ui-web";
+import { meetingAttendeesLabel, transcriptTime } from "@secondfire/i18n/meeting";
+import { Button } from "@secondfire/ui-web";
 import type { QueryKey } from "@tanstack/react-query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";

@@ -1,5 +1,5 @@
-import type { PaymentWalletProvider, SecretStore } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { PaymentWalletProvider, SecretStore } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
 import { loadPurchaseRedactions } from "../payments/purchase-service.js";
 import {
   loadCommandVariables,

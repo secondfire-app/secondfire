@@ -1,4 +1,4 @@
-import type { MentionTargetInput } from "@rakazo/contracts";
+import type { MentionTargetInput } from "@secondfire/contracts";
 import type { ComposerMentionRange } from "./composer-mentions.js";
 import type { mentionSpans, mentionStandsAlone } from "./group-mentions.js";
 

@@ -1,10 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
-import type { BillingStatus, ByokInterval, ByokTier } from "@rakazo/contracts";
-import { billingPortalOffered, SELF_HOST_URL } from "@rakazo/contracts";
-import { formatBillingAmount, tierAiUsageLabel } from "@rakazo/i18n/billing";
-import { tierComputerLabel, tierComputerSummary } from "@rakazo/i18n/computer-usage";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { BillingStatus, ByokInterval, ByokTier } from "@secondfire/contracts";
+import { billingPortalOffered, SELF_HOST_URL } from "@secondfire/contracts";
+import { formatBillingAmount, tierAiUsageLabel } from "@secondfire/i18n/billing";
+import { tierComputerLabel, tierComputerSummary } from "@secondfire/i18n/computer-usage";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import {
   Button,
   Card,
@@ -13,7 +13,7 @@ import {
   CardHeader,
   SectionHeading,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";

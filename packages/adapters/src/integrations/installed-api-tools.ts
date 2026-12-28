@@ -1,5 +1,5 @@
-import type { PrismaClient } from "@rakazo/db";
-import { allowedCapabilityInstallWhere, availableInSpace } from "@rakazo/db";
+import type { PrismaClient } from "@secondfire/db";
+import { allowedCapabilityInstallWhere, availableInSpace } from "@secondfire/db";
 import { uniquifyInstalledToolName } from "../tools/lazy-tool-catalog.js";
 import { GraphqlConfigSchema } from "./graphql-connectors.js";
 import { ApiConfigSchema } from "./installed-connectors.js";

@@ -7,9 +7,9 @@ import {
   randomBytes,
   timingSafeEqual,
 } from "node:crypto";
-import { PROVIDER_UNREACHABLE } from "@rakazo/contracts";
-import { ClientError, deadlineSignal } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import { PROVIDER_UNREACHABLE } from "@secondfire/contracts";
+import { ClientError, deadlineSignal } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { vaultProvider } from "../providers/credential/configured.js";
 import { readBodyCapped } from "../web/web-ssrf.js";
 import { CredentialProviderError } from "./vault-provider.js";

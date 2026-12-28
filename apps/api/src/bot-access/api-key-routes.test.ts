@@ -1,8 +1,8 @@
 import { createRouterClient } from "@orpc/server";
-import type { Actor } from "@rakazo/contracts";
-import { IDENTITY_CONFIRMATION_REQUIRED } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
+import type { Actor } from "@secondfire/contracts";
+import { IDENTITY_CONFIRMATION_REQUIRED } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router-test-support.js";
@@ -11,7 +11,7 @@ import { MAX_API_KEYS_PER_ACCOUNT } from "./api-key-routes.js";
 const actor = {
   spaceId: "space-1",
   userId: "user-1",
-  email: "user@rakazo.test",
+  email: "user@secondfire.test",
   isDeploymentOwner: false,
 } satisfies Actor;
 

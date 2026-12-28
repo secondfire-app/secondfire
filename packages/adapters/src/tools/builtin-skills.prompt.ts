@@ -1,4 +1,4 @@
-import { buildSkillMd } from "@rakazo/core";
+import { buildSkillMd } from "@secondfire/core";
 import { secondfireDocs, secondfireHelp } from "./secondfire-help.prompt.js"; // SECONDFIRE: brand
 
 /** Fixed URLs, so fetching one can't carry anything out of a run. */

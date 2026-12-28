@@ -4,11 +4,11 @@ import type {
   SwitchableAccount,
   WorkspaceAppDescriptor,
   WorkspaceAppId,
-} from "@rakazo/contracts";
-import { ANDROID_APP_STORE_URL, CHANGELOG_URL, IOS_APP_STORE_URL } from "@rakazo/contracts";
-import { workspaceAppLabel } from "@rakazo/i18n/workspace-apps";
+} from "@secondfire/contracts";
+import { ANDROID_APP_STORE_URL, CHANGELOG_URL, IOS_APP_STORE_URL } from "@secondfire/contracts";
+import { workspaceAppLabel } from "@secondfire/i18n/workspace-apps";
 // SECONDFIRE: pages
-import type { MenuStatus } from "@rakazo/secondfire-brand/menu";
+import type { MenuStatus } from "@secondfire/secondfire-brand/menu";
 import {
   AppMarkStack,
   Button,
@@ -16,7 +16,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import {
   BookOpen,
   Building2,

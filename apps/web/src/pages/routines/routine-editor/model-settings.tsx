@@ -3,8 +3,8 @@ import {
   connectionForModelChoice,
   modelDefaultThinkingLevel,
   modelThinkingLevels,
-} from "@rakazo/core";
-import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
+} from "@secondfire/core";
+import { thinkingLevelLabel } from "@secondfire/i18n/thinking-level";
 import {
   Button,
   Checkbox,
@@ -15,7 +15,7 @@ import {
   PopoverContent,
   PopoverTrigger,
   Switch,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { SlidersHorizontal } from "lucide-react";
 import { connectedModelOptions, parseModelOptionKey } from "../../../lib/models/model-catalog";

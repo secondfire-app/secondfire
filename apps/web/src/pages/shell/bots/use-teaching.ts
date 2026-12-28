@@ -1,4 +1,4 @@
-import { fetchFresh } from "@rakazo/core/query";
+import { fetchFresh } from "@secondfire/core/query";
 import type { RefObject } from "react";
 import { useCallback, useState } from "react";
 import { stopTeachGestures } from "../../../components/teach/secondfire-teaching-input-queue"; // SECONDFIRE: teach-fast-input

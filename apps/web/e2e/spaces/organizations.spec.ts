@@ -63,7 +63,7 @@ async function switchFromAvatarMenu(page: Page, name: string, spaceId: string) {
 }
 
 test("new private Spaces belong to the organization shown in settings", async ({ page }) => {
-  await signup(page, `org-settings-${Date.now()}@rakazo.test`, "password12", "Org Owner");
+  await signup(page, `org-settings-${Date.now()}@secondfire.test`, "password12", "Org Owner");
   await completeOnboarding(page);
   const work = await rpc<{ id: string; defaultSpaceId: string }>(page, "organizations/create", {
     name: "Work",
@@ -90,7 +90,7 @@ test("new private Spaces belong to the organization shown in settings", async ({
 
 test("create, switch, rename and delete an organization", async ({ page }, testInfo) => {
   const stamp = Date.now();
-  await signup(page, `organizations-${stamp}@rakazo.test`, "password12", "Org Owner");
+  await signup(page, `organizations-${stamp}@secondfire.test`, "password12", "Org Owner");
   await completeOnboarding(page);
 
   // The avatar menu names the active organization and opens its switcher.
@@ -192,7 +192,7 @@ test("create, switch, rename and delete an organization", async ({ page }, testI
   await captureScreenshot(page, testInfo, "org-menu-two-orgs");
   await closeAvatarMenu(page);
 
-  // Work starts empty: the account already has chats, so no Rakazo is made there.
+  // Work starts empty: the account already has chats, so no Secondfire is made there.
   menu = await openOrganizationMenu(page);
   await menu.getByRole("button", { name: "Work", exact: true }).click();
   await expect.poll(() => selectedSpace(page)).toBe(work.defaultSpaceId);
@@ -323,7 +323,7 @@ const auditTest = test.extend({ locale: "de-DE", timezoneId: "America/New_York" 
 
 auditTest("owner activity log uses the UI language", async ({ page }, testInfo) => {
   await page.addInitScript(() => localStorage.setItem("rakazo.uiLocale", "en"));
-  await signup(page, `audit-log-${Date.now()}@rakazo.test`, "password12", "Audit Owner");
+  await signup(page, `audit-log-${Date.now()}@secondfire.test`, "password12", "Audit Owner");
   await completeOnboarding(page);
   await rpc(page, "spaces/create", { name: "Audited space" });
 

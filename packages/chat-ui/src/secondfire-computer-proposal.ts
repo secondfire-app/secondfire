@@ -1,4 +1,4 @@
-import type { ComputerProposal, ComputerProposalAnswer } from "@rakazo/contracts";
+import type { ComputerProposal, ComputerProposalAnswer } from "@secondfire/contracts";
 
 export type BotProposalSession = {
   botId: string | null;

@@ -1,6 +1,6 @@
-import type { AdapterContext, MemorySnapshot, MemoryStore } from "@rakazo/adapter-kit";
-import { MEMORY_ARCHIVE_PATH } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging";
+import type { AdapterContext, MemorySnapshot, MemoryStore } from "@secondfire/adapter-kit";
+import { MEMORY_ARCHIVE_PATH } from "@secondfire/contracts";
+import { bestEffort } from "@secondfire/logging";
 import type { MemoryPromptDocument } from "./memory-context.prompt.js";
 import { buildAgentMemoryPrompt } from "./memory-context.prompt.js";
 import { splitEndedEntries } from "./memory-expiry.js";

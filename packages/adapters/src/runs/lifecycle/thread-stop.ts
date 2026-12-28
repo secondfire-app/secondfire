@@ -1,7 +1,11 @@
-import type { SandboxProvider } from "@rakazo/adapter-kit";
-import type { Actor, MessageBlock } from "@rakazo/contracts";
-import { BACKGROUND_HELPER_TRIGGER, parseMessagingCommand, runStatusSources } from "@rakazo/core";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { SandboxProvider } from "@secondfire/adapter-kit";
+import type { Actor, MessageBlock } from "@secondfire/contracts";
+import {
+  BACKGROUND_HELPER_TRIGGER,
+  parseMessagingCommand,
+  runStatusSources,
+} from "@secondfire/core";
+import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   appendEventInTransaction,
   cancelRunsInTransaction,
@@ -11,8 +15,8 @@ import {
   expireComputerExecutionLeases,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   transientRunEventsWhere,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { screenLeaseIdForRun } from "../../computers/computer-execution-lease.js";
 import { cancelComputerRunWork } from "../../computers/computer-idle.js";
 import { toComputerRef } from "../../computers/screens/computer-support.js";

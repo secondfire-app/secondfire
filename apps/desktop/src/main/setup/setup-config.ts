@@ -1,17 +1,17 @@
 import { createHash } from "node:crypto";
-import type { DesktopSetup, DesktopStackProbeResponse } from "@rakazo/contracts";
-import { parseServerHeaders } from "@rakazo/contracts";
-import { isLoopbackHost, normalizeServerUrl } from "@rakazo/contracts/network-host";
-import { isAbortError, isTimeoutError } from "@rakazo/core";
+import type { DesktopSetup, DesktopStackProbeResponse } from "@secondfire/contracts";
+import { parseServerHeaders } from "@secondfire/contracts";
+import { isLoopbackHost, normalizeServerUrl } from "@secondfire/contracts/network-host";
+import { isAbortError, isTimeoutError } from "@secondfire/core";
 import { t } from "../i18n.js";
 
 /** Managed desktop origin; development keeps its usual web/API ports. */
 export const DEFAULT_LOCAL_WEB_URL = "http://127.0.0.1:45173";
-/** Hosted Rakazo; setup saves it as an `existing` server so it opens like any other. */
+/** Hosted Secondfire; setup saves it as an `existing` server so it opens like any other. */
 export const RAKAZO_CLOUD_URL = "https://app.rakazo.com";
 export const PROBE_RESPONSE_LIMIT_BYTES = 64 * 1024;
 
-export { normalizeServerUrl } from "@rakazo/contracts/network-host";
+export { normalizeServerUrl } from "@secondfire/contracts/network-host";
 
 export const SETUP_FILE_NAME = "setup.json";
 
@@ -159,7 +159,7 @@ export function serializeSetup(setup: DesktopSetup, servers: readonly DesktopSet
 }
 
 /**
- * Decides between the setup window and the app window. A first launch opens Rakazo
+ * Decides between the setup window and the app window. A first launch opens Secondfire
  * Cloud; other servers are a choice made from setup later. An explicit
  * `RAKAZO_WEB_URL` still wins over saved configuration so test and performance
  * harnesses can point the shell anywhere without touching a user's real setup.
@@ -217,7 +217,7 @@ export function servesBundledRenderer(targetUrl: string, managedLocalStack: bool
   }
 }
 
-/** Each Rakazo origin gets its own persistent cookie and storage partition. */
+/** Each Secondfire origin gets its own persistent cookie and storage partition. */
 export function sessionPartitionForServerUrl(targetUrl: string): string | null {
   try {
     const url = new URL(targetUrl);
@@ -256,7 +256,7 @@ export function safeExternalUrl(targetUrl: string): string | null {
   }
 }
 
-export function isRakazoHealth(value: unknown): boolean {
+export function isSecondfireHealth(value: unknown): boolean {
   if (typeof value !== "object" || value === null) return false;
   const json = (value as { json?: unknown }).json;
   return (

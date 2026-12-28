@@ -1,4 +1,4 @@
-import type { DesktopPhoneAccessState } from "@rakazo/contracts";
+import type { DesktopPhoneAccessState } from "@secondfire/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useQueryUserId } from "../query/query";
 import { desktopBridge } from "./desktop";

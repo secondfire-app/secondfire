@@ -8,8 +8,8 @@ import type {
   PortableFile,
   StreamedPortableFile,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
-import { WorkspaceTooLargeError } from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
+import { WorkspaceTooLargeError } from "@secondfire/adapter-kit";
 import { fileHandlePath } from "./file-handle-path.js";
 import { isContained } from "./home.js";
 import { PackedFiles } from "./packed-files.js";

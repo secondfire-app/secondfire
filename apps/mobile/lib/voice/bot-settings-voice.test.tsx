@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { BOT_COLORS, BOT_SETTINGS_SECTIONS } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import { BOT_COLORS, BOT_SETTINGS_SECTIONS } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { notifyManager } from "@tanstack/react-query";
 import * as Notifications from "expo-notifications";
 import type { ComponentProps, ReactNode } from "react";

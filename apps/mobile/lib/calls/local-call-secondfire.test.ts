@@ -1,7 +1,7 @@
 import {
   localCallLanguageMissing,
   localCallRecognitionUnavailable,
-} from "@rakazo/secondfire-brand/voice";
+} from "@secondfire/secondfire-brand/voice";
 import { afterEach, expect, it, vi } from "vitest";
 import { setSpeechRecognizer } from "../voice/dictation";
 import { localCallUnavailableReason } from "./local-call-secondfire";

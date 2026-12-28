@@ -3,9 +3,9 @@ import {
   incomingCallThreadWhere,
   loadUserIncomingCalls,
   settleCallRequest,
-} from "@rakazo/adapters";
-import { callRequestClientNonce } from "@rakazo/core";
-import { runAsSystem } from "@rakazo/db";
+} from "@secondfire/adapters";
+import { callRequestClientNonce } from "@secondfire/core";
+import { runAsSystem } from "@secondfire/db";
 import type { RouterContext } from "../routes/context.js";
 import { HEARTBEAT, withHeartbeats } from "../routes/shared.js";
 

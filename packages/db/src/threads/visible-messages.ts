@@ -3,7 +3,7 @@ import {
   isBackgroundInputBlock,
   isBackgroundRunTrigger,
   isPeerReplyBlock,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { storedMessageBlocks } from "./message-blocks.js";
 

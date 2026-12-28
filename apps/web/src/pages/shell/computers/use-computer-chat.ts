@@ -1,4 +1,4 @@
-import type { Bot } from "@rakazo/contracts";
+import type { Bot } from "@secondfire/contracts";
 import { useCallback, useState } from "react";
 import type { Panel } from "../right-panel-state";
 import type { RightPanel } from "../use-right-panel";

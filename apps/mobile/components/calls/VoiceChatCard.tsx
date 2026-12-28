@@ -1,9 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
-import type { CallClock } from "@rakazo/chat-ui/hooks";
-import { useVoiceChatDuration } from "@rakazo/chat-ui/hooks";
-import type { VoiceChatGroup } from "@rakazo/core";
-import { speechFromBlocks, voiceChatSummary } from "@rakazo/core";
-import { typeScale } from "@rakazo/ui-tokens";
+import type { CallClock } from "@secondfire/chat-ui/hooks";
+import { useVoiceChatDuration } from "@secondfire/chat-ui/hooks";
+import type { VoiceChatGroup } from "@secondfire/core";
+import { speechFromBlocks, voiceChatSummary } from "@secondfire/core";
+import { typeScale } from "@secondfire/ui-tokens";
 import { Fragment, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { MobileMessage } from "../../lib/api/mobile-types";

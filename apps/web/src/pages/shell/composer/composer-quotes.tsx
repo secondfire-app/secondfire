@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ThreadMessage } from "@rakazo/contracts";
-import { REPLY_QUOTE_COMMENT_MAX_LENGTH } from "@rakazo/contracts";
-import { Button, Popover, PopoverContent, PopoverTrigger } from "@rakazo/ui-web";
-import { Textarea } from "@rakazo/ui-web/components/ui/textarea";
+import type { ThreadMessage } from "@secondfire/contracts";
+import { REPLY_QUOTE_COMMENT_MAX_LENGTH } from "@secondfire/contracts";
+import { Button, Popover, PopoverContent, PopoverTrigger } from "@secondfire/ui-web";
+import { Textarea } from "@secondfire/ui-web/components/ui/textarea";
 import { Pencil, TextQuote, X } from "lucide-react";
 import { useId, useState } from "react";
 import { useDismissOnEscape } from "../chat/chat-context";

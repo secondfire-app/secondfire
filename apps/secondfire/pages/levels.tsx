@@ -1,4 +1,4 @@
-import { Button, FieldLabel, Input, Switch } from "@rakazo/ui-web";
+import { Button, FieldLabel, Input, Switch } from "@secondfire/ui-web";
 import { useId, useState } from "react";
 import { ActionForm, optionsOf, Picker, Result } from "../page-controls.js";
 import type { Level, Named, PilotPage } from "../page-data.js";

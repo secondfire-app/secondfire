@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { teamChatAmbientJob } from "@rakazo/adapter-kit";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+import { teamChatAmbientJob } from "@secondfire/adapter-kit";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { Pool } from "pg";
 import { afterEach, describe, expect, it } from "vitest";
 import { ABANDONED_LAST_ATTEMPT_ERROR } from "./job-give-up.js";

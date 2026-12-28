@@ -1,6 +1,6 @@
-import { BOT_MESSAGE_MAX_HOPS } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { RunHistoryWriteError } from "@rakazo/db";
+import { BOT_MESSAGE_MAX_HOPS } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { RunHistoryWriteError } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { handoffToGroupBot, loadBotGroupDirectory } from "./group-handoff.js";
 

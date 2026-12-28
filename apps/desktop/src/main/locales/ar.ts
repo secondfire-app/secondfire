@@ -4,7 +4,7 @@ export const AR_MESSAGES: Record<string, string> = {
   "Check for Updates…": "التحقق من وجود تحديثات…",
   "Computer Access…": "الوصول إلى الحاسوب…",
   "Revoke Local Computer Access": "إبطال الوصول إلى الحاسوب المحلي",
-  "Change Rakazo Server…": "تغيير خادم Rakazo…",
+  "Change Rakazo Server…": "تغيير خادم Secondfire…",
   "Switch Server": "تبديل الخادم",
   "Open Server in New Window": "فتح الخادم في نافذة جديدة",
   "Add Server…": "إضافة خادم…",
@@ -12,7 +12,7 @@ export const AR_MESSAGES: Record<string, string> = {
   "Hide Others": "إخفاء الآخرين",
   "Show All": "إظهار الكل",
   "Quick Ask": "سؤال سريع",
-  "Open Rakazo": "فتح Rakazo",
+  "Open Rakazo": "فتح Secondfire",
   "Recent Bots": "البوتات الأخيرة",
   "{name}, unread": "{name}، غير مقروءة",
   "1 unread chat": "محادثة واحدة غير مقروءة",
@@ -52,13 +52,13 @@ export const AR_MESSAGES: Record<string, string> = {
   "Downloading Update…": "جارٍ تنزيل التحديث…",
   "Restart to Update…": "إعادة التشغيل للتحديث…",
   "Installing Update…": "جارٍ تثبيت التحديث…",
-  "Downloading Rakazo {version}…": "جارٍ تنزيل Rakazo {version}…",
-  "Rakazo {version} is ready to install.": "Rakazo {version} جاهز للتثبيت.",
+  "Downloading Rakazo {version}…": "جارٍ تنزيل Secondfire {version}…",
+  "Rakazo {version} is ready to install.": "Secondfire {version} جاهز للتثبيت.",
   Restart: "إعادة التشغيل",
   Later: "لاحقًا",
   "Could not install the update.": "تعذّر تثبيت التحديث.",
   "Could not check for updates.": "تعذّر التحقق من وجود تحديثات.",
-  "Rakazo is up to date.": "Rakazo محدَّث.",
+  "Rakazo is up to date.": "Secondfire محدَّث.",
   "Version {version}": "الإصدار {version}",
   "Automatic updates are turned off for this install.": "التحديثات التلقائية متوقفة لهذا التثبيت.",
   "Automatic updates only run in an installed build.":
@@ -66,10 +66,10 @@ export const AR_MESSAGES: Record<string, string> = {
   "No desktop releases are published for this build yet.":
     "لم يُنشر أي إصدار لسطح المكتب لهذه النسخة بعد.",
   "Move Rakazo to Applications to install updates.":
-    "انقل Rakazo إلى Applications لتثبيت التحديثات.",
+    "انقل Secondfire إلى Applications لتثبيت التحديثات.",
   "Free up disk space to install updates.": "حرّر مساحة على القرص لتثبيت التحديثات.",
   "This update could not be verified. Reinstall Rakazo from a trusted download.":
-    "تعذّر التحقق من هذا التحديث. أعد تثبيت Rakazo من مصدر تنزيل موثوق.",
+    "تعذّر التحقق من هذا التحديث. أعد تثبيت Secondfire من مصدر تنزيل موثوق.",
   "The update could not be completed. Try again later.": "تعذّر إكمال التحديث. حاول مرة أخرى لاحقًا.",
   "Could not reach the update server.": "تعذّر الوصول إلى خادم التحديثات.",
 
@@ -116,15 +116,15 @@ export const AR_MESSAGES: Record<string, string> = {
   "Could not open browser sign-in. Close other sign-in attempts and retry.":
     "تعذّر فتح تسجيل الدخول عبر المتصفح. أغلق محاولات تسجيل الدخول الأخرى وأعد المحاولة.",
   "Sign-in callback rejected. Return to Rakazo to retry.":
-    "رُفض رد تسجيل الدخول. عُد إلى Rakazo لإعادة المحاولة.",
+    "رُفض رد تسجيل الدخول. عُد إلى Secondfire لإعادة المحاولة.",
   "You can close this tab and return to Rakazo.":
-    "يمكنك إغلاق علامة التبويب هذه والعودة إلى Rakazo.",
+    "يمكنك إغلاق علامة التبويب هذه والعودة إلى Secondfire.",
 
   // Setup window
-  "Set up Rakazo": "إعداد Rakazo",
-  "Quit Rakazo": "إنهاء Rakazo",
-  "Welcome to Rakazo": "مرحبًا بك في Rakazo",
-  "Choose where Rakazo runs.": "اختر مكان تشغيل Rakazo.",
+  "Set up Rakazo": "إعداد Secondfire",
+  "Quit Rakazo": "إنهاء Secondfire",
+  "Welcome to Rakazo": "مرحبًا بك في Secondfire",
+  "Choose where Rakazo runs.": "اختر مكان تشغيل Secondfire.",
   Instance: "المثيل",
   "This computer": "هذا الحاسوب",
   "Existing instance": "مثيل موجود",
@@ -137,15 +137,15 @@ export const AR_MESSAGES: Record<string, string> = {
   Continue: "متابعة",
   Retry: "إعادة المحاولة",
   "Getting ready…": "جارٍ التجهيز…",
-  "Downloading Rakazo…": "جارٍ تنزيل Rakazo…",
-  "Starting Rakazo…": "جارٍ تشغيل Rakazo…",
+  "Downloading Rakazo…": "جارٍ تنزيل Secondfire…",
+  "Starting Rakazo…": "جارٍ تشغيل Secondfire…",
   "Almost ready…": "على وشك الانتهاء…",
-  "Rakazo is ready.": "Rakazo جاهز.",
+  "Rakazo is ready.": "Secondfire جاهز.",
   "{size} downloaded": "تم تنزيل {size}",
   "{done} of {total}": "{done} من {total}",
   "Connecting…": "جارٍ الاتصال…",
   "Checking…": "جارٍ التحقق…",
-  "Rakazo answered at {url}.": "استجاب Rakazo على {url}.",
+  "Rakazo answered at {url}.": "استجاب Secondfire على {url}.",
   "Enter a server address first.": "أدخل عنوان خادم أولًا.",
   "Could not save that address.": "تعذّر حفظ هذا العنوان.",
   "Could not save that address. Try again.": "تعذّر حفظ هذا العنوان. حاول مرة أخرى.",
@@ -154,7 +154,7 @@ export const AR_MESSAGES: Record<string, string> = {
   "Could not run the connection check. Try again.": "تعذّر إجراء التحقق من الاتصال. حاول مرة أخرى.",
   "Setup bridge unavailable.": "جسر الإعداد غير متاح.",
   "Setup could not start. Quit Rakazo and try again.":
-    "تعذّر بدء الإعداد. أنهِ Rakazo وحاول مرة أخرى.",
+    "تعذّر بدء الإعداد. أنهِ Secondfire وحاول مرة أخرى.",
 
   // Connecting to a server
   "Enter a server address.": "أدخل عنوان خادم.",
@@ -163,8 +163,8 @@ export const AR_MESSAGES: Record<string, string> = {
     "أدخل عنوان خادم صالحًا. تتطلب الخوادم العامة HTTPS؛ ويجب أن يستخدم المثيل المحلي الجديد localhost.",
   "Invalid custom headers": "ترويسات مخصصة غير صالحة",
   "That address redirects elsewhere. Enter the final Rakazo server address.":
-    "يعيد هذا العنوان التوجيه إلى مكان آخر. أدخل العنوان النهائي لخادم Rakazo.",
-  "That address did not respond like a Rakazo server.": "لم يستجب هذا العنوان كخادم Rakazo.",
+    "يعيد هذا العنوان التوجيه إلى مكان آخر. أدخل العنوان النهائي لخادم Secondfire.",
+  "That address did not respond like a Rakazo server.": "لم يستجب هذا العنوان كخادم Secondfire.",
   "The server answered with HTTP {status}.": "استجاب الخادم بالرمز HTTP {status}.",
   "Timed out reaching that address.": "انتهت المهلة أثناء الوصول إلى هذا العنوان.",
   "Nothing is listening at that address yet.": "لا توجد خدمة تستمع على هذا العنوان بعد.",
@@ -187,7 +187,7 @@ export const AR_MESSAGES: Record<string, string> = {
   "Connected, but could not save setup for the next launch. Try Continue again.":
     "تم الاتصال، لكن تعذّر حفظ الإعداد للتشغيل التالي. جرّب «متابعة» مرة أخرى.",
   "The app-managed Rakazo services are not ready. Retry setup.":
-    "خدمات Rakazo التي يديرها التطبيق ليست جاهزة. أعد محاولة الإعداد.",
+    "خدمات Secondfire التي يديرها التطبيق ليست جاهزة. أعد محاولة الإعداد.",
 
   // Docker
   "Docker is installed, but Docker Compose is missing. Install Docker Desktop or the docker-compose-plugin.":
@@ -210,9 +210,9 @@ export const AR_MESSAGES: Record<string, string> = {
   "Docker Compose is missing. Install Docker Desktop or the docker-compose-plugin, then retry.":
     "Docker Compose غير موجود. ثبّت Docker Desktop أو docker-compose-plugin، ثم أعد المحاولة.",
   "Downloading Rakazo images failed. Check the output below, then retry.":
-    "فشل تنزيل صور Rakazo. راجع المخرجات أدناه، ثم أعد المحاولة.",
+    "فشل تنزيل صور Secondfire. راجع المخرجات أدناه، ثم أعد المحاولة.",
   "Rakazo services did not start. Check the output below, then retry.":
-    "لم تبدأ خدمات Rakazo. راجع المخرجات أدناه، ثم أعد المحاولة.",
+    "لم تبدأ خدمات Secondfire. راجع المخرجات أدناه، ثم أعد المحاولة.",
   "The stack started but the web app did not answer. Retry, and check the output below.":
     "بدأ المكدس لكن تطبيق الويب لم يستجب. أعد المحاولة وراجع المخرجات أدناه.",
   "Check that the desktop stack’s .env file is readable and no larger than 4 MiB, then retry.":
@@ -238,14 +238,14 @@ export const AR_MESSAGES: Record<string, string> = {
   Help: "مساعدة",
   "Keyboard Shortcuts": "اختصارات لوحة المفاتيح",
   "Downloading Rakazo failed. Check the internet connection, then retry.":
-    "فشل تنزيل Rakazo. تحقق من الاتصال بالإنترنت، ثم أعد المحاولة.",
+    "فشل تنزيل Secondfire. تحقق من الاتصال بالإنترنت، ثم أعد المحاولة.",
   "Could not move your data from Docker. Check the output below, then retry.":
     "تعذّر نقل بياناتك من Docker. راجع المخرجات أدناه، ثم أعد المحاولة.",
   "The computer runtime already running is too old. Update or quit it, then retry.":
     "بيئة تشغيل الحاسوب العاملة حاليًا قديمة جدًا. حدّثها أو أنهِها، ثم أعد المحاولة.",
   "Your Rakazo data is in a different computer runtime. Quit the one running, then retry.":
-    "بيانات Rakazo موجودة في بيئة تشغيل حاسوب أخرى. أنهِ البيئة العاملة، ثم أعد المحاولة.",
-  "Run Rakazo without Docker?": "هل تريد تشغيل Rakazo دون Docker؟",
+    "بيانات Secondfire موجودة في بيئة تشغيل حاسوب أخرى. أنهِ البيئة العاملة، ثم أعد المحاولة.",
+  "Run Rakazo without Docker?": "هل تريد تشغيل Secondfire دون Docker؟",
   "Your bots and data move over. Docker is stopped, not removed.":
     "تُنقل بوتاتك وبياناتك. يُوقَف Docker ولا يُزال.",
   Move: "نقل",
@@ -254,10 +254,11 @@ export const AR_MESSAGES: Record<string, string> = {
   "Your data stays on this computer.": "تبقى بياناتك على هذا الحاسوب.",
   "Connect to a server you or your team already run.": "اتصل بخادم تشغّله أنت أو فريقك بالفعل.",
   "Rakazo needs Docker Desktop to run on this computer.":
-    "يحتاج Rakazo إلى Docker Desktop للعمل على هذا الحاسوب.",
-  "Rakazo needs Docker to run on this computer.": "يحتاج Rakazo إلى Docker للعمل على هذا الحاسوب.",
+    "يحتاج Secondfire إلى Docker Desktop للعمل على هذا الحاسوب.",
+  "Rakazo needs Docker to run on this computer.":
+    "يحتاج Secondfire إلى Docker للعمل على هذا الحاسوب.",
   "Docker Desktop is a free app that runs Rakazo in the background. Install it and open it once.":
-    "Docker Desktop تطبيق مجاني يشغّل Rakazo في الخلفية. ثبّته وافتحه مرة واحدة.",
+    "Docker Desktop تطبيق مجاني يشغّل Secondfire في الخلفية. ثبّته وافتحه مرة واحدة.",
   "Install Docker Engine and start it.": "ثبّت Docker Engine وشغّله.",
   "Download Docker Desktop": "تنزيل Docker Desktop",
   "Install Docker": "تثبيت Docker",
@@ -266,19 +267,19 @@ export const AR_MESSAGES: Record<string, string> = {
   "Starting {app}…": "جارٍ تشغيل {app}…",
   "Docker is installed but not running. Start the Docker service to continue.":
     "Docker مثبّت لكنه لا يعمل. شغّل خدمة Docker للمتابعة.",
-  "Rakazo stopped unexpectedly.": "توقف Rakazo بشكل غير متوقع.",
+  "Rakazo stopped unexpectedly.": "توقف Secondfire بشكل غير متوقع.",
   Reload: "إعادة التحميل",
   "Mac app control": "التحكم في تطبيقات Mac",
   "Set up Mac app control": "إعداد التحكم في تطبيقات Mac",
   "Commands already work. To use apps, allow Accessibility and Screen Recording for Rakazo in System Settings, then restart Rakazo.":
-    "الأوامر تعمل بالفعل. لاستخدام التطبيقات، اسمح لـ Rakazo بإمكانية الوصول وتسجيل الشاشة من إعدادات النظام، ثم أعد تشغيل Rakazo.",
+    "الأوامر تعمل بالفعل. لاستخدام التطبيقات، اسمح لـ Secondfire بإمكانية الوصول وتسجيل الشاشة من إعدادات النظام، ثم أعد تشغيل Secondfire.",
   "Open System Settings": "فتح إعدادات النظام",
-  "Restart Rakazo": "إعادة تشغيل Rakazo",
+  "Restart Rakazo": "إعادة تشغيل Secondfire",
   "Not Now": "ليس الآن",
-  "Restart Rakazo to finish setup": "أعد تشغيل Rakazo لإنهاء الإعداد",
+  "Restart Rakazo to finish setup": "أعد تشغيل Secondfire لإنهاء الإعداد",
   // Page apps
   "Keep on Top": "إبقاء في المقدمة",
-  "Open in Rakazo": "فتح في Rakazo",
+  "Open in Rakazo": "فتح في Secondfire",
   "Uninstall…": "إزالة التثبيت…",
   "Uninstall {name}?": "هل تريد إزالة تثبيت {name}؟",
   Uninstall: "إزالة التثبيت",
@@ -290,9 +291,9 @@ export const AR_MESSAGES: Record<string, string> = {
   "Click something to ask about it, or drag to select an area.":
     "انقر على عنصر للسؤال عنه، أو اسحب لتحديد منطقة.",
   "Drag the app into the list and turn it on.": "اسحب التطبيق إلى القائمة ثم فعّله.",
-  "Return to Rakazo": "العودة إلى Rakazo",
+  "Return to Rakazo": "العودة إلى Secondfire",
   "Point and Ask works in other apps. Move Rakazo out of the way.":
-    "تعمل ميزة «أشِر واسأل» في التطبيقات الأخرى. حرّك نافذة Rakazo جانبًا.",
+    "تعمل ميزة «أشِر واسأل» في التطبيقات الأخرى. حرّك نافذة Secondfire جانبًا.",
   "Can't tell which window is on top here.": "يتعذر معرفة النافذة التي في المقدمة هنا.",
   "Password fields can't be picked.": "لا يمكن اختيار حقول كلمات السر.",
   "Picking isn't available on this desktop. Press Enter to ask without picking.":
@@ -305,11 +306,11 @@ export const AR_MESSAGES: Record<string, string> = {
     "يبدو هذا ككلمة سر أو مفتاح، لذا لا يمكن اختياره.",
   "This window is private, so it can't be picked.": "هذه النافذة خاصة، لذا لا يمكن اختيارها.",
   "To pick a region, allow Rakazo in System Settings > Privacy & Security > Screen Recording.":
-    "لاختيار منطقة، اسمح لـ Rakazo في إعدادات النظام > الخصوصية والأمن > تسجيل الشاشة.",
+    "لاختيار منطقة، اسمح لـ Secondfire في إعدادات النظام > الخصوصية والأمن > تسجيل الشاشة.",
   "To pick, allow Rakazo in System Settings > Privacy & Security > Accessibility.":
-    "للاختيار، اسمح لـ Rakazo في إعدادات النظام > الخصوصية والأمن > تسهيلات الاستخدام.",
+    "للاختيار، اسمح لـ Secondfire في إعدادات النظام > الخصوصية والأمن > تسهيلات الاستخدام.",
   "Turn on accessibility support to pick.": "شغّل دعم تسهيلات الاستخدام للاختيار.",
-  "Can’t reach Rakazo Cloud": "تعذّر الوصول إلى Rakazo Cloud",
+  "Can’t reach Rakazo Cloud": "تعذّر الوصول إلى Secondfire Cloud",
   "Can’t reach {host}": "تعذّر الوصول إلى {host}",
   "Reconnecting…": "جارٍ إعادة الاتصال…",
   "Switch server": "تبديل الخادم",

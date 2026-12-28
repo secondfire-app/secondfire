@@ -3,8 +3,8 @@ import {
   CALL_ECHO_GUARD_MS,
   heardReplyOf,
   INTERIM_BARGE_IN_MS,
-} from "@rakazo/core";
-import { flush } from "@rakazo/core/test-async";
+} from "@secondfire/core";
+import { flush } from "@secondfire/core/test-async";
 import { afterEach, expect, it, vi } from "vitest";
 import { rpc } from "../api/api";
 import { setSpeechRecognizer, stop } from "../voice/dictation";

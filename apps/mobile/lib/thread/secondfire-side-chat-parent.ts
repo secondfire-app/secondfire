@@ -1,5 +1,5 @@
-import { abortableDelay } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import { abortableDelay } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 
 // Events that can bring a document, a quote or a run's data into a chat.
 const CONTENT_EVENTS = new Set([

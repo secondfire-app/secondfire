@@ -1,13 +1,13 @@
-import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
-import type { Auth } from "@rakazo/auth";
-import { MOBILE_PASSKEY_SIGN_IN_PATH, publicSignInProviders } from "@rakazo/auth";
-import type { AuthCapabilities } from "@rakazo/contracts";
-import type { Db } from "@rakazo/db";
+import type { TransactionalEmailProvider } from "@secondfire/adapter-kit";
+import type { Auth } from "@secondfire/auth";
+import { MOBILE_PASSKEY_SIGN_IN_PATH, publicSignInProviders } from "@secondfire/auth";
+import type { AuthCapabilities } from "@secondfire/contracts";
+import type { Db } from "@secondfire/db";
 import {
   currentWebAliasAccess,
   currentWebAliasTransitionOrigin,
   webAliasAuthCapabilities,
-} from "@rakazo/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
+} from "@secondfire/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
 import type { Hono } from "hono";
 import type { BillingService } from "../billing/billing.js";
 import type { AppEnv } from "../env.js";

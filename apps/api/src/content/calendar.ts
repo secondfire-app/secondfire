@@ -1,18 +1,18 @@
-import type { CalendarSource } from "@rakazo/adapter-kit";
+import type { CalendarSource } from "@secondfire/adapter-kit";
 import type {
   Actor,
   CalendarEntry,
   CalendarRangeInput,
   CreateCalendarEntryInput,
   UpdateCalendarEntryInput,
-} from "@rakazo/contracts";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/contracts";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   createWorkspaceCalendarEntry,
   deleteWorkspaceCalendarEntry,
   listWorkspaceCalendarRange,
   updateWorkspaceCalendarEntry,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { requireSpaceMembership } from "./space-membership.js";
 
 export async function listCalendarRange(

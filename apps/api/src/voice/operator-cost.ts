@@ -1,10 +1,10 @@
-import type { VoiceUsage } from "@rakazo/adapter-kit";
-import { VoiceAccountError } from "@rakazo/adapter-kit";
-import { VoiceProviderRefusedError } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import { admitSpeech, settleSpeech } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import type { VoiceUsage } from "@secondfire/adapter-kit";
+import { VoiceAccountError } from "@secondfire/adapter-kit";
+import { VoiceProviderRefusedError } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import { admitSpeech, settleSpeech } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { VoiceDeps } from "../calls/voice.js";
 import type { DeploymentVoice } from "./deployment-config.js";
 import { requireDeploymentVoiceConsent } from "./deployment-consent.js";

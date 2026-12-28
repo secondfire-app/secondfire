@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/server";
-import type { SandboxProvider, SecretStore } from "@rakazo/adapter-kit";
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
+import type { SandboxProvider, SecretStore } from "@secondfire/adapter-kit";
+import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
 import type {
   ComputerGrant,
   ComputerSignInClient,
@@ -8,7 +8,7 @@ import type {
   SecretCleanup,
   SecretCleanupDeps,
   StoredComputerSettings,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import {
   assertSafeWebUrl,
   COMPUTER_PROVIDER_SECRET_KIND,
@@ -29,14 +29,18 @@ import {
   refreshComputerProvider,
   revokeComputerGrant,
   savedSecretIn,
-} from "@rakazo/adapters";
-import type { Actor, ComputerProviderSettings, ComputerProviderUpdate } from "@rakazo/contracts";
-import { COMPUTER_SIGN_IN_CALLBACK_PATH } from "@rakazo/contracts";
-import { computerProviderProblems } from "@rakazo/contracts/computer";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { Prisma, runAsSystem, withTransactionRetry } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapters";
+import type {
+  Actor,
+  ComputerProviderSettings,
+  ComputerProviderUpdate,
+} from "@secondfire/contracts";
+import { COMPUTER_SIGN_IN_CALLBACK_PATH } from "@secondfire/contracts";
+import { computerProviderProblems } from "@secondfire/contracts/computer";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { Prisma, runAsSystem, withTransactionRetry } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { requireAdmin } from "../auth/admins.js";
 import type { RouterDeps } from "../router.js";
 

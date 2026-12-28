@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { CHART_RUNTIME_PATH, PAGE_RUNTIME_PATH } from "@rakazo/core/page-viewer";
-import { buildChartRuntime, buildPageRuntime } from "@rakazo/page-kit/runtime-build";
+import { CHART_RUNTIME_PATH, PAGE_RUNTIME_PATH } from "@secondfire/core/page-viewer";
+import { buildChartRuntime, buildPageRuntime } from "@secondfire/page-kit/runtime-build";
 import type { Hono } from "hono";
 import { matchesIfNoneMatch } from "./conditional-request.js";
 

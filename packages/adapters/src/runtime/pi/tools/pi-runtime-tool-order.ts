@@ -1,5 +1,5 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
-import { toolRequiresApproval } from "@rakazo/core";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
+import { toolRequiresApproval } from "@secondfire/core";
 import { builtinAgentTools } from "../../../tools/builtin.tool-definition.js";
 import { SCHEDULE_TOOL_NAMES } from "../../../tools/schedule-tools.js";
 

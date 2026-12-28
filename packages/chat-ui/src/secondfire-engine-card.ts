@@ -1,4 +1,8 @@
-import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
+import type {
+  ComputerProposal,
+  ComputerProposalAnswer,
+  ComputerStatus,
+} from "@secondfire/contracts";
 import { useEffect, useRef, useState } from "react";
 
 export function hasEngineCard(computer: ComputerStatus | null, botId: string) {

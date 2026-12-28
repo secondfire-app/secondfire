@@ -1,5 +1,5 @@
-import type { ModelSettings } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import type { ModelSettings } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { expect, it } from "vitest";
 import { serializeModelSecret } from "../../models/model-secret.js";
 import { CodexCatalogCache } from "../../runtime/pi/models/pi-codex-catalog.js";

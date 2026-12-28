@@ -1,4 +1,4 @@
-import { NOTE_TEXT_MAX, NoteSummary, NotesOperation } from "@rakazo/contracts";
+import { NOTE_TEXT_MAX, NoteSummary, NotesOperation } from "@secondfire/contracts";
 import type { RunScript } from "./app-script.js";
 import { appScript, result } from "./app-script.js";
 import type { MacAppHandler } from "./mac-apps.js";

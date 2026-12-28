@@ -1,17 +1,17 @@
-import type { Actor } from "@rakazo/contracts";
-import { MessageBlock, PageTitleSchema } from "@rakazo/contracts";
+import type { Actor } from "@secondfire/contracts";
+import { MessageBlock, PageTitleSchema } from "@secondfire/contracts";
 import {
   ClientError,
   pageLinksAsTitles,
   plainTextFromMarkdown,
   replyPageBlocks,
   visibleTranscriptBlock,
-} from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { readMessageBlocks, signalPageUsers, withoutPeerRunMessages } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
-import { checkPageSource } from "@rakazo/page-kit/validate";
-import { assertPilotReplyPageAllowed } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: data-levels
+} from "@secondfire/core";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
+import { readMessageBlocks, signalPageUsers, withoutPeerRunMessages } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
+import { checkPageSource } from "@secondfire/page-kit/validate";
+import { assertPilotReplyPageAllowed } from "@secondfire/secondfire/data-levels"; // SECONDFIRE: data-levels
 import { canReadThreadBlocks } from "../threads/thread-message-pages.js";
 
 // Keep message content inside a string literal even when the viewer is inlined in HTML.

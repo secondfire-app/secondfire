@@ -5,7 +5,7 @@ import type {
   DevSandboxRef,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   DEV_SANDBOX_IDLE_TTL_SECONDS,
   devSandboxCleanupJob,
@@ -14,19 +14,19 @@ import {
   devSandboxTemplateDeleteJob,
   devSandboxTemplateDeleteJobKey,
   machineCleanupJobKey,
-} from "@rakazo/adapter-kit";
-import type { DevSandboxSize } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import type { DevSandboxSize } from "@secondfire/contracts";
 import {
   COMPUTER_COMMAND_OUTPUT_MAX_CHARS,
   DevSandboxSizeSchema,
   devSandboxSizesUpTo,
-} from "@rakazo/contracts";
-import { ClientError, redactSecrets } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { ClientError, redactSecrets } from "@secondfire/core";
 import {
   boundedSandboxCommandTimeoutMs,
   sandboxCommandTimeoutMs,
-} from "@rakazo/core/node/sandbox-command";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+} from "@secondfire/core/node/sandbox-command";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
   allowedComputerSizes,
   COMPUTER_SIZE_PLAN_SELECT,
@@ -35,8 +35,8 @@ import {
   recordComputerRunStart,
   runAsSystem,
   withTransactionRetry,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { advisoryLock } from "../../locks/advisory-lock.js";
 import { sandboxAllowanceUsedUp } from "../sandbox/sandbox-allowance.js";
 import { observeShellCommand } from "../sandbox/shell-command-stream.js";

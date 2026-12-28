@@ -1,4 +1,4 @@
-import type { AppBootstrap, Bot, ThreadSnapshot } from "@rakazo/contracts";
+import type { AppBootstrap, Bot, ThreadSnapshot } from "@secondfire/contracts";
 import type { SpaceQueries } from "../query/query";
 import { queryClient } from "../query/query";
 

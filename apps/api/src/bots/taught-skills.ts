@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { ORPCError } from "@orpc/server";
-import type { AgentHomeStore, JobPublisher, SandboxProvider } from "@rakazo/adapter-kit";
+import type { AgentHomeStore, JobPublisher, SandboxProvider } from "@secondfire/adapter-kit";
 import {
   createAdapterContext,
   skillTeachingExpireJob,
   skillTeachingExpireJobKey,
-} from "@rakazo/adapter-kit";
-import type { TaughtSkillRow, TeachComputerInput } from "@rakazo/adapters";
+} from "@secondfire/adapter-kit";
+import type { TaughtSkillRow, TeachComputerInput } from "@secondfire/adapters";
 import {
   acquireComputerExecutionLease,
   anotherPersonHoldsControl,
@@ -27,9 +27,9 @@ import {
   sandboxKindCapabilities,
   screenLeaseIdForRun,
   wakeRun,
-} from "@rakazo/adapters";
-import type { Actor, MessageBlock, TaughtSkill } from "@rakazo/contracts";
-import type { SkillPlaybook, TeachRecordingEvent } from "@rakazo/core";
+} from "@secondfire/adapters";
+import type { Actor, MessageBlock, TaughtSkill } from "@secondfire/contracts";
+import type { SkillPlaybook, TeachRecordingEvent } from "@secondfire/core";
 import {
   ACTIVE_RUN_STATUSES,
   buildPlaybookFromRecording,
@@ -38,8 +38,8 @@ import {
   formatSkillRunPrompt,
   runStatusSources,
   teachRecordingTtlMs,
-} from "@rakazo/core";
-import type { createRepos, PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/core";
+import type { createRepos, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   assertCanChangeBot,
   canViewBot,
@@ -53,8 +53,8 @@ import {
   storedMessageBlocks,
   taughtSkillChatId,
   taughtSkillVisibleWhere,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { getComputerBot, takeComputerControl } from "../computers/computer-control.js";
 import { assertNoPilotTurn } from "../computers/secondfire-pilot-screen.js"; // SECONDFIRE: freefall-engine
 

@@ -1,4 +1,4 @@
-import type { AdapterContext, AgentHomeStore } from "@rakazo/adapter-kit";
+import type { AdapterContext, AgentHomeStore } from "@secondfire/adapter-kit";
 import { expect, it } from "vitest";
 import { resolveSavedComputerHomePath } from "./secondfire-workspace-home.js";
 

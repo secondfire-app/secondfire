@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { MessagingOutboundStatus } from "@rakazo/adapter-kit";
+import type { MessagingOutboundStatus } from "@secondfire/adapter-kit";
 import { asRecord, stringField } from "../../../messaging/messaging-platform-descriptor.js";
 import { normalizeWhatsAppE164 } from "./linq-whatsapp-eligibility.js";
 

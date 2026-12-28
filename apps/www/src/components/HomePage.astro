@@ -1,81 +1,63 @@
 ---
-import { ANDROID_APP_STORE_URL } from "@rakazo/contracts/client-build";
-import Button from "./Button.astro";
-import Footer from "./Footer.astro";
-import ProductHuntBadge from "./ProductHuntBadge.astro";
-import GetStartedActions from "./GetStartedActions.astro";
-import Header from "./Header.astro";
+import { ANDROID_APP_STORE_URL } from "@secondfire/contracts/client-build";
+import { DESKTOP_PLATFORMS, desktopDownloadHref, githubStarsLabel } from "../github";
+import { demoMessages, getDemoBots } from "../i18n/demo";
+import { getHomeCopy, HOME_CHANNELS, HOME_FEATURE_KINDS, HOME_MODEL_PROVIDERS } from "../i18n/home";
+import type { Locale } from "../i18n/locales";
+import {
+  DEFAULT_LOCALE,
+  isLocale,
+  LOCALE_HTML_LANG,
+  LOCALES,
+  localeHomePath,
+} from "../i18n/locales";
+import BaseLayout from "../layouts/BaseLayout.astro";
 import { demoFlame } from "../secondfire-art"; // SECONDFIRE: brand
 import { desktopGuide, mobileGuide, showUpstreamProject } from "../secondfire-links"; // SECONDFIRE: brand
+import { APP_URL, GITHUB_URL, IOS_APP_URL, SETUP_PROMPT_URL, SITE_URL } from "../site";
+import { homeStructuredData } from "../structured-data";
+import Button from "./Button.astro";
+import draftFantasyLogo from "./brand-logos/draftfantasy.png";
+import githubLogo from "./brand-logos/github.svg?raw";
+import imessageLogo from "./brand-logos/imessage.svg?raw";
+import inboxZeroLogo from "./brand-logos/inboxzero.svg?raw";
+import jocoLogo from "./brand-logos/joco.svg?raw";
+import teamsLogo from "./brand-logos/microsoftteams.svg?raw";
+import screenshotOneLogo from "./brand-logos/screenshotone.svg?raw";
+import slackLogo from "./brand-logos/slack.svg?raw";
+import telegramLogo from "./brand-logos/telegram.svg?raw";
+import waybLogo from "./brand-logos/wayb.svg?raw";
+import whatsappLogo from "./brand-logos/whatsapp.svg?raw";
+import wixLogo from "./brand-logos/wix.svg?raw";
+import CapabilityIllustration from "./CapabilityIllustration.astro";
+import Footer from "./Footer.astro";
+import GetStartedActions from "./GetStartedActions.astro";
+import Header from "./Header.astro";
 import { LandingBotAvatar } from "./LandingBotAvatar";
 import PhoneMockup from "./PhoneMockup.astro";
 import { ProductDemo } from "./ProductDemo";
-import { demoMessages, getDemoBots } from "../i18n/demo";
-import CapabilityIllustration from "./CapabilityIllustration.astro";
-import RosterBotAvatar from "./RosterBotAvatar.astro";
-import type { Locale } from "../i18n/locales";
+import ProductHuntBadge from "./ProductHuntBadge.astro";
 import chatgptLogo from "./provider-logos/chatgpt.svg?raw";
 import claudeLogo from "./provider-logos/claude.svg?raw";
 import grokLogo from "./provider-logos/grok.svg?raw";
 import lmStudioLogo from "./provider-logos/lmstudio.svg?raw";
 import ollamaLogo from "./provider-logos/ollama.svg?raw";
 import openRouterLogo from "./provider-logos/openrouter.svg?raw";
-import imessageLogo from "./brand-logos/imessage.svg?raw";
-import slackLogo from "./brand-logos/slack.svg?raw";
-import telegramLogo from "./brand-logos/telegram.svg?raw";
-import teamsLogo from "./brand-logos/microsoftteams.svg?raw";
-import whatsappLogo from "./brand-logos/whatsapp.svg?raw";
-import wixLogo from "./brand-logos/wix.svg?raw";
-import jocoLogo from "./brand-logos/joco.svg?raw";
-import inboxZeroLogo from "./brand-logos/inboxzero.svg?raw";
-import screenshotOneLogo from "./brand-logos/screenshotone.svg?raw";
-import waybLogo from "./brand-logos/wayb.svg?raw";
-import githubLogo from "./brand-logos/github.svg?raw";
-import draftFantasyLogo from "./brand-logos/draftfantasy.png";
-import {
-  HOME_CHANNELS,
-  HOME_FEATURE_KINDS,
-  HOME_MODEL_PROVIDERS,
-  getHomeCopy,
-} from "../i18n/home";
-import {
-  DEFAULT_LOCALE,
-  LOCALES,
-  LOCALE_HTML_LANG,
-  isLocale,
-  localeHomePath,
-} from "../i18n/locales";
-import {
-  DESKTOP_PLATFORMS,
-  desktopDownloadHref,
-  githubStarsLabel,
-} from "../github";
-import BaseLayout from "../layouts/BaseLayout.astro";
-import { homeStructuredData } from "../structured-data";
-import {
-  APP_URL,
-  GITHUB_URL,
-  IOS_APP_URL,
-  SETUP_PROMPT_URL,
-  SITE_URL,
-} from "../site";
+import RosterBotAvatar from "./RosterBotAvatar.astro";
 
-
-const locale: Locale = isLocale(Astro.currentLocale)
-  ? Astro.currentLocale
-  : DEFAULT_LOCALE;
+const locale: Locale = isLocale(Astro.currentLocale) ? Astro.currentLocale : DEFAULT_LOCALE;
 
 const copy = getHomeCopy(locale);
 // SECONDFIRE: brand
 // Never reattribute a quote about the upstream product.
 const testimonials = showUpstreamProject ? copy.testimonials.items : [];
 const enCopy = getHomeCopy(DEFAULT_LOCALE);
-const availableLanguages = LOCALES.map((supportedLocale) =>
-  getHomeCopy(supportedLocale).availableLanguage
+const availableLanguages = LOCALES.map(
+  (supportedLocale) => getHomeCopy(supportedLocale).availableLanguage,
 );
 const homeHref = localeHomePath(locale);
 const starsLabel = await githubStarsLabel();
-const setupAgentPrompt = `Set up Rakazo for me. Follow the setup prompt at ${SETUP_PROMPT_URL}`;
+const setupAgentPrompt = `Set up Secondfire for me. Follow the setup prompt at ${SETUP_PROMPT_URL}`;
 const desktopPlatforms = DESKTOP_PLATFORMS;
 const PLATFORM_NAMES = { mac: "macOS", windows: "Windows", linux: "Linux" } as const;
 // Official mark colors; the rest are black marks and follow the ink color.

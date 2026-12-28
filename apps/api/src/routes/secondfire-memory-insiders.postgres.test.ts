@@ -11,10 +11,10 @@ import {
   skillDeleteFromTool,
   skillReadFromTool,
   skillUpdateFromTool,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { agentImportSelection } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { agentImportSelection } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   createDb,
@@ -25,8 +25,8 @@ import {
   IsolationError,
   runAsSystem,
   runAsTenant,
-} from "@rakazo/db";
-import { MarkdownMemoryStore } from "@rakazo/memory";
+} from "@secondfire/db";
+import { MarkdownMemoryStore } from "@secondfire/memory";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AccountImportDeps } from "../account/account-import.js";
 import { importAccount } from "../account/account-import.js";

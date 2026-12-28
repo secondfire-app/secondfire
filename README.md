@@ -21,7 +21,7 @@ Duet.
 <!-- SECONDFIRE: brand -->
 Learn more at [secondfire.app](https://secondfire.app).
 
-Looking for the experimental clients? See [Blood Bot](./apps/blood-bot/) (pre-alpha) or [Rakazo Exact](./apps/exact/) (alpha).
+Looking for the experimental clients? See [Blood Bot](./apps/blood-bot/) (pre-alpha) or [Secondfire Exact](./apps/exact/) (alpha).
 
 ## Features
 
@@ -134,7 +134,7 @@ For an agent-assisted install, use [SETUP_PROMPT.md](./SETUP_PROMPT.md).
 
 [![Deploy to DigitalOcean](https://www.deploytodo.com/do-btn-blue.svg)](https://marketplace.digitalocean.com/apps/rakazo?refcode=de7fd0239eb7&action=deploy)
 
-A Droplet with Rakazo preinstalled (referral link). Other one-click options:
+A Droplet with Secondfire preinstalled (referral link). Other one-click options:
 
 - [Deploy on Railway](https://railway.com/new/template/rakazo-template) ([setup guide](./infra/railway/README.md))
 - [Deploy on Render](https://render.com/deploy?repo=https://github.com/elie222/rakazo) ([setup guide](./infra/render/README.md))
@@ -275,7 +275,7 @@ See [macOS alpha packaging](./apps/exact/README.md#build-a-macos-alpha-download)
 With the development stack running, launch Electron with:
 
 ```bash
-pnpm --filter @rakazo/desktop dev
+pnpm --filter @secondfire/desktop dev
 ```
 
 <!-- SECONDFIRE: brand -->

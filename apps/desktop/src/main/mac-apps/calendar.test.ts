@@ -1,5 +1,5 @@
-import type { CalendarOperation } from "@rakazo/contracts";
-import { CalendarResults } from "@rakazo/contracts";
+import type { CalendarOperation } from "@secondfire/contracts";
+import { CalendarResults } from "@secondfire/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { calendarHandler } from "./calendar.js";
 import type { MacAppContext } from "./mac-apps.js";

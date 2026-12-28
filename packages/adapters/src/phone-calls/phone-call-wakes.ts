@@ -1,8 +1,8 @@
-import type { JobPublisher } from "@rakazo/adapter-kit";
-import { phoneCallHangupJob, phoneCallWakeJob } from "@rakazo/adapter-kit";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import type { JobPublisher } from "@secondfire/adapter-kit";
+import { phoneCallHangupJob, phoneCallWakeJob } from "@secondfire/adapter-kit";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { phoneCallWakePrompt } from "../runs/wakeups/wakes.prompt.js";
 import { phoneCallCardNonce } from "./phone-call-cards.js";
 

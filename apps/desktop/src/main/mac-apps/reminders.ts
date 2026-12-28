@@ -1,4 +1,4 @@
-import { CalendarOperation, CalendarResults, isReminderOperation } from "@rakazo/contracts";
+import { CalendarOperation, CalendarResults, isReminderOperation } from "@secondfire/contracts";
 import type { MacAppHandler } from "./mac-apps.js";
 import { cut, helperFailure, ok, oneLine, UNAVAILABLE } from "./mac-apps.js";
 

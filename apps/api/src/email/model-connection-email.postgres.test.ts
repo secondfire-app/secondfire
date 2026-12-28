@@ -1,4 +1,4 @@
-import type { BackgroundJob, BackgroundJobPayloads } from "@rakazo/adapter-kit";
+import type { BackgroundJob, BackgroundJobPayloads } from "@secondfire/adapter-kit";
 import {
   BillingEmulator,
   createLifecycleEmailSender,
@@ -6,11 +6,11 @@ import {
   GooglePlayBillingProvider,
   GooglePlayEmulator,
   LIFECYCLE_EMAIL_GAP_MS,
-} from "@rakazo/adapters";
-import { writeEmailCopyDir } from "@rakazo/auth/test-email-copy";
-import type { Actor } from "@rakazo/contracts";
-import { LIFECYCLE_EMAIL_KINDS } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapters";
+import { writeEmailCopyDir } from "@secondfire/auth/test-email-copy";
+import type { Actor } from "@secondfire/contracts";
+import { LIFECYCLE_EMAIL_KINDS } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   billingAccountForOrganization,
@@ -18,7 +18,7 @@ import {
   claimProductEmail,
   createDb,
   trialTerms,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBillingService } from "../billing/billing.js";
 import {

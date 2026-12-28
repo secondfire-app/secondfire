@@ -1,5 +1,10 @@
 import { t } from "@lingui/core/macro";
-import type { CardAnswer, ProductEvent, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
+import type {
+  CardAnswer,
+  ProductEvent,
+  ThreadMessage,
+  ThreadSnapshot,
+} from "@secondfire/contracts";
 import {
   CALL_ECHO_GUARD_MS,
   callTurn,
@@ -28,9 +33,9 @@ import {
   speechFromBlocks,
   spokenMemory,
   withBotSpeech,
-} from "@rakazo/core";
-import { callFailureSpeech } from "@rakazo/i18n/voice";
-import { toast } from "@rakazo/ui-web";
+} from "@secondfire/core";
+import { callFailureSpeech } from "@secondfire/i18n/voice";
+import { toast } from "@secondfire/ui-web";
 import { useSyncExternalStore } from "react";
 import {
   newLogoAvatarActivitySource,
@@ -64,6 +69,7 @@ import {
 } from "./dictation.js";
 import type { LiveVoiceClient } from "./live-voice-client.js";
 import { claimVoiceMicrophone } from "./meeting-microphone.js";
+import type { CallFeed, CallTurnReceipt } from "./secondfire-call-types.js"; // SECONDFIRE: original-name
 import { publishSignedInUser, watchOtherTabs } from "./signed-in-user.js";
 import { speaker } from "./tts.js";
 import { ensureVoiceConsent } from "./voice-consent";
@@ -95,15 +101,9 @@ let autoLanguage = false;
 /** The caller's latest choice, taken up the next time the microphone opens. */
 let chosenAutoLanguage = false;
 let thread: ThreadSnapshot | null = null;
-type CallTurnReceipt =
-  | Awaited<ReturnType<RpcClient["threads"]["answer"]>>
-  | Awaited<ReturnType<RpcClient["threads"]["send"]>>;
 /** The chat the call began in; a turn is refused once the bot moves this person to another. */
 let callThread = createCallThreadGuard({ onFeedLost: () => undefined });
-let feed: {
-  controller: AbortController;
-  load: () => Promise<ThreadSnapshot | null>;
-} | null = null;
+let feed: CallFeed | null = null; // SECONDFIRE: original-name
 /** Every bot message already spoken this call: a streaming message updates many times. */
 const spokenMessageIds = new Set<string>();
 /** The reply's sentences already said while its run was still writing it. */

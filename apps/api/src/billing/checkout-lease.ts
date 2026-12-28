@@ -1,6 +1,6 @@
-import { BILLING_REQUEST_TIMEOUT_MS, SEAT_LEASE_PREFIX } from "@rakazo/adapter-kit";
-import { ClientError, retry } from "@rakazo/core";
-import type { HeldLease, Prisma, PrismaClient } from "@rakazo/db";
+import { BILLING_REQUEST_TIMEOUT_MS, SEAT_LEASE_PREFIX } from "@secondfire/adapter-kit";
+import { ClientError, retry } from "@secondfire/core";
+import type { HeldLease, Prisma, PrismaClient } from "@secondfire/db";
 import {
   assertLeaseHeld,
   boundLockWaits,
@@ -8,7 +8,7 @@ import {
   LeaseHeldError,
   LeaseLostError,
   withLease,
-} from "@rakazo/db";
+} from "@secondfire/db";
 
 const CHECKOUT_LEASE_MS = 120_000;
 const CHECKOUT_LEASE_POLL_MS = 250;

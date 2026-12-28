@@ -1,4 +1,4 @@
-import { formatMinorAmount } from "@rakazo/core/spending";
+import { formatMinorAmount } from "@secondfire/core/spending";
 import type { Result, Sources } from "../../app.contract.d.ts";
 import { ApiError, auth, KEPT, reply, rethrowBake, rpc } from "../api/client.ts";
 import { issuedToken } from "../auth/session.ts";

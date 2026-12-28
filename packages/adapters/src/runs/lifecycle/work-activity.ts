@@ -6,10 +6,10 @@ import {
   isBackgroundRunTrigger,
   isRunWaitingOnUser,
   truncatePlainText,
-} from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { credentialDigest } from "../../secrets/credential-digest.js";
 import { EncryptedSecretStore } from "../../secrets/secrets.js";
 import { secondfireWorkActivityRows } from "./secondfire-work-activity.js"; // SECONDFIRE: data-levels

@@ -1,4 +1,4 @@
-import { Button, FieldLabel, Input, OptionSelect, Textarea } from "@rakazo/ui-web";
+import { Button, FieldLabel, Input, OptionSelect, Textarea } from "@secondfire/ui-web";
 import { useMutation } from "@tanstack/react-query";
 import type { FormEvent, ReactNode } from "react";
 import { useId } from "react";

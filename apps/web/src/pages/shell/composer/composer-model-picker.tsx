@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import type { Bot, ThinkingLevel } from "@rakazo/contracts";
-import { botModelKey, botModelPick, botModelState, fallbackModelOffer } from "@rakazo/core";
-import { localizeModelEntry } from "@rakazo/i18n/model-provider";
-import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
+import type { Bot, ThinkingLevel } from "@secondfire/contracts";
+import { botModelKey, botModelPick, botModelState, fallbackModelOffer } from "@secondfire/core";
+import { localizeModelEntry } from "@secondfire/i18n/model-provider";
+import { thinkingLevelLabel } from "@secondfire/i18n/thinking-level";
 import {
   Button,
   Command,
@@ -11,7 +11,7 @@ import {
   CommandList,
   Kbd,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";

@@ -1,4 +1,4 @@
-import { MODEL_UNPRICED_FOR_CREDITS_ERROR, SAVED_MODEL_UNAVAILABLE } from "@rakazo/core";
+import { MODEL_UNPRICED_FOR_CREDITS_ERROR, SAVED_MODEL_UNAVAILABLE } from "@secondfire/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ModelTeamChatEngagementJudge } from "../../messaging/team-chat/team-chat-judge.js";
 import { mainRole, withModelRoles } from "../../models/model-roles.test-support.js";

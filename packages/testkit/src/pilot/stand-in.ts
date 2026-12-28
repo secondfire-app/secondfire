@@ -11,11 +11,11 @@ import { createInterface } from "node:readline";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
-import type { ComputerRef, PageBrowserCommand, SandboxProvider } from "@rakazo/adapter-kit";
-import { approvalExpireJob } from "@rakazo/adapter-kit";
-import { DockerSandboxProvider, FakeSandboxProvider } from "@rakazo/adapters";
-import type { SecondfirePilot } from "@rakazo/contracts";
-import { asSystem } from "@rakazo/db";
+import type { ComputerRef, PageBrowserCommand, SandboxProvider } from "@secondfire/adapter-kit";
+import { approvalExpireJob } from "@secondfire/adapter-kit";
+import { DockerSandboxProvider, FakeSandboxProvider } from "@secondfire/adapters";
+import type { SecondfirePilot } from "@secondfire/contracts";
+import { asSystem } from "@secondfire/db";
 import { ensureUser, rpc } from "../screenshots/ios-screenshot-seed.js";
 
 const PACKAGED_ENGINE = "/opt/secondfire-freefall";
@@ -358,7 +358,7 @@ export async function openStandIn(
     ? new RealComputer(pieces, screen.supervisor, screen.token)
     : new Computer(pieces, browser!.port);
   useEngine(pieces, engine);
-  const { createApp } = await import("@rakazo/api/app");
+  const { createApp } = await import("@secondfire/api/app");
   const handles = await createApp({
     databaseUrl: database,
     dataDir,

@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { isIdentityConfirmationRequired } from "@rakazo/contracts";
-import { Button, Spinner, toast } from "@rakazo/ui-web";
+import { isIdentityConfirmationRequired } from "@secondfire/contracts";
+import { Button, Spinner, toast } from "@secondfire/ui-web";
 import { useRef } from "react";
 import { useWebAliasRestricted } from "../../lib/auth/secondfire-web-alias-ui"; // SECONDFIRE: web-alias-access
 import { reportClientError } from "../../lib/platform/monitoring";

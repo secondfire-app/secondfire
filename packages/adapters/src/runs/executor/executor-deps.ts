@@ -21,9 +21,9 @@ import type {
   SecretStore,
   TransactionalEmailProvider,
   WebProvider,
-} from "@rakazo/adapter-kit";
-import type { IntegrationCatalogResult, LabFeature, McpSourcePreset } from "@rakazo/contracts";
-import type { PrismaClient, RunLease, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import type { IntegrationCatalogResult, LabFeature, McpSourcePreset } from "@secondfire/contracts";
+import type { PrismaClient, RunLease, ThreadEvents } from "@secondfire/db";
 import type { Experiments } from "../../analytics/experiments.js";
 import type {
   CloudAgentConnection,

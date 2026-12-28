@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { ExternalLoginReference, ProviderCatalogItem } from "@rakazo/contracts";
-import { encodeExternalLoginReference, encodeLoginSecret } from "@rakazo/contracts";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import type { ExternalLoginReference, ProviderCatalogItem } from "@secondfire/contracts";
+import { encodeExternalLoginReference, encodeLoginSecret } from "@secondfire/contracts";
 import type { Mock } from "vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { InfisicalSecretStore } from "../providers/secret-store/infisical/infisical-secret-store.js";

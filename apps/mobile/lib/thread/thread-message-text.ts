@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
-import { previewMessageText as previewText } from "@rakazo/core";
-import { resolvePersonaColorDef } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
+import { previewMessageText as previewText } from "@secondfire/core";
+import { resolvePersonaColorDef } from "@secondfire/secondfire-brand/bot-colors"; // SECONDFIRE: flames
 import type { MobileBot, MobileMessage, MobileSnapshot } from "../api/mobile-types";
 
 export function previewMessageText(message: MobileMessage): string {
@@ -24,4 +24,4 @@ export function speakerColorFor(
   return resolvePersonaColorDef(botId, raw).hex;
 }
 
-export { botDisplayName } from "@rakazo/core";
+export { botDisplayName } from "@secondfire/core";

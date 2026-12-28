@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { isRecord } from "@rakazo/core";
+import { isRecord } from "@secondfire/core";
 import {
   decodeQuotedPrintableOnce,
   decodeUrlTextOnce,

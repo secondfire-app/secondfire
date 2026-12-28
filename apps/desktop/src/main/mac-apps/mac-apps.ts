@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type {
-  RakazoDesktopMacAppFailure,
-  RakazoDesktopMacAppRequest,
-  RakazoDesktopMacAppResponse,
-} from "@rakazo/contracts";
-import { NATIVE_CALENDAR_WINDOW_MS, NATIVE_DEVICE_START_WINDOW_MS } from "@rakazo/contracts";
+  SecondfireDesktopMacAppFailure,
+  SecondfireDesktopMacAppRequest,
+  SecondfireDesktopMacAppResponse,
+} from "@secondfire/contracts";
+import { NATIVE_CALENDAR_WINDOW_MS, NATIVE_DEVICE_START_WINDOW_MS } from "@secondfire/contracts";
 import type { IpcCaller } from "../ipc/ipc.js";
 import type { MacAppConsent } from "./mac-app-consent.js";
 import type { MacHelperAnswer } from "./mac-helper.js";
@@ -23,8 +23,8 @@ export interface MacAppContext {
 }
 
 type MacAppPrepared =
-  | { perform: () => Promise<RakazoDesktopMacAppResponse> }
-  | RakazoDesktopMacAppFailure;
+  | { perform: () => Promise<SecondfireDesktopMacAppResponse> }
+  | SecondfireDesktopMacAppFailure;
 
 /**
  * One of the Mac's own apps. `prepare` validates the server's operation again, asks macOS for
@@ -34,7 +34,7 @@ export interface MacAppHandler {
   prepare: (operation: unknown, context: MacAppContext) => Promise<MacAppPrepared>;
 }
 
-export type MacAppHandlers = Record<RakazoDesktopMacAppRequest["kind"], MacAppHandler>;
+export type MacAppHandlers = Record<SecondfireDesktopMacAppRequest["kind"], MacAppHandler>;
 
 export const ok = (data: unknown) => ({ status: "ok", data }) as const;
 export const UNAVAILABLE = { status: "unavailable" } as const;
@@ -58,7 +58,7 @@ export const cut = (value: unknown) =>
 export function helperFailure(
   answer: MacHelperAnswer & { ok: false },
   write = false,
-): RakazoDesktopMacAppFailure {
+): SecondfireDesktopMacAppFailure {
   if (answer.error === "denied") return { status: "denied" };
   return { status: write && answer.error === "failed" ? "uncertain" : "unavailable" };
 }
@@ -105,7 +105,7 @@ export function createMacApps(deps: {
       kind: string;
       controller: AbortController;
       signal: AbortSignal;
-      perform: () => Promise<RakazoDesktopMacAppResponse>;
+      perform: () => Promise<SecondfireDesktopMacAppResponse>;
       expiresAt: number;
     }
   >();
@@ -121,7 +121,7 @@ export function createMacApps(deps: {
     async prepare(
       event: IpcCaller,
       request: unknown,
-    ): Promise<{ ticket: string } | RakazoDesktopMacAppFailure> {
+    ): Promise<{ ticket: string } | SecondfireDesktopMacAppFailure> {
       const {
         kind,
         operation,
@@ -197,7 +197,7 @@ export function createMacApps(deps: {
       return { ticket };
     },
 
-    async perform(event: IpcCaller, ticket: unknown): Promise<RakazoDesktopMacAppResponse> {
+    async perform(event: IpcCaller, ticket: unknown): Promise<SecondfireDesktopMacAppResponse> {
       if (typeof ticket !== "string" || pending.has(ticket)) return UNAVAILABLE;
       const entry = tickets.get(ticket);
       if (!entry) return UNAVAILABLE;

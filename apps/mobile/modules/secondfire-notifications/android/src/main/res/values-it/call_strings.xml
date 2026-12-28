@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="secondfire_call_channel">Chiamata in corso</string>
+  <!-- SECONDFIRE: brand -->
+  <string name="secondfire_call_title">Chiamata Secondfire</string>
+  <string name="secondfire_call_text">Il microfono è attivo</string>
+  <string name="secondfire_call_answer">Rispondi</string>
+  <string name="secondfire_call_decline">Rifiuta</string>
+</resources>

@@ -1,5 +1,5 @@
-import type { ComputerAction, ComputerObservation, ComputerRef } from "@rakazo/adapter-kit";
-import { DEFAULT_COMPUTER_SCREEN, modelPoint, modelScreenScale } from "@rakazo/core";
+import type { ComputerAction, ComputerObservation, ComputerRef } from "@secondfire/adapter-kit";
+import { DEFAULT_COMPUTER_SCREEN, modelPoint, modelScreenScale } from "@secondfire/core";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 
 export async function modelObservation(frame: ComputerObservation, omitImage: boolean) {

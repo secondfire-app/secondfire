@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { ORPCError } from "@orpc/client";
-import type { AgentSkillCatalogEntry } from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { AgentSkillCatalogEntry } from "@secondfire/contracts";
+import { deferred, flush } from "@secondfire/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
@@ -41,7 +41,7 @@ vi.mock("../../lib/query/rpc", () => {
   };
 });
 vi.mock("../../lib/pages/artifact-open", () => ({ downloadArtifactBytes: vi.fn() }));
-vi.mock("@rakazo/ui-web", () => {
+vi.mock("@secondfire/ui-web", () => {
   const Container = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
     Button: ({ variant: _variant, ...props }: ComponentProps<"button"> & { variant?: string }) => (

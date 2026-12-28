@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import type { OrganizationList } from "@rakazo/contracts";
-import { inboxFilterPicker, inboxView } from "@rakazo/core";
+import type { OrganizationList } from "@secondfire/contracts";
+import { inboxFilterPicker, inboxView } from "@secondfire/core";
 import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

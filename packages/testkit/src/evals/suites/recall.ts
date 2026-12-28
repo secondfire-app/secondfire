@@ -1,6 +1,6 @@
-import type { HistoryToolStep } from "@rakazo/contracts";
-import { MessageBlock, ToolStepCallSchema } from "@rakazo/contracts";
-import { toolStepsHistoryText } from "@rakazo/core";
+import type { HistoryToolStep } from "@secondfire/contracts";
+import { MessageBlock, ToolStepCallSchema } from "@secondfire/contracts";
+import { toolStepsHistoryText } from "@secondfire/core";
 import { z } from "zod";
 import type { Criterion, EvalCase, Evidence } from "../cases.js";
 import { readCasesFile } from "../cases.js";

@@ -1,9 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useDraft } from "@rakazo/chat-ui/hooks";
-import type { ConversationMode, ScratchpadItem } from "@rakazo/contracts";
-import { shownOpenWork } from "@rakazo/core";
-import { writeSaved } from "@rakazo/core/query";
-import { visibleWorkNotes } from "@rakazo/secondfire-brand/work-continuity"; // SECONDFIRE: work-continuity
+import { useDraft } from "@secondfire/chat-ui/hooks";
+import type { ConversationMode, ScratchpadItem } from "@secondfire/contracts";
+import { shownOpenWork } from "@secondfire/core";
+import { writeSaved } from "@secondfire/core/query";
+import { visibleWorkNotes } from "@secondfire/secondfire-brand/work-continuity"; // SECONDFIRE: work-continuity
 import {
   Button,
   Checkbox,
@@ -13,7 +13,7 @@ import {
   Disclosure,
   Input,
   SectionHeading,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Plus, Undo2, X } from "lucide-react";
 import { useState } from "react";

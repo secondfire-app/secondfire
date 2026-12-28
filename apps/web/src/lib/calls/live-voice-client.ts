@@ -1,9 +1,15 @@
 import { t } from "@lingui/core/macro";
-import type { LiveScreenTarget, ScreenApproval } from "@rakazo/contracts/voice-live";
-import { buildLiveVoiceWsUrl, VOICE_LIVE_SAMPLE_RATE } from "@rakazo/contracts/voice-live";
-import type { LiveVoiceLinkMessage } from "@rakazo/core";
-import { bytesToBase64, LiveVoiceLink, liveSound, takeVoiceStop, voiceTiming } from "@rakazo/core"; // SECONDFIRE: continuous-voice
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { LiveScreenTarget, ScreenApproval } from "@secondfire/contracts/voice-live";
+import { buildLiveVoiceWsUrl, VOICE_LIVE_SAMPLE_RATE } from "@secondfire/contracts/voice-live";
+import type { LiveVoiceLinkMessage } from "@secondfire/core";
+import {
+  bytesToBase64,
+  LiveVoiceLink,
+  liveSound,
+  takeVoiceStop,
+  voiceTiming,
+} from "@secondfire/core"; // SECONDFIRE: continuous-voice
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { analyticsSurface } from "../platform/desktop.js";
 import { createSpaceRpc } from "../query/rpc.js";
 import { liveUtterance } from "./live-utterance.js";

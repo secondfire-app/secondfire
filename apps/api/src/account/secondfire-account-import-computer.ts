@@ -1,6 +1,6 @@
-import type { Actor } from "@rakazo/contracts";
-import type { createRepos } from "@rakazo/db";
-import { ComputerLimitError } from "@rakazo/db";
+import type { Actor } from "@secondfire/contracts";
+import type { createRepos } from "@secondfire/db";
+import { ComputerLimitError } from "@secondfire/db";
 
 type CreateBot = ReturnType<typeof createRepos>["createBot"];
 

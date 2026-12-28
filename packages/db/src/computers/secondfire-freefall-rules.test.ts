@@ -1,4 +1,4 @@
-import { ALLOW_ANY_SITE_ANSWER } from "@rakazo/contracts";
+import { ALLOW_ANY_SITE_ANSWER } from "@secondfire/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { OrganizationApprovalError } from "../bots/approval-settings.js";
 import {

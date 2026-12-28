@@ -5,7 +5,7 @@ import type {
   ByokInterval,
   ByokPlanQuote,
   ByokTier,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import type { ComputerSizes, readComputerUsage } from "./computer-usage.js";
 import type { CreditCode } from "./credit-codes.js";
 /** Product-side billing: access rules, checkout, and pull-based sync from the provider. */

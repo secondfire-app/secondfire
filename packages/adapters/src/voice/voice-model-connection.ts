@@ -1,9 +1,12 @@
-import type { SecretStore } from "@rakazo/adapter-kit";
-import { VoiceAccountError } from "@rakazo/adapter-kit";
-import { normalizeOpenAiCompatibleBaseUrl, OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { findModelCredential, findModelCredentialById } from "@rakazo/db";
-import { assertPersonalConnectionAllowed } from "@rakazo/secondfire/model-grants"; // SECONDFIRE: model-grants
+import type { SecretStore } from "@secondfire/adapter-kit";
+import { VoiceAccountError } from "@secondfire/adapter-kit";
+import {
+  normalizeOpenAiCompatibleBaseUrl,
+  OPENAI_COMPATIBLE_PROVIDER_ID,
+} from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { findModelCredential, findModelCredentialById } from "@secondfire/db";
+import { assertPersonalConnectionAllowed } from "@secondfire/secondfire/model-grants"; // SECONDFIRE: model-grants
 import { readModelCredential } from "../models/model-credential-read.js";
 import {
   resolveStoredModelAuth,

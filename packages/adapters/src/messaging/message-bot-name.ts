@@ -1,5 +1,5 @@
-import type { MessagingPlatformDescriptor } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { MessagingPlatformDescriptor } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
 
 /** The name of the bot that wrote a message, when the platform shows custom sender names. */
 export async function messageBotName(

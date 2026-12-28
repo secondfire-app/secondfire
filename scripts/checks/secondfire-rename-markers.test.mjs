@@ -52,7 +52,7 @@ function oldBranch(t) {
       "### Koala files",
       "- `scripts/koala/check-map.mjs`",
       "- `packages/koala-pilot/src/a.ts`",
-      `Legacy \`${OLD}:\` markers and \`@rakazo/koala-pilot\` stay.`,
+      `Legacy \`${OLD}:\` markers and \`@secondfire/koala-pilot\` stay.`,
       "",
     ].join("\n"),
   );
@@ -124,7 +124,7 @@ test("moves the map, the check and their tests and renames references and marker
       "### Secondfire files",
       "- `scripts/secondfire/check-map.mjs`",
       "- `packages/koala-pilot/src/a.ts`",
-      `Legacy \`${OLD}:\` markers and \`@rakazo/koala-pilot\` stay.`,
+      `Legacy \`${OLD}:\` markers and \`@secondfire/koala-pilot\` stay.`,
       "",
     ].join("\n"),
   );

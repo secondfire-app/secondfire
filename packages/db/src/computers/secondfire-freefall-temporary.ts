@@ -1,6 +1,6 @@
-import type { SecondfireFreefallAllowRule } from "@rakazo/contracts";
-import { FreefallPlanSchema } from "@rakazo/contracts";
-import { freefallOrigin, freefallRuleSite, isFreefallEnabled, isRecord } from "@rakazo/core";
+import type { SecondfireFreefallAllowRule } from "@secondfire/contracts";
+import { FreefallPlanSchema } from "@secondfire/contracts";
+import { freefallOrigin, freefallRuleSite, isFreefallEnabled, isRecord } from "@secondfire/core";
 import type { Prisma } from "../database/client.js";
 import { organizationPolicyForSpace } from "../spaces/organization-policy.js";
 import { answerKind } from "./secondfire-freefall-rules.js";

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { TAKEOVER_COMPUTER_DONE_STATE, TAKEOVER_COMPUTER_PENDING_STATE } from "@rakazo/core";
+import { TAKEOVER_COMPUTER_DONE_STATE, TAKEOVER_COMPUTER_PENDING_STATE } from "@secondfire/core";
 import { QueryClient } from "@tanstack/react-query";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";

@@ -1,4 +1,4 @@
-import type { MessageBlock, PageSectionAnchor, PageState } from "@rakazo/contracts";
+import type { MessageBlock, PageSectionAnchor, PageState } from "@secondfire/contracts";
 import {
   PAGE_ASK_MAX_LENGTH,
   PAGE_LIVE_RESULT_MAX_BYTES,
@@ -11,7 +11,7 @@ import {
   PageSectionOccurrence,
   PageStateSchema,
   pageStateBytes,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 
 // Same policy as the web preview: nothing loads from the network, so a script
 // cannot send what it reads to a remote image or font URL.
@@ -119,7 +119,7 @@ export function pageViewerDocument(input: {
   confirmActions?: boolean;
   /** The host reads live sources for the viewer; without it a page shows its snapshots. */
   live?: boolean;
-  /** The host reads and changes the page's lists; without it a page says to open it in Rakazo. */
+  /** The host reads and changes the page's lists; without it a page says to open it in Secondfire. */
   lists?: boolean;
   review?: boolean;
   commentLabel?: string;

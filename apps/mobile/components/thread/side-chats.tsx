@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { isDurableMessage, newClientId } from "@rakazo/core";
+import { isDurableMessage, newClientId } from "@secondfire/core";
 import { useRouter } from "expo-router";
 import { useMemo, useRef } from "react";
 import { Alert, Pressable, Text } from "react-native";

@@ -1,6 +1,6 @@
-import type { ModelCallObserver, ProductAnalytics } from "@rakazo/adapter-kit";
-import { HOSTED_MODEL_CREDITS_REQUIRED_ERROR } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { ModelCallObserver, ProductAnalytics } from "@secondfire/adapter-kit";
+import { HOSTED_MODEL_CREDITS_REQUIRED_ERROR } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   claimFirstGrantSpend,
   creditAccount,
@@ -9,8 +9,8 @@ import {
   organizationForMember,
   recordCreditReceipt,
   reserveCredits,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 
 import {
   atModelMultiple,

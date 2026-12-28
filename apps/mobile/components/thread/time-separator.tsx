@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { formatTimeSeparator } from "@rakazo/core";
-import { typeScale } from "@rakazo/ui-tokens";
+import { formatTimeSeparator } from "@secondfire/core";
+import { typeScale } from "@secondfire/ui-tokens";
 import { Text } from "react-native";
 import { useDateLocale } from "../../lib/i18n/i18n";
 import { useMobileTokens } from "../../lib/native/native";

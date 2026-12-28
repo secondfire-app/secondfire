@@ -1,7 +1,7 @@
-import type { SandboxProvider } from "@rakazo/adapter-kit";
-import type { PilotStop, SecondfirePilot } from "@rakazo/contracts";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { endPilot, guestPilotBots, runAsSystem, turnPilotOff, turnPilotOn } from "@rakazo/db";
+import type { SandboxProvider } from "@secondfire/adapter-kit";
+import type { PilotStop, SecondfirePilot } from "@secondfire/contracts";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
+import { endPilot, guestPilotBots, runAsSystem, turnPilotOff, turnPilotOn } from "@secondfire/db";
 import { cancelThreadRuns, finishThreadStop } from "../../lifecycle/thread-stop.js";
 import type { ReceiverDeps } from "./pilot-receivers.js";
 import { pilotReceivers, readPilotSetting } from "./pilot-receivers.js";

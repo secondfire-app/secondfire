@@ -6,11 +6,11 @@ import type {
   JobPublisher,
   NotificationMessage,
   NotificationProvider,
-} from "@rakazo/adapter-kit";
-import { pushReceiptJob } from "@rakazo/adapter-kit";
-import { chatAlertNeedsAttention } from "@rakazo/contracts";
-import { ResponseTooLargeError, readResponseWithin, settleWithTimeout } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { pushReceiptJob } from "@secondfire/adapter-kit";
+import { chatAlertNeedsAttention } from "@secondfire/contracts";
+import { ResponseTooLargeError, readResponseWithin, settleWithTimeout } from "@secondfire/core";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { IncomingCallPush, VoipPushProvider } from "../calls/apns-voip.js";
 import { combineSignals } from "../integrations/connector-safety.js";
 import { credentialDigest } from "../secrets/credential-digest.js";

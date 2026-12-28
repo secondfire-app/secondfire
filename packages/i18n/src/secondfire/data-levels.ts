@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
-import { RESERVED_REPLY_PAGE_ERROR_CODE } from "@rakazo/contracts";
-import { errorCode } from "@rakazo/core";
+import { RESERVED_REPLY_PAGE_ERROR_CODE } from "@secondfire/contracts";
+import { errorCode } from "@secondfire/core";
 
 /** Why a data level turned an action down, in words the person can act on. */
 export function dataLevelErrorText(error: unknown): string | undefined {

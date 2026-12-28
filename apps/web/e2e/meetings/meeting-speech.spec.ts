@@ -9,7 +9,12 @@ test("a bot can speak only in internal meetings after a reload", async ({ page }
     if (body.json) body.json.meetingVoiceAvailable = true;
     await route.fulfill({ response, json: body });
   });
-  await signup(page, `meeting-speech-${Date.now()}@rakazo.test`, "password12", "Meeting Tester");
+  await signup(
+    page,
+    `meeting-speech-${Date.now()}@secondfire.test`,
+    "password12",
+    "Meeting Tester",
+  );
   await completeOnboarding(page);
   await openBotSettings(page);
   const internal = page.getByRole("switch", { name: "Internal meetings", exact: true });

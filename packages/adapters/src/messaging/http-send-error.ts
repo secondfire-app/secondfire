@@ -1,4 +1,4 @@
-import { parseRetryAfter } from "@rakazo/core";
+import { parseRetryAfter } from "@secondfire/core";
 
 /** HTTP 400/401/403/404/422 cannot succeed on retry; 429 and 5xx remain retryable. */
 export function isPermanentHttpSendError(error: unknown): boolean {

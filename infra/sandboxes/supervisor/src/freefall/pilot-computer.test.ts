@@ -1,7 +1,7 @@
 import { Duplex, PassThrough } from "node:stream";
 import { setTimeout } from "node:timers/promises";
-import { deferred } from "@rakazo/core/test-async";
-import * as logging from "@rakazo/logging";
+import { deferred } from "@secondfire/core/test-async";
+import * as logging from "@secondfire/logging";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

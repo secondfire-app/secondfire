@@ -5,9 +5,12 @@ import {
   saveConnection,
   storeBotSecret,
   vaultProvider,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { encodeExternalLoginReference, IDENTITY_CONFIRMATION_REQUIRED } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import {
+  encodeExternalLoginReference,
+  IDENTITY_CONFIRMATION_REQUIRED,
+} from "@secondfire/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   fakeCredentialProvider,

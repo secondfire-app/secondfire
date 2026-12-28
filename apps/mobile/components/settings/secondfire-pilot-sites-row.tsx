@@ -1,4 +1,4 @@
-import { pilotSitesLabel } from "@rakazo/i18n/secondfire-pilot-turn";
+import { pilotSitesLabel } from "@secondfire/i18n/secondfire-pilot-turn";
 import { useRouter } from "expo-router";
 import { rpcQuery } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";

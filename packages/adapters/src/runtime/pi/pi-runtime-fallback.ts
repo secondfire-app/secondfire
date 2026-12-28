@@ -8,14 +8,14 @@ import type {
 } from "@earendil-works/pi-ai";
 import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
 import { AssistantMessageEventStream } from "@earendil-works/pi-ai/utils/event-stream";
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
 import {
   isModelCredentialRejected,
   isRetryableProviderUnavailable,
   isTransientModelError,
-} from "@rakazo/adapter-kit";
-import { providerRateLimitResetAt } from "@rakazo/contracts";
-import type { ModelBackupOutcome } from "@rakazo/core";
+} from "@secondfire/adapter-kit";
+import { providerRateLimitResetAt } from "@secondfire/contracts";
+import type { ModelBackupOutcome } from "@secondfire/core";
 import {
   abortableDelay,
   isAbortError,
@@ -25,8 +25,8 @@ import {
   MODEL_OUTPUT_LIMIT_ERROR,
   MODEL_REQUEST_LIMIT_ERROR,
   providerRejection,
-} from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { affordableOpenRouterOutput } from "../../models/endpoints/openrouter-output-budget.js";
 import type { PacerSlot } from "../../models/endpoints/token-pacer.js";
 import { pacerTokensPerMinute, sharedTokenPacer } from "../../models/endpoints/token-pacer.js";

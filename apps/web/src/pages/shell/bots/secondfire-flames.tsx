@@ -1,9 +1,9 @@
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
-import { flameGroups, flameLook, flames, flameValue } from "@rakazo/core";
-import { Flame } from "@rakazo/secondfire-brand/web";
-import { BotAvatar, Dialog, DialogContent, DialogTitle, DialogTrigger } from "@rakazo/ui-web";
-import { Button } from "@rakazo/ui-web/components/ui/button";
+import { flameGroups, flameLook, flames, flameValue } from "@secondfire/core";
+import { Flame } from "@secondfire/secondfire-brand/web";
+import { BotAvatar, Dialog, DialogContent, DialogTitle, DialogTrigger } from "@secondfire/ui-web";
+import { Button } from "@secondfire/ui-web/components/ui/button";
 import type { AvatarStudioPopoverProps } from "./avatar-studio-popover";
 
 type PickerProps = Pick<AvatarStudioPopoverProps, "value" | "identity" | "onChange">;

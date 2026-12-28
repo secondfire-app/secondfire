@@ -1,11 +1,11 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import type { UserPart } from "@rakazo/core/user-markdown";
-import { userMarkdown } from "@rakazo/core/user-markdown";
+import type { MessageBlock } from "@secondfire/contracts";
+import type { UserPart } from "@secondfire/core/user-markdown";
+import { userMarkdown } from "@secondfire/core/user-markdown";
 
 import type { ReactNode } from "react";
 import { createContext, useMemo, useState } from "react";
 
-export type { UserPart } from "@rakazo/core/user-markdown";
+export type { UserPart } from "@secondfire/core/user-markdown";
 
 export type LinkifiedTextProps = {
   children: string;

@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { Bot, Connection, ConnectionCatalogItem, Group, Routine } from "@rakazo/contracts";
+import type { Bot, Connection, ConnectionCatalogItem, Group, Routine } from "@secondfire/contracts";
 import {
   buildComposerMentionOptions,
   canMentionTeammates,
@@ -7,8 +7,8 @@ import {
   connectedAppMarks,
   createRoutineMentionBatcher,
   mentionConnectorsFrom,
-} from "@rakazo/core";
-import { cronLabels } from "@rakazo/i18n/cron";
+} from "@secondfire/core";
+import { cronLabels } from "@secondfire/i18n/cron";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SpaceQueries } from "../../../lib/query/query";

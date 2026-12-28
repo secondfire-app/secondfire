@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { i18n } from "@lingui/core";
-import type { ModelCatalogEntry } from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { ModelCatalogEntry } from "@secondfire/contracts";
+import { deferred, flush } from "@secondfire/core/test-async";
 import { notifyManager, QueryClient } from "@tanstack/react-query";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";

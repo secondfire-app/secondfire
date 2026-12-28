@@ -1,10 +1,10 @@
 import { ORPCError } from "@orpc/server";
-import { EMAIL_NOT_RECEIVED, emailTriggerError } from "@rakazo/adapters";
-import type { BotEmailAddress, BotEmailAddresses } from "@rakazo/contracts";
-import { BOT_EMAIL_NAME_TAKEN } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { claimBotEmailName, organizationPolicyForSpace, updateBotRecipients } from "@rakazo/db";
+import { EMAIL_NOT_RECEIVED, emailTriggerError } from "@secondfire/adapters";
+import type { BotEmailAddress, BotEmailAddresses } from "@secondfire/contracts";
+import { BOT_EMAIL_NAME_TAKEN } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { claimBotEmailName, organizationPolicyForSpace, updateBotRecipients } from "@secondfire/db";
 import type { RouterContext } from "../routes/context.js";
 
 /** The bot's address, once claimed; null when this server receives no email. */

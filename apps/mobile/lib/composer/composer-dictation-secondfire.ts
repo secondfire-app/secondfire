@@ -2,7 +2,7 @@ import {
   localDictationPermissionDenied,
   localDictationUnavailable,
   needsLocalVoice,
-} from "@rakazo/secondfire-brand/voice";
+} from "@secondfire/secondfire-brand/voice";
 import type { ApiRequestContext } from "../api/api";
 import { rpc } from "../api/api";
 import type { DictationGiveUp } from "../voice/dictation";

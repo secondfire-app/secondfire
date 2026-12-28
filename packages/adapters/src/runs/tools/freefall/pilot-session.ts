@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { ComputerRef } from "@rakazo/adapter-kit";
+import type { ComputerRef } from "@secondfire/adapter-kit";
 import type {
   PilotAdd,
   PilotGesture,
@@ -11,7 +11,7 @@ import type {
   PilotStep,
   PilotTheirs,
   PilotWork,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   PILOT_NAME_MAX,
   PILOT_SITES_MAX,
@@ -20,7 +20,7 @@ import {
   PilotPageReplySchema,
   pilotCard,
   pilotSite,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   containsSecret,
   deadlineSignal,
@@ -30,8 +30,8 @@ import {
   pollUntil,
   redactSecrets,
   SECONDFIRE_FREEFALL_MAX_DETAIL_CHARS,
-} from "@rakazo/core";
-import type { PilotLoginEnd, PilotUsedLogin, PilotWorkStep } from "@rakazo/db";
+} from "@secondfire/core";
+import type { PilotLoginEnd, PilotUsedLogin, PilotWorkStep } from "@secondfire/db";
 import {
   amendPilotAction,
   endPilotAttempt,
@@ -46,7 +46,7 @@ import {
   pilotWorkGrant,
   standingPilotLogin,
   startPilotAction,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import * as z from "zod";
 import type { RunContext } from "../../assembly/run-context.js";
 import { openLogin, siteLogin } from "./login.js";

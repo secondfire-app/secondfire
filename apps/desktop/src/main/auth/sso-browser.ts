@@ -1,8 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { RakazoDesktopSsoAttempt, RakazoDesktopSsoResult } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type {
+  SecondfireDesktopSsoAttempt,
+  SecondfireDesktopSsoResult,
+} from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { WebContents } from "electron";
 import { t } from "../i18n.js";
 import type { IpcHandler } from "../ipc/ipc.js";
@@ -214,7 +217,7 @@ export function createSsoHandlers(
       nonce,
       challenge,
       returnUrl: `${DEEP_LINK_SCHEME}://sso`,
-    } satisfies RakazoDesktopSsoAttempt; // SECONDFIRE: distribution
+    } satisfies SecondfireDesktopSsoAttempt; // SECONDFIRE: distribution
   };
 
   const open: IpcHandler<"desktop.sso.open"> = async (event, authorizationUrl, nonce) => {
@@ -346,7 +349,7 @@ export function createSsoHandlers(
       const signedIn = outcome === true;
       if (!signedIn)
         page.searchParams.set("error", link.error ?? (outcome || "INVALID_SIGN_IN_CODE"));
-      const result: RakazoDesktopSsoResult = { nonce: link.nonce, url: page.href, signedIn };
+      const result: SecondfireDesktopSsoResult = { nonce: link.nonce, url: page.href, signedIn };
       if (attempts.get(link.nonce) === attempt && !attempt.webContents.isDestroyed()) {
         attempt.webContents.send("desktop.sso.complete", result);
       }

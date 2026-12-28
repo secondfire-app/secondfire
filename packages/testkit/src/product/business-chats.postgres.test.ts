@@ -1,11 +1,11 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { LocalArtifactStore } from "@rakazo/adapters";
-import type { createApp } from "@rakazo/api/app";
-import type { RunActivityRow, SpaceNavigation } from "@rakazo/contracts";
-import { BACKGROUND_HELPER_TRIGGER } from "@rakazo/core";
-import { businessComputerSharedWithOthers } from "@rakazo/db";
+import { LocalArtifactStore } from "@secondfire/adapters";
+import type { createApp } from "@secondfire/api/app";
+import type { RunActivityRow, SpaceNavigation } from "@secondfire/contracts";
+import { BACKGROUND_HELPER_TRIGGER } from "@secondfire/core";
+import { businessComputerSharedWithOthers } from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { messagingTools } from "../../../adapters/src/runs/tools/run-tools-messaging.js";
 import { pageImageSourceLabels } from "../../../adapters/src/runs/tools/run-tools-page-images.js";
@@ -40,7 +40,7 @@ describe.skipIf(!hasDb)("who sees a bot's outside chats", () => {
       method: "POST",
       headers: { "content-type": "application/json", origin },
       body: JSON.stringify({
-        email: `${name}-${stamp}@rakazo.test`,
+        email: `${name}-${stamp}@secondfire.test`,
         password: "test-password-123",
         name,
       }),
@@ -160,7 +160,7 @@ describe.skipIf(!hasDb)("who sees a bot's outside chats", () => {
 
   beforeAll(async () => {
     dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-business-chats-"));
-    const { createApp } = await import("@rakazo/api/app");
+    const { createApp } = await import("@secondfire/api/app");
     handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
       dataDir,

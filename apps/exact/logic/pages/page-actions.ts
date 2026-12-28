@@ -1,5 +1,5 @@
 import { writeText } from "@exact/clipboard";
-import { AI_CONSENT_REQUIRED, PageAskEventSchema } from "@rakazo/contracts";
+import { AI_CONSENT_REQUIRED, PageAskEventSchema } from "@secondfire/contracts";
 import {
   pageAskAnswer,
   pageAskRequest,
@@ -7,7 +7,7 @@ import {
   pageCopyResult,
   pageLinkRequest,
   pageReplyText,
-} from "@rakazo/core/page-viewer";
+} from "@secondfire/core/page-viewer";
 import type { Result, Sources } from "../../app.contract.d.ts";
 import { reply, rpc, rpcStream } from "../api/client.ts";
 import { threadTarget } from "../thread/thread-store.ts";

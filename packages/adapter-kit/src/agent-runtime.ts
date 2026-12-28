@@ -3,7 +3,7 @@ import type {
   HistoryToolStep,
   ModelApiProtocol,
   ThinkingLevel,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import type { ConnectorRoute, ConnectorTool } from "./connectors.js";
 
 /**
@@ -191,7 +191,7 @@ export interface AgentRunRequest {
       | "checkpoint_start"
       | "checkpoint_done",
   ) => void;
-  recordCodeMode?: (entry: import("@rakazo/contracts").CodeModeActivity) => Promise<void>;
+  recordCodeMode?: (entry: import("@secondfire/contracts").CodeModeActivity) => Promise<void>;
   routineScript?: {
     code?: string;
     connectorTools?: Record<string, string>;

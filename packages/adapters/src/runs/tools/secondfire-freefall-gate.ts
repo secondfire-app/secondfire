@@ -1,6 +1,6 @@
-import type { BrowserActRequest, BrowserActResult, ComputerRef } from "@rakazo/adapter-kit";
-import type { FreefallPlan } from "@rakazo/contracts";
-import type { ActionApprovalResolved } from "@rakazo/core";
+import type { BrowserActRequest, BrowserActResult, ComputerRef } from "@secondfire/adapter-kit";
+import type { FreefallPlan } from "@secondfire/contracts";
+import type { ActionApprovalResolved } from "@secondfire/core";
 import {
   containsSecret,
   describeFreefallAction,
@@ -18,8 +18,8 @@ import {
   SECONDFIRE_FREEFALL_EXPIRY_MS,
   SECONDFIRE_FREEFALL_STOPPED_ERROR,
   SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR,
-} from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
+} from "@secondfire/core";
+import type { Prisma } from "@secondfire/db";
 import {
   freefallAccess,
   freefallAccountRuleApplies,
@@ -30,7 +30,7 @@ import {
   pilotLoginMayStand,
   temporaryGrantDeadline,
   temporaryTarget,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { DENIED_ACTION_ERROR } from "../../approvals/approval-effect.js";
 import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 import type { RunContext } from "../assembly/run-context.js";

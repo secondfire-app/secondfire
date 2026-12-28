@@ -1,4 +1,4 @@
-import type { BuiltinToolName } from "@rakazo/contracts";
+import type { BuiltinToolName } from "@secondfire/contracts";
 
 // A retired name that still guards past memory notes.
 const GUEST_DISABLED_TOOLS: readonly (BuiltinToolName | "read_memory_archive")[] = [

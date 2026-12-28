@@ -1,5 +1,5 @@
-import type { PrismaClient } from "@rakazo/db";
-import { ciphertextKeyId, contentEncryptionOf, decryptText, encryptText } from "@rakazo/db";
+import type { PrismaClient } from "@secondfire/db";
+import { ciphertextKeyId, contentEncryptionOf, decryptText, encryptText } from "@secondfire/db";
 import type { PilotActor } from "../data-levels.js";
 
 export function chatContent(prisma: PrismaClient, actor: PilotActor) {

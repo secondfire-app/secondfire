@@ -24,7 +24,7 @@ pick a **Provider** and add its **API key**:
   connected in **Models**, leave the **API key** empty to use that connection. **Speech model**
   suggests the models OpenRouter lists, and each model has its own voices. A model that returns
   only raw audio is converted to WAV, so it still plays. Speech is billed on your OpenRouter
-  account; Rakazo does not track that spend.
+  account; Secondfire does not track that spend.
 - **Cartesia** speaks only.
 - **Self-hosted** uses your own OpenAI-compatible speech server, such as Kokoro or Whisper.
   If you saved it in **Models**, choose it under **Speech server** for speech only. Voice uses the
@@ -49,7 +49,7 @@ With an **OpenAI** API key, **Call model** picks the model that talks during liv
 - **GPT Live 1.1** is the previous version, with fewer voices.
 - **GPT Live (ChatGPT)** is GPT Live on your ChatGPT plan instead of your OpenAI key. First choose
   **Sign in with ChatGPT** under **OpenAI Codex** in **Settings → Models**. OpenAI does not
-  document this route for apps like Rakazo, so it is unofficial and can stop working at any time.
+  document this route for apps like Secondfire, so it is unofficial and can stop working at any time.
   It has its own voices. A call never moves to your key: when the sign-in has expired, or your
   plan has no voice time left, the call ends and says why. Dictation, replies read aloud, voice
   samples still use the key. Your server must be able to send UDP traffic out.
@@ -97,14 +97,14 @@ locally in each changed image. Windows uses the accessibility tree only. Spoken 
 requests stay in the chat. Live control stops when it detects a recognizable credential.
 Text recognition can miss secrets. Avoid sensitive windows.
 
-Ask where a control is to hear directions. When a provider streams partial transcripts, Rakazo
+Ask where a control is to hear directions. When a provider streams partial transcripts, Secondfire
 can highlight a uniquely named control as you speak. Partial transcripts never trigger clicks.
 You can ask it to click, scroll or fill a field. If you say “Click Download” and the model picks
-the only button named Download, Rakazo can skip confirmation when the provider ties the final
+the only button named Download, Secondfire can skip confirmation when the provider ties the final
 transcript to the current request. A transcript alone never clicks a button.
 For providers without that link, spoken clicks require confirmation. Other clicks and field
 edits require **Allow once**. If the view is filtered or incomplete, or a target has no unique name,
-Rakazo can guide you but won’t click or edit it. Review the target and any replacement text first. If microphone
+Secondfire can guide you but won’t click or edit it. Review the target and any replacement text first. If microphone
 access is unavailable, type requests and read replies in the panel. Speak again to interrupt, type a
 request and press Enter, or choose **Stop** to end the session. Interrupting cannot undo actions
 the app already received. Live control uses accessibility information, so controls drawn only as

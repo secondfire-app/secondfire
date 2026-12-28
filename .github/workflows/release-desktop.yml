@@ -106,7 +106,7 @@ jobs:
           DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
       # SECONDFIRE: data-levels
       - name: Build renderer and Electron main process
-        run: node apps/secondfire/renderer-build.mjs && pnpm --filter @rakazo/desktop build
+        run: node apps/secondfire/renderer-build.mjs && pnpm --filter @secondfire/desktop build
         env:
           RAKAZO_ALLOW_DEV_SECRETS: "1"
           RAKAZO_DESKTOP_RELEASE: "1"
@@ -201,7 +201,7 @@ jobs:
             # The main app alone gets the association; helpers keep entitlementsInherit.
             passkeys=("-c.mac.entitlements=$PASSKEY_ENTITLEMENTS" "-c.mac.provisioningProfile=$PASSKEY_PROFILE")
           fi
-          pnpm --filter @rakazo/desktop exec electron-builder \
+          pnpm --filter @secondfire/desktop exec electron-builder \
             --mac --universal --publish never -c.forceCodeSigning=true "${passkeys[@]}"
       - name: Remove the App Store Connect API key from the runner
         if: always() && runner.os == 'macOS'
@@ -346,7 +346,7 @@ jobs:
           SIGNING_PUBLISHER: ${{ vars.DESKTOP_WIN_PUBLISHER }}
         run: |
           set -euo pipefail
-          pnpm --filter @rakazo/desktop exec electron-builder \
+          pnpm --filter @secondfire/desktop exec electron-builder \
             --win --x64 --publish never -c.forceCodeSigning=true \
             "-c.win.azureSignOptions.endpoint=$SIGNING_ENDPOINT" \
             "-c.win.azureSignOptions.codeSigningAccountName=$SIGNING_ACCOUNT" \
@@ -394,7 +394,7 @@ jobs:
       - name: Package x64 Linux AppImage and snap
         if: runner.os == 'Linux'
         run: >-
-          pnpm --filter @rakazo/desktop exec electron-builder
+          pnpm --filter @secondfire/desktop exec electron-builder
           --linux AppImage snap --x64 --publish never
       # macOS and Windows builds check fuses in afterSign, after signing; Linux builds have no signing step.
       - name: Verify Linux Electron fuses

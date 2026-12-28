@@ -1,4 +1,4 @@
-import { withAbort } from "@rakazo/core";
+import { withAbort } from "@secondfire/core";
 export type Review = {
   kind: "consent" | "withdrawal" | "suppression" | "outcome";
   question?: string;

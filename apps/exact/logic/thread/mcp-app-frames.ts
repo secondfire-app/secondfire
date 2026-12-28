@@ -1,12 +1,12 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { MCP_APP_MIME_TYPE } from "@rakazo/contracts";
+import type { MessageBlock } from "@secondfire/contracts";
+import { MCP_APP_MIME_TYPE } from "@secondfire/contracts";
 import {
   createMcpAppHost,
   mcpAppCsp,
   mcpAppDocument,
   mcpAppShellDocument,
-} from "@rakazo/core/mcp-app";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/core/mcp-app";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { Result, Sources, Storage, Store } from "../../app.contract.d.ts";
 import { ApiError, Refusal, rethrowBake, rpc, serverBase } from "../api/client.ts";
 import { keepMadeFile, toBytes } from "./attachments.ts";

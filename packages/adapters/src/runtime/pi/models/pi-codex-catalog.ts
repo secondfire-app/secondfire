@@ -1,10 +1,10 @@
 import type { OAuthCredential } from "@earendil-works/pi-ai";
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { ThinkingLevel } from "@rakazo/contracts";
-import { ThinkingLevelSchema } from "@rakazo/contracts";
-import { isTimeoutError, readResponseWithin } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import type { ThinkingLevel } from "@secondfire/contracts";
+import { ThinkingLevelSchema } from "@secondfire/contracts";
+import { isTimeoutError, readResponseWithin } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import type { CyberAccessProgram } from "../../../models/endpoints/codex-model-fields.js";
 import {
   CODEX_CLIENT_VERSION,

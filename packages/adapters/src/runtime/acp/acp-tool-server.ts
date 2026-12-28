@@ -5,7 +5,7 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import { getLogger } from "@rakazo/logging";
+import { getLogger } from "@secondfire/logging";
 
 export interface ToolServerTool {
   name: string;
@@ -25,8 +25,8 @@ export interface ToolServer {
 }
 
 /**
- * Lists this turn's Rakazo tools to the agent on a loopback-only MCP endpoint and hands every call
- * to `call`, which runs it the way Rakazo runs any tool, approvals included. A random bearer token
+ * Lists this turn's Secondfire tools to the agent on a loopback-only MCP endpoint and hands every call
+ * to `call`, which runs it the way Secondfire runs any tool, approvals included. A random bearer token
  * minted for the turn is the only way in, and the endpoint closes when the turn ends.
  */
 export async function startToolServer(

@@ -1,4 +1,4 @@
-import { ClientError, requestDeadline } from "@rakazo/core";
+import { ClientError, requestDeadline } from "@secondfire/core";
 
 const name = "rakazo-meeting-microphone";
 

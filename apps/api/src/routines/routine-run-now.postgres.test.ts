@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { createRouterClient } from "@orpc/server";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, createThreadEvents } from "@rakazo/db";
-import { MarkdownMemoryStore } from "@rakazo/memory";
+import type { Actor } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { asSystem, createDb, createThreadEvents } from "@secondfire/db";
+import { MarkdownMemoryStore } from "@secondfire/memory";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
@@ -43,7 +43,7 @@ describe.skipIf(!enabled)("Run now (API, PostgreSQL)", () => {
           actor: {
             spaceId,
             userId,
-            email: `${userId}@rakazo.test`,
+            email: `${userId}@secondfire.test`,
             isDeploymentOwner: false,
           } satisfies Actor,
         },
@@ -67,7 +67,7 @@ describe.skipIf(!enabled)("Run now (API, PostgreSQL)", () => {
       [bob, "member"],
     ] as const) {
       await system.user.create({
-        data: { id: userId, name: userId, email: `${userId}@rakazo.test`, emailVerified: true },
+        data: { id: userId, name: userId, email: `${userId}@secondfire.test`, emailVerified: true },
       });
       await system.member.create({
         data: { id: `${userId}-member`, organizationId, userId, role, createdAt },

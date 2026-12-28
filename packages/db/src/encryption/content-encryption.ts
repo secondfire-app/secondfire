@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { isRecord } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import { isRecord } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import { createRowId } from "../database/row-id.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import { Prisma } from "../generated/prisma/client.js";

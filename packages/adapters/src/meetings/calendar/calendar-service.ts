@@ -4,14 +4,14 @@ import type {
   MeetingCalendarEvent,
   MeetingCalendarProvider,
   MeetingJoinRequest,
-} from "@rakazo/adapter-kit";
-import { MeetingCalendarScheduleRejected, RetryJobLaterError } from "@rakazo/adapter-kit";
-import type { Actor, MeetingCalendarUpcoming } from "@rakazo/contracts";
-import type { MeetingCalendarAction } from "@rakazo/core";
-import { ClientError, deadlineSignal } from "@rakazo/core";
-import type { HeldLease, Prisma, PrismaClient } from "@rakazo/db";
-import { assertLeaseHeld, LeaseHeldError, runAsSystem, withLease } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { MeetingCalendarScheduleRejected, RetryJobLaterError } from "@secondfire/adapter-kit";
+import type { Actor, MeetingCalendarUpcoming } from "@secondfire/contracts";
+import type { MeetingCalendarAction } from "@secondfire/core";
+import { ClientError, deadlineSignal } from "@secondfire/core";
+import type { HeldLease, Prisma, PrismaClient } from "@secondfire/db";
+import { assertLeaseHeld, LeaseHeldError, runAsSystem, withLease } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import type { MeetingService } from "../meeting-service.js";
 import {
   countSpaceMeetingsForDay,

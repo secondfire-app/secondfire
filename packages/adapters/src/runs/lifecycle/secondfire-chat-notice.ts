@@ -1,12 +1,12 @@
-import type { NotificationMessage } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { NotificationMessage } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import {
   pilotRunHasRestrictedData,
   pilotThreadArtifactMessages,
-} from "@rakazo/secondfire/data-levels";
-import { pilotEnabled } from "@rakazo/secondfire/runtime";
+} from "@secondfire/secondfire/data-levels";
+import { pilotEnabled } from "@secondfire/secondfire/runtime";
 
 export async function secondfireChatNotice(
   prisma: PrismaClient,
@@ -38,7 +38,7 @@ export async function secondfireChatNotice(
     people.filter(({ locale }) => locale?.split("-")[0] === "it").map(({ id }) => id),
   );
   if (!italian.size) return () => generic;
-  const { default: catalog } = await import("@rakazo/i18n/secondfire-catalog", {
+  const { default: catalog } = await import("@secondfire/i18n/secondfire-catalog", {
     with: { type: "json" },
   });
   const localized = {

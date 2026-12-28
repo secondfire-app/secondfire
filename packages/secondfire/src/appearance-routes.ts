@@ -1,9 +1,9 @@
-import { accountPreferencesChangesScope, runAsTenant } from "@rakazo/db";
-import type { SecondfirePreferences } from "@rakazo/secondfire-brand/appearance";
+import { accountPreferencesChangesScope, runAsTenant } from "@secondfire/db";
+import type { SecondfirePreferences } from "@secondfire/secondfire-brand/appearance";
 import {
   readSecondfireAppearance,
   SecondfirePreferenceChange,
-} from "@rakazo/secondfire-brand/appearance";
+} from "@secondfire/secondfire-brand/appearance";
 import type { Hono } from "hono";
 import type { ChatDependencies } from "./chat/http.js";
 import { chatPath, found, parseBody, pilotOriginAllowed } from "./chat/http.js";

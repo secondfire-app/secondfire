@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 import { chatContent } from "../chat/content.js";
 import type { Entry } from "./entries.js";
 

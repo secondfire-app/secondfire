@@ -6,16 +6,16 @@ import type {
   PortableFile,
   StreamedPortableFile,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   SandboxFileTooLargeError,
   SandboxRateLimitError,
   SandboxUnresponsiveError,
   WorkspaceSaveFailedError,
   WorkspaceTooLargeError,
-} from "@rakazo/adapter-kit";
-import { parseRetryAfter, retry } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { parseRetryAfter, retry } from "@secondfire/core";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import {
   RestoreFiles,
   writePortableFilesInBatches,

@@ -1,4 +1,4 @@
-import { parseRetryAfter } from "@rakazo/core";
+import { parseRetryAfter } from "@secondfire/core";
 import { Client } from "pg";
 import { expect, vi } from "vitest";
 import type { ArkbrainClient } from "./arkbrain-client.js";

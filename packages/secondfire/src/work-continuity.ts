@@ -12,10 +12,10 @@ export {
   type WorkStatus,
   type WorkStopReason,
   workPhase,
-} from "@rakazo/secondfire-brand/work-continuity";
+} from "@secondfire/secondfire-brand/work-continuity";
 
-import type { WorkStopReason } from "@rakazo/secondfire-brand/work-continuity";
-import { parseWorkMarker } from "@rakazo/secondfire-brand/work-continuity";
+import type { WorkStopReason } from "@secondfire/secondfire-brand/work-continuity";
+import { parseWorkMarker } from "@secondfire/secondfire-brand/work-continuity";
 
 /** Hard cap for one model loop. A later wake of the same run starts again at zero. */
 export const MAX_WORK_CONTINUATIONS_PER_RUN = 3;

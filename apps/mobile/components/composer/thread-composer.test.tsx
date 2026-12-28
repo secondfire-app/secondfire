@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { buildComposerMentionOptions, resolveComposerSendPlan } from "@rakazo/core"; // SECONDFIRE: group-mentions
-import { MAX_FONT_SCALE } from "@rakazo/ui-tokens";
+import { buildComposerMentionOptions, resolveComposerSendPlan } from "@secondfire/core"; // SECONDFIRE: group-mentions
+import { MAX_FONT_SCALE } from "@secondfire/ui-tokens";
 import type { ComponentProps, ReactNode, Ref } from "react";
 import { act, Children, createElement, createRef, isValidElement, useMemo } from "react";
 import type { Root } from "react-dom/client";

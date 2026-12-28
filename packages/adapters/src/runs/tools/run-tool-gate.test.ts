@@ -1,13 +1,13 @@
-import type * as Core from "@rakazo/core";
-import { locationSecrets } from "@rakazo/core";
-import type * as Db from "@rakazo/db";
+import type * as Core from "@secondfire/core";
+import { locationSecrets } from "@secondfire/core";
+import type * as Db from "@secondfire/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { approvalPausedToolResult } from "../../approvals/approval-effect.js";
 import { gateToolCall } from "./run-tool-gate.js";
 import type { ToolRequest } from "./run-tool-request.js";
 
 const plans = vi.hoisted(() => [] as string[]);
-vi.mock("@rakazo/core", async (importOriginal) => {
+vi.mock("@secondfire/core", async (importOriginal) => {
   const core = await importOriginal<typeof Core>();
   return {
     ...core,
@@ -18,7 +18,7 @@ vi.mock("@rakazo/core", async (importOriginal) => {
     },
   };
 });
-vi.mock("@rakazo/db", async (importOriginal) => ({
+vi.mock("@secondfire/db", async (importOriginal) => ({
   ...(await importOriginal<typeof Db>()),
   recordAuditEvent: vi.fn(async () => {}),
 }));

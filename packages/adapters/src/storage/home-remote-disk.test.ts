@@ -7,10 +7,10 @@ import type {
   PortableFile,
   RemoteDiskMount,
   RemoteDiskProvider,
-} from "@rakazo/adapter-kit";
-import { SandboxFileTooLargeError } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { SandboxFileTooLargeError } from "@secondfire/adapter-kit";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
 import { afterEach, describe, expect, it } from "vitest";
 import { normalizeWorkspacePath } from "../computers/screens/computer-support.js";
 import { createAgentHomeStore } from "./create-home-store.js";

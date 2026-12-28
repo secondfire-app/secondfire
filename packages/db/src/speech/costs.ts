@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import type { VoiceUsage } from "@rakazo/adapter-kit";
+import type { VoiceUsage } from "@secondfire/adapter-kit";
 import {
   ClientError,
   MODEL_CREDIT_CAP_REACHED_ERROR,
   MODEL_CREDITS_EXHAUSTED_ERROR,
   sanitizeJsonValue,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { billingConfiguration, customerPriceUsd } from "../billing/billing-configuration.js";
 import {
   fundableCreditMicros,

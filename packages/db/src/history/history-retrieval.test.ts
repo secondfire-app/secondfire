@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { meetingTranscriptMessage } from "@rakazo/core";
+import { meetingTranscriptMessage } from "@secondfire/core";
 import { describe, expect, it, vi } from "vitest";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import {

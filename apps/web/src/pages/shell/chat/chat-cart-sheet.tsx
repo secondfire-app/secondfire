@@ -1,8 +1,15 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useLinkPrompt } from "@rakazo/chat-ui/web";
-import type { ProductItem } from "@rakazo/contracts";
-import { productLinkHref, productStoreName } from "@rakazo/core";
-import { Button, Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@rakazo/ui-web";
+import { useLinkPrompt } from "@secondfire/chat-ui/web";
+import type { ProductItem } from "@secondfire/contracts";
+import { productLinkHref, productStoreName } from "@secondfire/core";
+import {
+  Button,
+  Sheet,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@secondfire/ui-web";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRef } from "react";

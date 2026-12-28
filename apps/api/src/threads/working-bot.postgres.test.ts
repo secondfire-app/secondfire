@@ -1,12 +1,12 @@
-import type { SandboxProvider } from "@rakazo/adapter-kit";
+import type { SandboxProvider } from "@secondfire/adapter-kit";
 import {
   cancelThreadRuns,
   STOPPED_BY_MESSAGE_NOTE,
   stoppedRoutineNote,
   stopThreadRuns,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { ThreadEvents } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import type { ThreadEvents } from "@secondfire/db";
 import {
   appendEventInTransaction,
   createDb,
@@ -15,7 +15,7 @@ import {
   provisionMessagingIdentity,
   runAsSystem,
   runAsTenant,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { threadSnapshot } from "./thread-snapshot.js";
 import { resolveThreadTarget } from "./thread-target.js";

@@ -4,8 +4,8 @@ import {
   FreefallNavigationSettings,
   FreefallScreenSettings,
   FreefallTargetSchema,
-} from "@rakazo/contracts";
-import { isFreefallEnabled, isSecondfirePilot } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { isFreefallEnabled, isSecondfirePilot } from "@secondfire/core";
 import { z } from "zod";
 import { GUEST_ROLE } from "../billing/billing.js";
 import type { PrismaClient } from "../database/client.js";

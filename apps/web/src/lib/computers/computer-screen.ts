@@ -1,7 +1,7 @@
 import { t } from "@lingui/core/macro";
-import { isLocalhostOrLoopbackIp } from "@rakazo/contracts";
-import { COMPUTER_SCREEN_PATH } from "@rakazo/contracts/content-security-policy";
-import { screenProbeStatus, sliceWellFormed } from "@rakazo/core";
+import { isLocalhostOrLoopbackIp } from "@secondfire/contracts";
+import { COMPUTER_SCREEN_PATH } from "@secondfire/contracts/content-security-policy";
+import { screenProbeStatus, sliceWellFormed } from "@secondfire/core";
 import { errorText } from "../query/user-error";
 
 export interface ComputerScreenResult {

@@ -1,5 +1,5 @@
-import type { Prisma } from "@rakazo/db";
-import { mcpServerIn, serverSecretIn, serverSecretOwner } from "@rakazo/db";
+import type { Prisma } from "@secondfire/db";
+import { mcpServerIn, serverSecretIn, serverSecretOwner } from "@secondfire/db";
 import { advisoryLock } from "../../locks/advisory-lock.js";
 import { McpCredentialRefusedError } from "./mcp-oauth-provider.js";
 

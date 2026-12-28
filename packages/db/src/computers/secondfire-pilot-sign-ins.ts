@@ -1,5 +1,5 @@
-import type { ComputerRef } from "@rakazo/adapter-kit";
-import type { PilotComputer } from "@rakazo/contracts";
+import type { ComputerRef } from "@secondfire/adapter-kit";
+import type { PilotComputer } from "@secondfire/contracts";
 import type { Pool } from "pg";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";

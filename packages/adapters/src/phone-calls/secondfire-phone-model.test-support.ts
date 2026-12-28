@@ -31,7 +31,7 @@ export async function checkLastWords(
     calls: import("./phone-call-service.js").PhoneCallService;
     started: () => Promise<{
       finishInput?: () => Promise<void>;
-      emit: (event: import("@rakazo/adapter-kit").RealtimeVoiceEvent) => void;
+      emit: (event: import("@secondfire/adapter-kit").RealtimeVoiceEvent) => void;
     }>;
     socket: { receive: (event: unknown) => void };
     bridge: { drain: () => Promise<void> };

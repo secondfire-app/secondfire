@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { PageDetail } from "@rakazo/contracts";
+import type { PageDetail } from "@secondfire/contracts";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import { Alert, Platform } from "react-native";
 import { currentApiBase, selectedSpaceId } from "../api/api";

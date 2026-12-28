@@ -1,22 +1,22 @@
-import type { AdapterContext, ConnectorCatalogItem } from "@rakazo/adapter-kit";
+import type { AdapterContext, ConnectorCatalogItem } from "@secondfire/adapter-kit";
 import {
   connectedContext,
   isLazyCatalogControlRoute,
   loadOrganizationReconnectCheck,
   planLiveConnectionSync,
   sanitizeIntegrationError,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { spaceToolKey } from "@rakazo/contracts";
-import type { AppPermissionTool } from "@rakazo/core";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { spaceToolKey } from "@secondfire/contracts";
+import type { AppPermissionTool } from "@secondfire/core";
 import {
   appToolApprovalKey,
   availableChatApps,
   deadlineSignal,
   isAvailableChatApp,
   withAbort,
-} from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
+} from "@secondfire/core";
+import type { Prisma } from "@secondfire/db";
 import {
   allowConnectedTool,
   connectionIn,
@@ -25,8 +25,8 @@ import {
   managedOrganizationId,
   recordSecurityEvent,
   ToolNotAllowedError,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { connectionCreatedEvent } from "../auth/security-audit.js";
 import {
   completeConnection,

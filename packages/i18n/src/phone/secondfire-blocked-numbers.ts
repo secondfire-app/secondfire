@@ -1,4 +1,4 @@
-import type { RpcInput, RpcOutput } from "@rakazo/contracts";
+import type { RpcInput, RpcOutput } from "@secondfire/contracts";
 export type BlockChange = RpcInput<"spaceSettings/changeBlock">;
 export type Blocks = NonNullable<RpcOutput<"spaceSettings/blockedNumbers">>;
 const en = {

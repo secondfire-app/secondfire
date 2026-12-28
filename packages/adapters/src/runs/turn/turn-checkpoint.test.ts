@@ -1,6 +1,6 @@
 import type { Api, Message, Model } from "@earendil-works/pi-ai";
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { locationSecrets } from "@rakazo/core";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import { locationSecrets } from "@secondfire/core";
 import { describe, expect, it } from "vitest";
 import { createRuntimeContextPolicy } from "../../runtime/context/runtime-context.js";
 import { toolResultRecoveryNotice } from "../../runtime/context/tool-result-recovery.prompt.js";

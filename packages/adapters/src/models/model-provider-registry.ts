@@ -1,12 +1,12 @@
-import type { MediaGenerationProvider, ModelUsageLookup } from "@rakazo/adapter-kit";
+import type { MediaGenerationProvider, ModelUsageLookup } from "@secondfire/adapter-kit";
 import type {
   ModelCatalogEntry,
   ModelOAuthSignInMode,
   ModelRoutingField,
   ThinkingLevel,
-} from "@rakazo/contracts";
-import { GOOGLE_KEY_AUTHENTICATION_ERROR, MODEL_KEY_REJECTED_ERROR } from "@rakazo/contracts";
-import { readBoundedJsonResponse, requestDeadline } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { GOOGLE_KEY_AUTHENTICATION_ERROR, MODEL_KEY_REJECTED_ERROR } from "@secondfire/contracts";
+import { readBoundedJsonResponse, requestDeadline } from "@secondfire/core";
 import type { PlanLimitsProvider } from "../billing/plan-limits-providers.js";
 import {
   chatGptPlanLimitsProvider,
@@ -50,7 +50,7 @@ import { OPENAI_CHATGPT_PROVIDER_ID } from "../providers/model/openai-chatgpt/pr
 import { OpenRouterUsageLookup } from "./endpoints/openrouter-usage.js";
 
 /**
- * What Rakazo knows about a model provider beyond the model registry it runs on. A provider
+ * What Secondfire knows about a model provider beyond the model registry it runs on. A provider
  * without an entry is used exactly as the registry describes it.
  */
 export interface ModelProviderDefinition {
@@ -102,7 +102,7 @@ export interface ModelProviderDefinition {
     billing: string;
     signInCommand: string;
   };
-  /** Subscription sign-in Rakazo offers. */
+  /** Subscription sign-in Secondfire offers. */
   signIn?: {
     mode: ModelOAuthSignInMode;
     loginLabel: string;

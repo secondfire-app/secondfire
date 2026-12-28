@@ -3,8 +3,8 @@ import type {
   AgentImportMemoryDestination,
   AgentImportPlan,
   AgentImportWarning,
-} from "@rakazo/contracts";
-import { agentImportErrorReason } from "@rakazo/contracts";
+} from "@secondfire/contracts";
+import { agentImportErrorReason } from "@secondfire/contracts";
 import {
   AGENT_IMPORT_MAX_BATCH,
   AGENT_IMPORT_MAX_FILE_LENGTH,
@@ -14,9 +14,13 @@ import {
   GROK_BOT_EXPORT_PATH,
   RAKAZO_BOT_EXPORT_PATH,
   RAKAZO_EXPORT_MAX_BYTES,
-} from "@rakazo/contracts/agent-import";
-import { BOT_DESCRIPTION_MAX_LENGTH } from "@rakazo/contracts/bot";
-import type { AgentImportReader, GrokBot, GrokBotExportErrorCode } from "@rakazo/core/agent-import";
+} from "@secondfire/contracts/agent-import";
+import { BOT_DESCRIPTION_MAX_LENGTH } from "@secondfire/contracts/bot";
+import type {
+  AgentImportReader,
+  GrokBot,
+  GrokBotExportErrorCode,
+} from "@secondfire/core/agent-import";
 import {
   AGENT_IMPORT_ARCHIVE_LIMITS,
   AGENT_IMPORT_ASSISTANTS,
@@ -33,14 +37,14 @@ import {
   looksLikeCredential,
   openAgentImportArchive,
   parseGrokBotExport,
-  readRakazoBotExport,
-} from "@rakazo/core/agent-import";
-import { AGENT_IMPORT_PROMPT, isAgentDocument } from "@rakazo/core/agent-import-document";
+  readSecondfireBotExport,
+} from "@secondfire/core/agent-import";
+import { AGENT_IMPORT_PROMPT, isAgentDocument } from "@secondfire/core/agent-import-document";
 import {
   agentImportSelection,
   agentImportUncheckedByDefault,
-} from "@rakazo/core/agent-import-selection";
-import { importSkipMessage } from "@rakazo/i18n/import-need";
+} from "@secondfire/core/agent-import-selection";
+import { importSkipMessage } from "@secondfire/i18n/import-need";
 import type { Result, Sources, Storage, Store } from "../../app.contract.d.ts";
 import { ApiError, Refusal, reply, rethrowBake, rpc } from "../api/client.ts";
 import { readAgentImportDirectory } from "./agent-import-directory.ts";
@@ -286,7 +290,7 @@ async function rakazoCandidate(
     } catch {
       throw new Refusal("Choose a file saved as UTF-8.");
     }
-    const exported = readRakazoBotExport(text);
+    const exported = readSecondfireBotExport(text);
     const content = JSON.stringify(exported);
     if (content.length > GROK_BOT_EXPORT_MAX_LENGTH) throw new GrokBotExportError("too_large");
     return {

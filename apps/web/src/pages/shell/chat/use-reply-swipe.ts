@@ -1,6 +1,6 @@
-import { canSwipeToReply, createReplySwipe, REPLY_OFFSET } from "@rakazo/chat-ui/reply-swipe";
-import type { ThreadMessage } from "@rakazo/contracts";
-import { isPendingSendMessage } from "@rakazo/core";
+import { canSwipeToReply, createReplySwipe, REPLY_OFFSET } from "@secondfire/chat-ui/reply-swipe";
+import type { ThreadMessage } from "@secondfire/contracts";
+import { isPendingSendMessage } from "@secondfire/core";
 import type { RefObject, TouchEvent } from "react";
 import { useEffect, useMemo, useRef } from "react";
 import { useEventListener } from "../../../lib/use-event-listener";

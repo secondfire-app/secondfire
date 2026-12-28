@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
 import {
   createConnectorRuntime,
   createRunRuntime,
@@ -18,7 +18,7 @@ import {
   runRuntimeEnvFromProcess,
   SpaceMemoryProviderResolver,
   serializeModelSecret,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import {
   createDb,
   createThreadEvents,
@@ -26,9 +26,9 @@ import {
   provisionMessagingIdentity,
   runAsSystem,
   runAsTenant,
-} from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
-import { MarkdownMemoryStore } from "@rakazo/memory";
+} from "@secondfire/db";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
+import { MarkdownMemoryStore } from "@secondfire/memory";
 import { createBillingService } from "../billing/billing.js";
 import { sendAsUser } from "./thread-send.js";
 

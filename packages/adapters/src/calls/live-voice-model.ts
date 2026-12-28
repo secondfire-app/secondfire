@@ -2,9 +2,9 @@ import type {
   RealtimeVoiceEvent,
   RealtimeVoiceSession,
   RealtimeVoiceSessionRequest,
-} from "@rakazo/adapter-kit";
-import { LIVE_VOICE_LONGEST_PAUSE_MS } from "@rakazo/contracts/voice-live";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { LIVE_VOICE_LONGEST_PAUSE_MS } from "@secondfire/contracts/voice-live";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { LIVE_VOICE_HANDED_OVER, LIVE_VOICE_TOOL_REPLIES } from "./live-voice.prompt.js";
 import { sayExactly } from "./secondfire-call-answer.prompt.js"; // SECONDFIRE: call-answer
 

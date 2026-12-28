@@ -8,15 +8,15 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import type * as S3Sdk from "@aws-sdk/client-s3";
 import { S3Client } from "@aws-sdk/client-s3";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+import type { Deferred } from "@secondfire/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import {
   createLogger,
   createTestSink,
   getLogger,
   installLogger,
   runCorrelatedJob,
-} from "@rakazo/logging";
+} from "@secondfire/logging";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { backupObjects, restoreObjects } from "../../../storage/backup-objects.js";
 import {

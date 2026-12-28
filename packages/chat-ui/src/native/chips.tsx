@@ -1,6 +1,6 @@
-import type { ColorTokens } from "@rakazo/ui-tokens";
-import { darkTokens, pageIconBars, typeScale } from "@rakazo/ui-tokens";
 import type { MarkdownStyleMap } from "@ronradtke/react-native-markdown-display";
+import type { ColorTokens } from "@secondfire/ui-tokens";
+import { darkTokens, pageIconBars, typeScale } from "@secondfire/ui-tokens";
 import type { ReactNode } from "react";
 import { createContext, useContext } from "react";
 import type { StyleProp, ViewStyle } from "react-native";

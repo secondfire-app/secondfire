@@ -1,5 +1,5 @@
-import type { AdapterContext, ConnectedConnector, ConnectorTool } from "@rakazo/adapter-kit";
-import { getLogger } from "@rakazo/logging";
+import type { AdapterContext, ConnectedConnector, ConnectorTool } from "@secondfire/adapter-kit";
+import { getLogger } from "@secondfire/logging";
 import { personalSessionConnections } from "./composio-account-tools.js";
 import { COMPOSIO_MULTI_EXECUTE_TOOL } from "./composio-batch.js";
 import { createCatalogCache } from "./composio-catalog-cache.js";

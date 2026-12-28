@@ -6,20 +6,20 @@ import type {
   ComputerObservation,
   ComputerRef,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import { SandboxCwdMissingError } from "@rakazo/adapter-kit";
-import type { ComputerCommand } from "@rakazo/contracts";
-import { COMPUTER_COMMAND_OUTPUT_MAX_CHARS } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import { SandboxCwdMissingError } from "@secondfire/adapter-kit";
+import type { ComputerCommand } from "@secondfire/contracts";
+import { COMPUTER_COMMAND_OUTPUT_MAX_CHARS } from "@secondfire/contracts";
 import {
   classifyShellCommand,
   modelScreenScale, // SECONDFIRE: agent-desktop
   READ_ONLY_GIT_ENVIRONMENT,
   redactSecrets,
   shellCommandArg,
-} from "@rakazo/core"; // SECONDFIRE: agent-desktop
-import { sandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
-import { RunHistoryWriteError, releasePayment } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/core"; // SECONDFIRE: agent-desktop
+import { sandboxCommandTimeoutMs } from "@secondfire/core/node/sandbox-command";
+import { RunHistoryWriteError, releasePayment } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { recordPagePayment } from "../../billing/spending-gate.js";
 import { getActiveTeachingSession } from "../../bots/teaching-session.js";
 import { hydrateSyncedBrowserSession } from "../../browser/browser-sync-hydrate.js";

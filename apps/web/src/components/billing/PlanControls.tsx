@@ -5,15 +5,15 @@ import type {
   ByokTier,
   HeldCreditAmount,
   MODEL_CREDIT_AMOUNTS,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   ByokIntervalSchema,
   byokYearlySavingsPercent,
   centsToCredits,
   creditAmountChoices,
   HeldCreditAmountSchema,
-} from "@rakazo/contracts";
-import { tierPriceCents } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { tierPriceCents } from "@secondfire/core";
 import {
   formatBillingAmount,
   formatBillingPrice,
@@ -21,8 +21,8 @@ import {
   formatMonthlyPrice,
   planUsageLabel,
   tierAiUsageLabel,
-} from "@rakazo/i18n/billing";
-import { tierComputerLabel } from "@rakazo/i18n/computer-usage";
+} from "@secondfire/i18n/billing";
+import { tierComputerLabel } from "@secondfire/i18n/computer-usage";
 import {
   Select,
   SelectContent,
@@ -32,7 +32,7 @@ import {
   SelectValue,
   ToggleGroup,
   ToggleGroupItem,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 
 export type CreditAmount = (typeof MODEL_CREDIT_AMOUNTS)[number];
 

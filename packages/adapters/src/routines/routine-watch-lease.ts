@@ -1,14 +1,14 @@
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import type { RoutineWatch } from "@rakazo/contracts";
+import type { AdapterContext } from "@secondfire/adapter-kit";
+import type { RoutineWatch } from "@secondfire/contracts";
 import {
   abortableDelay,
   deadlineSignal,
   isAbortError,
   isTimeoutError,
   redactSecrets,
-} from "@rakazo/core";
-import type { ComputerMode, PrismaClient } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/core";
+import type { ComputerMode, PrismaClient } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { ComputerExecutionLease } from "../computers/computer-lifecycle.js";
 import {
   acquireComputerExecutionLease,

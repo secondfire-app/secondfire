@@ -2,8 +2,8 @@ import type { IncomingHttpHeaders, Server } from "node:http";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { text } from "node:stream/consumers";
-import type { AdapterContext, RealtimeVoiceEvent } from "@rakazo/adapter-kit";
-import { VoiceAccountError } from "@rakazo/adapter-kit";
+import type { AdapterContext, RealtimeVoiceEvent } from "@secondfire/adapter-kit";
+import { VoiceAccountError } from "@secondfire/adapter-kit";
 import type { Mock } from "vitest";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { WebSocket } from "ws";
@@ -149,7 +149,7 @@ const said = (words: string, start_ms = 0) => ({
 });
 const sent = (type: string) => received.filter((message) => message.type === type);
 
-it("starts the call as Rakazo on the ChatGPT account, over WebRTC and a socket beside it", async () => {
+it("starts the call as Secondfire on the ChatGPT account, over WebRTC and a socket beside it", async () => {
   await open({ voiceId: "maple" });
   expect(call!.body).toEqual({
     sdp: "offer-sdp",

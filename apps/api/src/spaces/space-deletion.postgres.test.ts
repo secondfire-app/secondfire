@@ -8,9 +8,9 @@ import type {
   ComputerRef,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   bootstrapUserSpace,
@@ -20,7 +20,7 @@ import {
   createSpaceForMember,
   runAsTenant,
   SpaceDeletionInProgressError,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SpaceDeletionDeps } from "./space-deletion.js";
 import { deleteSpaceWithContent } from "./space-deletion.js";
@@ -62,7 +62,7 @@ describePostgres("space deletion lease (PostgreSQL)", () => {
     const userId = `space-del-${++sequence}-${suffix}`;
     users.push(userId);
     await system.user.create({
-      data: { id: userId, name: userId, email: `${userId}@rakazo.test`, emailVerified: false },
+      data: { id: userId, name: userId, email: `${userId}@secondfire.test`, emailVerified: false },
     });
     const { spaceId: defaultSpaceId } = await bootstrapUserSpace(system, { id: userId });
     const { id: spaceId } = await createSpaceForMember(system, {

@@ -1,5 +1,5 @@
 import type { SandboxTypeEnum } from "@boatdev/sdk";
-import type { ComputerSize, DevSandboxSize } from "@rakazo/contracts";
+import type { ComputerSize, DevSandboxSize } from "@secondfire/contracts";
 import type { ComputerProviderDefinition } from "../../../computers/computer-provider-descriptor.js";
 import { linuxComputerBrowsers } from "../../../computers/computer-provider-descriptor.js";
 
@@ -79,7 +79,7 @@ export const boatComputer: ComputerProviderDefinition = {
       authorizeUrl: "https://boat.dev/api/boat/oauth2/authorize",
       tokenUrl: "https://boat.dev/api/boat/oauth2/token",
       revokeUrl: "https://boat.dev/api/boat/oauth2/revoke",
-      // Deleting is limited to sandboxes Rakazo created; nothing else in the account is touched.
+      // Deleting is limited to sandboxes Secondfire created; nothing else in the account is touched.
       scopes: [
         "sandbox.read",
         "sandbox.create",

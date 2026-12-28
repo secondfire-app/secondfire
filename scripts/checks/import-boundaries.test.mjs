@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const ALLOWLIST_FILE = "scripts/checks/import-boundaries.allowlist.json";
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|astro)$/;
-const SCOPE = "@rakazo/";
+const SCOPE = "@secondfire/";
 
 const LEAF_PACKAGES = ["packages/contracts", "packages/logging", "packages/ui-tokens"];
 const CORE = "packages/core";
@@ -48,7 +48,7 @@ const BROWSER_CODE = [
   "packages/ui-web",
 ];
 // Core's Node-only modules, kept out of its main barrel.
-const SERVER_SUBPATH = /^@rakazo\/core\/node(?:\/|$)/;
+const SERVER_SUBPATH = /^@secondfire\/core\/node(?:\/|$)/;
 // The desktop build bundles workspace code into its output, and the packager copies every
 // package under "dependencies" into the app, so bundled packages belong in devDependencies.
 const BUNDLED = ["apps/desktop"];
@@ -98,7 +98,7 @@ const RULES = {
   },
   server: {
     title: "UI packages and client apps never import server packages",
-    fix: "Client code reaches this through the API: add it in apps/api and call it over RPC, with shared types in @rakazo/contracts.",
+    fix: "Client code reaches this through the API: add it in apps/api and call it over RPC, with shared types in @secondfire/contracts.",
   },
   vendor: {
     title: "a provider's folder never imports another provider's folder",
@@ -319,7 +319,10 @@ function findModuleCycles(sources) {
 
 function describeWorkspace(dir, manifest) {
   const names = (...groups) =>
-    groups.flatMap((group) => Object.keys(group ?? {})).filter((name) => name.startsWith(SCOPE));
+    groups
+      .flatMap((group) => Object.keys(group ?? {}))
+      // SECONDFIRE: original-name
+      .filter((name) => name.startsWith(SCOPE) || name === "@rakazo/sandbox-supervisor");
   return {
     dir,
     name: manifest.name,
@@ -627,25 +630,25 @@ test("resolves specifiers to packages and reports each rule", () => {
       .map((violation) => `${violation.rule}: ${entry(violation)}`)
       .sort(),
     [
-      "app: packages/db/src/index.ts -> @rakazo/api",
-      "app: packages/testkit/src/browser.ts -> @rakazo/web",
+      "app: packages/db/src/index.ts -> @secondfire/api",
+      "app: packages/testkit/src/browser.ts -> @secondfire/web",
       "app: packages/testkit/src/index.ts -> ../../../apps/api/src/app.ts",
-      "bundled: apps/desktop/package.json -> @rakazo/contracts",
-      "core: packages/core/src/index.ts -> @rakazo/db",
-      "exports: apps/web/src/app.tsx -> @rakazo/ui-web/src/internal",
-      "leaf: packages/contracts/src/index.ts -> @rakazo/core",
+      "bundled: apps/desktop/package.json -> @secondfire/contracts",
+      "core: packages/core/src/index.ts -> @secondfire/db",
+      "exports: apps/web/src/app.tsx -> @secondfire/ui-web/src/internal",
+      "leaf: packages/contracts/src/index.ts -> @secondfire/core",
       "relative: apps/web/src/app.tsx -> ../../../packages/contracts/src/index.ts",
       "relative: packages/testkit/src/index.ts -> ../../../apps/api/src/app.ts",
       "relative: scripts/build.mjs -> ../packages/core/src/index.ts",
       "runtime: apps/desktop/src/preload/preload.cjs -> ../main/ipc.js",
       "runtime: apps/web/src/page.tsx -> ../server/proxy.js",
-      "runtime: apps/web/src/page.tsx -> @rakazo/core/node/screen",
-      "server: apps/desktop/src/preload/bridge.cjs -> @rakazo/db",
-      "server: apps/web/src/app.tsx -> @rakazo/db",
-      "testkit: apps/api/src/index.ts -> @rakazo/testkit",
-      "undeclared: apps/desktop/package.json -> @rakazo/db",
-      "undeclared: apps/web/package.json -> @rakazo/core",
-      "unused: packages/ui-web/package.json -> @rakazo/contracts",
+      "runtime: apps/web/src/page.tsx -> @secondfire/core/node/screen",
+      "server: apps/desktop/src/preload/bridge.cjs -> @secondfire/db",
+      "server: apps/web/src/app.tsx -> @secondfire/db",
+      "testkit: apps/api/src/index.ts -> @secondfire/testkit",
+      "undeclared: apps/desktop/package.json -> @secondfire/db",
+      "undeclared: apps/web/package.json -> @secondfire/core",
+      "unused: packages/ui-web/package.json -> @secondfire/contracts",
       "vendor: packages/adapters/src/providers/computer/one/one-sandbox.ts -> ../two/two-sandbox.js",
     ],
   );
@@ -717,16 +720,16 @@ test("flags package and value-level module import cycles while allowing type and
 
   const pkgs = [
     describeWorkspace("packages/alpha", {
-      name: "@rakazo/alpha",
-      dependencies: { "@rakazo/beta": "workspace:*" },
+      name: "@secondfire/alpha",
+      dependencies: { "@secondfire/beta": "workspace:*" },
     }),
     describeWorkspace("packages/beta", {
-      name: "@rakazo/beta",
-      dependencies: { "@rakazo/alpha": "workspace:*" },
+      name: "@secondfire/beta",
+      dependencies: { "@secondfire/alpha": "workspace:*" },
     }),
-    describeWorkspace("packages/leaf", { name: "@rakazo/leaf" }),
+    describeWorkspace("packages/leaf", { name: "@secondfire/leaf" }),
   ];
-  assert.deepEqual(findPackageCycles(pkgs).map(entry), ["@rakazo/alpha <-> @rakazo/beta"]);
+  assert.deepEqual(findPackageCycles(pkgs).map(entry), ["@secondfire/alpha <-> @secondfire/beta"]);
 });
 
 test("reads the workspace list past a comment or a blank line", () => {

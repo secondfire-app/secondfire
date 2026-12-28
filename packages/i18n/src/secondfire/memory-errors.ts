@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import { errorCode } from "@rakazo/core";
+import { errorCode } from "@secondfire/core";
 
 export function secondfireMemoryErrorText(error: unknown): string | undefined {
   switch (errorCode(error)) {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { TAKEOVER_COMPUTER_DONE_STATE } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
+import { TAKEOVER_COMPUTER_DONE_STATE } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
 import { notifyManager } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -30,7 +30,7 @@ vi.mock("../../lib/native/native", () => ({
   useMobileTokens: () => ({}),
   useResolvedAppearance: () => "light",
 }));
-vi.mock("@rakazo/chat-ui/native", () => ({ ChatMarkdown: () => null }));
+vi.mock("@secondfire/chat-ui/native", () => ({ ChatMarkdown: () => null }));
 vi.mock("../native/native-symbol", () => ({ NativeSymbol: () => null }));
 vi.mock("../native/native-action-button", () => ({
   NativeActionButton: ({

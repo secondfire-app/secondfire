@@ -1,9 +1,9 @@
-import type { ModelSettings, ThinkingLevel } from "@rakazo/contracts";
-import { connectedModelLabel } from "@rakazo/contracts/model-backups";
+import type { ModelSettings, ThinkingLevel } from "@secondfire/contracts";
+import { connectedModelLabel } from "@secondfire/contracts/model-backups";
 import {
   MAX_MODEL_CONTEXT_WINDOW,
   MAX_MODEL_MAX_TOKENS,
-} from "@rakazo/contracts/model-connections";
+} from "@secondfire/contracts/model-connections";
 import {
   catalogEntryFor,
   connectionServesModel,
@@ -11,7 +11,7 @@ import {
   modelHasOwnSettings,
   modelSettingsDefaults,
   modelSettingsForm,
-} from "@rakazo/core/model-settings-form";
+} from "@secondfire/core/model-settings-form";
 import type { Result, Sources, Store } from "../../app.contract.d.ts";
 import { Refusal, reply, rpc } from "../api/client.ts";
 import { THINKING_LABELS } from "../bots/bot-model.ts";

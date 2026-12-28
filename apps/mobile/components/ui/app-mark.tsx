@@ -1,7 +1,7 @@
 // SECONDFIRE: brand
 
-import secondfireMark from "@rakazo/secondfire-brand/mobile-mark.png";
-import darkMark from "@rakazo/secondfire-brand/mobile-mark-dark.png";
+import secondfireMark from "@secondfire/secondfire-brand/mobile-mark.png";
+import darkMark from "@secondfire/secondfire-brand/mobile-mark-dark.png";
 import { Image, StyleSheet } from "react-native";
 import appMark from "../../assets/app-mark.png";
 // SECONDFIRE: brand

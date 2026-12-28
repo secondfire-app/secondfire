@@ -1,4 +1,4 @@
-import { PAGE_KIT_GUIDE } from "@rakazo/page-kit/validate";
+import { PAGE_KIT_GUIDE } from "@secondfire/page-kit/validate";
 
 // SECONDFIRE: brand
 export const PAGE_REVISION_INSTRUCTIONS = `Revise the one supplied Secondfire page.

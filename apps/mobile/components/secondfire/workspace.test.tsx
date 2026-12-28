@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences";
+import { SecondfirePreferencesContext } from "@secondfire/secondfire-brand/preferences";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -27,7 +27,7 @@ vi.mock("./api", () => ({
 }));
 vi.mock("../../lib/api/api", () => ({ currentApiBase: () => "https://secondfire.example.test" }));
 vi.mock("../../lib/native/native", () => ({ useMobileTokens: () => ({}) }));
-vi.mock("@rakazo/chat-ui/native", () => ({
+vi.mock("@secondfire/chat-ui/native", () => ({
   ChatMarkdown: ({ children }: { children: string }) => <p>{children}</p>,
 }));
 vi.mock("react-native", () => ({

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { i18n } from "@lingui/core";
-import catalog from "@rakazo/i18n/secondfire-catalog" with { type: "json" };
+import catalog from "@secondfire/i18n/secondfire-catalog" with { type: "json" };
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";

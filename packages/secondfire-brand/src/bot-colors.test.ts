@@ -6,7 +6,7 @@ import {
   flames,
   flameValue,
   chatUserBubbleColors as originalBubble,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { afterEach, expect, it, vi } from "vitest";
 import { chatUserBubbleColors, resolvePersonaColorDef, senderTint } from "./bot-colors.js";
 

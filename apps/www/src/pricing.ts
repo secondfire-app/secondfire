@@ -1,5 +1,5 @@
-import type { ByokTier } from "@rakazo/contracts";
-import { TRIAL_DAYS } from "@rakazo/contracts";
+import type { ByokTier } from "@secondfire/contracts";
+import { TRIAL_DAYS } from "@secondfire/contracts";
 import { APP_URL, SELF_HOST_GUIDE_PATH } from "./site";
 
 /**
@@ -205,7 +205,7 @@ export const PRICING_COMPARISON = {
       },
     })),
   ],
-  /** Most important first: what sets Rakazo apart, then the limits. */
+  /** Most important first: what sets Secondfire apart, then the limits. */
   rows: [
     {
       feature: "Included AI",
@@ -273,7 +273,7 @@ ${plan.features.map((feature) => `- ${feature}`).join("\n")}
 [${plan.action.label}](${new URL(plan.action.href, "https://rakazo.com").href})`;
 }
 
-export const PRICING_MARKDOWN = `# Rakazo pricing
+export const PRICING_MARKDOWN = `# Secondfire pricing
 
 ${[...PRICING_PLANS, CREDITS_PLAN].map(planMarkdown).join("\n\n")}
 

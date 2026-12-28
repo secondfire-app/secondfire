@@ -5,17 +5,17 @@ import type {
   PluginMarketplaceEntry,
   PluginPart,
   PluginPreview,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   mcpServerConnection,
   mcpServerNeedsSignIn,
   PLUGIN_CATEGORIES,
   PluginPartSchema,
   PluginPreviewSchema,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { catalogItemKey } from "./connection-catalog.js";
 
-export { PLUGIN_CATEGORIES } from "@rakazo/contracts";
+export { PLUGIN_CATEGORIES } from "@secondfire/contracts";
 export type PluginCategory = (typeof PLUGIN_CATEGORIES)[number];
 
 /** The chip-less filter behind the uncategorized section's View all. */

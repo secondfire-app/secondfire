@@ -1,5 +1,5 @@
-import type { ListedObject, ObjectStorage } from "@rakazo/adapter-kit";
-import { getLogger } from "@rakazo/logging";
+import type { ListedObject, ObjectStorage } from "@secondfire/adapter-kit";
+import { getLogger } from "@secondfire/logging";
 import { blockOwners, REVISION_ID } from "./home-incremental.js";
 import { HOMES_PREFIX } from "./home-object.js";
 import type { AgentHomeRecords } from "./home-records.js";

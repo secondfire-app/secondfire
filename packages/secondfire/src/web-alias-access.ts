@@ -1,17 +1,17 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
-import type { AuthCapabilities } from "@rakazo/contracts";
-import { BOT_AVATAR_FILE_PATH } from "@rakazo/contracts";
-import { isPrivateNetworkAddress } from "@rakazo/contracts/network-host";
-import { ClientError, isRecord, readSecondfireEnv } from "@rakazo/core";
-import { SCREEN_TARGET_ENDPOINT } from "@rakazo/core/node/screen-capability";
-import type { PrismaClient } from "@rakazo/db";
+import type { AuthCapabilities } from "@secondfire/contracts";
+import { BOT_AVATAR_FILE_PATH } from "@secondfire/contracts";
+import { isPrivateNetworkAddress } from "@secondfire/contracts/network-host";
+import { ClientError, isRecord, readSecondfireEnv } from "@secondfire/core";
+import { SCREEN_TARGET_ENDPOINT } from "@secondfire/core/node/screen-capability";
+import type { PrismaClient } from "@secondfire/db";
 import {
   GUEST_ROLE,
   LIVE_ORGANIZATION,
   OrganizationInvitationEmailError,
   OrganizationInvitationNotFoundError,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { pilotCanEnterSpace } from "./data-levels.js";
 import { pilotEnabled } from "./runtime.js";
 

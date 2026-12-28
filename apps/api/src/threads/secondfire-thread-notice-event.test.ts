@@ -1,5 +1,5 @@
-import type { ProductEvent } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { ProductEvent } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import { expect, it, vi } from "vitest";
 import { secondfireThreadNoticeEvent } from "./secondfire-thread-notice-event.js";
 

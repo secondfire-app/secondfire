@@ -1,15 +1,15 @@
-import type { ArtifactStore } from "@rakazo/adapter-kit";
-import { createAdapterContext } from "@rakazo/adapter-kit";
-import { ImageMarkupError, renderImageMarkup } from "@rakazo/adapters";
-import type { Actor, ImageMark } from "@rakazo/contracts";
+import type { ArtifactStore } from "@secondfire/adapter-kit";
+import { createAdapterContext } from "@secondfire/adapter-kit";
+import { ImageMarkupError, renderImageMarkup } from "@secondfire/adapters";
+import type { Actor, ImageMark } from "@secondfire/contracts";
 import {
   ARTIFACT_NAME_MAX_LENGTH,
   attachmentMaxCount,
   isAttachmentImageMimeType,
-} from "@rakazo/contracts";
-import { attachmentExtensionForMimeType, ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { ChatMovedError } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { attachmentExtensionForMimeType, ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { ChatMovedError } from "@secondfire/db";
 import { privateMemberFor } from "./artifact-audience.js";
 import {
   createdArtifact,

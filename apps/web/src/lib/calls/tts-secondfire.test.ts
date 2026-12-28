@@ -1,4 +1,4 @@
-import { AiConsentBlocked } from "@rakazo/core";
+import { AiConsentBlocked } from "@secondfire/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { rpc } from "../query/rpc.js";
 import { Speaker } from "./tts.js";

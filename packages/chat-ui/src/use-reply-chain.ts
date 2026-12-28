@@ -1,5 +1,5 @@
-import type { LiveThreadMessage } from "@rakazo/core";
-import { isLiveMessage, projectMessageReactions } from "@rakazo/core";
+import type { LiveThreadMessage } from "@secondfire/core";
+import { isLiveMessage, projectMessageReactions } from "@secondfire/core";
 import { useEffect, useMemo, useRef } from "react";
 
 type ReplyPage<M> = { messages: M[]; runIds: string[]; nextCursor: number | null };

@@ -1,4 +1,4 @@
-import { followStream } from "@rakazo/core";
+import { followStream } from "@secondfire/core";
 import { createSpaceRpc } from "../lib/query/rpc";
 
 function watchSpace(kind: "memory" | "koalaWorkspace", spaceId: string, refresh: () => void) {

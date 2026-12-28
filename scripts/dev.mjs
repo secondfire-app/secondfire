@@ -681,7 +681,7 @@ function generateClientIfStale(env, mainCheckout) {
   if (existsSync(client) && statSync(client).mtimeMs >= statSync(schema).mtimeMs) return;
   if (copyPrismaClientFromMain(mainCheckout, root)) return;
   log("Generating the Prisma client");
-  runPnpm(["--filter", "@rakazo/db", "generate"], {
+  runPnpm(["--filter", "@secondfire/db", "generate"], {
     cwd: root,
     env,
     stdio: "inherit",

@@ -3,9 +3,9 @@ import {
   ROUTINE_EVENT_PHRASE_MAX_LENGTH,
   ROUTINE_EVENT_WHERE_MAX,
   RoutineWatchSchema,
-} from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { JsonColumnMismatchError } from "@rakazo/db";
+} from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { JsonColumnMismatchError } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import {
   canonicalToolEvents,

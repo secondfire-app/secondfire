@@ -1,5 +1,5 @@
-import type { ProductAnalytics } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { ProductAnalytics } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
 
 /**
  * The outcome of choosing credits with none on the account: the purchase that funds it.

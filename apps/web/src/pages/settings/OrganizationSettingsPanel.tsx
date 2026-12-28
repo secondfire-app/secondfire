@@ -1,11 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { OrganizationPolicy } from "@rakazo/contracts";
+import type { OrganizationPolicy } from "@secondfire/contracts";
 import {
   canDeleteOrganization,
   canManageOrganizationMembers,
   organizationInventoryAvailable,
-} from "@rakazo/core";
-import { organizationPolicyRows } from "@rakazo/i18n/organization-policy";
+} from "@secondfire/core";
+import { organizationPolicyRows } from "@secondfire/i18n/organization-policy";
 import {
   Button,
   DropdownMenu,
@@ -15,7 +15,7 @@ import {
   Field,
   FieldLabel,
   Input,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { MoreHorizontal } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { AuditLog } from "../../components/audit/AuditLog";

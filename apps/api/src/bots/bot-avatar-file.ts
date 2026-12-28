@@ -1,20 +1,20 @@
 import { createHash } from "node:crypto";
-import { notificationIdentity } from "@rakazo/adapters";
+import { notificationIdentity } from "@secondfire/adapters";
 import {
   BOT_AVATAR_FILE_PATH,
   botAvatarFileUrl,
   isBotAvatarValue,
   SMALL_BOT_AVATAR,
-} from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { isSpaceOwner, runAsTenant, visibleBotWhere } from "@rakazo/db";
+} from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { isSpaceOwner, runAsTenant, visibleBotWhere } from "@secondfire/db";
 // SECONDFIRE: web-alias-access
-import { pilotCanEnterSpace } from "@rakazo/secondfire/data-levels";
-import { pilotEnabled } from "@rakazo/secondfire/runtime";
+import { pilotCanEnterSpace } from "@secondfire/secondfire/data-levels";
+import { pilotEnabled } from "@secondfire/secondfire/runtime";
 import {
   currentWebAliasAccess,
   webAliasConfinesToDesignatedSpace,
-} from "@rakazo/secondfire/web-alias-access";
+} from "@secondfire/secondfire/web-alias-access";
 import type { Hono } from "hono";
 import { matchesIfNoneMatch } from "../http/conditional-request.js";
 

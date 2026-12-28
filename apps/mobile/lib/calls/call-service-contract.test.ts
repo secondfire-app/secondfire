@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { UI_LOCALES } from "../i18n/ui-locale";
 
 const mobileRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const nativeRoot = resolve(mobileRoot, "modules/rakazo-notifications/android/src/main");
+const nativeRoot = resolve(mobileRoot, "modules/secondfire-notifications/android/src/main");
 
 function source(path: string) {
   return readFileSync(resolve(nativeRoot, path), "utf8");
@@ -37,7 +37,11 @@ describe("Android call foreground service", () => {
     expect(calls).toContain(
       "val copy = localizedContext(context, NotificationStorage(context).locale)",
     );
-    for (const key of ["rakazo_call_title", "rakazo_call_decline", "rakazo_call_answer"]) {
+    for (const key of [
+      "secondfire_call_title",
+      "secondfire_call_decline",
+      "secondfire_call_answer",
+    ]) {
       expect(calls).not.toMatch(new RegExp(`context\\.getString\\(R\\.string\\.${key}`));
     }
     expect(calls).toContain(
@@ -59,7 +63,11 @@ describe("Android call foreground service", () => {
     expect(service).toContain(
       "private fun startForegroundCompat(copyContext: Context, title: String)",
     );
-    for (const key of ["rakazo_call_title", "rakazo_call_text", "rakazo_call_channel"]) {
+    for (const key of [
+      "secondfire_call_title",
+      "secondfire_call_text",
+      "secondfire_call_channel",
+    ]) {
       expect(service).toMatch(new RegExp(`copyContext\\.getString\\(\\s*R\\.string\\.${key}`));
     }
   });
@@ -89,11 +97,11 @@ describe("Android call foreground service", () => {
       vi: "values-vi",
     } as const satisfies Record<(typeof UI_LOCALES)[number], string>;
     const keys = [
-      "rakazo_call_channel",
-      "rakazo_call_title",
-      "rakazo_call_text",
-      "rakazo_call_answer",
-      "rakazo_call_decline",
+      "secondfire_call_channel",
+      "secondfire_call_title",
+      "secondfire_call_text",
+      "secondfire_call_answer",
+      "secondfire_call_decline",
     ];
     for (const locale of UI_LOCALES) {
       const xml = source(`res/${directories[locale]}/call_strings.xml`);

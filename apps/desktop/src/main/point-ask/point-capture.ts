@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { deadlineSignal, isPrivateSurface, pointSourceBlocks, withAbort } from "@rakazo/core";
+import { deadlineSignal, isPrivateSurface, pointSourceBlocks, withAbort } from "@secondfire/core";
 import type { DesktopCapturerSource } from "electron";
 import type { CoveredWindow, PointBackend } from "./point-backend.js";
 import type { Point, PointDisplay, Rect } from "./point-geometry.js";

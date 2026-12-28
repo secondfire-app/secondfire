@@ -1,11 +1,11 @@
-import type { RealtimeFanout } from "@rakazo/adapter-kit";
+import type { RealtimeFanout } from "@secondfire/adapter-kit";
 import {
   isConfirmedCommandLease, // SECONDFIRE: command-lab
   isPendingTakeoverComputer,
   messagingChannelId,
   RELEASED_CONTROL,
   takeoverComputerSettledState,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { draftRecordingsOfLeaseInTransaction } from "../bots/teaching-recordings.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { THREAD_LOCK_TRANSACTION_OPTIONS } from "../database/transaction-retry.js";

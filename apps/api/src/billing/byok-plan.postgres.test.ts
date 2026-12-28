@@ -1,5 +1,5 @@
-import type { MediaGenerationProvider, SandboxProvider } from "@rakazo/adapter-kit";
-import type * as Adapters from "@rakazo/adapters";
+import type { MediaGenerationProvider, SandboxProvider } from "@secondfire/adapter-kit";
+import type * as Adapters from "@secondfire/adapters";
 import {
   AppStoreBillingProvider,
   AppStoreEmulator,
@@ -7,10 +7,10 @@ import {
   GooglePlayBillingProvider,
   GooglePlayEmulator,
   sandboxAllowance,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { sandboxAllowanceHours } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { sandboxAllowanceHours } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   billingAccountForOrganization,
@@ -19,7 +19,7 @@ import {
   createDb,
   planComputerSize,
   spaceHasModelAccess,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createBillingService } from "./billing.js";
 
@@ -28,7 +28,7 @@ const PLAN_CREDIT_USD = PLANS.standard.includedCreditCents / 100;
 const TRIAL_CREDIT_USD = PLANS.trial.includedCreditCents / 100;
 
 // Computer use is read from runs and deployment settings that other suites share; tests set it.
-vi.mock("@rakazo/adapters", async (importOriginal) => ({
+vi.mock("@secondfire/adapters", async (importOriginal) => ({
   ...(await importOriginal<typeof Adapters>()),
   sandboxAllowance: vi.fn(async () => null),
 }));
@@ -42,7 +42,7 @@ dbTests("own-key plan", () => {
   const actor: Actor = {
     userId,
     spaceId,
-    email: `byok-${stamp}@rakazo.test`,
+    email: `byok-${stamp}@secondfire.test`,
     isDeploymentOwner: false,
   };
   const provider = new BillingEmulator({ modelCredits: true, namespace: `byok-${stamp}` });

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { i18n } from "@lingui/core";
-import type { MessageBlock } from "@rakazo/contracts";
-import { separateAskAnswers } from "@rakazo/core";
+import type { MessageBlock } from "@secondfire/contracts";
+import { separateAskAnswers } from "@secondfire/core";
 import type { ComponentProps, ReactNode, Ref } from "react";
 import { act, createContext } from "react";
 import type { Root } from "react-dom/client";
@@ -163,7 +163,7 @@ vi.mock("../../lib/native/native", () => ({
 const linkConfirm = vi.hoisted(() => vi.fn());
 const loadedImages = vi.hoisted(() => new Set<string>());
 
-vi.mock("@rakazo/chat-ui/native", () => ({
+vi.mock("@secondfire/chat-ui/native", () => ({
   MarkdownLongPressContext: createContext(undefined),
   ChatMarkdown: ({ children }: { children: string }) => <p>{children}</p>,
   withBlockMentions: <T,>(blocks: T) => blocks,
@@ -253,7 +253,7 @@ vi.mock("../../lib/api/api", async (original) => ({
   rpc: vi.fn(async () => ({ ok: true })),
 }));
 
-import { RemoteImagesContext } from "@rakazo/chat-ui/native";
+import { RemoteImagesContext } from "@secondfire/chat-ui/native";
 import { rpc } from "../../lib/api/api";
 import { ComposerOfferContext, subscribeComposerOffer } from "../../lib/composer/composer-offer";
 import { ThreadColumnLayoutContext } from "../../lib/thread/scroll/thread-column";

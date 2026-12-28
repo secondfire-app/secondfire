@@ -4,15 +4,15 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import type { AdapterContext, ComputerRef, ProcessEvent } from "@rakazo/adapter-kit";
+import type { AdapterContext, ComputerRef, ProcessEvent } from "@secondfire/adapter-kit";
 import {
   isSandboxProviderOutage,
   SandboxRateLimitError,
   WorkspaceTooLargeError,
-} from "@rakazo/adapter-kit";
-import { COMPUTER_RATE_LIMIT_ERROR } from "@rakazo/contracts";
-import { screenDisplayArgv, shellQuote } from "@rakazo/core/node/desktop-runtime";
-import { deferred, flush } from "@rakazo/core/test-async";
+} from "@secondfire/adapter-kit";
+import { COMPUTER_RATE_LIMIT_ERROR } from "@secondfire/contracts";
+import { screenDisplayArgv, shellQuote } from "@secondfire/core/node/desktop-runtime";
+import { deferred, flush } from "@secondfire/core/test-async";
 import type { RailwayGraphQLErrorItem, SandboxInfo } from "railway";
 import {
   RailwayGraphQLError,

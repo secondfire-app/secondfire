@@ -2,14 +2,14 @@ import { randomBytes } from "node:crypto";
 import { get as getHttp } from "node:http";
 import { get as getHttps } from "node:https";
 import { connect } from "node:net";
-import { withAbort } from "@rakazo/core";
+import { withAbort } from "@secondfire/core";
 import {
   DESKTOP_STACK_CHALLENGE_HEADER,
   DESKTOP_STACK_PROOF_HEADER,
   loopbackIpAddress,
   provesStackIdentity,
-} from "@rakazo/core/node/desktop-stack-identity";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/core/node/desktop-stack-identity";
+import { bestEffort } from "@secondfire/logging";
 import type { Session } from "electron";
 import {
   desktopStackImageTag,

@@ -1,6 +1,6 @@
-import type { Actor, Group, GroupMember, SpaceGroup } from "@rakazo/contracts";
-import { GROUP_MEMBER_MAX, GROUP_MEMBER_MIN, resolveBotAvatarSet } from "@rakazo/contracts";
-import { ClientError, displayName } from "@rakazo/core";
+import type { Actor, Group, GroupMember, SpaceGroup } from "@secondfire/contracts";
+import { GROUP_MEMBER_MAX, GROUP_MEMBER_MIN, resolveBotAvatarSet } from "@secondfire/contracts";
+import { ClientError, displayName } from "@secondfire/core";
 import { deletePageShareSecrets } from "../artifacts/page-shares.js";
 import { isOwnerRole } from "../billing/billing.js";
 import { businessVisibleWhere } from "../bots/business-chats.js";

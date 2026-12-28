@@ -11,8 +11,8 @@ import type {
   VoiceTranscribeRequest,
   VoiceUsage,
   VoiceVerifyResult,
-} from "@rakazo/adapter-kit";
-import { deadlineSignal } from "@rakazo/core";
+} from "@secondfire/adapter-kit";
+import { deadlineSignal } from "@secondfire/core";
 import { CHATGPT_OAUTH_PROVIDER } from "../../../runtime/pi/models/pi-oauth.js";
 import {
   CHATGPT_LIVE_VOICES,

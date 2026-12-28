@@ -29,8 +29,8 @@ if (process.argv.includes("--native-smoke-test")) {
     process.exit(1);
   }
 }
-// A page installed as its own app is a copy of Rakazo carrying its page's config on macOS, and
-// Rakazo started by the app's launcher with `--page-app=<id>` elsewhere (this file is not
+// A page installed as its own app is a copy of Secondfire carrying its page's config on macOS, and
+// Secondfire started by the app's launcher with `--page-app=<id>` elsewhere (this file is not
 // bundled, so page-app.ts checks the id).
 if (
   existsSync(path.join(process.resourcesPath, "page-app.json")) ||

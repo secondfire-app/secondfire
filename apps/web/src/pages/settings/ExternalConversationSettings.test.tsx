@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 
-import type { Bot, ExternalConversation } from "@rakazo/contracts";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
-import { toast } from "@rakazo/ui-web";
+import type { Bot, ExternalConversation } from "@secondfire/contracts";
+import type { Deferred } from "@secondfire/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
+import { toast } from "@secondfire/ui-web";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createQueryRoot as createRoot } from "../../lib/query/query-root.test-support";
 
-vi.mock("@rakazo/ui-web", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@rakazo/ui-web")>()),
+vi.mock("@secondfire/ui-web", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@secondfire/ui-web")>()),
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 

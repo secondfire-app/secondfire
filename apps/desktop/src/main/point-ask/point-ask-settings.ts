@@ -3,20 +3,20 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import type {
   LiveConsent,
-  RakazoDesktopPointAskPrefs,
-  RakazoDesktopPointAskSettings,
-} from "@rakazo/contracts";
-import { isPointAccelerator } from "@rakazo/contracts";
+  SecondfireDesktopPointAskPrefs,
+  SecondfireDesktopPointAskSettings,
+} from "@secondfire/contracts";
+import { isPointAccelerator } from "@secondfire/contracts";
 import { readPrivateFile, writePrivateFile } from "../setup/setup-store.js";
 import type { Point } from "./point-geometry.js";
 
 const FILE_NAME = "point-ask.json";
 
-export type PointAskPrefs = RakazoDesktopPointAskPrefs & {
+export type PointAskPrefs = SecondfireDesktopPointAskPrefs & {
   liveConsent?: string;
   handsFree?: boolean;
   panel?: Point;
-  setup?: RakazoDesktopPointAskSettings["setup"];
+  setup?: SecondfireDesktopPointAskSettings["setup"];
 };
 
 export function defaultPointPrefs(platform: NodeJS.Platform): PointAskPrefs {

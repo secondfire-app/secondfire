@@ -1,12 +1,12 @@
-import type { MemoryProviderDescriptor, ProviderSettingsField } from "@rakazo/contracts";
-import { MemoryProviderDescriptorSchema } from "@rakazo/contracts";
+import type { MemoryProviderDescriptor, ProviderSettingsField } from "@secondfire/contracts";
+import { MemoryProviderDescriptorSchema } from "@secondfire/contracts";
 import {
   initialSettingsValues,
   keepsSavedSecrets,
   settingsFormReady,
   settingsSubmission,
   visibleSettingsFields,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { describe, expect, it } from "vitest";
 import { isReservedHonchoPeerId } from "../providers/memory/honcho/honcho-memory-provider.js";
 import {
@@ -259,7 +259,7 @@ describe("memory provider descriptors", () => {
     expect(editing.fill({ endpoint: "https://other.example.test/mcp" }).ready()).toBe(false);
   });
 
-  it("offers a user peer only inside a named workspace, and never one of Rakazo's own", () => {
+  it("offers a user peer only inside a named workspace, and never one of Secondfire's own", () => {
     const connecting = form("honcho");
     expect(connecting.shown("apiKey")).toMatchObject({ label: "API key", placeholder: "hch-…" });
     expect(connecting.shown("workspaceId")).toMatchObject({

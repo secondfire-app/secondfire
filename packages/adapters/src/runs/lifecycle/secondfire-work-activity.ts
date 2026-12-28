@@ -1,7 +1,7 @@
-import type { PrismaClient } from "@rakazo/db";
-import { restrictedMemoryThreadIds, runAsSystem } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
-import { pilotEnabled } from "@rakazo/secondfire/runtime";
+import type { PrismaClient } from "@secondfire/db";
+import { restrictedMemoryThreadIds, runAsSystem } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
+import { pilotEnabled } from "@secondfire/secondfire/runtime";
 import type { WorkActivityRow } from "./work-activity.js";
 
 export async function secondfireWorkActivityRows(
@@ -34,7 +34,7 @@ async function workActivityCopy(prisma: PrismaClient, userId: string) {
     return null;
   });
   if (person?.locale?.split("-")[0] !== "it") return "At work";
-  const { default: catalog } = await import("@rakazo/i18n/secondfire-catalog", {
+  const { default: catalog } = await import("@secondfire/i18n/secondfire-catalog", {
     with: { type: "json" },
   });
   return catalog.it.MGQJAy.translation;

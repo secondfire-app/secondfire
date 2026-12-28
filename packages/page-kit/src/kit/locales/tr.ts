@@ -71,7 +71,7 @@ export const tr: Messages = {
   loading: "Yükleniyor…",
   listFailed: "Bu liste yüklenemedi.",
   tryAgain: "Tekrar dene",
-  listElsewhere: "Bu listeyi görmek için sayfayı Rakazo'da aç.",
+  listElsewhere: "Bu listeyi görmek için sayfayı Secondfire'da aç.",
   notSaved: "Kaydedilemedi. Tekrar dene.",
   save: "Kaydet",
   add: "Ekle",

@@ -4,8 +4,8 @@ import type {
   ConnectorCall,
   ConnectorEvent,
   ConnectorTool,
-} from "@rakazo/adapter-kit";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { getLogger } from "@secondfire/logging";
 import { catalogToolPrefix } from "../../../approvals/approval-effect.js";
 import {
   connectorAccountGroup,

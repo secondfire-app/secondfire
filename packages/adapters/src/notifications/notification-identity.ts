@@ -4,8 +4,8 @@ import {
   flameNotification,
   isSecondfirePilot,
   notificationAvatarSource as originalSource,
-} from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 
 // SECONDFIRE: flames
 const notificationAvatarSource = isSecondfirePilot() ? flameNotification : originalSource;

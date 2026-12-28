@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
-import type { BillingStatus } from "@rakazo/contracts";
-import { usageModelKey } from "@rakazo/core/usage-model-labels";
+import type { BillingStatus } from "@secondfire/contracts";
+import { usageModelKey } from "@secondfire/core/usage-model-labels";
 import { beforeAll, expect, it } from "vitest";
 import { messages as french } from "../locales/fr/messages.po";
 import {

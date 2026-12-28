@@ -12,7 +12,7 @@ import {
   Spinner,
   Switch,
   Textarea,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useId, useState } from "react";
 import type { JohnnyWatch } from "./johnny-client.js";
 import { johnnyRequest, useJohnnyRead } from "./johnny-client.js";

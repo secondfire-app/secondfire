@@ -1,4 +1,4 @@
-import type { AdapterContext } from "@rakazo/adapter-kit";
+import type { AdapterContext } from "@secondfire/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
 import { createMediaGenerationProvider } from "./media-generation-factory.js";
 import {

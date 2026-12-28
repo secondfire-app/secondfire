@@ -1,5 +1,5 @@
-import { APP_USAGE_TODAY, disabledBuiltinToolSet } from "@rakazo/contracts";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import { APP_USAGE_TODAY, disabledBuiltinToolSet } from "@secondfire/contracts";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { USER_CLOUD_AGENT_KEY_PREFIX } from "../../cloud-agents/cloud-agent-factory.js";
 import { cloudAgentAccess } from "../../cloud-agents/cloud-agent-service.js";
 import { grantedPhones } from "../../devices/registry/paired-phones.js";

@@ -1,5 +1,5 @@
-import type { loadMessageAuthor, loadMessageAuthors, PrismaClient } from "@rakazo/db";
-import { pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels";
+import type { loadMessageAuthor, loadMessageAuthors, PrismaClient } from "@secondfire/db";
+import { pilotWorkspaceInsider } from "@secondfire/secondfire/data-levels";
 
 type Prisma = Pick<PrismaClient, "$queryRaw">;
 

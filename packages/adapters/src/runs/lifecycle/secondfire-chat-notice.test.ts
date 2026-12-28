@@ -1,5 +1,5 @@
-import type { NotificationMessage } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { NotificationMessage } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
 import { expect, it, vi } from "vitest";
 import { secondfireChatNotice } from "./secondfire-chat-notice.js";
 

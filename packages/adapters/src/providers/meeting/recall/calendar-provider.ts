@@ -3,19 +3,19 @@ import type {
   MeetingCalendarEvent,
   MeetingCalendarProvider,
   MeetingJoinRequest,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   MeetingCalendarConnectRejected,
   MeetingCalendarConnectUnavailable,
   MeetingCalendarScheduleRejected,
   RetryJobLaterError,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   cancelResponseBody,
   parseRetryAfter,
   readBoundedJsonResponse,
   sliceWellFormed,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { z } from "zod";
 import { buildRecallBotConfig } from "./recall-meeting.js";
 

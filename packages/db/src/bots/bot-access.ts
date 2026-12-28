@@ -5,8 +5,8 @@ import type {
   BotMemberRole,
   BotRestrictReason,
   SetBotAccessInput,
-} from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
 import { isOwnerRole } from "../billing/billing.js";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";

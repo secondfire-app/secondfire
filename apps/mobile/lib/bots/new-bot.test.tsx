@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
-import type { Bot } from "@rakazo/contracts";
-import { BOT_COLORS } from "@rakazo/contracts";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+import type { Bot } from "@secondfire/contracts";
+import { BOT_COLORS } from "@secondfire/contracts";
+import type { Deferred } from "@secondfire/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { notifyManager } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";

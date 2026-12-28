@@ -1,7 +1,7 @@
-import type { AgentRuntime } from "@rakazo/adapter-kit";
-import * as adapters from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { AgentRuntime } from "@secondfire/adapter-kit";
+import * as adapters from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openPhoneCallRealtime } from "../phone-calls/phone-call-voice.js";

@@ -1,4 +1,4 @@
-import type { Space } from "@rakazo/contracts";
+import type { Space } from "@secondfire/contracts";
 
 type InboxSpace = Pick<Space, "id" | "name" | "inboxOrganization">;
 

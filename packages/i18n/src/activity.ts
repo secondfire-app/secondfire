@@ -1,7 +1,7 @@
 import { i18n } from "@lingui/core";
 import { ph, t } from "@lingui/core/macro";
-import type { RoutineRun, RunActivityRow } from "@rakazo/contracts";
-import { formatShortHistoryDate, routineRunLateness } from "@rakazo/core";
+import type { RoutineRun, RunActivityRow } from "@secondfire/contracts";
+import { formatShortHistoryDate, routineRunLateness } from "@secondfire/core";
 import { activityBrowserRouteMessage, activityPreviewText } from "./activity-preview.js";
 import { runStatusMessages } from "./run-status.js";
 

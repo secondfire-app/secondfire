@@ -1,7 +1,7 @@
-import type { MeetingCalendarProvider, MeetingJoinRequest } from "@rakazo/adapter-kit";
-import { MeetingCalendarScheduleRejected, RetryJobLaterError } from "@rakazo/adapter-kit";
-import type { HeldLease, PrismaClient } from "@rakazo/db";
-import { withLease } from "@rakazo/db";
+import type { MeetingCalendarProvider, MeetingJoinRequest } from "@secondfire/adapter-kit";
+import { MeetingCalendarScheduleRejected, RetryJobLaterError } from "@secondfire/adapter-kit";
+import type { HeldLease, PrismaClient } from "@secondfire/db";
+import { withLease } from "@secondfire/db";
 
 /**
  * Removes one calendar booking for a provider that reserves a participant per session.

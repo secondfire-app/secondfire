@@ -1,4 +1,4 @@
-import type { LiveVoiceResume } from "@rakazo/contracts/voice-live";
+import type { LiveVoiceResume } from "@secondfire/contracts/voice-live";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { LiveVoiceSocket } from "./live-voice-link.js";
 import { LiveVoiceLink } from "./live-voice-link.js";

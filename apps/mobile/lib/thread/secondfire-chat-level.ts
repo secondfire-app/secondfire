@@ -1,4 +1,4 @@
-import { useConfirmedChatLevel } from "@rakazo/chat-ui/reserved-images";
+import { useConfirmedChatLevel } from "@secondfire/chat-ui/reserved-images";
 import { useEffect, useRef, useState } from "react";
 import type { ApiRequestContext } from "../api/api";
 import { rpc } from "../api/api";

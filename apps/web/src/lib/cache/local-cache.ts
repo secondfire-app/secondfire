@@ -1,5 +1,5 @@
-import type { AppBootstrap, ThreadSnapshot } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { AppBootstrap, ThreadSnapshot } from "@secondfire/contracts";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { QueryClient } from "@tanstack/react-query";
 import type { ChatTarget } from "../query/query";
 import { spaceQueries, spaceSeedKey } from "../query/query";

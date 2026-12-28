@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { ObjectStorage } from "@rakazo/adapter-kit";
+import type { ObjectStorage } from "@secondfire/adapter-kit";
 import { hashHomeArchive, packHome, unpackHome } from "../../../storage/home-archive.js";
 import { downloadHome, planHomeBlocks, uploadHome } from "../../../storage/home-object.js";
 import type { StoredHome } from "../../../storage/home-records.js";

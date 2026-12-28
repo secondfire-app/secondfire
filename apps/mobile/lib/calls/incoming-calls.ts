@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
-import type { IncomingBotCall, SpaceBot, SpaceNavigation } from "@rakazo/contracts";
-import type { ringingCall } from "@rakazo/core";
+import type { IncomingBotCall, SpaceBot, SpaceNavigation } from "@secondfire/contracts";
+import type { ringingCall } from "@secondfire/core";
 import {
   abortableDelay,
   callIsRinging,
@@ -10,8 +10,8 @@ import {
   reconnectDelayMs,
   respondToIncomingCall,
   retryDelayMs,
-} from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import * as Notifications from "expo-notifications";
 import { AppState, Platform } from "react-native";
@@ -44,7 +44,7 @@ type Ringing = NonNullable<ReturnType<typeof ringingCall>>;
 export function usesNativeIncomingCallRingtone() {
   return Platform.OS === "ios" && native !== null;
 }
-export type { IncomingBotCall } from "@rakazo/contracts";
+export type { IncomingBotCall } from "@secondfire/contracts";
 
 type NativeAction = {
   action: "answer" | "end" | "mute" | "unmute";

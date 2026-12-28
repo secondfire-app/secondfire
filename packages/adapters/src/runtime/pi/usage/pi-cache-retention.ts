@@ -1,6 +1,6 @@
 import type { Api, Model, SimpleStreamOptions } from "@earendil-works/pi-ai";
-import type { CacheCapabilities } from "@rakazo/adapter-kit";
-import { isRecord } from "@rakazo/core";
+import type { CacheCapabilities } from "@secondfire/adapter-kit";
+import { isRecord } from "@secondfire/core";
 import { promptCacheDeclaredOff } from "../models/pi-local-provider-id.js";
 import { cacheGateway } from "./pi-cache-observation.js";
 

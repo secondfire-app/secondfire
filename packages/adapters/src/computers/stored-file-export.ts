@@ -3,8 +3,8 @@ import type {
   PortableFile,
   StreamedPortableFile,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
-import { WorkspaceTooLargeError } from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
+import { WorkspaceTooLargeError } from "@secondfire/adapter-kit";
 import type { StoredPart } from "../storage/home-archive.js";
 import type { StoredParts } from "../storage/home-incremental.js";
 import { StoredPartError } from "../storage/home-incremental.js";

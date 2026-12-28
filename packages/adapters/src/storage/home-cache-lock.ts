@@ -1,7 +1,7 @@
-import type { SandboxProvider } from "@rakazo/adapter-kit";
-import { deadlineSignal, retry } from "@rakazo/core";
-import type { Pool, PoolClient, PrismaClient } from "@rakazo/db";
-import { Prisma, runAsSystem } from "@rakazo/db";
+import type { SandboxProvider } from "@secondfire/adapter-kit";
+import { deadlineSignal, retry } from "@secondfire/core";
+import type { Pool, PoolClient, PrismaClient } from "@secondfire/db";
+import { Prisma, runAsSystem } from "@secondfire/db";
 import { sandboxKindCapabilities } from "../computers/sandbox/sandbox-kind-capabilities.js";
 
 export interface HomeCacheState {

@@ -1,5 +1,5 @@
-import type { VaultKind } from "@rakazo/contracts";
-import type { VaultPutInput } from "@rakazo/contracts/bot-secrets";
+import type { VaultKind } from "@secondfire/contracts";
+import type { VaultPutInput } from "@secondfire/contracts/bot-secrets";
 import {
   BotSecretName,
   CardSecretValue,
@@ -12,10 +12,10 @@ import {
   LoginSecretValue,
   parseCardExpiry,
   VAULT_ALSO_ON_LIMIT,
-} from "@rakazo/contracts/bot-secrets";
-import { VAULT_KINDS } from "@rakazo/contracts/vault-items";
-import type { VaultSaveDrop } from "@rakazo/core/vault";
-import { vaultLoginSave } from "@rakazo/core/vault";
+} from "@secondfire/contracts/bot-secrets";
+import { VAULT_KINDS } from "@secondfire/contracts/vault-items";
+import type { VaultSaveDrop } from "@secondfire/core/vault";
+import { vaultLoginSave } from "@secondfire/core/vault";
 import type { input } from "zod";
 import { Refusal } from "../api/client.ts";
 import type { Draft } from "./vault-items.ts";

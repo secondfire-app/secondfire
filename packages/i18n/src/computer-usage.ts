@@ -7,9 +7,9 @@ import type {
   ComputerSize,
   ComputerUpdate,
   RpcOutput,
-} from "@rakazo/contracts";
-import { AWAKE_HOURS, COMPUTER_SIZE_SPECS, computerSizeUsageRate } from "@rakazo/contracts";
-import { computerUpdateNeedsAttention } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { AWAKE_HOURS, COMPUTER_SIZE_SPECS, computerSizeUsageRate } from "@secondfire/contracts";
+import { computerUpdateNeedsAttention } from "@secondfire/core";
 
 export function computerUpdateLabels(): Record<ComputerUpdate["stage"], string> {
   return {

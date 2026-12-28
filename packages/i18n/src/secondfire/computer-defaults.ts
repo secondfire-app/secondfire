@@ -1,7 +1,11 @@
 import { t } from "@lingui/core/macro";
-import type { ComputerDefaultScope, ComputerDefaultSetting, ComputerMode } from "@rakazo/contracts";
-import { COMPUTER_LIMIT_REACHED, GUEST_COMPUTER_CHOICE_FORBIDDEN } from "@rakazo/contracts";
-import { errorCode } from "@rakazo/core";
+import type {
+  ComputerDefaultScope,
+  ComputerDefaultSetting,
+  ComputerMode,
+} from "@secondfire/contracts";
+import { COMPUTER_LIMIT_REACHED, GUEST_COMPUTER_CHOICE_FORBIDDEN } from "@secondfire/contracts";
+import { errorCode } from "@secondfire/core";
 
 export function computerDefaultOptions(
   scope: ComputerDefaultScope,

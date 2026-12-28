@@ -3,7 +3,7 @@ import {
   SHIPPED_BOT_AVATAR_EYES,
   shippedBotAvatarShapePath,
   SHIPPED_BOT_AVATAR_VIEWBOX as VIEWBOX,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { BarEyes, BotAvatar, eyeFill, SHIPPED_SHAPE_KEYS } from "../../bot-avatar.js";
 import { cn } from "../../lib/utils.js";
 

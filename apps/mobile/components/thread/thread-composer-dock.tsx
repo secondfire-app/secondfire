@@ -1,7 +1,7 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { replyAttachment } from "@rakazo/core";
-import { typeScale } from "@rakazo/ui-tokens";
+import { replyAttachment } from "@secondfire/core";
+import { typeScale } from "@secondfire/ui-tokens";
 import type { ReactNode } from "react";
 import { useContext, useEffect, useRef, useState } from "react";
 import type { ScrollViewInstance } from "react-native";

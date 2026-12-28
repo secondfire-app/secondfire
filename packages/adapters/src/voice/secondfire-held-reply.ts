@@ -1,5 +1,5 @@
-import type { RealtimeVoiceEvent } from "@rakazo/adapter-kit";
-import { newClientId } from "@rakazo/core";
+import type { RealtimeVoiceEvent } from "@secondfire/adapter-kit";
+import { newClientId } from "@secondfire/core";
 
 /** The tool that hands the caller's question to the bot. */
 const HANDS_OVER = "ask_bot";

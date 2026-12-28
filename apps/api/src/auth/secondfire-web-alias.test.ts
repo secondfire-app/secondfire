@@ -3,18 +3,18 @@ import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import { ORPCError, onError, os } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import type { Actor } from "@rakazo/contracts";
-import { BOT_AVATAR_FILE_PATH, CHAT_QUEUE_PATH, PAGE_APP_API_PATH } from "@rakazo/contracts";
-import { openScreenCapability } from "@rakazo/core/node/screen-capability";
-import type { PrismaClient } from "@rakazo/db";
-import type { WebAliasAccessConfig } from "@rakazo/secondfire/web-alias-access";
+import type { Actor } from "@secondfire/contracts";
+import { BOT_AVATAR_FILE_PATH, CHAT_QUEUE_PATH, PAGE_APP_API_PATH } from "@secondfire/contracts";
+import { openScreenCapability } from "@secondfire/core/node/screen-capability";
+import type { PrismaClient } from "@secondfire/db";
+import type { WebAliasAccessConfig } from "@secondfire/secondfire/web-alias-access";
 import {
   assertWebAliasRpcInputAllowed,
   currentWebAliasAccess,
   runWithWebAliasAccess,
   webAliasSessionMarkerId,
   webAliasSessionMarkerValue,
-} from "@rakazo/secondfire/web-alias-access";
+} from "@secondfire/secondfire/web-alias-access";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";

@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { SectionHeading } from "@rakazo/ui-web";
+import { SectionHeading } from "@secondfire/ui-web";
 import { AccountDataSettings } from "../../components/settings/AccountDataSettings";
 
 export default function AccountDataPage({

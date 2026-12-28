@@ -1,4 +1,4 @@
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
 import { expect, it } from "vitest";
 import type { ResponsesBody } from "./openai-cache.test-support.js";
 import { astraCache, legacyCache } from "./openai-cache.test-support.js";

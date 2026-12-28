@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { chatSnoozed, SNOOZE_PRESETS, snoozePresetTime } from "@rakazo/core";
+import { chatSnoozed, SNOOZE_PRESETS, snoozePresetTime } from "@secondfire/core";
 import type { ComponentRef, ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ViewStyle } from "react-native";

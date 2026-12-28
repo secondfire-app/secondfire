@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ComputerBrowser } from "@rakazo/contracts";
-import { computerBrowserPicker } from "@rakazo/i18n/computer-usage";
-import { Button, OptionSelect } from "@rakazo/ui-web";
+import type { ComputerBrowser } from "@secondfire/contracts";
+import { computerBrowserPicker } from "@secondfire/i18n/computer-usage";
+import { Button, OptionSelect } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Notice } from "../../components/Notice";
 import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";

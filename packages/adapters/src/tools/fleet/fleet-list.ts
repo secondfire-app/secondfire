@@ -1,6 +1,6 @@
-import { canonicalPiProviderId, GROUP_MEMBER_MIN } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { botChatMutedFor } from "@rakazo/db";
+import { canonicalPiProviderId, GROUP_MEMBER_MIN } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { botChatMutedFor } from "@secondfire/db";
 import { createdByWhere } from "../../bots/child-bots.js";
 import { listPiCatalog, scriptedCatalogEntry } from "../../runtime/pi/models/pi-models.js";
 import type { FleetPrepareDeps, FleetRun } from "../fleet-tools.js";

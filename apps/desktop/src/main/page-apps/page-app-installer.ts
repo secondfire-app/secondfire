@@ -3,9 +3,9 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, rename, rmdir } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { PAGE_APP_TOKEN } from "@rakazo/contracts";
-import { deadlineSignal, pollUntil } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import { PAGE_APP_TOKEN } from "@secondfire/contracts";
+import { deadlineSignal, pollUntil } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import {
   buildPageAppBundle,
   findBundle,
@@ -350,8 +350,8 @@ export function createPageAppInstaller(options: {
   }
 
   /**
-   * Makes each installed app again from this Rakazo when it was made from another version, so
-   * apps get Rakazo's fixes. An app that is running is left for the next start.
+   * Makes each installed app again from this Secondfire when it was made from another version, so
+   * apps get Secondfire's fixes. An app that is running is left for the next start.
    */
   async function refresh() {
     await exclusive(async () => {

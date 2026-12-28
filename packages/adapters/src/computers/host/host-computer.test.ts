@@ -10,9 +10,9 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { ComputerRef, ProcessEvent } from "@rakazo/adapter-kit";
-import { SandboxFileTooLargeError } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
+import type { ComputerRef, ProcessEvent } from "@secondfire/adapter-kit";
+import { SandboxFileTooLargeError } from "@secondfire/adapter-kit";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { win32NtRelativeAvailable } from "../../providers/computer/desktop/desktop-sandbox-win32-path.js";
 import { LocalAgentHomeStore } from "../../storage/home.js";

@@ -1,5 +1,5 @@
-import type { SettingsScope, SpaceSetting } from "@rakazo/contracts";
-import { SpaceSettingSchema } from "@rakazo/contracts";
+import type { SettingsScope, SpaceSetting } from "@secondfire/contracts";
+import { SpaceSettingSchema } from "@secondfire/contracts";
 import { endMacReadsForSpace } from "../bots/secondfire-mac-reads.js"; // SECONDFIRE: mac-reads
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";

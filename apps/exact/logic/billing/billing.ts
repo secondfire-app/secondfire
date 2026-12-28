@@ -1,4 +1,4 @@
-import type { BillingStatus } from "@rakazo/contracts";
+import type { BillingStatus } from "@secondfire/contracts";
 import {
   ByokIntervalSchema,
   ByokPlanQuoteSchema,
@@ -11,7 +11,7 @@ import {
   MODEL_CREDIT_AMOUNTS,
   ModelCreditAmountSchema,
   paymentOverdue,
-} from "@rakazo/contracts/billing";
+} from "@secondfire/contracts/billing";
 import {
   billingDate,
   formatComputerHoursLeft,
@@ -19,7 +19,7 @@ import {
   subscribedTier,
   subscriptionLive,
   tierPriceCents,
-} from "@rakazo/core/subscription";
+} from "@secondfire/core/subscription";
 import type { Result, Sources } from "../../app.contract.d.ts";
 import { KEPT, Refusal, reply, rpc, serverBase } from "../api/client.ts";
 import { referralRewardLabel } from "./referral.ts";

@@ -1,6 +1,6 @@
-import { useExternalLinkOpener } from "@rakazo/chat-ui/web";
-import type { PageSectionAnchor, PageState } from "@rakazo/contracts";
-import type { PageLists, PageSelection } from "@rakazo/core";
+import { useExternalLinkOpener } from "@secondfire/chat-ui/web";
+import type { PageSectionAnchor, PageState } from "@secondfire/contracts";
+import type { PageLists, PageSelection } from "@secondfire/core";
 import {
   pageAskAnswer,
   pageAskRequest,
@@ -13,7 +13,7 @@ import {
   pageSourceAnswer,
   pageSourceRequest,
   pageStateRequest,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import type { CSSProperties } from "react";
 import { useCallback, useRef, useState } from "react";
 import { writeClipboard } from "../../lib/copy-text";

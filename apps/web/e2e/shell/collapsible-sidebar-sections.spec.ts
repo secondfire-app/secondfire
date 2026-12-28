@@ -3,7 +3,7 @@ import { captureScreenshot, completeOnboarding, signup } from "../helpers/helper
 
 test("titled sidebar section expands and collapses", async ({ page }, testInfo) => {
   const stamp = Date.now();
-  await signup(page, `sidebar-collapse-${stamp}@rakazo.test`, "password12", "Test User");
+  await signup(page, `sidebar-collapse-${stamp}@secondfire.test`, "password12", "Test User");
   await completeOnboarding(page);
   await page.goto("/app");
   await page.waitForURL(/\/app\/[^/]+$/);
@@ -28,7 +28,7 @@ test("titled sidebar section expands and collapses", async ({ page }, testInfo) 
   await page.mouse.move(1, 1);
   await captureScreenshot(page, testInfo, "sidebar-section-expanded");
 
-  // Hover header with Rakazo selected underneath — outer edges must match.
+  // Hover header with Secondfire selected underneath — outer edges must match.
   await bot.click();
   await toggle.hover();
   const headerBox = await toggle.boundingBox();

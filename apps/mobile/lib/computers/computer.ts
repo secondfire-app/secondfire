@@ -1,9 +1,9 @@
 import { ph, t } from "@lingui/core/macro";
-import type { ComputerStatus as ContractComputerStatus } from "@rakazo/contracts";
-import { isLocalhostOrLoopbackIp, isPrivateNetworkHost } from "@rakazo/contracts";
-import type { ScreenPageState } from "@rakazo/core";
-import { isRetryableError, SCREEN_PAGE_STATES, screenProbeStatus } from "@rakazo/core";
-import { computerLabel } from "@rakazo/i18n/computer-usage";
+import type { ComputerStatus as ContractComputerStatus } from "@secondfire/contracts";
+import { isLocalhostOrLoopbackIp, isPrivateNetworkHost } from "@secondfire/contracts";
+import type { ScreenPageState } from "@secondfire/core";
+import { isRetryableError, SCREEN_PAGE_STATES, screenProbeStatus } from "@secondfire/core";
+import { computerLabel } from "@secondfire/i18n/computer-usage";
 
 /**
  * Computer lifecycle calls create, start or stop a container (booting, switching between the

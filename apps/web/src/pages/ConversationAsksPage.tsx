@@ -1,8 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
-import type { CardAnswer, LoginFieldInput, MessageBlock, ThreadMessage } from "@rakazo/contracts";
-import { PAGE_WEB_APP_SPACE_PARAM } from "@rakazo/contracts";
-import { followStream } from "@rakazo/core";
-import { buttonVariants } from "@rakazo/ui-web";
+import type {
+  CardAnswer,
+  LoginFieldInput,
+  MessageBlock,
+  ThreadMessage,
+} from "@secondfire/contracts";
+import { PAGE_WEB_APP_SPACE_PARAM } from "@secondfire/contracts";
+import { followStream } from "@secondfire/core";
+import { buttonVariants } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import { useEffect } from "react";

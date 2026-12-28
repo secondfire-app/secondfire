@@ -1,21 +1,21 @@
-import type { AgentRunRequest, SemanticMemoryResult } from "@rakazo/adapter-kit";
-import { isModelImageBlock } from "@rakazo/contracts";
+import type { AgentRunRequest, SemanticMemoryResult } from "@secondfire/adapter-kit";
+import { isModelImageBlock } from "@secondfire/contracts";
 import {
   botMessageAllowsSilence,
   expandSkillReferencesInPrompt,
   isApprovalAskBlock,
   sliceWellFormed,
   userTurnMessageForRun,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   isPartialReplyClientNonce,
   loadCurrentRunImageMessages,
   loadRunHistoryMessages,
   readMessageBlocks,
   storedMessageBlocks,
-} from "@rakazo/db";
+} from "@secondfire/db";
 // SECONDFIRE: data-levels
-import { pilotRunHasRestrictedData } from "@rakazo/secondfire/data-levels";
+import { pilotRunHasRestrictedData } from "@secondfire/secondfire/data-levels";
 import { loadAgentMemory } from "../../memory/memory-context.js";
 import { latestEndedDate } from "../../memory/memory-expiry.js";
 import { reportRecallFailure } from "../../memory/memory-failures.js";

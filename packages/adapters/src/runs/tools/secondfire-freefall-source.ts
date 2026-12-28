@@ -5,9 +5,9 @@ import type {
   AgentToolCompletion,
   ConnectorTool,
   ToolSearchHit,
-} from "@rakazo/adapter-kit";
-import type { ToolStepCall } from "@rakazo/contracts";
-import { isFreefallEnabled, isRecord } from "@rakazo/core";
+} from "@secondfire/adapter-kit";
+import type { ToolStepCall } from "@secondfire/contracts";
+import { isFreefallEnabled, isRecord } from "@secondfire/core";
 import type { RunContext } from "../assembly/run-context.js";
 
 export type FreefallSource = NonNullable<ToolStepCall["secondfireRead"]>;

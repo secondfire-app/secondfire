@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
-import type { BotAvatarSet, Space } from "@rakazo/contracts";
-import { BOT_COLORS } from "@rakazo/contracts";
-import type { ExistingBotLook } from "@rakazo/core";
-import { ORGANIC_AVATAR_LOOKS } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
+import type { BotAvatarSet, Space } from "@secondfire/contracts";
+import { BOT_COLORS } from "@secondfire/contracts";
+import type { ExistingBotLook } from "@secondfire/core";
+import { ORGANIC_AVATAR_LOOKS } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -112,7 +112,7 @@ describe("CreateBotDialog", () => {
     await render(onCreate);
     expect(document.querySelector('[role="tablist"]')).toBeNull();
     const family = Number(
-      document.querySelector(".rakazo-organic-avatar")?.getAttribute("data-shape-family"),
+      document.querySelector(".secondfire-organic-avatar")?.getAttribute("data-shape-family"),
     );
     await typeName("Scout");
     await click(button("Create"));
@@ -127,7 +127,7 @@ describe("CreateBotDialog", () => {
     await typeName("Scout");
     await click(button("Create"));
     const input = onCreate.mock.lastCall![0];
-    const preview = document.querySelector(".rakazo-logo-avatar")!;
+    const preview = document.querySelector(".secondfire-logo-avatar")!;
     expect(input).toMatchObject({ name: "Scout" });
     expect(input).not.toHaveProperty("avatarFamily");
     expect(input.id).toMatch(/^c[a-z0-9]{24}$/);
@@ -180,7 +180,7 @@ describe("CreateBotDialog", () => {
     await render(onCreate);
     await click(button("Shape 2"));
     await click(button("Color #00C972"));
-    const preview = document.querySelector(".rakazo-organic-avatar");
+    const preview = document.querySelector(".secondfire-organic-avatar");
     const family = Number(preview?.getAttribute("data-shape-family"));
     await typeName("Scout");
     await click(button("Create"));
@@ -282,10 +282,12 @@ it("retains the preview identity and colour through rerenders and a retry", asyn
     .fn(async (_input: CreateBotDialogInput) => undefined)
     .mockRejectedValueOnce(new Error("Try again"));
   await render(onCreate, "rakazo");
-  const colour = document.querySelector(".rakazo-logo-avatar")!.getAttribute("data-color");
+  const colour = document.querySelector(".secondfire-logo-avatar")!.getAttribute("data-color");
   await typeName("First name");
   await render(onCreate, "rakazo");
-  expect(document.querySelector(".rakazo-logo-avatar")!.getAttribute("data-color")).toBe(colour);
+  expect(document.querySelector(".secondfire-logo-avatar")!.getAttribute("data-color")).toBe(
+    colour,
+  );
   await click(button("Create"));
   const first = onCreate.mock.lastCall![0];
   await typeName("Retry name");

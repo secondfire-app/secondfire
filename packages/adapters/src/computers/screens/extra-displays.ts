@@ -1,5 +1,5 @@
-import type { ComputerAction, ComputerInput } from "@rakazo/adapter-kit";
-import { locateDesktopCommand } from "@rakazo/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
+import type { ComputerAction, ComputerInput } from "@secondfire/adapter-kit";
+import { locateDesktopCommand } from "@secondfire/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
 import { imageHeaderDimensions } from "../../media/image-dimensions.js"; // SECONDFIRE: agent-desktop
 import { clampRounded, shellQuote } from "./computer-support.js";
 export interface ExtraDisplayLayout {

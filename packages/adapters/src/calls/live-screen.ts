@@ -1,8 +1,8 @@
-import type { RealtimeFanout } from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
-import { botAllowsUserComputer } from "@rakazo/contracts";
-import type { LiveScreenTarget, ScreenApproval } from "@rakazo/contracts/voice-live";
-import type { ActionApprovalRule } from "@rakazo/core";
+import type { RealtimeFanout } from "@secondfire/adapter-kit";
+import type { Actor } from "@secondfire/contracts";
+import { botAllowsUserComputer } from "@secondfire/contracts";
+import type { LiveScreenTarget, ScreenApproval } from "@secondfire/contracts/voice-live";
+import type { ActionApprovalRule } from "@secondfire/core";
 import {
   ClientError,
   deadlineSignal,
@@ -10,17 +10,17 @@ import {
   requestDeadline,
   resolveActionApprovalForTools,
   withAbort,
-} from "@rakazo/core";
-import { looksLikeCredential } from "@rakazo/core/credentials";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import { looksLikeCredential } from "@secondfire/core/credentials";
+import type { PrismaClient } from "@secondfire/db";
 import {
   accountPreferencesChangesScope,
   freefallAccess, // SECONDFIRE: freefall-engine
   listApprovalRules,
   runAsTenant,
   spaceChangesTopic,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { z } from "zod";
 import type { HostComputerRequest } from "../computers/host/host-computer-protocol.js";
 import {

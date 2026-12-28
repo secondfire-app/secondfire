@@ -1,4 +1,4 @@
-import { callLines, createWaitCue, spokenMemory, voiceNeedsNoConsent } from "@rakazo/core";
+import { callLines, createWaitCue, spokenMemory, voiceNeedsNoConsent } from "@secondfire/core";
 import { getActiveUiLocale } from "../locale/i18n.js";
 import { createSpaceRpc } from "../query/rpc.js";
 import { turnTiming } from "./call-turn-timing-secondfire.js";

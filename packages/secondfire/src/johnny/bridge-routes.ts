@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { redactSecrets, WakeLatch } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem, runAsTenant } from "@rakazo/db";
+import { redactSecrets, WakeLatch } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsSystem, runAsTenant } from "@secondfire/db";
 import type { Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";

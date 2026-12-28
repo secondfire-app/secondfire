@@ -1,4 +1,4 @@
-import { secondfireIdentity } from "@rakazo/core";
+import { secondfireIdentity } from "@secondfire/core";
 
 export const chatAnswerInstructions =
   `${secondfireIdentity} ` +

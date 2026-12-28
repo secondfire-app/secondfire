@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import type { BlockChange } from "@rakazo/i18n/blocked-numbers";
-import { blockCopy, visibleBlocks } from "@rakazo/i18n/blocked-numbers";
-import { Button, Input, SectionHeading } from "@rakazo/ui-web";
+import type { BlockChange } from "@secondfire/i18n/blocked-numbers";
+import { blockCopy, visibleBlocks } from "@secondfire/i18n/blocked-numbers";
+import { Button, Input, SectionHeading } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Plus } from "lucide-react";
 import { useState } from "react";

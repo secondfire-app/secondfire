@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { bestEffort } from "@rakazo/logging";
+import { bestEffort } from "@secondfire/logging";
 import type { App } from "electron";
 import { writePrivateFile } from "../setup/setup-store.js";
 

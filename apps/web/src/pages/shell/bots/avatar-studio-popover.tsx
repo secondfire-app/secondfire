@@ -1,15 +1,15 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import type { BotAvatarSet } from "@rakazo/contracts";
-import { parseWardrobe } from "@rakazo/contracts";
+import type { BotAvatarSet } from "@secondfire/contracts";
+import { parseWardrobe } from "@secondfire/contracts";
 import {
   botLookState,
   botLookWithColor,
   botLookWithShape,
   SHIPPED_BOT_AVATAR_SHAPE_KEYS,
-} from "@rakazo/core";
-import { wardrobeChoices } from "@rakazo/core/illustrated-avatar";
-import { avatarLabel, wardrobeSummaryLabel } from "@rakazo/i18n/avatar-label";
+} from "@secondfire/core";
+import { wardrobeChoices } from "@secondfire/core/illustrated-avatar";
+import { avatarLabel, wardrobeSummaryLabel } from "@secondfire/i18n/avatar-label";
 import {
   BOT_COLORS,
   BotAvatar,
@@ -25,9 +25,9 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@rakazo/ui-web";
-import { BotShapePreview } from "@rakazo/ui-web/components/ui/bot-shape-preview";
-import { Button } from "@rakazo/ui-web/components/ui/button";
+} from "@secondfire/ui-web";
+import { BotShapePreview } from "@secondfire/ui-web/components/ui/bot-shape-preview";
+import { Button } from "@secondfire/ui-web/components/ui/button";
 import { Check, Pencil, Sparkles, Upload, X } from "lucide-react";
 import type { ClipboardEvent, DragEvent } from "react";
 import { useEffect, useRef, useState } from "react";

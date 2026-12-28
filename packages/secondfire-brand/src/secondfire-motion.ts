@@ -1,4 +1,4 @@
-import type { LogoAvatarActivity } from "@rakazo/core";
+import type { LogoAvatarActivity } from "@secondfire/core";
 
 /**
  * The eleven movements of the definitive koala (Leonardo, 17 November 2026, chapter 12 of

@@ -1,4 +1,4 @@
-import type { ComputerStatus } from "@rakazo/contracts";
+import type { ComputerStatus } from "@secondfire/contracts";
 import { act } from "react";
 import type { Mock } from "vitest";
 import { expect, it, vi } from "vitest";

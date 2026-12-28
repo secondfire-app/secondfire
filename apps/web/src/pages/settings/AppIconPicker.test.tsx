@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { RakazoDesktop } from "../../lib/platform/desktop";
+import type { SecondfireDesktop } from "../../lib/platform/desktop";
 import { createQueryRoot } from "../../lib/query/query-root.test-support";
 
 const toastError = vi.hoisted(() => vi.fn());
-vi.mock("@rakazo/ui-web", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@rakazo/ui-web")>()),
+vi.mock("@secondfire/ui-web", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@secondfire/ui-web")>()),
   toast: { error: toastError },
 }));
-vi.mock("@rakazo/i18n/app-icon", () => ({ appIconLabel: (icon: string) => icon }));
+vi.mock("@secondfire/i18n/app-icon", () => ({ appIconLabel: (icon: string) => icon }));
 vi.mock("../../lib/query/rpc", () => ({
   rpc: {},
   rpcForSpace: () => ({}),
@@ -44,7 +44,7 @@ it("goes back to the current icon when the desktop app refuses the change", asyn
   const set = vi.fn(async () => false);
   window.rakazoDesktop = {
     appIcon: { get: async () => "default", set },
-  } as unknown as RakazoDesktop;
+  } as unknown as SecondfireDesktop;
   await act(async () => root.render(<AppIconPicker />));
   await vi.waitFor(() => expect(pressed()).toBe("default"));
 
@@ -61,7 +61,7 @@ it("keeps the saved icon when an older refresh finishes late", async () => {
   root.queryClient.setQueryData(key, "default");
   window.rakazoDesktop = {
     appIcon: { get: () => refresh.promise, set: async () => true },
-  } as unknown as RakazoDesktop;
+  } as unknown as SecondfireDesktop;
   await act(async () => root.render(<AppIconPicker />));
   await act(async () => container.querySelector<HTMLButtonElement>("[aria-label=cap]")?.click());
   await vi.waitFor(() => expect(root.queryClient.getQueryData(key)).toBe("cap"));
@@ -76,7 +76,7 @@ it("updates a reopened picker when the previous save succeeds", async () => {
   root.queryClient.setDefaultOptions({ queries: { staleTime: 30_000, refetchOnMount: "always" } });
   window.rakazoDesktop = {
     appIcon: { get: async () => "default", set: () => result.promise },
-  } as unknown as RakazoDesktop;
+  } as unknown as SecondfireDesktop;
   await act(async () => root.render(<AppIconPicker />));
   await vi.waitFor(() => expect(pressed()).toBe("default"));
   await act(async () => container.querySelector<HTMLButtonElement>("[aria-label=cap]")?.click());

@@ -1,18 +1,18 @@
-import type { MediaGenerationProvider } from "@rakazo/adapter-kit";
+import type { MediaGenerationProvider } from "@secondfire/adapter-kit";
 import {
   BillingKindLimitError,
   ClientError,
   MODEL_CREDIT_CAP_REACHED_ERROR,
   MODEL_CREDITS_EXHAUSTED_ERROR,
-} from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   billingConfiguration,
   customerPriceUsd,
   ensureUnifiedPlanAllowance,
   reserveMediaHold,
   unexpiredCreditBalance,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import type { MediaSourceDeps, ResolvedMediaSource } from "./media-sources.js";
 import { resolveRunMediaSources } from "./media-sources.js";
 import { MEDIA_REFUSALS } from "./media-usage.prompt.js";

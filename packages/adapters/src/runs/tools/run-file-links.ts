@@ -1,5 +1,5 @@
-import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
-import { writesCommandControlFile } from "@rakazo/core";
+import type { AdapterContext, ComputerRef, SandboxProvider } from "@secondfire/adapter-kit";
+import { writesCommandControlFile } from "@secondfire/core";
 
 /**
  * Prints where a write to $1 lands once links are followed (the nearest existing part resolved,

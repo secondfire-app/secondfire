@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { ACCOUNT_EXPORT_PAGE_PATH } from "@rakazo/contracts";
+import { ACCOUNT_EXPORT_PAGE_PATH } from "@secondfire/contracts";
 import { captureScreenshot, completeOnboarding, rpc, signup } from "../helpers/helpers";
 
 test("exports the account shown on its own page after confirming identity", async ({
   page,
 }, testInfo) => {
-  const email = `account-export-${Date.now()}@rakazo.test`;
+  const email = `account-export-${Date.now()}@secondfire.test`;
   const password = "password12";
   await signup(page, email, password, "Export Reader");
   await completeOnboarding(page);

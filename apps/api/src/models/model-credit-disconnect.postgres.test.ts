@@ -1,8 +1,8 @@
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb } from "@rakazo/db";
+import type { Actor } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { asSystem, createDb } from "@secondfire/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
@@ -19,7 +19,7 @@ suite("personal connection removal preserves credit models (PostgreSQL)", () => 
   const actor: Actor = {
     userId,
     spaceId: spaceIds[0]!,
-    email: `credit-disconnect-${stamp}@rakazo.test`,
+    email: `credit-disconnect-${stamp}@secondfire.test`,
     isDeploymentOwner: false,
   };
   let db: ReturnType<typeof createDb>;

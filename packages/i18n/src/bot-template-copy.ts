@@ -1,6 +1,6 @@
 import { i18n as defaultI18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import type { BotTemplate } from "@rakazo/contracts";
+import type { BotTemplate } from "@secondfire/contracts";
 
 type BotTemplateCopy = Pick<BotTemplate, "name" | "summary" | "sample">;
 

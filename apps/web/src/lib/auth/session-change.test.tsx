@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
-import type { Bot } from "@rakazo/contracts";
-import type * as CoreModule from "@rakazo/core";
-import { CALL_HANG_UP_WAIT_MS } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
+import type { Bot } from "@secondfire/contracts";
+import type * as CoreModule from "@secondfire/core";
+import { CALL_HANG_UP_WAIT_MS } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
   assign: vi.fn(),
 }));
 
-vi.mock("@rakazo/ui-web", () => ({
+vi.mock("@secondfire/ui-web", () => ({
   BotAvatar: () => null,
   defaultBotAvatarValue: () => "",
   Button: ({ children, ...props }: { children: ReactNode }) => (
@@ -30,7 +30,7 @@ vi.mock("@rakazo/ui-web", () => ({
   ),
 }));
 vi.mock("./auth", () => ({ authClient: { signOut: mocks.signOut } }));
-vi.mock("@rakazo/core", async (importOriginal) => ({
+vi.mock("@secondfire/core", async (importOriginal) => ({
   ...(await importOriginal<typeof CoreModule>()),
   runThreadSubscription: vi.fn(async () => undefined),
 }));

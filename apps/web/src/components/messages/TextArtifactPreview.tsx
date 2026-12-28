@@ -5,7 +5,7 @@ import {
   CodeBlockHeader,
   CodeBlockLine,
   CodeBlockTitle,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { parseUnifiedDiff } from "../../lib/pages/unified-diff";
 
 /**

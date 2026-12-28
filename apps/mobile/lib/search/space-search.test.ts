@@ -1,4 +1,4 @@
-import { SEARCH_QUERY_MAX_LENGTH } from "@rakazo/contracts";
+import { SEARCH_QUERY_MAX_LENGTH } from "@secondfire/contracts";
 import { beforeEach, expect, it, vi } from "vitest";
 import { rpc } from "../api/api";
 import { querySpaceSearch } from "./search";

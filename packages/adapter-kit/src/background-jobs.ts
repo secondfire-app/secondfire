@@ -1,4 +1,4 @@
-import { LifecycleEmailKind } from "@rakazo/contracts";
+import { LifecycleEmailKind } from "@secondfire/contracts";
 import { z } from "zod";
 import type { DevSandboxTemplateTarget, UnreferencedMachine } from "./computers.js";
 import type { TransactionalEmail } from "./notifications.js";

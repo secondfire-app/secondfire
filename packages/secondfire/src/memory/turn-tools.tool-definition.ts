@@ -1,4 +1,4 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
 import * as z from "zod";
 
 export const searchMemoryTool = "cerca_memoria";

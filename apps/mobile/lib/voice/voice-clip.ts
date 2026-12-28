@@ -1,12 +1,12 @@
 import { t } from "@lingui/core/macro";
-import { AI_CONSENT_REQUIRED } from "@rakazo/contracts";
+import { AI_CONSENT_REQUIRED } from "@secondfire/contracts";
 import {
   abortableDelay,
   ClientError,
   MAX_TRANSCRIPTION_RESPONSE_BYTES,
   readJsonObjectWithin,
   recognitionLocaleTag,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import type { AudioRecorder } from "expo-audio";
 import { File } from "expo-file-system";
 import { Platform } from "react-native";

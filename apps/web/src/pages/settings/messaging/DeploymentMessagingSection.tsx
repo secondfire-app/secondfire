@@ -3,8 +3,8 @@ import type {
   DeploymentMessagingField,
   DeploymentMessagingProvider,
   MessagingStatus,
-} from "@rakazo/contracts";
-import { fetchFresh } from "@rakazo/core/query";
+} from "@secondfire/contracts";
+import { fetchFresh } from "@secondfire/core/query";
 import {
   Button,
   Dialog,
@@ -25,7 +25,7 @@ import {
   SectionHeading,
   toast,
   useCopyText,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, CopyIcon, EllipsisIcon } from "lucide-react";
 import { useId, useState } from "react";

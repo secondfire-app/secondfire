@@ -2,10 +2,10 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type {
   AnalyticsOnboardingChecklistAction,
   OnboardingChecklistStepId,
-} from "@rakazo/contracts";
-import { summarizeOnboardingChecklist } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging/best-effort";
-import { Button, cn } from "@rakazo/ui-web";
+} from "@secondfire/contracts";
+import { summarizeOnboardingChecklist } from "@secondfire/contracts";
+import { bestEffort } from "@secondfire/logging/best-effort";
+import { Button, cn } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronDown, ChevronUp, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";

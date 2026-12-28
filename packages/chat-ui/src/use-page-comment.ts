@@ -1,6 +1,6 @@
-import type { PageSectionAnchor } from "@rakazo/contracts";
-import type { PageCommentSubmission, PageSelection } from "@rakazo/core";
-import { pageCommentSubmission, pageCommentTarget, pageSectionChoices } from "@rakazo/core";
+import type { PageSectionAnchor } from "@secondfire/contracts";
+import type { PageCommentSubmission, PageSelection } from "@secondfire/core";
+import { pageCommentSubmission, pageCommentTarget, pageSectionChoices } from "@secondfire/core";
 import { useRef, useState } from "react";
 
 export type CommentAction =

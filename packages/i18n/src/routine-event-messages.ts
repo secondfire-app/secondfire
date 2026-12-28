@@ -1,6 +1,6 @@
-import type { RoutineEventFilter, RoutineEventTrigger } from "@rakazo/contracts";
-import { ROUTINE_EVENT_FIELDS, ROUTINE_EVENT_WHOLE_FIELDS } from "@rakazo/contracts";
-import { quotedEventPhrases } from "@rakazo/core/routine-presets";
+import type { RoutineEventFilter, RoutineEventTrigger } from "@secondfire/contracts";
+import { ROUTINE_EVENT_FIELDS, ROUTINE_EVENT_WHOLE_FIELDS } from "@secondfire/contracts";
+import { quotedEventPhrases } from "@secondfire/core/routine-presets";
 
 type RoutineEventMessage = {
   id: string;

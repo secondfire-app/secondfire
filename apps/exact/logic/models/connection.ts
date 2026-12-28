@@ -5,45 +5,45 @@ import type {
   ModelCredential,
   ModelHeaderRow,
   ThinkingLevel,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   compatibleModelLabel,
   modelMenuLabels,
   providerDisplayName,
   visibleModelLabel,
-} from "@rakazo/contracts/model-backups";
+} from "@secondfire/contracts/model-backups";
 import {
   MAX_ENABLED_MODEL_IDS,
   MODEL_API_PROTOCOLS,
   ModelApiProtocolSchema,
   modelRoutingForm,
   OPENAI_COMPATIBLE_PROVIDER_ID,
-} from "@rakazo/contracts/model-connections";
-import { ModelHeaderRowsSchema } from "@rakazo/contracts/model-headers";
+} from "@secondfire/contracts/model-connections";
+import { ModelHeaderRowsSchema } from "@secondfire/contracts/model-headers";
 import {
   compatibleEndpointPresets,
   matchCompatibleEndpointPreset,
   savedCompatibleEndpointMatches,
-} from "@rakazo/contracts/openai-compatible-ui";
+} from "@secondfire/contracts/openai-compatible-ui";
 import {
   modelConnectionFormSecrets,
   sanitizeModelConnectionError,
-} from "@rakazo/core/model-connection-error";
+} from "@secondfire/core/model-connection-error";
 import {
   compatibleConnectionReady,
   connectionFormFields,
   connectionFormModelId,
   modelConnectRequest,
-} from "@rakazo/core/model-connection-form";
-import { waitForModelOAuthCompletion } from "@rakazo/core/model-oauth";
-import { compatibleModelDiscovery, discoveredModelLabels } from "@rakazo/core/model-probe";
+} from "@secondfire/core/model-connection-form";
+import { waitForModelOAuthCompletion } from "@secondfire/core/model-oauth";
+import { compatibleModelDiscovery, discoveredModelLabels } from "@secondfire/core/model-probe";
 import {
   clampCatalogThinkingLevel,
   compatibleModelRows,
   savedCompatibleModelIds,
-} from "@rakazo/core/model-providers";
-import { isFirstModelConnection } from "@rakazo/core/model-role-settings";
-import { connectionModels } from "@rakazo/core/model-settings-form";
+} from "@secondfire/core/model-providers";
+import { isFirstModelConnection } from "@secondfire/core/model-role-settings";
+import { connectionModels } from "@secondfire/core/model-settings-form";
 import type { Result, Sources, Store } from "../../app.contract.d.ts";
 import { ApiError, Refusal, reply, rethrowBake, rpc } from "../api/client.ts";
 import { connectableByKey, connectionNames, modelRef } from "./providers.ts";

@@ -1,7 +1,7 @@
 import { lstat, realpath } from "node:fs/promises";
 import { posix } from "node:path";
-import { ipVersion, isLoopbackAddress, normalizeHost } from "@rakazo/contracts";
-import { ClientError, readSecondfireEnv } from "@rakazo/core";
+import { ipVersion, isLoopbackAddress, normalizeHost } from "@secondfire/contracts";
+import { ClientError, readSecondfireEnv } from "@secondfire/core";
 import type { LocalServiceTrust } from "../../../network/local-service-endpoint.js";
 import {
   localServiceTrustSettings,

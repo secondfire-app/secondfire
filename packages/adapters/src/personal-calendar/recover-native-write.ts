@@ -3,7 +3,7 @@ import {
   isCalendarOperation,
   NATIVE_DEVICE_WRITES,
   NativeDeviceOperation,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import type { RunContext } from "../runs/assembly/run-context.js";
 import type { ToolCall } from "../runs/tools/run-tool-gate.js";
 import { calendarOutcome } from "./calendar.prompt.js";

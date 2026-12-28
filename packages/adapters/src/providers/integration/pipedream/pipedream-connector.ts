@@ -5,10 +5,10 @@ import type {
   ConnectorEvent,
   ConnectorTool,
   ManagedConnectorProvider,
-} from "@rakazo/adapter-kit";
-import { readResponseWithin } from "@rakazo/core";
-import { isVitestRuntime } from "@rakazo/core/node/test-runtime";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { readResponseWithin } from "@secondfire/core";
+import { isVitestRuntime } from "@secondfire/core/node/test-runtime";
+import { getLogger } from "@secondfire/logging";
 import { catalogToolPrefix } from "../../../approvals/approval-effect.js";
 import { accountIdentityFromResponse } from "../../../integrations/account-identity.js";
 import {

@@ -1,8 +1,8 @@
-import type { NotificationProvider, SecretStore } from "@rakazo/adapter-kit";
-import { daysUntilSignInExpiry } from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import type { NotificationProvider, SecretStore } from "@secondfire/adapter-kit";
+import { daysUntilSignInExpiry } from "@secondfire/core";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { routineHomeThreadId } from "../routines/routine-thread.js";
 import { expiringModelSignInAt } from "./model-connect.js";
 import { readModelCredential } from "./model-credential-read.js";

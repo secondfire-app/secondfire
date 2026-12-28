@@ -1,4 +1,4 @@
-import { readResponseWithin } from "@rakazo/core";
+import { readResponseWithin } from "@secondfire/core";
 
 export async function memoryResponseError(response: Response, signal: AbortSignal) {
   try {

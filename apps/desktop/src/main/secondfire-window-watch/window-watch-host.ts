@@ -1,8 +1,8 @@
-import type { HostScreen, HostScreenAction } from "@rakazo/adapters/host-screen";
-import { HostScreenError } from "@rakazo/adapters/host-screen";
-import type { WindowWatchHost } from "@rakazo/adapters/user-device-client";
-import type { WindowWatchProposal } from "@rakazo/contracts";
-import { abortableDelay } from "@rakazo/core";
+import type { HostScreen, HostScreenAction } from "@secondfire/adapters/host-screen";
+import { HostScreenError } from "@secondfire/adapters/host-screen";
+import type { WindowWatchHost } from "@secondfire/adapters/user-device-client";
+import type { WindowWatchProposal } from "@secondfire/contracts";
+import { abortableDelay } from "@secondfire/core";
 import type { LiveWindowTarget } from "../this-computer/host-screen.js";
 import type { WindowWatch } from "./window-watch.js";
 import { createWindowWatch } from "./window-watch.js";

@@ -1,4 +1,4 @@
-import { getLogger } from "@rakazo/logging";
+import { getLogger } from "@secondfire/logging";
 import ICAL from "ical.js";
 
 /** One occurrence of a calendar object, before it is given a provider event ID. */

@@ -6,9 +6,9 @@ import {
   BROWSER_EGRESS_BROWSER_PATH,
   BROWSER_EGRESS_DESKTOP_PATH,
   BrowserEgressHost,
-} from "@rakazo/contracts";
-import { deadlineSignal, withAbort } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { deadlineSignal, withAbort } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { createWebSocketStream, WebSocket, WebSocketServer } from "ws";
 import type { UserDeviceGateway } from "../../computers/host/user-device-protocol.js";
 import type { BrowserEgressTicket } from "./browser-egress-ticket.js";

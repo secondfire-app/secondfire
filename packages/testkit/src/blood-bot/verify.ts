@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import type { MailEmulator } from "../apps/mail.js";
 import type { ModelEmulatorStep } from "../model-emulator.js";
 import { startDelayProxy } from "../performance/delay-proxy.js";
@@ -32,7 +32,7 @@ export async function verify(
   steps: ModelEmulatorStep[],
   groupId: string,
   assertComplete: () => void,
-  prisma: import("@rakazo/db").PrismaClient,
+  prisma: import("@secondfire/db").PrismaClient,
   mailbox?: MailEmulator,
 ) {
   const showcase = process.argv.includes("--showcase") ? prisma : undefined;

@@ -1,4 +1,4 @@
-import type { Space } from "@rakazo/contracts";
+import type { Space } from "@secondfire/contracts";
 
 export type InboxScopeSpace = Pick<Space, "id" | "name" | "inboxOrganization"> & {
   inHomeOrganization?: boolean;

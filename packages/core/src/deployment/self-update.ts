@@ -1,4 +1,4 @@
-/** The repository a stock Rakazo deployment tracks. */
+/** The repository a stock Secondfire deployment tracks. */
 export const OFFICIAL_REPO_URL = "https://github.com/elie222/rakazo";
 /**
  * The same repository under the organization it is moving to. GitHub redirects the old address, so

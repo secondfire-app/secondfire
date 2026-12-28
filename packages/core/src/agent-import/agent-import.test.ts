@@ -1,12 +1,12 @@
-import type { AgentImportFile } from "@rakazo/contracts";
+import type { AgentImportFile } from "@secondfire/contracts";
 import {
   AGENT_IMPORT_MAX_FILES,
   BOT_INSTRUCTIONS_MAX_LENGTH,
   RAKAZO_BOT_EXPORT_PATH,
   RAKAZO_EXPORT_MAX_BYTES,
   ROUTINE_NAME_MAX_LENGTH,
-} from "@rakazo/contracts";
-import { expectLinearTime } from "@rakazo/contracts/test-timing";
+} from "@secondfire/contracts";
+import { expectLinearTime } from "@secondfire/contracts/test-timing";
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { parseSkillMd } from "../skills/agent-skill.js";
@@ -26,15 +26,15 @@ import {
   parseAgentImport,
   parseDotEnv,
   RAKAZO_BOTS_EXPORT_MAX,
-  rakazoBotExportPaths,
-  rakazoRoutineName,
   readAgentImportConfig,
   readAgentImportFolder,
-  readRakazoBotArchive,
-  readRakazoBotExport,
+  readSecondfireBotArchive,
+  readSecondfireBotExport,
   renameSkillMd,
   resolveAgentImportNames,
-  spendRakazoReadBudget,
+  secondfireBotExportPaths,
+  secondfireRoutineName,
+  spendSecondfireReadBudget,
   stripAgentImportSecrets,
 } from "./index.js";
 
@@ -165,7 +165,7 @@ describe("Hermes home", () => {
     expect(plan([{ path: "memories/USER.md", content: "Likes tea.\n" }]).source).toBe("hermes");
   });
 
-  it("rewrites Hermes' [SILENT] token to Rakazo's silent reply in instructions", () => {
+  it("rewrites Hermes' [SILENT] token to Secondfire's silent reply in instructions", () => {
     const result = plan([
       {
         path: ".hermes/SOUL.md",
@@ -1233,7 +1233,7 @@ describe("reading a chosen folder", () => {
   });
 });
 
-describe("a Rakazo bot's export", () => {
+describe("a Secondfire bot's export", () => {
   const exported = {
     version: 1,
     exportedAt: "2026-11-20T09:00:00.000Z",
@@ -1270,37 +1270,37 @@ describe("a Rakazo bot's export", () => {
   };
 
   it("keeps only what an import uses, saying the files and history stay behind", () => {
-    const read = readRakazoBotExport(JSON.stringify(exported));
+    const read = readSecondfireBotExport(JSON.stringify(exported));
     expect(read).not.toHaveProperty("files");
     expect(read).not.toHaveProperty("history");
     expect(read.leftOut).toEqual(["files", "history"]);
     expect(
-      readRakazoBotExport(JSON.stringify({ ...exported, files: [], history: [] })).leftOut,
+      readSecondfireBotExport(JSON.stringify({ ...exported, files: [], history: [] })).leftOut,
     ).toEqual([]);
   });
 
   it("identifies bot exports from a newer version", () => {
-    expect(() => readRakazoBotExport(JSON.stringify({ ...exported, version: 2 }))).toThrow(
+    expect(() => readSecondfireBotExport(JSON.stringify({ ...exported, version: 2 }))).toThrow(
       "newer_version",
     );
   });
 
   it("refuses more routines than an import can select", () => {
     const routines = Array.from({ length: AGENT_IMPORT_MAX_FILES + 1 }, () => exported.routines[0]);
-    expect(() => readRakazoBotExport(JSON.stringify({ ...exported, routines }))).toThrow(
+    expect(() => readSecondfireBotExport(JSON.stringify({ ...exported, routines }))).toThrow(
       "too_large",
     );
   });
 
-  it("refuses versioned JSON without a Rakazo export manifest", () => {
-    expect(() => readRakazoBotExport('{"version":2}')).toThrow("not_export");
+  it("refuses versioned JSON without a Secondfire export manifest", () => {
+    expect(() => readSecondfireBotExport('{"version":2}')).toThrow("not_export");
   });
 
   const budget = () => ({ bytes: AGENT_IMPORT_ARCHIVE_LIMITS.archiveBytes });
 
   it("reads each export in a .zip of them, past another app's settings and other JSON", async () => {
     const otter = { ...exported, bot: { ...exported.bot, name: "Otter" } };
-    const entries = await readRakazoBotArchive(
+    const entries = await readSecondfireBotArchive(
       zipSync({
         "juniper-export.json": strToU8(JSON.stringify(exported)),
         "otter-export.json": strToU8(JSON.stringify(otter)),
@@ -1310,14 +1310,14 @@ describe("a Rakazo bot's export", () => {
       budget(),
     );
     expect(entries.map((entry) => [entry.path, "exported" in entry && entry.exported])).toEqual([
-      ["juniper-export.json", readRakazoBotExport(JSON.stringify(exported))],
-      ["otter-export.json", readRakazoBotExport(JSON.stringify(otter))],
+      ["juniper-export.json", readSecondfireBotExport(JSON.stringify(exported))],
+      ["otter-export.json", readSecondfireBotExport(JSON.stringify(otter))],
     ]);
   });
 
   it("refuses a .zip that holds no export", async () => {
     const files = { "garden-notes.json": strToU8('{"title":"Garden notes"}') };
-    await expect(readRakazoBotArchive(zipSync(files), budget())).rejects.toThrow("not_export");
+    await expect(readSecondfireBotArchive(zipSync(files), budget())).rejects.toThrow("not_export");
   });
 
   it("refuses a .zip with more exports than one export holds, before reading any", async () => {
@@ -1326,7 +1326,7 @@ describe("a Rakazo bot's export", () => {
       Array.from({ length: RAKAZO_BOTS_EXPORT_MAX + 1 }, (_, i) => [`bot-${i}-export.json`, json]),
     );
     const shared = budget();
-    await expect(readRakazoBotArchive(zipSync(files), shared)).rejects.toMatchObject({
+    await expect(readSecondfireBotArchive(zipSync(files), shared)).rejects.toMatchObject({
       name: "AgentImportArchiveError",
       reason: "too_large",
     });
@@ -1341,7 +1341,7 @@ describe("a Rakazo bot's export", () => {
       ]),
     );
     files["juniper-export.json"] = strToU8(JSON.stringify(exported));
-    const entries = await readRakazoBotArchive(zipSync(files), budget());
+    const entries = await readSecondfireBotArchive(zipSync(files), budget());
     expect(entries.map((entry) => entry.path)).toEqual(["juniper-export.json"]);
   });
 
@@ -1349,11 +1349,13 @@ describe("a Rakazo bot's export", () => {
     const json = JSON.stringify(exported);
     const zipped = zipSync({ "juniper-export.json": strToU8(json) });
     const zipFirst = { bytes: json.length * 1.5 };
-    expect(await readRakazoBotArchive(zipped, zipFirst)).toHaveLength(1);
-    expect(() => spendRakazoReadBudget(zipFirst, json.length)).toThrow(AgentImportArchiveError);
+    expect(await readSecondfireBotArchive(zipped, zipFirst)).toHaveLength(1);
+    expect(() => spendSecondfireReadBudget(zipFirst, json.length)).toThrow(AgentImportArchiveError);
     const fileFirst = { bytes: json.length * 1.5 };
-    spendRakazoReadBudget(fileFirst, json.length);
-    await expect(readRakazoBotArchive(zipped, fileFirst)).rejects.toThrow(AgentImportArchiveError);
+    spendSecondfireReadBudget(fileFirst, json.length);
+    await expect(readSecondfireBotArchive(zipped, fileFirst)).rejects.toThrow(
+      AgentImportArchiveError,
+    );
   });
 
   it("refuses an export too large to read without spending what its neighbours need", async () => {
@@ -1363,7 +1365,7 @@ describe("a Rakazo bot's export", () => {
       "juniper-export.json": strToU8(json),
     });
     const shared = { bytes: json.length };
-    const entries = await readRakazoBotArchive(zipped, shared);
+    const entries = await readSecondfireBotArchive(zipped, shared);
     expect(entries.map((entry) => [entry.path, "error" in entry && entry.error.message])).toEqual([
       ["bramble-export.json", "too_large"],
       ["juniper-export.json", false],
@@ -1386,7 +1388,7 @@ describe("a Rakazo bot's export", () => {
       zipped[at] = zipped[at]! ^ 1;
     }
     expect(
-      (await readRakazoBotArchive(zipped, budget())).map((entry) => [
+      (await readSecondfireBotArchive(zipped, budget())).map((entry) => [
         entry.path,
         "error" in entry && entry.error.message,
       ]),
@@ -1441,7 +1443,7 @@ describe("a Rakazo bot's export", () => {
       view.setUint16(at + 10, 12, true);
     });
     expect(
-      (await readRakazoBotArchive(zipped, budget())).map((entry) => [
+      (await readSecondfireBotArchive(zipped, budget())).map((entry) => [
         entry.path,
         "error" in entry && entry.error.message,
       ]),
@@ -1460,7 +1462,7 @@ describe("a Rakazo bot's export", () => {
       view.setUint16(at + 8, view.getUint16(at + 8, true) | 1, true);
     });
     expect(
-      (await readRakazoBotArchive(zipped, budget())).map((entry) => [
+      (await readSecondfireBotArchive(zipped, budget())).map((entry) => [
         entry.path,
         "error" in entry && entry.error.message,
       ]),
@@ -1474,7 +1476,7 @@ describe("a Rakazo bot's export", () => {
       "notes.json": strToU8('{"title": "Garden'),
     });
     expect(
-      (await readRakazoBotArchive(zipped, budget())).map((entry) => [
+      (await readSecondfireBotArchive(zipped, budget())).map((entry) => [
         entry.path,
         "error" in entry && entry.error.message,
       ]),
@@ -1486,7 +1488,7 @@ describe("a Rakazo bot's export", () => {
 
   it("names each zipped export once, as a file any system can save", () => {
     expect(
-      rakazoBotExportPaths([
+      secondfireBotExportPaths([
         "Juniper",
         "juniper",
         "../Otter",
@@ -1520,7 +1522,7 @@ describe("a Rakazo bot's export", () => {
 
   it("shortens imported routine names to the creation limit", () => {
     const name = "Water the garden ".repeat(6);
-    expect(rakazoRoutineName({ ...exported.routines[0]!, name }, 0)).toBe(
+    expect(secondfireRoutineName({ ...exported.routines[0]!, name }, 0)).toBe(
       name.slice(0, ROUTINE_NAME_MAX_LENGTH),
     );
   });
@@ -1529,7 +1531,7 @@ describe("a Rakazo bot's export", () => {
     const parsed = plan([
       {
         path: RAKAZO_BOT_EXPORT_PATH,
-        content: JSON.stringify(readRakazoBotExport(JSON.stringify(exported))),
+        content: JSON.stringify(readSecondfireBotExport(JSON.stringify(exported))),
       },
     ]);
     expect(parsed.source).toBe("rakazo");
@@ -1551,7 +1553,7 @@ describe("a Rakazo bot's export", () => {
     const parsed = plan([
       {
         path: RAKAZO_BOT_EXPORT_PATH,
-        content: JSON.stringify(readRakazoBotExport(JSON.stringify({ ...exported, memory }))),
+        content: JSON.stringify(readSecondfireBotExport(JSON.stringify({ ...exported, memory }))),
       },
     ]);
     expect(parsed.memory.map((item) => item.path)).toEqual(["Plans.MD"]);
@@ -1562,7 +1564,7 @@ describe("a Rakazo bot's export", () => {
     const parsed = plan([
       {
         path: RAKAZO_BOT_EXPORT_PATH,
-        content: JSON.stringify(readRakazoBotExport(JSON.stringify({ ...exported, memory }))),
+        content: JSON.stringify(readSecondfireBotExport(JSON.stringify({ ...exported, memory }))),
       },
     ]);
     expect(parsed.memory.map(({ path, content }) => ({ path, content }))).toEqual(memory);
@@ -1576,7 +1578,7 @@ describe("a Rakazo bot's export", () => {
     const parsed = plan([
       {
         path: RAKAZO_BOT_EXPORT_PATH,
-        content: JSON.stringify(readRakazoBotExport(JSON.stringify({ ...exported, memory }))),
+        content: JSON.stringify(readSecondfireBotExport(JSON.stringify({ ...exported, memory }))),
       },
     ]);
     expect(parsed.memory.map((item) => item.content)).toEqual(["Bed 3 gets afternoon shade.\n"]);
@@ -1592,7 +1594,7 @@ describe("a Rakazo bot's export", () => {
     const parsed = plan([
       {
         path: RAKAZO_BOT_EXPORT_PATH,
-        content: JSON.stringify(readRakazoBotExport(JSON.stringify({ ...exported, routines }))),
+        content: JSON.stringify(readSecondfireBotExport(JSON.stringify({ ...exported, routines }))),
       },
     ]);
     expect(parsed.leftovers.map((item) => item.title)).toEqual(["Routine 1"]);

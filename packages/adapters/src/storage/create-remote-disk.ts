@@ -1,4 +1,4 @@
-import type { RemoteDiskProvider } from "@rakazo/adapter-kit";
+import type { RemoteDiskProvider } from "@secondfire/adapter-kit";
 import {
   ArchilRemoteDiskProvider,
   archilRemoteDiskConfigFromEnv,

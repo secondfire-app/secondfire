@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/server";
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import type { CodexLiveCatalog } from "@rakazo/adapters";
+import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
+import type { CodexLiveCatalog } from "@secondfire/adapters";
 import {
   assertModelProviderAllowed,
   buildModelConnectPlaintext,
@@ -33,14 +33,14 @@ import {
   verifyCatalogProviderApiKey,
   verifyOpenAiCompatibleApiKey,
   withModelSettings,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import type {
   Actor,
   ModelConnectInput,
   ModelSettingsSave,
   SettingsScope,
   ThinkingLevel,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   ConnectionSetupError,
   canonicalPiProviderId,
@@ -49,7 +49,7 @@ import {
   OPENAI_COMPATIBLE_PROVIDER_ID,
   storedPiProviderIds,
   usableModelId,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   ClientError,
   catalogEntryFor,
@@ -57,7 +57,7 @@ import {
   isAbortError,
   modelSettingsDefaults,
   sanitizeModelConnectionError,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   deleteUnreferencedCredentialSecret,
   findNewestUserModelCredential,
@@ -70,8 +70,8 @@ import {
   saveModelPreference,
   withTransactionRetry,
   writeModelRole,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { assertNoDanglingModelPins } from "../bots/model-pins.js";
 import { mayUsePrivateEndpoint } from "../integrations/mcp-servers.js";
 import type { RouterDeps } from "../router.js";

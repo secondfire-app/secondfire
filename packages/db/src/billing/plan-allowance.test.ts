@@ -1,4 +1,4 @@
-import { usdToCredits } from "@rakazo/contracts";
+import { usdToCredits } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import { byokTierPriceCents, isUnifiedPlanPrice } from "./billing-configuration.js";
 import { planAllowanceLotId, unifiedPlanAllowanceWindow } from "./plan-allowance.js";

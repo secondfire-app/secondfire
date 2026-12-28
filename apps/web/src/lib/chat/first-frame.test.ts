@@ -1,4 +1,4 @@
-import type { AppBootstrap, ThreadSnapshot } from "@rakazo/contracts";
+import type { AppBootstrap, ThreadSnapshot } from "@secondfire/contracts";
 import { afterEach, expect, it } from "vitest";
 import { queryClient, spaceQueries } from "../query/query";
 import { firstFrameThread } from "./first-frame";

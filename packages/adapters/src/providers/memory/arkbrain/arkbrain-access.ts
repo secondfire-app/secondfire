@@ -1,6 +1,6 @@
-import type { AdapterContext, SecretStore } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import type { AdapterContext, SecretStore } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
 import {
   MemoryConsentRequiredError,
   MemoryPersonKeyRequiredError,

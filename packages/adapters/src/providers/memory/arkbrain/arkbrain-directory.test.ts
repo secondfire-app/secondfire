@@ -1,5 +1,5 @@
-import { ClientError } from "@rakazo/core";
-import { gatewayRouteLocation } from "@rakazo/secondfire/runtime";
+import { ClientError } from "@secondfire/core";
+import { gatewayRouteLocation } from "@secondfire/secondfire/runtime";
 import { describe, expect, it, vi } from "vitest";
 import { parseModelSecret, serializeModelSecret } from "../../../models/model-secret.js";
 import { withOrganizationModelLocation } from "../../../models/secondfire-organization-model-location.js";

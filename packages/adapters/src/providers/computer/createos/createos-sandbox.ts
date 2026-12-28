@@ -15,15 +15,15 @@ import type {
   ScreenRequest,
   ScreenSession,
   UnreferencedMachine,
-} from "@rakazo/adapter-kit";
-import { SandboxFileTooLargeError, SandboxUnavailableError } from "@rakazo/adapter-kit";
-import { ResponseTooLargeError } from "@rakazo/core";
+} from "@secondfire/adapter-kit";
+import { SandboxFileTooLargeError, SandboxUnavailableError } from "@secondfire/adapter-kit";
+import { ResponseTooLargeError } from "@secondfire/core";
 import {
   browserProfilePathForScreen,
   DEFAULT_DESKTOP_ENV,
   quiesceBrowserProfilesCommand,
-} from "@rakazo/core/node/desktop-runtime";
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
+} from "@secondfire/core/node/desktop-runtime";
+import { boundedSandboxCommandTimeoutMs } from "@secondfire/core/node/sandbox-command";
 import { computerIdleSleepEnabled, sandboxIdleMs } from "../../../computers/computer-idle.js";
 import {
   deleteUnreferencedMachine,

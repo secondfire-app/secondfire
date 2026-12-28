@@ -71,7 +71,7 @@ export const zhCN: Messages = {
   loading: "正在加载…",
   listFailed: "无法加载此列表。",
   tryAgain: "重试",
-  listElsewhere: "请在 Rakazo 中打开此页面以查看此列表。",
+  listElsewhere: "请在 Secondfire 中打开此页面以查看此列表。",
   notSaved: "无法保存。请重试。",
   save: "保存",
   add: "添加",

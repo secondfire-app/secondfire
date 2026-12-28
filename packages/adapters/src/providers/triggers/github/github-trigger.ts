@@ -7,8 +7,8 @@ import type {
   AppTriggerSubscriptionResult,
   AppTriggerUnsubscribeInput,
   AppTriggerWebhookOutcome,
-} from "@rakazo/adapter-kit";
-import { ClientError, isRecord } from "@rakazo/core";
+} from "@secondfire/adapter-kit";
+import { ClientError, isRecord } from "@secondfire/core";
 import type {
   StoredTriggerAccount,
   VerifyWebhookInput,

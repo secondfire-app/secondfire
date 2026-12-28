@@ -1,8 +1,8 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
-import { CATALOG_APPROVAL_TOOL } from "@rakazo/contracts";
-import { ClientError, isRecord, redactSecrets } from "@rakazo/core";
-import { stableJsonValue } from "@rakazo/core/node/approval-effect-key";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
+import type { MessageBlock } from "@secondfire/contracts";
+import { CATALOG_APPROVAL_TOOL } from "@secondfire/contracts";
+import { ClientError, isRecord, redactSecrets } from "@secondfire/core";
+import { stableJsonValue } from "@secondfire/core/node/approval-effect-key";
 import {
   approvalRequestRoute,
   approvalRoutesMatch,

@@ -2,7 +2,7 @@ import type {
   AdapterContext,
   RealtimeVoiceSession,
   RealtimeVoiceSessionRequest,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import { OPENAI_REALTIME_VOICES, openAIVoice } from "../../../voice/openai-voices.js";
 import { openRealtimeAudioSession } from "../../../voice/realtime-audio-session.js";
 import { openAiLiveMeter } from "./realtime-usage.js";

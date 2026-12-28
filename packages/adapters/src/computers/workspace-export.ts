@@ -4,7 +4,7 @@ import type {
   PortableFile,
   StreamedPortableFile,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import type { LocalAgentHomeStore } from "../storage/home.js";
 import { openContained } from "../storage/home-archive.js";
 import { normalizeWorkspacePath } from "./screens/computer-support.js";

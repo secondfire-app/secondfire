@@ -1,13 +1,13 @@
-import type { OutboxEvent } from "@rakazo/core";
+import type { OutboxEvent } from "@secondfire/core";
 import {
   createOutboxState,
   reduceOutbox,
   resolveComposerSendPlan,
   unmatchedSends,
   waitingOutboxAttempts,
-} from "@rakazo/core";
-import type { Step } from "@rakazo/core/node/test-model";
-import { field, modelGraph } from "@rakazo/core/node/test-model";
+} from "@secondfire/core";
+import type { Step } from "@secondfire/core/node/test-model";
+import { field, modelGraph } from "@secondfire/core/node/test-model";
 import type { Value } from "tla-ts";
 import { expect, it, vi } from "vitest";
 import { outboxDisk } from "./outbox-disk";

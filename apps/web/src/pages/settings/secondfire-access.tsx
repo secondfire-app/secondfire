@@ -1,6 +1,6 @@
-import type { Me } from "@rakazo/contracts";
-import { accessLabel, deliveriesLabel } from "@rakazo/secondfire-brand/menu";
-import { navLinkPath } from "@rakazo/secondfire-guide/nav-links";
+import type { Me } from "@secondfire/contracts";
+import { accessLabel, deliveriesLabel } from "@secondfire/secondfire-brand/menu";
+import { navLinkPath } from "@secondfire/secondfire-guide/nav-links";
 import { useNavigate } from "react-router-dom";
 import { SettingsGroup, SettingsListRow } from "../../components/settings/SettingsRows";
 

@@ -3,11 +3,11 @@ import type {
   DevSandboxTemplateTarget,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import { DEV_SANDBOX_IDLE_TTL_SECONDS, devSandboxCleanupJob } from "@rakazo/adapter-kit";
-import { DevSandboxSizeSchema } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { recordComputerRunEnd, runAsSystem, withTransactionRetry } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { DEV_SANDBOX_IDLE_TTL_SECONDS, devSandboxCleanupJob } from "@secondfire/adapter-kit";
+import { DevSandboxSizeSchema } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { recordComputerRunEnd, runAsSystem, withTransactionRetry } from "@secondfire/db";
 import { advisoryLock } from "../../locks/advisory-lock.js";
 import { DEV_SANDBOX_PROVISION_TIMEOUT_MS } from "./dev-sandbox-service.js";
 

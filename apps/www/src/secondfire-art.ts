@@ -1,4 +1,4 @@
-import { flameNotification, flames, flameValue } from "@rakazo/core";
+import { flameNotification, flames, flameValue } from "@secondfire/core";
 
 // The demo identifies its examples by color. Landing illustrations use job names.
 const examples = [

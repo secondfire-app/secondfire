@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { MCP_OAUTH_CLIENT_REQUIRED } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import { MCP_OAUTH_CLIENT_REQUIRED } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -700,7 +700,7 @@ it.each(["Connect", "Edit OAuth client"])("%s opens OAuth setup", async (action)
       oauthStatus: "disconnected",
       oauthClientId: null,
       oauthAuthorizationServer: "https://accounts.google.com",
-      oauthRedirectUri: "https://rakazo.example.test/settings/mcp/oauth/callback",
+      oauthRedirectUri: "https://secondfire.example.test/settings/mcp/oauth/callback",
       accountOfId: null,
       enabled: true,
       verbatimResults: false,

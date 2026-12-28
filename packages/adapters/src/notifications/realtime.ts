@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { RealtimeFanout } from "@rakazo/adapter-kit";
-import { DATABASE_KEEPALIVE, setServerKeepalive } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import type { RealtimeFanout } from "@secondfire/adapter-kit";
+import { DATABASE_KEEPALIVE, setServerKeepalive } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { Notification } from "pg";
 import { Client } from "pg";
 

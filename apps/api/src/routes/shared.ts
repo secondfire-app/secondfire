@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/server";
-import type { SavedDeploymentModel } from "@rakazo/adapters";
+import type { SavedDeploymentModel } from "@secondfire/adapters";
 import {
   adminDeploymentModel,
   deploymentModelRole,
@@ -11,8 +11,8 @@ import {
   resolveMemberMainModel,
   sandboxKindCapabilities,
   selectConfiguredModel,
-} from "@rakazo/adapters";
-import type { Actor, Me, SettingsScope } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import type { Actor, Me, SettingsScope } from "@secondfire/contracts";
 import {
   AccountChatPreferencesSchema,
   attachmentMaxBytes,
@@ -22,19 +22,22 @@ import {
   modelCreditsUsd,
   resolveBotAvatarSet,
   resolveLabs,
-} from "@rakazo/contracts";
-import { abortableDelay, HIDDEN_PRODUCT_CHANGELOG_IDS } from "@rakazo/core";
-import type { ThreadEvents } from "@rakazo/db";
-import { chatPreferencesSelect } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { abortableDelay, HIDDEN_PRODUCT_CHANGELOG_IDS } from "@secondfire/core";
+import type { ThreadEvents } from "@secondfire/db";
+import { chatPreferencesSelect } from "@secondfire/db";
 // SECONDFIRE: install
-import { pilotNavLinks, pilotWorkspaceAppEnabled } from "@rakazo/secondfire/runtime";
-import { currentWebAliasAccess, webAliasRestrictedFor } from "@rakazo/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
+import { pilotNavLinks, pilotWorkspaceAppEnabled } from "@secondfire/secondfire/runtime";
+import {
+  currentWebAliasAccess,
+  webAliasRestrictedFor,
+} from "@secondfire/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
 import { adminSelect, hasServerAdmin, isVerifiedAdmin, serverAdminSetup } from "../auth/admins.js";
 import { effectiveSandboxProvider } from "../computers/computer-provider-config.js";
 import type { RouterDeps } from "../router.js";
 import { secondfireSkillAccess } from "./secondfire-skill-access.js"; // SECONDFIRE: guests
 
-export { createAdapterContext as computerContext } from "@rakazo/adapter-kit";
+export { createAdapterContext as computerContext } from "@secondfire/adapter-kit";
 
 function hostCredentials(active: boolean, provider: string) {
   return active

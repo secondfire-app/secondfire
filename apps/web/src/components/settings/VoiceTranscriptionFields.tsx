@@ -1,11 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { VoiceCredential, VoiceDraftField } from "@rakazo/contracts";
+import type { VoiceCredential, VoiceDraftField } from "@secondfire/contracts";
 import {
   DEFAULT_COMPATIBLE_STT_MODEL,
   MAX_TRANSCRIPTION_VOCABULARY_LENGTH,
   savedVoiceTranscriptionVocabulary,
-} from "@rakazo/contracts";
-import { Field, FieldLabel, Input } from "@rakazo/ui-web";
+} from "@secondfire/contracts";
+import { Field, FieldLabel, Input } from "@secondfire/ui-web";
 import { useId } from "react";
 
 export function VoiceTranscriptionFields({

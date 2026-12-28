@@ -1,4 +1,4 @@
-import { computerControlExpireJobKey } from "@rakazo/adapter-kit";
+import { computerControlExpireJobKey } from "@secondfire/adapter-kit";
 import {
   assertComputerStartAllowance,
   ComputerBusyError,
@@ -11,23 +11,23 @@ import {
   rateLimitEnds,
   scheduleComputerSleep,
   toComputerRef,
-} from "@rakazo/adapters";
-import type { Actor, ComputerStatus } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import type { Actor, ComputerStatus } from "@secondfire/contracts";
 import {
   ClientError,
   controlAfterPause,
   deadlineSignal,
   stoppedComputer,
   withAbort,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   computerServesBot,
   expireComputerExecutionLeases,
   IsolationError,
   recordComputerRunEnd,
   runsOnComputer,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import type { RouterDeps } from "../router.js";
 import { computerContext } from "../routes/shared.js";
 import {

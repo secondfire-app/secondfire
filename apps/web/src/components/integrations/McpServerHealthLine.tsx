@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
-import type { McpServerHealth } from "@rakazo/contracts";
-import { MCP_OAUTH_CLIENT_REQUIRED } from "@rakazo/contracts";
-import { Disclosure, Spinner } from "@rakazo/ui-web";
+import type { McpServerHealth } from "@secondfire/contracts";
+import { MCP_OAUTH_CLIENT_REQUIRED } from "@secondfire/contracts";
+import { Disclosure, Spinner } from "@secondfire/ui-web";
 import { CircleDashed, TriangleAlert } from "lucide-react";
 
 /**

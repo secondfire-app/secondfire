@@ -6,7 +6,7 @@ import {
   PilotComputerCommandSchema,
   PilotFilesSchema,
   PilotPageCommandSchema,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { runContainerCommand } from "../exec.js";
 import { managedContainer } from "../identity.js";
 import type { supervisorApp } from "../routes.js";

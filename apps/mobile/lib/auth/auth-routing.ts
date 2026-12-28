@@ -1,4 +1,4 @@
-import type { AuthMode } from "@rakazo/core";
+import type { AuthMode } from "@secondfire/core";
 import { router } from "expo-router";
 import type { NavigationState } from "expo-router/react-navigation";
 

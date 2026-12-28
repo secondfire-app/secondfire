@@ -1,19 +1,19 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AdapterContext, SecretStore } from "@rakazo/adapter-kit";
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import type { McpOAuthEnvField } from "@rakazo/contracts";
+import type { AdapterContext, SecretStore } from "@secondfire/adapter-kit";
+import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
+import type { McpOAuthEnvField } from "@secondfire/contracts";
 import {
   isLocalhostOrLoopbackIp,
   mcpOAuthEnvReferences,
   resolveMcpOAuthEnv,
   resolveMcpOAuthFileTemplate,
-} from "@rakazo/contracts";
-import { withAbort } from "@rakazo/core";
-import type { McpServer, PrismaClient, ThreadEvents } from "@rakazo/db";
-import { mcpServerIn, serverSecretIn } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { withAbort } from "@secondfire/core";
+import type { McpServer, PrismaClient, ThreadEvents } from "@secondfire/db";
+import { mcpServerIn, serverSecretIn } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { sanitizeConnectorError } from "../../integrations/connector-safety.js";
 import { closeMcpResource } from "../mcp-close.js";
 import type { InstalledMcpBin } from "../mcp-package-installer.js";

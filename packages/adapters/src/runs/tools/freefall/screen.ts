@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import type { ComputerRef } from "@rakazo/adapter-kit";
-import type { FreefallLogin, FreefallPlan, FreefallScreen } from "@rakazo/contracts";
-import { FreefallScreenGesture } from "@rakazo/contracts";
-import { deadlineSignal, isRecord } from "@rakazo/core";
+import type { ComputerRef } from "@secondfire/adapter-kit";
+import type { FreefallLogin, FreefallPlan, FreefallScreen } from "@secondfire/contracts";
+import { FreefallScreenGesture } from "@secondfire/contracts";
+import { deadlineSignal, isRecord } from "@secondfire/core";
 import type { RunContext } from "../../assembly/run-context.js";
 import { savedLogin } from "./login.js";
 import { screenTask } from "./navigation.prompt.js";

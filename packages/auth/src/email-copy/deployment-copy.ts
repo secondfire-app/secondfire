@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { translate } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import { translate } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { secondfireDisplayCopy } from "../secondfire-copy.js"; // SECONDFIRE: brand
 import type { EmailCopyId } from "./email-keys.js";
 import { EMAIL_COPY_KEYS, EMAIL_LOCALES } from "./email-keys.js";

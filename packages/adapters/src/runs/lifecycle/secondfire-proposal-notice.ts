@@ -1,4 +1,4 @@
-import type { NotificationMessage } from "@rakazo/adapter-kit";
+import type { NotificationMessage } from "@secondfire/adapter-kit";
 
 // A tap only navigates. The authenticated thread owns every decision.
 export function proposalNotice(

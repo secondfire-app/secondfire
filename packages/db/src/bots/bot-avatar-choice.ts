@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
-import type { BotAvatarSet } from "@rakazo/contracts";
-import { BOT_COLORS, parseBotAvatarValue } from "@rakazo/contracts";
+import type { BotAvatarSet } from "@secondfire/contracts";
+import { BOT_COLORS, parseBotAvatarValue } from "@secondfire/contracts";
 import {
   ORGANIC_AVATAR_HEART_FAMILY,
   ORGANIC_AVATAR_LOOKS,
@@ -9,7 +9,7 @@ import {
   pickLeastUsed,
   resolvePersonaColorDef,
   seededLogoAvatarColor,
-} from "@rakazo/core";
+} from "@secondfire/core";
 
 export { pickLeastUsed };
 

@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { VoiceCatalogEntry } from "@rakazo/contracts";
-import { speechServerOptions } from "@rakazo/i18n/voice";
+import type { VoiceCatalogEntry } from "@secondfire/contracts";
+import { speechServerOptions } from "@secondfire/i18n/voice";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
 import {

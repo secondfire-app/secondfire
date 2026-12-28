@@ -4,11 +4,11 @@ import type {
   MediaGenerationInput,
   MediaGenerationProvider,
   MediaVideoJob,
-} from "@rakazo/adapter-kit";
-import { MediaGenerationError } from "@rakazo/adapter-kit";
-import { ATTACHMENT_MAX_BASE64_LENGTH } from "@rakazo/contracts";
-import { deadlineSignal, ResponseTooLargeError } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { MediaGenerationError } from "@secondfire/adapter-kit";
+import { ATTACHMENT_MAX_BASE64_LENGTH } from "@secondfire/contracts";
+import { deadlineSignal, ResponseTooLargeError } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import { createParser } from "eventsource-parser";
 import {
   checkMediaModelId,

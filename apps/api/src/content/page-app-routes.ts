@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/server";
-import type { Actor, PageAppView, PageAskEvent } from "@rakazo/contracts";
+import type { Actor, PageAppView, PageAskEvent } from "@secondfire/contracts";
 import {
   PAGE_APP_API_PATH,
   PAGE_STATE_MAX_BYTES,
@@ -10,12 +10,17 @@ import {
   PageAppStateBodySchema,
   PageAskInputSchema,
   pageSourceErrorOf,
-} from "@rakazo/contracts";
-import { abortableDelay, ClientError } from "@rakazo/core";
-import { assertSpaceNotPaused, IsolationError, pageChangesScope, runAsTenant } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
-import { widgetValues } from "@rakazo/page-kit/compile";
-import { currentWebAliasAccess } from "@rakazo/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
+} from "@secondfire/contracts";
+import { abortableDelay, ClientError } from "@secondfire/core";
+import {
+  assertSpaceNotPaused,
+  IsolationError,
+  pageChangesScope,
+  runAsTenant,
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
+import { widgetValues } from "@secondfire/page-kit/compile";
+import { currentWebAliasAccess } from "@secondfire/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
 import type { Context, Hono } from "hono";
 import { clientErrorStatus } from "../client-error-status.js";
 import { readBoundedBody } from "../http/http-body.js";
@@ -153,7 +158,7 @@ export function mountPageAppRoutes(
         }));
       const widget = stored && storedWidget(stored.source);
       if (!widget || widget.binding !== c.req.query("binding"))
-        return c.json({ error: "Update widget in Rakazo" }, 409, PAGE_APP_HEADERS);
+        return c.json({ error: "Update widget in Secondfire" }, 409, PAGE_APP_HEADERS);
       const reading = widget.live
         ? await pageSourceReader(deps)(actor, { pageId, version, sourceId: widget.id })
         : { value: widget.snapshot, asOf: page.updatedAt };

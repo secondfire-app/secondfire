@@ -1,4 +1,4 @@
-import type { HostScreen, HostScreenAction } from "@rakazo/adapters/host-screen";
+import type { HostScreen, HostScreenAction } from "@secondfire/adapters/host-screen";
 import { describe, expect, it, vi } from "vitest";
 import type { LiveWindowTarget } from "../this-computer/host-screen.js";
 import { createDesktopWindowWatch, proposalActions } from "./window-watch-host.js";

@@ -1,7 +1,7 @@
-import { MessageBlock } from "@rakazo/contracts";
-import { ACTIVE_RUN_STATUSES, botMessageContext, isQuietPeerRequest } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { readMessageBlocks } from "@rakazo/db";
+import { MessageBlock } from "@secondfire/contracts";
+import { ACTIVE_RUN_STATUSES, botMessageContext, isQuietPeerRequest } from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import { readMessageBlocks } from "@secondfire/db";
 
 /** How many rows to inspect per history read while holding the delivery lock. */
 const OPEN_REQUEST_LOOKBACK = 100;

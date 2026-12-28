@@ -9,12 +9,16 @@ import type {
   AgentSteeringMessage,
   AgentUsage,
   ModelCallObserver,
-} from "@rakazo/adapter-kit";
-import { ModelAccountError, ModelOutputError, TransientModelError } from "@rakazo/adapter-kit";
-import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import { ModelAccountError, ModelOutputError, TransientModelError } from "@secondfire/adapter-kit";
+import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@secondfire/contracts";
 // SECONDFIRE: model-catalog
-import { MODEL_IMAGE_INPUT_ERROR, normalizeRunError, SAVED_MODEL_UNAVAILABLE } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import {
+  MODEL_IMAGE_INPUT_ERROR,
+  normalizeRunError,
+  SAVED_MODEL_UNAVAILABLE,
+} from "@secondfire/core";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { deliverFinishedShells } from "../../computers/sandbox/shell-command-stream.js";
 import { withAutomatedLabels } from "../../messaging/automated-messages.js";
 import { withCloudflareAuth } from "../../models/endpoints/cloudflare-ai-gateway.js";
@@ -86,7 +90,7 @@ const running = new Map<string, { controller: AbortController; work: Promise<voi
 // Shown as a failed-run error, not an assistant message. Asking the user to
 // continue stores that sentence as the reply, and the next "continue" runs
 // tools and misses a final answer again.
-export { MISSING_TOOL_FINAL_RESPONSE_ERROR } from "@rakazo/core";
+export { MISSING_TOOL_FINAL_RESPONSE_ERROR } from "@secondfire/core";
 
 export interface PiAgentRuntimeOptions {
   /** Directory where Pi JSONL sessions are written. Omit to disable recording. */

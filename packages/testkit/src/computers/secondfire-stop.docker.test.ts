@@ -5,9 +5,9 @@ import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { serve } from "@hono/node-server";
-import type { AdapterContext, ComputerRef, PageBrowserCommand } from "@rakazo/adapter-kit";
-import { DockerSandboxProvider } from "@rakazo/adapters";
-import { deferred } from "@rakazo/core/test-async";
+import type { AdapterContext, ComputerRef, PageBrowserCommand } from "@secondfire/adapter-kit";
+import { DockerSandboxProvider } from "@secondfire/adapters";
+import { deferred } from "@secondfire/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import { computerReplayContext } from "./computer-replay.js";
 

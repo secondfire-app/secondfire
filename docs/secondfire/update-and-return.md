@@ -15,11 +15,11 @@ In the rehearsals the site was closed for about two minutes, without your test a
 
 ## Until when you can go back
 
-| When | What going back does to the data |
-| --- | --- |
-| While the new version waits for its test | Nobody could write, so nothing that people wrote is lost |
-| After the site opened, until the next update | What people wrote on the new version stays, in the database and in the files |
-| After the next update | You can go back only to the version just before it. For an older one only its backup is left, and everything written after that backup is lost |
+| When                                         | What going back does to the data                                                                                                               |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| While the new version waits for its test     | Nobody could write, so nothing that people wrote is lost                                                                                       |
+| After the site opened, until the next update | What people wrote on the new version stays, in the database and in the files                                                                   |
+| After the next update                        | You can go back only to the version just before it. For an older one only its backup is left, and everything written after that backup is lost |
 
 Going back does not undo everything. These stay as the new version left them:
 
@@ -236,12 +236,12 @@ The command goes on without you, and no second one can start: `apply`, `open` an
    node scripts/secondfire/update-return.mjs "${UPDATE[@]}"
    ```
 
-   | It says | What it means |
-   | --- | --- |
-   | `Would go back from "started"` | The new version waits for its test, with the site closed. Go on from step 2 of [Update](#update) |
-   | `Would go back from "open"` | The site is open on the new version |
-   | `There is no update to go back from` | The site is open on the version from before |
-   | Another word after `from` | It did not finish. [Go back](#go-back) |
+   | It says                              | What it means                                                                                    |
+   | ------------------------------------ | ------------------------------------------------------------------------------------------------ |
+   | `Would go back from "started"`       | The new version waits for its test, with the site closed. Go on from step 2 of [Update](#update) |
+   | `Would go back from "open"`          | The site is open on the new version                                                              |
+   | `There is no update to go back from` | The site is open on the version from before                                                      |
+   | Another word after `from`            | It did not finish. [Go back](#go-back)                                                           |
 
 ## If something stops
 

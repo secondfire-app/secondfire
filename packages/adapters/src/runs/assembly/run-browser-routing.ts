@@ -1,8 +1,8 @@
-import type { AdapterContext, ComputerRef } from "@rakazo/adapter-kit";
-import type { ComputerMode } from "@rakazo/contracts";
-import { ClientError, deadlineSignal, withAbort } from "@rakazo/core";
-import { runAsSystem, runAsSystemInTransaction } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import type { AdapterContext, ComputerRef } from "@secondfire/adapter-kit";
+import type { ComputerMode } from "@secondfire/contracts";
+import { ClientError, deadlineSignal, withAbort } from "@secondfire/core";
+import { runAsSystem, runAsSystemInTransaction } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import {
   BROWSER_EGRESS_RUN_TRIGGERS,
   browserEgressApproval,

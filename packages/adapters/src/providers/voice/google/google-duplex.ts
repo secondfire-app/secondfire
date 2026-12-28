@@ -2,7 +2,7 @@ import type {
   AdapterContext,
   RealtimeVoiceSession,
   RealtimeVoiceSessionRequest,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import { openRealtimeSocket } from "../../../voice/realtime-ws.js";
 
 export const DUPLEX_MODEL = "gemini-live-duplex-1";

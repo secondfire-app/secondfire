@@ -1,8 +1,8 @@
-import type { MeetingBot, MeetingDevice } from "@rakazo/chat-ui/in-person-meeting";
-import { VOICE_LIVE_SAMPLE_RATE } from "@rakazo/contracts/voice-live";
-import type { RecordingStore } from "@rakazo/core";
-import { ClientError, isAbortError, requestDeadline, withAbort } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { MeetingBot, MeetingDevice } from "@secondfire/chat-ui/in-person-meeting";
+import { VOICE_LIVE_SAMPLE_RATE } from "@secondfire/contracts/voice-live";
+import type { RecordingStore } from "@secondfire/core";
+import { ClientError, isAbortError, requestDeadline, withAbort } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { beginMeetingCapture } from "../../../lib/calls/call-activity";
 import { sessionChangedUnderPage } from "../../../lib/calls/call-session";
 import { transcriptionLanguage } from "../../../lib/calls/dictation";

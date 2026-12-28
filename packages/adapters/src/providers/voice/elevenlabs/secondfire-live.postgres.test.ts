@@ -1,12 +1,12 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { SandboxProvider } from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
+import type { SandboxProvider } from "@secondfire/adapter-kit";
+import type { Actor } from "@secondfire/contracts";
 import {
   createThreadEvents,
   createThreadMessageInTransaction,
   storedMessageBlocks,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
 import { LiveVoiceBridge } from "../../../calls/live-voice-bridge.js";

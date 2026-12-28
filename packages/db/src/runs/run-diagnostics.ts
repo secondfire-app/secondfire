@@ -1,10 +1,10 @@
-import { BUILTIN_TOOL_NAMES, RunStatus } from "@rakazo/contracts";
+import { BUILTIN_TOOL_NAMES, RunStatus } from "@secondfire/contracts";
 import {
   formatCompactDuration,
   normalizeRunError,
   PERSON_RUN_TRIGGERS,
   POPULAR_MODEL_PROVIDER_IDS,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { z } from "zod";
 import type { PrismaClient } from "../database/client.js";
 import { readJsonColumn } from "../database/json-column.js";

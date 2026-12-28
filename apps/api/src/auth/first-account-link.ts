@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
-import { MESSAGING_EMAIL_SUFFIX } from "@rakazo/core";
-import type { Db, Prisma } from "@rakazo/db";
-import { runAsSystem, spaceCreationOptions } from "@rakazo/db";
+import { MESSAGING_EMAIL_SUFFIX } from "@secondfire/core";
+import type { Db, Prisma } from "@secondfire/db";
+import { runAsSystem, spaceCreationOptions } from "@secondfire/db";
 
 const verificationId = "rakazo:first-account";
 const linkLifetimeMs = 15 * 60 * 1000;

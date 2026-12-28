@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { AdapterContext, ProductAnalytics, SecretStore } from "@rakazo/adapter-kit";
+import type { AdapterContext, ProductAnalytics, SecretStore } from "@secondfire/adapter-kit";
 import type {
   AnalyticsEvent,
   RoutineEmailSenders,
@@ -9,7 +9,7 @@ import type {
   RoutineEventWhere,
   RoutineSubscription,
   RoutineWatch,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   AppTriggerRoutineSubscriptionSchema,
   appTriggerConfigHash,
@@ -26,16 +26,16 @@ import {
   RoutineWatchSchema,
   routineWatchNarrowable,
   SpaceEventTopicSchema,
-} from "@rakazo/contracts";
-import type { RoutineEvent } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { RoutineEvent } from "@secondfire/core";
 import {
   messagingProviderName,
   messagingProviderNamed,
   quotedEventPhrases,
   routinesMatchingSubscription,
-} from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { JsonColumnMismatchError, readJsonColumn, reportJsonColumnOnce } from "@rakazo/db";
+} from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { JsonColumnMismatchError, readJsonColumn, reportJsonColumnOnce } from "@secondfire/db";
 import { persistPreparedSecret } from "../secrets/secret-persistence.js";
 
 type RoutineCreated = Extract<AnalyticsEvent, { name: "routine_created" }>;

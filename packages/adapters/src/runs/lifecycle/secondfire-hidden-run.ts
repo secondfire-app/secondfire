@@ -1,13 +1,13 @@
-import type { RunStatus } from "@rakazo/contracts";
-import { isTerminal } from "@rakazo/core";
-import type { Run } from "@rakazo/db";
+import type { RunStatus } from "@secondfire/contracts";
+import { isTerminal } from "@secondfire/core";
+import type { Run } from "@secondfire/db";
 import {
   accountDeactivated,
   cancelDeactivatedAccountRuns,
   cancelPausedSpaceRuns,
   runAsSystem,
   spacePaused,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { passCancelledChatTurn } from "./chat-wait.js";
 

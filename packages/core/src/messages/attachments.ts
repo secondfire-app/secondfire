@@ -3,7 +3,7 @@ import type {
   HistoryToolStep,
   MessageBlock,
   ThreadMessage,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   AGENT_IMPORT_ASK_ACTION_ID,
   ARTIFACT_NAME_MAX_LENGTH,
@@ -16,7 +16,7 @@ import {
   isModelImageBlock,
   isWorkFileType, // SECONDFIRE: work-files
   WORK_FILE_EXTENSIONS, // SECONDFIRE: work-files
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { askOptionLetter, isQuestionAskBlock } from "../asks/ask-kind.js";
 import { positiveIntFromEnv } from "../deployment/env-flag.js";
 import { sliceWellFormed } from "../primitives/utf8.js";

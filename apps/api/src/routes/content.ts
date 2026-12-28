@@ -1,12 +1,12 @@
-import { planLimitsReader, readMemberPlanLimits } from "@rakazo/adapters";
-import type { UsageRecord } from "@rakazo/contracts";
+import { planLimitsReader, readMemberPlanLimits } from "@secondfire/adapters";
+import type { UsageRecord } from "@secondfire/contracts";
 import {
   ACCOUNT_EXPORT_PAGE_PATH,
   ACCOUNT_IMPORT_PAGE_PATH,
   attachmentMaxBytes,
   attachmentMaxCount,
-} from "@rakazo/contracts";
-import { AttachmentValidationError, ClientError } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { AttachmentValidationError, ClientError } from "@secondfire/core";
 import {
   IsolationError,
   knownFigures,
@@ -14,13 +14,13 @@ import {
   MEDIA_OPERATION_KINDS,
   memberVisibleWhere,
   readUsageBreakdown,
-} from "@rakazo/db";
+} from "@secondfire/db";
 // SECONDFIRE: model-grants
-import { companyUsageModelLabel } from "@rakazo/secondfire/model-grants";
+import { companyUsageModelLabel } from "@secondfire/secondfire/model-grants";
 import {
   currentWebAliasAccess,
   webAliasConfinesToDesignatedSpace,
-} from "@rakazo/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
+} from "@secondfire/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import { exportBotManifest } from "../bots/bot-export.js";
 import { markUpArtifact } from "../content/artifact-markup.js";

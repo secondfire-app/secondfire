@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="secondfire_call_channel">กำลังพูดคุย</string>
+  <!-- SECONDFIRE: brand -->
+  <string name="secondfire_call_title">สนทนาใน Secondfire</string>
+  <string name="secondfire_call_text">ไมโครโฟนกำลังทำงาน</string>
+  <string name="secondfire_call_answer">รับสาย</string>
+  <string name="secondfire_call_decline">ปฏิเสธ</string>
+</resources>

@@ -7,8 +7,8 @@ import type {
   ObjectStorage,
   PortableFile,
   RemoteDiskProvider,
-} from "@rakazo/adapter-kit";
-import type { LocalAgentHomeStore as HomeStore } from "@rakazo/adapters";
+} from "@secondfire/adapter-kit";
+import type { LocalAgentHomeStore as HomeStore } from "@secondfire/adapters";
 import {
   checkpointComputerWorkspace,
   createAgentHomeStore,
@@ -18,17 +18,17 @@ import {
   PrismaAgentHomeRecords,
   sandboxNotFoundError,
   toComputerRef,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient, SpaceKeyRecord } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient, SpaceKeyRecord } from "@secondfire/db";
 import {
   asSystem,
   ContentKeyRing,
   createDb,
   createThreadEvents,
   LocalKeyProvider,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";

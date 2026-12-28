@@ -1,7 +1,7 @@
 import type * as NodeHttp from "node:http";
 import { PassThrough, Readable } from "node:stream";
-import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
-import { deferred, flush } from "@rakazo/core/test-async";
+import { resolveSupervisorToken } from "@secondfire/core/node/secrets-guard";
+import { deferred, flush } from "@secondfire/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({

@@ -5,10 +5,10 @@ import type {
   ModelCatalogEntry,
   ModelCredential,
   ModelRoleView,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 
-import { MAX_MODEL_CONTEXT_WINDOW, MAX_MODEL_MAX_TOKENS } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import { MAX_MODEL_CONTEXT_WINDOW, MAX_MODEL_MAX_TOKENS } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { notifyManager } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act, createElement, useEffect } from "react";

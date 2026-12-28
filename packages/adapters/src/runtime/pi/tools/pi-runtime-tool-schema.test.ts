@@ -1,6 +1,6 @@
 import type { ToolCall } from "@earendil-works/pi-ai";
 import { validateToolArguments } from "@earendil-works/pi-ai/utils/validation";
-import { FLEET_TOOL_NAMES } from "@rakazo/contracts";
+import { FLEET_TOOL_NAMES } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import {
   SCRATCHPAD_NOTES_MAX_LENGTH,

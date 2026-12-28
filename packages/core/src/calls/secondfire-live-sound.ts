@@ -1,4 +1,4 @@
-import type { LiveSound, LiveVoiceClientMessage } from "@rakazo/contracts/voice-live";
+import type { LiveSound, LiveVoiceClientMessage } from "@secondfire/contracts/voice-live";
 
 // Older servers send plain audio. Never report a playback against a guessed turn.
 export function liveSound(

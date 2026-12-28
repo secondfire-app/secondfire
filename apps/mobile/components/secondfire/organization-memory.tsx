@@ -4,7 +4,7 @@ import {
   secondfireMemoryMoveStopped,
   secondfireMemoryReviewKind,
   secondfireMemoryReviewProblem,
-} from "@rakazo/i18n/secondfire-memory-errors";
+} from "@secondfire/i18n/secondfire-memory-errors";
 import { useState } from "react";
 import { Alert } from "react-native";
 import {

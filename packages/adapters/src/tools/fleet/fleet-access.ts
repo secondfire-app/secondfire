@@ -1,7 +1,7 @@
-import type { Actor } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { assertCanChangeBot, safeIsSpaceOwner, visibleBotWhere } from "@rakazo/db";
+import type { Actor } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import { assertCanChangeBot, safeIsSpaceOwner, visibleBotWhere } from "@secondfire/db";
 import { managedBotsWhere } from "../../bots/child-bots.js";
 import { argumentGiven } from "../../bots/update-bot-patch.js";
 import type { FleetRun } from "../fleet-tools.js";

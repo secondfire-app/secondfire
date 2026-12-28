@@ -71,7 +71,7 @@ export const zhTW: Messages = {
   loading: "正在載入…",
   listFailed: "無法載入此清單。",
   tryAgain: "重試",
-  listElsewhere: "請在 Rakazo 中開啟此頁面以查看此清單。",
+  listElsewhere: "請在 Secondfire 中開啟此頁面以查看此清單。",
   notSaved: "無法儲存。請重試。",
   save: "儲存",
   add: "新增",

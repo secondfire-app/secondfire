@@ -4,23 +4,23 @@ import type {
   ComputerRef,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import { isSandboxProviderOutage, routineJobKey, runJobKey } from "@rakazo/adapter-kit";
-import type { Actor, Bot, ComputerMode } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import { isSandboxProviderOutage, routineJobKey, runJobKey } from "@secondfire/adapter-kit";
+import type { Actor, Bot, ComputerMode } from "@secondfire/contracts";
 import {
   BOT_DESCRIPTION_MAX_LENGTH,
   BOT_INSTRUCTIONS_MAX_LENGTH,
   GROUP_MEMBER_MIN,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   ACTIVE_RUN_STATUSES,
   ClientError,
   RELEASED_CONTROL,
   retry,
   stoppedComputer,
-} from "@rakazo/core";
-import { toolEffectIdempotencyKey } from "@rakazo/core/node/approval-effect-key";
-import type { Computer, Prisma, PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import { toolEffectIdempotencyKey } from "@secondfire/core/node/approval-effect-key";
+import type { Computer, Prisma, PrismaClient } from "@secondfire/db";
 import {
   assertCanChangeBot,
   assertCanChangeLockedBot,
@@ -44,10 +44,10 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
   teamComputerUserId,
   withTransactionRetry,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
-import { assertMayDeleteBotSkills } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: guests
-import { pilotEnabled } from "@rakazo/secondfire/runtime"; // SECONDFIRE: guests
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
+import { assertMayDeleteBotSkills } from "@secondfire/secondfire/data-levels"; // SECONDFIRE: guests
+import { pilotEnabled } from "@secondfire/secondfire/runtime"; // SECONDFIRE: guests
 import {
   checkpointAndStopComputer,
   isTeamBotFolderName,

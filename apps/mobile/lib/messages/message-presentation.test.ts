@@ -1,6 +1,6 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { AGENT_IMPORT_ASK_ACTION_ID } from "@rakazo/contracts";
-import type * as MessageQuote from "@rakazo/core/message-quote";
+import type { MessageBlock } from "@secondfire/contracts";
+import { AGENT_IMPORT_ASK_ACTION_ID } from "@secondfire/contracts";
+import type * as MessageQuote from "@secondfire/core/message-quote";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   applyLocalChoiceDismissals,
@@ -17,7 +17,7 @@ import {
 } from "./message-presentation";
 
 const parsedMarkdown = vi.hoisted(() => vi.fn());
-vi.mock("@rakazo/core/message-quote", async (importOriginal) => {
+vi.mock("@secondfire/core/message-quote", async (importOriginal) => {
   const actual = await importOriginal<typeof MessageQuote>();
   return {
     ...actual,

@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
-import type { UserDeviceRequest } from "@rakazo/core";
-import { listUserDevicesWith, removeUserDeviceWith } from "@rakazo/core";
+import type { UserDeviceRequest } from "@secondfire/core";
+import { listUserDevicesWith, removeUserDeviceWith } from "@secondfire/core";
 import { fetchAuthenticatedAccountJson } from "../api/api";
 
 const request: UserDeviceRequest = async (path, method) => {

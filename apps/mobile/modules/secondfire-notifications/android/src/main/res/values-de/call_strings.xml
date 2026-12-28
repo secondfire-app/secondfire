@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="secondfire_call_channel">Laufender Anruf</string>
+  <!-- SECONDFIRE: brand -->
+  <string name="secondfire_call_title">Secondfire-Anruf</string>
+  <string name="secondfire_call_text">Mikrofon ist aktiv</string>
+  <string name="secondfire_call_answer">Annehmen</string>
+  <string name="secondfire_call_decline">Ablehnen</string>
+</resources>

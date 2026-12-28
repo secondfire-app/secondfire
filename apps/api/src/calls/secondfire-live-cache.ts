@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import type { RealtimeVoiceSessionRequest } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsTenant } from "@rakazo/db";
+import type { RealtimeVoiceSessionRequest } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsTenant } from "@secondfire/db";
 
 // Claim before synthesis. A rejected clip or crashed worker spends one attempt.
 // A late worker cannot overwrite the next attempt's result.

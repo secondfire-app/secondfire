@@ -1,14 +1,14 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { BillingStatus, PlanLimits, PlanLimitWindow } from "@rakazo/contracts";
+import type { BillingStatus, PlanLimits, PlanLimitWindow } from "@secondfire/contracts";
 import {
   modelCreditsUsd,
   planUsagePercent,
   planWindowRemainingPercent,
   usdToCredits,
-} from "@rakazo/contracts";
-import { writeSaved } from "@rakazo/core/query";
-import { formatCredits, formatResetWait } from "@rakazo/i18n/billing";
-import { Button, Progress } from "@rakazo/ui-web";
+} from "@secondfire/contracts";
+import { writeSaved } from "@secondfire/core/query";
+import { formatCredits, formatResetWait } from "@secondfire/i18n/billing";
+import { Button, Progress } from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { useSave, useSpaceQueries } from "../../lib/query/query";

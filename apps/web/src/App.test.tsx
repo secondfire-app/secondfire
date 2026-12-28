@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import type { AuthCapabilities } from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { AuthCapabilities } from "@secondfire/contracts";
+import { deferred, flush } from "@secondfire/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act, useState } from "react";

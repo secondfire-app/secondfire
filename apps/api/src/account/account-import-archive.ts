@@ -3,7 +3,7 @@ import type { FileHandle } from "node:fs/promises";
 import { open, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { AccountExportManifest, AccountExportRecord } from "@rakazo/contracts";
+import type { AccountExportManifest, AccountExportRecord } from "@secondfire/contracts";
 import {
   ACCOUNT_EXPORT_FORMAT,
   ACCOUNT_EXPORT_MANIFEST_PATH,
@@ -13,9 +13,9 @@ import {
   AccountExportManifestSchema,
   AccountExportRecordSchema,
   attachmentSizeLabel,
-} from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 import { isAccountHomePath } from "./account-home-path.js";
 import { inflateEntry, parseZipArchive, readExact, ZipFormatError } from "./account-zip-reader.js";

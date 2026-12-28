@@ -1,4 +1,4 @@
-import { isDrainingModelInstance, providerQuotaResetAt } from "@rakazo/contracts";
+import { isDrainingModelInstance, providerQuotaResetAt } from "@secondfire/contracts";
 
 /** A model call failed for a reason that should clear on its own, such as an overloaded provider. */
 export class TransientModelError extends Error {

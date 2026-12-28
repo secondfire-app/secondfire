@@ -1,9 +1,9 @@
 import { t } from "@lingui/core/macro";
-import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { PilotReceiver, PilotStop } from "@rakazo/contracts";
-import { sendStop, withLostStops } from "@rakazo/core";
-import type { PilotMessage } from "@rakazo/i18n/secondfire-pilot";
-import { computerRestartedText, pilotStopText } from "@rakazo/i18n/secondfire-pilot";
+import { useTimeout } from "@secondfire/chat-ui/hooks";
+import type { PilotReceiver, PilotStop } from "@secondfire/contracts";
+import { sendStop, withLostStops } from "@secondfire/core";
+import type { PilotMessage } from "@secondfire/i18n/secondfire-pilot";
+import { computerRestartedText, pilotStopText } from "@secondfire/i18n/secondfire-pilot";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { rpc } from "../api/api";
 import { useSpaceChanges } from "../api/roster-signals";

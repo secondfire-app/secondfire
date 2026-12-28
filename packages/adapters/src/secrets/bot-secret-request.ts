@@ -1,8 +1,12 @@
-import type { SecretStore } from "@rakazo/adapter-kit";
-import { commandVariableName, isPrivateNetworkHost, SecretHttpRequest } from "@rakazo/contracts";
-import { sliceWellFormed, withAbort } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import {
+  commandVariableName,
+  isPrivateNetworkHost,
+  SecretHttpRequest,
+} from "@secondfire/contracts";
+import { sliceWellFormed, withAbort } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { combineSignals, redactConnectorPayload } from "../integrations/connector-safety.js";
 import type { RemoteTransportDependencies } from "../mcp/remote-mcp.js";
 import {

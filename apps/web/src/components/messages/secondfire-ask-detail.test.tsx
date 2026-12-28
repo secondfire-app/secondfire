@@ -7,7 +7,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-vi.mock("@rakazo/chat-ui/web", () => ({
+vi.mock("@secondfire/chat-ui/web", () => ({
   ChatMarkdown: ({ children }: { children: ReactNode }) => (
     <span data-testid="chat-markdown">{children}</span>
   ),

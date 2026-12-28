@@ -3,11 +3,11 @@ import type {
   PageCollectionWrite,
   ReadPageCollectionInput,
   WritePageCollectionInput,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   PageAppCollectionReadBodySchema,
   PageAppCollectionWriteBodySchema,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { followStream } from "../primitives/follow-stream.js";
 import { userErrorMessage } from "../primitives/user-error.js";
 

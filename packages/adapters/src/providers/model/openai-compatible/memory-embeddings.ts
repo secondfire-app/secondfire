@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import { mapConcurrent, withAbort } from "@rakazo/core";
+import type { AdapterContext } from "@secondfire/adapter-kit";
+import { mapConcurrent, withAbort } from "@secondfire/core";
 import type { prepareOpenAiCompatibleConnect } from "../../../runtime/pi/models/pi-openai-compatible-provider.js";
 import { createOpenAiCompatibleFetch } from "../../../runtime/pi/models/pi-openai-compatible-provider.js";
 import { readBodyCapped } from "../../../web/web-ssrf.js";

@@ -1,4 +1,4 @@
-import { sliceWellFormed } from "@rakazo/core";
+import { sliceWellFormed } from "@secondfire/core";
 
 /** How a message the bot itself wrote is labeled when the chat is replayed to a new session. */
 export const OWN_SPEAKER = "You";

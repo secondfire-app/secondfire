@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
-import type { ModelCatalogEntry } from "@rakazo/contracts";
-import { ConnectionSetupError } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { ModelCatalogEntry } from "@secondfire/contracts";
+import { ConnectionSetupError } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   assertModelProviderAllowed,
   modelProviderAllowed,
@@ -55,7 +55,7 @@ export function personalCliHostRefusal(descriptor: Pick<AcpAgentDescriptor, "lab
 
 /**
  * Catalog entries for personal local CLI providers available on this install. Stays empty on
- * hosted Rakazo (model credit billing enabled), multi-user servers, and Docker containers without
+ * hosted Secondfire (model credit billing enabled), multi-user servers, and Docker containers without
  * the CLI.
  */
 export async function personalCliCatalogEntries(deps: {

@@ -4,7 +4,7 @@ import type {
   NativeDeviceOperation as Operation,
   NativeCalendarRequest as Request,
   CalendarResponse as Response,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   CalendarResponse,
   CalendarResults,
@@ -20,11 +20,11 @@ import {
   NativeDeviceResults,
   NotesResults,
   nativeDeviceApp,
-} from "@rakazo/contracts";
-import { deadlineSignal, sanitizeJsonValue } from "@rakazo/core";
-import type { SealedBoxKey } from "@rakazo/core/node/sealed-box";
-import { createSealedBoxKey, sealTo } from "@rakazo/core/node/sealed-box";
-import type { NativeCalendarRequest, PrismaClient, RunLease, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { deadlineSignal, sanitizeJsonValue } from "@secondfire/core";
+import type { SealedBoxKey } from "@secondfire/core/node/sealed-box";
+import { createSealedBoxKey, sealTo } from "@secondfire/core/node/sealed-box";
+import type { NativeCalendarRequest, PrismaClient, RunLease, ThreadEvents } from "@secondfire/db";
 import {
   assertRunCanWriteHistory,
   JsonColumnMismatchError,
@@ -32,8 +32,8 @@ import {
   readJsonColumn,
   reportJsonColumnOnce,
   runAsSystem,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { deliverableMacReads, ownerAsked } from "../mac-messages/secondfire-mac-reads.js"; // SECONDFIRE: mac-reads
 import { calendarWriteKey } from "./calendar-write-key.js";
 

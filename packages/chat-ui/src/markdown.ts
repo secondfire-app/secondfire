@@ -1,12 +1,12 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { httpUrl } from "@rakazo/contracts";
-import { urlSite } from "@rakazo/core/egress";
+import type { MessageBlock } from "@secondfire/contracts";
+import { httpUrl } from "@secondfire/contracts";
+import { urlSite } from "@secondfire/core/egress";
 import {
   chatParser,
   normalizeMarkdownUrl,
   protocolPattern,
   sanitizeMarkdownUrl,
-} from "@rakazo/core/user-markdown";
+} from "@secondfire/core/user-markdown";
 import type { ReactNode } from "react";
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 
@@ -16,7 +16,7 @@ export {
   linkifyExplicitUrls,
   plainTextLinkParts,
   sanitizeMarkdownUrl,
-} from "@rakazo/core/user-markdown";
+} from "@secondfire/core/user-markdown";
 
 export type ChatMarkdownProps = {
   children: string;
@@ -341,7 +341,7 @@ export function linkFaviconOrigin(href: string): string | undefined {
 }
 
 /**
- * Where link icons come from. Apps load them through the Rakazo API, which fetches and caches
+ * Where link icons come from. Apps load them through the Secondfire API, which fetches and caches
  * them, so a device never contacts the linked site or an icon service. `globe` is the native
  * fallback glyph; web draws its own.
  */

@@ -1,13 +1,13 @@
-import type { Actor } from "@rakazo/contracts";
+import type { Actor } from "@secondfire/contracts";
 import {
   ARTIFACT_NAME_MAX_LENGTH,
   attachmentMaxBytes,
   attachmentSizeLabel,
   hasNoNulByte,
-} from "@rakazo/contracts";
-import { AttachmentValidationError, ClientError } from "@rakazo/core";
-import { createGroupRepos, createRepos, IsolationError, runAsTenant } from "@rakazo/db";
-import { getLogger, warnExpectedFailure } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { AttachmentValidationError, ClientError } from "@secondfire/core";
+import { createGroupRepos, createRepos, IsolationError, runAsTenant } from "@secondfire/db";
+import { getLogger, warnExpectedFailure } from "@secondfire/logging";
 import type { Context, Hono } from "hono";
 import type { isTrustedOrigin } from "../auth/trusted-origins.js";
 import { clientErrorStatus } from "../client-error-status.js";

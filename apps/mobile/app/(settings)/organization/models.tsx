@@ -1,14 +1,14 @@
 import { MenuView } from "@expo/ui/community/menu";
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { useOrganizationModelDraft } from "@rakazo/chat-ui/organization-model";
-import type { ModelApiProtocol, OrganizationModelConnectInput } from "@rakazo/contracts";
+import { useOrganizationModelDraft } from "@secondfire/chat-ui/organization-model";
+import type { ModelApiProtocol, OrganizationModelConnectInput } from "@secondfire/contracts";
 import {
   MAX_MODEL_CONNECTION_LABEL,
   MODEL_API_PROTOCOLS,
   ORGANIZATION_MODEL_API_KEY_MIN_LENGTH,
-} from "@rakazo/contracts";
-import { modelApiKeyAdvice, organizationProviderChoices } from "@rakazo/i18n/model-provider";
+} from "@secondfire/contracts";
+import { modelApiKeyAdvice, organizationProviderChoices } from "@secondfire/i18n/model-provider";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text } from "react-native";

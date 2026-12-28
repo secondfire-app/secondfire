@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import type { ThreadSnapshot } from "@rakazo/contracts";
-import { runThreadSubscription } from "@rakazo/core";
+import type { ThreadSnapshot } from "@secondfire/contracts";
+import { runThreadSubscription } from "@secondfire/core";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
@@ -9,8 +9,8 @@ import { CHAT_QUEUE_QUERY } from "../../../lib/composer/secondfire-chat-queue";
 import { queryClient } from "../../../lib/query/query";
 import { useThreadSync } from "./use-thread-sync";
 
-vi.mock("@rakazo/core", async (original) => ({
-  ...(await original<typeof import("@rakazo/core")>()),
+vi.mock("@secondfire/core", async (original) => ({
+  ...(await original<typeof import("@secondfire/core")>()),
   runThreadSubscription: vi.fn(async () => {}),
 }));
 vi.mock("../../../lib/query/query", () => ({
@@ -20,7 +20,7 @@ vi.mock("../../../lib/query/query", () => ({
     invalidateQueries: vi.fn(async () => {}),
   },
 }));
-vi.mock("@rakazo/core/query", () => ({ fetchFresh: vi.fn(async () => []) }));
+vi.mock("@secondfire/core/query", () => ({ fetchFresh: vi.fn(async () => []) }));
 
 const ref = <T,>(current: T) => ({ current });
 

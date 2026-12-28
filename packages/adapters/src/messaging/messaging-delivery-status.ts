@@ -1,6 +1,6 @@
-import type { MessagingOutboundStatus } from "@rakazo/adapter-kit";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { isUniqueViolation } from "@rakazo/db";
+import type { MessagingOutboundStatus } from "@secondfire/adapter-kit";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import { isUniqueViolation } from "@secondfire/db";
 
 /**
  * Distinct delivery lifecycle states stored separately from outbox queue status:

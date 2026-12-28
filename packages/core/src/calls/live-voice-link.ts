@@ -2,12 +2,12 @@ import type {
   LiveVoiceClientMessage,
   LiveVoiceResume,
   LiveVoiceServerMessage,
-} from "@rakazo/contracts/voice-live";
+} from "@secondfire/contracts/voice-live";
 import {
   LIVE_VOICE_ALIVE_EVERY_MS,
   LIVE_VOICE_LOST_CLOSE_CODE,
   LIVE_VOICE_SILENT_MS,
-} from "@rakazo/contracts/voice-live";
+} from "@secondfire/contracts/voice-live";
 
 const BEAT_MS = 250;
 /** A device that stood still this long, as in sleep, cannot tell how the connection is. */

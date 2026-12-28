@@ -73,7 +73,7 @@ async function setUp(page: Page, shell: boolean) {
       });
     });
   }
-  await signup(page, `top-row-${randomUUID()}@rakazo.test`, "password12", "Sample");
+  await signup(page, `top-row-${randomUUID()}@secondfire.test`, "password12", "Sample");
   await completeOnboarding(page);
   const botId = activeBotId(page);
   await rpc(page, "onboarding/dismissFocus", { botId });

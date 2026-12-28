@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="secondfire_call_channel">Actief gesprek</string>
+  <!-- SECONDFIRE: brand -->
+  <string name="secondfire_call_title">Secondfire-gesprek</string>
+  <string name="secondfire_call_text">Microfoon is actief</string>
+  <string name="secondfire_call_answer">Opnemen</string>
+  <string name="secondfire_call_decline">Weigeren</string>
+</resources>

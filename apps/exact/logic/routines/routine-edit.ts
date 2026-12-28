@@ -1,6 +1,6 @@
-import type { Routine, RoutineEventTrigger } from "@rakazo/contracts";
-import { modelOptionKey } from "@rakazo/core/model-providers";
-import type { CronPreset, CronUnit } from "@rakazo/core/routine-presets";
+import type { Routine, RoutineEventTrigger } from "@secondfire/contracts";
+import { modelOptionKey } from "@secondfire/core/model-providers";
+import type { CronPreset, CronUnit } from "@secondfire/core/routine-presets";
 import {
   CRON_FREQ_LABELS,
   CRON_FREQS,
@@ -14,7 +14,7 @@ import {
   routineCopy,
   routineNeedsOneShotArm,
   routineScheduleUsesTime,
-} from "@rakazo/core/routine-presets";
+} from "@secondfire/core/routine-presets";
 import type { Result, Sources } from "../../app.contract.d.ts";
 import { rpc } from "../api/client.ts";
 import { eventFilterLabel, routineConditionDraft } from "./routine-event-filters.ts";

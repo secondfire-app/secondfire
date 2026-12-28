@@ -1,5 +1,5 @@
-import { BotSettingsValuesSchema } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { BotSettingsValuesSchema } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
 import {
   appendEventInTransaction,
   assertCanChangeBot,
@@ -18,8 +18,8 @@ import {
   SpaceLimitError,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   writeBotInstructions,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { uncertainEffectResult } from "../../approvals/approval-effect.js";
 import { updateChildBot } from "../../bots/child-bot-settings.js";
 import { archiveSpawnedBot, spawnBot } from "../../bots/child-bots.js";

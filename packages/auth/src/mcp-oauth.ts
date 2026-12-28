@@ -3,10 +3,10 @@ import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { mcp } from "@better-auth/mcp";
 import { createResourceServerChallenge } from "@better-auth/oauth-provider";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import {
@@ -77,7 +77,11 @@ export function mcpOAuthPlugins(
       resource,
       // SECONDFIRE: brand
       resources: [
-        { identifier: resource, name: secondfireDisplayCopy("Rakazo MCP"), allowedScopes: SCOPES },
+        {
+          identifier: resource,
+          name: secondfireDisplayCopy("Secondfire MCP"),
+          allowedScopes: SCOPES,
+        },
       ],
       loginPage: consentPage,
       consentPage,

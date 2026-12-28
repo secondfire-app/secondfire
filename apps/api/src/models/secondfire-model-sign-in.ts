@@ -1,4 +1,4 @@
-import type { KeptModelSettings } from "@rakazo/adapters";
+import type { KeptModelSettings } from "@secondfire/adapters";
 import {
   isChatGptPlanCredential,
   lockModelCredential,
@@ -6,11 +6,11 @@ import {
   parseModelSecret,
   readModelCredential,
   revokeChatGptPlanCredential,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { Prisma } from "@rakazo/db";
-import { isLockTimeout, withTransactionRetry } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import type { Prisma } from "@secondfire/db";
+import { isLockTimeout, withTransactionRetry } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import type { RouterDeps } from "../router.js";
 import { prepareModelReconnectSettings } from "./model-credentials.js";
 

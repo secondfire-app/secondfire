@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import type { PrismaClient } from "@rakazo/db";
-import { recordAuditEvent, tryRecordAuditEvent } from "@rakazo/db";
+import type { PrismaClient } from "@secondfire/db";
+import { recordAuditEvent, tryRecordAuditEvent } from "@secondfire/db";
 import type { PilotActor } from "./data-levels.js";
 import { PilotPermissionError } from "./data-levels.js";
 

@@ -1,18 +1,18 @@
 import { createRouterClient } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import type { BackgroundJob } from "@rakazo/adapter-kit";
+import type { BackgroundJob } from "@secondfire/adapter-kit";
 import {
   ConnectorAuthUnavailableError,
   connectionCleanupJob,
   connectionCleanupJobKey,
-} from "@rakazo/adapter-kit";
-import { providerScopeKey } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { CONNECTOR_AUTH_UNAVAILABLE } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
-import { connectionIn, IsolationError, runProviderTransaction } from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { providerScopeKey } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { CONNECTOR_AUTH_UNAVAILABLE } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
+import { connectionIn, IsolationError, runProviderTransaction } from "@secondfire/db";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { appHandler, createRouter, handle } from "../router-test-support.js";
@@ -67,7 +67,7 @@ describe("connections.begin", () => {
     const actor = {
       spaceId: "workspace-1",
       userId: "user-1",
-      email: "user@rakazo.test",
+      email: "user@secondfire.test",
       isDeploymentOwner: true,
     } satisfies Actor;
     const handler = new RPCHandler(createRouter(deps));
@@ -197,7 +197,7 @@ describe("connections.begin", () => {
             actor: {
               spaceId: "workspace-1",
               userId: "user-1",
-              email: "user@rakazo.test",
+              email: "user@secondfire.test",
               isDeploymentOwner: true,
             },
           },
@@ -777,7 +777,7 @@ describe("connections.begin", () => {
           actor: {
             spaceId: "workspace-1",
             userId: "user-1",
-            email: "user@rakazo.test",
+            email: "user@secondfire.test",
             isDeploymentOwner: true,
           },
         },
@@ -822,7 +822,7 @@ describe("integration setup authorization", () => {
             actor: {
               userId: "user",
               spaceId: "space",
-              email: "user@rakazo.test",
+              email: "user@secondfire.test",
               isDeploymentOwner: owner,
             },
           },
@@ -856,7 +856,7 @@ describe("integration setup authorization", () => {
           actor: {
             userId: "member",
             spaceId: "space",
-            email: "member@rakazo.test",
+            email: "member@secondfire.test",
             isDeploymentOwner: false,
           },
         },

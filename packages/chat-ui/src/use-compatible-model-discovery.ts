@@ -1,4 +1,4 @@
-import type { ModelProbeResult } from "@rakazo/core";
+import type { ModelProbeResult } from "@secondfire/core";
 import {
   compatibleModelDiscovery,
   createModelProbe,
@@ -6,7 +6,7 @@ import {
   initialModelProbeState,
   MODEL_DISCOVERY_DELAY_MS,
   sameCompatibleModelEndpoint,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { useCallback, useEffect, useState } from "react";
 import { useTimeout } from "./hooks.js";
 

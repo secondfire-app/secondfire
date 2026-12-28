@@ -1,4 +1,4 @@
-import { artifactPreviewKind } from "@rakazo/contracts";
+import { artifactPreviewKind } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import {
   attachmentComputerPath,

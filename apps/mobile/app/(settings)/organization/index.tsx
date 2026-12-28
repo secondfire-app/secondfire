@@ -1,8 +1,8 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { OrganizationPolicy } from "@rakazo/contracts";
-import { canDeleteOrganization, canManageOrganizationMembers } from "@rakazo/core";
-import { organizationPolicyRows } from "@rakazo/i18n/organization-policy";
+import type { OrganizationPolicy } from "@secondfire/contracts";
+import { canDeleteOrganization, canManageOrganizationMembers } from "@secondfire/core";
+import { organizationPolicyRows } from "@secondfire/i18n/organization-policy";
 import { useQuery } from "@tanstack/react-query";
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";

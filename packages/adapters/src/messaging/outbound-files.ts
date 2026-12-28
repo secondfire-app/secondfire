@@ -1,5 +1,5 @@
-import type { AdapterContext, ArtifactStore } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { AdapterContext, ArtifactStore } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
 
 export function attachmentLoader(
   deps: { prisma: PrismaClient; artifacts: Pick<ArtifactStore, "get"> },

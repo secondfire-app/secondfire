@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { sliceWellFormed, textBoundary } from "@rakazo/core";
+import { sliceWellFormed, textBoundary } from "@secondfire/core";
 import { redactKeptToolText } from "../../integrations/connector-safety.js";
 import type { ReadKind } from "../../runs/tools/secondfire-freefall-source.js"; // SECONDFIRE: command-lab
 import { RecoverySources } from "../../runs/tools/secondfire-freefall-source.js"; // SECONDFIRE: command-lab

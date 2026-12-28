@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient } from "@secondfire/db";
 import { afterEach, expect, it, vi } from "vitest";
 import { pilotThreadVoiceFields } from "./data-levels.js";
 

@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { SpaceBot } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { SpaceBot } from "@secondfire/contracts";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
 import type { ApiRequestContext } from "../api/api";

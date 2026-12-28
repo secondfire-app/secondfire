@@ -12,18 +12,18 @@ import type {
   AgentRunRequest,
   AgentRuntime,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import { createStreamingRedactor, PILOT_HELD_RUN_ERROR } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { createStreamingRedactor, PILOT_HELD_RUN_ERROR } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   createDb,
   createThreadEvents,
   provisionMessagingIdentity,
   runAsSystem,
-} from "@rakazo/db";
-import { guardedPilotRuntime } from "@rakazo/secondfire/runtime";
+} from "@secondfire/db";
+import { guardedPilotRuntime } from "@secondfire/secondfire/runtime";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { InMemoryRealtimeFanout } from "../../../notifications/realtime.js";
 import { FakeSandboxProvider } from "../../../providers/computer/fake/fake-sandbox.js";
@@ -114,7 +114,7 @@ describePostgres("The models of a Pilot run and Freefall's bridge to them, on Po
   let identity: { userId: string; spaceId: string; botId: string; threadId: string };
   let guest: string;
   const servers: Array<Awaited<ReturnType<typeof modelServer>>> = [];
-  const address = `pilot-bridge-${randomUUID()}@rakazo.test`;
+  const address = `pilot-bridge-${randomUUID()}@secondfire.test`;
   const sandbox = new FakeSandboxProvider() as unknown as SandboxProvider;
   const secretStore = { load: async (value: string) => value, store: async () => "" };
   const realtime = new InMemoryRealtimeFanout();
@@ -368,7 +368,7 @@ describePostgres("The models of a Pilot run and Freefall's bridge to them, on Po
       await system.bot.update({ where: { id: botId }, data: { computerId } });
       const { organizationId } = await system.space.findUniqueOrThrow({ where: { id: spaceId } });
       await system.user.create({
-        data: { id: guest, name: "Ospite", email: `${guest}@rakazo.test`, emailVerified: true },
+        data: { id: guest, name: "Ospite", email: `${guest}@secondfire.test`, emailVerified: true },
       });
       await system.member.create({
         data: {

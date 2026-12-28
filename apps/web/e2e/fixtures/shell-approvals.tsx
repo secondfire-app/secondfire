@@ -1,5 +1,5 @@
 import { I18nProvider } from "@lingui/react";
-import type { ActionApprovalRule, MessageBlock } from "@rakazo/contracts";
+import type { ActionApprovalRule, MessageBlock } from "@secondfire/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRoot } from "react-dom/client";
 import { AskCard } from "../../src/components/messages/AskCard";

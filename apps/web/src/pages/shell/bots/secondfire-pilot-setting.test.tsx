@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import type { Bot, PilotReceiver, SecondfirePilot } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import { toast } from "@rakazo/ui-web";
+import type { Bot, PilotReceiver, SecondfirePilot } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
+import { toast } from "@secondfire/ui-web";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {

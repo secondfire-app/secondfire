@@ -1,4 +1,4 @@
-import type { IntegrationCatalogResult } from "@rakazo/contracts";
+import type { IntegrationCatalogResult } from "@secondfire/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RunContext } from "../assembly/run-context.js";
 import { searchRunTools } from "./run-tool-search.js";

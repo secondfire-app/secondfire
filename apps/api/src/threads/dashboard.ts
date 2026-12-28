@@ -6,16 +6,16 @@ import type {
   DashboardListInput,
   DashboardListOutput,
   MessageBlock,
-} from "@rakazo/contracts";
-import { DASHBOARD_CARD_KINDS, GROUP_MEMBER_MIN } from "@rakazo/contracts";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { DASHBOARD_CARD_KINDS, GROUP_MEMBER_MIN } from "@secondfire/contracts";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
   businessVisibleWhere,
   memberVisibleWhere,
   safeIsSpaceOwner,
   storedMessageBlocks,
   visibleBotWhere,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { canReadThreadBlocks } from "./thread-message-pages.js";
 
 const PENDING_MESSAGE_SCAN = 500;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { createSealedBoxKey } from "@rakazo/core/node/sealed-box";
-import type { PrismaClient } from "@rakazo/db";
-import { createThreadMessage, runAsSystem, takeToolQuestionAnswer } from "@rakazo/db";
+import { createSealedBoxKey } from "@secondfire/core/node/sealed-box";
+import type { PrismaClient } from "@secondfire/db";
+import { createThreadMessage, runAsSystem, takeToolQuestionAnswer } from "@secondfire/db";
 
 // Stand in for the connected app while the model emulator holds the reply open.
 export async function seedQuestion(prisma: PrismaClient, botId: string) {

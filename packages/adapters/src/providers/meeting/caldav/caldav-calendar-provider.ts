@@ -8,14 +8,14 @@ import type {
   MeetingCalendarProvider,
   MeetingCalendarRelease,
   MeetingJoinRequest,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   MeetingCalendarConnectRejected,
   MeetingCalendarConnectUnavailable,
-} from "@rakazo/adapter-kit";
-import type { MeetingCalendarAccount } from "@rakazo/contracts";
-import { ClientError, sliceWellFormed } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import type { MeetingCalendarAccount } from "@secondfire/contracts";
+import { ClientError, sliceWellFormed } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { z } from "zod";
 import { ConnectorRedirectError } from "../../../mcp/remote-mcp.js";
 import { parseMeetingUrl } from "../../../meetings/meeting-link.js";
@@ -24,7 +24,7 @@ import { CalDavAuthError, CalDavClient, CalDavProtocolError } from "./caldav-cli
 import type { ICalOccurrence } from "./ical-events.js";
 import { expandCalendarObject, recurrenceBudget } from "./ical-events.js";
 
-/** Reserves and releases the meeting participant for a Rakazo session. */
+/** Reserves and releases the meeting participant for a Secondfire session. */
 export interface ScheduledMeetingBots {
   schedule(
     request: MeetingJoinRequest,

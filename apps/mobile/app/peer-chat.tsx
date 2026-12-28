@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import { ChatMarkdown } from "@rakazo/chat-ui/native";
-import { ReservedChatContent } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
-import type { PeerConversation } from "@rakazo/core";
+import { ChatMarkdown } from "@secondfire/chat-ui/native";
+import { ReservedChatContent } from "@secondfire/chat-ui/reserved-images"; // SECONDFIRE: data-levels
+import type { PeerConversation } from "@secondfire/core";
 import {
   botNameColor,
   displayName,
@@ -9,8 +9,8 @@ import {
   newestPageCards,
   peerConversations,
   productTextLines,
-} from "@rakazo/core";
-import { typeScale } from "@rakazo/ui-tokens";
+} from "@secondfire/core";
+import { typeScale } from "@secondfire/ui-tokens";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useRef } from "react";
 import type { ScrollViewInstance } from "react-native";

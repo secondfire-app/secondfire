@@ -1,9 +1,9 @@
-import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
-import type { RunStatus } from "@rakazo/contracts";
-import { FreefallStopReplySchema } from "@rakazo/contracts";
-import { ClientError, isSecondfirePilot, isTerminal } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { freefallAccess, Prisma } from "@rakazo/db";
+import type { AdapterContext, ComputerRef, SandboxProvider } from "@secondfire/adapter-kit";
+import type { RunStatus } from "@secondfire/contracts";
+import { FreefallStopReplySchema } from "@secondfire/contracts";
+import { ClientError, isSecondfirePilot, isTerminal } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { freefallAccess, Prisma } from "@secondfire/db";
 import { advisoryLock } from "../../../locks/advisory-lock.js";
 
 /** A computer start Stop burned: no work uses it again until the computer proves it ended. */

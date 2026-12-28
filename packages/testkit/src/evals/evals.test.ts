@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import type { AdapterContext, ConnectorCall } from "@rakazo/adapter-kit";
+import type { AdapterContext, ConnectorCall } from "@secondfire/adapter-kit";
 import { describe, expect, it } from "vitest";
 import type { EvalCase, Evidence } from "./cases.js";
 import {
@@ -80,7 +80,7 @@ const judgeDown: EvalJudge = async () => {
 };
 
 describe("eval web", () => {
-  it("serves this checkout's docs at the docs URLs the Rakazo skill links", async () => {
+  it("serves this checkout's docs at the docs URLs the Secondfire skill links", async () => {
     const web = evalWeb();
     const page = await web.fetch(
       // SECONDFIRE: brand

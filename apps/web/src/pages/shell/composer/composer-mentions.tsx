@@ -1,7 +1,7 @@
 import { t } from "@lingui/core/macro";
-import type { ComposerMention, ComposerMentionBinding, SlashActionId } from "@rakazo/core";
-import { composerMentionSegments, mentionChipKey } from "@rakazo/core";
-import { BotAvatar } from "@rakazo/ui-web"; // SECONDFIRE: flames
+import type { ComposerMention, ComposerMentionBinding, SlashActionId } from "@secondfire/core";
+import { composerMentionSegments, mentionChipKey } from "@secondfire/core";
+import { BotAvatar } from "@secondfire/ui-web"; // SECONDFIRE: flames
 import { Clock, Puzzle, User, X } from "lucide-react";
 import type { ComponentProps, ReactNode, Ref } from "react";
 import { Fragment, useState } from "react";

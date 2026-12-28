@@ -102,7 +102,7 @@ jobs:
             unset EXPO_PUBLIC_API_URL RAKAZO_PASSKEY_DEVELOPER_MODE RAKAZO_APPLE_TEAM_ID
             unset RAKAZO_EXPO_PROJECT_ID RAKAZO_EXPO_OWNER SENTRY_AUTH_TOKEN EAS_BUILD_PROFILE
             export EXPO_NO_DOTENV=1 EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1
-            pnpm --filter @rakazo/mobile exec expo prebuild --platform ios --no-install >/dev/null
+            pnpm --filter @secondfire/mobile exec expo prebuild --platform ios --no-install >/dev/null
           )
 
           check_case "with-ios"

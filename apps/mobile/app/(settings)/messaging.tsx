@@ -2,13 +2,13 @@ import type { MenuAction, MenuComponentRef } from "@expo/ui/community/menu";
 import { MenuView } from "@expo/ui/community/menu";
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { useMessagingLink } from "@rakazo/chat-ui/settings";
+import { useMessagingLink } from "@secondfire/chat-ui/settings";
 import type {
   MessagingAgentConnection,
   MessagingChannelMembership,
   MessagingInstallationSummary,
   MessagingStatus,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   isTelegramProvider,
   messagingChannelLabels,
@@ -16,7 +16,7 @@ import {
   messagingProviderName,
   messagingRequests,
   messagingSettingsApps,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { useFocusEffect, useRouter } from "expo-router";
 import type { ReactElement } from "react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";

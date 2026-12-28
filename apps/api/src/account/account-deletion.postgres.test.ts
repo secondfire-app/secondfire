@@ -9,16 +9,16 @@ import type {
   JobPublisher,
   PortableFile,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   checkpointAndRecordComputerWorkspace,
   ObjectAgentHomeStore,
   PrismaAgentHomeRecords,
   sandboxNotFoundError,
   teamBrowserProfileName,
-} from "@rakazo/adapters";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient, SpaceKeyRecord, SpaceKeyStore } from "@rakazo/db";
+} from "@secondfire/adapters";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient, SpaceKeyRecord, SpaceKeyStore } from "@secondfire/db";
 import {
   asSystem,
   ContentKeyRing,
@@ -33,7 +33,7 @@ import {
   lockSpaceForContentCreation,
   runAsSystem,
   SpaceDeletionInProgressError,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryObjectStorage } from "../../../../packages/adapters/src/storage/object-storage.test-support.js";
 import type { SpaceDeletionDeps } from "../spaces/space-deletion.js";
@@ -148,7 +148,7 @@ describePostgres("account deletion on bot computers (PostgreSQL)", () => {
       data: [ids.leaver, ids.stayer].map((id) => ({
         id,
         name: id,
-        email: `${id}@rakazo.test`,
+        email: `${id}@secondfire.test`,
         emailVerified: false,
       })),
     });

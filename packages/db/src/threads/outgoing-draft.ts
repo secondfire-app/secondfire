@@ -1,4 +1,4 @@
-import type { OutgoingDraft } from "@rakazo/contracts";
+import type { OutgoingDraft } from "@secondfire/contracts";
 import {
   CATALOG_APPROVAL_TOOL,
   draftBatchEntry,
@@ -6,7 +6,7 @@ import {
   OutgoingDraftValues,
   parseEmailAddressList,
   parseOptionalEmailAddressList,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { z } from "zod";
 import { JsonObject, readJsonColumn } from "../database/json-column.js";
 

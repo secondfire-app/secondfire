@@ -1,4 +1,4 @@
-import type { IncomingBotCall } from "@rakazo/contracts";
+import type { IncomingBotCall } from "@secondfire/contracts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { rpc } from "../api/api";
 import { startCall } from "./call-session";

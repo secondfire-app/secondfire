@@ -44,7 +44,7 @@ its prebuilt AAR. Drop both once expo-speech reports whether a voice is installe
 ## `expo-sharing@58.0.23.patch`
 
 Mobile share picker: dismissing the sheet cleared every staged file in the app
-group, including ones Rakazo had already imported or was still reading. The app
+group, including ones Secondfire had already imported or was still reading. The app
 releases each staged file itself once it has imported or discarded it, so the
 blanket `removeAll()` deleted files another share still needed — the next share
 opened empty or with a half-spent payload. The patch leaves the individual

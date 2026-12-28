@@ -13,9 +13,9 @@ import type {
   MutableModels,
 } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
-import type { AgentRunRequest, AgentRuntime, AgentRuntimeEvent } from "@rakazo/adapter-kit";
-import { normalizeRunError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { AgentRunRequest, AgentRuntime, AgentRuntimeEvent } from "@secondfire/adapter-kit";
+import { normalizeRunError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   PERSONAL_CLI_BILLING_REFUSAL,
@@ -200,7 +200,7 @@ describe.skipIf(process.platform === "win32")("Claude Code CLI provider", () => 
     expect(record.frames).toEqual([
       { type: "user", message: { role: "user", content: [{ type: "text", text: "Hi" }] } },
     ]);
-    // The inventory server lists Rakazo's tools and never runs one.
+    // The inventory server lists Secondfire's tools and never runs one.
     expect(record.tools.init?.protocolVersion).toBe("2025-06-18");
     expect(record.tools.tools).toEqual([
       { name: "lookup", description: tools[0]!.description, inputSchema: tools[0]!.parameters },
@@ -443,7 +443,7 @@ describe.skipIf(process.platform === "win32")("Claude Code CLI provider", () => 
     expect(events.at(-1)?.type).toBe("error");
   });
 
-  it("hands a tool call back to Rakazo and stops the CLI before it goes on", async () => {
+  it("hands a tool call back to Secondfire and stops the CLI before it goes on", async () => {
     const cli = fakeClaude("tool");
     const { events, message } = await run(hello);
 
@@ -922,7 +922,7 @@ describe("Claude Code bridge sources", () => {
       "sessions.ts",
     ].map((file) => {
       const source = readFileSync(fileURLToPath(new URL(`./${file}`, import.meta.url)), "utf8");
-      // The other: the folder whose saved sessions Rakazo removes once it no longer continues them.
+      // The other: the folder whose saved sessions Secondfire removes once it no longer continues them.
       const allowed = { "cli.ts": optIn, "sessions.ts": sessionsHome }[file];
       if (!allowed) return source;
       expect(source.split("\n").filter((line) => line === allowed)).toHaveLength(1);

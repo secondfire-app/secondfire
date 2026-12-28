@@ -1,7 +1,7 @@
-import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
-import type { RoutineWatch } from "@rakazo/contracts";
-import type { ComputerMode, PrismaClient } from "@rakazo/db";
-import { freefallAccess, parseComputerMode } from "@rakazo/db";
+import type { AdapterContext, ComputerRef, SandboxProvider } from "@secondfire/adapter-kit";
+import type { RoutineWatch } from "@secondfire/contracts";
+import type { ComputerMode, PrismaClient } from "@secondfire/db";
+import { freefallAccess, parseComputerMode } from "@secondfire/db";
 import {
   possibleHomePath,
   resolveComputerHomePath,

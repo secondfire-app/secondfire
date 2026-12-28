@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { i18n } from "@lingui/core";
-import type { BillingStatus, Bot } from "@rakazo/contracts";
-import { BOT_COLORS } from "@rakazo/contracts";
-import type * as UiWeb from "@rakazo/ui-web";
+import type { BillingStatus, Bot } from "@secondfire/contracts";
+import { BOT_COLORS } from "@secondfire/contracts";
+import type * as UiWeb from "@secondfire/ui-web";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
@@ -15,7 +15,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const billing = vi.hoisted(() => ({ status: null as Partial<BillingStatus> | null }));
 const writeText = vi.hoisted(() => vi.fn(async () => undefined));
 
-vi.mock("@rakazo/ui-web", async (importOriginal) => {
+vi.mock("@secondfire/ui-web", async (importOriginal) => {
   const actual = await importOriginal<typeof UiWeb>();
   const Plain = ({ children }: { children?: ReactNode }) => <>{children}</>;
   return {

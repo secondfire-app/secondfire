@@ -1,5 +1,5 @@
-import { ChatMarkdown } from "@rakazo/chat-ui/native";
-import { guide } from "@rakazo/secondfire-brand/guide";
+import { ChatMarkdown } from "@secondfire/chat-ui/native";
+import { guide } from "@secondfire/secondfire-brand/guide";
 import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, Text, View } from "react-native";

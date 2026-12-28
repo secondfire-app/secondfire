@@ -1,8 +1,8 @@
 import path from "node:path";
-import type { AgentToolExecutionResult, ProcessEvent } from "@rakazo/adapter-kit";
-import { redactSecrets } from "@rakazo/core";
-import { sandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import type { AgentToolExecutionResult, ProcessEvent } from "@secondfire/adapter-kit";
+import { redactSecrets } from "@secondfire/core";
+import { sandboxCommandTimeoutMs } from "@secondfire/core/node/sandbox-command";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { internalAgentToolResult } from "../../approvals/approval-effect.js";
 import type { HostComputerEnvironment } from "../../computers/host/host-computer-protocol.js";
 import { nativeShellCommandArgv } from "../../computers/host/native-shell.js";

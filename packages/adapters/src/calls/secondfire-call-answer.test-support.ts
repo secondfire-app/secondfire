@@ -1,6 +1,6 @@
-import type { RealtimeVoiceEvent } from "@rakazo/adapter-kit";
-import type { LiveVoiceServerMessage } from "@rakazo/contracts/voice-live";
-import { callLines } from "@rakazo/core";
+import type { RealtimeVoiceEvent } from "@secondfire/adapter-kit";
+import type { LiveVoiceServerMessage } from "@secondfire/contracts/voice-live";
+import { callLines } from "@secondfire/core";
 import { expect, vi } from "vitest";
 import { LIVE_VOICE_DELEGATION_REPLIES, LIVE_VOICE_TOOL_REPLIES } from "./live-voice.prompt.js";
 import { sayExactly } from "./secondfire-call-answer.prompt.js";

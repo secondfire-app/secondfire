@@ -1,4 +1,4 @@
-import { freefallAccess } from "@rakazo/db";
+import { freefallAccess } from "@secondfire/db";
 
 // A final explicit wait already gives the screen time to settle. Never shorten
 // an explicit settle interval or an intermediate wait before another input.

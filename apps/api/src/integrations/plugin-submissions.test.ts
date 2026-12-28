@@ -3,21 +3,21 @@ import {
   fetchAnonymousGitHubRepo,
   parsePluginDirectory,
   parsePluginSource,
-} from "@rakazo/adapters";
-import { writeEmailCopyDir } from "@rakazo/auth/test-email-copy";
+} from "@secondfire/adapters";
+import { writeEmailCopyDir } from "@secondfire/auth/test-email-copy";
 import {
   APPROVED_PLUGINS_PATH,
   INTEGRATION_CLAIMS_PATH,
   PLUGIN_SUBMISSION_PREVIEW_PATH,
   PLUGIN_SUBMISSIONS_PATH,
   PluginSubmissionSchema,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const preview = vi.hoisted(() => vi.fn());
 const remoteDetails = vi.hoisted(() => vi.fn());
-vi.mock("@rakazo/adapters", async (original) => ({
-  ...(await original<typeof import("@rakazo/adapters")>()),
+vi.mock("@secondfire/adapters", async (original) => ({
+  ...(await original<typeof import("@secondfire/adapters")>()),
   previewPluginInstall: preview,
   readRemoteMcpDetails: remoteDetails,
 }));

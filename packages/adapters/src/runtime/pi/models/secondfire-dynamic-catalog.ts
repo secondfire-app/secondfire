@@ -1,8 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import type { Api, Model, MutableModels } from "@earendil-works/pi-ai";
-import { canonicalPiProviderId, usableModelId } from "@rakazo/contracts";
-import { deadlineSignal } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import { canonicalPiProviderId, usableModelId } from "@secondfire/contracts";
+import { deadlineSignal } from "@secondfire/core";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { piBuiltinModels } from "./pi-builtin-models.js";
 import { liveModelCatalogEnabled } from "./pi-live-cache.js";
 import { savedModelOnly } from "./secondfire-catalog.js";

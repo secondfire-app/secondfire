@@ -1,4 +1,4 @@
-import { MailResults, NotesResults } from "@rakazo/contracts";
+import { MailResults, NotesResults } from "@secondfire/contracts";
 import { reportDesktopError } from "../system/monitoring.js";
 import { helperFailure } from "./mac-apps.js";
 import type { MacHelperAnswer } from "./mac-helper.js";

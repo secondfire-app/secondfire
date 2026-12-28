@@ -11,7 +11,7 @@ import {
 test("the account default applies to new bots and each bot can override it", async ({
   page,
 }, testInfo) => {
-  await signup(page, `brief-updates-${Date.now()}@rakazo.test`, "password12", "Tester");
+  await signup(page, `brief-updates-${Date.now()}@secondfire.test`, "password12", "Tester");
   await completeOnboarding(page);
   const settings = await openUserSettings(page, "general");
   const defaultSwitch = settings.getByTestId("short-replies-toggle");

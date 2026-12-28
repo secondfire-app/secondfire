@@ -7,10 +7,10 @@ import type {
   BackgroundJob,
   JobPublisher,
   MediaVideoJob,
-} from "@rakazo/adapter-kit";
-import { MediaGenerationError } from "@rakazo/adapter-kit";
-import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { MediaGenerationError } from "@secondfire/adapter-kit";
+import { ATTACHMENT_MAX_BYTES } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   billingConfiguration,
@@ -19,8 +19,8 @@ import {
   reconcileCreditPurchase,
   runAsSystem,
   runAsTenant,
-} from "@rakazo/db";
-import { setPersonalModelsEnabled } from "@rakazo/secondfire/model-grants"; // SECONDFIRE: model-grants
+} from "@secondfire/db";
+import { setPersonalModelsEnabled } from "@secondfire/secondfire/model-grants"; // SECONDFIRE: model-grants
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createModelCreditReconciler } from "../models/credits/model-credit-reconciler.js";
 import { serializeModelSecret } from "../models/model-secret.js"; // SECONDFIRE: model-grants

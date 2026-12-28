@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { ORPCError } from "@orpc/client";
-import type { AccountSecurity } from "@rakazo/contracts";
-import { IDENTITY_CONFIRMATION_REQUIRED } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import type { AccountSecurity } from "@secondfire/contracts";
+import { IDENTITY_CONFIRMATION_REQUIRED } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import type { ComponentProps, ReactNode } from "react";
 import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -16,7 +16,7 @@ import {
 } from "../../lib/auth/account-security";
 import { useIdentityConfirmation } from "./ConfirmIdentityDialog";
 
-vi.mock("@rakazo/ui-web", () => {
+vi.mock("@secondfire/ui-web", () => {
   const Plain = ({ children }: { children?: ReactNode }) => <>{children}</>;
   return {
     FieldError: ({ children }: { children?: ReactNode }) =>

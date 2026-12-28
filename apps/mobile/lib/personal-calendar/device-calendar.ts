@@ -4,8 +4,8 @@ import type {
   CalendarOperation,
   CalendarRef,
   CalendarResponse,
-} from "@rakazo/contracts";
-import { CalendarResults } from "@rakazo/contracts";
+} from "@secondfire/contracts";
+import { CalendarResults } from "@secondfire/contracts";
 import type { ExpoCalendar as AndroidCalendar, ExpoCalendarEvent } from "expo-calendar";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import { Platform } from "react-native";

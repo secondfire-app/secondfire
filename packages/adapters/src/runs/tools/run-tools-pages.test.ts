@@ -1,9 +1,9 @@
-import type { PageVisibility } from "@rakazo/contracts";
+import type { PageVisibility } from "@secondfire/contracts";
 import {
   PAGE_LIST_MAX_LIMIT,
   PAGE_SOURCE_MAX_BYTES,
   PAGE_TITLE_MAX_LENGTH,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import sharp from "sharp";
 import type { Mock } from "vitest";
 import { beforeEach, describe, expect, it, vi } from "vitest";

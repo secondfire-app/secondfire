@@ -4,9 +4,9 @@ import type {
   MessageBlock,
   ReplyPreview,
   ReplyQuote,
-} from "@rakazo/contracts";
-import type { createThreadMessageInTransaction, Prisma, ThreadEvents } from "@rakazo/db";
-import { appendEventInTransaction, touchGroupUpdatedAt } from "@rakazo/db";
+} from "@secondfire/contracts";
+import type { createThreadMessageInTransaction, Prisma, ThreadEvents } from "@secondfire/db";
+import { appendEventInTransaction, touchGroupUpdatedAt } from "@secondfire/db";
 import type { ThreadTarget } from "./thread-target.js";
 
 export async function keepPersonCall(

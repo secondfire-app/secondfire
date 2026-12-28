@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import type { LiveThreadMessage } from "@rakazo/core";
-import { resolveComposerSendPlan } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
+import type { LiveThreadMessage } from "@secondfire/core";
+import { resolveComposerSendPlan } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
 import { act, createElement } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";

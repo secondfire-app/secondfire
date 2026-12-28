@@ -1,4 +1,4 @@
-import { CalendarRef, PhoneCallFact } from "@rakazo/contracts";
+import { CalendarRef, PhoneCallFact } from "@secondfire/contracts";
 import { z } from "zod";
 
 export const callbacksEnabled = () => process.env.SECONDFIRE_PHONE_CALLBACKS === "1";

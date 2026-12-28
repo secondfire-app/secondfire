@@ -1,4 +1,4 @@
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { jsonResponse, mockSecureStore } from "../api/api-test-helpers";
 import { productionDeps } from "../calls/call-deps";

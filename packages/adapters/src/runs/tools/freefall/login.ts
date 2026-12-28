@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { FreefallLogin, FreefallPlan, PilotLogin } from "@rakazo/contracts";
-import { BotSecretAuth, BotSecretName, decodeLoginSecret } from "@rakazo/contracts";
-import { containsSecret, isRecord } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import type { FreefallLogin, FreefallPlan, PilotLogin } from "@secondfire/contracts";
+import { BotSecretAuth, BotSecretName, decodeLoginSecret } from "@secondfire/contracts";
+import { containsSecret, isRecord } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import { usableVaultFields, vaultFields } from "../../../secrets/vault/vault-access.js";
 import {
   loginFillRedactions,
@@ -47,7 +47,7 @@ export async function loginRefusal(ctx: RunContext, site: string, name: string) 
     where: { id: ctx.run.userId },
     select: { locale: true },
   });
-  const { default: catalog } = await import("@rakazo/i18n/secondfire-catalog", {
+  const { default: catalog } = await import("@secondfire/i18n/secondfire-catalog", {
     with: { type: "json" },
   });
   const locale = user?.locale ?? "en";

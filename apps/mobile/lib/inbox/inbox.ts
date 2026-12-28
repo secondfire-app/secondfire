@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import { formatShortHistoryDate, snoozeWakeDay } from "@rakazo/core";
+import { formatShortHistoryDate, snoozeWakeDay } from "@secondfire/core";
 import { dateLocaleForUi } from "../i18n/i18n";
 
 const DAY_MS = 86_400_000;

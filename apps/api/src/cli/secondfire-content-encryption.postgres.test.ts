@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { pollUntil } from "@rakazo/core";
+import { pollUntil } from "@secondfire/core";
 import {
   asSystem,
   beginPilotKeyChange,
@@ -9,7 +9,7 @@ import {
   LocalKeyProvider,
   masterKeysFromEnv,
   pilotKeysStay,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { expect, it } from "vitest";
 
 const cli = fileURLToPath(new URL("./content-encryption.ts", import.meta.url));

@@ -1,8 +1,8 @@
-import type { MessagingInboundAttachment } from "@rakazo/adapter-kit";
-import { unavailableFileLine } from "@rakazo/adapters";
-import { isAttachmentAudioMimeType } from "@rakazo/contracts";
-import { AttachmentValidationError, normalizeVoiceTranscript } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import type { MessagingInboundAttachment } from "@secondfire/adapter-kit";
+import { unavailableFileLine } from "@secondfire/adapters";
+import { isAttachmentAudioMimeType } from "@secondfire/contracts";
+import { AttachmentValidationError, normalizeVoiceTranscript } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 
 type InboundArtifact = { id: string; name: string; mimeType: string; size: number };
 

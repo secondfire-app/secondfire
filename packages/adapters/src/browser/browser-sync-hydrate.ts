@@ -4,12 +4,12 @@ import type {
   PageBrowserCommand,
   SandboxProvider,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import type { BrowserSyncStoredSite } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import type { BrowserSyncStoredSite } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { toComputerRef } from "../computers/screens/computer-support.js";
 import { loadBrowserSyncStateForSpace } from "./browser-sync-store.js";
 

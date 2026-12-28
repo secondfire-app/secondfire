@@ -1,5 +1,5 @@
 import type { Message } from "@earendil-works/pi-ai";
-import { modelImageLimitError } from "@rakazo/core";
+import { modelImageLimitError } from "@secondfire/core";
 import { omittedResult } from "../../runs/tools/secondfire-freefall-source.js"; // SECONDFIRE: command-lab
 import type { ContextSelectionOptions } from "./context-selection.js";
 import { shortenToolResultText } from "./context-selection.js";

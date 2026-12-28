@@ -1,15 +1,15 @@
-import type { JobPublisher } from "@rakazo/adapter-kit";
+import type { JobPublisher } from "@secondfire/adapter-kit";
 
-import { ACTIVE_RUN_STATUSES, computerUsingRuns, ONCE_ROUTINE_CRON } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import { ACTIVE_RUN_STATUSES, computerUsingRuns, ONCE_ROUTINE_CRON } from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
   isUniqueViolation,
   memberHasModelAccess,
   PROACTIVE_PREFIX,
   STRATEGIC_INITIATIVE_NONCE_PREFIX,
   THREAD_LOCK_TRANSACTION_OPTIONS,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { modelCreditBillingEnabled } from "../runs/turn/run-model.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
 import { proactivePrompt } from "./proactive.prompt.js";
@@ -17,7 +17,7 @@ import { initiativePrompt } from "./strategic-initiative.prompt.js";
 
 const PROACTIVE_INTERVAL_MS = 4 * 60 * 60 * 1000;
 
-export { isPersonalCheckIn, PROACTIVE_PREFIX } from "@rakazo/db";
+export { isPersonalCheckIn, PROACTIVE_PREFIX } from "@secondfire/db";
 
 const STRATEGIC_INITIATIVE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 // A failed check-in usually means the bot's model setup is broken; retrying daily only repeats it.

@@ -4,14 +4,14 @@ import type {
   ConnectorCall,
   ConnectorEvent,
   ConnectorTool,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   ComposioConnector,
   FakeComposioClient,
   FakeWebProvider,
   RAKAZO_DOCS_URLS,
-} from "@rakazo/adapters";
-import { secondfirePublishedCopy } from "@rakazo/core/published-copy"; // SECONDFIRE: brand
+} from "@secondfire/adapters";
+import { secondfirePublishedCopy } from "@secondfire/core/published-copy"; // SECONDFIRE: brand
 import { CUSTOMER_SUPPORT_PROVIDERS, CUSTOMER_SUPPORT_TOOLS } from "./service-contract.js";
 
 export const INBOX = [
@@ -38,7 +38,7 @@ export type ServiceCall = {
   botId?: string;
 };
 
-/** The offline web, except that the docs pages the Rakazo skill links serve this checkout's docs. */
+/** The offline web, except that the docs pages the Secondfire skill links serve this checkout's docs. */
 export function evalWeb(): FakeWebProvider {
   const web = new FakeWebProvider();
   const docs = new URL("../../../../docs/", import.meta.url);

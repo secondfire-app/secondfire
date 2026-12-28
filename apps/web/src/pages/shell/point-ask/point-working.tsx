@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ThreadMessage } from "@rakazo/contracts";
-import type { GroupAvatarMember } from "@rakazo/ui-web";
-import { GroupAvatar } from "@rakazo/ui-web";
+import type { ThreadMessage } from "@secondfire/contracts";
+import type { GroupAvatarMember } from "@secondfire/ui-web";
+import { GroupAvatar } from "@secondfire/ui-web";
 
 export function pointPhrase(
   activity: string,

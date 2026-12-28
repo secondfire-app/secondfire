@@ -3,7 +3,7 @@ import { createInterface } from "node:readline";
 import { cliEnv, stopProcessTree } from "../../../cli-models/cli-process.js";
 
 /**
- * Runs the official `claude` executable found on the server's PATH, exactly as installed. Rakazo
+ * Runs the official `claude` executable found on the server's PATH, exactly as installed. Secondfire
  * never signs it in, never reads its sign-in, and never passes it a key: the operator signs in
  * once with `claude auth login`, or opts in to the CLI's own headless token below, and every
  * model request is the CLI's own.
@@ -20,8 +20,8 @@ export const CLAUDE_CODE_MIN_VERSION = "2.1.280";
 const OPT_IN_TOKEN_NAME = "CLAUDE_CODE_OAUTH_TOKEN";
 
 /**
- * Documented CLI settings. Rakazo owns the conversation, its compaction, memory and instructions,
- * so the CLI keeps none of its own, and every Rakazo tool is listed to the model up front.
+ * Documented CLI settings. Secondfire owns the conversation, its compaction, memory and instructions,
+ * so the CLI keeps none of its own, and every Secondfire tool is listed to the model up front.
  */
 const BRIDGE_ENV = {
   DISABLE_AUTOUPDATER: "1",

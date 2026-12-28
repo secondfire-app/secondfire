@@ -1,11 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
-import type { Me, SettingsScope, ThinkingLevel } from "@rakazo/contracts";
+import type { Me, SettingsScope, ThinkingLevel } from "@secondfire/contracts";
 import {
   modelConnectionNames,
   modelRoutingDirty,
   providerDisplayName,
   savedCompatibleEndpointMatches,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   clampCatalogThinkingLevel,
   compatibleConnectionReady,
@@ -17,12 +17,12 @@ import {
   modelConnectRequest,
   popularModelProvidersFirst,
   savedCompatibleModelIds,
-} from "@rakazo/core";
-import { fetchFresh } from "@rakazo/core/query";
-import { modelDisconnectWarning } from "@rakazo/i18n/model-disconnect";
-import { localizeModelEntry } from "@rakazo/i18n/model-provider";
-import { signInLeftOpenText } from "@rakazo/i18n/secondfire-model-sign-in"; // SECONDFIRE: chatgpt-app-access
-import { toast } from "@rakazo/ui-web";
+} from "@secondfire/core";
+import { fetchFresh } from "@secondfire/core/query";
+import { modelDisconnectWarning } from "@secondfire/i18n/model-disconnect";
+import { localizeModelEntry } from "@secondfire/i18n/model-provider";
+import { signInLeftOpenText } from "@secondfire/i18n/secondfire-model-sign-in"; // SECONDFIRE: chatgpt-app-access
+import { toast } from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useCopyText } from "../../lib/copy-text";

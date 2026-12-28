@@ -1,5 +1,5 @@
 import http from "node:http";
-import { FREEFALL_BROWSER_PATTERN } from "@rakazo/core"; // SECONDFIRE: command-lab
+import { FREEFALL_BROWSER_PATTERN } from "@secondfire/core"; // SECONDFIRE: command-lab
 import { afterEach, describe, expect, it } from "vitest";
 import { controlDesktop, MAX_COMPUTER_CONTROL_RESPONSE_BYTES } from "./computer-control.js";
 import {

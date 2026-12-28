@@ -1,4 +1,4 @@
-import type { Bot, BotAvatarSet } from "@rakazo/contracts";
+import type { Bot, BotAvatarSet } from "@secondfire/contracts";
 import { displayName } from "../bots/display-name.js";
 import { everyoneWords, groupMentionNames } from "./group-mentions.js";
 

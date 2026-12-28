@@ -1,4 +1,4 @@
-import { ClientError } from "@rakazo/core";
+import { ClientError } from "@secondfire/core";
 import type { Prisma, PrismaClient } from "../database/client.js";
 
 function month(now: Date) {

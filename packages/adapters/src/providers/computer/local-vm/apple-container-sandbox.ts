@@ -8,10 +8,10 @@ import type {
   PageBrowserCommand,
   PageBrowserResult,
   SandboxStopOptions,
-} from "@rakazo/adapter-kit";
-import { SandboxUnavailableError } from "@rakazo/adapter-kit";
-import { COMPUTER_CACHE_ENV, imageBootCommand } from "@rakazo/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { SandboxUnavailableError } from "@secondfire/adapter-kit";
+import { COMPUTER_CACHE_ENV, imageBootCommand } from "@secondfire/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { RawExecEvent } from "../../../computers/sandbox/exec-computer.js";
 import {
   RawExecChannel,
@@ -236,7 +236,7 @@ export class AppleContainerSandboxProvider extends ImageComputerSandbox {
     const record = await this.inspect(name, context.signal);
     if (record?.status?.state !== "running") return false;
     if (!waitsForFirewall(record)) return true;
-    // One started outside Rakazo, or by a start that was cut short, has no firewall yet.
+    // One started outside Secondfire, or by a start that was cut short, has no firewall yet.
     const probe = `[ -e ${FIREWALL_READY} ] && echo ready || echo waiting`;
     const { stdout } = await this.cliRun(
       ["exec", "--workdir", "/", name, "/bin/sh", "-c", probe],

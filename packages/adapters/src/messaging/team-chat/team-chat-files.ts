@@ -1,6 +1,6 @@
-import { ATTACHMENT_MAX_COUNT } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { storedMessageBlocks } from "@rakazo/db";
+import { ATTACHMENT_MAX_COUNT } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { storedMessageBlocks } from "@secondfire/db";
 
 export function mentionEditFileKey(message: { kind: string; engagementReason?: string | null }) {
   const reason = message.engagementReason;

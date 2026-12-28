@@ -13,8 +13,8 @@ import {
   retryDelayMs,
   spaceAvailabilityGeneration,
   waitForSpaceChange,
-} from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { RefObject } from "react";
 import { useEffect, useRef } from "react";
 import type { ApiRequestContext } from "../api/api";

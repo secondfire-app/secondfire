@@ -1,6 +1,6 @@
-import type { Actor, AgentImportSetupState } from "@rakazo/contracts";
-import { mapConcurrent } from "@rakazo/core";
-import { JsonColumnMismatchError, readJsonColumn, reportJsonColumnOnce } from "@rakazo/db";
+import type { Actor, AgentImportSetupState } from "@secondfire/contracts";
+import { mapConcurrent } from "@secondfire/core";
+import { JsonColumnMismatchError, readJsonColumn, reportJsonColumnOnce } from "@secondfire/db";
 import { z } from "zod";
 import type { AgentImportServices } from "./agent-import.js";
 

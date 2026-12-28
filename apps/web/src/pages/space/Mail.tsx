@@ -1,9 +1,14 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Bot, MailFolderView, MailLabelDto, MailThreadSummaryDto } from "@rakazo/contracts";
-import { MAIL_FOLDERS } from "@rakazo/contracts";
-import { botsForMailboxClaim, followStream, selectedMailbox } from "@rakazo/core";
-import { writeSaved } from "@rakazo/core/query";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type {
+  Bot,
+  MailFolderView,
+  MailLabelDto,
+  MailThreadSummaryDto,
+} from "@secondfire/contracts";
+import { MAIL_FOLDERS } from "@secondfire/contracts";
+import { botsForMailboxClaim, followStream, selectedMailbox } from "@secondfire/core";
+import { writeSaved } from "@secondfire/core/query";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import {
   Button,
   buttonVariants,
@@ -28,7 +33,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,

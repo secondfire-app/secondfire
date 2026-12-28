@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
-import type { RunErrorTranslator } from "@rakazo/core";
+import type { RunErrorTranslator } from "@secondfire/core";
 
 export function modelRetryLabel(
   activity: { modelRetry?: boolean; quotaRetryAt?: number } | undefined,

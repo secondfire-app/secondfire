@@ -7,10 +7,10 @@ import {
   previewPluginInstall,
   skillReadFromTool,
   withSecretPersistence,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { buildSkillMd, pollUntil } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { buildSkillMd, pollUntil } from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
   createDb,
   createOrganizationForUser,
@@ -18,7 +18,7 @@ import {
   lockSpacePolicy,
   runAsSystem,
   runAsTenant,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createAgentSkillsService } from "../bots/agent-skills.js";
 import type { RouterDeps } from "../router.js";

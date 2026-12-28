@@ -1,4 +1,4 @@
-import { meetingTranscriptMessage } from "@rakazo/contracts";
+import { meetingTranscriptMessage } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import { accountDisplay, displayMessageBlock, displayName } from "./display-name.js";
 

@@ -1,4 +1,8 @@
-import { credentialModelSettings, modelSettingsFields, modelSettingsRequest } from "@rakazo/core";
+import {
+  credentialModelSettings,
+  modelSettingsFields,
+  modelSettingsRequest,
+} from "@secondfire/core";
 import { describe, expect, it, vi } from "vitest";
 import { liveCatalogEntry } from "../runtime/pi/models/pi-live-catalog.js";
 import { resolveRuntimeModel } from "../runtime/pi/pi-runtime-models.js";

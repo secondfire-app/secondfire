@@ -1,4 +1,4 @@
-import type { McpSourcePreset } from "@rakazo/contracts";
+import type { McpSourcePreset } from "@secondfire/contracts";
 import { mcpAppLogo } from "./mcp-app-logos.js";
 
 type SourcePreset = McpSourcePreset & {

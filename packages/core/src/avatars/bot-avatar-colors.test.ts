@@ -1,5 +1,5 @@
-import { BOT_COLOR_LIST } from "@rakazo/contracts";
-import { darkTokens, lightTokens, webDarkTokens, webLightTokens } from "@rakazo/ui-tokens";
+import { BOT_COLOR_LIST } from "@secondfire/contracts";
+import { darkTokens, lightTokens, webDarkTokens, webLightTokens } from "@secondfire/ui-tokens";
 import { describe, expect, it } from "vitest";
 import {
   botEyeInk,

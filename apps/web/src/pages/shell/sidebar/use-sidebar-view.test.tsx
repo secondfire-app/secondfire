@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { setupI18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import type { Space } from "@rakazo/contracts";
+import type { Space } from "@secondfire/contracts";
 import { act, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";

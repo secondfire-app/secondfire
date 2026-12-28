@@ -1,19 +1,19 @@
 import { randomUUID } from "node:crypto";
-import type { ComputerRef, PilotClosing } from "@rakazo/adapter-kit";
+import type { ComputerRef, PilotClosing } from "@secondfire/adapter-kit";
 import {
   pilotTurnOffJob,
   pilotTurnOffJobKey,
   SandboxRequestRejectedError,
-} from "@rakazo/adapter-kit";
-import type { PilotComputer, PilotPageCommand } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import type { PilotComputer, PilotPageCommand } from "@secondfire/contracts";
 import {
   FreefallStopReplySchema,
   PILOT_TURN_MS,
   PilotComputerReplySchema,
   PilotPageReplySchema,
-} from "@rakazo/contracts";
-import { keepPilotBrowser, leavePilotBrowser } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { keepPilotBrowser, leavePilotBrowser } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { announceComputerStatus } from "../../../computers/computer-status-events.js";
 import type { RunContext } from "../../assembly/run-context.js";
 import type { ExecutorDeps } from "../../executor/executor-deps.js";

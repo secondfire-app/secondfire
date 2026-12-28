@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { pickWorkStatus } from "@rakazo/secondfire-brand/work-continuity";
+import { pickWorkStatus } from "@secondfire/secondfire-brand/work-continuity";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DependencyList, RefObject } from "react";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";

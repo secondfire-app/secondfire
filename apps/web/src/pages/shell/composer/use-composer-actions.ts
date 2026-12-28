@@ -8,7 +8,7 @@ import type {
   MessageReaction,
   ThreadMessage,
   ThreadSnapshot,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   attachmentMaxBytes,
   attachmentMaxCount,
@@ -16,8 +16,8 @@ import {
   isAttachmentImageMimeType,
   MAX_REPLY_QUOTES,
   THREAD_MESSAGE_TEXT_MAX_LENGTH,
-} from "@rakazo/contracts";
-import type { ComposerMention } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { ComposerMention } from "@secondfire/core";
 import {
   applyThreadSendReceipt,
   attachmentsForThread,
@@ -35,8 +35,8 @@ import {
   sendDestination,
   shownBotThreadId,
   transitionSend,
-} from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { stopPilotChat } from "../../../components/computers/secondfire-pilot"; // SECONDFIRE: freefall-engine

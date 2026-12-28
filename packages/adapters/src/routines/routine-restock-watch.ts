@@ -1,6 +1,6 @@
-import type { RestockObservation, RoutineWatchState } from "@rakazo/contracts";
-import { urlSite } from "@rakazo/core/egress";
-import { getLogger } from "@rakazo/logging";
+import type { RestockObservation, RoutineWatchState } from "@secondfire/contracts";
+import { urlSite } from "@secondfire/core/egress";
+import { getLogger } from "@secondfire/logging";
 import { isEgressRefused } from "../network/network-address.js";
 import type { SafeWebFetchOptions } from "../web/web-ssrf.js";
 import { decodeWebText, fetchSafeWebBytes, WebHttpError } from "../web/web-ssrf.js";

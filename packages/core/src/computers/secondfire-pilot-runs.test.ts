@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { pilotCardTexts } from "@rakazo/contracts";
+import type { MessageBlock } from "@secondfire/contracts";
+import { pilotCardTexts } from "@secondfire/contracts";
 import { expect, it } from "vitest";
 import { pilotRunEnds } from "./secondfire-pilot-runs.js";
 

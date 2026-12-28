@@ -7,15 +7,15 @@ import {
   FakeSandboxProvider,
   hashUserDeviceToken,
   USER_DEVICE_LIMIT,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import {
   USER_DEVICE_PAIR_PATH,
   USER_DEVICE_PATH,
   USER_DEVICE_SESSION_PATH,
   userDeviceListSchema,
-} from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import { lockOwner, runAsSystem } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
+import { lockOwner, runAsSystem } from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { sessionCookieHeader } from "../../../../packages/testkit/src/index.js";
 import type { AppHandles } from "../app.js";

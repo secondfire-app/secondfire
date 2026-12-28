@@ -1,4 +1,4 @@
-import { mcpOAuthEnvReferences } from "@rakazo/contracts";
+import { mcpOAuthEnvReferences } from "@secondfire/contracts";
 import type { OAuthMaterial } from "./mcp-oauth.js";
 
 export function mcpBearerHeader(secret: string): string {

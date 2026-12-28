@@ -1,4 +1,4 @@
-import type { CollectionField } from "@rakazo/contracts";
+import type { CollectionField } from "@secondfire/contracts";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildRecordSubmitValues,

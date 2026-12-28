@@ -1,9 +1,9 @@
 import { MenuView } from "@expo/ui/community/menu";
 import { useLingui } from "@lingui/react/macro";
-import type { AuditEventFilter } from "@rakazo/contracts";
-import { AUDIT_OUTCOMES } from "@rakazo/contracts";
-import type { AuditFilterDraft } from "@rakazo/core";
-import { auditFilter, auditRoleChange, localDateKey } from "@rakazo/core";
+import type { AuditEventFilter } from "@secondfire/contracts";
+import { AUDIT_OUTCOMES } from "@secondfire/contracts";
+import type { AuditFilterDraft } from "@secondfire/core";
+import { auditFilter, auditRoleChange, localDateKey } from "@secondfire/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 import { useState } from "react";

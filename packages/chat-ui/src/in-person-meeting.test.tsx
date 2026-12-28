@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
-import { messageTextFits, threadSendInput } from "@rakazo/contracts";
-import type { Recording, RecordingStore } from "@rakazo/core";
+import { messageTextFits, threadSendInput } from "@secondfire/contracts";
+import type { Recording, RecordingStore } from "@secondfire/core";
 import {
   ClientError,
   meetingDestination,
   meetingTranscriptMessage,
   parseMessagingCommand,
-} from "@rakazo/core";
-import { deferred, flush } from "@rakazo/core/test-async";
+} from "@secondfire/core";
+import { deferred, flush } from "@secondfire/core/test-async";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";

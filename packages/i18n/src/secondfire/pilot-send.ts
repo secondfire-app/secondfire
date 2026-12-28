@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import { pilotCardTexts as wire } from "@rakazo/contracts";
+import { pilotCardTexts as wire } from "@secondfire/contracts";
 import { pilotCardView } from "./pilot-card.js";
 
 /** A value that still reads well beside its label. A longer one is shown under all of them. */

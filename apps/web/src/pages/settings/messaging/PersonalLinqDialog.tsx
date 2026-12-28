@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { PersonalLinqConnection, PersonalLinqProvider } from "@rakazo/contracts";
+import type { PersonalLinqConnection, PersonalLinqProvider } from "@secondfire/contracts";
 import {
   Button,
   Dialog,
@@ -15,7 +15,7 @@ import {
   OptionSelect,
   toast,
   useCopyText,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { CheckIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useSave } from "../../../lib/query/query";

@@ -1,6 +1,6 @@
-import type { AgentRunModel } from "@rakazo/adapter-kit";
-import type { ModelRoleChoice } from "@rakazo/contracts";
-import { modelRoleConnectionId } from "@rakazo/contracts";
+import type { AgentRunModel } from "@secondfire/adapter-kit";
+import type { ModelRoleChoice } from "@secondfire/contracts";
+import { modelRoleConnectionId } from "@secondfire/contracts";
 import type { ModelLocation } from "../../../models/secondfire-model-location.js";
 
 export const reservedMemoryRecallEnabled = true;

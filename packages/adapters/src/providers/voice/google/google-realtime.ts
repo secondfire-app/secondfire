@@ -4,8 +4,8 @@ import type {
   RealtimeVoiceEvent,
   RealtimeVoiceSession,
   RealtimeVoiceSessionRequest,
-} from "@rakazo/adapter-kit";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { getLogger } from "@secondfire/logging";
 import { openRealtimeSocket } from "../../../voice/realtime-ws.js";
 import { SpokenTurn } from "../../../voice/secondfire-held-reply.js"; // SECONDFIRE: phone-callbacks
 import { pcm16ToUlaw, resamplePcm16, ulawToPcm16 } from "./google-audio.js";

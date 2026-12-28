@@ -10,14 +10,14 @@ import type {
   PageBrowserResult,
   UnreferencedMachine,
   UnreferencedMachineRecords,
-} from "@rakazo/adapter-kit";
-import { SandboxUnavailableError } from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
+import { SandboxUnavailableError } from "@secondfire/adapter-kit";
 import {
   COMPUTER_CACHE_ENV,
   imageBootCommand,
   shellQuote,
-} from "@rakazo/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
+import { getLogger } from "@secondfire/logging";
 import { Agent, request as httpRequest } from "undici";
 import WebSocket from "ws";
 import type { RawExecEvent } from "../../../computers/sandbox/exec-computer.js";

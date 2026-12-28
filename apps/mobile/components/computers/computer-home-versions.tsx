@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { homeVersionChoices } from "@rakazo/core";
+import { homeVersionChoices } from "@secondfire/core";
 import type { ReactElement } from "react";
 import { useState } from "react";
 import { Alert, View } from "react-native";

@@ -3,15 +3,15 @@ import type {
   JobQueueOrder,
   MessagingInboundMessage,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import type { MessagingDelivery } from "@rakazo/adapters";
-import { abortableDelay } from "@rakazo/core";
+} from "@secondfire/adapter-kit";
+import type { MessagingDelivery } from "@secondfire/adapters";
+import { abortableDelay } from "@secondfire/core";
 import type {
   MessagingIdentityRequest,
   PrismaClient,
   ProvisionedMessagingIdentity,
   ThreadEvents,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import type {
   InboundAttachmentStore,
   InboundVoiceTranscriber,

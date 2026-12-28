@@ -1,10 +1,10 @@
-import type { ByokTier, ComputerBrowser, ComputerSize } from "@rakazo/contracts";
+import type { ByokTier, ComputerBrowser, ComputerSize } from "@secondfire/contracts";
 import {
   ByokTierSchema,
   ComputerBrowserSchema,
   ComputerSizeSchema,
   computerSizesUpTo,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";

@@ -5,12 +5,12 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { serve } from "@hono/node-server";
-import type { ComputerRef } from "@rakazo/adapter-kit";
+import type { ComputerRef } from "@secondfire/adapter-kit";
 import {
   ComputerBrowserProvider,
   DockerSandboxProvider,
   FakeSandboxProvider,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import { describe, expect, it } from "vitest";
 import {
   assertContactsExport,

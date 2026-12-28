@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ThreadMessage } from "@rakazo/contracts";
-import { Button } from "@rakazo/ui-web";
+import type { ThreadMessage } from "@secondfire/contracts";
+import { Button } from "@secondfire/ui-web";
 import { FileText } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { SubagentBlock } from "../../../components/messages/SubagentCard";

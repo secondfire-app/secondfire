@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import type { PilotFacts, PilotGesture } from "@rakazo/contracts";
-import { PilotPageReplySchema } from "@rakazo/contracts";
+import type { PilotFacts, PilotGesture } from "@secondfire/contracts";
+import { PilotPageReplySchema } from "@secondfire/contracts";
 import { expect, it } from "vitest";
 import { hasCardNumber, pilotTargetName, pilotVerdict } from "./secondfire-pilot-gesture.js";
 

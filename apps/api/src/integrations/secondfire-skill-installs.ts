@@ -1,7 +1,7 @@
-import type { Actor } from "@rakazo/contracts";
-import type { Prisma } from "@rakazo/db";
-import { requireSkillEditor } from "@rakazo/secondfire/data-levels";
-import { pilotEnabled } from "@rakazo/secondfire/runtime";
+import type { Actor } from "@secondfire/contracts";
+import type { Prisma } from "@secondfire/db";
+import { requireSkillEditor } from "@secondfire/secondfire/data-levels";
+import { pilotEnabled } from "@secondfire/secondfire/runtime";
 
 export async function requireSkillInstallRemoval(
   tx: Pick<Prisma.TransactionClient, "agentSkill" | "$queryRaw">,

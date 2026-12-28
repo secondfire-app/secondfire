@@ -1,5 +1,5 @@
-import type { ThreadMessage } from "@rakazo/contracts";
-import { pilotCardTexts } from "@rakazo/contracts";
+import type { ThreadMessage } from "@secondfire/contracts";
+import { pilotCardTexts } from "@secondfire/contracts";
 import { ACTIVE_RUN_STATUSES } from "../runs/run-state.js";
 import { isToolActivityBlock } from "../runs/tool-activity.js";
 

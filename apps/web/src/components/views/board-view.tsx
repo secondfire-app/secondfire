@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { CollectionField, CollectionRecord } from "@rakazo/contracts";
-import { collectionRecordTitle, formatFieldValue } from "@rakazo/core";
+import type { CollectionField, CollectionRecord } from "@secondfire/contracts";
+import { collectionRecordTitle, formatFieldValue } from "@secondfire/core";
 import {
   Empty,
   EmptyDescription,
@@ -8,7 +8,7 @@ import {
   EmptyMedia,
   EmptyTitle,
   useColumnDrag,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { SquareKanban } from "lucide-react";
 import { useId } from "react";
 

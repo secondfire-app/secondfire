@@ -1,5 +1,5 @@
 {
-  "name": "@rakazo/exact",
+  "name": "@secondfire/exact",
   "private": true,
   "scripts": {
     "parity": "node ../../scripts/feature-map/parity.mjs",
@@ -10,11 +10,11 @@
   },
   "dependencies": {
     "@orpc/contract": "1.16.2",
-    "@rakazo/contracts": "workspace:*",
-    "@rakazo/core": "workspace:*",
-    "@rakazo/i18n": "workspace:*",
-    "@rakazo/logging": "workspace:*",
-    "@rakazo/ui-tokens": "workspace:*",
+    "@secondfire/contracts": "workspace:*",
+    "@secondfire/core": "workspace:*",
+    "@secondfire/i18n": "workspace:*",
+    "@secondfire/logging": "workspace:*",
+    "@secondfire/ui-tokens": "workspace:*",
     "zod": "4.6.7"
   },
   "devDependencies": {

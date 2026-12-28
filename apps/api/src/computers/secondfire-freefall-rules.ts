@@ -1,4 +1,4 @@
-import { ClientError, isFreefallEnabled } from "@rakazo/core";
+import { ClientError, isFreefallEnabled } from "@secondfire/core";
 import {
   accountPreferencesChangesScope,
   listFreefallAllowRules,
@@ -7,7 +7,7 @@ import {
   removePilotLogin,
   stopTemporaryGrant,
   temporaryGrants,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import type { RouterContext } from "../routes/context.js";
 
 export function secondfireFreefallRuleRoutes({ authed, deps }: RouterContext) {

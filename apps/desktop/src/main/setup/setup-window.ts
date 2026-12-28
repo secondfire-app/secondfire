@@ -1,7 +1,7 @@
 import path from "node:path";
-import type { DesktopReachability, DesktopSetup } from "@rakazo/contracts";
-import { parseServerHeaders } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging";
+import type { DesktopReachability, DesktopSetup } from "@secondfire/contracts";
+import { parseServerHeaders } from "@secondfire/contracts";
+import { bestEffort } from "@secondfire/logging";
 import { app, BrowserWindow, screen, shell } from "electron";
 import { desktop } from "../desktop-state.js";
 import { desktopDirection, desktopLocale, desktopMessages, t } from "../i18n.js";
@@ -247,7 +247,7 @@ type SetupIpcDeps = {
   applyPendingLinks: () => void;
 };
 
-/** The setup window's IPC. The channel map keeps a connected Rakazo server from calling any of it. */
+/** The setup window's IPC. The channel map keeps a connected Secondfire server from calling any of it. */
 export function registerSetupIpc({
   userDataDir,
   appOpener,

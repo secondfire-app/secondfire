@@ -1,4 +1,4 @@
-import type { Bot, ThinkingLevel } from "@rakazo/contracts";
+import type { Bot, ThinkingLevel } from "@secondfire/contracts";
 
 type Selected = { provider: string; modelId: string; credentialId?: string | null };
 

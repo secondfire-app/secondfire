@@ -1,4 +1,4 @@
-import type { PageWidgetLayout } from "@rakazo/contracts";
+import type { PageWidgetLayout } from "@secondfire/contracts";
 import type { CSSProperties, ReactNode } from "react";
 import { isValidElement, useCallback, useContext, useState } from "react";
 import { isPageIcon } from "../icon-names.js";

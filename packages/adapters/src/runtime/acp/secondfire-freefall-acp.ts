@@ -1,5 +1,5 @@
-import type { AgentRunModel, AgentRunRequest } from "@rakazo/adapter-kit";
-import { PILOT_HELD_RUN_ERROR } from "@rakazo/core";
+import type { AgentRunModel, AgentRunRequest } from "@secondfire/adapter-kit";
+import { PILOT_HELD_RUN_ERROR } from "@secondfire/core";
 import type { FreefallSource } from "../../runs/tools/secondfire-freefall-source.js";
 import { resultSource } from "../../runs/tools/secondfire-freefall-source.js";
 import type { AgentSession } from "./acp-sessions.js";

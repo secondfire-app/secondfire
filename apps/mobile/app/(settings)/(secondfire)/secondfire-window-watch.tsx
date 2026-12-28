@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { WindowWatchOutcome, WindowWatchProposal } from "@rakazo/contracts";
+import type { WindowWatchOutcome, WindowWatchProposal } from "@secondfire/contracts";
 import { Stack } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Button, Image, Pressable, ScrollView, Text, View } from "react-native";

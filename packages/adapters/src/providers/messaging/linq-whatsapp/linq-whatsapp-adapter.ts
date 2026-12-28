@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { parseRetryAfter } from "@rakazo/core";
+import { parseRetryAfter } from "@secondfire/core";
 import type {
   Adapter,
   AdapterPostableMessage,

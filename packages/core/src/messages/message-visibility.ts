@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { canReactToThreadMessage, peerReceiptMarksUnread } from "@rakazo/contracts";
+import type { MessageBlock } from "@secondfire/contracts";
+import { canReactToThreadMessage, peerReceiptMarksUnread } from "@secondfire/contracts";
 import { isPeerReplyBlock } from "../peers/peer-exchanges.js";
 import { messageReaction } from "./message-reactions.js";
 

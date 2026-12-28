@@ -1,14 +1,14 @@
-import type { JobPublisher } from "@rakazo/adapter-kit";
-import { routineWakeupJob } from "@rakazo/adapter-kit";
-import { firstWatchCheck } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { isOneShotRoutineCrons, nextCronDateAcross } from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { JobPublisher } from "@secondfire/adapter-kit";
+import { routineWakeupJob } from "@secondfire/adapter-kit";
+import { firstWatchCheck } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { isOneShotRoutineCrons, nextCronDateAcross } from "@secondfire/core";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   assertCanChangeLockedBot,
   restoreBotUnderComputerQuota,
   withTransactionRetry,
-} from "@rakazo/db";
+} from "@secondfire/db";
 
 interface ResumeDeps {
   prisma: PrismaClient;

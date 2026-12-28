@@ -1,8 +1,8 @@
-import type { CloudAccountProvider } from "@rakazo/adapters";
-import { cloudAccountProviders, isRecommendedCatalogModel } from "@rakazo/adapters";
-import type { Actor, CloudAccount, CloudAccountConnect } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import { deploymentModelChangesScope } from "@rakazo/db";
+import type { CloudAccountProvider } from "@secondfire/adapters";
+import { cloudAccountProviders, isRecommendedCatalogModel } from "@secondfire/adapters";
+import type { Actor, CloudAccount, CloudAccountConnect } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import { deploymentModelChangesScope } from "@secondfire/db";
 import {
   getComputerProviderSettings,
   updateComputerProviderSettings,

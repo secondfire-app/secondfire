@@ -55,6 +55,7 @@ const APPROVED_PHRASES = [/\bKoala Manager\b/g];
 
 /** These files name the old spelling in order to count it or to replace it. */
 const SELF_FILES = new Set([
+  "scripts/secondfire/name/exceptions.json", // Includes immutable migration paths.
   "scripts/checks/secondfire-rename-ratchet.mjs",
   "scripts/checks/secondfire-rename-ratchet.test.mjs",
   "scripts/checks/secondfire-rename-ratchet.baseline.json",

@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { formatBillingAmount } from "@rakazo/i18n/billing";
-import { Button, cn, Field, FieldLabel, Input } from "@rakazo/ui-web";
+import { formatBillingAmount } from "@secondfire/i18n/billing";
+import { Button, cn, Field, FieldLabel, Input } from "@secondfire/ui-web";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { EMAIL_CODE_LENGTH, EmailCodeInput } from "../../components/account/EmailCodeInput";

@@ -1,6 +1,14 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ComputerProviderSettings as Settings } from "@rakazo/contracts";
-import { Button, Field, FieldLabel, FormActions, Input, OptionSelect, toast } from "@rakazo/ui-web";
+import type { ComputerProviderSettings as Settings } from "@secondfire/contracts";
+import {
+  Button,
+  Field,
+  FieldLabel,
+  FormActions,
+  Input,
+  OptionSelect,
+  toast,
+} from "@secondfire/ui-web";
 import { Unplug } from "lucide-react";
 import type { FormEvent } from "react";
 import { useEffect, useId, useState } from "react";

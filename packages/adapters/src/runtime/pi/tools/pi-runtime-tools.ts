@@ -8,9 +8,9 @@ import type {
   AgentToolExecutionResult,
   ConnectorTool,
   ModelCallObserver,
-} from "@rakazo/adapter-kit";
-import { FLEET_TOOL_NAMES } from "@rakazo/contracts";
-import { redactSecrets } from "@rakazo/core";
+} from "@secondfire/adapter-kit";
+import { FLEET_TOOL_NAMES } from "@secondfire/contracts";
+import { redactSecrets } from "@secondfire/core";
 import { MAX_APPROVAL_DETAIL_LENGTH } from "../../../approvals/approval-ask.js";
 import {
   isInternalAgentToolResult,

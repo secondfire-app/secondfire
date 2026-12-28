@@ -1,5 +1,5 @@
 import { get } from "node:http";
-import type { RakazoDesktopOAuthCallback } from "@rakazo/contracts";
+import type { SecondfireDesktopOAuthCallback } from "@secondfire/contracts";
 import { expect, it } from "vitest";
 import { openBrowserAuth } from "./browser-auth.js";
 import { oauthCallbackFrom } from "./oauth-callback.js";
@@ -19,7 +19,7 @@ async function received(port: number, ...queries: string[]) {
       }).on("error", reject);
     });
   try {
-    const value = await new Promise<RakazoDesktopOAuthCallback>((resolve, reject) => {
+    const value = await new Promise<SecondfireDesktopOAuthCallback>((resolve, reject) => {
       openBrowserAuth(
         `https://auth.example.com/authorize?${new URLSearchParams({ redirect_uri: redirect, state: "state-fake" })}`,
         {

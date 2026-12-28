@@ -1,9 +1,9 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
-import { locationSecrets } from "@rakazo/core";
-import { toolEffectIdempotencyKey } from "@rakazo/core/node/approval-effect-key";
-import type * as DbModule from "@rakazo/db";
-import type { PrismaClient } from "@rakazo/db";
-import { loadRunTurnState, retireIntroTurnCheckpoint } from "@rakazo/db";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
+import { locationSecrets } from "@secondfire/core";
+import { toolEffectIdempotencyKey } from "@secondfire/core/node/approval-effect-key";
+import type * as DbModule from "@secondfire/db";
+import type { PrismaClient } from "@secondfire/db";
+import { loadRunTurnState, retireIntroTurnCheckpoint } from "@secondfire/db";
 import { expect, it, vi } from "vitest";
 import { namedAgentTools } from "../../runtime/pi/tools/pi-runtime-tools.js";
 import {
@@ -21,7 +21,7 @@ import {
 } from "./run-context.js";
 
 const saved = vi.hoisted(() => ({ blob: "" }));
-vi.mock("@rakazo/db", async (importOriginal) => ({
+vi.mock("@secondfire/db", async (importOriginal) => ({
   ...(await importOriginal<typeof DbModule>()),
   saveRunTurnCheckpoint: async (...args: unknown[]) => {
     saved.blob = String(args[4]);

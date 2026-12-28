@@ -3,8 +3,8 @@ import {
   CLIENT_UPDATE_REQUIRED_STATUS,
   compareBuilds,
   SERVER_BUILD_HEADER,
-} from "@rakazo/contracts";
-import { toast } from "@rakazo/ui-web";
+} from "@secondfire/contracts";
+import { toast } from "@secondfire/ui-web";
 import { voiceWorkInProgress } from "../calls/call-activity";
 import {
   composerBlocksRequiredReload,

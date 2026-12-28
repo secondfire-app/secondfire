@@ -1,6 +1,6 @@
-import type { Actor } from "@rakazo/contracts";
-import { canonicalPiProviderId } from "@rakazo/contracts";
-import { connectedModelChoices as pickerModelChoices } from "@rakazo/core";
+import type { Actor } from "@secondfire/contracts";
+import { canonicalPiProviderId } from "@secondfire/contracts";
+import { connectedModelChoices as pickerModelChoices } from "@secondfire/core";
 import { listAvailablePiCatalog } from "../runtime/pi/models/pi-catalog-availability.js";
 import type { PiCatalogEntry } from "../runtime/pi/models/pi-models.js";
 import { listPiCatalog, offeredCatalog } from "../runtime/pi/models/pi-models.js";

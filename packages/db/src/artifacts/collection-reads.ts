@@ -1,5 +1,5 @@
-import type { CollectionField } from "@rakazo/contracts";
-import { ClientError, localDayOfIso } from "@rakazo/core";
+import type { CollectionField } from "@secondfire/contracts";
+import { ClientError, localDayOfIso } from "@secondfire/core";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 import { groupsOf } from "./collection-groups.js";
 import type { Tally } from "./collection-tally.js";

@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
-import type { Me } from "@rakazo/contracts";
-import { shellQuote } from "@rakazo/core";
+import type { Me } from "@secondfire/contracts";
+import { shellQuote } from "@secondfire/core";
 
 export function serverAdminCopy(setup: NonNullable<Me["serverAdminSetup"]>, email: string) {
   if (setup.role === "admin") return { title: t`You're a server admin` };

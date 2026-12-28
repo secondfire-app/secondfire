@@ -1,6 +1,6 @@
-import type { ReplyQuote, ThreadMessage } from "@rakazo/contracts";
-import type { SendState } from "@rakazo/core";
-import { isPendingSendMessage, newestMessageSeq, unmatchedSends } from "@rakazo/core";
+import type { ReplyQuote, ThreadMessage } from "@secondfire/contracts";
+import type { SendState } from "@secondfire/core";
+import { isPendingSendMessage, newestMessageSeq, unmatchedSends } from "@secondfire/core";
 
 /** A text send shown in its chat before its stored message arrives. */
 export type PendingSend = SendState & {

@@ -1,5 +1,5 @@
-import type { CalendarResponse, NativeDeviceOperation } from "@rakazo/contracts";
-import { nativeDeviceApp } from "@rakazo/contracts";
+import type { CalendarResponse, NativeDeviceOperation } from "@secondfire/contracts";
+import { nativeDeviceApp } from "@secondfire/contracts";
 
 const errors = {
   location: {

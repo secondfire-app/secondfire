@@ -1,4 +1,4 @@
-import { isServerUnreachable } from "@rakazo/core";
+import { isServerUnreachable } from "@secondfire/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { selectedSpaceId, subscribeSessionRejected } from "../api/api";
 import {

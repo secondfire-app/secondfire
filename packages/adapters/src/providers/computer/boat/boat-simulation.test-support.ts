@@ -1,5 +1,5 @@
 import { FetchError } from "@boatdev/sdk";
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { vi } from "vitest";
 import { FakeBoatApi } from "./boat-sandbox.test-support.js";
 

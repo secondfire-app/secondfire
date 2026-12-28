@@ -1,13 +1,13 @@
-import type { McpServer, MessageBlock, RpcInput, RpcOutput } from "@rakazo/contracts";
-import { MCP_OAUTH_CLIENT_REQUIRED } from "@rakazo/contracts";
-import type { AppConnectBlock } from "@rakazo/core";
+import type { McpServer, MessageBlock, RpcInput, RpcOutput } from "@secondfire/contracts";
+import { MCP_OAUTH_CLIENT_REQUIRED } from "@secondfire/contracts";
+import type { AppConnectBlock } from "@secondfire/core";
 import {
   appOAuthRequest,
   errorCode,
   mcpEndpointRequiresOAuthClient,
   remoteMcpServerEdit,
   remoteMcpServerUpdate,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { useEffect, useRef, useState } from "react";
 
 export function useAppConnectAccount(

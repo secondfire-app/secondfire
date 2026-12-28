@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { PAGE_RUNTIME_PATH } from "@rakazo/core";
+import { PAGE_RUNTIME_PATH } from "@secondfire/core";
 import { captureScreenshot } from "../helpers/helpers";
 
 test("ColumnSeries draws a comparison series in quiet grey beside the primary one", async ({

@@ -1,12 +1,12 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { isImportSetupVerifiable } from "@rakazo/core/import-setup";
-import type { LiveThreadMessage } from "@rakazo/core/live-thread";
+import type { MessageBlock } from "@secondfire/contracts";
+import { isImportSetupVerifiable } from "@secondfire/core/import-setup";
+import type { LiveThreadMessage } from "@secondfire/core/live-thread";
 import {
   cloudAgentHttpsUrl,
   helperCardState,
   isPendingTakeoverComputer,
   outgoingDraftPresentation,
-} from "@rakazo/core/thread-cards";
+} from "@secondfire/core/thread-cards";
 import type { Result } from "../../app.contract.d.ts";
 import { need } from "../bots/import-status.ts";
 

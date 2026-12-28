@@ -1,4 +1,4 @@
-import type { AgentImportNeed, AgentImportPlan, AgentImportSource } from "@rakazo/contracts";
+import type { AgentImportNeed, AgentImportPlan, AgentImportSource } from "@secondfire/contracts";
 
 type ImportNeedMessage = { id: string; message: string; values?: Record<string, string> };
 

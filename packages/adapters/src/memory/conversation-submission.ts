@@ -1,7 +1,7 @@
-import type { BackgroundJobPayloads, JobTransaction } from "@rakazo/adapter-kit";
-import { memoryRetainTurnJob, memoryRetainTurnRecoveryJobKey } from "@rakazo/adapter-kit";
-import { spacePaused } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import type { BackgroundJobPayloads, JobTransaction } from "@secondfire/adapter-kit";
+import { memoryRetainTurnJob, memoryRetainTurnRecoveryJobKey } from "@secondfire/adapter-kit";
+import { spacePaused } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import type { RunContext } from "../runs/assembly/run-context.js";
 import {
   answeredSteeringMessageIds,

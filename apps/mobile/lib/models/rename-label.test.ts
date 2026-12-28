@@ -1,4 +1,4 @@
-import { MAX_MODEL_CONNECTION_LABEL } from "@rakazo/contracts";
+import { MAX_MODEL_CONNECTION_LABEL } from "@secondfire/contracts";
 import { expect, it } from "vitest";
 import { renameLabel } from "./rename-label";
 

@@ -1,5 +1,5 @@
-import { canonicalPiProviderId } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { canonicalPiProviderId } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
 import { modelProviderConfigured } from "../providers/model/openai-chatgpt/provider-id.js"; // SECONDFIRE: chatgpt-app-access
 
 /**

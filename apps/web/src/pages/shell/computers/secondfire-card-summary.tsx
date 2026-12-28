@@ -1,5 +1,5 @@
-import type { cardSummary, PilotSendSummary } from "@rakazo/i18n/secondfire-freefall-actions";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger, cn } from "@rakazo/ui-web";
+import type { cardSummary, PilotSendSummary } from "@secondfire/i18n/secondfire-freefall-actions";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger, cn } from "@secondfire/ui-web";
 import { ChevronDown } from "lucide-react";
 import { SecondfireLoginSummary } from "./secondfire-login-summary";
 

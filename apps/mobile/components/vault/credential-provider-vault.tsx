@@ -1,7 +1,7 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { BotSecretMetadata, CredentialProvidersStatus } from "@rakazo/contracts";
-import { CREDENTIAL_PROVIDER_LIMIT, providerLoginSources } from "@rakazo/contracts";
+import type { BotSecretMetadata, CredentialProvidersStatus } from "@secondfire/contracts";
+import { CREDENTIAL_PROVIDER_LIMIT, providerLoginSources } from "@secondfire/contracts";
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { Alert } from "react-native";
 import { accountRpcQuery, targetRpcQuery } from "../../lib/query/query";

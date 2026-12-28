@@ -72,7 +72,7 @@ test("Secondfire copy stays clear of old names outside Lingui", async () => {
       if (file.endsWith("secondfire-update-messages.ts") && line.includes('":'))
         check(file + i, line.slice(line.indexOf('":') + 2));
       else if (
-        !/^(import |} from "@rakazo\/)/.test(line) &&
+        !/^(import |} from "@secondfire\/)/.test(line) &&
         !line.includes('value.replaceAll("Rakazo",')
       ) {
         const text = line

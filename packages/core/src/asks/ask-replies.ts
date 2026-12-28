@@ -1,4 +1,4 @@
-import type { MessageBlock } from "@rakazo/contracts";
+import type { MessageBlock } from "@secondfire/contracts";
 import { isQuestionAskBlock } from "./ask-kind.js";
 
 export { askDetailIsMarkdown, askOptionLetter, isQuestionAskBlock } from "./ask-kind.js";

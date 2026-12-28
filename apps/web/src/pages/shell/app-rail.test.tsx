@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import type { RakazoDesktop, WorkspaceAppDescriptor } from "@rakazo/contracts";
-import { WORKSPACE_APPS } from "@rakazo/contracts";
-import { TooltipProvider } from "@rakazo/ui-web";
+import type { SecondfireDesktop, WorkspaceAppDescriptor } from "@secondfire/contracts";
+import { WORKSPACE_APPS } from "@secondfire/contracts";
+import { TooltipProvider } from "@secondfire/ui-web";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -147,7 +147,10 @@ it("switches between organizations, marking unread chats in the others", async (
 
 it.each([
   ["in a browser", undefined],
-  ["with a native Windows frame", { platform: "win32", nativeWindowFrame: true } as RakazoDesktop],
+  [
+    "with a native Windows frame",
+    { platform: "win32", nativeWindowFrame: true } as SecondfireDesktop,
+  ],
 ] as const)("aligns the top of the rail with the sidebar %s", async (_surface, desktop) => {
   window.rakazoDesktop = desktop;
   await render("/app", WORKSPACE_APPS);
@@ -162,7 +165,7 @@ it.each([
 });
 
 it("clears the macOS window controls at the top of the narrow rail", async () => {
-  window.rakazoDesktop = { platform: "darwin" } as RakazoDesktop;
+  window.rakazoDesktop = { platform: "darwin" } as SecondfireDesktop;
   expect(isWideAppRail()).toBe(false);
   await render("/app", WORKSPACE_APPS);
   const rail = host.querySelector('[data-testid="app-rail"]')!;
@@ -174,7 +177,7 @@ it("clears the macOS window controls at the top of the narrow rail", async () =>
 });
 
 it("widens the rail to fit frameless desktop window controls", async () => {
-  window.rakazoDesktop = { platform: "linux" } as RakazoDesktop;
+  window.rakazoDesktop = { platform: "linux" } as SecondfireDesktop;
   expect(isWideAppRail()).toBe(true);
   await render("/app", WORKSPACE_APPS);
   const rail = host.querySelector('[data-testid="app-rail"]')!;
@@ -184,7 +187,7 @@ it("widens the rail to fit frameless desktop window controls", async () => {
 });
 
 it("starts the collapsed bots sidebar level with the rail's first tile below the macOS window controls", async () => {
-  window.rakazoDesktop = { platform: "darwin" } as RakazoDesktop;
+  window.rakazoDesktop = { platform: "darwin" } as SecondfireDesktop;
   await render("/app/collapsed", WORKSPACE_APPS);
   const header = host
     .querySelector('[data-testid="restore-bots-sidebar"]')!

@@ -1,4 +1,4 @@
-import type { AuditEvent, AuditEventFilter, AuditOutcome } from "@rakazo/contracts";
+import type { AuditEvent, AuditEventFilter, AuditOutcome } from "@secondfire/contracts";
 
 export type AuditFilterDraft = {
   actorLabel?: string;

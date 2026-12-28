@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import type { AdapterContext, AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
+import type { AdapterContext, AgentRunRequest, AgentRuntime } from "@secondfire/adapter-kit";
 import {
   clearThread,
   createDb,
@@ -9,17 +9,17 @@ import {
   LeaseHeldError,
   runAsSystem,
   runAsTenant,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import {
   assertPilotThreadExportAllowed,
   pilotRunHasRestrictedData,
   pilotRuntimeWithPermissions,
-} from "@rakazo/secondfire/data-levels";
+} from "@secondfire/secondfire/data-levels";
 import {
   createSecondfireEntry,
   listSecondfireEntries,
   reviewDuplicates,
-} from "@rakazo/secondfire/memory/arkbrain-secondfire-memory";
+} from "@secondfire/secondfire/memory/arkbrain-secondfire-memory";
 import { expect, it, vi } from "vitest";
 import * as z from "zod";
 import { loadAgentMemory } from "../../../memory/memory-context.js";

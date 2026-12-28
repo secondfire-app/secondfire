@@ -1,9 +1,9 @@
-import type { MessagingInboundMessage } from "@rakazo/adapter-kit";
+import type { MessagingInboundMessage } from "@secondfire/adapter-kit";
 import {
   MESSAGING_INBOUND_SETTLE_MAX_ATTACHMENTS,
   messagingInboundSettleJobKey,
   messagingInboundSettleQueue,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   filesNotReceivedReply,
   inboundArrivalTime,
@@ -17,21 +17,21 @@ import {
   sealSettleText,
   stoppedSince,
   wakeRun,
-} from "@rakazo/adapters";
-import { ATTACHMENT_MAX_COUNT } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import { ATTACHMENT_MAX_COUNT } from "@secondfire/contracts";
 import {
   messageBlockForArtifact,
   parseMessagingCommand,
   promptTextForAttachments,
-} from "@rakazo/core";
-import type { ProvisionedMessagingIdentity } from "@rakazo/db";
+} from "@secondfire/core";
+import type { ProvisionedMessagingIdentity } from "@secondfire/db";
 import {
   accountDeactivated,
   advanceLastInboundAt,
   SpaceDeletionInProgressError,
   spacePaused,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { storeInboundAttachments, transcribeStoredAttachments } from "../inbound-attachments.js";
 import type { MessagingInboundDeps } from "../messaging-inbound.js";
 import {

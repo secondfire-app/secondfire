@@ -1,5 +1,5 @@
-import { FREEFALL_BROWSER_PATTERN, isRecord } from "@rakazo/core";
-import { freefallAccess } from "@rakazo/db";
+import { FREEFALL_BROWSER_PATTERN, isRecord } from "@secondfire/core";
+import { freefallAccess } from "@secondfire/db";
 import { argumentGiven } from "../../bots/update-bot-patch.js";
 import type { RunContext } from "../assembly/run-context.js";
 import type { ReadKind } from "./secondfire-freefall-source.js";
