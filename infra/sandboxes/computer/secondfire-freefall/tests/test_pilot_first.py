@@ -195,6 +195,28 @@ class FirstPageTest(PageTest):
                     found = self.start("/reads", ready=moves.clear)
                     self.assertEqual((found.get("done"), "slow" in found, len(moves)), ("done", slow, 1), found)
 
+    def test_nothing_is_called_whole_once_another_tab_is_in_front_or_the_time_is_over(self):
+        real = pilot_gate.Gate.between
+
+        def tab():
+            tabs.append(self.lab.client.call("Target.createTarget", {"url": self.lab.site + "/data"})["targetId"])
+            while self.lab.browser.front_tab(self.lab.port)[0] != tabs[-1]:
+                time.sleep(0.02)
+
+        for name, meanwhile in (("another tab", tab), ("the time", lambda: time.sleep(2.2))):
+            tabs, calls = [], [None]
+
+            def between(gate, meanwhile=meanwhile, calls=calls):
+                if not calls:
+                    calls.append(meanwhile())
+                return real(gate)
+
+            with self.subTest(name), patch.object(pilot_page, "LOADS_S", 2), patch.object(pilot_gate.Gate, "between", between):
+                found = self.start("/reads", ready=calls.clear)
+                self.assertEqual((found.get("done"), found.get("slow"), len(calls)), ("done", True, 1), found)
+            for one in tabs:
+                self.lab.client.call("Target.closeTarget", {"targetId": one})
+
     def test_the_rest_of_one_page_does_not_count_for_the_next(self):
         frame, times = pilot_page.page_secrets.main_frame, iter(range(1000))
         with patch.object(pilot_page, "LOADS_S", 1.5), patch.object(

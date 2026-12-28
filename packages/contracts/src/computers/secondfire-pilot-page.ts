@@ -281,6 +281,8 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     }),
     /** Asks to be told when the site surely let it in. */
     entry: z.literal(true).optional(),
+    /** Asks to be told when its page says that it did not. */
+    wrong: z.literal(true).optional(),
     expiresAt: z.number().int().positive(),
     own: PilotOwnSchema,
     sites,
@@ -452,6 +454,8 @@ export const PilotPageReplySchema = z.union([
       slow: z.literal(true).optional(),
       /** Of a login: its site then gave the very page that it had turned away to the one that asks for a password. */
       entered: z.literal(true).optional(),
+      /** Of a login: the site took it, and then its page still asked for a password, or marked a field as wrong. */
+      wrong: z.literal(true).optional(),
       /** Of a login: the seal of the address of the job, when its site had turned it away to that page. */
       turned: digest.optional(),
       /** Of the first page: the seal of its address, when the site gave that very one and asks for no password. */

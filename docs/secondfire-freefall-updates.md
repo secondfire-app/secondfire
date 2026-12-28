@@ -60,10 +60,10 @@ This is a test of a controlled document. An arbitrary application can run its ow
 - Pilot's computer can reach any address the server can, also on a private network.
 - One person can take all the places for the computers of Pilot.
 - On the web a link to Pilot's screen is tied to the browser that got it, but not yet the connection which that page opens.
-- Pilot knows that a login got in only on a site that sends the browser from the address of the job to a page that asks for the password, and then gives that very address. On any other site a second question for the password in the same job, for example before a payment, is a doubt: Pilot does not send the login again there, and the person goes on by themselves. «Always allow» stays the first time, and ends when that happens in [two jobs in a row](#a-saved-login).
-- A site that says in its page that the login was wrong, with an answer that looks good and no field for the password, is told as one that nobody knows got in, not as a refusal.
+- Pilot knows that a login got in only on a site that sends the browser from the address of the job to a page that asks for the password, and then gives that very address. On any other site a second question for the password in the same job, for example before a payment, is a doubt: Pilot does not send the login again there, and the person goes on by themselves. «Always allow» stays the first time, and ends after a doubt in [two jobs in a row](#a-saved-login).
+- A site that says only in words that the login was wrong, with an answer that looks good, no field for the password and no field marked as wrong, is not understood. Pilot says that it sent the login, no more. «Always allow» stays, so **on such a site a wrong password goes out once in every job**, until somebody reads the page and takes the yes back. To end the yes there by itself would end it also on the sites where the login works and nothing proves it.
 - A value that a site gave just now and that looks like a word or a number of the page, such as `scuro` or `2027`, is not hidden in what the bot reads. The sign-in it belongs to is not kept.
-- A server that stops right as a site refuses a saved login leaves «Always allow» as it was, so the next job tries that login once more.
+- A server that stops right as a site refuses a saved login never hears of the refusal. The next job takes that login for a doubt, so it may try once more.
 
 When the end of a job is not sure, the server writes in its log why, as `pilot.end_unsure` with one or more fixed words (`PILOT_DOUBTS`), such as `answer` for a request the site never answered. They hold nothing of the page, its address or the person.
 
@@ -109,7 +109,7 @@ After the yes to a job the supervisor turns on a second computer, beside the bot
 
 It needs a Docker server where every computer has its own network. With `SANDBOX_SCREEN_NETWORK=internal`, where all share one, Pilot does no job. Several installations may use the same Docker server: each turns off only what is its own. One installation has one supervisor.
 
-**Updates.** A server asks the supervisor for sign-ins and files only when that supervisor says that it knows them. With one of the version before, Pilot signs in at every job, passes no file, and its computer goes off as always. **Update, or go back to an earlier version, only with Pilot off for every bot and no job of Pilot open**, also none that waits for its person. A server of the version before does not know the links to Pilot's screen and would open one that this version refuses, and the two versions do not agree on how a person gives the browser back. A job that is open during an update, or a return to the version before, is not taken up again, because in the earlier version Pilot worked in the bot's own browser. A card from before allows nothing: the job is told as uncertain when it had done something, or as not started. What was on hold there is never let go, and its pages are closed when the job's time is over.
+**Updates.** A server asks the supervisor for sign-ins and files only when that supervisor says that it knows them. With one of the version before, Pilot signs in at every job, passes no file, and its computer goes off as always. **Update, or go back to an earlier version, only with Pilot off for every bot and no job of Pilot open**, also none that waits for its person. A server of the version before does not know the links to Pilot's screen and would open one that this version refuses, and the two versions do not agree on how a person gives the browser back. A job that is open during an update, or a return to the version before, is not taken up again, because in the earlier version Pilot worked in the bot's own browser. A card from before allows nothing: the job is told as uncertain when it had done something, or as not started. What was on hold there is never let go, and its pages are closed when the job's time is over. A yes for good has the same name in both versions, also one given again, so each lists and takes back what the other wrote, and never a later yes by the name of an earlier one. The history of a job stays readable after you go back: the end of a yes for good is told there as a saved login that was not done. A line that a later version wrote and this one has no words for is left out. Taking back a permission that is not there any more fails, and the list is read again.
 
 #### Who can see it and who can turn it off
 
@@ -162,7 +162,7 @@ Each yes for good has a name of its own (`grant_id`), new each time one is given
 | --- | --- |
 | The person takes it back in the settings | The name of the yes that the list showed. An old page takes back nothing that was given since |
 | The site refuses the login | The name of the yes the job went by |
-| In two jobs in a row nothing shows that the login got in, and the site asks for the password again | The name of the yes the job went by. The count is on that yes |
+| Two jobs in a row end with [a doubt](#a-saved-login) about the login | The name of the yes the job went by. The count is on that yes |
 | The person says «Always allow» again | The new one takes the place of the old one, with a new name |
 | The login is changed, removed, taken from the bot or set to ask each time | The login and its last change |
 | The organization allows no «Always allow» | All of them stop counting |
@@ -175,6 +175,8 @@ The first three go through one place in the code (`thisYes`), and a job looks at
 The yes, also «Always allow», is for that one request. Anything else that the site then wants to change, even on the same address, is stopped and named in the final report. If it needs a gesture, Pilot asks for that gesture.
 
 With «Always allow» nobody is asked, so that very yes is looked at once more right before the request with the login leaves the server. When it was taken back meanwhile, given anew, or the organization allows none any more, nothing is sent, and Pilot looks at the page again.
+
+By one yes one login goes at a time, also when two jobs work on different computers. In the same step in which it looks at the yes, the job writes on it that it sends now. That goes away together with what came of the login. Another job that finds it there asks the person. When the job that had written it is over and never said what came of it, for example because the server went down, that login may have left: it counts as a doubt.
 
 Pilot signs in once on each site in a job. A refused login goes to the person. What came of it is decided in one place (`loginCame`), from the answer to that very request, and stays with the step until the report:
 
@@ -190,12 +192,13 @@ A login that did not leave has none of them. The report never counts a login amo
 What it means for «Always allow» is decided in one place too (`settlePilotLogin`):
 
 - **A refusal** ends it at once, with what was kept.
-- **A doubt** does not. It is a doubt when the site asks for the password again in a job that used the login, or what was kept of it, and nothing confirmed it, or when the login is unknown. In that job no login goes by itself any more, what was kept is deleted, and the person goes on.
-- **Two jobs in a row** with a doubt end it, because each try more can lock the account. The history of that job says «“Always allow” has ended for this site: it asked for the password again in two jobs in a row. You will be asked before the next sign-in.», and the bot says so as well.
+- **A doubt** does not. It is a doubt when the site asks for the password again in a job that used the login, or what was kept of it, and nothing confirmed it, when its page marks a field as wrong right after the login, or when the login is unknown or was cut off. In that job no login goes by itself any more, what was kept is deleted, and the person goes on.
+- **Two jobs in a row** with a doubt end it, because each try more can lock the account. The history of that job says «“Always allow” has ended for this site: in two jobs in a row the sign-in could not be verified. You will be asked before the next sign-in.», and the bot says so as well.
+- **A login that was only tried**, on a page that says nothing of the kind, is no doubt. How many of them may follow each other has no limit.
 - **A confirmed login** starts the count again, and so does a new yes. A job in between that proves nothing does not.
 - **A kept sign-in that a site forgets** after some days is no doubt when it had held: a later job got the page that had been turned away.
 
-The count is two values in the row of that yes: the job of the last doubt, and the seal (SHA-256) of the address that had been turned away. The address itself is not there.
+All of it is three values in the row of that yes: the job of the last doubt, the job that sends now, and the seal (SHA-256) of the address that had been turned away. The address itself is not there.
 
 #### The person signs in
 
@@ -247,13 +250,26 @@ When a site does not take the kept sign-in any more and asks for the password, t
 
 The commands that change keys are `content-encryption migrate`, `rotate`, `rotate --reencrypt`, `reencrypt` and `decrypt`. A trial run (`--dry-run`) changes nothing here.
 
-What uses a kept sign-in, or writes one, is all of this: a job that ties a sign-in to its login, one that takes a kept one, one that unseals it and gives it to its browser, one that keeps a new one at its end, and one that puts back or forgets the one it had. All of them hold the same lock of the database while they do it, from the unsealing until the browser has it. A key change takes that lock for itself alone, so:
+This is all that a key change waits for, and nothing else. Each holds the same lock of the database until it is over:
 
-- It first waits for the uses already under way, five minutes at most for each. A use that comes later does not wait: that job goes on without a kept sign-in and signs in again.
+| Use | Held from | Until |
+| --- | --- | --- |
+| A job ties a sign-in to its login, or to what the person did | The first look at the job | The row is written |
+| A job takes a kept one | It is taken | It is unsealed |
+| Its browser gets it | The last look at the yes | The first page has opened |
+| A gesture in a browser that was given one: a press, a text, a login, a send that got its yes | The last look at the job | The computer said how it ended |
+| A job keeps a new one at its end | It is sealed | The row is written |
+
+A look at the page, the time between two gestures and the end of a job hold nothing: they send nothing for Pilot. A page can still ask its site for something by itself in that time, as in any browser, until the job is over. What was sealed for other parts of Secondfire has rules of its own, which this does not change.
+
+A key change takes the lock for itself alone, so:
+
+- It first waits for the uses already under way, five minutes at most for each. A use that comes later does not wait: a job that has no kept sign-in yet goes on without one and signs in again, and one whose browser was given one ends.
 - Then, before the first key changes, it deletes all of them, and every job whose browser was already given one does nothing more.
 - One command at a time. A second one is refused and changes nothing.
 - The lock belongs to the connection of the command, and no row says «closed». When the command ends or breaks off, also by force, the lock is gone with it: Pilot works again, and the same command can run again and finish the keys. When only that connection is lost, the command stops.
 - After a command that broke off or failed the kept sign-ins are gone as well, and each site asks once more.
+- A command of a version from before does not know this lock, and so waits for nothing and stops nobody. While you update or go back, run one of these commands at a time, from the version that is in service, with no Pilot job open.
 
 ### A draft, one yes, one send
 
@@ -312,7 +328,7 @@ There is one exception. A request to a company that has no part in the job, whic
 
 Pilot takes hold of its empty browser before it opens the address of the job. The page may read whatever it likes, and nothing that can change something leaves while it opens. All that is stopped before the first gesture is of that page, because nothing else was there. So the history says «Page opened. Some parts may be missing: Pilot stopped what the page wanted to send by itself», and the bot does not call the job whole.
 
-The page gets eight seconds to be all there and to stay still for a moment. Whole, still and the page that Pilot reads must be the same one: when another takes its place meanwhile, the look at it begins anew. If the time ends first, the history says «Page opened, but not fully loaded: the time ran out. Some parts may be missing.» When something was stopped as well, also later, before the first gesture, it says both.
+The page gets eight seconds to be all there and to stay still for a moment. Whole, still and the page that Pilot reads must be the same one, in the tab in front: when another takes its place meanwhile, the look at it begins anew. Both are asked for once more after the last look at what the page wanted to send, still within the eight seconds. If the time ends first, the history says «Page opened, but not fully loaded: the time ran out. Some parts may be missing.» When something was stopped as well, also later, before the first gesture, it says both.
 
 What this costs:
 

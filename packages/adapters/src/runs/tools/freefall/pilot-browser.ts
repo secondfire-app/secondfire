@@ -162,7 +162,9 @@ export async function turnOff({ sandbox }: CloseDeps, one: PilotClosing, wanted:
     const dropped = await sandbox.pageBrowser!(computer, off, {
       ...contextOf(one, END_MS),
       pilotBoot: boot,
-    }).catch(() => undefined);
+    }).catch(() => {
+      getLogger().warn("pilot.browser_end_unknown", { runId });
+    });
     // Refused on another start of the bot's computer. Then only the end of that start says what became of it.
     return { gone: Boolean(dropped) || (await stopped(computer, boot, true)) };
   } catch {

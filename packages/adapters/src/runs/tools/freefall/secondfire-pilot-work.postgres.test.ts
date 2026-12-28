@@ -49,15 +49,19 @@ import {
   keepPilotSignIn,
   leavePilotBrowser,
   leavePilotSite,
+  overPilotLogin,
   pilotBrowser,
   pilotHistory,
+  pilotLoginHeld,
   pilotLogins,
+  pilotLoginTurn,
   pilotSignedInSites,
   pilotWorkGrant,
   provisionMessagingIdentity,
   removePilotLogin,
   runAsSystem,
   savePilotLogin,
+  settlePilotLogin,
   settlePilotSignIn,
   takePilotSignIn,
 } from "@rakazo/db";
@@ -2657,6 +2661,29 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     changing?.leave();
     changing = undefined;
   });
+  /** Begins a change of the keys in the middle of a use of what is kept, and says what was over first. */
+  const changesDuring = () => {
+    const order: string[] = [];
+    let change: Promise<unknown> | undefined;
+    const waits = async () =>
+      (
+        await system.$queryRaw<unknown[]>`
+          SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted
+            AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`
+      ).length || undefined;
+    return {
+      order,
+      done: async () => void (await change),
+      use: async () => {
+        change ??= changeKeys().then((begun) => {
+          changing = begun;
+          order.push("keys");
+        });
+        await pollUntil(waits, { intervalMs: 20, timeoutMs: 3000, onTimeout: () => undefined });
+        order.push("use");
+      },
+    };
+  };
 
   /** What happens while the computer of a job is still closing its browser. */
   const meanwhile: Array<[string, (id: string) => Promise<unknown>]> = [
@@ -2703,7 +2730,9 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
   });
 
-  it.each(meanwhile)("hands nothing over when %s while it is opened", async (_name, change) => {
+  // A change of the keys waits until it is open, see `changesDuring`.
+  const whileOpened = meanwhile.filter(([name]) => !name.startsWith("the keys"));
+  it.each(whileOpened)("hands nothing over when %s while it is opened", async (_name, change) => {
     const id = await save();
     shop();
     await signedJob();
@@ -2757,33 +2786,57 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     await save();
     shop();
     await signedJob();
-    const order: string[] = [];
-    let change: Promise<unknown> | undefined;
-    page.starts = async () => {
-      change = changeKeys().then((begun) => {
-        changing = begun;
-        order.push("keys");
-      });
-      const waits = async () =>
-        (
-          await system.$queryRaw<unknown[]>`
-          SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted
-            AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`
-        ).length || undefined;
-      await pollUntil(waits, { intervalMs: 20, timeoutMs: 5000, onTimeout: () => undefined });
-      order.push("given");
-    };
+    const during = changesDuring();
+    page.starts = during.use;
     engine.session = async (say) => {
-      await change;
+      await during.done();
       await say(act(click(0)));
     };
     await signedJob("allow");
     expect(page.got.at(-1)).toEqual(session());
-    expect(order).toEqual(["given", "keys"]);
+    expect(during.order).toEqual(["use", "keys"]);
     expect([page.did, page.logins]).toEqual([[], []]);
     expect(last()).toMatchObject({ ended: PILOT_ENDINGS.closed });
     expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
   });
+
+  it("changes no key before a gesture that has begun is over, and lets no other one begin", async () => {
+    await save();
+    shop();
+    await signedJob();
+    const during = changesDuring();
+    page.onAct = during.use;
+    engine.session = async (say) => {
+      await say(act(click(2)));
+      await during.done();
+      await say(act(click(2)));
+    };
+    await signedJob("allow");
+    expect(page.got.at(-1)).toEqual(session());
+    expect(during.order).toEqual(["use", "keys"]);
+    expect(page.did).toEqual([click(2)]);
+    expect(last()).toMatchObject({ ended: PILOT_ENDINGS.closed });
+  });
+
+  it.each(["load", "put"] as const)(
+    "changes no key before the store is done with a sign-in it was asked to %s",
+    async (what) => {
+      await save();
+      shop();
+      await signedJob();
+      const during = changesDuring();
+      const before = secretStore[what] as (...args: unknown[]) => Promise<never>;
+      const store = vi.spyOn(secretStore, what).mockImplementation(async (...args: unknown[]) => {
+        if (JSON.stringify(args).includes("sign-in:")) await during.use();
+        return before(...args);
+      });
+      await signedJob();
+      await during.done();
+      store.mockRestore();
+      expect(during.order).toEqual(["use", "keys"]);
+      expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
+    },
+  );
 
   it("tells nothing of a job as done whose person left the site before its last word", async () => {
     await save();
@@ -3325,7 +3378,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       throw new Error("The line was cut");
     };
     const ended = async (runId: string) =>
-      (await historyOf(runId)).filter(({ action }) => action === "always").length;
+      (await pilotHistory(system, { ...identity, runId })).filter(({ yesEnded }) => yesEnded)
+        .length;
     /** The first job, where the person says it. They then do not sign in by themselves. */
     const first = async (login: () => unknown) => {
       page.onAct = login;
@@ -3398,6 +3452,251 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       expect(await ended(runId)).toBe(0);
       expect(await pilotLogins(system, actor())).toHaveLength(1);
     });
+
+    /** Another job of the same person and bot, on another computer. Its run holds up none of the chat. */
+    const beside = async ({ run, job }: Awaited<ReturnType<typeof atWork>>) => {
+      const [id, effect] = [randomUUID(), randomUUID()];
+      await system.$executeRaw`
+        INSERT INTO runs SELECT (jsonb_populate_record(r, ${JSON.stringify({ id, status: "completed" })}::jsonb)).* FROM runs r
+        WHERE id = ${run.id}`;
+      await system.$executeRaw`
+        INSERT INTO secondfire_pilot_runs
+        SELECT (jsonb_populate_record(p, ${JSON.stringify({ run_id: id, computer_id: "another" })}::jsonb)).*
+        FROM secondfire_pilot_runs p WHERE run_id = ${run.id}`;
+      await system.$executeRaw`
+        INSERT INTO external_effects SELECT (jsonb_populate_record(e, ${JSON.stringify({ id: effect, runId: id, idempotencyKey: effect })}::jsonb)).*
+        FROM external_effects e WHERE id = ${job}`;
+      await system.$executeRaw`
+        INSERT INTO pilot_work (run_id, effect_id, space_id, user_id, bot_id, computer_id, boot, activation, sites, expires_at)
+        SELECT ${id}, ${effect}, space_id, user_id, bot_id, 'another', boot, activation, sites, expires_at
+        FROM pilot_work WHERE run_id = ${run.id}`;
+      return { run: { ...run, id }, job: effect };
+    };
+    /** Whether a job gets to send by the yes that stands, right before it would. */
+    const goes = async (
+      { run, job }: Awaited<ReturnType<typeof beside>>,
+      login: Awaited<ReturnType<typeof atWork>>["login"],
+    ) => {
+      const [yes] = await pilotLogins(system, actor());
+      return Boolean(
+        await system.$transaction((tx) => pilotLoginTurn(tx, run, job, login, yes!.grantId)),
+      );
+    };
+
+    it("sends one login at a time, whichever job and computer it is of", async () => {
+      const id = await save();
+      signInPage();
+      const others: Array<Awaited<ReturnType<typeof beside>>> = [];
+      const seen: boolean[] = [];
+      let login: Awaited<ReturnType<typeof atWork>>["login"] | undefined;
+      await first(async () => {
+        const at = await atWork(id);
+        ({ login } = at);
+        others.push(await beside(at), await beside(at));
+        // The first one is on its way, and nobody knows yet what comes of it.
+        seen.push(await goes(others[0]!, login));
+      });
+      expect(seen).toEqual([false]);
+      // It is over. Of two that come at the very same moment one goes.
+      const went = await Promise.all(others.map((one) => goes(one, login!)));
+      expect(went.toSorted()).toEqual([false, true]);
+      // Meanwhile a job on its own asks its person.
+      await system.$executeRaw`UPDATE pilot_work SET expires_at = expires_at - interval '5 minutes'`;
+      expect(await next()).toMatchObject({ alone: 0, asked: true });
+      expect(await pilotLogins(system, actor())).toHaveLength(1);
+    });
+
+    it("takes an attempt that was cut off before its end was written for a doubt", async () => {
+      const id = await save();
+      signInPage();
+      const cut: Array<Awaited<ReturnType<typeof beside>>> = [];
+      let login: Awaited<ReturnType<typeof atWork>>["login"] | undefined;
+      await first(async () => {
+        const at = await atWork(id);
+        ({ login } = at);
+        cut.push(await beside(at), await beside(at));
+      });
+      const dies = async (one: Awaited<ReturnType<typeof beside>>) => {
+        expect(await goes(one, login!)).toBe(true);
+        // The server went down here. Whoever starts again ends the job, and knows no more of it.
+        await endPilotWork(system, [one.run.id]);
+      };
+      await dies(cut[0]!);
+      const { runId: second, ...once } = await next();
+      expect([once, await ended(second)]).toMatchObject([{ alone: 1, asked: false }, 0]);
+      await dies(cut[1]!);
+      const { runId: third, ...twice } = await next();
+      expect([twice, await ended(third)]).toMatchObject([{ alone: 0, asked: true }, 1]);
+      expect(await pilotLogins(system, actor())).toEqual([]);
+    });
+
+    it("counts a page that says that it was wrong, and not one that says nothing", async () => {
+      await save();
+      signInPage();
+      await first(() => said({}));
+      for (let job = 0; job < 3; job += 1)
+        expect(await next(() => said({}))).toMatchObject({ alone: 1, asked: false });
+      expect(last().logins).toEqual([{ site: "shop.example", came: "tried" }]);
+      await next(() => said({ wrong: true }));
+      expect(await pilotLogins(system, actor())).toHaveLength(1);
+      const { runId } = await next(() => said({ wrong: true }));
+      expect(await ended(runId)).toBe(1);
+      expect(await pilotLogins(system, actor())).toEqual([]);
+    });
+
+    describe("beside a server of the version before", () => {
+      /** What that version runs on the same tables, word for word where it matters. */
+      const before = {
+        list: async () => {
+          const rows = await system.$queryRaw<Array<{ id: string }>>`
+            SELECT l.id FROM pilot_logins l
+            WHERE l.space_id = ${identity.spaceId} AND l.user_id = ${identity.userId}`;
+          return rows.map(({ id }) => id);
+        },
+        remove: (id: string) => system.$executeRaw`
+          DELETE FROM pilot_logins WHERE id = ${id} AND space_id = ${identity.spaceId}
+            AND user_id = ${identity.userId} AND bot_id = ${identity.botId}`,
+        /** The person says yes for good once more, on a card that this version answers. */
+        renew: async () => {
+          const grant = randomUUID();
+          await system.$executeRaw`
+            INSERT INTO pilot_logins (id, space_id, user_id, bot_id, credential_id, saved_at, site,
+              activation, grant_id)
+            SELECT ${randomUUID()}, space_id, user_id, bot_id, credential_id, saved_at, site, activation,
+              ${grant} FROM pilot_logins
+            ON CONFLICT (space_id, user_id, bot_id, credential_id) DO UPDATE SET
+              saved_at = EXCLUDED.saved_at, site = EXCLUDED.site, activation = EXCLUDED.activation,
+              grant_id = EXCLUDED.grant_id, created_at = clock_timestamp()`;
+          await system.$executeRaw`
+            DELETE FROM pilot_sign_ins s USING pilot_logins l
+            WHERE l.grant_id = ${grant} AND s.yes_id = l.id AND s.grant_id <> ${grant}`;
+        },
+        /** The words that its contract has for a line. One that is not here fails the whole answer. */
+        words: {
+          action: "job site open click press type scroll login send closed dropped".split(" "),
+          result:
+            "allowed refused started done held asked skipped uncertain halfway sent answered stopped opened expired moved".split(
+              " ",
+            ),
+          consent: ["job", "step", "always"],
+        },
+      };
+      const now = {
+        list: async () => (await pilotLogins(system, actor())).map(({ grantId }) => grantId!),
+        remove: (id: string) => removePilotLogin(system, { ...actor(), botId: identity.botId }, id),
+        renew: async (id: string) => {
+          const { run, login } = await atWork(id);
+          await system.$transaction((tx) => savePilotLogin(tx, run, login));
+        },
+      };
+
+      it.each([
+        ["listed there and taken back here", before, now],
+        ["listed here and taken back there", now, before],
+      ])("takes back the yes that was %s, and never the one given since", async (_name, a, b) => {
+        const id = await save();
+        signInPage();
+        const removed: number[] = [];
+        page.onAct = async () => {
+          for (const renew of [() => now.renew(id), () => before.renew()]) {
+            const [shown] = await a.list();
+            await renew();
+            removed.push(await b.remove(shown!));
+          }
+          removed.push(await b.remove((await a.list())[0]!));
+          return undefined;
+        };
+        await signedJob();
+        expect(removed).toEqual([0, 0, 1]);
+        expect(await now.list()).toEqual([]);
+      });
+
+      it("begins anew with a yes that was given there, with nothing kept or counted of the one before", async () => {
+        await save();
+        signInPage();
+        await first(() => said({}));
+        await next(cut);
+        const row = () => system.$queryRaw`SELECT doubted_by, proof, trying FROM pilot_logins`;
+        expect(await row()).toEqual([
+          { doubted_by: expect.any(String), proof: null, trying: null },
+        ]);
+        await system.$executeRaw`UPDATE pilot_logins SET proof = 'held', trying = 'job'`;
+        await before.renew();
+        expect(await row()).toEqual([{ doubted_by: null, proof: null, trying: null }]);
+        const { runId } = await next(cut);
+        expect(await ended(runId)).toBe(0);
+        expect(await now.list()).toHaveLength(1);
+      });
+
+      it("leaves it a history that it can read, and reads one with a word that only a later one knows", async () => {
+        await save();
+        signInPage();
+        await first(cut);
+        const { runId } = await next(cut);
+        expect(await ended(runId)).toBe(1);
+        for (const line of await historyOf(runId))
+          for (const [field, words] of Object.entries(before.words))
+            expect(words).toContain(line[field]);
+        const lines = await pilotHistory(system, { ...identity, runId });
+        expect(lines.find(({ yesEnded }) => yesEnded)).toMatchObject({
+          action: "login",
+          control: "",
+          result: "skipped",
+        });
+        await system.$executeRaw`
+          UPDATE pilot_history SET action = 'later' WHERE run_id = ${runId} AND action = 'open'`;
+        expect(await pilotHistory(system, { ...identity, runId })).toEqual(
+          lines.filter(({ action }) => action !== "open"),
+        );
+      });
+    });
+
+    type Late = Parameters<typeof settlePilotLogin>;
+    it.each<[string, (...late: Late) => Promise<unknown>]>([
+      ["a doubt", settlePilotLogin],
+      [
+        "an entry",
+        (db, run, job, used) => settlePilotLogin(db, run, job, { ...used, came: "confirmed" }),
+      ],
+      [
+        "what a site had turned away",
+        (db, run, job, used) => overPilotLogin(db, run, job, used, "late"),
+      ],
+      ["a later job that got in", (db, run, _job, used) => pilotLoginHeld(db, run, used, TURNED)],
+    ])(
+      "keeps %s of an earlier yes off the one that takes its place just then",
+      async (name, late) => {
+        const id = await save();
+        signInPage();
+        const seen: Array<Awaited<ReturnType<typeof atWork>>> = [];
+        await first(async () => void seen.push(await atWork(id)));
+        const [{ run, job, login }] = seen as [(typeof seen)[0]];
+        const [before] = await pilotLogins(system, actor());
+        const used = { ...login, grant: before!.grantId! };
+        await system.$executeRaw`UPDATE pilot_logins SET proof = ${TURNED}`;
+        const doubt = name === "a doubt" ? null : "its own";
+        let writing: Promise<unknown> | undefined;
+        await system.$transaction(async (tx) => {
+          await savePilotLogin(tx, run, login);
+          await tx.$executeRaw`UPDATE pilot_logins SET doubted_by = ${doubt}, proof = ${TURNED}`;
+          const [{ pid }] = await tx.$queryRaw<[{ pid: number }]>`SELECT pg_backend_pid() AS pid`;
+          // It found the yes as it was, and waits for this one.
+          writing = late(system, run, job, used);
+          await pollUntil(
+            async () =>
+              (
+                await system.$queryRaw<unknown[]>`
+                SELECT 1 FROM pg_stat_activity WHERE ${pid}::int = ANY(pg_blocking_pids(pid))`
+              ).length > 0,
+            { intervalMs: 10, timeoutMs: 5000, waitingFor: "the late one to wait" },
+          );
+        });
+        await writing;
+        expect(
+          await system.$queryRaw`SELECT doubted_by, proof FROM pilot_logins WHERE bot_id = ${run.botId}`,
+        ).toEqual([{ doubted_by: doubt, proof: TURNED }]);
+      },
+    );
 
     it("stays when a site forgets, again and again, a sign-in that had worked", async () => {
       await save();

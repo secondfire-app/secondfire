@@ -1,4 +1,4 @@
-import { isFreefallEnabled } from "@rakazo/core";
+import { ClientError, isFreefallEnabled } from "@rakazo/core";
 import {
   accountPreferencesChangesScope,
   listFreefallAllowRules,
@@ -29,25 +29,20 @@ export function secondfireFreefallRuleRoutes({ authed, deps }: RouterContext) {
         : saved;
     }),
     remove: authed.freefallRules.remove.handler(async ({ context, input }) => {
-      if (isFreefallEnabled()) {
-        const { spaceId, userId } = context.actor;
-        const scope = { spaceId, userId, botId: input.botId };
-        if (input.grantId) {
-          await stopTemporaryGrant(deps.prisma, scope, input.grantId);
-          await removePilotLogin(deps.prisma, scope, input.grantId);
-        } else
-          await removeFreefallAllowRule(deps.prisma, {
-            spaceId: context.actor.spaceId,
-            userId: context.actor.userId,
-            botId: input.botId,
-            actionKind: input.actionKind,
-            site: input.site,
-          });
-        await deps.events.publishSpaceChange?.(
-          accountPreferencesChangesScope(context.actor.userId),
-          "preferences",
-        );
-      }
+      // Nobody is told that a permission is gone when none went: another one may stand in its place. The message is a
+      // code, so each app shows its own words for a removal that failed, and reads the list again.
+      const none = () => new ClientError("NOT_FOUND", "SECONDFIRE_PERMISSION_NOT_FOUND");
+      // A page that was open since before it was turned off still shows them. Off, the list is empty and nothing changes.
+      if (!isFreefallEnabled()) throw none();
+      const { spaceId, userId } = context.actor;
+      const { botId, actionKind, site, grantId } = input;
+      const scope = { spaceId, userId, botId };
+      const gone = grantId
+        ? (await stopTemporaryGrant(deps.prisma, scope, grantId)) +
+          (await removePilotLogin(deps.prisma, scope, grantId))
+        : await removeFreefallAllowRule(deps.prisma, { ...scope, actionKind, site });
+      if (!gone) throw none();
+      await deps.events.publishSpaceChange?.(accountPreferencesChangesScope(userId), "preferences");
       return { ok: true as const };
     }),
   };
