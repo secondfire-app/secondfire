@@ -28,7 +28,7 @@ def browser_process(port):
         return next(one["id"] for one in client.call("SystemInfo.getProcessInfo")["processInfo"] if one["type"] == "browser")
 
 
-sys.modules["input_guard"] = types.SimpleNamespace(input_guard=input_guard, front_window=lambda _process: True)
+sys.modules["input_guard"] = types.SimpleNamespace(input_guard=input_guard, front_window=lambda _process, alone=False: True)
 sys.modules["page_host"] = types.SimpleNamespace(browser_process=browser_process)
 if os.environ.get("PILOT_LAB_ALONE"):
     # A computer where the guard cannot start.

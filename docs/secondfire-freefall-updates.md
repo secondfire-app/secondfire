@@ -75,7 +75,7 @@ Freefall proposes each gesture and rates it. Secondfire then judges it from what
 
 - **Goes on alone.** Names made only of words in the closed list of harmless ones, links to another page of the same site when their name is in that list or is a usual part of a site (Contacts, Cart, Reports) and their address names no action, ordinary fields.
 - **Asks for that one gesture.** Everything else. Names that send, publish, pay, order, sign, delete or sign in; anything that submits a form, Enter in a field included; names with an unknown word, on a link or a tick box too, letters that only look like others, or no readable name; icons, drawn areas, frames of other sites, frames drawn turned or scaled; a control inside another one that does something; links that run a script, download or leave the site.
-- **Leaves it to the person.** Card, code and file fields, dialogs of the browser, and passwords other than [a saved login](#a-saved-login). There is no card for these. Pilot also stops when the front window is not the managed browser, or when a person touches the screen.
+- **Leaves it to the person.** Card, code and file fields, dialogs of the browser, and passwords other than [a saved login](#a-saved-login). There is no card for these. Pilot also stops when the front window is not the managed browser, when any other window is there right before it opens the first page, or when a person touches the screen.
 
 No attribute a page can choose, such as `aria-expanded`, `role` or `contenteditable`, makes a control ask less. When Freefall itself asks, for example because it reads «Acquisti» as a payment, the question goes to the person.
 

@@ -605,7 +605,6 @@ def first_page(browser, port, args, check_input, gate):
     browser.check_url(args["url"])
     target, _ = browser.front_tab(port)
     session, url = gate.at[target], args["url"].partition("#")[0]
-    clearance(args, check_input)()
     leave_start(gate, target, session)
     gate.holding = True
     gate.nothing_yet(SimpleNamespace(url=url, sites=args["sites"], loader=None, target=target, frame=None),
@@ -617,6 +616,8 @@ def first_page(browser, port, args, check_input, gate):
         pilot_kept.hand(gate.client, args["url"], args["theirs"])
         # Known before the site can put another one in its place.
         gate.secrets |= pilot_kept.now(gate.client)
+    # Getting ready took a moment, and another window may have come meanwhile.
+    clearance(args, check_input)()
     # From here on the site may have heard of it, whatever goes wrong.
     args["started"] = True
     wrong = gate.client.call("Page.navigate", {"url": args["url"]}, session_id=session, timeout_s=ANSWERS_S).get("errorText")
@@ -644,20 +645,21 @@ def first_page(browser, port, args, check_input, gate):
     stopped = gate.between()
     if stopped.get("leaked"):
         return dict(ok=True, leaked=True, done="done")
-    # That took a while too. The tab in front and its page are asked for once more, within the same time.
-    try:
+    # That took a while too. The tab in front and its page are asked for once more, within the same time, and the tab
+    # again when the page is read. Nothing comes after that.
+    ready = False
+    with contextlib.suppress(NoPage):
         front, _, site = front_site(browser, port)
         known = approved(site, args["sites"])
-    except NoPage:
-        front = None
+        ready = (same and front == target and whole(gate, session) == rests
+                 and browser.front_tab(port)[0] == target and time.monotonic() < end)
     # After the person signed in there is nobody to ask: it is not where they were to.
     if not known and "theirs" in args:
         raise Elsewhere(site)
-    rests = same and front == target and whole(gate, session) == rests and time.monotonic() < end
     # A server of before knows of nothing but what was stopped.
-    slow = not rests and args.get("slow")
+    slow = not ready and args.get("slow")
     return dict(ok=True, done="done",
-                **(dict(kept=True, opened=True) if stopped or empty or not (rests or slow) else {}),
+                **(dict(kept=True, opened=True) if stopped or empty or not (ready or slow) else {}),
                 **(dict(empty=True) if empty else {}), **(dict(slow=True) if slow else {}))
 
 
@@ -707,6 +709,11 @@ def send(browser, port, args, check_input, gate):
             raise Changed()
         gate.settle()
         return gate.outcome("done")
+
+
+def lone(args):
+    """Whether the browser has to be the only window: until it opens the first page, one that is behind it may come up."""
+    return args["op"] in ("start", "open") and not args.get("started")
 
 
 def clearance(args, check_input):

@@ -52,12 +52,22 @@ def read(connection, window, name):
     return list(found.value) if found else []
 
 
-def front_window(browser):
-    """Whether the window in front is the one of this process, and no dialog over it."""
+def lone_window(connection, browser):
+    """The window of this process when no other one is there, desktop and panels aside."""
+    furniture = {connection.intern_atom(f"_NET_WM_WINDOW_TYPE_{kind}") for kind in ("DESKTOP", "DOCK")}
+    windows = [connection.create_resource_object("window", one)
+               for one in read(connection, connection.screen().root, "_NET_CLIENT_LIST")]
+    shown = [window for window in windows if not furniture & {*read(connection, window, "_NET_WM_WINDOW_TYPE")}]
+    return shown[0] if len(shown) == 1 and read(connection, shown[0], "_NET_WM_PID")[:1] == [browser] else None
+
+
+def front_window(browser, alone=False):
+    """Whether the window in front is the one of this process, and no dialog over it. `alone`: and no other window is
+    there. What cannot be read for sure is a no."""
     connection = display.Display(os.environ["DISPLAY"])
     try:
         active = read(connection, connection.screen().root, "_NET_ACTIVE_WINDOW")[:1]
-        if not any(active):
+        if not any(active) or alone and not lone_window(connection, browser):
             return False
         window = connection.create_resource_object("window", active[0])
         return not window.get_wm_transient_for() and read(connection, window, "_NET_WM_PID")[:1] == [browser]
@@ -69,32 +79,21 @@ def front_window(browser):
 
 def bring_in_front(browser):
     """On a screen that just came up the window of the browser may be there before the window manager, which then puts
-    none in front. Asks for it, only while no window at all is in front and that one is alone, desktop and panels aside.
-    False when another came while it asked: its own then covers what somebody or something just opened."""
-    until, asked = time.monotonic() + FRONT_S, False
-    connection = display.Display(os.environ["DISPLAY"])
+    none in front. Asks for it, only while no window at all is in front and that one is alone. Whether it then is in
+    front, and still alone, is for `front_window` to say, right before anything is opened."""
+    until, connection = time.monotonic() + FRONT_S, display.Display(os.environ["DISPLAY"])
     try:
         root = connection.screen().root
-        furniture = {connection.intern_atom(f"_NET_WM_WINDOW_TYPE_{kind}") for kind in ("DESKTOP", "DOCK")}
-
-        def alone():
-            windows = [connection.create_resource_object("window", one) for one in read(connection, root, "_NET_CLIENT_LIST")]
-            shown = [window for window in windows if not furniture & {*read(connection, window, "_NET_WM_WINDOW_TYPE")}]
-            return shown[0] if len(shown) == 1 and read(connection, shown[0], "_NET_WM_PID")[:1] == [browser] else None
-
         while not any(read(connection, root, "_NET_ACTIVE_WINDOW")) and time.monotonic() < until:
-            own = alone()
+            own = lone_window(connection, browser)
             if own:
                 asks = event.ClientMessage(window=own, client_type=connection.intern_atom("_NET_ACTIVE_WINDOW"),
                                            data=(32, [2, X.CurrentTime, 0, 0, 0]))
                 root.send_event(asks, event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
                 connection.flush()
-                asked = True
             time.sleep(0.05)
-        # The window manager takes one thing after the other: what came before the request is in its list by now.
-        return not asked or alone() is not None
     except error.XError:
-        # A window that went meanwhile. Whether the right one is in front is asked before anything is done.
-        return True
+        # A window that went meanwhile.
+        pass
     finally:
         connection.close()
