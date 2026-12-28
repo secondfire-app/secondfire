@@ -25,8 +25,18 @@ CLOSES = """new Promise((heard) => {
 })"""
 
 
+
+
 class Repeats(Exception):
     """Chromium could send the same request twice, so nothing was pressed."""
+
+
+def in_time(end):
+    """What is left until then, in seconds. Past it nothing may leave any more."""
+    rest = end - time.monotonic()
+    if rest <= 0:
+        raise Repeats()
+    return rest
 
 
 class Hidden:
@@ -60,10 +70,10 @@ class Hidden:
             with contextlib.suppress(RuntimeError, TimeoutError):
                 self.client.call("Target.closeTarget", {"targetId": self.target}, timeout_s=2)
 
-    def ask(self, expression):
+    def ask(self, expression, within_s=3):
         return page_secrets.page_value(self.client.call(
             "Runtime.evaluate", {"expression": expression, "returnByValue": True, "awaitPromise": True},
-            session_id=self.session, timeout_s=3))
+            session_id=self.session, timeout_s=within_s))
 
 
 class FreshConnections(Hidden):
@@ -74,10 +84,10 @@ class FreshConnections(Hidden):
     """
     url = SOCKETS
 
-    def close(self):
+    def close(self, within_s=3):
         """Every connection there is, also the busy ones, for what comes next. Back once that is done."""
         try:
-            done = self.ask(CLOSES)
+            done = self.ask(CLOSES, within_s)
         except (RuntimeError, TimeoutError) as error:
             raise Repeats() from error
         if done is not True:
