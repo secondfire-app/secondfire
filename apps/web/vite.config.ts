@@ -23,7 +23,7 @@ import {
   sharedPageHeaders,
   webServerSettings,
 } from "./server/preview-middleware.js";
-import { rakazoPwa } from "./server/pwa-plugin.js";
+import { secondfirePwa } from "./server/pwa-plugin.js";
 import { secondfireManifest, secondfirePage } from "./server/secondfire-brand.js"; // SECONDFIRE: brand
 import { dedupeTldtsTrie } from "./server/tldts-trie.js";
 
@@ -89,7 +89,7 @@ export default defineConfig(({ command, mode }) => {
       tailwindcss(),
       // SECONDFIRE: brand
       pilot && secondfirePage,
-      rakazoPwa(buildId, pilot ? secondfireManifest() : undefined),
+      secondfirePwa(buildId, pilot ? secondfireManifest() : undefined),
       {
         // Dev keeps React Refresh unrestricted in app pages; screen documents always use CSP.
         name: "rakazo-content-security-policy",

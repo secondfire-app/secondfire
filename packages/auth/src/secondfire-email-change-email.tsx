@@ -5,8 +5,8 @@ import { Button, FinePrint, message } from "./email.js";
 import { secondfireDisplayCopy } from "./secondfire-copy.js";
 
 const IT_COPY: Readonly<Record<string, string>> = {
-  "Verify your new Secondfire email": "Verifica il tuo nuovo indirizzo email di Secondfire",
-  "Confirm your new email address to update your Secondfire account:":
+  "Verify your new Rakazo email": "Verifica il tuo nuovo indirizzo email di Secondfire",
+  "Confirm your new email address to update your Rakazo account:":
     "Conferma il tuo nuovo indirizzo email per aggiornare il tuo account Secondfire:",
   "Verify new email": "Verifica nuova email",
   "Your current email address stays active until you confirm this link.":
@@ -30,9 +30,9 @@ export function emailChangeVerificationEmail(
   return message(
     newEmail,
     locale,
-    copy("Verify your new Secondfire email"),
+    copy("Verify your new Rakazo email"),
     <>
-      <Text>{copy("Confirm your new email address to update your Secondfire account:")}</Text>
+      <Text>{copy("Confirm your new email address to update your Rakazo account:")}</Text>
       <Button href={url}>{copy("Verify new email")}</Button>
       <Text>{copy("Your current email address stays active until you confirm this link.")}</Text>
       <FinePrint>

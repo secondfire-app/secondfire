@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { gitEnvironment } from "../../git-environment.mjs";
 import { baseline, inventory } from "./exceptions.mjs";
-import { normalizeText, originalPath } from "./rules.mjs";
+import { inspectText, normalizeText, originalPath } from "./rules.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
@@ -113,6 +113,13 @@ function prepare(tree, temp) {
   const candidates = items.filter(
     (item) => item.mode.startsWith("100") && (hits.has(item.file) || runbooks.has(item.file)),
   );
+  if (!temp) {
+    for (const [item, text] of contents(candidates)) {
+      const { rows, digest } = inspectText(item.file, text);
+      if (digest) console.log(JSON.stringify({ file: item.file, digest, rows }));
+    }
+    return;
+  }
   const changed = [];
   const configs = [];
   const files = join(temp, "source");
@@ -203,10 +210,16 @@ function refresh(target, reviewed) {
 
 function main() {
   const [command, ref, ...extra] = process.argv.slice(2);
+  if (command === "--inspect" && ref && !extra.length) {
+    const tree = git(["rev-parse", "--verify", "--end-of-options", `${ref}^{tree}`])
+      .toString()
+      .trim();
+    return prepare(tree);
+  }
   if (command === "--tree" && ref && !extra.length) return console.log(normalizedTree(ref));
   if (!((command === "--apply" && !ref) || (command === "--refresh" && ref)))
     throw new Error(
-      "Expected --tree REV, --refresh REV [--reviewed FILE] [--branch NAME] or --apply",
+      "Expected --inspect REV, --tree REV, --refresh REV [--reviewed FILE] [--branch NAME] or --apply",
     );
   const { values } = parseArgs({
     args: extra,

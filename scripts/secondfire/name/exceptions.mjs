@@ -22,11 +22,42 @@ function git(args, index) {
 function reason(file, line) {
   if (file.includes("/migrations/")) return "applied migration checksum";
   if (file.endsWith(".patch")) return "pnpm patch checksum";
+  if (file === "scripts/secondfire/name/display.json")
+    return "reviewed input paths before normalization";
+  if (/scripts\/(checks|secondfire\/name)\//.test(file)) return "compatibility checks and fixtures";
+  if (
+    /\.(?:test(?:-support)?|spec|smoke)\.|\/(?:tests?|e2e|fixtures?|testkit|\.maestro)\/|\/test_|\.contract$/.test(
+      file,
+    )
+  )
+    return "existing client or data fixture";
   if (/copyright|©|SPDX-/i.test(line) || /(^|\/)(LICENSE|NOTICE)/.test(file))
     return "original attribution";
-  if (/scripts\/(checks|secondfire\/name)\//.test(file)) return "compatibility checks and fixtures";
-  if (/\.test\.|\.spec\.|\/tests?\/|\/e2e\/|\/test_|\.contract$/.test(file))
-    return "existing client or data fixture";
+  if (file === "CHANGELOG.md") return "historical release notes before publication";
+  if (file === "packages/auth/src/phone-pairing.ts")
+    return "stored paired phone session user agent";
+  if (file === "packages/core/src/runs/run-error.ts")
+    return "stored error and installed translation key";
+  if (file === "packages/secondfire-brand/src/web-assets.ts")
+    return "previously published artwork URL";
+  if (
+    file === "packages/core/src/primitives/secondfire-published-copy.ts" ||
+    file === "packages/auth/src/secondfire-copy.ts" ||
+    /^apps\/secondfire\/(check-.*-package|mobile-brand-transformer)\./.test(file)
+  )
+    return "source spelling for brand substitution or detection";
+  if (
+    /^packages\/auth\/src\/(?:locales\/|.*email\.tsx)|^apps\/web\/scripts\/translations-/.test(
+      file,
+    ) &&
+    /\bRakazo\b/.test(line)
+  )
+    return "original translation lookup key";
+  if (file.startsWith(".agents/skills/pr-watch/")) return "existing automation comment marker";
+  if (file === ".gitattributes") return "installed browser executable path";
+  if (file === "apps/api/src/secondfire-brand.ts") return "upstream plugin registry identifier";
+  if (file === "apps/web/server/pwa-plugin.ts" && /rakazo-pwa-/.test(line))
+    return "Vite plugin identifier";
   if (/@rakazo\/sandbox-supervisor/.test(line)) return "installed Compose entry point";
   if (/@rakazo\/cli/.test(line)) return "published CLI";
   if (/github\.com\/|ghcr\.io\/|elie222\/|rakazo\.com|rakazo\.git/.test(line))

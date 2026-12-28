@@ -798,6 +798,10 @@ The private workspace packages, imports, internal symbols, native module directo
 
 **Hooks.** The longer package scope wraps imports. Keep the event label and call types separate and reference the sign-in result type directly to avoid growing oversized files. Keep the viewport and keyboard hooks in `secondfire-thread-layout.ts`, the password field with the existing sign-in components and the Pilot activity guard in `secondfire-pilot-activity.ts`. Preserve the same screen layout and hook order. The RPC router uses two named groups so TypeScript can serialize its type. The Mac screenshot selector follows its setup test title while the installed executable keeps its name. The chat replay selects the base web app by path and maps the shared fixtures to each revision’s installed package scope. The normalizer formats the product runbooks that were already failing lint, so updates to their tables do not conflict with a formatting patch. The clients share the Pilot history row hook in chat-ui. The desktop demo has fallback headings until its local data loads.
 
+**Display review.** Before importing, inspect the raw input with `node scripts/secondfire/name/normalize.mjs --inspect REV` in a private file. This prints the source path, count and digest, and ordered original and converted lines for each display change outside comments and tests. It never writes a tree. The conversion refuses an unreviewed digest before staging anything. Check every difference for storage, lookups, comparisons and search patterns. After review, add only that path's new count and digest to `display.json`, separated by a comma and space from earlier approved versions needed for replay. Preserve the old and new sides of the comparison. Never accept a whole scan automatically.
+
+Keep the stored paired phone prefix, the model credits error, email and web translation keys and the publication matcher unchanged. The website serves old and current artwork URLs from one file map. The update rehearsal starts from the deployed 0.44.1 commit.
+
 **Exceptions.** The rules file describes automatic changes. The exception list pins each remaining path, reason, occurrence count and digest of sorted matching lines. Run `git grep -inI rakazo` and `git ls-files | grep -i rakazo` to inspect them. New paths, duplicates and even same-count substitutions fail the check. Review the affected lines before regenerating with `node scripts/secondfire/name/exceptions.mjs > scripts/secondfire/name/exceptions.json`. Inspect the diff. Never refresh the list unattended.
 
 - Preserve licenses, attributions, upstream history, issue and image URLs, published CLI and third-party package identifiers. The supervisor package name is an entry point in already distributed Compose files. The dependency check in `scripts/checks/import-boundaries.test.mjs` tracks it explicitly.
@@ -821,6 +825,8 @@ The private workspace packages, imports, internal symbols, native module directo
 - `scripts/secondfire/name/rules.mjs`
 - `scripts/secondfire/name/exceptions.mjs`
 - `scripts/secondfire/name/exceptions.json`
+- `scripts/secondfire/name/display.json`
+- `packages/secondfire-brand/src/web-assets.test.ts`
 - `scripts/checks/secondfire-original-name.test.mjs`
 
 ## `map` — Map and check

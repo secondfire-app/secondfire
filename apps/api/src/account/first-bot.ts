@@ -8,16 +8,16 @@ import { bestEffort } from "@secondfire/logging";
 import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 
 // A deletion keeps the bot id even after a rename, so a later login cannot resurrect it.
-function rakazoId(actor: Actor) {
+function secondfireId(actor: Actor) {
   return createHash("sha256")
     .update(JSON.stringify(["rakazo", actor.spaceId, actor.userId]))
     .digest("hex")
     .slice(0, 32);
 }
 
-function rakazoInput(actor: Actor) {
+function secondfireInput(actor: Actor) {
   return {
-    id: rakazoId(actor),
+    id: secondfireId(actor),
     name: productName, // SECONDFIRE: brand
     description: "",
     instructions: "",
@@ -45,7 +45,7 @@ async function personalSpace(prisma: PrismaClient, actor: Actor) {
   });
 }
 
-type BotCreate = ReturnType<typeof rakazoInput>;
+type BotCreate = ReturnType<typeof secondfireInput>;
 
 export type FirstBotDeps = {
   analytics?: ProductAnalytics;
@@ -92,7 +92,7 @@ async function createFirstBot(deps: FirstBotDeps, actor: Actor): Promise<string 
   if (!(await personalSpace(deps.prisma, actor))) return null;
   let bot: Bot;
   try {
-    bot = await deps.createBot(actor, rakazoInput(actor));
+    bot = await deps.createBot(actor, secondfireInput(actor));
   } catch (error) {
     // The owner bars members from creating bots, so the invitee opens the Space as it is.
     if (error instanceof BotCreationLockedError) return null;

@@ -13,9 +13,9 @@ export function pluginSubmissionReceivedEmail(
   return message(
     email,
     locale,
-    say("We received your Secondfire plugin"),
+    say("We received your Rakazo plugin"),
     <>
-      <Text>{say("Thanks for submitting a plugin to the Secondfire marketplace.")}</Text>
+      <Text>{say("Thanks for submitting a plugin to the Rakazo marketplace.")}</Text>
       <Text>{say("We review every submission and will email you when it's done.")}</Text>
       <FinePrint>{say("If you did not submit a plugin, ignore this email.")}</FinePrint>
     </>,
@@ -32,7 +32,7 @@ export function integrationClaimConfirmEmail(
   return message(
     email,
     locale,
-    say("Confirm your Secondfire page claim"),
+    say("Confirm your Rakazo page claim"),
     <>
       <Button href={url}>{say("Confirm claim")}</Button>
       <Text>
@@ -168,10 +168,10 @@ export function pluginSubmissionReviewedEmail(
     submission.email,
     locale,
     submission.claim
-      ? say("Your Secondfire page claim: {name}", { name })
+      ? say("Your Rakazo page claim: {name}", { name })
       : approved
-        ? say("{name} is in the Secondfire marketplace", { name })
-        : say("Your Secondfire plugin submission: {name}", { name }),
+        ? say("{name} is in the Rakazo marketplace", { name })
+        : say("Your Rakazo plugin submission: {name}", { name }),
     <>
       <Text>
         {submission.claim
@@ -179,8 +179,8 @@ export function pluginSubmissionReviewedEmail(
             ? say("Your changes to the {name} page are approved.", { name })
             : say("We couldn't approve your changes to the {name} page.", { name })
           : approved
-            ? say("{name} is now listed in the Secondfire plugin marketplace.", { name })
-            : say("We couldn't list {name} in the Secondfire plugin marketplace.", { name })}
+            ? say("{name} is now listed in the Rakazo plugin marketplace.", { name })
+            : say("We couldn't list {name} in the Rakazo plugin marketplace.", { name })}
       </Text>
       {submission.reason ? <Text>{submission.reason}</Text> : null}
     </>,

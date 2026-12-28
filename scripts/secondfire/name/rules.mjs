@@ -1,5 +1,7 @@
 // Positive rules only. Unknown protocol, storage and deployment names fail review in
 // the reference check instead of being silently migrated by a nightly import.
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { MIGRATIONS } from "../rename-markers.mjs";
 
 const frozen =
@@ -36,6 +38,9 @@ const symbols =
 const workspace =
   /^(?:adapter-kit|adapters|alpha|api|auth|beta|chat-ui|contracts|core|db|desktop|exact|i18n|leaf|logging|memory|mobile|page-kit|protected-browser|secondfire(?:-brand|-guide)?|testkit|ui-tokens|ui-web|updater|web|worker|www)$/;
 
+const localSymbols =
+  /\b(?:rakazo(?:Candidate|Id|Input|Pwa|ImportErrorText|Boxes)|Rakazo(?:BotAvatar|AppUsageNative|CallNative))\b/g;
+
 function source(file, line) {
   let text = paths(line)
     // The npm CLI is external. Older Compose manifests start the supervisor by package name.
@@ -71,6 +76,19 @@ function source(file, line) {
       "secondfire_",
     );
   if (/\.[cm]?[jt]sx?$/.test(file) || file.endsWith("no-unreferenced-exports.baseline.json")) {
+    text = text.replace(localSymbols, (name) =>
+      name.replace("rakazo", "secondfire").replace("Rakazo", "Secondfire"),
+    );
+    if (file.endsWith("/bot-export-picker.tsx"))
+      text = text.replace(/\brakazo(?= = path| \?| \|\|| &&)/g, "ownExport");
+    if (file === "apps/web/e2e/bots/agent-import.spec.ts")
+      text = text.replace(/\brakazo(?= = panel|\.getByTestId)/g, "ownExport");
+    if (file === "apps/exact/logic/bots/agent-import.ts")
+      text = text.replace(/\bRAKAZO\b/g, "EXPORT_SOURCE");
+    if (file === "apps/exact/logic/settings/general.ts")
+      text = text.replaceAll("RAKAZO_PRIVACY", "DEFAULT_PRIVACY");
+    if (file === "packages/testkit/src/evals/cases.ts")
+      text = text.replaceAll("WHAT_IS_RAKAZO_ASK", "WHAT_IS_SECONDFIRE_ASK");
     text = text.replace(symbols, (word) => (word === "Rakazo" ? "Secondfire" : "secondfire"));
   }
   return text;
@@ -84,7 +102,34 @@ const registry = /PLUGIN_REGISTRY|registry:|plugin-marketplace|plugin-submission
 const priorName =
   /[Rr]eplace(?:All)?\(|isSecondfirePilot\(\)|\b(?:oldName|legacy)\b|\/Rakazo[-/*]|Rakazo\.Rakazo|\.AppImage|Electron\/|Recall from this peer|rakazo-shared and IDs/;
 
+// Session metadata, a server error used as a catalog key and the input to the
+// publisher's matcher must survive both an upgrade and a rollback.
 function display(file, line) {
+  if (
+    (file.startsWith("packages/auth/src/phone-pairing.") &&
+      line.includes("Rakazo Paired Phone: ")) ||
+    (file === "packages/core/src/runs/run-error.ts" &&
+      line.includes("choose Rakazo credits in Billing.")) ||
+    file === "packages/core/src/primitives/secondfire-published-copy.ts"
+  )
+    return line;
+  if (file.startsWith("packages/auth/src/") && /\b(?:say|copy)\("/.test(line)) return line;
+  if (
+    /^(?:packages\/auth\/src\/(?:locales\/|secondfire-email-change-email\.tsx)|apps\/web\/scripts\/translations-)/.test(
+      file,
+    )
+  ) {
+    // Change the localized value, never the English lookup key.
+    const key = line.match(/^\s*"(?:[^"\\]|\\.)*":/);
+    if (key) return key[0] + line.slice(key[0].length).replace(/\bRakazo\b/g, "Secondfire");
+  }
+  if (
+    /^\s*(?:\/\/|\/\*|\* )/.test(line) &&
+    /\/(?:agent-import|plugin-catalog|plugin-marketplace)\.ts$/.test(file) &&
+    /\bRakazo(?:'s| export)/.test(line) &&
+    !protectedLine.test(line)
+  )
+    return line.replace(/\bRakazo(?='s| export)/g, "Secondfire");
   // These profiles belong to an existing installation being upgraded in the test.
   if (file.endsWith("/secondfire-desktop/test_identity_state.py")) return line;
   if (!line.includes("Rakazo") || protectedLine.test(line) || priorName.test(line)) return line;
@@ -137,18 +182,42 @@ function display(file, line) {
   return line.replace(/\bRakazo\b/g, "Secondfire");
 }
 
-export function normalizeText(file, text) {
-  if (fixed(file) || !/rakazo/i.test(text)) return text;
-  return text.replace(/^.*rakazo.*$/gim, (line) => {
+const reviewed = JSON.parse(readFileSync(new URL("./display.json", import.meta.url), "utf8"));
+const testFile =
+  /\.(?:test(?:-support)?|spec|smoke)\.|\/(?:tests?|e2e|fixtures?|testkit|\.maestro)\/|(?:^|\/)test_/;
+function comment(file, line) {
+  if (/\.mdx?$/.test(file)) return /^\s*<!--.*-->\s*$/.test(line);
+  if (/^\s*(?:\/\*|\* )/.test(line)) return !/\*\/\s*\S/.test(line);
+  return /^\s*(?:\/\/|# |<!--.*-->\s*$)/.test(line);
+}
+
+// Inspection returns the exact inputs and outputs, but cannot produce a Git tree.
+export function inspectText(file, text) {
+  const rows = [];
+  if (fixed(file) || !/rakazo/i.test(text)) return { text, rows };
+  const result = text.replace(/^.*rakazo.*$/gim, (line) => {
     if (/copyright|©|SPDX-/i.test(line)) return line;
-    const next = source(file, line);
+    let next = source(file, line);
     if (file === "infra/sandboxes/computer/session_hydrate.py")
       return next.replace("<title>rakazo</title>", "<title>Secondfire</title>");
     if (file === "packages/auth/src/email.tsx")
-      return display(
-        file,
-        next.replace('secondfireDisplayCopy("rakazo")', 'secondfireDisplayCopy("Secondfire")'),
-      );
-    return display(file, next);
+      next = next.replace('secondfireDisplayCopy("rakazo")', 'secondfireDisplayCopy("Secondfire")');
+    const changed = display(file, next);
+    if (changed !== next && !testFile.test(file) && !comment(file, line))
+      rows.push([line.trim(), changed.trim()]);
+    return changed;
   });
+  const digest = rows.length
+    ? `${rows.length} ${createHash("sha256").update(JSON.stringify(rows)).digest("hex")}`
+    : undefined;
+  return { text: result, rows, digest };
+}
+
+export function normalizeText(file, text) {
+  const result = inspectText(file, text);
+  if (result.digest && !reviewed[file]?.split(", ").includes(result.digest))
+    throw new Error(
+      `Unreviewed display rewrite in ${file}. Inspect with --inspect REV before updating display.json.`,
+    );
+  return result.text;
 }

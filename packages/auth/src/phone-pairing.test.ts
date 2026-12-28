@@ -293,7 +293,7 @@ describe("phone pairing auth plugin", () => {
   });
 
   it("revokes individual or all paired phones and pending codes without ending desktop session", async () => {
-    const { deletedSessions, desktopCall, mobileCall } = createHarness();
+    const { db, deletedSessions, desktopCall, mobileCall } = createHarness();
     await desktopCall("/sign-up/email", {
       email: "owner@example.test",
       password: "a-long-test-password",
@@ -310,8 +310,13 @@ describe("phone pairing auth plugin", () => {
     });
     const pendingCode = await desktopCall("/phone-pairing/create", {});
 
+    // SECONDFIRE: original-name — a phone paired before the upgrade must still be restricted.
+    db.session.at(-1)!.userAgent = "Rakazo Paired Phone: Pixel";
+    const nested = await mobileCall("/phone-pairing/create", { body: {}, token: p2.token! });
+    expect.soft(nested.status).toBe(403);
+
     const listed = await desktopCall("/phone-pairing/list");
-    expect(listed.body.sessions).toHaveLength(2);
+    expect.soft(listed.body.sessions).toHaveLength(2);
     const iphoneSessionId = listed.body.sessions.find(
       (s: { deviceName: string }) => s.deviceName === "iPhone",
     ).sessionId;

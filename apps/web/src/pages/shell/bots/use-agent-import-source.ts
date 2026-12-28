@@ -47,8 +47,8 @@ import {
 import {
   agentImportErrorText,
   grokBotErrorText,
-  rakazoImportErrorText,
   secondfireExportErrorText,
+  secondfireImportErrorText,
 } from "@secondfire/i18n/agent-import-errors";
 import { useEffect, useRef, useState } from "react";
 import { readAgentDocument } from "../../../lib/bots/agent-document";
@@ -164,7 +164,7 @@ export function useAgentImportSource() {
       message === AGENT_IMPORT_NOT_FOUND
         ? notFound()
         : ((files[0]?.path === RAKAZO_BOT_EXPORT_PATH
-            ? rakazoImportErrorText(err)
+            ? secondfireImportErrorText(err)
             : agentImportErrorText(err)) ?? errorText(err, fallback)),
     );
   }

@@ -35,7 +35,7 @@ concurrency:
 env:
   IMAGE: secondfire/app
   # The version on the server today. Change it after each update of the server.
-  OLD: ${{ inputs.in-use || '1f5e0ea1121fbfcbe66f5e66250a8d3adb55f538' }}
+  OLD: ${{ inputs.in-use || '1d61ff27219580487f1ab1297f651ddfb4c233d0' }}
 
 jobs:
   small:

@@ -7,5 +7,5 @@ export function secondfireDisplayCopy(template: string) {
     ? secondfirePublisherCopy(template)
         .replaceAll("rakazo.com", "secondfire.app")
         .replace(/\b(?:Rakazo|Koala Team|Pixel)\b/gi, "Secondfire")
-    : template;
+    : template.replace(/\bRakazo\b/g, "Secondfire");
 }

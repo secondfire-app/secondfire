@@ -75,7 +75,7 @@ export function injectShell(code: string, precache: readonly string[], buildId: 
 
 /** Installable PWA shell: the web manifest and the service worker. */
 // SECONDFIRE: brand
-export function rakazoPwa(buildId: string, app = webManifest()): Plugin[] {
+export function secondfirePwa(buildId: string, app = webManifest()): Plugin[] {
   const manifest = () => JSON.stringify(app, null, 2);
   return [
     {

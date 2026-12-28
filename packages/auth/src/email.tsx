@@ -283,10 +283,10 @@ export function verificationEmail(
   return message(
     email,
     locale,
-    say("Verify your Secondfire email"),
+    say("Verify your Rakazo email"),
     <>
       <Button href={url}>{say("Verify email")}</Button>
-      <Text>{say("Then return to Secondfire to sign in.")}</Text>
+      <Text>{say("Then return to Rakazo to sign in.")}</Text>
       <FinePrint>
         {say("This link expires in one hour. If you did not register, ignore this email.")}
       </FinePrint>
@@ -303,9 +303,9 @@ export function signInCodeEmail(
   return message(
     email,
     locale,
-    say("Your Secondfire sign-in code"),
+    say("Your Rakazo sign-in code"),
     <>
-      <Text>{say("Enter this code to sign in to Secondfire:")}</Text>
+      <Text>{say("Enter this code to sign in to Rakazo:")}</Text>
       <Code>{code}</Code>
       <FinePrint>
         {say("This code expires in ten minutes. If you did not request it, ignore this email.")}
@@ -323,10 +323,10 @@ export function passwordResetEmail(
   return message(
     user.email,
     locale,
-    say("Reset your Secondfire password"),
+    say("Reset your Rakazo password"),
     <>
       <Text>{greeting(say, user.name)}</Text>
-      <Text>{say("Reset your Secondfire password:")}</Text>
+      <Text>{say("Reset your Rakazo password:")}</Text>
       <Button href={resetUrl}>{say("Reset password")}</Button>
       <FinePrint>
         {say(
@@ -346,9 +346,9 @@ export function accountDeletionEmail(
   return message(
     email,
     locale,
-    say("Confirm Secondfire account deletion"),
+    say("Confirm Rakazo account deletion"),
     <>
-      <Text>{say("Enter this code in Secondfire to delete your account:")}</Text>
+      <Text>{say("Enter this code in Rakazo to delete your account:")}</Text>
       <Code>{code}</Code>
       <FinePrint>
         {say(
@@ -368,9 +368,9 @@ export function identityCodeEmail(
   return message(
     email,
     locale,
-    say("Your Secondfire confirmation code"),
+    say("Your Rakazo confirmation code"),
     <>
-      <Text>{say("Enter this code in Secondfire to confirm it's you:")}</Text>
+      <Text>{say("Enter this code in Rakazo to confirm it's you:")}</Text>
       <Code>{code}</Code>
       <FinePrint>
         {say("This code expires in ten minutes. If you did not request it, ignore this email.")}

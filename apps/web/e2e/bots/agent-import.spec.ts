@@ -787,8 +787,8 @@ test("imports bots from their Secondfire exports", async ({ page, browser }, tes
   await page.waitForURL(/\/app\/[^/]+$/);
   const panel = await openImport(page);
   await origin(panel, "Secondfire").click();
-  const rakazo = panel.getByTestId("agent-import-rakazo");
-  const chooser = rakazo.getByTestId("agent-import-rakazo-file");
+  const ownExport = panel.getByTestId("agent-import-rakazo");
+  const chooser = ownExport.getByTestId("agent-import-rakazo-file");
   await chooser.setInputFiles(write("notes.json", { title: "Garden notes", items: [] }));
   await expect(panel.getByTestId("agent-import-error")).toHaveText(
     "That isn't a bot export from Secondfire.",

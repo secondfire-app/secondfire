@@ -260,7 +260,7 @@ export function AgentImportForm({
     ready,
   } = source;
   const [archiveInput, setArchiveInput] = useState<HTMLInputElement | null>(null);
-  const [rakazoInput, setSecondfireInput] = useState<HTMLInputElement | null>(null);
+  const [secondfireInput, setSecondfireInput] = useState<HTMLInputElement | null>(null);
   useEventListener(folderInput, "cancel", stopReading);
   useEventListener(archiveInput, "cancel", stopReading);
   const grokRows = useMemo(
@@ -433,7 +433,7 @@ export function AgentImportForm({
             <Button
               variant={rakazoBots.length ? "outline" : "default"}
               disabled={busy || creating}
-              onClick={() => rakazoInput?.click()}
+              onClick={() => secondfireInput?.click()}
             >
               <Trans>Choose bot exports</Trans>
             </Button>

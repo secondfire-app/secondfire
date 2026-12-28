@@ -1,5 +1,6 @@
 import { i18n } from "@lingui/core";
 import {
+  HOSTED_MODEL_CREDITS_REQUIRED_ERROR,
   MODEL_OUTPUT_CUT_ERROR,
   MODEL_REQUEST_LIMIT_ERROR,
   normalizeRunError,
@@ -67,4 +68,20 @@ it("keeps the English summary of an internal server error when nothing is transl
   expect(normalizeRunError("Internal server error", translateRunError, "en").summary).toBe(
     "Something went wrong. Try again.",
   );
+});
+
+// SECONDFIRE: original-name
+it("translates the billing advice sent by the server using the installed Italian key", () => {
+  const advice =
+    "Connetti la tua chiave API in Modelli o scegli i crediti Secondfire in Fatturazione.";
+  i18n.load("it", {
+    "Connect your own API key in Models or choose Rakazo credits in Billing.": advice,
+  });
+  i18n.activate("it");
+  expect(
+    normalizeRunError(HOSTED_MODEL_CREDITS_REQUIRED_ERROR, translateRunError, "it"),
+  ).toMatchObject({
+    summary: advice,
+    recovery: "connection",
+  });
 });

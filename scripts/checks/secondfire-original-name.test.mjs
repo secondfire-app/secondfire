@@ -49,7 +49,7 @@ test("normalization separates workspace names, runtime contracts and attribution
     "const site = process.env.RAKAZO_HOST;",
     "// Copyright Rakazo contributors",
   ].join("\n");
-  const result = normalizeText("packages/example/index.ts", source);
+  const result = normalizeText("packages/example/index.test.ts", source);
   assert.equal(
     result,
     source
@@ -57,7 +57,7 @@ test("normalization separates workspace names, runtime contracts and attribution
       .replace("RakazoDesktop", "SecondfireDesktop")
       .replace("Welcome to Rakazo", "Welcome to Secondfire"),
   );
-  assert.equal(normalizeText("packages/example/index.ts", result), result);
+  assert.equal(normalizeText("packages/example/index.test.ts", result), result);
   for (const file of [
     "NOTICE",
     "LICENSE",
@@ -72,5 +72,25 @@ test("normalization separates workspace names, runtime contracts and attribution
   assert.equal(
     originalPath("infra/systemd/rakazo-backup.service"),
     "infra/systemd/rakazo-backup.service",
+  );
+});
+
+test("a new display rewrite needs review before it can erase a persisted prefix", () => {
+  const row = 'const prefix = "Rakazo Paired Tablet: ";';
+  assert.throws(() => normalizeText("packages/auth/src/tablet.ts", row), /Unreviewed display/);
+});
+
+test("a reviewed display file cannot hide a new value or a second copy", () => {
+  const file = ".github/ISSUE_TEMPLATE/bug.yml";
+  const input = readFileSync(new URL(`../../${file}`, import.meta.url), "utf8").replaceAll(
+    "Secondfire",
+    "Rakazo",
+  );
+  const converted = normalizeText(file, input);
+  assert.notEqual(converted, input);
+  assert.throws(() => normalizeText(file, input + input), /Unreviewed display/);
+  assert.throws(
+    () => normalizeText(file, input.replace("Rakazo", "Rakazo installation")),
+    /Unreviewed display/,
   );
 });

@@ -206,12 +206,12 @@ function AvatarFace(props: BotAvatarProps) {
     );
   }
   if (usesLogoAvatar(props)) {
-    return <RakazoBotAvatar {...props} />;
+    return <SecondfireBotAvatar {...props} />;
   }
   return <LegacyBotAvatar {...props} />;
 }
 
-function RakazoBotAvatar({
+function SecondfireBotAvatar({
   color,
   identity,
   size = 54,

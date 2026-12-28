@@ -80,7 +80,7 @@ type Prepared = {
  */
 type Read = {
   spaceId: string;
-  /** The catalog's name for where it came from, "" for a reply or a Rakazo export. */
+  /** The catalog's name for where it came from, "" for a reply or a Secondfire export. */
   origin: string;
   reader: AgentImportReader | null;
   candidates: Candidate[];
@@ -93,7 +93,7 @@ const reads = new Map<string, Read>();
 let readsAsked = 0;
 let exportSession = { scope: "", receipts: new Map<string, ExportReceipt>() };
 
-const RAKAZO = "rakazo";
+const EXPORT_SOURCE = "rakazo";
 const ANOTHER = "another";
 
 const TOO_LARGE = "These files are too large to import.";
@@ -272,8 +272,8 @@ async function exportFileBots(storage: Storage, path: string, name: string): Pro
   return bots;
 }
 
-/** One chosen Rakazo export as a bot, or, when it cannot come over, a row saying why. */
-async function rakazoCandidate(
+/** One chosen Secondfire export as a bot, or, when it cannot come over, a row saying why. */
+async function secondfireCandidate(
   storage: Storage,
   path: string,
   name: string,
@@ -357,7 +357,7 @@ async function read(
     if (!path) throw new Refusal(UNREADABLE);
     return fresh([], await readArchive(storage, path));
   }
-  if ((assistant || originId === RAKAZO) && paths.length > AGENT_IMPORT_MAX_BATCH)
+  if ((assistant || originId === EXPORT_SOURCE) && paths.length > AGENT_IMPORT_MAX_BATCH)
     throw new Refusal(`Choose at most ${AGENT_IMPORT_MAX_BATCH} exports at a time.`);
   if (assistant) {
     try {
@@ -392,7 +392,7 @@ async function read(
       throw error;
     }
   }
-  if (originId === RAKAZO) {
+  if (originId === EXPORT_SOURCE) {
     await checkExportSizes(
       storage,
       paths,
@@ -403,7 +403,7 @@ async function read(
       const candidates: Candidate[] = [];
       for (const [index, path] of paths.entries())
         candidates.push(
-          await rakazoCandidate(storage, path, names[index] ?? "", index, paths.length === 1),
+          await secondfireCandidate(storage, path, names[index] ?? "", index, paths.length === 1),
         );
       return fresh(candidates);
     } catch (error) {
@@ -760,7 +760,7 @@ export const agentImportSources: Pick<
       prompt: assistant.home ? "" : GROK_BOT_EXPORT_PROMPT,
     })),
     // SECONDFIRE: brand
-    { id: RAKAZO, name: "Secondfire", kind: "export", home: "", prompt: "" },
+    { id: EXPORT_SOURCE, name: "Secondfire", kind: "export", home: "", prompt: "" },
     {
       id: ANOTHER,
       name: "Another assistant",

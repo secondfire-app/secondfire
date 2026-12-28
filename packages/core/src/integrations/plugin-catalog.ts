@@ -434,7 +434,7 @@ export function curatedSkillDescription(installSource: string | undefined): stri
 type SkillEdit = { file: string; marker: string; from: string; to: string };
 
 /**
- * Rakazo's own edits to curated skills' files, by installed source, applied whenever a bot reads
+ * Secondfire's own edits to curated skills' files, by installed source, applied whenever a bot reads
  * one. Each `from` is copied from the pinned commit.
  */
 const CURATED_SKILL_EDITS: Record<string, readonly SkillEdit[]> = {
@@ -450,7 +450,7 @@ const CURATED_SKILL_EDITS: Record<string, readonly SkillEdit[]> = {
   ],
 };
 
-/** A skill's files as a bot reads them, with Rakazo's edits, and the files an edit no longer matches. */
+/** A skill's files as a bot reads them, with Secondfire's edits, and the files an edit no longer matches. */
 export function editCuratedSkillFiles(
   installSource: string | undefined,
   files: Record<string, string>,

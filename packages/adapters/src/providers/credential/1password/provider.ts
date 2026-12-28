@@ -1,6 +1,6 @@
 import type { Item, ItemOverview, Website } from "@1password/sdk";
 import { authenticatorKey, itemHttpsSites, ProviderCatalogItem } from "@secondfire/contracts";
-import { deadlineSignal, isSecondfirePilot, withAbort } from "@secondfire/core"; // SECONDFIRE: brand
+import { deadlineSignal, withAbort } from "@secondfire/core";
 import type { VaultProvider } from "../../../credential-providers/vault-provider.js";
 import { CredentialProviderError } from "../../../credential-providers/vault-provider.js";
 import { totpCode, totpCodeEnd } from "../../../secrets/vault/totp.js";
@@ -28,7 +28,7 @@ function checkToken(token: string) {
 
 async function client(token: string) {
   const { createClient } = await import("@1password/sdk");
-  const integrationName = isSecondfirePilot() ? "Secondfire" : "Rakazo"; // SECONDFIRE: brand
+  const integrationName = "Secondfire"; // SECONDFIRE: brand
   return createClient({ auth: token, integrationName, integrationVersion: "1.0.0" });
 }
 

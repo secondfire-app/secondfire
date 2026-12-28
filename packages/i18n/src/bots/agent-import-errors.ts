@@ -67,7 +67,7 @@ export function secondfireExportErrorText(code: GrokBotExportErrorCode): string 
 }
 
 /** A refused Secondfire bot import, in words that fit its one block of instructions. */
-export function rakazoImportErrorText(error: unknown): string | undefined {
+export function secondfireImportErrorText(error: unknown): string | undefined {
   return agentImportErrorReason(error) === "instructions_too_long"
     ? t`Its instructions are longer than a bot can have.`
     : agentImportErrorText(error);

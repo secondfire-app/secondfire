@@ -17,7 +17,6 @@ import {
   displayName,
   emailAllowed,
   isMessagingEmail,
-  isSecondfirePilot, // SECONDFIRE: brand
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   partnerClickFromHeaders,
@@ -308,7 +307,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
     returned: false,
   } as const;
   const auth = betterAuth({
-    appName: isSecondfirePilot() ? "Secondfire" : "Rakazo", // SECONDFIRE: brand
+    appName: "Secondfire", // SECONDFIRE: brand
     logger: env.logger,
     secret: env.secret,
     baseURL: env.baseURL,

@@ -62,7 +62,7 @@ const MODEL_SIGN_IN_EXPIRED_SUMMARY =
 
 /** A deployment model run while the organization has not chosen Secondfire credits. */
 export const HOSTED_MODEL_CREDITS_REQUIRED_ERROR =
-  "Connect your own API key in Models or choose Secondfire credits in Billing.";
+  "Connect your own API key in Models or choose Rakazo credits in Billing.";
 
 /** A metered model call the organization's Secondfire credits cannot cover. */
 export const MODEL_CREDITS_EXHAUSTED_ERROR =
