@@ -54,6 +54,7 @@ import {
   overPilotLogin,
   pilotBrowser,
   pilotHistory,
+  pilotLoginMayStand,
   pilotLogins,
   pilotLoginTurn,
   pilotSignedInSites,
@@ -3799,6 +3800,61 @@ describePostgres("A Pilot job on PostgreSQL", () => {
           await closes();
           expect(await turn()).toMatchObject({ doubt: job });
         }));
+
+      it("goes by a new yes once the person took back the one that nothing can free", async () => {
+        let cut: string | undefined;
+        await sending(async ({ job }) => {
+          cut = job;
+          await late(job);
+          // The Docker that had its computer never answers again.
+          machine.stuck = true;
+        });
+        machine.stuck = false;
+        // And the server went down before it wrote what came of the login.
+        await system.$executeRaw`UPDATE pilot_logins SET trying = ${cut}, doubted_by = NULL`;
+        const asks = async () => {
+          const { runId, alone, asked } = await next(() => said({}));
+          expect([alone, asked]).toEqual([0, true]);
+          return runId;
+        };
+        await answer(await asks(), "deny");
+        const [old] = await pilotLogins(system, actor());
+        await removePilotLogin(system, { ...actor(), botId: identity.botId }, old!.grantId!);
+        expect(await pilotLogins(system, actor())).toEqual([]);
+        await answer(await asks(), "always");
+        expect(await next(() => said({}))).toMatchObject({ alone: 1, asked: false });
+      });
+    });
+
+    // Clearing a chat deletes the runs of its side chats, and with them what tells whether a login is on its way.
+    it("is neither given nor used in a side chat", async () => {
+      const id = await save();
+      signInPage();
+      const others: Array<Awaited<ReturnType<typeof beside>>> = [];
+      let login: Awaited<ReturnType<typeof atWork>>["login"] | undefined;
+      await first(async () => {
+        const at = await atWork(id);
+        ({ login } = at);
+        others.push(await beside(at), await beside(at));
+      });
+      const [aside, here] = others;
+      const { spaceId, userId, threadId } = identity;
+      const { id: sideChatOfMessageId } = await system.message.findFirstOrThrow({
+        where: { threadId },
+      });
+      const side = await system.thread.create({
+        data: { spaceId, userId, memberUserId: userId, sideChatOfMessageId },
+      });
+      const { id: sourceMessageId } = await system.message.create({
+        data: { threadId: side.id, seq: 0, role: "user", authorUserId: userId, blocks: [] },
+      });
+      const run = { threadId: side.id, sourceMessageId };
+      await system.run.update({ where: { id: aside!.run.id }, data: run });
+      Object.assign(aside!.run, run);
+      const mayStand = ({ run }: Awaited<ReturnType<typeof beside>>) =>
+        system.$transaction((tx) => pilotLoginMayStand(tx, run, login!));
+      expect([await mayStand(aside!), await goes(aside!, login!)]).toEqual([false, false]);
+      expect([await mayStand(here!), await goes(here!, login!)]).toEqual([true, true]);
     });
 
     it("takes an attempt that was cut off before its end was written for a doubt", async () => {

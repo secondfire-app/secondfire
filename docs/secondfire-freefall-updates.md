@@ -161,7 +161,7 @@ It counts as a site of its own: a yes to `https://example.com` is no yes to `htt
 
 When Pilot meets a password field it looks for a login in the vault. It uses one only when the person chose it for this bot in this space, it is the only one, and it was saved for exactly this address: scheme, name and port, read from the browser at the moment of the press. A site that looks the same, another port, a page without a lock or a frame never gets it. The rules of the vault for spaces, guests, chosen bots and «Block» stay as they are. Everything else about signing in, such as a one-time code or a check against robots, is for [the person](#the-person-signs-in).
 
-The card names the site and the login. When Freefall itself asks, Pilot ignores any standing permission for this login and offers a single use only. «Always allow» exists here and nowhere else in Pilot: for that person, bot, site and login, in the person's own private chat. It ends when the login changes, when the person takes it back in the list of permissions, or when the login is set to ask each time.
+The card names the site and the login. When Freefall itself asks, Pilot ignores any standing permission for this login and offers a single use only. «Always allow» exists here and nowhere else in Pilot: for that person, bot, site and login, in the person's own private chat. A side chat is not one: there it is neither offered nor used, so clearing the chat, which deletes its side chats, never takes away what tells that a login by it is on its way. It ends when the login changes, when the person takes it back in the list of permissions, or when the login is set to ask each time.
 
 Each yes for good has a name of its own (`grant_id`), new each time one is given, also for the same login and site. These are all the ways in which one ends:
 
@@ -184,6 +184,14 @@ The yes, also «Always allow», is for that one request. Anything else that the 
 With «Always allow» nobody is asked, so that very yes is looked at once more right before the request with the login leaves the server. When it was taken back meanwhile, given anew, or the organization allows none any more, nothing is sent, and Pilot looks at the page again.
 
 By one yes one login goes at a time, also when two jobs work on different computers. In the same step in which it looks at the yes, the job writes on it that it sends now. That goes away together with what came of the login. A job that found a doubt keeps it until its end is written, because only then the doubt is taken away or stays: no other job adds one of its own meanwhile. Another job that finds it there asks the person. A Stop does not free it either while the login is on its way: it stays there until what came of it is written or the computer is surely off. When the job that had written it never said what came of it, for example because the server went down, time alone frees nothing. It takes the word that its computer is off: the supervisor's about that very computer, or a confirmed Stop of the start it worked beside. The server goes on asking for that word until it has it, also after a restart. Then that login may have left, and it counts as a doubt.
+
+**When that Docker is gone for good** nobody can give that word any more, and the yes stays taken: every job asks the person. The way out is by hand, in this order:
+
+1. Make sure that the machine where that Docker ran is off, so that no browser of it can still send the login.
+2. Take the yes back in the list of permissions.
+3. Say «Always allow» again on the next card for that login. The new yes knows nothing of the old one.
+
+Do the first step before the server is given another Docker. That one never had the computer, so it says that it is gone, and the yes is free although the old machine may still be on.
 
 Pilot signs in once on each site in a job. A refused login goes to the person. What came of it is decided in one place (`loginCame`), from the answer to that very request, and stays with the step until the report:
 
