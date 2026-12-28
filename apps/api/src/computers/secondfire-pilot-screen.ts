@@ -27,6 +27,23 @@ type Viewer = { actor: Actor; sessionId?: string; browserSessionCookie?: string 
 type Place = Pick<ScreenCapabilityScope, "botId" | "computerId">;
 
 type Found = Awaited<ReturnType<typeof pilotBrowserOn>>;
+
+/** How somebody looks at a screen: only watching, with a picture or a recording as well, or with their hands on it. */
+type Look = "watch" | "hands";
+/**
+ * The one rule of which screen a person may have. It is asked again for every way to see one: a link, a link that is
+ * open already, a picture, once more when it is there, and a recording. Pilot's browser is watched while Pilot works in it.
+ * One that a person signs in with is only in their own hands, and nobody watches it, themselves included, until it is
+ * surely gone. Without a job of this very person there is only the bot's.
+ */
+const screenFor = (
+  { browser, turn, theirs }: Pick<Found, "browser" | "turn" | "theirs">,
+  look: Look,
+): "bot" | "pilot" | "none" => {
+  if (!browser) return "bot";
+  if (look === "hands") return turn ? "pilot" : "bot";
+  return theirs ? "none" : "pilot";
+};
 /** What `computerScreenContext` needs, when it was read here. */
 type Read = { lease?: Found["lease"] };
 
@@ -65,10 +82,12 @@ export async function pilotScreenLink(
   interactive = false,
 ): Promise<{ link?: { url: string | null }; scope?: PilotScreenScope } & Read> {
   const place = { botId: bot.id, computerId: computer.id };
-  const { on, browser, turn, lease } = await browserOn(prisma, place, actor.userId);
-  if (interactive && !turn) return { lease };
-  const scope = on ? { viewer: actor.userId } : undefined;
-  if (!browser) return { scope, lease };
+  const found = await browserOn(prisma, place, actor.userId);
+  const { on, browser, turn, lease } = found;
+  const screen = screenFor(found, interactive ? "hands" : "watch");
+  if (screen === "none") return { link: { url: null } };
+  const scope = on && !interactive ? { viewer: actor.userId } : undefined;
+  if (screen === "bot" || !browser) return { scope, lease };
   const signIn = await signInNow(prisma, sessionId, actor.userId);
   const ref = pilotRef(await wakeableComputerRef(prisma, computer), browser);
   const context = await computerScreenContext(prisma, actor, computer.id, bot.id, "screen", lease);
@@ -138,15 +157,16 @@ export async function pilotPictured(
   ref: ComputerRef,
 ) {
   const place = { botId, computerId };
-  const { browser, theirs, lease } = await browserOn(prisma, place, actor.userId);
-  if (theirs) return {};
+  const found = await browserOn(prisma, place, actor.userId);
+  const { browser, lease } = found;
+  if (screenFor(found, "watch") === "none") return {};
   if (!browser) return { ref, lease, holds: async () => true };
   const session = await signInNow(prisma, sessionId, actor.userId);
   const pilot = { viewer: actor.userId, browser: browser.id, session };
   return {
     ref: pilotRef(ref, browser),
     lease,
-    holds: () => pilotLinkHolds(prisma, { ...place, pilot }, undefined, "picture"),
+    holds: () => pilotLinkHolds(prisma, { ...place, pilot }),
   };
 }
 
@@ -157,7 +177,7 @@ export async function assertNoPilotTurn(
   botId: string,
   computerId: string,
 ) {
-  if ((await browserOn(prisma, { botId, computerId }, userId)).theirs)
+  if (screenFor(await browserOn(prisma, { botId, computerId }, userId), "watch") === "none")
     throw new ORPCError("CONFLICT", { message: "Computer is busy" });
 }
 
@@ -179,22 +199,24 @@ const stillTheirs = (
 
 /**
  * Whether a link to watch still leads where its person should look now, and is still theirs. Asked again every
- * second. `visitor`: the sign-in of the browser that opens the page of the screen. `use`: whether it also carries
- * their keyboard and mouse, which reach Pilot's browser only while it is theirs, or is a picture, which is never taken
- * of one they had.
+ * second. `visitor`: the sign-in of the browser that opens the page of the screen. `hands`: whether it also carries
+ * their keyboard and mouse.
  */
 export async function pilotLinkHolds(
   prisma: PrismaClient,
   { pilot, ...place }: Place & Pick<ScreenCapabilityScope, "pilot">,
   visitor?: () => Promise<string | undefined>,
-  use: boolean | "picture" = false,
+  hands = false,
 ) {
   if (!pilot) return true;
   return runAsSystem("check whose screen link this is", async () => {
     const { viewer, session } = pilot;
-    const { spaceId, browser, turn, theirs } = await browserOn(prisma, place, viewer);
-    if (browser?.id !== pilot.browser || (use === "picture" ? theirs : use && !turn)) return false;
-    if (!browser) return true;
+    const found = await browserOn(prisma, place, viewer);
+    const { spaceId, browser } = found;
+    const screen = screenFor(found, hands ? "hands" : "watch");
+    if (screen !== (pilot.browser ? "pilot" : "bot")) return false;
+    if (screen === "bot") return true;
+    if (browser?.id !== pilot.browser) return false;
     if (!session || !spaceId) return false;
     const [id] = session.split(" ");
     return (

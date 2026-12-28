@@ -39,6 +39,13 @@ def goes(cookie, host):
     return f".{host}".endswith(domain) if domain.startswith(".") else domain == host
 
 
+def sent(cookie, url):
+    """Whether a browser sends it to this very page: as `goes`, and only at its path or below it."""
+    parts, path = urlsplit(url), cookie["path"]
+    at = parts.path or "/"
+    return goes(cookie, parts.hostname) and (at == path or at.startswith(path if path.endswith("/") else f"{path}/"))
+
+
 def bare(cookie):
     """What is said of a cookie wherever it goes."""
     return dict({key: cookie[key] for key in ("name", "value", "path")},
@@ -73,11 +80,13 @@ def take(client, sites):
 
 
 def passes(client, url):
-    """What this browser, which its person had to themselves, would send to that address. It goes to the next computer of
-    the same job, and is written nowhere. More than one site may have is nothing: then nobody is signed in there."""
-    host = urlsplit(url).hostname
+    """What this browser, which its person had to themselves, would send to that very page. It goes to the next computer of
+    the same job, and is written nowhere. One that a script may read, or that no text could go without, stays behind: the
+    page could say it, and nobody could hide that from the bot. More than one site may have is nothing: then nobody is
+    signed in there."""
     found = [dict(bare(one), secure=one["secure"], httpOnly=one["httpOnly"], **(dict(domain=one["domain"]) if one["domain"].startswith(".") else {}))
-             for one in client.call("Storage.getCookies")["cookies"] if one["name"] and goes(one, host) and not one.get("partitionKey")]
+             for one in client.call("Storage.getCookies")["cookies"]
+             if one["name"] and one["httpOnly"] and (not one["value"] or telling(one["value"])) and sent(one, url) and not one.get("partitionKey")]
     return found if len(found) <= 200 and len(json.dumps(found)) <= MOST_SITE else []
 
 
@@ -131,20 +140,32 @@ def coded(values):
     return short and re.compile(rf"(?:(?<![^\W_])|(?<=%[0-9A-Fa-f][0-9A-Fa-f]))(?:{'|'.join(''.join(map(sign, one)) for one in short)})(?![^\W_])")
 
 
+def said(words, known):
+    """Those that a page writes, as it writes them: letters may be large or small. No other one is ever told to it."""
+    forms, codes = anyhow(written(known)), coded(known)
+    return sorted({one.group() for form in (forms, codes) if form for one in form.finditer(words)})
+
+
+def anyhow(forms):
+    """Finds any of them, whether in large or small letters, as a style may show them."""
+    return forms and re.compile("|".join(map(re.escape, forms)), re.I)
+
+
 def hidden(client, reply, known):
     """What a step tells, without any cookie that a site meant for the browser alone. A page may still say it, also one
     that has another value by now: `known` has those of the whole job, and gets the ones of this moment."""
     known |= now(client)
     forms, codes = written(known), coded(known)
+    whole = anyhow(forms)
 
     def clean(told, key=None):
         if isinstance(told, str):
             if key in NOT_TEXT:
                 return told
+            told = whole.sub("•••", told) if whole else told
             for form in forms:
-                told = told.replace(form, "•••")
                 # A text that was cut may end with the beginning of one.
-                cut = next((n for n in range(min(len(form), len(told)), 7, -1) if told.endswith(form[:n])), 0)
+                cut = next((n for n in range(min(len(form), len(told)), 7, -1) if told[-n:].lower() == form[:n].lower()), 0)
                 told = told[:len(told) - cut] + "•••" if cut else told
             return codes.sub("•••", told) if codes else told
         if isinstance(told, dict):

@@ -1,4 +1,5 @@
 import { Duplex, PassThrough } from "node:stream";
+import { setTimeout } from "node:timers/promises";
 import { deferred } from "@rakazo/core/test-async";
 import * as logging from "@rakazo/logging";
 import { Hono } from "hono";
@@ -28,10 +29,18 @@ const host = vi.hoisted(() => ({
   calls: [] as string[],
   /** Docker does not answer a removal. */
   stuck: false,
+  /** Docker does not say what a computer is. */
+  blind: false,
+  /** What an answer about a computer, true when it was asked for, takes to come. */
+  looking: undefined as Promise<void> | undefined,
+  /** How many computers Docker created: no two have the same id. */
+  created: 0,
   /** Nothing can be run in a computer. */
   mute: false,
   /** What the computer answers to whatever is run in it. */
   said: undefined as object | undefined,
+  /** Runs as a computer gives that answer. */
+  onSaid: undefined as (() => void) | undefined,
   /** What whatever is run in a computer waits for. */
   slow: undefined as Promise<void> | undefined,
   /** What a creation waits for before it does anything, and what one fails with once its network is there. */
@@ -52,13 +61,19 @@ function container(id: string) {
   };
   return {
     id,
-    inspect: async () => ({
-      Id: id,
-      State: { Running: find().running, StartedAt: `${id}-start` },
-      Config: { Labels: find().options.Labels, Env: find().options.Env },
-      HostConfig: find().options.HostConfig,
-      NetworkSettings: { Networks: {} },
-    }),
+    inspect: async () => {
+      if (host.blind) throw new Error("Docker is not answering");
+      const said = {
+        Id: id,
+        State: { Running: find().running, StartedAt: `${id}-start` },
+        Config: { Labels: find().options.Labels, Env: find().options.Env },
+        HostConfig: find().options.HostConfig,
+        NetworkSettings: { Networks: {} },
+      };
+      if (host.looking) host.calls.push(`look ${id}`);
+      await host.looking;
+      return said;
+    },
     start: async () => {
       find().running = true;
       host.onStart?.(id);
@@ -70,6 +85,7 @@ function container(id: string) {
       if (!host.said) return { start: async () => new PassThrough() };
       // What tells this start of it apart.
       if (Tty) return { start: async () => new PassThrough().end("start:1") };
+      host.onSaid?.();
       const text = Buffer.from(JSON.stringify(host.said));
       const head = Buffer.from([1, 0, 0, 0, 0, 0, 0, text.length]);
       const stream = new Duplex({ read: () => undefined, write: (_chunk, _how, done) => done() });
@@ -134,7 +150,7 @@ vi.mock("dockerode", () => ({
       host.creating = undefined;
       await creating;
       if (host.full) throw new Error("no space left on device");
-      return turnedOn(`${options.name}-id`, options, false);
+      return turnedOn(`${options.name}-${++host.created}`, options, false);
     };
   },
 }));
@@ -196,8 +212,11 @@ const beside = () =>
 const reset = {
   deaf: false,
   stuck: false,
+  blind: false,
+  looking: undefined,
   mute: false,
   said: undefined,
+  onSaid: undefined,
   slow: undefined,
   creating: undefined,
   full: false,
@@ -524,6 +543,42 @@ describe("a server and a supervisor of different versions", () => {
     expect(beside()).toEqual([]);
   });
 
+  const end = { command: "freefall_pilot", op: "end", job: "job-1" };
+
+  it("goes off when the end that was asked for never finishes, however often it is asked", async () => {
+    bot("bot-1");
+    const { computer } = await ask("bot-1", "bot-1", start);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await ask(computer.id, computer.botId, open);
+    host.said = { ok: true, ended: { sure: true, none: true } };
+    host.slow = new Promise(() => undefined);
+    await minutes(10);
+    for (let asked = 0; asked < 3; asked += 1) {
+      void ask(computer.id, computer.botId, end, `${computer.id}-start`);
+      expect(beside()).toHaveLength(1);
+      await minutes(0.75);
+    }
+    expect(beside()).toEqual([]);
+  });
+
+  it("goes off when Docker did not say what it is as its end was asked for", async () => {
+    bot("bot-1");
+    const { computer } = await ask("bot-1", "bot-1", start);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await ask(computer.id, computer.botId, open);
+    const closing = deferred<void>();
+    host.said = { ok: true, ended: { sure: true, none: true } };
+    host.slow = closing.promise;
+    const asked = ask(computer.id, computer.botId, end, `${computer.id}-start`);
+    await minutes(0);
+    host.blind = true;
+    closing.resolve();
+    expect(await asked).toMatchObject({ ok: false, uncertain: true });
+    host.blind = false;
+    await minutes(0.5);
+    expect(beside()).toEqual([]);
+  });
+
   it("takes nothing from the job that goes on in another one", async () => {
     bot("bot-1");
     const first = await ask("bot-1", "bot-1", start);
@@ -533,9 +588,30 @@ describe("a server and a supervisor of different versions", () => {
       ...{ command: "freefall_pilot", op: "end", job: "job-1", theirs: `${site}/` },
     });
     expect(beside()).toEqual([]);
-    await ask("bot-1", "bot-1", start);
+    const next = await ask("bot-1", "bot-1", start);
     await minutes(12);
-    expect(beside()).toHaveLength(1);
+    expect(beside().map(({ id }) => id)).toEqual([next.computer.id]);
+  });
+
+  it("ends no other computer of the same job when an end of the first one goes on late", async () => {
+    bot("bot-1");
+    const first = await ask("bot-1", "bot-1", start);
+    const looked = deferred<void>();
+    host.said = { ok: true, ended: { sure: true, none: true } };
+    host.onSaid = () => {
+      host.looking = looked.promise;
+    };
+    const late = ask(first.computer.id, first.computer.botId, end, `${first.computer.id}-start`);
+    await vi.waitFor(() => expect(host.calls).toContain(`look ${first.computer.id}`));
+    Object.assign(host, { looking: undefined, onSaid: undefined });
+    host.machines.get(first.computer.id)!.ended.resolve();
+    host.machines.delete(first.computer.id);
+    const next = await ask("bot-1", "bot-1", start);
+    expect(next.computer.id).not.toBe(first.computer.id);
+    looked.resolve();
+    await late;
+    await setTimeout(20);
+    expect(beside().map(({ id }) => id)).toEqual([next.computer.id]);
   });
 
   it("passes on what the site knew of its person, and writes none of it in a log", async () => {
@@ -551,8 +627,8 @@ describe("a server and a supervisor of different versions", () => {
     };
     const ended = { sure: true, none: true, theirs: [{ ...cookie, secure: true, httpOnly: true }] };
     host.said = { ok: true, ended };
-    const end = { command: "freefall_pilot", op: "end", job: "job-1", theirs: `${site}/` };
-    const reply = await ask(computer.id, computer.botId, end, `${computer.id}-start`);
+    const asks = { ...end, theirs: `${site}/` };
+    const reply = await ask(computer.id, computer.botId, asks, `${computer.id}-start`);
     expect(reply).toEqual({ ok: true, ended });
     const next = await ask("bot-1", "bot-1", start);
     host.said = undefined;
@@ -573,8 +649,9 @@ describe("a server and a supervisor of different versions", () => {
     bot("bot-1");
     const { computer } = await ask("bot-1", "bot-1", start);
     host.said = { ok: true, ended: { sure: true, files: [{ name: "a.pdf" }] } };
-    const end = { command: "freefall_pilot", op: "end", job: "job-1", files: true };
-    expect(await ask(computer.id, computer.botId, end, `${computer.id}-start`)).toEqual({
+    expect(
+      await ask(computer.id, computer.botId, { ...end, files: true }, `${computer.id}-start`),
+    ).toEqual({
       ok: true,
       ended: { sure: true, files: [{ name: "a.pdf", why: "failed" }] },
     });

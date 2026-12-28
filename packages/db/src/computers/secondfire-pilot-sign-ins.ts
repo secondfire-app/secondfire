@@ -1,3 +1,5 @@
+import type { ComputerRef } from "@rakazo/adapter-kit";
+import type { PilotComputer } from "@rakazo/contracts";
 import type { Pool } from "pg";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
@@ -296,18 +298,38 @@ export function pilotSignedInSites(
     ORDER BY site`;
 }
 
+/** A browser that a person has to themselves on a site they left. `card`: what still asks them to sign in there. */
+export type PilotLeft = {
+  runId: string;
+  job: string;
+  computer: ComputerRef;
+  boot: string;
+  browser: PilotComputer;
+  card: string | null;
+};
+
 /**
  * Takes away what is kept of one site. A job that is going on there ends at its next step, and writes nothing, whether
  * or not its browser was given that: it may be about to keep a new one. The job comes first, as for whoever hands it
- * over.
+ * over. From then on no turn of the person goes on there: gives back what is to be closed of it now.
  */
-export async function leavePilotSite(tx: Tx, run: Whose, site: string) {
+export async function leavePilotSite(tx: Tx, run: Whose, site: string): Promise<PilotLeft[]> {
   await tx.$executeRaw`
     UPDATE pilot_work SET handed = ${PILOT_HANDED.left}
     WHERE space_id = ${run.spaceId} AND user_id = ${run.userId} AND bot_id = ${run.botId}
       AND ${site} = ANY(sites)`;
   await dropLoginSignIns(tx, run, site);
   await tx.$executeRaw`DELETE FROM pilot_person_sign_ins s WHERE ${theirs(run, site)}`;
+  return tx.$queryRaw<PilotLeft[]>`
+    SELECT w.run_id AS "runId", w.effect_id AS job, p.computer, p.boot,
+      p.browser - 'job' - 'person' AS browser, e.id AS card
+    FROM pilot_work w JOIN secondfire_pilot_runs p ON p.run_id = w.run_id
+      AND p.browser->>'job' = w.effect_id AND p.browser ? 'person' AND p.browser ? 'id'
+    LEFT JOIN external_effects e ON e."runId" = w.run_id AND e.kind = 'pilot_work'
+      AND e.status = 'intended' AND e.request #>> '{pilot,job}' = w.effect_id
+      AND e.request #> '{pilot,signIn}' IS NOT NULL
+    WHERE w.space_id = ${run.spaceId} AND w.user_id = ${run.userId} AND w.bot_id = ${run.botId}
+      AND ${site} = ANY(w.sites)`;
 }
 
 /**

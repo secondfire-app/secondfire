@@ -498,8 +498,9 @@ export function createBackgroundJobHandlers(deps: {
       await expireApprovalCard(deps, payload);
     }),
     // SECONDFIRE: freefall-engine
-    "pilot.close-browser": asOwner(run, (payload: BackgroundJobPayloads["pilot.close-browser"]) =>
-      closePilotBrowserLater(deps, payload),
+    "pilot.close-browser": asOwner(
+      async (payload: BackgroundJobPayloads["pilot.close-browser"]) => payload,
+      (payload) => closePilotBrowserLater(deps, payload),
     ),
     // A settlement, never new work, so a paused Space does not hold it.
     "device.invocation-expire": asOwner(
