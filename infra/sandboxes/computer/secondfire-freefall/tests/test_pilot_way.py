@@ -195,9 +195,13 @@ class WayTest(PageTest):
         return "self.stop = new AbortController(); " + FETCH.format("/onward", "signal: stop.signal"), went
 
     def test_a_step_that_broke_off_never_goes_on(self):
-        how, went = self.gives_up("/last", tab=True)
-        self.assertEqual(self.led_on(how), ("part", 0, {("localhost", self.line.port)}))
-        self.assertEqual(went, ["Fetch.failRequest"])
+        for tab in (True, False):
+            with self.subTest(tab=tab):
+                how, went = self.gives_up("/last", tab)
+                self.assertEqual(self.led_on(how), ("part", 0, {("localhost", self.line.port)}))
+                self.assertEqual(went, ["Fetch.failRequest"])
+                self.lab.end()
+                patch.stopall()
 
     def test_a_request_that_broke_off_before_it_left_never_goes_on(self):
         how, went = self.gives_up("/onward", tab=False)

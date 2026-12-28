@@ -12,7 +12,7 @@ import pilot_end
 from pilot_draft import Draft
 from pilot_gate import Gate
 from pilot_hand import Hand
-from pilot_passage import KNOWN
+from pilot_passage import KNOWN, NEXT
 from pilot_send import Login
 
 
@@ -37,7 +37,7 @@ def ended(done, sure, answer, wire, held, *, lost=False, rest=None, astray=False
     lines = SimpleNamespace(slipped=lambda: bool(late and late(gate)) or slips, spoke={1} if spoke else set(), talks=False)
     gate.__dict__.update(yes=True, after=after, again=again, stopped=stopped, wire=wire, lines=lines, held=held[:], aside=[], sent=sent, lost=lost, astray=astray,
                          answers={} if answer == "nothing" else {"1": answer}, seen={},
-                         secrets=set(), readers=set(), root={}, at={}, workers=set(), next=SimpleNamespace(),
+                         secrets=set(), readers=set(), broken=[], root={}, at={}, workers=set(), next=SimpleNamespace(),
                          arriving={"1"} if rest == "arriving" else set(), torn={"1"} if rest == "torn" else set(), paused=set(), frames=0, main="page", marked=[],
                          hand=SimpleNamespace(over="moved" if hand == "over" else None, site="https://a.example") if hand else None)
     gate.only_opened = lambda: opens
@@ -94,6 +94,39 @@ class OutcomeTest(unittest.TestCase):
             for method, params in order:
                 gate.hear(method, params, "page")
             self.assertEqual((gate.outcome("done")["done"], told), (done, [KNOWN] * (done == "done")))
+
+    def asks(self, out, *events):
+        """What the browser is told and what the passage is, one after the other, when these come from it."""
+        told = []
+        client = SimpleNamespace(post=lambda word, params, session, **_: told.append((word.removeprefix("Fetch."), params["requestId"])))
+        gate = Gate(client)
+        gate.passage = SimpleNamespace(say=told.append)
+        gate.during, gate.out, gate.arriving, gate.sites = True, set(out), set(out), ["https://a.example"]
+        for at, (kind, *step) in enumerate(events):
+            if kind == "fails":
+                gate.hear("Network.loadingFailed", dict(requestId="1"), "tab")
+                continue
+            led = dict(redirectedRequestId=f"before {at}") if step else {}
+            gate.hear("Fetch.requestPaused", dict(led, requestId=str(at), networkId="1", frameId="f", resourceType="Fetch", request=dict(
+                method="GET", url="https://a.example/same", headers={})), None if kind == "browser" else "tab")
+        return told
+
+    def test_each_step_opens_its_site_once_whoever_asks_about_it(self):
+        """Two in a row to the very same address, asked about in each order there is."""
+        tab, browser = ("tab", "led on"), ("browser", "led on")
+        for first, second in itertools.product(((tab, browser), (browser, tab), (browser,)), repeat=2):
+            with self.subTest(first=first, second=second):
+                told = self.asks("1", *first, *second)
+                self.assertEqual(told.count(NEXT), 2)
+                # Each of them has its answer, and before the browser lets a step go the passage knows.
+                self.assertEqual([one for one in told if one != NEXT], [("continueRequest", str(at)) for at in range(len(first + second))])
+                went = [told.index(("continueRequest", str(at))) for at, (kind, _) in enumerate(first + second) if kind == "browser"]
+                self.assertEqual([told[:at].count(NEXT) for at in went], [1, 2])
+
+    def test_what_broke_off_before_anybody_asked_never_goes_on(self):
+        for late in (("tab",), ("browser",), ("tab", "led on"), ("browser", "led on")):
+            with self.subTest(late):
+                self.assertEqual(self.asks("", ("fails",), late), [("failRequest", "1")])
 
     def test_what_comes_while_somebody_listens_for_the_last_time_counts(self):
         """Found by a review: one part of the outcome was read before it came, and the other one after."""

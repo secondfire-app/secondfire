@@ -351,6 +351,10 @@ class Ends:
             self.out = set()
             self.tell_way(KNOWN)
 
+    def broke(self, number):
+        """It never goes on, however late the browser asks: it broke off, also before this, or nobody knows how it ended."""
+        return number in self.torn or number in self.broken
+
     def stays(self, number):
         """It does not leave. When an answer led to it, nobody knows how that would have ended."""
         if number in self.arriving:

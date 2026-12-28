@@ -7,6 +7,7 @@ for the site that a person read on the card of this very action. Requests that o
 nothing has a yes. What Chromium shows but cannot hold, such as a request of a shared worker, is told apart as sent.
 """
 import base64
+import collections
 import contextlib
 import json
 import re
@@ -135,8 +136,9 @@ class Gate(Ends):
         self.waiting, self.passed = [], set()
         # The request with a yes that is on its way, until its last answer is all there. Without that nothing else ever leaves.
         self.out = set()
-        # What a tab let go. The whole browser asks about it once more.
-        self.cleared = set()
+        # What a tab let go: the whole browser asks about it once more. And the last ones that broke off, which it may
+        # still ask about too: a page can make those without end.
+        self.cleared, self.broken = set(), collections.deque(maxlen=500)
         # The pages and frames there are, those that said they are gone, and those that answered the last call.
         self.token = "p" + secrets.token_hex(12)
         self.pages, self.gone, self.here, self.calls, self.told = {}, set(), set(), {}, []
@@ -585,6 +587,7 @@ class Gate(Ends):
             self.whole(params["requestId"])
         elif method == "Network.loadingFailed":
             self.answer(params["requestId"], None)
+            self.broken.append(params["requestId"])
             if params["requestId"] in self.arriving:
                 # Broken off, given up by the page or kept from it: nobody saw the end of it.
                 self.arriving.remove(params["requestId"])
@@ -608,7 +611,7 @@ class Gate(Ends):
                 return
             # Only that very request, and once: where a site then passes it on to is asked about again.
             same = params.get("networkId"), request["method"], request["url"]
-            if session is None and same in self.cleared and "redirectedRequestId" not in params and same[0] not in self.torn:
+            if session is None and same in self.cleared and "redirectedRequestId" not in params and not self.broke(same[0]):
                 self.cleared.remove(same)
                 self.passed.add(params["requestId"])
                 self.client.post("Fetch.continueRequest", dict(requestId=params["requestId"]), None)
@@ -637,8 +640,7 @@ class Gate(Ends):
                 self.waiting.append((since, params, session))
                 continue
             asked = dict(requestId=params["requestId"])
-            if params.get("networkId") in self.torn:
-                # It broke off already: it never goes on, however late the browser asks.
+            if self.broke(params.get("networkId")):
                 self.refuse(asked, session)
                 continue
             late = all_of_them or time.monotonic() - since >= TELL_S
@@ -656,17 +658,15 @@ class Gate(Ends):
                 continue
             if allowed:
                 self.passed.add(params["requestId"])
-                step = params.get("networkId"), params["request"]["method"], params["request"]["url"]
-                # The tab let this very step go already, and the passage was told then.
-                again = session is None and step in self.cleared
-                if session is not None and step[0]:
-                    self.cleared.add(step)
+                if session is not None and params.get("networkId"):
+                    self.cleared.add((params["networkId"], params["request"]["method"], params["request"]["url"]))
                 if page:
                     self.coming[params["frameId"]] = params["networkId"], session
                 if self.during and self.yes and (form or params["request"]["method"] not in READS):
                     self.leaving.append((params, session))
                 else:
-                    if step[0] in self.out and not again:
+                    if session is None and params.get("networkId") in self.out:
+                        # A tab may ask about a step too. The whole browser asks once about each, and none leaves before.
                         self.tell_way(NEXT)
                     self.client.post("Fetch.continueRequest", asked, session)
             else:
