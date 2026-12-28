@@ -21,6 +21,7 @@ import {
   runAsSystem,
 } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
+import { currentWebAliasTransitionOrigin } from "@secondfire/secondfire/web-alias-access";
 import type { RouterDeps } from "../router.js";
 import { computerScreenContext, getComputerBot, withViewOnly } from "./computer-control.js";
 
@@ -79,6 +80,15 @@ async function signInNow(prisma: PrismaClient, id: string | undefined, userId: s
 }
 
 /**
+ * Where the person is signed in, so that the page of a screen opens there too: the second address that this request came
+ * to, as the server's own settings have it and never as the request says it, or else `WEB_ORIGIN`.
+ */
+function cameTo(webOrigin: string) {
+  const second = currentWebAliasTransitionOrigin();
+  return second?.startsWith("https://") ? second : webOrigin;
+}
+
+/**
  * While a job of Pilot is on, the person whose job it is watches Pilot's browser where they always watch the
  * bot's screen. Without `link` there is none: then it is the bot's screen, as ever, and `scope` goes with
  * its link. Nobody else sees Pilot's. This takes the place of the read before a look at the bot's screen.
@@ -134,7 +144,7 @@ export async function pilotScreenLink(
         url: addScreenProxyCapability(
           withViewOnly(session.url, !interactive),
           env.screenProxySecret,
-          env.webOrigin,
+          cameTo(env.webOrigin),
           {
             ...place,
             botGeneration: bot.screenGeneration,

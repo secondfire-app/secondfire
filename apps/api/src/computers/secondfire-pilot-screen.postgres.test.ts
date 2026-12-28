@@ -23,6 +23,7 @@ import {
   pilotHistory,
   setBotAccess,
 } from "@secondfire/db";
+import { runWithWebAliasTransitionOrigin } from "@secondfire/secondfire/web-alias-access";
 import { Hono } from "hono";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
@@ -419,6 +420,20 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
       await signedIn(owner);
       await over();
       expect((await opened(key)).status).toBe(403);
+    });
+
+    it("gives a link at the second address of the server to who came there, when it is encrypted", async () => {
+      const over = await working(owner);
+      const at = async (second: string | null) => {
+        const { url } = await runWithWebAliasTransitionOrigin(second, () =>
+          client(owner, true).computer.screenUrl({ botId, viewOnly: true }),
+        );
+        return new URL(url!).origin;
+      };
+      expect(await at("https://second.example")).toBe("https://second.example");
+      expect(await at("http://second.example")).toBe("https://app.example");
+      expect(await at(null)).toBe("https://app.example");
+      await over();
     });
 
     it("closes it once its person signed out or moved to another account", async () => {
