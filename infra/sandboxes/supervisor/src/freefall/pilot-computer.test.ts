@@ -426,6 +426,18 @@ describe("whose computer is turned off", () => {
     expect(beside()).toEqual([]);
   });
 
+  it("ends none that has a name for a word that names none, before it starts or after", async () => {
+    const one = bot("bot-1");
+    const start = crypto.randomUUID();
+    // What an earlier version left in the queue.
+    await one.drop("named-1");
+    expect(await one.begin("named-1", start)).toMatchObject({ ok: true });
+    await one.drop("named-1");
+    expect(here()).toHaveLength(1);
+    await one.drop("named-1", start);
+    expect(beside()).toEqual([]);
+  });
+
   it("does not call a start over while Docker may still create its computer", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const docker = deferred<void>();
