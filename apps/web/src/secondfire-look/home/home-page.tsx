@@ -3,9 +3,8 @@ import "../look-button.css";
 import type { DayLane } from "@secondfire/core/secondfire-home";
 import { homeDay } from "@secondfire/core/secondfire-home";
 import { cardInDay, jobTitle } from "@secondfire/i18n/secondfire-home";
-import { Suspense, useState } from "react";
+import { useState } from "react";
 import { Navigate } from "react-router-dom";
-import { lazyComponent } from "../../lib/platform/preload-recovery";
 import { useMinute } from "../clock";
 import { ANY_CHAT_PATH } from "../look-address";
 import { useWindowSpaceId } from "../look-reads";
@@ -14,6 +13,7 @@ import { FewBots, NoBots } from "./few-bots";
 import { useHomeAlerts } from "./home-alerts";
 import { HomeHead } from "./home-head";
 import type { HomeListName } from "./home-lists";
+import { HomeListDialog } from "./home-lists";
 import { NeedsYouTile } from "./needs-you-tile";
 import type { Layout } from "./parts";
 import { layoutOf, NotFresh } from "./parts";
@@ -22,10 +22,6 @@ import { useHome } from "./use-home";
 import type { Room } from "./use-room";
 import { useRoom } from "./use-room";
 import { AutomationsTile, FinishedTile, WorkingTile } from "./work-tiles";
-
-const HomeListDialog = lazyComponent(() =>
-  import("./home-lists").then((module) => module.HomeListDialog),
-);
 
 /** The first page: who needs the person, who is at work, what has finished and what comes next. */
 export function HomePage() {
@@ -83,9 +79,7 @@ function Home() {
         <ManyBots {...parts} />
       )}
       {list ? (
-        <Suspense fallback={null}>
-          <HomeListDialog list={list} home={home} now={now} onClose={() => setList(null)} />
-        </Suspense>
+        <HomeListDialog list={list} home={home} now={now} onClose={() => setList(null)} />
       ) : null}
     </main>
   );
