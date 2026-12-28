@@ -39,6 +39,8 @@ export const PILOT_ENDINGS = {
     "Another window came in front of Pilot's browser. Pilot works only on the page the person can see. Tell the person. Starting over needs a new pilot_work call.",
   tabs: "Another tab of Pilot's browser did not answer, so Pilot could not make sure that nothing leaves from there. Nothing was pressed. Tell the person. Starting over needs a new pilot_work call.",
   full: "Too many jobs of Pilot are going on right now, so this one did not start. Nothing was opened. Do not do it with another tool. Tell the person to ask again in a few minutes.",
+  yours:
+    "Another job of Pilot is already going on for this person, in this chat or another one, and it has to end first. This is not an error. This job did not start, and nothing was opened. Do not do it with another tool. Tell the person that their other job is still going on, that it may be waiting for their answer, and to ask again once it is over.",
   off: "Pilot's own browser did not start, so this job did not either. Nothing was opened. Do not do it with another tool. Tell the person.",
   closed:
     "The permission ended, or the screen is not this task's any more: Pilot was turned off, a person took the screen, or the computer restarted. Do not use another tool to go on.",

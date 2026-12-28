@@ -703,25 +703,27 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
 
   it("finds the computer of a job when nobody heard which one it got", async () => {
     await boot();
-    const asked = { command: "freefall_computer", job: "lost" };
+    const command = "freefall_computer";
+    const asked = { command, job: "lost", start: randomUUID(), person: "person" };
     expect(await tell(asked)).toMatchObject({ ok: true });
     const own = pilot();
     // The same job asks again, and gets the one it has.
     expect(await tell(asked)).toMatchObject({ ok: true, computer: { id: own } });
-    await tell({ ...asked, job: "another", off: true });
+    const drop = ({ person: _, ...one }: typeof asked) => tell({ ...one, off: true });
+    await drop({ ...asked, job: "another", start: randomUUID() });
     expect(pilots()).toEqual([own]);
-    await tell({ ...asked, off: true });
+    await drop(asked);
     expect(pilots()).toEqual([]);
     // Each start by its own name: the end of one leaves the next of the same job alone.
     const starts = [randomUUID(), randomUUID()].map((start) => ({ ...asked, job: "two", start }));
     expect(await tell(starts[0]!)).toMatchObject({ ok: true });
-    await tell({ ...starts[0]!, off: true });
+    await drop(starts[0]!);
     expect(pilots()).toEqual([]);
     expect(await tell(starts[1]!)).toMatchObject({ ok: true });
-    await tell({ ...starts[0]!, off: true });
+    await drop(starts[0]!);
     expect(await tell(starts[0]!)).toEqual({ ok: false, error: "off" });
     expect(pilots()).toHaveLength(1);
-    await tell({ ...starts[1]!, off: true });
+    await drop(starts[1]!);
     expect(pilots()).toEqual([]);
   }, 180_000);
 

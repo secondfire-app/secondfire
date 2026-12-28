@@ -370,7 +370,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     /** By computer, the start that got it, as the server named it. */
     starts: new Map<string, string | undefined>(),
     count: 0,
-    refuses: undefined as "full" | "off" | undefined,
+    refuses: undefined as "full" | "yours" | "off" | undefined,
     onStart: undefined as (() => Promise<unknown>) | undefined,
     /** A supervisor of the version before, which refuses whatever it does not know. */
     old: false,
@@ -403,14 +403,14 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     ) {
       const ends =
         command.command === "freefall_stop" ||
-        (command.command === "freefall_computer" && command.off) ||
+        (command.command === "freefall_computer" && "off" in command) ||
         (command.command === "freefall_pilot" && command.op === "end");
       if (machine.stuck && ends) throw new Error("Docker did not answer");
       switch (command.command) {
         case "freefall_computer": {
           if (machine.old && command.start) throw new SandboxRequestRejectedError();
           if (pilotBoot !== machine.boot) throw new Error("Not the start of the bot's computer");
-          if (command.off) {
+          if ("off" in command) {
             machine.on = machine.on.filter(
               (one) =>
                 machine.starts.get(one) !== command.start ||
@@ -418,6 +418,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
             );
             return { ok: false, error: "off" };
           }
+          expect(command.person).toBe(identity.userId);
           if (machine.refuses) return { ok: false, error: machine.refuses };
           const id = `pilot-${command.job}-${++machine.count}`;
           machine.on.push(id);
@@ -429,7 +430,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
               id,
               botId: `pilot-${computer.botId}`,
               boot: `on-${id}`,
-              ...(command.says && { knows: machine.knows }),
+              knows: machine.knows,
             },
           };
         }
@@ -992,7 +993,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect([await cards(runId), machine.on]).toEqual([[], []]);
   });
 
-  it.each(["full", "off"] as const)(
+  it.each(["full", "yours", "off"] as const)(
     "ends the job when its own computer is %s, and never takes the bot's browser",
     async (why) => {
       machine.refuses = why;
