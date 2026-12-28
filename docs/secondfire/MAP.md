@@ -854,7 +854,7 @@ The map check and tests that run Git in disposable checkouts strip inherited `GI
 
 ### Secondfire files
 
-- `.github/workflows/secondfire-checks.yml`
+- `.github/workflows/secondfire-checks.yml` — Runs full workspace type checks, lint and code rules on every pull request and active branch push. Only pushes save the shared typecheck cache.
 - `docs/secondfire/`
 - `packages/testkit/src/git-test-env.ts`
 - `scripts/checks/secondfire-map.test.mjs`
