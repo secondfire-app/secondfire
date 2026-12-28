@@ -6,7 +6,7 @@ import { parseSetCookieHeader } from "better-auth/cookies";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { signedBearer } from "./account-security.js";
 import {
-  PAIRED_PHONE_USER_AGENT_PREFIX,
+  // SECONDFIRE: original-name
   PHONE_PAIRING_CODE_PREFIX,
   PHONE_PAIRING_CODE_TTL_MS,
   phonePairing,
@@ -230,7 +230,8 @@ describe("phone pairing auth plugin", () => {
     const session = await mobileCall("/get-session", { token: exchanged.token! });
     expect(session.status).toBe(200);
     expect(session.body?.user?.email).toBe("owner@example.test");
-    expect(session.body?.session?.userAgent).toBe(`${PAIRED_PHONE_USER_AGENT_PREFIX}iPhone 16 Pro`);
+    // SECONDFIRE: original-name
+    expect(session.body?.session?.userAgent).toBe("Rakazo Paired Phone: iPhone 16 Pro");
 
     // A paired phone session cannot mint new pairing codes.
     const nested = await mobileCall("/phone-pairing/create", {
@@ -293,7 +294,7 @@ describe("phone pairing auth plugin", () => {
   });
 
   it("revokes individual or all paired phones and pending codes without ending desktop session", async () => {
-    const { db, deletedSessions, desktopCall, mobileCall } = createHarness();
+    const { db, deletedSessions, desktopCall, mobileCall } = createHarness(); // SECONDFIRE: original-name
     await desktopCall("/sign-up/email", {
       email: "owner@example.test",
       password: "a-long-test-password",
@@ -310,13 +311,14 @@ describe("phone pairing auth plugin", () => {
     });
     const pendingCode = await desktopCall("/phone-pairing/create", {});
 
-    // SECONDFIRE: original-name — a phone paired before the upgrade must still be restricted.
+    // SECONDFIRE: original-name
+    // Read a session saved before the upgrade.
     db.session.at(-1)!.userAgent = "Rakazo Paired Phone: Pixel";
     const nested = await mobileCall("/phone-pairing/create", { body: {}, token: p2.token! });
     expect.soft(nested.status).toBe(403);
 
     const listed = await desktopCall("/phone-pairing/list");
-    expect.soft(listed.body.sessions).toHaveLength(2);
+    expect(listed.body.sessions).toHaveLength(2);
     const iphoneSessionId = listed.body.sessions.find(
       (s: { deviceName: string }) => s.deviceName === "iPhone",
     ).sessionId;

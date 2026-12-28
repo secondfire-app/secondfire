@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import {
-  HOSTED_MODEL_CREDITS_REQUIRED_ERROR,
+  HOSTED_MODEL_CREDITS_REQUIRED_ERROR, // SECONDFIRE: original-name
   MODEL_OUTPUT_CUT_ERROR,
   MODEL_REQUEST_LIMIT_ERROR,
   normalizeRunError,
