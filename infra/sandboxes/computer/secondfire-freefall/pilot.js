@@ -238,7 +238,10 @@ async function _pilot(operation, spec) {
         ? [node.selectedOptions[0]?.label]
         : is(node, "input", "textarea", "img")
           ? [node.value, node.placeholder, node.alt]
-          : [];
+          : // A drawing may show a text of the page once more, in another place.
+            is(node, "use")
+            ? [node.getRootNode().getElementById?.(node.href.baseVal.split("#")[1])?.textContent]
+            : [];
       if (said.some(Boolean)) shows.push({ node, at, text: said.filter(Boolean).join("\n") });
     }
     return { parts, shows };

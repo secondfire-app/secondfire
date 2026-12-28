@@ -47,9 +47,9 @@ def sent(cookie, url):
 
 
 def bare(cookie):
-    """What is said of a cookie wherever it goes."""
-    return dict({key: cookie[key] for key in ("name", "value", "path")},
-                **(dict(sameSite=cookie["sameSite"]) if cookie.get("sameSite") else {}),
+    """What is said of a cookie wherever it goes. It is new again in the next browser, and there a form of another site
+    takes a new one along for two minutes when nothing is said of other sites. `Lax` is how it was treated until now."""
+    return dict({key: cookie[key] for key in ("name", "value", "path")}, sameSite=cookie.get("sameSite") or "Lax",
                 **({} if cookie.get("session") or cookie["expires"] <= 0 else dict(expires=cookie["expires"])))
 
 
@@ -144,6 +144,35 @@ def said(words, known):
     """Those that a page writes, as it writes them: letters may be large or small. No other one is ever told to it."""
     forms, codes = anyhow(written(known)), coded(known)
     return sorted({one.group() for form in (forms, codes) if form for one in form.finditer(words)})
+
+
+def styled(client, session, known):
+    """Whether a style puts any of them on the page, alone or together with the words around it. Chromium itself says what
+    it draws as text: words that only a style adds are in no text of the page, so nothing could cover them."""
+    forms, codes = anyhow(written(known)), coded(known)
+    if not forms and not codes:
+        return False
+    told = client.call("DOMSnapshot.captureSnapshot", {"computedStyles": []}, session_id=session)
+    strings = told["strings"]
+    for one in told["documents"]:
+        kinds, drawn, above = one["nodes"]["pseudoType"], one["layout"], one["nodes"]["parentIndex"]
+        kinds = {node: strings[kind] for node, kind in zip(kinds["index"], kinds["value"])}
+        # The first letter of a text is one of its own, drawn in another way.
+        added = {node for node, kind in kinds.items() if kind != "first-letter"}
+        last = list(range(len(above)))
+        for node in range(len(above) - 1, 0, -1):
+            last[above[node]] = max(last[above[node]], last[node])
+
+        def place(one):
+            # Chromium tells them as they begin, and what comes after an element right with it.
+            node = one[0]
+            return (last[above[node]], 1, -above[node]) if kinds.get(node) == "after" else (node, 0, 0)
+
+        texts = sorted(((node, strings[text]) for node, text in zip(drawn["nodeIndex"], drawn["text"]) if text >= 0), key=place)
+        whole, own = "".join(text for _, text in texts), "".join(text for node, text in texts if node not in added)
+        if any(len(form.findall(whole)) > len(form.findall(own)) for form in (forms, codes) if form):
+            return True
+    return False
 
 
 def anyhow(forms):

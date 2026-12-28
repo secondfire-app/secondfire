@@ -84,6 +84,7 @@ class Site(pilot_lab.Handler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
         self.posts.append((self.path, body))
+        self.cookies.extend(self.headers.get_all("Cookie", []))
         if self.path.startswith("/try/"):
             how = self.path.removeprefix("/try/")
             if how == "sorry":
