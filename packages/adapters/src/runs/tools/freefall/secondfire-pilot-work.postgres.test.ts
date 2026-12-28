@@ -2082,12 +2082,17 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     mail();
     const runId = await ask();
     await answer(runId, "allow");
-    page.onAct = () => ({ ok: true, clock: page.clock, done: "done", refused: true });
+    page.onAct = () => {
+      page.words = "Il telefono non è valido";
+      return { ok: true, clock: page.clock, done: "done", refused: true };
+    };
     await answer(runId, "allow");
     expect(last()).toMatchObject({
       ok: false,
       uncertain: true,
       unknown: expect.stringMatching(/answered with an error\. Nobody knows whether it acted/),
+      // What the site says of it is told as its page, not as what Pilot knows.
+      page: { text: "Il telefono non è valido" },
     });
     expect(JSON.stringify(last())).not.toMatch(/not sent|Sent once/);
     expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "uncertain" });
@@ -3655,6 +3660,57 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       await system.$executeRaw`UPDATE pilot_work SET expires_at = expires_at - interval '5 minutes'`;
       expect(await next()).toMatchObject({ alone: 0, asked: true });
       expect(await pilotLogins(system, actor())).toHaveLength(1);
+    });
+
+    it("keeps the yes of a login that is on its way when a Stop comes, also after another site took one", async () => {
+      const there = await save({ origin: OTHER });
+      await save();
+      signInPage();
+      engine.session = async (say) => {
+        if (page.site === SHOP) {
+          if (!page.logins.length) await say(act(click(0)));
+          page.site = OTHER;
+        }
+        await say(act(click(0)));
+        await say(finished);
+      };
+      let other: Awaited<ReturnType<typeof beside>> | undefined;
+      const turn = async () => {
+        const { updatedAt } = await system.vaultCredential.findUniqueOrThrow({
+          where: { id: there },
+        });
+        const login = { site: OTHER, credentialId: there, savedAt: updatedAt.toISOString() };
+        const [yes] = await system.$queryRaw<Array<{ id: string }>>`
+          SELECT grant_id AS id FROM pilot_logins WHERE credential_id = ${there}`;
+        return system.$transaction((tx) =>
+          pilotLoginTurn(tx, other!.run, other!.job, login, yes!.id),
+        );
+      };
+      const went: unknown[] = [];
+      let job: string | undefined;
+      const runId = await ask();
+      await answer(runId, "allow");
+      await answer(runId, "always");
+      expect(page.logins.map(({ site }) => site)).toEqual([SHOP]);
+      // The other site takes its time over the login, and the person presses Stop meanwhile.
+      page.onAct = async () => {
+        const at = await atWork(there);
+        job = at.job;
+        other = await beside(at);
+        went.push(await turn());
+        await stopThreadRuns(deps(), actor() as never, { kind: "bot", ...identity });
+        expect(await system.$queryRaw`SELECT 1 FROM pilot_work WHERE effect_id = ${job}`).toEqual(
+          [],
+        );
+        went.push(await turn());
+        return cut();
+      };
+      await answer(runId, "allow");
+      await answer(runId, "always").catch(() => {});
+      expect(page.logins.map(({ site }) => site)).toEqual([SHOP, OTHER]);
+      expect(went).toEqual([undefined, undefined]);
+      // Its computer is off now. Nobody heard what came of the login, so the next one finds that doubt.
+      expect(await turn()).toMatchObject({ doubt: job });
     });
 
     it("takes an attempt that was cut off before its end was written for a doubt", async () => {
