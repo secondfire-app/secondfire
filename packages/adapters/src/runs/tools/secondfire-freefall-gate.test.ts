@@ -296,10 +296,14 @@ function createHarness(
       findFirst: vi.fn(
         async (): Promise<{
           id: string;
-          task: { prompt: string; routinePromptLength: number; routinePromptSnapshot: boolean };
+          prompt: string;
+          routinePromptLength: number;
+          routinePromptSnapshot: boolean;
         } | null> => ({
           id: "run-1",
-          task: { prompt: "run", routinePromptLength: 3, routinePromptSnapshot: false },
+          prompt: "run",
+          routinePromptLength: 3,
+          routinePromptSnapshot: false,
         }),
       ),
       findUnique: vi.fn(async () => ({
@@ -3212,11 +3216,9 @@ describe("Freefall real-bot computer action proposals", () => {
         Object.assign(ctx.run, { trigger: "routine", routineId: "routine-1" });
         h.prisma.run.findFirst.mockResolvedValueOnce({
           id: "run-1",
-          task: {
-            prompt: "run with outside data",
-            routinePromptLength: 3,
-            routinePromptSnapshot: false,
-          },
+          prompt: "run with outside data",
+          routinePromptLength: 3,
+          routinePromptSnapshot: false,
         });
       }
       await applyTool(

@@ -58,6 +58,7 @@ import {
   resolveScreenProxySecret,
   resolveSupervisorToken,
 } from "@rakazo/core/node/secrets-guard";
+import { billingConfiguration } from "@rakazo/db";
 import { getLogger, monitoringPseudonymSecret } from "@rakazo/logging";
 import type { CreditCode } from "./billing/credit-codes.js";
 import { parseCreditCodes } from "./billing/credit-codes.js";
@@ -260,6 +261,8 @@ function userDeviceForwardOrigin(value: string | undefined): string | undefined 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   secretStoreOptionsFromEnv(source);
   gmailScreenConfigFromEnv(source); // SECONDFIRE: gmail-screen
+  // Fails closed: an invalid billing configuration stops the API before it charges anything.
+  billingConfiguration(source);
   if (sandboxCommandTimeoutExceedsMax(source)) {
     getLogger().warn("SANDBOX_COMMAND_TIMEOUT_MS is above the maximum; using the maximum", {
       maximumMs: MAX_SANDBOX_COMMAND_TIMEOUT_MS,

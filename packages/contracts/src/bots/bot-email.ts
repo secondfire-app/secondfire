@@ -37,6 +37,7 @@ const RESERVED_BOT_EMAIL_NAMES = new Set([
   "press",
   "privacy",
   "rakazo",
+  "secondfire", // SECONDFIRE: brand
   "root",
   "sales",
   "security",

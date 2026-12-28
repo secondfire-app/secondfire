@@ -270,7 +270,7 @@ function SpaceShell({
     },
   );
   useDesktopMacApps(rpc, shellSpaceId, inGroup ? undefined : active?.id);
-  const live = voiceStatus?.realtime && voiceStatus.ready;
+  const live = voiceStatus?.ready && voiceStatus.realtime && !voiceStatus.realtimeOnly;
   const pointAsk = usePointAsk({
     bots,
     activeBotId: active?.id,
@@ -278,6 +278,16 @@ function SpaceShell({
     me: bootstrapMe,
     live,
     liveChatRequired: voiceStatus?.liveChatRequired, // SECONDFIRE: local-voice
+  });
+  const view = useTranscriptView({
+    snapshot,
+    inGroup,
+    groupId,
+    active,
+    activeGroup,
+    bots,
+    archivedBots,
+    meId: userId,
   });
   const read = useChatRead({
     snapshot: searchParams.get("m") ? null : snapshot,
@@ -288,7 +298,7 @@ function SpaceShell({
     setBots,
     setGroups,
     snoozeNow,
-    hidden: pointAsk !== null && pointAsk.state.phase !== "panel",
+    hidden: !!view.back || (pointAsk !== null && pointAsk.state.phase !== "panel"),
   });
   const {
     refreshThread,
@@ -421,16 +431,6 @@ function SpaceShell({
     openSpaceChatRef.current = openSpaceChat;
   }, [openSpaceChat]);
   useRailSpaceSwitch(openSpaceChat);
-  const view = useTranscriptView({
-    snapshot,
-    inGroup,
-    groupId,
-    active,
-    activeGroup,
-    bots,
-    archivedBots,
-    meId: userId,
-  });
   const { activeSnapshot, transcript, composerRunning } = view;
   const sideChats = useSideChats(rpc, userId, view, setPanel);
   // SECONDFIRE: freefall-engine
@@ -472,8 +472,8 @@ function SpaceShell({
     snapshotBotId: snapshot?.botId,
     ready: shellReady,
   });
-
   const { scrollRequest, clearScrollRequest, jumpToReplyMessage } = useMessageJump({
+    exitChain: view.back,
     rpc,
     queries,
     thread,
@@ -512,6 +512,7 @@ function SpaceShell({
   const chatFits = !isMobileSidebar && !recordingSkill;
   const computerChat = useComputerChat(computerOpen ? computerBot : undefined, active, chatFits);
   const composerOptions = {
+    chainReplyId: view.chainReplyId,
     rpc,
     queries,
     spaceId: openSpaceId,
@@ -600,7 +601,6 @@ function SpaceShell({
     activeGroupId,
     setSendError: composer.setSendError,
   });
-
   const openBot = useCallback((id: string) => navigate(`/app/${id}`), [navigate]);
   const { replyToMessage, quoteMessage, markMessageUnread } = useMessageActions({
     activeId: active?.id,
@@ -649,7 +649,6 @@ function SpaceShell({
     openCreatedBot(bot);
     void bestEffort("refresh bots after opening one", refreshBots());
   }
-
   const createBot = (input: CreateBotDialogInput, client: RpcClient) =>
     createBotInSpace(input, client, {
       navigationRevision,
@@ -659,7 +658,6 @@ function SpaceShell({
       startFocusPrompt: composer.startFocusPrompt,
       closeDialog: () => dialogs.setCreateBotOpen(false),
     });
-
   const chatMenu = useChatMenu({
     bots,
     groups,
@@ -719,6 +717,7 @@ function SpaceShell({
     showToolActivity,
     unreadAfterSeq: read.unreadAfterSeq,
     ...paging,
+    ...view.chainPaging,
     userBubble,
     onCallBack,
     onOpenBot: openBot,
@@ -731,7 +730,8 @@ function SpaceShell({
     onRefresh: refreshActiveThread,
     onBotChanged: refreshBots,
     onAddRoutine: addSkillRoutine,
-    voiceReady: Boolean(voiceStatus?.ready) || browserVoiceReady, // SECONDFIRE: local-voice
+    voiceReady:
+      Boolean(voiceStatus?.ready && voiceStatus.synthesize !== false) || browserVoiceReady, // SECONDFIRE: local-voice
     speakingMessageId,
     callHoldsSpeaker,
     onSpeak: speakMessage,
@@ -879,6 +879,7 @@ function SpaceShell({
         pointAsk={composer.pointAsk}
         header={
           <ChatHeader
+            onBack={view.back}
             inGroup={inGroup}
             active={active}
             activeGroup={activeGroup}

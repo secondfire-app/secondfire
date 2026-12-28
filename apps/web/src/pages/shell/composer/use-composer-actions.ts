@@ -65,13 +65,14 @@ import { foregroundMacAppsDeviceKey } from "../../../lib/platform/desktop-mac-ap
 import { trackSend } from "../../../lib/platform/reply-timing";
 import type { SpaceQueries } from "../../../lib/query/query";
 import { useSave } from "../../../lib/query/query";
-import type { createSpaceRpc } from "../../../lib/query/rpc";
+import type { RpcClient } from "../../../lib/query/rpc";
 import { clearActiveThreadRuns, threadRunError } from "../../../lib/query/thread-events";
 import { errorText } from "../../../lib/query/user-error";
 import { takeFocusPrompt } from "../bots/create-bot-in-space";
 import type { PendingAttachment } from "../chat/chat-shared";
 import type { usePointAsk } from "../point-ask/use-point-ask";
 import type { useShellNavigation } from "../use-shell-navigation";
+import type { ComposerTranscriptProps, RetryTarget } from "./composer-transcript-props";
 import type { SecondfireQueueSubmit } from "./secondfire-chat-queue"; // SECONDFIRE: chat-send-queue
 
 type ThreadRefresh = RefObject<(id: string) => Promise<ThreadSnapshot>>;
@@ -82,15 +83,12 @@ const NO_QUOTES: readonly ArmedQuote[] = [];
 const NO_SENDS: ReadonlyMap<string, readonly string[]> = new Map();
 const NO_IDS: ReadonlySet<string> = new Set();
 
-type RetryTarget = ({ botId: string; groupId?: never } | { groupId: string; botId?: never }) & {
-  runId: string;
-};
-
 /**
  * What the composer sends and the chat actions beside it: attachments, replies, send, stop,
  * answers, reactions, and the errors they leave.
  */
 export function useComposerActions({
+  chainReplyId,
   sideThreadId,
   rpc,
   queries,
@@ -116,8 +114,9 @@ export function useComposerActions({
   clearReadBoundary,
   flushPendingBrowserNotifications,
 }: {
+  chainReplyId?: string;
   sideThreadId?: string;
-  rpc: ReturnType<typeof createSpaceRpc>;
+  rpc: RpcClient;
   queries: SpaceQueries;
   spaceId: string | null;
   /** The chat's open page, whose card a message sent from it replies to. */
@@ -389,6 +388,7 @@ export function useComposerActions({
 
   useEffect(() => () => cancelFocusPrompt(), []);
 
+  const inChain = Boolean(chainReplyId);
   // Switching chats keeps other chats' pending attachments with their previews;
   // only the open chat's files are shown and sent (activePendingAttachments). A bot moving
   // this person between its shared and private chats switches chats too.
@@ -396,7 +396,7 @@ export function useComposerActions({
     clearReply();
     setAttachmentNotice(null);
     setSendError(null);
-  }, [activeId, attachmentKey, clearReply, groupId, inGroup]);
+  }, [activeId, attachmentKey, clearReply, groupId, inChain, inGroup]);
 
   const answerMessage = useCallback(
     async (
@@ -622,6 +622,7 @@ export function useComposerActions({
         text: trimmed,
         reroutedToGroup,
         pageCardId: replyToMessageId,
+        chainReplyId,
         target: replyAtSend,
         quotes: quotesAtSend,
       });
@@ -662,7 +663,7 @@ export function useComposerActions({
                   other.threadId === (groupTarget ? undefined : expectedThreadId),
               ),
             ),
-            replyToMessageId: replyToMessageId ?? replyAtSend?.id,
+            replyToMessageId: reply.replyToMessageId,
             replyQuote: sentQuotes[0]?.text,
             ...(sentQuotes.length
               ? { replyQuotes: sentQuotes.map(({ text, ...quote }) => ({ ...quote, quote: text })) }
@@ -860,6 +861,7 @@ export function useComposerActions({
       }
     },
     [
+      chainReplyId,
       activeSnapshot?.messages,
       activeSnapshot?.botId,
       activeSnapshot?.threadId,
@@ -983,7 +985,7 @@ export function useComposerActions({
       rpc,
       followRequest: sentCount,
       ...(pendingTranscript ? { transcript: pendingTranscript } : {}),
-    },
+    } as ComposerTranscriptProps,
     sendMessage,
     stopRun,
     answerMessage,

@@ -331,7 +331,6 @@ export class LiveVoiceBridge {
     let model: LiveVoiceModel | undefined;
     let levelGuard: ReturnType<typeof liveVoiceLevelGuard> = (forward) => forward; // SECONDFIRE: data-levels
     let modelAudio = (payload: string) => model?.appendAudio(payload); // SECONDFIRE: data-levels
-    let durationTimer: ReturnType<typeof setTimeout> | null = null;
     let closed = false;
     let stop: VoiceStop | undefined; // SECONDFIRE: continuous-voice
     let hasUserSpoken = false;
@@ -442,10 +441,6 @@ export class LiveVoiceBridge {
       delegations?.end();
       floor.end();
       pace?.end(); // SECONDFIRE: live-speed
-      if (durationTimer) {
-        clearTimeout(durationTimer);
-        durationTimer = null;
-      }
       // A hung up call stops acting on the screen at once.
       if (!providerClosed || params.screen) controller.abort();
       this.active.delete(closeForShutdown);
@@ -861,12 +856,6 @@ export class LiveVoiceBridge {
       if (setup && !params.screen && model.delegates) delegations = delegated;
       else if (setup?.chat && !model.session?.historySeeded)
         model.session?.appendText?.(setup.chat, false);
-
-      if (opened.maxDurationSeconds && opened.maxDurationSeconds > 0) {
-        durationTimer = setTimeout(() => {
-          void cleanup("Call duration limit reached.");
-        }, opened.maxDurationSeconds * 1000);
-      }
 
       if (params.screen) {
         takeScreenMessage = (parsed) => {

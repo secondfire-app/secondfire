@@ -11,7 +11,14 @@ import { writeEmailCopyDir } from "@rakazo/auth/test-email-copy";
 import type { Actor } from "@rakazo/contracts";
 import { LIFECYCLE_EMAIL_KINDS } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { asSystem, billingAccountForOrganization, claimProductEmail, createDb } from "@rakazo/db";
+import {
+  asSystem,
+  billingAccountForOrganization,
+  byokTierTerms, // SECONDFIRE: install
+  claimProductEmail,
+  createDb,
+  trialTerms,
+} from "@rakazo/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBillingService } from "../billing/billing.js";
 import {
@@ -126,6 +133,8 @@ dbTests("model connection email", () => {
     };
   }
 
+  // SECONDFIRE: install
+  const starterGrant = BigInt(trialTerms()!.includedCreditCents) * 10_000n;
   const PLAN_ALLOWANCE_MICROS = 0n;
   const sentTo = (id: string) =>
     email.sent.filter((message) => message.to === `${id}@example.test`);
@@ -153,7 +162,7 @@ dbTests("model connection email", () => {
     ]);
     expect(await balance(id)).toBe(0n);
     await send(added[0]!.payload as LifecycleJob);
-    expect(await balance(id)).toBe(2_000_000n);
+    expect(await balance(id)).toBe(starterGrant); // SECONDFIRE: install
   });
 
   it("queues one job a day after an own-key plan starts, grants the credit and mails it once", async () => {
@@ -179,7 +188,7 @@ dbTests("model connection email", () => {
 
     const [message, ...extra] = sentTo(id);
     expect(extra).toHaveLength(0);
-    expect(await balance(id)).toBe(PLAN_ALLOWANCE_MICROS + 2_000_000n);
+    expect(await balance(id)).toBe(PLAN_ALLOWANCE_MICROS + starterGrant); // SECONDFIRE: install
     expect(message!.subject).toBe("Test subject");
     expect(message!.text).toContain(`${WEB_ORIGIN}/app`);
     expect(message!.text).toContain(`${WEB_ORIGIN}/sign-in?next=%2Fonboarding%2Fmodel`);
@@ -197,10 +206,10 @@ dbTests("model connection email", () => {
 
   it("skips the reminder after the trial owner has tried the starter credits", async () => {
     const { id, job } = await subscriber("tried", billing, true);
-    expect(await balance(id)).toBe(2_000_000n);
+    expect(await balance(id)).toBe(starterGrant); // SECONDFIRE: install
     await prisma.modelCreditLot.updateMany({
       where: { organizationId: id },
-      data: { usedMicros: 1n, availableMicros: 1_999_999n },
+      data: { usedMicros: 1n, availableMicros: starterGrant - 1n }, // SECONDFIRE: install
     });
     await send(job);
     expect(sentTo(id)).toHaveLength(0);
@@ -221,8 +230,9 @@ dbTests("model connection email", () => {
       message: { subject: "Test", text: "Test", html: "<p>Test</p>" },
     });
     expect(sentTo(id)).toHaveLength(0);
-    // Keeps its $5 monthly unified allowance without adding a BYOK starter grant.
-    expect(await balance(id)).toBe(5_000_000n);
+    // SECONDFIRE: install
+    const included = byokTierTerms("standard")!.includedCreditCents;
+    expect(await balance(id)).toBe(BigInt(included) * 10_000n);
   });
 
   it("drops the job once the owner has connected a model", async () => {
@@ -301,7 +311,7 @@ dbTests("model connection email", () => {
     });
     await send(job);
     expect(sentTo(id)).toHaveLength(1);
-    expect(await balance(id)).toBe(2_000_001n);
+    expect(await balance(id)).toBe(starterGrant + 1n); // SECONDFIRE: install
   });
 
   it("writes only to a verified, active owner who has not opted out, of an organization that is staying", async () => {
@@ -356,7 +366,7 @@ dbTests("model connection email", () => {
     await send(job);
     expect(sentTo(id)).toHaveLength(1);
     // The credit came with the first try; the mail that announces it followed after the gap.
-    expect(await balance(id)).toBe(PLAN_ALLOWANCE_MICROS + 2_000_000n);
+    expect(await balance(id)).toBe(PLAN_ALLOWANCE_MICROS + starterGrant); // SECONDFIRE: install
   });
 
   it("lets only one of two different mails racing for the same person through", async () => {

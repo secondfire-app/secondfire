@@ -5,6 +5,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { expectDocker } from "./cutover-lib.mjs";
+import { judge, planMigrations, readShape } from "./update-lib-database.mjs";
 
 expectDocker(process.env.EXPECT_DOCKER);
 
@@ -92,6 +93,39 @@ function schema(db) {
     { encoding: "utf8", maxBuffer: 32 << 20 },
   ).replace(/^\\(?:un)?restrict .*$/gm, "");
 }
+
+// Compare schema-only dumps across migration paths, including indexes, triggers and grants.
+function checkTaskReturn() {
+  const next = [...folders.keys()]
+    .filter((name) => name <= "20270324000000_pilot_one_name_for_a_yes")
+    .sort();
+  // After March 18 the active 0.44.1 line includes only the phone and Pilot changes.
+  const prior = next.filter((name) => name < "20270319" || /_(phone|pilot)_/.test(name));
+  const bridge = [
+    "20270322000001_secondfire_keep_return",
+    "20270320000002_secondfire_callback_rule",
+  ];
+  query(
+    "CREATE DATABASE prior OWNER migrator; CREATE DATABASE clean OWNER migrator; CREATE DATABASE reference OWNER migrator;",
+    "postgres",
+    "postgres",
+  );
+  query(install(prior), "prior");
+  const database = { postgres: container, owner: "migrator", name: "prior" };
+  const needs = readShape(database);
+  const first = planMigrations({ done: prior, inUse: prior, next, deferred });
+  query(apply(first.runs), "prior");
+  assert.deepEqual(judge(database, needs), [], "the first upgrade must keep the way back open");
+  const second = planMigrations({ done: [...prior, ...first.runs], inUse: next, next, deferred });
+  query(apply(second.runs), "prior");
+
+  query(install(next.filter((name) => !bridge.includes(name))), "reference");
+  query(install(next), "clean");
+  const expected = schema("reference");
+  for (const db of ["clean", "prior"])
+    assert.ok(schema(db) === expected, `${db} left a different schema after task retirement`);
+}
+
 function privacy(prefix, db = "fresh") {
   const check = `SELECT ${prefix}_pilot_space_visible('private'), (SELECT count(*) FROM ${prefix}_pilot_memory_entries), (SELECT count(*) FROM ${prefix}_pilot_chats);`;
   assert.equal(
@@ -207,6 +241,8 @@ try {
   // Name order: the ones sorting before the rename are already in "fresh" and "upgrade".
   for (const db of ["fresh", "upgrade"])
     query(apply(windowed.filter((name) => name > migration)), db);
+  checkTaskReturn();
+
   // The other order: the host is on the rename already and gets every windowed migration after it.
   query(install(names.filter((name) => !windowed.includes(name))), "late");
   query(

@@ -1,4 +1,5 @@
-import type { Actor } from "@rakazo/contracts";
+import type { Actor } from "@rakazo/contracts"; // SECONDFIRE: tests
+import { FIRST_BOT_SPAWN_KEY } from "@rakazo/contracts"; // SECONDFIRE: tests
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "../database/client.js";
 import { IsolationError } from "../database/scope.js";
@@ -550,12 +551,14 @@ describe("createRepos.listSpaceBotsForSpaces", () => {
         runErrorId: "run-failed",
         updatedAt: "2026-08-19T12:00:00.000Z",
         conversationMode: "shared",
+        isPrimary: false,
         access: "space",
         canEdit: true,
         canManageAccess: false,
       },
     ]);
     const query = findMany.mock.calls.at(-1)![0];
+    expect(query.select.primaryForUserId).toBe(true);
     expect(query.select.thread).toEqual(
       expect.objectContaining({
         select: expect.not.objectContaining({
@@ -720,7 +723,7 @@ describe("createRepos.createBot computer", () => {
       deploymentSettings: { findUnique: vi.fn(async () => null) },
       $transaction: vi.fn(async (run: (client: typeof tx) => Promise<unknown>) => run(tx)),
     };
-    return { prisma: prisma as unknown as PrismaClient, upserts };
+    return { prisma: prisma as unknown as PrismaClient, upserts, created: tx.bot.create }; // SECONDFIRE: tests
   }
 
   const input = { name: "Helper", description: "", instructions: "", notifyOnFinish: true };
@@ -735,6 +738,15 @@ describe("createRepos.createBot computer", () => {
       vi.unstubAllEnvs();
     }
   }
+
+  // SECONDFIRE: tests
+  it("leaves primary selection and proactive suggestions to the person", async () => {
+    const { prisma, created } = createFakePrisma();
+    await createRepos(prisma).createBot(actor, { ...input, spawnKey: FIRST_BOT_SPAWN_KEY });
+    const data = created.mock.calls[0]![0].data;
+    expect(data.primaryForUserId ?? null).toBeNull();
+    expect(data.proactiveEnabled ?? false).toBe(false);
+  });
 
   it("keeps Team when no default is configured", async () => {
     const { bot, upserts } = await create(undefined);

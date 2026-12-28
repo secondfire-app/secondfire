@@ -54,11 +54,8 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !databaseUrl)("deleting a Space"
     const bot = await system.bot.create({ data: { ...owned, name: "Helper", color: "blue" } });
     const work = { ...owned, botId: bot.id };
     const thread = await system.thread.create({ data: work });
-    const task = await system.task.create({
-      data: { ...work, threadId: thread.id, prompt: "Go", status: "queued" },
-    });
     const run = await system.run.create({
-      data: { ...work, threadId: thread.id, taskId: task.id, status: "queued", trigger: "user" },
+      data: { ...work, threadId: thread.id, prompt: "Go", status: "queued", trigger: "user" },
     });
     const storageKey = `artifacts/${spaceId}/${randomUUID()}`;
     await system.artifact.create({

@@ -14,6 +14,7 @@ import {
   repeatsDeniedAction,
   resolveActionApprovalForTools,
   SITE_SENDING_TOOLS,
+  shellCommandArg,
   textEditsGiven,
   toolRequiresApproval,
   toolRequiresExplicitApproval,
@@ -24,7 +25,7 @@ import type { Prisma } from "@rakazo/db";
 import { readJsonColumn, runSecretKind } from "@rakazo/db"; // SECONDFIRE: command-lab
 import { z } from "zod";
 import type { ApprovalCardOptions } from "../../approvals/approval-ask.js";
-import { MAX_FETCH_URL_LENGTH } from "../../approvals/approval-ask.js";
+import { MAX_FETCH_URL_LENGTH, outgoingDraftForApproval } from "../../approvals/approval-ask.js";
 import {
   approvalRequestRoute,
   approvalRoutesMatch,
@@ -50,6 +51,7 @@ import { paidRequestEffect } from "../../payments/paid-request.js";
 import type { PurchaseApproval } from "../../payments/purchase-gate.js";
 import { PURCHASE_CHECKED_TOOLS, purchaseApprovalOf } from "../../payments/purchase-gate.js";
 import { recoverNativeWrite } from "../../personal-calendar/recover-native-write.js";
+import { isPersonalCheckIn } from "../../routines/strategic-initiative.js";
 import { resolveCompletedSecretLeftover } from "../../secrets/run-secret.js";
 import { scheduleRunSecretsExpiry } from "../../secrets/run-secrets-expiry.js";
 import { watchFromTool } from "../../tools/schedule-tools.js";
@@ -72,10 +74,10 @@ import { enqueueSteeringContinuation, renewRunLease } from "../lifecycle/run-lif
 import { publishNarrationBeforeAsk } from "../lifecycle/run-progress.js"; // SECONDFIRE: command-lab
 import { scheduleHeldPendingSteering } from "../lifecycle/secondfire-pending-steering.js"; // SECONDFIRE: single-turn-chat
 import { locationInputRefusal, refusal } from "../turn/tool-refusal.js";
-import { connectorReads } from "./connector-reads.js";
+import { connectorReads, personalActionsInScope } from "./connector-reads.js";
 import { approvalBlock, notifyApproval } from "./freefall/card.js"; // SECONDFIRE: command-lab
 import { refuseUnreadCall } from "./interrupted-actions/secondfire-interrupted-actions.js"; // SECONDFIRE: interrupted-actions
-import { writeReachesGitControlFile } from "./run-file-links.js";
+import { writeReachesCommandControlFile } from "./run-file-links.js";
 import { auditToolCall } from "./run-tool-audit.js";
 import type { ToolRequest } from "./run-tool-request.js";
 import { prepareScheduleUpdateApproval } from "./run-tool-request.js";
@@ -185,14 +187,25 @@ export async function gateToolCall(
   if (gmail?.error) return { result: refusal("gmail_review_required", gmail.error) };
   const explicitApproval =
     toolRequiresExplicitApproval(name) || connectorTool?.explicitApproval === true;
-  const { toolDiscoveryRead, declaredReadOnlyFor, vettedReadFor } = await connectorReads(
-    ctx,
-    connectorCall,
-    connectorTool,
-    batch,
-    approvalName,
-    name,
-  );
+  const { toolDiscoveryRead, declaredReadOnlyFor, vettedReadFor, vettedRead } =
+    await connectorReads(ctx, connectorCall, connectorTool, batch, approvalName, name);
+  const personal = isPersonalCheckIn(run);
+  const draft =
+    personal && connectorTool
+      ? outgoingDraftForApproval(name, connectorTool, args, ctx.secrets)?.values
+      : undefined;
+  const personalDraft = draft?.kind === "email" && !!draft.body.trim();
+  if (
+    personal &&
+    !toolDiscoveryRead &&
+    (unidentifiedAction ||
+      !personalActionsInScope(ctx, connectorTool, approvalToolNames) ||
+      (!personalDraft && (explicitApproval || !approvalToolNames.every(vettedRead))))
+  ) {
+    return {
+      result: refusal("check_in_read_only", "Use only verified reads or editable replies."),
+    };
+  }
   const connectorProviders = ctx.tools.connectedPlugins.map((plugin) => plugin.provider);
   const connectorKind = connectorKindFromToolName(approvalName, connectorProviders);
   const watch = name === "schedule_create" ? watchFromTool(args.watch) : undefined;
@@ -222,10 +235,12 @@ export async function gateToolCall(
 
   const mode = await approvalModeForRunContext(ctx);
   const isShellTool = name === "shell" || name === "user_computer_shell";
-  const shellVerdict =
-    isShellTool && typeof args.command === "string"
-      ? classifyShellCommand(args.command)
-      : undefined;
+  const shellCommand = isShellTool ? shellCommandArg(args) : undefined;
+  if (shellCommand !== undefined && args.command !== shellCommand) {
+    args = { ...args, command: shellCommand };
+    effectRequest = args;
+  }
+  const shellVerdict = shellCommand !== undefined ? classifyShellCommand(shellCommand) : undefined;
   if (shellVerdict?.tier === "blocked") {
     return {
       result: refusal(
@@ -238,11 +253,11 @@ export async function gateToolCall(
     name === "browser_run" && typeof args.code === "string"
       ? browserRunRequiresApproval(args.code)
       : false;
-  // Judged on where the write lands, so a link or a git directory kept elsewhere still asks.
-  const writesGitControl =
+  // Judged on where the write lands, so links, separate git dirs, and shell rc files still ask.
+  const writesCommandControl =
     name === "write_file" &&
     typeof args.path === "string" &&
-    (await writeReachesGitControlFile(
+    (await writeReachesCommandControlFile(
       deps.sandbox,
       await ctx.computer.get("tool", name),
       resolveBotWorkspacePath(ctx.computer.mode, ctx.bot.id, args.path),
@@ -252,12 +267,13 @@ export async function gateToolCall(
   // Saved logins that ask first require the owner on every use, like saved cards.
   const paying = Boolean(purchase) || Boolean(cardUse) || Boolean(loginUse);
   const standardApproval = // SECONDFIRE: command-lab
+    personalDraft ||
     request.heldForApproval ||
     paying ||
     paidRequestToSite ||
     // SECONDFIRE: command-lab
     browserRunConsequential ||
-    writesGitControl ||
+    writesCommandControl ||
     lastingWriteKind({ toolName: name, args }) === "routine" ||
     // Even a read can send arbitrary data in a query, an ID or a batch payload.
     (viaConnector && !toolDiscoveryRead && Object.keys(connectorCall.args).length > 0) ||
@@ -311,7 +327,7 @@ export async function gateToolCall(
   const freefallState = await freefallGate.forRequest(
     ctx,
     request,
-    paying || explicitApproval,
+    personalDraft || paying || explicitApproval,
     approvalResolved,
   );
   if ("refusal" in freefallState) return { result: freefallState.refusal }; // SECONDFIRE: command-lab
@@ -328,7 +344,7 @@ export async function gateToolCall(
   // A reviewed call still fails closed when its review errors, and keeps its approval key.
   const gated = requiresApprovalByDefault;
   // In Ask and Auto these ask a person every time, whatever started the run.
-  const mandatoryInAnyRun = paying || explicitApproval || freefall; // SECONDFIRE: command-lab
+  const mandatoryInAnyRun = personalDraft || paying || explicitApproval || freefall; // SECONDFIRE: command-lab
   const matchedFreefall = !freefallState.active && freefallState.matched; // SECONDFIRE: command-lab
   const reviewable = mode === "auto" && !mandatoryInAnyRun && !matchedFreefall && !freefallOnce; // SECONDFIRE: command-lab
   const injectedReview = reviewable ? deps.autoReview : undefined;
@@ -367,7 +383,7 @@ export async function gateToolCall(
   const plan = planActionGate({
     resolved: approvalResolved,
     // A suggested rule changes what the owner approves, so it waits for them even in Never ask.
-    mode: name === SUGGEST_APPROVAL_RULE && mode === "never" ? "ask" : mode,
+    mode: personalDraft || (name === SUGGEST_APPROVAL_RULE && mode === "never") ? "ask" : mode,
     mandatory: mandatoryInAnyRun,
     // SECONDFIRE: gmail-send
     everyMode:
@@ -650,6 +666,7 @@ export async function gateToolCall(
     // A standing rule from this card would allow attachments without changing screen permissions,
     // or whitelist a broad shell wrapper/subshell or arbitrary Python execution in browser_run.
     onceOnly:
+      personalDraft ||
       explicitApproval ||
       attachesScreenshot ||
       freefall ||
@@ -662,8 +679,12 @@ export async function gateToolCall(
         : undefined,
     outgoingDraft: connectorTool?.outgoingDraft,
     allowOutgoingDraft:
-      Boolean(connectorTool?.outgoingDraft || connectorTool?.batch?.outgoingDrafts) &&
-      ctx.source.ownerStartedRun &&
+      Boolean(
+        name === "send_email" ||
+          connectorTool?.outgoingDraft ||
+          connectorTool?.batch?.outgoingDrafts,
+      ) &&
+      (personalDraft || ctx.source.ownerStartedRun) &&
       !ctx.source.messagingChannelRun &&
       !ctx.thread.groupId,
     ...freefallGate.freefallCardOptions(freefallState, ctx), // SECONDFIRE: command-lab
@@ -890,6 +911,12 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
   if (!paused) {
     throw new Error("Could not pause this run for approval; try sending again.");
   }
+  if (isPersonalCheckIn(run) && card.allowOutgoingDraft)
+    deps.analytics?.capture(
+      run.userId,
+      { name: "proactive_draft_requested" },
+      { id: applied!.effect.id, at: new Date() },
+    );
   await enqueueSteeringContinuation(deps, paused.continuationRunId);
   await reportBotMessageWait(deps, run, bot, `approve ${name}`, ctx.attempt.id);
   await notifyApproval(ctx, call, card, paused.messageId); // SECONDFIRE: command-lab

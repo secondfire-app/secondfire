@@ -16,13 +16,14 @@ export async function phoneModelError(
   choice: { provider: string; realtimeModel: string } | null,
 ) {
   const definition = choice && knownVoiceProvider(choice.provider);
+  const appOnly = definition?.personalLiveOnly || definition?.catalog.realtimeOnly;
   const model = choice?.realtimeModel;
   const entry = definition?.catalog.realtimeModels?.find(({ id }) => id === model);
   if (
     !choice ||
     !definition?.catalog.realtime ||
     !isVoiceProviderId(choice.provider) ||
-    definition.personalLiveOnly ||
+    appOnly ||
     (model && (!entry || entry.modelProvider || definition.appOnlyModel?.(model)))
   ) {
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { locale: true } });
@@ -33,7 +34,7 @@ export async function phoneModelError(
           ? "Collega una voce personale in Impostazioni → Voce per telefonare."
           : "Connect your own voice provider in Voice settings to make phone calls.",
       );
-    if (definition?.personalLiveOnly)
+    if (appOnly)
       return new PhoneModelError(
         italian
           ? `${definition.catalog.name} funziona solo nell’app. Per telefonare scegli un altro fornitore in Impostazioni → Voce.`

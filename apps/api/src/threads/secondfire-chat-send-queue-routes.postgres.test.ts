@@ -37,23 +37,13 @@ beforeEach(async () => {
   actor = { spaceId: identity.spaceId, userId: identity.userId } as Actor;
   botId = identity.botId;
   threadId = identity.threadId;
-  const task = await system.task.create({
-    data: {
-      spaceId: actor.spaceId,
-      userId: actor.userId,
-      botId,
-      threadId: identity.threadId,
-      prompt: "Working",
-      status: "running",
-    },
-  });
   await system.run.create({
     data: {
       spaceId: actor.spaceId,
       userId: actor.userId,
       botId,
       threadId: identity.threadId,
-      taskId: task.id,
+      prompt: "Working",
       status: "running",
       trigger: "user",
     },

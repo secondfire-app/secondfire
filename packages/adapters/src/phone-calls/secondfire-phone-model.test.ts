@@ -8,6 +8,7 @@ it.each([
   ["google", "removed"],
   ["google", "gemini-live-duplex-1"],
   ["openai", "gpt-live-chatgpt"],
+  ["openai-codex", ""],
   ["elevenlabs", ""],
 ])("refuses %s %s before acquiring a line", async (provider, realtimeModel) => {
   const acquire = vi.fn();
@@ -26,7 +27,9 @@ it.each([
     {},
   );
   expect(result).toEqual({
-    error: expect.stringContaining(provider === "elevenlabs" ? "another provider" : "Call model"),
+    error: expect.stringContaining(
+      provider === "elevenlabs" || provider === "openai-codex" ? "another provider" : "Call model",
+    ),
   });
   expect(acquire).not.toHaveBeenCalled();
 });

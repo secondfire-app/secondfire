@@ -103,11 +103,8 @@ describe.skipIf(!databaseUrl || process.env.VERIFY_DATABASE !== "1")(
           })
         : await system.thread.findUniqueOrThrow({ where: { botId } });
       const owner = { spaceId, userId, botId, threadId: thread.id };
-      const task = await system.task.create({
-        data: { ...owner, prompt: "Hello", status: "queued" },
-      });
       const run = await system.run.create({
-        data: { ...owner, taskId: task.id, status: "queued", trigger: "user" },
+        data: { ...owner, prompt: "Hello", status: "queued", trigger: "user" },
       });
       runtime = vi.spyOn(handles.runtime, "run");
       return { ...owner, runId: run.id };

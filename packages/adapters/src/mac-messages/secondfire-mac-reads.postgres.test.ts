@@ -75,14 +75,11 @@ describe.skipIf(!url)("the owner's yes to Mac reads", () => {
       nativeCalendarSessionId: session,
       nativeCalendarDeviceDigest: deviceDigest,
     });
-    const task = await system.task.create({
-      data: { ...scope, prompt: "Invented request", status: "running" },
-    });
     return system.run.create({
       data: {
         ...scope,
         sourceMessageId: source.id,
-        taskId: task.id,
+        prompt: "Invented request",
         trigger: "user",
         status: "running",
         leaseOwner: "test-worker",

@@ -134,23 +134,13 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
 
   /** A turn of this bot, in the given state, as if the person had just written. */
   async function turn(status: string, threadId = chat.threadId) {
-    const task = await system.task.create({
-      data: {
-        spaceId: actor.spaceId,
-        userId: actor.userId,
-        botId: chat.botId,
-        threadId,
-        prompt: "Working",
-        status,
-      },
-    });
     return system.run.create({
       data: {
         spaceId: actor.spaceId,
         userId: actor.userId,
         botId: chat.botId,
         threadId,
-        taskId: task.id,
+        prompt: "Working",
         status,
         trigger: "user",
       },

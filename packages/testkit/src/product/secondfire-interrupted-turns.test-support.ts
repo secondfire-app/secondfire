@@ -180,13 +180,10 @@ export async function startInterruptedTurns(
         rpc("threads/answer", { botId, runId, messageId, answer }),
       /** A turn whose worker died after these calls, taken up by another worker. */
       async restart(effects: Effect[]) {
-        const task = await db.task.create({
-          data: { ...owner, prompt: "Remind them about the invoice", status: "running" },
-        });
         const { id: runId } = await db.run.create({
           data: {
             ...owner,
-            taskId: task.id,
+            prompt: "Remind them about the invoice",
             trigger: "user",
             status: "running",
             leaseOwner: "dead-worker",

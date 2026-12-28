@@ -97,7 +97,7 @@ it("shows frameless Linux controls with the rail disabled", () => {
 });
 
 // SECONDFIRE: web-alias-access
-it("omits Import an agent and New private space from the create menu when unavailable", () => {
+it("omits Import an agent and New private space from the create menu when unavailable", async () => {
   const originalScrollIntoView = Object.getOwnPropertyDescriptor(
     Element.prototype,
     "scrollIntoView",
@@ -134,6 +134,10 @@ it("omits Import an agent and New private space from the create menu when unavai
         />,
       ),
     );
+    // SECONDFIRE: web-alias-access
+    await act(async () => {
+      await import("../bots/bot-picker");
+    });
     expect(document.querySelector('[data-testid="create-new-bot"]')).not.toBeNull();
     expect(document.querySelector('[data-testid="create-new-group"]')).not.toBeNull();
     expect(document.querySelector('[data-testid="create-new-section"]')).not.toBeNull();

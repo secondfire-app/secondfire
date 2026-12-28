@@ -4,6 +4,37 @@ import type { PrismaClient } from "@rakazo/db";
 import { messagesFor } from "./secondfire-gmail.js";
 import { expectedFailure, McpConnectFailure } from "./sessions/mcp-connection-errors.js";
 
+const GOOGLE_MCP_SERVICE_APIS: Record<string, string> = {
+  "gmailmcp.googleapis.com": "gmail.googleapis.com",
+  "calendarmcp.googleapis.com": "calendar-json.googleapis.com",
+  "drivemcp.googleapis.com": "drive.googleapis.com",
+  "docsmcp.googleapis.com": "docs.googleapis.com",
+  "sheetsmcp.googleapis.com": "sheets.googleapis.com",
+  "slidesmcp.googleapis.com": "slides.googleapis.com",
+  "tasksmcp.googleapis.com": "tasks.googleapis.com",
+  "chatmcp.googleapis.com": "chat.googleapis.com",
+};
+
+export function googleApiEnableMessage(
+  endpoint: string | null | undefined,
+  localized?: string,
+): string {
+  const host = endpoint && URL.canParse(endpoint) ? new URL(endpoint).hostname : undefined;
+  const library = (api: string) => `https://console.cloud.google.com/apis/library/${api}`;
+  if (!host) {
+    return "HTTP 403: Google rejected access to this MCP server. Enable its APIs in Google Cloud Console: https://console.cloud.google.com/apis/library";
+  }
+  const serviceApi = GOOGLE_MCP_SERVICE_APIS[host];
+  if (localized) {
+    const links = serviceApi ? [library(serviceApi), library(host)] : [library(host)];
+    return [localized, ...links].join(" ");
+  }
+  if (serviceApi) {
+    return `HTTP 403: Google rejected access to this MCP server. Enable both APIs in your Google Cloud project: ${library(serviceApi)} and ${library(host)}`;
+  }
+  return `HTTP 403: Google rejected access to this MCP server. Enable the API in your Google Cloud project: ${library(host)}`;
+}
+
 function responseBody(message: string) {
   const start = message.indexOf("{");
   if (start < 0) return;
@@ -47,8 +78,9 @@ export async function safeMcpRefusal(
           : /\bSERVICE_DISABLED\b/.test(detail)
             ? copy["3H3AOM"]
             : copy.gGW1Tr;
+      const localized = `${status}: ${hint.translation.replaceAll("{product}", product)}`;
       return new McpConnectFailure(
-        `${status}: ${hint.translation.replaceAll("{product}", product)}`,
+        hint === copy.eaQl_K ? localized : googleApiEnableMessage(origin, localized),
         expectedFailure(error),
       );
     }

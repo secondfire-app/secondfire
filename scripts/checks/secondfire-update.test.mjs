@@ -119,10 +119,26 @@ test("a migration that removes something waits until the version in use has it t
 });
 
 test("stops a direct update when the image lost a deferred drop marker", () => {
-  const name = "20270316010000_drop_legacy_boards";
-  const update = { done: ["base"], inUse: ["base"], next: ["base", name] };
-  assert.throws(() => planMigrations({ ...update, deferred: [] }), /drop_legacy_boards/);
-  assert.deepEqual(planMigrations({ ...update, deferred: [name] }), { runs: [], waits: [name] });
+  for (const name of [
+    "20270316010000_drop_legacy_boards",
+    "20270319000001_drop_ai_data_legacy",
+    "20270319010001_drop_routine_trigger_columns",
+    "20270320000002_secondfire_callback_rule",
+    "20270320000003_retire_tasks",
+  ]) {
+    const update = { done: ["base"], inUse: ["base"], next: ["base", name] };
+    assert.throws(() => planMigrations({ ...update, deferred: [] }), new RegExp(name));
+    assert.deepEqual(planMigrations({ ...update, deferred: [name] }), { runs: [], waits: [name] });
+  }
+});
+
+test("an image cannot omit the callback rule before retiring tasks", () => {
+  const retire = "20270320000003_retire_tasks";
+  const keep = "20270322000001_secondfire_keep_return";
+  assert.throws(
+    () => planMigrations({ done: [], inUse: [], next: [retire, keep], deferred: [retire] }),
+    /secondfire_callback_rule/,
+  );
 });
 
 test("only what the version in use needs closes the way back", () => {

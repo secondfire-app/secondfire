@@ -548,16 +548,13 @@ describePostgres("A Pilot job on PostgreSQL", () => {
   const ask = async (fields: Partial<Prisma.RunUncheckedCreateInput> = {}) => {
     const { spaceId, userId, botId, threadId } = identity;
     const scope = { spaceId, userId, botId, threadId };
-    const task = await system.task.create({
-      data: { ...scope, prompt: "Prepara l'ordine", status: "queued" },
-    });
     const { id: sourceMessageId } = await system.message.create({
       data: { threadId, seq: -++asked, role: "user", authorUserId: userId, blocks: [] },
     });
     const run = await system.run.create({
       data: {
         ...scope,
-        taskId: task.id,
+        prompt: "Prepara l'ordine",
         trigger: "user",
         sourceMessageId,
         status: "queued",
@@ -1327,18 +1324,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       pilotWorkGrant(system, { ...run, ...over }, job, boot);
     expect(await grant()).toMatchObject({ calls: 0 });
     // Another run of the same bot, going on at the same time.
-    const task = await system.task.create({
-      data: {
-        spaceId,
-        userId,
-        botId,
-        threadId: identity.threadId,
-        prompt: "Altro",
-        status: "running",
-      },
-    });
     const other = await system.run.create({
-      data: { ...identity, taskId: task.id, trigger: "user", status: "running" },
+      data: { ...identity, prompt: "Altro", trigger: "user", status: "running" },
     });
     expect(await grant({ id: other.id })).toBeUndefined();
     expect(await grant({ userId: "someone-else" })).toBeUndefined();
@@ -3457,7 +3444,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     const beside = async ({ run, job }: Awaited<ReturnType<typeof atWork>>) => {
       const [id, effect] = [randomUUID(), randomUUID()];
       await system.$executeRaw`
-        INSERT INTO runs SELECT (jsonb_populate_record(r, ${JSON.stringify({ id, status: "completed" })}::jsonb)).* FROM runs r
+        INSERT INTO runs SELECT (jsonb_populate_record(r, ${JSON.stringify({ id, taskId: randomUUID(), status: "completed" })}::jsonb)).* FROM runs r
         WHERE id = ${run.id}`;
       await system.$executeRaw`
         INSERT INTO secondfire_pilot_runs

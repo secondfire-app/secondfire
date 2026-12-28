@@ -41,6 +41,7 @@ export * from "./avatars/logo-avatar-traits.js";
 export * from "./avatars/notification-avatar.js";
 // SECONDFIRE: flames
 export * from "./avatars/secondfire/index.js";
+export * from "./billing/kind-limit.js";
 export * from "./billing/spending.js";
 export * from "./billing/subscription.js";
 export * from "./bots/bot-chat-route.js";
@@ -153,6 +154,7 @@ export * from "./meetings/calendar-availability.js";
 export * from "./meetings/local-recording.js";
 export * from "./meetings/meeting-display.js";
 export * from "./messages/attachments.js";
+export * from "./messages/dashboard.js";
 export * from "./messages/events.js";
 export * from "./messages/markdown-plain.js";
 export * from "./messages/message-pages.js";

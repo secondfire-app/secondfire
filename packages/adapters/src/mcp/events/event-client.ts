@@ -134,7 +134,7 @@ export async function validateMcpRoutineEvent(
   scope: Scope,
   watch: RoutineWatch,
 ): Promise<void> {
-  if (!watch.mcpEvent || !deps.mcpEvents) {
+  if (watch.kind !== "mcp" || !deps.mcpEvents) {
     throw new McpEventRequestError("MCP events are unavailable.");
   }
   return deps.mcpEvents.validate(scope, watch.mcpEvent);

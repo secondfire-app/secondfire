@@ -42,6 +42,7 @@ describe("parseBotEmailName", () => {
       "help_desk",
       "rakazo",
       "rakazobot",
+      "secondfire", // SECONDFIRE: brand
       "no-reply",
       "no-reply.bot",
       "mailer-daemon",
