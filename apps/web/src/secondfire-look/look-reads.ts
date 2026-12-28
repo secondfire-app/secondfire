@@ -1,4 +1,4 @@
-import type { Bot, SpaceNavigation } from "@secondfire/contracts";
+import type { Bot, Me, SpaceNavigation } from "@secondfire/contracts";
 import { refreshQueriesAfterSignal } from "@secondfire/core";
 import { waitsFor } from "@secondfire/core/secondfire-home";
 import type { QueryFilters } from "@tanstack/react-query";
@@ -81,6 +81,14 @@ export function updateRoster(
   update: (roster: SpaceNavigation) => SpaceNavigation,
 ) {
   queryClient.setQueryData(rosterQuery(queries).queryKey, (roster) => roster && update(roster));
+}
+
+/** Writes a change into the account already read, as the chats do with their own copy. */
+export function updateMe(
+  queries: SpaceQueries,
+  update: (me: Me | undefined) => Me | null | undefined,
+) {
+  queryClient.setQueryData(queries.me.queryKey(), (me) => update(me) ?? me);
 }
 
 /** Reads again what a server signal says may have changed in the frame and on Home. */

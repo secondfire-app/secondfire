@@ -1,4 +1,5 @@
 import "./home.css";
+import "../look-button.css";
 import type { DayLane } from "@secondfire/core/secondfire-home";
 import { homeDay } from "@secondfire/core/secondfire-home";
 import { cardInDay, jobTitle } from "@secondfire/i18n/secondfire-home";

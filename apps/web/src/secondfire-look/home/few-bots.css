@@ -10,6 +10,14 @@
     right: 0;
   }
 
+  /* The greeting takes the whole width there. */
+  @media (width < 36rem) {
+    .look-head-few > .look-button {
+      position: static;
+      margin-top: 12px;
+    }
+  }
+
   /* --sheet is the height of the page in design points, set by the page itself. */
   .look-few {
     --tall: calc(max(548, var(--sheet) - 82) * 0.0625rem);

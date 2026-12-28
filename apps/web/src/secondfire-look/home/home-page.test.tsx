@@ -209,9 +209,13 @@ it("gives two bots a card each, with what each one asks and does", async () => {
 }, 15_000);
 
 it("starts a new account from its first job, and keeps its first steps hidden once dismissed", async () => {
-  const server = standInServer({ bots: [quotes], firstDay: true });
+  const server = standInServer({
+    bots: [quotes],
+    firstDay: true,
+    billing: { funding: "credits", balanceUsd: 3 },
+  });
   await openApp("/app");
-  await shows("Here is Quotes.", "The first job, in your own words", "0 of 4");
+  await shows("Here is Quotes.", "The first job, in your own words", "0 of 4", "300 credits");
   press("Do not show the first steps again");
   await vi.waitFor(() => expect(text()).not.toContain("0 of 4"));
   await openApp("/app");

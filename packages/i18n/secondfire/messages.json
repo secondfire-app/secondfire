@@ -5684,6 +5684,26 @@
       "message": "Connect {provider} in Models settings first.",
       "translation": "Prima collega {provider} nelle impostazioni dei modelli."
     },
+    "x2i_3I": {
+      "message": "See usage",
+      "translation": "Guarda i consumi"
+    },
+    "f8n6BV": {
+      "message": "<0>{0}</0> to start with",
+      "translation": "<0>{0}</0> per iniziare"
+    },
+    "ISnLE5": {
+      "message": "How they are used",
+      "translation": "Come si usano"
+    },
+    "4hAWjO": {
+      "message": "Out of credits",
+      "translation": "Crediti finiti"
+    },
+    "FRBbMJ": {
+      "message": "Out of AI usage",
+      "translation": "Quota di IA finita"
+    },
     "P8ENlh": {
       "message": "{asks} waits for your yes.",
       "translation": "{asks} aspetta un tuo sì."

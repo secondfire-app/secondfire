@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { localTimezone } from "@secondfire/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   bot,
@@ -64,6 +65,69 @@ it("tells who waits on the pages where Home is not on screen", async () => {
   press("Needs you1");
   await part("dashboard-page");
   expect(text()).not.toContain("Needs you1");
+}, 15_000);
+
+it("says below any page that the credits are over, until the person closes it", async () => {
+  standInServer({ bots: company, billing: { funding: "credits", balanceUsd: 0 } });
+  const address = await openApp("/app/artifacts");
+  await part("look-credits-notice");
+  press("Add credits");
+  await vi.waitFor(() => expect(address()).toBe("/app/artifacts?settings=billing"));
+  await openApp("/app/artifacts");
+  await part("look-credits-notice");
+  press("Dismiss notice");
+  await vi.waitFor(() => expect(shown("look-credits-notice")).toBeNull());
+  press("Home");
+  await shows("Out of credits");
+  expect(shown("look-credits-notice")).toBeNull();
+}, 15_000);
+
+it("leaves it to the message box while a chat is open", async () => {
+  const server = standInServer({
+    bots: company,
+    billing: { funding: "credits", balanceUsd: 0 },
+  });
+  await openApp("/app/quotes");
+  await part("look-bar");
+  await vi.waitFor(() => expect(server.requests).toContain("billing/status"));
+  press("Home");
+  await part("look-credits-notice");
+  press("Chat");
+  await part("shell-root");
+  expect(shown("look-credits-notice")).toBeNull();
+}, 15_000);
+
+it("settles the language and the time zone of the account without opening a chat", async () => {
+  const server = standInServer({
+    bots: company,
+    account: { timezone: "Pacific/Kiritimati", locale: "it" },
+  });
+  const saved: object[] = [];
+  server.answers["preferences/update"] = (input) => {
+    saved.push(input);
+    return { ...(server.answers.me?.({}) as object), ...input };
+  };
+  await openApp("/app");
+  await part("timezone-prompt");
+  press("Switch");
+  await vi.waitFor(() => expect(shown("timezone-prompt")).toBeNull());
+  expect(saved).toEqual([{ locale: "en" }, { timezone: localTimezone() }]);
+}, 15_000);
+
+it("does not ask again what was just answered in a chat", async () => {
+  const server = standInServer({ bots: company, account: { timezone: "Pacific/Kiritimati" } });
+  server.answers["preferences/update"] = (input) => ({
+    ...(server.answers.me?.({}) as object),
+    ...input,
+  });
+  await openApp("/app/quotes");
+  await part("timezone-prompt");
+  press("Switch");
+  await vi.waitFor(() => expect(shown("timezone-prompt")).toBeNull());
+  server.answers.me = () => new Promise(() => {});
+  press("Home");
+  await part("look-home");
+  expect(shown("timezone-prompt")).toBeNull();
 }, 15_000);
 
 it("lists the news of the install under More when there is some", async () => {

@@ -1,11 +1,13 @@
 import { Plural, Trans } from "@lingui/react/macro";
 import { firstName } from "@secondfire/core/secondfire-home";
 import { clockText, dateText, greetingText } from "@secondfire/i18n/secondfire-home";
-import { WifiOff } from "lucide-react";
+import { TriangleAlert, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { authClient } from "../../lib/auth/auth";
 import { lastChatPath } from "../../lib/spaces/last-chat";
+import { useCreditsOut } from "../credits";
+import { useOpenSettings } from "../frame/open-settings";
 import { ANY_CHAT_PATH } from "../look-address";
 import { useOnline } from "../online";
 import type { HomeModel } from "./use-home";
@@ -45,6 +47,8 @@ export function HomeHead({
   onFailed: (() => void) | null;
 }) {
   const { needs, jobs, readings } = home;
+  const credits = useCreditsOut();
+  const openSettings = useOpenSettings();
   const waiting = needs?.count ?? 0;
   const working = readings.working.missing ? 0 : jobs.working.length;
   const failed = onFailed && !readings.finished.missing ? jobs.failed.length : 0;
@@ -96,6 +100,20 @@ export function HomeHead({
                 other="jobs did not succeed today"
               />
             </span>
+          </button>
+        ) : null}
+        {credits?.canAdd ? (
+          <button
+            type="button"
+            className="look-credits-out"
+            onClick={() => openSettings("billing")}
+          >
+            <TriangleAlert aria-hidden="true" />
+            {credits.what === "plan" ? (
+              <Trans>Out of AI usage</Trans>
+            ) : (
+              <Trans>Out of credits</Trans>
+            )}
           </button>
         ) : null}
       </p>

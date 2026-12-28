@@ -1,0 +1,84 @@
+/* The buttons of the frame and of Home: white decides, grey opens, bare words wait. */
+@media screen {
+  .look-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: var(--look-height-button);
+    padding: 0 15px;
+    border-radius: 1rem;
+    background: var(--look-raised-strong);
+    color: var(--look-text);
+    font: var(--look-type-button);
+    letter-spacing: var(--look-tracking-button);
+    white-space: nowrap;
+    transition:
+      transform var(--look-motion-press),
+      filter 0.18s;
+  }
+
+  .look-button:hover {
+    filter: brightness(1.1);
+  }
+
+  [data-theme="light"] .look-button:hover {
+    filter: brightness(0.97);
+  }
+
+  .look-button:active {
+    transform: scale(0.97);
+  }
+
+  .look-button[disabled] {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  .look-button[data-tone="decide"] {
+    background: var(--look-decide);
+    color: var(--look-decide-text);
+  }
+
+  .look-button[data-tone="decide"]:hover {
+    background: var(--look-decide-hover);
+    filter: none;
+  }
+
+  .look-button[data-tone="quiet"] {
+    padding: 0 3px;
+    background: none;
+    color: var(--look-text-soft);
+    font-weight: 510;
+  }
+
+  .look-button[data-tone="quiet"]:hover {
+    color: var(--look-text);
+    filter: none;
+  }
+
+  .look-button[data-tone="page"] {
+    padding: 0 12px 0 10px;
+    border-radius: 10px;
+    background: var(--look-raised);
+    box-shadow: inset 0 0 0 1px var(--look-line);
+    font-size: 0.8125rem;
+  }
+
+  .look-button > svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 1.65;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .look-button {
+      transition: none;
+    }
+
+    .look-button:active {
+      transform: none;
+    }
+  }
+}

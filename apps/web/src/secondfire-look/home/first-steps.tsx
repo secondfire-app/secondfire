@@ -1,7 +1,9 @@
 import "./first-steps.css";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, OnboardingChecklistStepId } from "@secondfire/contracts";
-import { summarizeOnboardingChecklist } from "@secondfire/contracts";
+import { modelCreditsUsd, summarizeOnboardingChecklist, usdToCredits } from "@secondfire/contracts";
+import { formatCredits } from "@secondfire/i18n/billing";
+import { SecondfireMark } from "@secondfire/secondfire-brand/web";
 import { cn } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import type { LucideIcon } from "lucide-react";
@@ -15,10 +17,11 @@ import {
   trackChecklist,
   writeFlag,
 } from "../../components/account/OnboardingChecklist";
+import { useBilling } from "../../components/billing/SubscriptionGate";
 import { useQueryUserId } from "../../lib/query/query";
 import { isOnboardingChecklistIncomplete } from "../../lib/query/space-changes";
 import { rightPanelStorageKey, writeRightPanelState } from "../../pages/shell/right-panel-state";
-import { useOpenPanel } from "../frame/open-settings";
+import { useOpenPanel, useOpenSettings } from "../frame/open-settings";
 import { openNewBot } from "../look-dialogs";
 import { useLookQueries, useWindowSpaceId } from "../look-reads";
 
@@ -174,6 +177,33 @@ export function FirstSteps({
             );
           })}
       </ul>
+      {brief ? null : <StartingCredits />}
     </section>
+  );
+}
+
+/** What a new account can spend, where the install sells credits. */
+function StartingCredits() {
+  const { i18n } = useLingui();
+  const openSettings = useOpenSettings();
+  const credits = usdToCredits(modelCreditsUsd(useBilling().status) ?? 0);
+  if (credits === 0) return null;
+  return (
+    <p className="look-credits">
+      <SecondfireMark size={15} />
+      <span>
+        <Trans>
+          <b>{formatCredits(credits, i18n.locale)}</b> to start with
+        </Trans>
+      </span>
+      <button
+        type="button"
+        className="look-button"
+        data-tone="quiet"
+        onClick={() => openSettings("usage")}
+      >
+        <Trans>How they are used</Trans>
+      </button>
+    </p>
   );
 }

@@ -274,6 +274,82 @@
     outline-offset: 2px;
   }
 
+  /* Below: what stops the bots. The page gets shorter, so nothing of it is covered. */
+  .look-notice {
+    position: relative;
+    display: flex;
+    grid-area: notice;
+    align-items: center;
+    justify-self: center;
+    gap: 9px;
+    min-height: 3.75rem;
+    margin: 11px 12px 3px;
+    padding: 9px 11px 9px 18px;
+    border-radius: 21px;
+    background: var(--look-tile-top);
+    box-shadow:
+      inset 0 0 0 1px var(--look-line-strong),
+      var(--look-shadow);
+    animation: look-rise var(--look-motion-page) 0.3s both;
+  }
+
+  .look-notice > svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    color: var(--look-text-soft);
+    stroke-width: 1.65;
+  }
+
+  .look-notice > b {
+    min-width: 0;
+    margin: 0 12px 0 5px;
+    font: 590 0.90625rem / 1.1875rem var(--font-sans);
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
+  }
+
+  .look-notice > span {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .look-notice > span > .look-button[data-tone="decide"] {
+    height: 2.25rem;
+    padding: 0 17px;
+    border-radius: 1.125rem;
+  }
+
+  .look-notice > button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    color: var(--look-text-soft);
+  }
+
+  .look-notice > button:hover {
+    background: var(--look-raised);
+    color: var(--look-text);
+  }
+
+  .look-notice > button > svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 1.65;
+  }
+
+  @keyframes look-rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+
   /* Menus of the frame and of Home. They open outside the frame, at the end of the page. */
   .look-menu {
     width: max-content;
@@ -366,7 +442,7 @@
   }
 
   /* What is behind a panel stays readable, only dimmer. */
-  [data-look="new"] [data-slot="dialog-overlay"] {
+  [data-look="new"] :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]) {
     backdrop-filter: none;
   }
 
@@ -442,11 +518,33 @@
       flex: 1 0 4rem;
       padding: 5px 2px;
     }
+
+    /* The words take the first line whole, and the buttons the next. */
+    .look-notice {
+      flex-wrap: wrap;
+      justify-self: stretch;
+      padding: 14px;
+    }
+
+    .look-notice > b {
+      flex: 1 1 calc(100% - 5.5rem);
+      margin-right: 36px;
+    }
+
+    .look-notice > button {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .look-item {
       transition: none;
+    }
+
+    .look-notice {
+      animation: none;
     }
   }
 }

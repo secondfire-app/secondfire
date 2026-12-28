@@ -1,5 +1,31 @@
 /* What a new account has still to do, as wide rows on the first day and as a short list after. */
 @media screen {
+  /* What there is to spend, at the foot. */
+  .look-credits {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: auto 6px 0;
+    padding: 12px 0 6px;
+    border-top: 1px solid var(--look-line-soft);
+    color: var(--look-text-soft);
+    font: 400 0.875rem / 1.25rem var(--font-sans);
+  }
+
+  .look-credits > svg {
+    flex: none;
+    color: var(--look-focus);
+  }
+
+  .look-credits > span {
+    flex: 1;
+  }
+
+  .look-credits b {
+    color: var(--look-text);
+    font-weight: 590;
+  }
+
   .look-steps {
     flex: 1;
     padding: 16px 12px 10px;

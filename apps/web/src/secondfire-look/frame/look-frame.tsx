@@ -1,4 +1,5 @@
 import "./look-frame.css";
+import "../look-button.css";
 import type { Space } from "@secondfire/contracts";
 import { needsYou } from "@secondfire/core/secondfire-home";
 import { useQuery } from "@tanstack/react-query";
@@ -16,6 +17,7 @@ import {
   useLookQueries,
   useWindowSpaceId,
 } from "../look-reads";
+import { CreditsNotice } from "./credits-notice";
 import { PageDialogs } from "./page-dialogs";
 import { sectionAt, showsChats } from "./section";
 import { SectionBar } from "./section-bar";
@@ -67,6 +69,7 @@ export function LookFrame() {
         botCount={roster?.current.bots.length}
         person={user ?? {}}
       />
+      <CreditsNotice silent={chats} />
       {chats ? null : (
         <PageDialogs me={me} roster={roster} queries={queries} spaceId={currentSpaceId} />
       )}

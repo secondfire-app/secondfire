@@ -17,8 +17,9 @@ import { useShellAccount } from "../../pages/shell/use-shell-account-secondfire"
 import { useShellNavigation } from "../../pages/shell/use-shell-navigation";
 import { useSpaceActions } from "../../pages/shell/use-space-actions";
 import { useDialogsOnScreen } from "../look-dialogs";
-import { rosterQuery, updateRoster } from "../look-reads";
+import { rosterQuery, updateMe, updateRoster } from "../look-reads";
 import { useOpenSpace } from "../open-space";
+import { AccountPrompts } from "./account-prompts";
 
 type Frame = {
   me: Me | undefined;
@@ -54,17 +55,22 @@ export function PageDialogs(frame: Frame) {
     Boolean(dialogs.newSpaceOpen) ||
     dialogs.newSectionTarget !== null ||
     shortcuts;
-  return open ? (
-    <SpaceRpcProvider spaceId={frame.spaceId ?? undefined}>
-      <OpenDialogs
-        {...frame}
-        dialogs={dialogs}
-        navigation={navigation}
-        shortcuts={shortcuts}
-        setShortcuts={setShortcuts}
-      />
-    </SpaceRpcProvider>
-  ) : null;
+  return (
+    <>
+      <AccountPrompts queries={frame.queries} />
+      {open ? (
+        <SpaceRpcProvider spaceId={frame.spaceId ?? undefined}>
+          <OpenDialogs
+            {...frame}
+            dialogs={dialogs}
+            navigation={navigation}
+            shortcuts={shortcuts}
+            setShortcuts={setShortcuts}
+          />
+        </SpaceRpcProvider>
+      ) : null}
+    </>
+  );
 }
 
 function OpenDialogs({
@@ -189,9 +195,7 @@ function OpenDialogs({
         user={session.data?.user}
         refetchSession={() => session.refetch({ query: { disableCookieCache: true } })}
         bootstrapMe={me}
-        setBootstrapMe={(update) =>
-          queryClient.setQueryData(queries.me.queryKey(), (current) => update(current) ?? current)
-        }
+        setBootstrapMe={(update) => updateMe(queries, update)}
         messagingEnabled={messagingEnabled}
         peerConversation={null}
         setPeerConversation={() => {}}

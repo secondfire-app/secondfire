@@ -9,6 +9,7 @@
     grid-template:
       "top top top" var(--look-top)
       "bar sheet ." minmax(0, 1fr)
+      "bar notice ." auto
       ". . ." 8px / calc(3.5rem + 40px) minmax(0, 1fr) 8px;
     height: 100%;
     min-width: 0;
@@ -87,6 +88,7 @@
       grid-template:
         "top" var(--look-top)
         "sheet" minmax(0, 1fr)
+        "notice" auto
         "bar" auto / minmax(0, 1fr);
     }
 

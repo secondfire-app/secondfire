@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { i18n } from "@lingui/core";
 import type {
+  BillingStatus,
   Bot,
   ChatAlert,
   DashboardCardItem,
@@ -11,6 +12,7 @@ import type {
   RunActivityRow,
   Space,
 } from "@secondfire/contracts";
+import { localTimezone } from "@secondfire/core";
 import { RENDERER_MARK } from "@secondfire/secondfire-brand/bot-colors";
 import { navLinkId } from "@secondfire/secondfire-guide/nav-links";
 import { BrowserRouter } from "react-router-dom";
@@ -127,6 +129,10 @@ type Account = {
   otherSpace?: string;
   /** The install published some news. */
   news?: boolean;
+  /** What the account differs in. */
+  account?: Partial<Me>;
+  /** The install sells credits, and these are the account's. */
+  billing?: Partial<BillingStatus>;
 };
 
 // The session client keeps the `fetch` it finds when it loads, so every test answers through one.
@@ -148,6 +154,8 @@ export function standInServer({
   newcomer = false,
   otherSpace,
   news = false,
+  account = {},
+  billing,
 }: Account) {
   const space = {
     id: SPACE,
@@ -168,7 +176,8 @@ export function standInServer({
     name: "Mary Reed",
     email: "mary@example.com",
     spaceId: SPACE,
-    timezone: "Europe/Rome",
+    timezone: localTimezone(),
+    billingEnabled: billing !== undefined,
     labs: [],
     labsAvailable,
     navLinks: [
@@ -176,6 +185,7 @@ export function standInServer({
       { id: navLinkId("secondfire-news"), label: "News" },
     ],
     accountCreatedAt: at(8),
+    ...account,
   } as unknown as Me;
   const answers: Record<string, (input: Record<string, string>) => unknown> = {
     me: () => me,
@@ -196,6 +206,7 @@ export function standInServer({
         rewardCents: 0,
       })),
     }),
+    "billing/status": () => ({ access: true, canManage: true, ...billing }),
     "collections/list": () => [],
     "trustedLinkSites/list": () => [],
     bootstrap: () => ({
@@ -222,6 +233,14 @@ export function standInServer({
       });
     if (pathname === "/api/secondfire/menu")
       return Response.json({ hasNews: news, pendingDeliveries: false });
+    if (pathname === "/api/auth/capabilities")
+      return Response.json({
+        sso: null,
+        passwordAuth: true,
+        passwordReset: false,
+        resetUrl: null,
+        billing: billing !== undefined,
+      });
     if (!pathname.startsWith("/rpc/")) return Response.json({}, { status: 404 });
     const path = pathname.slice("/rpc/".length);
     requests.push(path);

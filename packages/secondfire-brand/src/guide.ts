@@ -44,6 +44,8 @@ Aprire Inizio non segna nessuna chat come letta. Se leggi **Non aggiornato**, i 
 
 Con uno o due bot, ogni bot ha un riquadro dove scrivere. Il testo passa nella sua chat, e da lì lo invii tu.
 
+Se i crediti sono finiti, lo leggi in fondo a ogni pagina. Con **Guarda i consumi** vedi come li hai usati. Se gestisci i pagamenti, trovi anche **Aggiungi crediti**.
+
 ## Muoversi
 In alto a sinistra leggi l’azienda e lo **Space**, cioè lo spazio di lavoro, in cui ti trovi. Premi il nome per passare a un altro. Un punto ambra dice che un bot ti aspetta in un altro Space.
 
