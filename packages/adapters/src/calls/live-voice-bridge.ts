@@ -807,6 +807,9 @@ export class LiveVoiceBridge {
           case "closed":
             void cleanup(event.error);
             return;
+          case "time_limit":
+            device.send(event);
+            return;
         }
       };
 
@@ -1001,8 +1004,8 @@ export class LiveVoiceBridge {
     text: string,
     stop?: VoiceStop, // SECONDFIRE: continuous-voice
   ) {
-    const sent = await runAsTenant(actor, () =>
-      this.deps.events.sendUserMessage({
+    return runAsTenant(actor, async () => {
+      const sent = await this.deps.events.sendUserMessage({
         spaceId: actor.spaceId,
         threadId,
         botId,
@@ -1013,9 +1016,9 @@ export class LiveVoiceBridge {
         trigger: "user",
         claim: stop?.claim, // SECONDFIRE: continuous-voice
         clientNonce, // SECONDFIRE: live-speed
-      }),
-    );
-    if (sent.taskId && sent.runId) await wakeRun(this.deps.jobs, sent.runId);
-    return sent;
+      });
+      if (sent.taskId && sent.runId) await wakeRun(this.deps.jobs, sent.runId);
+      return sent;
+    });
   }
 }

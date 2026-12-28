@@ -164,8 +164,10 @@ export default {
       LSHasLocalizedDisplayName: true,
     },
     extraResources: [
-      ...build.mac.extraResources.filter(({ to }) =>
-        ["speech/rakazo-speech", "point/rakazo-point", "mac-apps/rakazo-mac-apps"].includes(to),
+      ...build.mac.extraResources.filter(
+        ({ to }) =>
+          to.startsWith("mini-chat/") ||
+          ["speech/rakazo-speech", "point/rakazo-point", "mac-apps/rakazo-mac-apps"].includes(to),
       ),
       { from: "../secondfire/assets/it.lproj", to: "it.lproj" },
     ],

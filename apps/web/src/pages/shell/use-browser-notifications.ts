@@ -1,6 +1,12 @@
 import type { Bot, ChatAlert, ProductEvent } from "@secondfire/contracts";
 import { botAvatarPhoto, chatAlertNeedsAttention } from "@secondfire/contracts";
-import { chatSnoozed, followStream, retry, signalSpaceAvailabilityChange } from "@secondfire/core";
+import {
+  chatSnoozed,
+  followStream,
+  retry,
+  signalSpaceAvailabilityChange,
+  sliceWellFormed,
+} from "@secondfire/core";
 import { notificationResumeState } from "@secondfire/core/query";
 import { bestEffort } from "@secondfire/logging/best-effort";
 import type { RefObject } from "react";
@@ -112,11 +118,38 @@ function snoozedOrdinaryReply(
 }
 
 // A click must not reach a shell that has gone, so the shell closes what it showed.
-function openChatOnClick(
-  notification: Notification,
-  shown: Set<Notification>,
+async function showNotification(
+  title: string,
+  options: NotificationOptions & { body: string },
+  preview: { threadId: string; kind: "completion" | "message" } | undefined,
+  owner: RefObject<Set<Notification>>,
   openChat: () => void,
 ) {
+  const shown = owner.current;
+  const offer = desktopBridge()?.previewReply;
+  if (preview && offer) {
+    try {
+      if (
+        await offer(
+          preview.threadId,
+          sliceWellFormed(options.body, 1024),
+          preview.kind,
+          options.silent === false,
+        )
+      )
+        return;
+    } catch {
+      // The desktop panel went away. Deliver the original notification.
+    }
+  }
+  if (owner.current !== shown) return;
+  let notification: Notification;
+  try {
+    notification = new Notification(title, options);
+  } catch {
+    // Some browsers only allow notifications from a service worker.
+    return;
+  }
   shown.add(notification);
   notification.onclose = () => shown.delete(notification);
   notification.onclick = () => {
@@ -232,20 +265,23 @@ export function useBrowserNotifications(
         isOpen && playSound && (alert.kind === "failure" || alert.kind === "completion")
           ? alert.threadId
           : `${alert.threadId}:${isOpen && playSound && alert.kind === "help" ? "ask" : alert.kind}`;
-      try {
-        const bot = botsRef.current.find((candidate) => candidate.id === alert.botId);
-        const icon = bot && !alert.messageId ? iconFor(bot, icons.current) : undefined; // SECONDFIRE: command-lab
-        const notification = new Notification(alert.title, {
+      const bot = botsRef.current.find((candidate) => candidate.id === alert.botId);
+      const icon = bot && !alert.messageId ? iconFor(bot, icons.current) : undefined; // SECONDFIRE: command-lab
+      void showNotification(
+        alert.title,
+        {
           body: alert.body,
           ...(icon ? { icon } : {}),
           // Per chat and kind: a repeat replaces its copy, but a question after a reply still pops up.
           tag,
           ...(desktop ? { silent: !playSound } : {}),
-        });
-        openChatOnClick(notification, shown.current, () => openChatRef.current(alert));
-      } catch {
-        // Some browsers only allow notifications from a service worker.
-      }
+        },
+        alert.kind === "completion" && !alert.groupId && !alert.externalConversationId
+          ? { threadId: alert.threadId, kind: "completion" }
+          : undefined,
+        shown,
+        () => openChatRef.current(alert),
+      );
     };
     showAlertRef.current = show;
     const desktop = desktopBridge();
@@ -300,6 +336,7 @@ export function useBrowserNotifications(
         notification.onclick = null;
         notification.close();
       }
+      shown.current = new Set();
     };
   }, [rpc]);
   // Notifications while the desktop app is closed: open the chat a click launched the app for,
@@ -375,18 +412,24 @@ export function useBrowserNotifications(
           const icon = hasComputerProposal(pending.event.payload)
             ? undefined
             : iconFor(currentBot, icons.current);
-          const notification = new Notification(title, {
-            body,
-            tag,
-            ...(icon ? { icon } : {}),
-            ...(desktopBridge() ? { silent: true } : {}),
-          });
-          openChatOnClick(notification, shown.current, () =>
-            openChatRef.current({
-              botId: pending.botId,
-              groupId: pending.groupId,
-              messageId: proposalMessageId(pending.event.payload), // SECONDFIRE: command-lab
-            }),
+          void showNotification(
+            title,
+            {
+              body,
+              tag,
+              ...(icon ? { icon } : {}),
+              ...(desktopBridge() ? { silent: true } : {}),
+            },
+            !pending.groupId && pending.event.type === "thread.message.created"
+              ? { threadId: pending.event.threadId, kind: "message" }
+              : undefined,
+            shown,
+            () =>
+              openChatRef.current({
+                botId: pending.botId,
+                groupId: pending.groupId,
+                messageId: proposalMessageId(pending.event.payload), // SECONDFIRE: command-lab
+              }),
           );
         },
       },

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { preparePlaceCall } from "../../runs/tools/run-tools-phone-calls.js";
 import { PHONE_CALL_INPUT } from "../phone-call.test-support.js";
-import { canonicalPlaceCall } from "../phone-call-service.js";
+import { canonicalPlaceCall } from "../phone-call-request.js";
 import type { Access, CalendarDeps } from "./calendar.js";
 import { calendarAccess } from "./calendar.js";
 import {

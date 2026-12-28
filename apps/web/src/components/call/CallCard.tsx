@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import { useNow } from "@secondfire/chat-ui/hooks";
+import { useCountdown, useNow } from "@secondfire/chat-ui/hooks";
 import { hangUpAndStop } from "@secondfire/core"; // SECONDFIRE: continuous-voice
+import { timeLimitLine } from "@secondfire/i18n/billing";
 import { BotAvatar, Button, cn, defaultBotAvatarValue } from "@secondfire/ui-web";
 import { Captions, ChevronDown, Mic, MicOff, PhoneOff, Settings } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -39,6 +40,7 @@ export function CallCard({ onSettings }: { onSettings: () => void }) {
   const { t } = useLingui();
   const call = useCallSession();
   const elapsed = useCallElapsed(call);
+  const countdown = useCountdown(call?.endsAt);
   const navigate = useNavigate();
   const { botId } = useParams();
   const onCall = Boolean(call);
@@ -52,6 +54,11 @@ export function CallCard({ onSettings }: { onSettings: () => void }) {
   useEventListener(onCall ? window : null, "keydown", onKey);
   if (!call || call.minimized) return null;
   const onBotScreen = botId === call.botId;
+  // The card re-renders every second, so the time left stays current until the countdown.
+  const timeLimit = timeLimitLine(
+    countdown,
+    call.endsAt ? Math.max(0, (Date.parse(call.endsAt) - Date.now()) / 1000) : undefined,
+  );
   const ringing = call.phase === "ringing";
   const approval = ringing ? undefined : call.approval;
   const activity = call.reconnecting
@@ -143,6 +150,17 @@ export function CallCard({ onSettings }: { onSettings: () => void }) {
             {!ringing ? <span>{callClock(elapsed)}</span> : null}
             <span aria-live="polite">{ringing ? t`Calling…` : activity}</span>
           </span>
+          {timeLimit && !ringing ? (
+            <span
+              role={countdown === null ? undefined : "timer"}
+              className={cn(
+                "text-body-sm tabular-nums",
+                countdown === null ? "text-muted-foreground" : "text-warning",
+              )}
+            >
+              {timeLimit}
+            </span>
+          ) : null}
         </div>
         {!ringing && !approval ? (
           <div className="flex h-7 items-center gap-[4px]" aria-hidden="true">

@@ -9,7 +9,7 @@ import { connectedContextFor } from "../../integrations/connection-context.js";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import type { ExecutorDeps } from "../../runs/executor/executor-deps.js";
 import { refusal } from "../../runs/turn/tool-refusal.js";
-import type { PlaceCallInput } from "../phone-call-service.js";
+import type { PlaceCallInput } from "../phone-call-request.js";
 import { destinationLabel } from "../secondfire-destinations.js";
 import type { Plan, Schedule, Slot } from "./plan.js";
 import { slotInfo } from "./plan.js";

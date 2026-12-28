@@ -1,6 +1,6 @@
 import type { SecretStore } from "@secondfire/adapter-kit";
 import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
-import type { Actor, ModelSettings, ThinkingLevel } from "@secondfire/contracts";
+import type { Actor, ModelSettings } from "@secondfire/contracts";
 import {
   ConnectionSetupError,
   canonicalPiProviderId,
@@ -26,8 +26,11 @@ import {
 // SECONDFIRE: model-grants
 import { validatePilotBotModel } from "@secondfire/secondfire/turn-choice";
 import {
-  assertPersonalCliAvailable,
+  cliThinkingLevels,
   connectablePersonalCli,
+  missingCredentialThinkingLevels,
+  personalCliAvailabilityError,
+  validateDeploymentClaudeCodeModel,
 } from "../cli-models/personal-cli-connections.js";
 import { approvedModelCreditOffering, modelCreditOfferings } from "../model-credits/offerings.js";
 import { availableModelCreditOfferings } from "../model-credits/routing.js";
@@ -43,7 +46,7 @@ import type {
   CodexLiveCatalog,
   CodexLiveReadOptions,
 } from "../runtime/pi/models/pi-codex-catalog.js";
-import { codexLiveListsModel } from "../runtime/pi/models/pi-codex-catalog.js";
+import { codexLiveAuthError, codexLiveListsModel } from "../runtime/pi/models/pi-codex-catalog.js";
 import type { CatalogReads } from "../runtime/pi/models/pi-live-catalog.js";
 import {
   liveCatalogEntry,
@@ -623,16 +626,15 @@ export async function prepareStoredModelAuth(
     // A secret that decrypts but does not parse is as unreadable as a corrupt one.
     return { ref: secret.ciphertext, auth: { status: "unreadable" } };
   }
-  // validateModelAuthAvailability already parsed the secret without throwing.
-  if (
-    message &&
-    (await codexLiveListsModel(live, userId, parseModelSecret(plaintext), modelId, liveOpts))
-  ) {
-    return { ref: secret.ciphertext, auth: { status: "ready" } };
-  }
+  const secretObj = parseModelSecret(plaintext);
+  const err = await codexLiveAuthError(
+    live,
+    { userId, provider, secret: secretObj, modelId, staticError: message },
+    liveOpts,
+  );
   return {
     ref: secret.ciphertext,
-    auth: message ? { status: "rejected", message } : { status: "ready" },
+    auth: err ? { status: "rejected", message: err } : { status: "ready" },
   };
 }
 
@@ -946,7 +948,15 @@ export async function validateBotModelChange(
           return { ok: false, error: "Unsupported thinking level" };
         return { ok: true, provider, model, thinkingLevel: input.thinkingLevel ?? null };
       }
-      return { ok: false, error: PINNED_PROVIDER_NOT_CONNECTED };
+      const fallback = { ok: false as const, error: PINNED_PROVIDER_NOT_CONNECTED };
+      return (
+        (await validateDeploymentClaudeCodeModel(deps, {
+          provider,
+          model,
+          credentialId,
+          thinkingLevel: input.thinkingLevel,
+        })) ?? fallback
+      );
     }
     const inCatalog =
       isCatalogModelChoice(provider, model) ||
@@ -961,15 +971,11 @@ export async function validateBotModelChange(
       ));
     const isPersonalCli = connectablePersonalCli(provider) !== undefined;
     if (isPersonalCli) {
-      try {
-        await assertPersonalCliAvailable(provider, {
-          prisma: deps.prisma,
-          billingEnabled: Boolean(deps.hostedProvider),
-        });
-      } catch (error) {
-        if (error instanceof ConnectionSetupError) return { ok: false, error: error.message };
-        throw error;
-      }
+      const cliError = await personalCliAvailabilityError(provider, {
+        prisma: deps.prisma,
+        billingEnabled: Boolean(deps.hostedProvider),
+      });
+      if (cliError) return { ok: false, error: cliError };
     }
     if (provider === OPENAI_COMPATIBLE_PROVIDER_ID || isPersonalCli) {
       const error = await validateConnectedModelChoice(
@@ -1059,7 +1065,16 @@ export async function prepareAllowedThinkingLevels(
     modelId,
     resolution,
   );
-  if (!credential) return { allowed: isPersonalCli ? undefined : ["off"] };
+  if (!credential) {
+    return {
+      allowed: missingCredentialThinkingLevels(
+        provider,
+        modelId,
+        resolution.credentialId,
+        isPersonalCli,
+      ),
+    };
+  }
   const secret = await loadStoredModelSecret(
     deps.prisma,
     deps.secretStore,
@@ -1094,22 +1109,6 @@ export async function prepareAllowedThinkingLevels(
         ? undefined
         : { id: credential.secretId, ciphertext: secret.ciphertext },
   };
-}
-
-/**
- * Thinking levels probed for `modelId` on a personal CLI connection: the model's own levels when
- * probed, `"off"` when the model was probed and offered none, and undefined when the model was
- * not probed (or the connection predates probing).
- */
-export function cliThinkingLevels(
-  secret: StoredModelSecret | undefined,
-  modelId: string,
-): ThinkingLevel[] | undefined {
-  if (secret?.kind !== "cli" || !secret.modelThinkingLevels) return undefined;
-  const key = modelId.trim();
-  if (!Object.hasOwn(secret.modelThinkingLevels, key)) return undefined;
-  const levels = secret.modelThinkingLevels[key] ?? [];
-  return levels.length > 0 ? [...levels] : ["off"];
 }
 
 /**

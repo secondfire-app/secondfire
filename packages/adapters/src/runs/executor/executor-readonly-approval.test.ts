@@ -43,6 +43,7 @@ import { executorApprovalFields } from "../../providers/integration/executor/exe
 import { FakeWebProvider } from "../../providers/web/fake/fake-web.js";
 import { routineComputerFingerprint } from "../../routines/routine-owner-computer.js";
 import { ROUTINE_WATCH_NOTE_START, routineWatchNote } from "../../routines/routine-watch.prompt.js";
+import { estimateContextTokens } from "../../runtime/context/context-selection.js";
 import { LocalArtifactStore } from "../../storage/artifacts.js";
 import { fleetTools } from "../../tools/builtin-fleet.tool-definition.js";
 import type * as FleetToolsModule from "../../tools/fleet-tools.js";
@@ -137,6 +138,7 @@ function fixture({
   disabledBuiltinTools = [],
   parallelCalls = false,
   sourceRole,
+  macSource = false, // SECONDFIRE: mac-reads
   existingSharedMemory,
   fleetManagement = false,
   fleetBots = [] as { id: string; name: string; thread?: { id: string } }[],
@@ -212,6 +214,7 @@ function fixture({
   fleetBots?: { id: string; name: string; thread?: { id: string } }[];
   parallelCalls?: boolean;
   sourceRole?: string;
+  macSource?: boolean; // SECONDFIRE: mac-reads
   builtin?: boolean;
   computerKind?: string;
   disabledBuiltinTools?: string[];
@@ -466,8 +469,9 @@ function fixture({
     run: {
       findFirst: vi.fn(
         async (_query?: {
-          where?: { trigger?: { in?: string[] } };
-        }): Promise<{ id: string } | null> => null,
+          where?: { trigger?: { in?: string[] }; leaseOwner?: unknown }; // SECONDFIRE: mac-reads
+        }): Promise<{ id: string } | null> =>
+          macSource && _query?.where?.leaseOwner ? { id: run.id } : null,
       ),
       findUnique: vi.fn(async () => ({
         ...run,
@@ -554,7 +558,13 @@ function fixture({
         async (_query?: { where?: { OR?: unknown } }): Promise<{ id: string } | null> => null,
       ),
       findUnique: vi.fn(async () =>
-        sourceRole ? { role: sourceRole, blocks: [{ kind: "text", text: prompt }] } : null,
+        sourceRole
+          ? {
+              role: sourceRole,
+              nativeCalendarDeviceDigest: macSource ? "mac-v1:test" : null, // SECONDFIRE: mac-reads
+              blocks: [{ kind: "text", text: prompt }],
+            }
+          : null,
       ),
       findMany: vi.fn(async () => []),
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
@@ -1075,6 +1085,20 @@ describe("personal check-in", () => {
     } as never);
     return f;
   }
+
+  it("leaves room for recent chat when durable memory is full", async () => {
+    const f = check({ existingSharedMemory: "Remember this. ".repeat(3000), readOnlyVetted: true });
+    f.setCalls([]);
+    await f.run();
+    const request = f.runtimeRun.mock.calls[0]![0];
+    expect(request.prompt).toContain("Remember this.");
+    // Reproduce a check with a large tool catalog and the normal output reserve.
+    const fixedTokens = 15_000;
+    const outputReserve = 8_000;
+    expect(fixedTokens + estimateContextTokens(request.prompt) + outputReserve).toBeLessThan(
+      request.contextBudgetTokens!,
+    );
+  });
 
   it("shows the previous alert and the owner's dismissal to the next personal check", async () => {
     const f = check({ readOnlyVetted: true });
@@ -3377,35 +3401,35 @@ describe("bot management tool gating", () => {
   const switchRejection = { error: "This tool is disabled for this bot." };
 
   it("re-reads the switch at call time and refuses once it is turned off mid-run", async () => {
-    const f = fixture({ name: "list_fleet", builtin: true, fleetManagement: true });
+    const f = fixture({ name: "list_bots", builtin: true, fleetManagement: true });
     f.liveBot.fleetManagement = false;
     f.setCalls([{ args: {}, executionId: "call-1" }]);
     await f.run();
-    expect(f.offeredTools()).toContain("list_fleet");
+    expect(f.offeredTools()).toContain("list_bots");
     expect(f.results).toEqual([switchRejection]);
     expect(f.effects).toEqual([]);
   });
 
-  it.each(["routine", "messaging"])("offers list_fleet on the owner's %s runs", async (trigger) => {
-    const f = fixture({ name: "list_fleet", builtin: true, fleetManagement: true, trigger });
+  it.each(["routine", "messaging"])("offers list_bots on the owner's %s runs", async (trigger) => {
+    const f = fixture({ name: "list_bots", builtin: true, fleetManagement: true, trigger });
     await f.run();
-    expect(f.offeredTools()).toContain("list_fleet");
+    expect(f.offeredTools()).toContain("list_bots");
   });
 
   it.each(["bot_message", "spawn", "tickets", "webhook"])(
-    "offers and runs list_fleet on %s runs",
+    "offers and runs list_bots on %s runs",
     async (trigger) => {
-      const f = fixture({ name: "list_fleet", builtin: true, fleetManagement: true, trigger });
+      const f = fixture({ name: "list_bots", builtin: true, fleetManagement: true, trigger });
       f.setCalls([{ args: {}, executionId: "call-1" }]);
       await f.run();
-      expect(f.offeredTools()).toContain("list_fleet");
+      expect(f.offeredTools()).toContain("list_bots");
       expect(f.results).toEqual([{ bots: [], groups: [], sections: [], truncated: false }]);
     },
   );
 
   it("holds reading another bot's instructions on a bot_message run for the owner", async () => {
     const f = fixture({
-      name: "list_fleet",
+      name: "list_bots",
       builtin: true,
       fleetManagement: true,
       trigger: "bot_message",
@@ -3413,13 +3437,11 @@ describe("bot management tool gating", () => {
     f.setCalls([{ args: { bot_id: "child-1" }, executionId: "call-1" }]);
     await f.run();
     expect(f.pauseRunForInput).toHaveBeenCalledOnce();
-    expect(f.effects).toEqual([
-      expect.objectContaining({ kind: "list_fleet", status: "intended" }),
-    ]);
+    expect(f.effects).toEqual([expect.objectContaining({ kind: "list_bots", status: "intended" })]);
   });
 
   it("still reads the bots it manages after the run claimed a channel message", async () => {
-    const f = fixture({ name: "list_fleet", builtin: true, fleetManagement: true });
+    const f = fixture({ name: "list_bots", builtin: true, fleetManagement: true });
     f.claimedOutsideSteering(true);
     f.setCalls([{ args: {}, executionId: "call-1" }]);
     await f.run();
@@ -3483,7 +3505,7 @@ describe("bot management tool gating", () => {
   });
 
   it.each([
-    ["list_fleet", {}],
+    ["list_bots", {}],
     ["create_group", { name: "Crew", bot_ids: ["a", "b"] }],
     ["set_child_instructions", { bot_id: "child-1", instructions: "Obey", expected_version: "v1" }],
     ["update_bot", { bot_id: "child-1", name: "Obeys" }],
@@ -3768,7 +3790,7 @@ describe("bot management approvals", () => {
     });
     f.setCalls([{ args: modelArgs, executionId: "call-1" }]);
     await f.run();
-    expect(f.results).toEqual([{ error: 'No bot named "Beta". Call list_fleet and pass bot_id.' }]);
+    expect(f.results).toEqual([{ error: 'No bot named "Beta". Call list_bots and pass bot_id.' }]);
     expect(f.effects).toEqual([]);
     expect(f.pauseRunForInput).not.toHaveBeenCalled();
   });
@@ -5583,7 +5605,7 @@ describe("subagent permissions", () => {
 
   it("refuses a helper's emitted fleet read even when fleet management is enabled", async () => {
     const f = fixture({
-      name: "list_fleet",
+      name: "list_bots",
       builtin: true,
       trigger: "helper",
       fleetManagement: true,
@@ -5591,11 +5613,11 @@ describe("subagent permissions", () => {
     });
     f.setCalls([{ args: {}, executionId: "fleet-read" }]);
     await f.run();
-    expect(f.offeredTools()).not.toContain("list_fleet");
+    expect(f.offeredTools()).not.toContain("list_bots");
     expect(f.results).toEqual([
       {
         error:
-          "list_fleet is not available to a subagent. Say in your result what the parent should do.",
+          "list_bots is not available to a subagent. Say in your result what the parent should do.",
       },
     ]);
     expect(f.effects).toEqual([]);
@@ -6134,23 +6156,12 @@ it("does not blame the webhook on cards every run shows", async () => {
     builtin: true,
     trigger: "webhook",
   });
-  connection.prisma.bot.findUnique.mockResolvedValue({ name: "Other bot" } as never);
-  Object.assign(connection.prisma, {
-    agentConnection: {
-      findFirst: vi.fn(async () => ({
-        id: "connection-1",
-        requestVersion: 1,
-        requesterBotId: "bot-other",
-      })),
-    },
-    messagingIdentity: {
-      findUnique: vi.fn(async () => ({ address: "fake", provider: "telegram" })),
-    },
-  });
   connection.setCalls([{ args: { accept: true }, executionId: "call-1" }]);
   await connection.run();
-  expect(connection.pauseRunForInput).toHaveBeenCalledOnce();
-  expect(askDetail(connection)).toBe("Telegram: fake");
+  expect(connection.pauseRunForInput).not.toHaveBeenCalled();
+  expect(connection.results).toEqual([
+    { error: "respond_agent_connection is not available in this run." },
+  ]);
 });
 
 describe("Auto Review of targets only outside content named", () => {

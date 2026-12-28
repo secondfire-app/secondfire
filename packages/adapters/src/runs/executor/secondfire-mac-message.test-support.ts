@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 type MacMessageFixture = (options: {
   name: string;
   builtin: boolean;
+  sourceRole: "user";
+  macSource: boolean;
   skipApprovals?: boolean;
   autoReview?: boolean;
   rules?: ActionApprovalRule[];
@@ -30,7 +32,14 @@ export function macMessageTests(fixture: MacMessageFixture) {
       vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "");
       try {
         for (const rules of [undefined, saved]) {
-          const f = fixture({ name, builtin: true, rules, ...options });
+          const f = fixture({
+            name,
+            builtin: true,
+            sourceRole: "user",
+            macSource: true,
+            rules,
+            ...options,
+          });
           f.setCalls([{ args: { chat: "x".repeat(512), text }, executionId: "call-1" }]);
           await f.run(true);
           const [paused] = f.pauseRunForInput.mock.calls as unknown as [

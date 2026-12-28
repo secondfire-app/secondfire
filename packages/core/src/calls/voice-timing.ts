@@ -1,5 +1,8 @@
 import type { VoiceTiming } from "@secondfire/contracts";
 
+/** Wait through a natural breath before treating a pause as the end of a spoken turn. */
+export const ENDPOINT_SILENCE_MS = 1_200;
+
 type Milestone = Exclude<
   keyof VoiceTiming,
   "mode" | "provider" | "outcome" | "elapsedMs" | "turn" // SECONDFIRE: call-answer

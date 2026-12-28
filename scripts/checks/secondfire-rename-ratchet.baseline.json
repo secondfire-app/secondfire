@@ -42,8 +42,6 @@
   "apps/desktop/src/main/system/app-icon.ts": 1,
   "apps/desktop/src/main/updates/secondfire-desktop-update.ts": 1,
   "apps/desktop/src/main/windows/app-window.ts": 1,
-  "apps/exact/AGENTS.md": 1,
-  "apps/exact/CLAUDE.md": 1,
   "apps/mobile/app/(settings)/(secondfire)/secondfire-approvals.tsx": 1,
   "apps/mobile/app/(settings)/(secondfire)/secondfire-workspace.tsx": 9,
   "apps/mobile/app/(settings)/account.tsx": 4,

@@ -83,11 +83,16 @@ if (command === "exec") {
   log();
   if (command === "network") process.exit(0);
   if (command === "run") {
+    if (state.runGate) {
+      const wait = new Int32Array(new SharedArrayBuffer(4));
+      while (!fs.existsSync(state.runGate)) Atomics.wait(wait, 0, 0, 20);
+    }
     const name = option("--name");
     state.vms[name] = {
       configuration: {
         id: name,
         labels: { "rakazo.bot-id": option("--label").split("=")[1] },
+        resources: { memoryInBytes: Number.parseInt(option("--memory")) * 1024 ** 3 },
         initProcess: { arguments: argv.slice(argv.indexOf("--no-new-privs")) },
       },
       status: { state: "running", networks: [{ ipv4Address: "192.168.70.2/24", ipv4Gateway: "192.168.70.1" }] },
@@ -98,6 +103,7 @@ if (command === "exec") {
     if (!state.vms[sub]) { process.stderr.write("Error: container not found: " + sub); process.exit(1); }
     process.stdout.write(JSON.stringify([state.vms[sub]]));
   } else if (command === "ls") {
+    if (state.lsError) { process.stderr.write(state.lsError); process.exit(1); }
     process.stdout.write(JSON.stringify(Object.values(state.vms)));
   } else if (command === "start" || command === "stop") {
     if (command === "start" && state.startError) { process.stderr.write(state.startError); process.exit(1); }
@@ -129,8 +135,14 @@ interface FakeContainerOptions {
   startError?: string;
   /** Stderr the check for a loaded firewall writes before it exits 1. */
   probeError?: string;
+  /** Stderr `ls` writes before exiting 1. */
+  lsError?: string;
   /** Loading the firewall never finishes. */
   nftHangs?: boolean;
+  /** The Mac's memory; plenty by default. */
+  hostMemoryBytes?: number;
+  /** A file the fake CLI waits for inside `run` before creating the VM. */
+  runGate?: string;
 }
 
 export function removeFakeClis() {
@@ -138,7 +150,10 @@ export function removeFakeClis() {
 }
 
 export function fakeCli(
-  vms: Record<string, { botId: string; state?: string; command?: string[] }> = {},
+  vms: Record<
+    string,
+    { botId?: string; state?: string; command?: string[]; memoryInBytes?: number }
+  > = {},
   nftMissing = false,
   files: Record<string, Uint8Array> = {},
   options: FakeContainerOptions = {},
@@ -154,7 +169,10 @@ export function fakeCli(
       {
         configuration: {
           id: name,
-          labels: { "rakazo.bot-id": vm.botId },
+          labels: vm.botId === undefined ? {} : { "rakazo.bot-id": vm.botId },
+          resources: {
+            memoryInBytes: vm.memoryInBytes ?? 2 * 1024 ** 3,
+          },
           initProcess: { arguments: vm.command ?? [] },
         },
         status: {
@@ -174,7 +192,9 @@ export function fakeCli(
       rmError: options.rmError,
       startError: options.startError,
       probeError: options.probeError,
+      lsError: options.lsError,
       nftHangs: options.nftHangs,
+      runGate: options.runGate,
       files: Object.fromEntries(
         Object.entries(files).map(([name, content]) => [
           name,
@@ -189,6 +209,7 @@ export function fakeCli(
       cli,
       computerImage: "computer:test",
       readyTimeoutMs: 5_000,
+      host: { memoryBytes: options.hostMemoryBytes ?? 64 * 1024 ** 3 },
     }),
     calls: (): { argv: string[]; stdin?: string }[] => {
       try {

@@ -617,6 +617,10 @@ function createHarness(
           { name: "render_plot" },
           { name: "schedule_create" },
           { name: "schedule_update" },
+          { name: "user_computer_list" },
+          { name: "user_computer_observe" },
+          { name: "user_computer_act" },
+          { name: "send_email" },
           { name: "user_computer_shell" },
         ],
         builtins: [
