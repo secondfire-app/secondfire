@@ -12,6 +12,7 @@ import {
   canonicalPiProviderId,
   DEFAULT_MODEL_CONTEXT_WINDOW,
   DEFAULT_THINKING_LEVEL,
+  retiredOpenAIModel, // SECONDFIRE: model-catalog
   usableModelId,
 } from "@secondfire/contracts";
 import { DEFAULT_OPENROUTER_MODEL_ID } from "../../models/deployment-model.js";
@@ -163,6 +164,7 @@ export function resolveRuntimeModel(modelConfig: AgentRunRequest["model"]): {
         // another provider would ship our key to a vendor it was not issued for.
         (modelConfig.apiKey ??
         (provider === "openrouter" ? process.env.OPENROUTER_API_KEY : undefined));
+  if (retiredOpenAIModel(provider, modelId)) model = undefined; // SECONDFIRE: model-catalog
   if (model) model = withVertexRouting(model, modelConfig);
   if (model) model = withDataRetention(model, modelConfig);
   if (model) model = withCyberAccessProgram(model, modelConfig);

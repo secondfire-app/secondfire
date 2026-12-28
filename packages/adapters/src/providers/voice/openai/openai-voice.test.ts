@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest"; // SECONDFIRE: local-voice
 import { OpenAIVoiceProvider } from "./openai-voice.js";
 
 const context = {
@@ -9,7 +9,14 @@ const context = {
   signal: new AbortController().signal,
 };
 
-afterEach(() => vi.unstubAllGlobals());
+// SECONDFIRE: local-voice
+beforeEach(() => {
+  vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2027, 0, 5));
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 it.each(["marin"])("lists and sends the %s voice for speech", async (voiceId) => {
   const fetchMock = vi.fn().mockResolvedValue(new Response(new Uint8Array([1]), { status: 200 }));
@@ -81,8 +88,10 @@ it.each([
   expect(init.method).toBe("POST");
   expect(init.headers).toEqual({ authorization: "Bearer test-key" });
   const form = init.body as FormData;
-  expect(form.get("model")).toBe("gpt-4o-mini-transcribe");
-  expect(form.get("language")).toBe(expected);
+  // SECONDFIRE: local-voice
+  expect(form.get("model")).toBe("gpt-transcribe");
+  expect(form.get("languages[]")).toBe(expected);
+  expect(form.has("language")).toBe(false);
   const file = form.get("file") as File;
   expect(file.name).toBe("speech.webm");
   expect(file.type).toBe("audio/webm");
@@ -105,14 +114,12 @@ it("returns the provider request id", async () => {
 });
 
 it("uses measured transcription duration rather than upload bytes or guessed duration", async () => {
-  const fetchMock = vi
-    .fn()
-    .mockResolvedValue(
-      Response.json(
-        { text: "Hello", duration: 12.5 },
-        { headers: { "x-request-id": "fake-transcription-request" } },
-      ),
-    );
+  const fetchMock = vi.fn().mockResolvedValue(
+    Response.json(
+      { text: "Hello", usage: { type: "duration", seconds: 12.5 } }, // SECONDFIRE: local-voice
+      { headers: { "x-request-id": "fake-transcription-request" } },
+    ),
+  );
   vi.stubGlobal("fetch", fetchMock);
   const result = await new OpenAIVoiceProvider().transcribe(
     { apiKey: "fake-key", model: "whisper-1", audio: new Uint8Array([1]), mimeType: "audio/wav" },
@@ -120,11 +127,11 @@ it("uses measured transcription duration rather than upload bytes or guessed dur
   );
   expect(result.providerRequestId).toBe("fake-transcription-request");
   expect(result.usage).toEqual({
-    model: "whisper-1",
+    model: "gpt-transcribe", // SECONDFIRE: local-voice
     unit: "seconds",
     units: 12.5,
   });
-  expect(fetchMock.mock.calls[0]![1].body.get("response_format")).toBe("verbose_json");
+  expect(fetchMock.mock.calls[0]![1].body.has("response_format")).toBe(false); // SECONDFIRE: local-voice
 });
 
 it("retains request identity when synthesis returns no billable usage evidence", async () => {

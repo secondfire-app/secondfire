@@ -691,10 +691,10 @@ describe("latestModelChoices", () => {
 
   it("finds the family behind dates with separators or before a release tag", () => {
     const connected = connectedModelChoices(
-      [{ provider: "openai", label: "OpenAI" }],
+      [{ provider: "azure", label: "Azure" }], // SECONDFIRE: model-catalog
       ["gpt-5", "gpt-4-1106-preview", "gpt-4o", "gpt-4o-2024-08-06"].map((id) => ({
-        provider: "openai",
-        providerName: "OpenAI",
+        provider: "azure",
+        providerName: "Azure", // SECONDFIRE: model-catalog
         id,
         label: id,
       })),

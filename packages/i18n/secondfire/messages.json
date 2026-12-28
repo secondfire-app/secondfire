@@ -5519,6 +5519,30 @@
     "PfmldK": {
       "message": "{label}, Thread",
       "translation": "{label}, discussione"
+    },
+    "dNlbvL": {
+      "message": "OpenAI no longer reads messages aloud. Choose another provider in Voice settings.",
+      "translation": "OpenAI non legge più i messaggi ad alta voce. Scegli un altro fornitore in Impostazioni, Voce."
+    },
+    "Pmqc3v": {
+      "message": "Choose another provider in Voice settings to read messages aloud.",
+      "translation": "Per leggere i messaggi ad alta voce scegli un altro fornitore in Impostazioni, Voce."
+    },
+    "JMJkUa": {
+      "message": "OpenAI read-aloud ends January 6, 2027. Choose another provider in Voice settings or a device voice where available.",
+      "translation": "Dal 6 gennaio 2027 OpenAI non legge più i messaggi. In Impostazioni, Voce, scegli un altro fornitore o la voce del dispositivo, se disponibile."
+    },
+    "UPqecm": {
+      "message": "Unavailable from January 14, 2027. Choose replacements here and in affected bots and routines.",
+      "translation": "Dal 14 gennaio 2027 questi modelli non sono più disponibili. Sostituiscili qui e nelle impostazioni degli agenti e delle automazioni che li usano."
+    },
+    "WkZwgB": {
+      "message": "Call voice",
+      "translation": "Voce per le chiamate"
+    },
+    "eUo5wp": {
+      "message": "Transcription",
+      "translation": "Trascrizione"
     }
   },
   "ja": {

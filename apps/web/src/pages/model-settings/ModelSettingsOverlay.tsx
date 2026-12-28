@@ -15,6 +15,7 @@ import {
   popularModelProvidersFirst,
 } from "@secondfire/core";
 import { localizeModelEntry, moreModelsSection } from "@secondfire/i18n/model-provider";
+import { modelRetirementNotice } from "@secondfire/i18n/secondfire-openai-retirement"; // SECONDFIRE: model-catalog
 import { Button, Disclosure, FormActions, SectionHeading, Spinner } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Unplug, X } from "lucide-react";
@@ -461,8 +462,15 @@ export function ModelSettingsOverlay({
     />
   ) : null;
 
+  const retirement = modelRetirementNotice(catalog); // SECONDFIRE: model-catalog
   const content = (
     <>
+      {/* SECONDFIRE: model-catalog */}
+      {retirement ? (
+        <Notice tone="warning" className="mb-4">
+          {retirement}
+        </Notice>
+      ) : null}
       {error && !connectionAt ? (
         <Notice tone="error" className="mb-4">
           {error}

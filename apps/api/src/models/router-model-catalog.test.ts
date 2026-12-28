@@ -4,6 +4,7 @@ import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
 import * as adapters from "@secondfire/adapters";
 import { CodexCatalogCache, listPiCatalog } from "@secondfire/adapters";
 import type { Actor } from "@secondfire/contracts";
+import { retiringOpenAIModel } from "@secondfire/contracts"; // SECONDFIRE: model-catalog
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import type { RouterHandler } from "../router-test-support.js";
@@ -628,7 +629,10 @@ describe("API-key live model catalog", () => {
   it.each([false, true])(
     "merges a fake provider probe and keeps saved selections (failure=%s)",
     async (fails) => {
-      const bundled = listPiCatalog().filter((entry) => entry.provider === "openai");
+      // SECONDFIRE: model-catalog
+      const bundled = listPiCatalog().filter(
+        (entry) => entry.provider === "openai" && !retiringOpenAIModel(entry.provider, entry.id),
+      );
       const retired = bundled[0]!.id;
       const saved = bundled[1]!.id;
       const liveOnly = "gpt-future-live-chat";
@@ -650,7 +654,12 @@ describe("API-key live model catalog", () => {
         secret: {
           findMany: vi.fn(async () => [{ id: "secret-test", ciphertext: "fake-ciphertext" }]),
         },
-        bot: { findMany: vi.fn(async () => [{ modelProvider: "openai", modelId: saved }]) },
+        // SECONDFIRE: model-catalog
+        bot: {
+          findMany: vi.fn(async () =>
+            [saved, "gpt-4o"].map((modelId) => ({ modelProvider: "openai", modelId })),
+          ),
+        },
         routine: { findMany: vi.fn(async () => []) },
         userModelRoleChoice: { findMany: vi.fn(async () => []) },
         spaceModelRoleChoice: { findMany: vi.fn(async () => []) },
@@ -674,6 +683,9 @@ describe("API-key live model catalog", () => {
       const openai = entries.filter((entry) => entry.provider === "openai");
       expect(openai.some((entry) => entry.id === retired)).toBe(fails);
       expect(openai.some((entry) => entry.id === saved)).toBe(true);
+      // SECONDFIRE: model-catalog
+      expect(openai.some((entry) => entry.id === "gpt-4o")).toBe(false);
+      expect(openai[0]?.retiringModels).toContain("GPT-4o");
       expect(openai.some((entry) => entry.id === liveOnly)).toBe(!fails);
       expect(openai.some((entry) => entry.id === "text-embedding-future")).toBe(false);
       if (!fails)

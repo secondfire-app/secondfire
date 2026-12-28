@@ -37,6 +37,7 @@ export interface SpeakOptions {
   threadId?: string;
   callId?: string;
   deviceVoice?: SpeechSynthesisVoice;
+  onEndingSpeech?: () => void; // SECONDFIRE: local-voice
   spaceId?: string | null;
   /** Which copy of the voice settings to use; omitted means whichever applies in the space. */
   scope?: SettingsScope;
@@ -308,6 +309,7 @@ export class Speaker {
       },
       { signal, context: { spaceId } },
     );
+    if (body.endingSpeech) opts.onEndingSpeech?.(); // SECONDFIRE: local-voice
     if (!body.ready) {
       throw voiceRequestError(voiceNotReadyText(), { status: 409 }, {}); // SECONDFIRE: call-answer
     }

@@ -20,6 +20,7 @@ import {
   OPENAI_VOICES,
   openAISpeechVoice,
 } from "../../../voice/openai-voices.js";
+import { assertOpenAISpeech } from "../../../voice/secondfire-read-aloud.js"; // SECONDFIRE: local-voice
 import {
   readVoiceAudio,
   readVoiceJson,
@@ -33,10 +34,15 @@ import type { VoiceProviderDefinition } from "../../../voice/voice-provider-desc
 import { CHATGPT_LIVE_CHOICE, openChatGptLiveSession } from "./chatgpt-live.js";
 import { OPENAI_LIVE_MODELS, openAILiveModel, openOpenAILiveSession } from "./openai-live.js";
 import { OPENAI_REALTIME_MODEL, openOpenAIRealtimeSession } from "./openai-realtime.js";
+import {
+  transcriptionModel,
+  transcriptionPrice,
+  transcriptionRate,
+} from "./secondfire-transcription.js"; // SECONDFIRE: local-voice
 
 const API = "https://api.openai.com/v1";
 const TTS_MODEL = "gpt-4o-mini-tts";
-const STT_MODEL = "gpt-4o-mini-transcribe";
+// SECONDFIRE: local-voice
 
 export class OpenAIVoiceProvider implements VoiceProvider {
   describe(): AdapterDescriptor<VoiceCapabilities> {
@@ -69,6 +75,7 @@ export class OpenAIVoiceProvider implements VoiceProvider {
   }
 
   async synthesize(request: VoiceSynthesizeRequest, context: AdapterContext): Promise<SpeechClip> {
+    assertOpenAISpeech(); // SECONDFIRE: local-voice
     const signal = deadlineSignal(60_000, request.signal ?? context.signal);
     const voice = openAISpeechVoice(request.voiceId);
     const res = await fetch(`${API}/audio/speech`, {
@@ -101,11 +108,12 @@ export class OpenAIVoiceProvider implements VoiceProvider {
     context: AdapterContext,
   ): Promise<{ text: string; usage?: VoiceUsage; providerRequestId?: string }> {
     const form = new FormData();
-    const model = request.model || STT_MODEL;
+    const model = transcriptionModel(request.model); // SECONDFIRE: local-voice
     form.set("model", model);
-    if (model === "whisper-1") form.set("response_format", "verbose_json");
+    // SECONDFIRE: local-voice
     const language = voiceLanguageHint(request.language);
-    if (language?.length === 2) form.set("language", language);
+    if (language?.length === 2)
+      form.set(model === transcriptionRate.model ? "languages[]" : "language", language); // SECONDFIRE: local-voice
     form.set(
       "file",
       new Blob([new Uint8Array(request.audio)], { type: request.mimeType || "audio/webm" }),
@@ -179,11 +187,14 @@ export const openaiVoice: VoiceProviderDefinition = {
     source: "https://developers.openai.com/api/docs/pricing",
     version: "2026-12-17",
   },
-  transcriptionUsageUnit: (model) => (model === "whisper-1" ? "seconds" : undefined),
+  // SECONDFIRE: local-voice
+  transcriptionPrice,
+  transcriptionUsageUnit: (model) => transcriptionPrice(model)?.unit,
   catalog: {
+    endingSpeech: true, // SECONDFIRE: local-voice
+    transcriptionLabel: "GPT Transcribe", // SECONDFIRE: local-voice
     name: "OpenAI",
-    description:
-      "Live voice, TTS, and Whisper-class transcription. Reuse an OpenAI connection or key.",
+    description: "Live voice and GPT Transcribe. Reuse an OpenAI connection or key.", // SECONDFIRE: local-voice
     transcribe: true,
     modelConnection: true,
     realtime: true,

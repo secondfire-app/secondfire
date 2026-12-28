@@ -170,6 +170,7 @@ export async function listConnectionVoices(
   const provider = await voiceProviderFor(deps, id);
   return provider.listVoices(connection.apiKey, voiceContext(actor, options.signal), {
     ...(options.language ? { language: options.language } : {}),
+    realtime: voiceCatalogEntry(id)?.endingSpeech, // SECONDFIRE: local-voice
     model: speechModel || undefined,
     realtimeModel: realtimeModel || undefined,
   });

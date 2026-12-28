@@ -1,11 +1,16 @@
 import type { AgentRunModel, AgentRunRequest } from "@secondfire/adapter-kit";
 import { isModelCredentialRejected } from "@secondfire/adapter-kit";
 import type { ModelRoleChoice, ModelRoleSettings } from "@secondfire/contracts";
-import { creditOfferingFromConnectionId, modelRoleConnectionId } from "@secondfire/contracts";
+import {
+  creditOfferingFromConnectionId,
+  modelRoleConnectionId,
+  retiredOpenAIModel,
+} from "@secondfire/contracts"; // SECONDFIRE: model-catalog
 import {
   isTimeoutError,
   MISSING_MODEL_RUN_ERROR,
   MODEL_ACCESS_REQUIRED_RUN_ERROR,
+  SAVED_MODEL_UNAVAILABLE, // SECONDFIRE: model-catalog
 } from "@secondfire/core";
 import { memberHasModelAccess } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
@@ -69,6 +74,7 @@ export function runModelBackups(
     if (run.modelPinned) return undefined;
     let skippedBackups = 0;
     for (const choice of await load()) {
+      if (retiredOpenAIModel(choice.provider, choice.modelId)) continue; // SECONDFIRE: model-catalog
       try {
         const backup = await resolveConnectedModelKey(
           deps,
@@ -128,6 +134,11 @@ export async function startRunModel(
   registerSecrets: (values: string[]) => void,
 ) {
   const pinned = restored?.main;
+  // SECONDFIRE: model-catalog
+  if (
+    retiredOpenAIModel(pinned?.provider ?? selected.provider ?? "", pinned?.id ?? selected.id ?? "")
+  )
+    return { failure: { message: SAVED_MODEL_UNAVAILABLE, accountFailure: false } };
   const modelAccessDenied = async () =>
     (await modelCreditBillingEnabled(deps)) && !(await memberHasModelAccess(deps.prisma, run));
   let start: Awaited<ReturnType<typeof backups.startOnBackup>>;

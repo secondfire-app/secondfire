@@ -11,8 +11,14 @@ import {
   canonicalPiProviderId,
   creditOfferingFromConnectionId,
   OPENAI_COMPATIBLE_PROVIDER_ID,
+  retiredOpenAIModel, // SECONDFIRE: model-catalog
 } from "@secondfire/contracts";
-import { isTimeoutError, MISSING_MODEL_RUN_ERROR, savedThinkingLevel } from "@secondfire/core";
+import {
+  isTimeoutError,
+  MISSING_MODEL_RUN_ERROR,
+  SAVED_MODEL_UNAVAILABLE, // SECONDFIRE: model-catalog
+  savedThinkingLevel,
+} from "@secondfire/core";
 import { readSpacePolicy } from "@secondfire/db";
 import {
   approvedModelCreditOffering,
@@ -214,6 +220,8 @@ export async function modelCreditBillingEnabled(
 
 export async function resolveModelKey(...args: Parameters<typeof resolveModelKeyMaterial>) {
   const [deps, userId, spaceId, , provider] = args;
+  if (retiredOpenAIModel(provider, args[5]))
+    throw new UnavailableModelForAuthError(SAVED_MODEL_UNAVAILABLE); // SECONDFIRE: model-catalog
   const selectedConnection = args[7]?.connectionId;
   if (selectedConnection?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)) {
     return resolveOrganizationModelKey(
@@ -673,6 +681,8 @@ export async function resolveConnectedModelKey(
   requireStoredSecret = false,
   credentialId?: string,
 ) {
+  if (retiredOpenAIModel(provider, modelId))
+    throw new UnavailableModelForAuthError(SAVED_MODEL_UNAVAILABLE); // SECONDFIRE: model-catalog
   // Before validation, which can probe a stored connection's live catalog: a refused
   // provider is not contacted, and its refusal is not replaced by a failed probe.
   if (!modelProviderAllowed(modelProviderAllowlist(), provider)) {

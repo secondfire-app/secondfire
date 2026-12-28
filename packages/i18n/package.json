@@ -33,6 +33,7 @@
     "./secondfire-memory-errors": "./src/secondfire/memory-errors.ts",
     "./secondfire-memory-fields": "./src/secondfire/memory-fields.ts",
     "./secondfire-computer-defaults": "./src/secondfire/computer-defaults.ts",
+    "./secondfire-openai-retirement": "./src/secondfire/openai-retirement.ts",
     "./secondfire-model-sign-in": "./src/secondfire/model-sign-in.ts",
     "./secondfire-pilot": "./src/secondfire/pilot.ts",
     "./secondfire-screen-update": "./src/secondfire/screen-update.ts",

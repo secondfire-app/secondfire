@@ -18,6 +18,7 @@ export function openRealtimeAudioSession(
     model: string;
     voice?: string;
     transcriptionModel: string;
+    multipleLanguages?: boolean; // SECONDFIRE: local-voice
     turnDetection: "semantic_vad" | "server_vad";
     meter?: Parameters<typeof openOpenAiStyleRealtimeSession>[0]["meter"];
     minimalReasoning?: boolean;
@@ -53,7 +54,12 @@ export function openRealtimeAudioSession(
             format,
             transcription: {
               model: server.transcriptionModel,
-              ...(language?.length === 2 ? { language } : {}),
+              // SECONDFIRE: local-voice
+              ...(language?.length === 2
+                ? server.multipleLanguages
+                  ? { languages: [language] }
+                  : { language }
+                : {}),
             },
             turn_detection: {
               ...(screen

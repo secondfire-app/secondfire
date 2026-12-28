@@ -15,6 +15,7 @@ import {
 } from "@secondfire/core";
 import { fetchFresh } from "@secondfire/core/query";
 import { localizeModelEntry, moreModelsSection } from "@secondfire/i18n/model-provider";
+import { modelRetirementNotice } from "@secondfire/i18n/secondfire-openai-retirement"; // SECONDFIRE: model-catalog
 import { bestEffort } from "@secondfire/logging/best-effort";
 import { accessLabel } from "@secondfire/secondfire-brand/menu"; // SECONDFIRE: pages
 import { isCancelledError, useQuery } from "@tanstack/react-query";
@@ -78,6 +79,7 @@ export default function Models() {
   const catalog =
     useQuery({ ...rpcQuery("models/list", undefined, spaceId), enabled: false }, queryClient)
       .data ?? noModels;
+  const retirement = modelRetirementNotice(catalog); // SECONDFIRE: model-catalog
   const credentials =
     useQuery(
       {
@@ -410,6 +412,12 @@ export default function Models() {
             <PixelRow page="koala-models" label={accessLabel} />
           </SettingsGroup>
         )}
+        {/* SECONDFIRE: model-catalog */}
+        {retirement ? (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {retirement}
+          </Text>
+        ) : null}
         {failure && !me ? (
           <LoadFailure
             message={failure}

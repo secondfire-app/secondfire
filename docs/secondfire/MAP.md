@@ -2173,6 +2173,8 @@ The chat routes supply Stop to the socket handler on the same app. The bridge ch
 
 ## `local-voice` — Voice and dictation
 
+OpenAI file and committed-turn recognition use GPT Transcribe with language lists and measured seconds at 75 microdollars per second. The March 2025 mini snapshot migrates with its rate. New OpenAI voice choices keep calls and dictation only and start with a call voice. The existing speech override records this without changing the credential. Previously selected read-aloud ends January 6, 2027 UTC, including compatible connections to the direct speech endpoint. Meeting readiness checks the same speech target before a reply. The unnamed bot voice list excludes ending services. Named lists still offer call voices. Voice settings and playback offer a change without redirecting text. No schema migration. Run `pnpm exec vitest run secondfire-read-aloud.test.ts secondfire-voice.test.ts openai-voice.test.ts openai-realtime.test.ts deployment-config.test.ts`.
+
 Whoever uses the microphone, calls or read-aloud keeps recognition on the device in Reserved chats and in chats of unknown level.
 
 The voice test covers the Reserved memory marker in a thread without document candidates and rereads the levels of quoted attachments.
@@ -2188,6 +2190,13 @@ Live control from the desktop menu asks for a bot chat first, so that chat's lev
 **Decision.** Wiki `decisioni.md`, both Voice entries of 8 December 2026. Local dictation in Reserved chats, browser voice available, and phone voice kept.
 
 ### Secondfire files
+
+- `apps/api/src/calls/secondfire-read-aloud.ts`
+- `apps/api/src/calls/secondfire-read-aloud.test.ts`
+- `packages/adapters/src/voice/secondfire-read-aloud.ts`
+- `packages/adapters/src/providers/voice/openai/secondfire-transcription.ts`
+- `packages/adapters/src/providers/voice/openai/secondfire-voice.test.ts`
+- `packages/i18n/src/secondfire/openai-retirement.ts`
 
 - `apps/api/src/calls/secondfire-voice-live-chat.test.ts`
 - `apps/api/src/calls/voice-secondfire.test.ts`
@@ -3350,6 +3359,8 @@ Switches Anthropic subscription sign-in defaults to `claude-opus-5-6` (with `low
 
 ## `model-catalog` — Saved models and provider metadata
 
+Direct OpenAI GPT-4o and GPT-4.1, including mini and the announced snapshots, stay available to saved runs until January 14, 2027 UTC. Settings show affected names separately from choices. Role, fallback, connection, bot and routine writes refuse new picks. Run resolution stops at shutdown before credential or backup selection, even for a bot without a key. Expired backups are excluded from startup and runtime retries. Bot profile edits remain available when the model and thinking level are unchanged. Azure and other routes keep their catalogs. Run `pnpm exec vitest run secondfire-openai-retirement.test.ts secondfire-catalog.test.ts`. No migration.
+
 In `packages/adapters/src/models/deployment-model.ts`, an administrator’s saved default keeps its original connection and model even when that card retires. Only a saved card skips the hidden flag. The provider allowlist, credential and billing checks still apply. The picker for new defaults excludes those cards. Test the fallback path with `secondfire-catalog.test.ts` and `deployment-model.test.ts`.
 
 Pi 1.12.0 supplies current chat models. Existing choices keep their model, endpoint and connection. New selections omit retired cards. An unresolved turn fails and offers a model change.
@@ -3363,6 +3374,11 @@ Pi 1.12.0 supplies current chat models. Existing choices keep their model, endpo
 **Decision.** Keep 74 retired chat cards from Pi 1.7.0 and 1.11.0. Compare `dist/providers/data` by provider and ID with the new npm archive. Keep exact cards missing from the new version and remove any that return, including OpenRouter’s Particle 1 Free in 1.12.0. Retain the OpenAI API context window and supported Astra efforts. Google Flash and Robotics standard rates change on January 1, 2027. Count 3.5 Flash at the 3.6 Flash rate because Google routes the old ID there. Keep sending the saved ID.
 
 ### Secondfire files
+
+- `packages/contracts/src/models/secondfire-openai-retirement.ts`
+- `packages/adapters/src/runs/turn/secondfire-openai-start.test.ts`
+- `apps/api/src/models/secondfire-openai-retirement.ts`
+- `apps/api/src/models/secondfire-openai-retirement.test.ts`
 
 - `packages/adapters/src/runtime/pi/models/secondfire-catalog.ts`
 - `packages/adapters/src/runtime/pi/models/secondfire-catalog.test.ts`
