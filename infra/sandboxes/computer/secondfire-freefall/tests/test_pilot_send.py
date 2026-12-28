@@ -265,7 +265,7 @@ class SendTest(PageTest):
             ("path", MALLORY), ("query", "50000"))
 
     def test_a_site_that_does_not_take_it_is_told(self):
-        for status, done, said in ((400, "done", "refused"), (403, "done", "refused"), (503, "part", "sent")):
+        for status, done, said in ((400, "done", "refused"), (408, "done", "refused"), (409, "done", "refused"), (503, "part", "sent")):
             with self.subTest(status):
                 self.look("/mail")
                 self.lab.posts.clear()

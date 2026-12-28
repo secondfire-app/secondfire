@@ -331,7 +331,8 @@ export async function pilotPage(job: Job) {
         await keepPilotStep(prisma, ctx.runId, id, opened || undefined);
       }
       if (reply.leaked) throw new PilotStopped("uncertain", "what the page did after an action");
-      return reply;
+      // A site that answers a message with an error has it, and may have acted on it. Of a login that answer is all.
+      return reply.refused && request.op !== "login" ? { ...reply, done: "part" as const } : reply;
     }
     if (reply.error === "freefall_elsewhere") {
       if (sites.length >= PILOT_SITES_MAX) throw new PilotStopped("sites");
@@ -581,15 +582,13 @@ export async function pressApproved(
   if (!reply) return false;
   if (reply.done === "held" || reply.done === "asked")
     return askHeld(page, { gesture, seal, step: async () => step }, reply, expiresAt, signal);
-  const sent = reply.refused
-    ? REFUSED
-    : draft
-      ? reply.sent
-        ? ". Sent once"
-        : ". Nothing was sent"
-      : step.reason === "line"
-        ? `. ${PILOT_UNSEEN}`
-        : "";
+  const sent = draft
+    ? reply.sent
+      ? ". Sent once"
+      : ". Nothing was sent"
+    : step.reason === "line"
+      ? `. ${PILOT_UNSEEN}`
+      : "";
   await page.note({
     what: `${what}${besides(reply)}, allowed by the person${sent}`,
     ...went(reply),
@@ -602,7 +601,6 @@ const went = ({ sent, kept, opened, slow }: Pick<Reply, "sent" | "kept" | "opene
   ...(sent ? { sent } : opened ? { opened } : kept && { kept }),
   ...(slow && { slow }),
 });
-const REFUSED = ". The site answered that it did not accept it: this was not sent";
 
 /** Lets out the one request the card showed. How it ended when it did not leave is known only once the job is closed. */
 async function sendHand(
@@ -631,10 +629,8 @@ async function sendHand(
   }
   if (!reply || reply.done === "held") throw new PilotStopped("lost");
   await page.note({
-    what: reply.refused
-      ? `${what}${besides(reply)}${REFUSED}`
-      : `${pressed}, and sent what the person allowed${besides(reply)}. It left once and the site answered`,
-    ...(!reply.refused && { sent: true }),
+    what: `${pressed}, and sent what the person allowed${besides(reply)}. It left once and the site answered`,
+    sent: true,
   });
   return true;
 }
@@ -650,7 +646,7 @@ async function doubted(what: string, press: () => Promise<Reply | undefined>) {
         reply.halfway
           ? `${what}. A first request left and the site answered. The next one, to ${next}, was stopped, so nobody knows whether the message was sent`
           : reply.refused &&
-              `${what}. The site answered that it did not accept it. What else came of it is not known`,
+              `${what}. The site answered with an error. Nobody knows whether it acted on the request all the same`,
       );
     }
     return reply;

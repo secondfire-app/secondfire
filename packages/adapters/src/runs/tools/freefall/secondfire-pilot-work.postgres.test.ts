@@ -2078,15 +2078,19 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     },
   );
 
-  it("does not call a message sent that the site did not take", async () => {
+  it("does not know what a site did with a message it answered with an error", async () => {
     mail();
     const runId = await ask();
     await answer(runId, "allow");
     page.onAct = () => ({ ok: true, clock: page.clock, done: "done", refused: true });
     await answer(runId, "allow");
-    expect(JSON.stringify(last().done)).toContain("did not accept it");
-    expect(JSON.stringify(last().done)).not.toContain("Sent once");
-    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "skipped" });
+    expect(last()).toMatchObject({
+      ok: false,
+      uncertain: true,
+      unknown: expect.stringMatching(/answered with an error\. Nobody knows whether it acted/),
+    });
+    expect(JSON.stringify(last())).not.toMatch(/not sent|Sent once/);
+    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "uncertain" });
   });
 
   it("does not say that the site took a message it answered with an error of its own", async () => {
@@ -2319,7 +2323,9 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       const runId = await signedJob("allow");
       expect(page.logins).toHaveLength(1);
       const [step] = last().refused as string[];
-      expect(step).toBe("sent the saved login to shop.example once. The site refused it");
+      expect(step).toBe(
+        "sent the saved login to shop.example once. The site answered it with an error",
+      );
       expect(JSON.stringify(last().done)).not.toContain("saved login");
       expect(engine.tasks.slice(tasks).join("\n")).not.toContain("sent the saved login");
       expect(await historyOf(runId)).toContainEqual(
