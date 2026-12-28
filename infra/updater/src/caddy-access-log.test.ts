@@ -24,6 +24,7 @@ describe.each(caddyfiles)("%s access log", (filename) => {
       "request>headers>Referer delete",
       "request>headers>X-Rakazo-Egress-Host delete",
       "request>headers>X-Secondfire-Screen-Visitor delete", // SECONDFIRE: freefall-engine
+      "request>headers>X-Secondfire-Screen-Key delete", // SECONDFIRE: freefall-engine
       "resp_headers>Set-Cookie delete",
       "resp_headers>Location delete",
     ]) {

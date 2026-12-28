@@ -225,14 +225,18 @@ export async function settlePilotLogin(
   return ended;
 }
 
-/** The attempt of this job is over, and nothing speaks against it. */
+/**
+ * The attempt of this job is over, and nothing speaks against it. One that found a doubt there keeps the yes until its
+ * job is over too: only then is that doubt gone, and one that went meanwhile would count it as the one before its own.
+ */
 export const overPilotLogin = (
   db: Pick<Tx, "$executeRaw">,
   scope: Required<YesScope>,
   job: string,
-  { grant }: PilotUsedLogin,
+  { grant, came }: PilotUsedLogin,
 ) => db.$executeRaw`
-  UPDATE pilot_logins SET trying = NULLIF(trying, ${job}) WHERE ${thisYes(scope, grant)}`;
+  UPDATE pilot_logins SET trying = NULLIF(trying, ${job}) WHERE ${thisYes(scope, grant)}
+    AND (doubted_by IS NULL OR ${came !== "tried"})`;
 
 /**
  * A job that sent the login is over for sure, and nothing in it spoke against that: the doubt it found on the yes is not

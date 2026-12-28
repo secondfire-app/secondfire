@@ -7,12 +7,12 @@ export interface PilotScreenScope {
   session?: string;
   /** Its page opens only in the browser of that sign-in. */
   cookie?: true;
-  /** A phone signs in without a cookie: this link belongs to the first one that opens it. */
-  link?: string;
+  /** The app of a phone signs in without a cookie: its page opens only with the key this is the hash of. */
+  key?: string;
 }
 
-/** What tells a phone that opened a link from everything else the link could be copied to. */
-export const SCREEN_DEVICE_COOKIE = "secondfire_screen";
+/** That key, which the app got beside the link. It is shown as the page is opened, and is in no address. */
+export const SCREEN_KEY_HEADER = "x-secondfire-screen-key";
 /** On the connection of a screen's page, whose sandbox lets it send no cookie. */
 export const SCREEN_TICKET_PARAM = "ticket";
 
@@ -24,10 +24,8 @@ export const SCREEN_TICKET_PARAM = "ticket";
 export type PilotScreenUse = "page" | "socket" | "recheck" | "probe" | "asset";
 export const isScreenPage = (path: string) => /\.html(\?|$)/.test(path);
 
-/** What the API adds for a page that opens. Neither reaches the computer. */
+/** What the API adds for a page that opens. It does not reach the computer. */
 export interface PilotScreenAnswer {
   /** Opens one connection, once, right away. */
   ticket?: string;
-  /** What the phone that opened the link shows from now on. */
-  device?: string;
 }

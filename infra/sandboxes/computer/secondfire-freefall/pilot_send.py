@@ -12,7 +12,7 @@ import time
 from urllib.parse import quote, quote_plus, unquote_plus, urlsplit
 
 import page_secrets
-from pilot_client import tabs
+from pilot_client import Repeats, in_time, tabs
 from pilot_draft import body, header
 
 # A hidden tab of Chromium's own. Only from there can its connections be closed.
@@ -28,18 +28,6 @@ CLOSES = """new Promise((heard) => {
 
 # Its own setting «Preload pages», which opens connections ahead, and what turns QUIC off as it starts.
 AHEAD, NO_QUIC = "net.network_prediction_options", "--disable-quic"
-
-
-class Repeats(Exception):
-    """Chromium could send the same request twice, so nothing was pressed."""
-
-
-def in_time(end):
-    """What is left until then, in seconds. Past it nothing may leave any more."""
-    rest = end - time.monotonic()
-    if rest <= 0:
-        raise Repeats()
-    return rest
 
 
 class Hidden:
@@ -83,7 +71,9 @@ class FreshConnections(Hidden):
     """Chromium itself sends a request again when its connection breaks before the answer, whatever the request does.
 
     The site gets it twice or more, and nobody is told: not the page, and not who holds its requests. It does so on
-    every connection that was there before: one it kept, one that was busy, one it opened ahead. On a new one it does not.
+    every connection that was there before: one it kept, one that was busy, one it opened ahead. On a new one it does
+    not, over HTTP/1.1. So this makes a second copy rare, not impossible: HTTP/2 has reasons of its own to send again,
+    and a read that starts right after this can open a connection that the request ends up on.
     """
     url = SOCKETS
 

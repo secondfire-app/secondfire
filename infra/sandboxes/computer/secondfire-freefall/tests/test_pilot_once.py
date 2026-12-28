@@ -4,14 +4,16 @@ Chromium sends a request again by itself when it went out on a connection that w
 before the answer. Nobody is told, so nothing but a new connection keeps it from that.
 """
 import json
+import socket
 import time
 import unittest
 from unittest.mock import patch
 
 import pilot_lab
 from test_pilot import HEAD
+import page_secrets
 import pilot_gate
-from pilot_client import PilotClient
+from pilot_client import PilotClient, Repeats
 from pilot_send import FreshConnections
 from test_pilot_send import Line, SendTest, Site
 
@@ -110,6 +112,37 @@ class OnceTest(SendTest):
             found, left = self.say_yes_to(hand)
         self.assertEqual((found.get("error"), found.get("uncertain"), left, late), ("freefall_repeats", False, [], []), found)
 
+    def test_the_word_that_sends_is_not_written_once_the_time_is_over(self):
+        """The time ends between the last look at it and that very word."""
+        hand, write = self.card("/fetch"), PilotClient._send
+
+        def late(client, opcode, payload):
+            if b"Fetch.continueRequest" in payload:
+                time.sleep(1.3)
+            write(client, opcode, payload)
+        with patch.object(PilotClient, "_send", late), patch.object(pilot_gate, "CUT_S", 1.2):
+            found, left = self.say_yes_to(hand)
+        self.assertEqual((found.get("error"), found.get("uncertain"), left), ("freefall_repeats", False, []), found)
+
+    def test_a_word_that_broke_off_leaves_a_doubt(self):
+        """Also one that only gets the browser ready: nobody knows any more what it does with the request on hold."""
+        hand, write = self.card("/reads"), page_secrets.CdpClient._send
+
+        def half(client, opcode, payload):
+            if b"flushSocketPools" in payload:
+                raise TimeoutError("timed out")
+            write(client, opcode, payload)
+        client = self.lab.hold.client
+        with self.lab.turns:
+            with patch.object(page_secrets.CdpClient, "_send", half):
+                found, _ = self.say_yes_to(hand)
+            with self.assertRaisesRegex(RuntimeError, "Nothing more"):
+                client.call("Browser.getVersion")
+            # Nothing of it was written here, so the next test may go on with the same browser.
+            client.broken = False
+        self.assertEqual((found["ok"], found.get("uncertain")), (False, True), found)
+        self.lab.end()
+
     def test_only_a_request_that_was_surely_taken_back_did_not_leave(self):
         """When the browser loses the page as it is told to send, it may have sent: before that word, or after it."""
         for leaves in (False, True):
@@ -126,6 +159,24 @@ class OnceTest(SendTest):
                     found, _ = self.say_yes_to(hand)
                 self.assertEqual((found["ok"], found.get("uncertain")), (False, True), found)
                 self.lab.end()
+
+
+class WordTest(unittest.TestCase):
+    def test_one_end_holds_for_what_is_written_and_for_what_is_read(self):
+        """Against a browser that neither answers nor takes in what it is told."""
+        for size in (1, 1_000_000):
+            with self.subTest(size):
+                line, browser = socket.socketpair()
+                self.addCleanup(line.close)
+                self.addCleanup(browser.close)
+                line.settimeout(4)
+                client = PilotClient("ws://localhost/")
+                client._sock, client.end = line, time.monotonic() + 0.5
+                began = time.monotonic()
+                with self.assertRaises((TimeoutError, Repeats)):
+                    client.call("Runtime.evaluate", {"expression": "x" * size}, timeout_s=4)
+                self.assertLess(time.monotonic() - began, 2)
+                self.assertEqual(client.broken, size > 1)
 
 
 class BusyLineTest(SendTest):

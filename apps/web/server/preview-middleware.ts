@@ -60,7 +60,14 @@ import {
   watchScreenAuthorization,
 } from "./screen-proxy.js";
 
-import { pilotScreenHeaders, pilotUse, withScreenTicket } from "./secondfire-pilot-screen.js"; // SECONDFIRE: freefall-engine
+// SECONDFIRE: freefall-engine
+import {
+  askedToUpdate,
+  pilotScreenHeaders,
+  pilotVisit,
+  staysHere,
+  withScreenTicket,
+} from "./secondfire-pilot-screen.js";
 
 export type Middleware = (
   req: IncomingMessage,
@@ -202,10 +209,10 @@ export function attachNovncProxy(server: WebServerHost, settings: WebServerSetti
       });
     };
     // SECONDFIRE: freefall-engine
-    const cookies = req.headers.cookie;
-    const visit = { use: pilotUse(req.method, req.url, probe !== null), cookies };
+    if (probe === null && askedToUpdate(req, res, secret)) return;
+    const visit = pilotVisit(req, req.url, probe !== null);
     const target = await resolveNovncTarget(probe ?? req.url, secret, api, rejected, visit);
-    const pilot = pilotScreenHeaders(req.url, secret, target);
+    const pilot = pilotScreenHeaders(req.url, secret);
     if (res.destroyed) return;
     if (probe) {
       // Only a connection attempt reaches the computer; the proxy writes the whole answer.
@@ -296,7 +303,8 @@ export function attachNovncProxy(server: WebServerHost, settings: WebServerSetti
               "screen.retries": retries,
             });
           }
-          const responseHeaders = safeScreenProxyResponseHeaders(incoming.headers);
+          const safe = safeScreenProxyResponseHeaders(incoming.headers);
+          const responseHeaders = staysHere(safe, req.url, secret); // SECONDFIRE: freefall-engine
           if (shouldInjectNovncStorageShim(responseHeaders, target.path)) {
             const declaredLength = Number(incoming.headers["content-length"] ?? 0);
             if (Number.isFinite(declaredLength) && declaredLength > MAX_NOVNC_HTML_BYTES) {
@@ -349,7 +357,7 @@ export function attachNovncProxy(server: WebServerHost, settings: WebServerSetti
       else req.pipe(upstream);
     };
     stopChecking = watchScreenAuthorization(
-      () => checkScreenAuthorization(req.url, secret, api, target, { use: "recheck", cookies }), // SECONDFIRE: freefall-engine
+      () => checkScreenAuthorization(req.url, secret, api, target, { ...visit, use: "recheck" }), // SECONDFIRE: freefall-engine
       (reason) => {
         log.warn("screen.proxy.http_revoked", {
           ...bindings,
