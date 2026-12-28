@@ -136,11 +136,12 @@ jobs:
             mapfile -t changed < <(git diff --name-only HEAD^1 HEAD)
             mapfile -t pkgs < <(
               printf '%s\n' "${changed[@]}" \
-                | awk -F/ '($1 == "apps" || $1 == "packages") && NF >= 3 { print $1 "/" $2 "/" }' \
+                | awk -F/ '($1 == "apps" || $1 == "packages") && NF >= 3 { print $1 "/" $2 "/" }
+                           $1 "/" $2 "/" $3 == "infra/sandboxes/supervisor" { print $1 "/" $2 "/" $3 "/" }' \
                 | sort -u
             )
           else
-            pkgs=(apps/api/ apps/web/ apps/mobile/ packages/adapters/ packages/chat-ui/ packages/contracts/ packages/core/)
+            pkgs=(apps/api/ apps/web/ apps/mobile/ packages/adapters/ packages/chat-ui/ packages/contracts/ packages/core/ infra/sandboxes/supervisor/)
           fi
           if (( ${#pkgs[@]} == 0 )); then
             echo "run=false" >> "$GITHUB_OUTPUT"

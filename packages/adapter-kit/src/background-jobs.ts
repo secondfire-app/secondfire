@@ -2,8 +2,8 @@ import { LifecycleEmailKind } from "@rakazo/contracts";
 import { z } from "zod";
 import type { DevSandboxTemplateTarget, UnreferencedMachine } from "./computers.js";
 import type { TransactionalEmail } from "./notifications.js";
-import type { PilotClosing } from "./secondfire-pilot-closing.js"; // SECONDFIRE: freefall-engine
-import { PilotClosingSchema } from "./secondfire-pilot-closing.js"; // SECONDFIRE: freefall-engine
+import type { PilotClosing, PilotClosingOfBefore } from "./secondfire-pilot-closing.js"; // SECONDFIRE: freefall-engine
+import { PilotClosingOfBeforeSchema, PilotClosingSchema } from "./secondfire-pilot-closing.js"; // SECONDFIRE: freefall-engine
 
 // Persisted by the seat_sync_backup migration. Existing jobs and leases must keep these keys.
 export const SEAT_SYNC_TASK = "billing.sync-seats" as const;
@@ -31,7 +31,8 @@ export interface BackgroundJobPayloads {
   /** Release pending steering held behind a private-chat waiting_input card once CHAT_WAIT_MS elapses. */
   "steering.release": { spaceId: string; threadId: string; botId: string }; // SECONDFIRE: single-turn-chat
   "approval.expire": { runId: string; effectId: string };
-  "pilot.close-browser": PilotClosing; // SECONDFIRE: freefall-engine
+  "pilot.turn-off": PilotClosing; // SECONDFIRE: freefall-engine
+  "pilot.close-browser": PilotClosingOfBefore; // SECONDFIRE: freefall-engine
   /** A paired device did not answer an invocation by its deadline. */
   "device.invocation-expire": { invocationId: string };
   /** Expire a call which rang out or a pickup which was never confirmed. */
@@ -341,7 +342,8 @@ const payloadSchemas = {
     botId: z.string().min(1),
   }),
   "approval.expire": z.object({ runId: z.string().min(1), effectId: z.string().min(1) }),
-  "pilot.close-browser": PilotClosingSchema, // SECONDFIRE: freefall-engine
+  "pilot.turn-off": PilotClosingSchema, // SECONDFIRE: freefall-engine
+  "pilot.close-browser": PilotClosingOfBeforeSchema, // SECONDFIRE: freefall-engine
   "device.invocation-expire": z.object({ invocationId: z.string().min(1) }),
   "call.expire": z.object({
     threadId: z.string().min(1),

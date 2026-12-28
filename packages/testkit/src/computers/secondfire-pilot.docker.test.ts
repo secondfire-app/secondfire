@@ -707,7 +707,18 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     expect(pilots()).toEqual([own]);
     await tell({ ...asked, off: true });
     expect(pilots()).toEqual([]);
-  }, 120_000);
+    // Each start by its own name: the end of one leaves the next of the same job alone.
+    const starts = [randomUUID(), randomUUID()].map((start) => ({ ...asked, job: "two", start }));
+    expect(await tell(starts[0]!)).toMatchObject({ ok: true });
+    await tell({ ...starts[0]!, off: true });
+    expect(pilots()).toEqual([]);
+    expect(await tell(starts[1]!)).toMatchObject({ ok: true });
+    await tell({ ...starts[0]!, off: true });
+    expect(await tell(starts[0]!)).toEqual({ ok: false, error: "off" });
+    expect(pilots()).toHaveLength(1);
+    await tell({ ...starts[1]!, off: true });
+    expect(pilots()).toEqual([]);
+  }, 180_000);
 
   it("is gone when the supervisor dies, and nothing it held leaves", async () => {
     const { runId } = await waiting("orphan");

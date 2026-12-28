@@ -32,7 +32,7 @@ export const PILOT_ENDINGS = {
   site_asks:
     "The site opened a dialog of its own. Pilot never answers one. Tell the person, and let them do it on the site themselves.",
   changing:
-    "The page kept changing between the look and the action, so nothing was pressed. Tell the person.",
+    "The page kept changing between the look and the action, or Pilot could take no picture of it that hides what it has to hide, so nothing was pressed. Tell the person.",
   held: "The last action made the page try to send something. It was stopped before it left the computer, and could not be shown whole for a yes. Tell the person what was stopped, and let them do it.",
   lost: "What the person allowed could not be sent any more: the page, the browser or the signed-in account had changed. `also` says what is known of it. Tell the person. Starting over needs a new pilot_work call.",
   sites:

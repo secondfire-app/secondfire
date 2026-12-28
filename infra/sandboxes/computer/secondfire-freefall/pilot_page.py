@@ -203,15 +203,22 @@ class PilotPage:
         self.known |= pilot_kept.now(self.client)
         return pilot_kept.said(self.ask("words"), self.known)
 
+    def coverable(self):
+        """Nothing that has to be hidden is where it cannot be covered. Otherwise there is no picture at all."""
+        if pilot_kept.styled(self.client, self.session, self.known):
+            raise NoPage()
+
     def picture(self, operation, **spec):
         """A picture is good only if everything it must hide stayed where it was."""
         for _ in range(4):
             hide = self.hide()
+            self.coverable()
             covers = self.ask("covers", hide=hide)
             if covers["zoom"] != 1:
                 raise NoPage()
             found = self.ask(operation, covers=covers, data=self.shot(), hide=hide, **spec)
             if found and self.hide() == hide:
+                self.coverable()
                 return found
             time.sleep(0.1)
         raise Changed()

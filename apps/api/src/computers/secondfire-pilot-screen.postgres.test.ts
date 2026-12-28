@@ -524,7 +524,7 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
     });
 
     it("ends their turn at once when they leave the site they are signing in to", async () => {
-      const { over, runId, answered } = await theirTurn(owner);
+      const { over, runId, turn, answered } = await theirTurn(owner);
       const site = "https://posta.example";
       await system.$executeRaw`UPDATE pilot_work SET sites = ARRAY[${site}] WHERE run_id = ${runId}`;
       await client(owner).computer.takeover({ botId });
@@ -547,11 +547,11 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
       expect((await look(owner)).asked).toEqual([shared]);
       expect(later).toEqual([
         expect.objectContaining({
-          name: "pilot.close-browser",
-          payload: expect.objectContaining({ runId, browser: ON, person: true }),
+          name: "pilot.turn-off",
+          payload: expect.objectContaining({ runId, browser: ON, person: true, card: turn }),
         }),
       ]);
-      expect(later[0]!.availableAt!.getTime()).toBeLessThanOrEqual(Date.now());
+      expect(later[0]!.availableAt!.getTime()).toBeLessThan(Date.now() + 15_000);
       await client(owner).computer.release({ botId });
       await over();
     });

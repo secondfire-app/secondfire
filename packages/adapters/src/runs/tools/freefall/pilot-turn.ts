@@ -4,22 +4,13 @@ import { PILOT_TURN_MS } from "@rakazo/contracts";
 import { pausePilotWork, pilotBrowser, pilotTurnTaken, pilotWorkGrant } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import type { RunContext } from "../../assembly/run-context.js";
-import { closePilotBrowser, pilotClosing, pilotRef, startPilotBrowser } from "./pilot-browser.js";
+import { pilotRef, startPilotBrowser } from "./pilot-browser.js";
 import { closePersonBrowser, closePilotJob, endPilotJob, freeScreen } from "./pilot-end.js";
 import type { Page, PilotOutcome, Seen } from "./pilot-session.js";
 import { openForPerson, pilotPage } from "./pilot-session.js";
 import type { PilotEnding } from "./pilot-work.prompt.js";
 
 type Work = { ctx: RunContext; computer: ComputerRef; id: string; work: PilotWork };
-
-/** The job is over, and its next computer did not start as far as anybody heard. */
-const dropUnheard = (ctx: RunContext, computer: ComputerRef, job: string) =>
-  closePilotBrowser(
-    ctx.deps,
-    pilotClosing({ ...ctx.run, id: ctx.runId }, job, {
-      ...{ computer, boot: ctx.context.pilotBoot!, person: false },
-    }),
-  );
 
 /** Whether the job stopped because a site asks to sign in. */
 const asksWho = (ending: PilotEnding, { asks }: Seen) =>
@@ -50,7 +41,6 @@ export async function personTurn(
   const ended = await endPilotJob(ctx.deps, run, job, { files: true, pause: true });
   if (!ended.sure || ended.leaked) return { outcome: { ending }, ended };
   if (await startPilotBrowser(ctx, computer, job, true)) {
-    await dropUnheard(ctx, computer, job);
     await closePilotJob(prisma, ctx.runId, job);
     return { outcome: { ending: "alone" }, ended };
   }
@@ -101,9 +91,6 @@ export async function afterPerson({
   if (!grant) return { ending: "closed" };
   if (!goes) return { ending: "time" };
   if (!gone || !theirs) return { ending: "after" };
-  if (await startPilotBrowser(ctx, computer, job)) {
-    await dropUnheard(ctx, computer, job);
-    return { ending: "after" };
-  }
+  if (await startPilotBrowser(ctx, computer, job)) return { ending: "after" };
   return { theirs };
 }

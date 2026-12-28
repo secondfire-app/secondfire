@@ -187,7 +187,7 @@ export async function verifyEngineRoute(
     mock.exec.mockRejectedValueOnce(new Error("interrupted"));
     expect(await (await send(body, "run:2")).json()).toMatchObject({ stopped: true, uncertain });
   }
-  expect(mock.exec).toHaveBeenCalledTimes(3);
+  expect(mock.exec).toHaveBeenCalledTimes(4);
 
   // The screen may be somebody else's by the time a job is over, and its pages still have to be closed.
   expect((await send(check, "")).status).toBe(400);

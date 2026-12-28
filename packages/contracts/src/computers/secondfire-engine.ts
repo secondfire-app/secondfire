@@ -343,9 +343,11 @@ export const FreefallStopReplySchema = z.strictObject({
 // The computer of Pilot alone, beside the bot's: one job has it, and it goes with the job.
 export const PilotComputerCommandSchema = z.strictObject({
   command: z.literal("freefall_computer"),
-  /** The one it is for. Asked again for the same job, the answer is the same computer. */
+  /** The one it is for. Asked again for the same job and start, the answer is the same computer. */
   job: z.string().min(1).max(200),
-  /** Turns off the one this job may have got, when nobody heard which it is. */
+  /** This very start, named before anybody asks for it: the end of one never reaches the next of the same job. */
+  start: z.uuid().optional(),
+  /** Turns off the one this start may have got, or this job when no start is named, when nobody heard which it is. */
   off: z.literal(true).optional(),
   /** Asks the supervisor to say what it knows. */
   says: z.literal(true).optional(),

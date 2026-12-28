@@ -196,13 +196,13 @@ function bot(name: string) {
   return {
     boot,
     beside,
-    begin: (job = `${name}-job`) =>
+    begin: (job = `${name}-job`, start?: string) =>
       pilotRequest.run({ id: name, boot, signal }, () =>
-        startPilotBrowser(name, name, "space", job, signal),
+        startPilotBrowser(name, name, "space", { job, start }, signal),
       ),
-    drop: (job: string) =>
+    drop: (job: string, start?: string) =>
       pilotRequest.run({ id: name, boot, signal }, () =>
-        dropPilotBrowser(name, name, "space", job),
+        dropPilotBrowser(name, name, "space", { job, start }),
       ),
   };
 }
@@ -394,6 +394,60 @@ describe("whose computer is turned off", () => {
     expect(beside()).toHaveLength(1);
     await stopPilotBrowser(one.beside);
     expect(await look()).toEqual({ ok: true, stopped: true });
+  });
+
+  it("calls Pilot's own gone only once Docker does not know it any more, however long it is off", async () => {
+    const id = "a".repeat(64);
+    const Labels = {
+      ...{ "rakazo.managed": "true", "rakazo.botId": "pilot-bot-1", "rakazo.spaceId": "space" },
+      "secondfire.pilot": "bot-1 bot-1-start",
+    };
+    turnedOn(id, { Labels }, false);
+    const look = () => stopPilotComputer(id, "pilot-bot-1", "space", `${id}-start`, true);
+    expect(await look()).toEqual({ ok: false });
+    host.machines.delete(id);
+    expect(await look()).toEqual({ ok: true, stopped: true });
+  });
+
+  it("ends one start of a job, and never the next one of the same job", async () => {
+    const [first, next] = [crypto.randomUUID(), crypto.randomUUID()];
+    const one = bot("bot-1");
+    await one.begin("starts-1", first);
+    await one.drop("starts-1", first);
+    expect(beside()).toEqual([]);
+    const begun = await one.begin("starts-1", next);
+    expect(begun).toMatchObject({ ok: true });
+    // A late word about the first, and a late request for it.
+    await one.drop("starts-1", first);
+    expect(await one.begin("starts-1", first)).toEqual({ ok: false, error: "off" });
+    expect(here()).toHaveLength(1);
+    expect(await one.begin("starts-1", next)).toEqual(begun);
+    await one.drop("starts-1", next);
+    expect(beside()).toEqual([]);
+  });
+
+  it("does not call a start over while Docker may still create its computer", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const docker = deferred<void>();
+    host.creating = docker.promise;
+    const one = bot("bot-1");
+    const start = crypto.randomUUID();
+    const begun = one.begin("slow-1", start);
+    await vi.advanceTimersByTimeAsync(46_000);
+    expect(await begun).toEqual({ ok: false, error: "off" });
+    let over = false;
+    const dropped = one.drop("slow-1", start).then(() => {
+      over = true;
+    });
+    await vi.advanceTimersByTimeAsync(1_000);
+    host.machines.get("bot-1")!.running = false;
+    expect(await stopPilotComputer("bot-1", "bot-1", "space", one.boot, true)).toEqual({
+      ok: false,
+    });
+    expect(over).toBe(false);
+    docker.resolve();
+    await dropped;
+    expect(beside()).toEqual([]);
   });
 });
 
