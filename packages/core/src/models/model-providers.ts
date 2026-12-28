@@ -13,6 +13,7 @@ import {
   modelConnectionNames,
   normalizeOpenAiCompatibleBaseUrl,
   OPENAI_COMPATIBLE_PROVIDER_ID,
+  retiringOpenAIModel, // SECONDFIRE: model-catalog
   selectCompatibleModelCredential,
   visibleModelLabel,
   withConnectionName,
@@ -497,7 +498,8 @@ export function connectedModelChoices(
         !entry.credentialIds ||
         entry.credentialIds.includes(credential.id!),
     );
-    const raw = credential.modelId?.trim() ?? "";
+    const savedId = credential.modelId?.trim() ?? ""; // SECONDFIRE: model-catalog
+    const raw = retiringOpenAIModel(credential.provider, savedId) ? "" : savedId;
     const resolved = raw
       ? resolveSelectableModelId(allProviderModels, credential.provider, raw)
       : "";
@@ -546,7 +548,9 @@ export function connectedModelChoices(
     seen.add(choice.key);
     return true;
   };
-  const rows = choices.filter(unique);
+  const rows = choices
+    .filter((row) => !retiringOpenAIModel(row.provider, row.modelId))
+    .filter(unique); // SECONDFIRE: model-catalog
   const compatibleCounts = new Map<string, number>();
   for (const row of rows) {
     if (row.provider === OPENAI_COMPATIBLE_PROVIDER_ID && row.credentialId)

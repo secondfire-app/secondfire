@@ -4,6 +4,8 @@ import type { Actor, ModelSettings, ThinkingLevel } from "@secondfire/contracts"
 import {
   ConnectionSetupError,
   canonicalPiProviderId,
+  retiredOpenAIModel, // SECONDFIRE: model-catalog
+  retiringOpenAIModel,
   selectCompatibleModelCredential,
   usableModelId,
 } from "@secondfire/contracts";
@@ -898,6 +900,14 @@ export async function validateBotModelChange(
     model !== input.current?.model ||
     credentialId !== (input.current?.credentialId ?? null);
   // SECONDFIRE: model-grants
+  if (
+    provider &&
+    model &&
+    (changing
+      ? retiringOpenAIModel(provider, model)
+      : input.thinkingLevel !== undefined && retiredOpenAIModel(provider, model))
+  )
+    return { ok: false, error: SAVED_MODEL_UNAVAILABLE }; // SECONDFIRE: model-catalog
   if (changing || input.thinkingLevel !== undefined) {
     const pilot = await validatePilotBotModel(deps.prisma, scope, input.botId, input);
     if (pilot) return pilot.ok ? { ...pilot, provider, model } : pilot;

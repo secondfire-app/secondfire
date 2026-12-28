@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { liveMeter } from "../../../voice/live-usage.js";
+import { transcriptionRate } from "./secondfire-transcription.js"; // SECONDFIRE: local-voice
 
 const count = z.number().int().nonnegative();
 const split = z.object({
@@ -45,6 +46,12 @@ export function openAiLiveMeter(model: string, mini: boolean) {
       if (type === "conversation.item.input_audio_transcription.failed") return meter.invalidate();
       if (type === "conversation.item.input_audio_transcription.completed") {
         pendingTranscriptions.delete(id);
+        // SECONDFIRE: local-voice
+        const duration = z
+          .object({ type: z.literal("duration"), seconds: z.number().nonnegative() })
+          .safeParse(raw);
+        if (duration.success)
+          return meter.transcription(duration.data.seconds * transcriptionRate.microsPerUnit);
         const t = transcription.safeParse(raw);
         if (!t.success) return meter.invalidate();
         const input = t.data.input_token_details;

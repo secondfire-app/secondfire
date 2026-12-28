@@ -22,6 +22,7 @@ import { chatQueueErrorText } from "./secondfire/chat-send-queue.js";
 import { computerChoiceErrorText } from "./secondfire/computer-defaults.js";
 import { dataLevelErrorText } from "./secondfire/data-levels.js"; // SECONDFIRE: data-levels
 import { modelSignInErrorText } from "./secondfire/model-sign-in.js"; // SECONDFIRE: chatgpt-app-access
+import { speechRetirementError } from "./secondfire/openai-retirement.js"; // SECONDFIRE: local-voice
 import { passwordErrorText } from "./secondfire/password-error.js"; // SECONDFIRE: translations
 import { pilotErrorText } from "./secondfire/pilot-error.js"; // SECONDFIRE: freefall-engine
 
@@ -54,6 +55,7 @@ export function errorText(error: unknown, fallback = t`Something went wrong. Try
     dataLevelErrorText(error) ?? // SECONDFIRE: data-levels
     modelSignInErrorText(message) ?? // SECONDFIRE: chatgpt-app-access
     pilotErrorText(error) ?? // SECONDFIRE: freefall-engine
+    speechRetirementError(message) ?? // SECONDFIRE: local-voice
     voiceAccountErrorText(error) ??
     userErrorMessage(error, { fallback, offline: t`Could not reach the server` })
   );

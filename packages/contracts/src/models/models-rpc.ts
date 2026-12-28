@@ -371,6 +371,13 @@ export const modelsRpc = {
           scope: SettingsScopeSchema.optional(),
         }),
       )
-      .output(z.object({ ready: z.boolean(), utterances: z.array(z.string()) })),
+      // SECONDFIRE: local-voice
+      .output(
+        z.object({
+          ready: z.boolean(),
+          endingSpeech: z.boolean().optional(),
+          utterances: z.array(z.string()),
+        }),
+      ),
   },
 };

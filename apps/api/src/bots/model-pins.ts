@@ -16,6 +16,7 @@ import {
 } from "@secondfire/contracts";
 import { modelCredentialProviderFilter, modelRoleTarget, runAsSystem } from "@secondfire/db";
 import { validatePilotBotModel } from "@secondfire/secondfire/turn-choice"; // SECONDFIRE: model-grants
+import { assertNewModel } from "../models/secondfire-openai-retirement.js"; // SECONDFIRE: model-catalog
 import type { RouterDeps } from "../router.js";
 
 /**
@@ -254,6 +255,7 @@ export async function assertRoutineModel(
 ) {
   if (!model.modelProvider || !model.modelId) return;
   assertModelProviderAllowed(model.modelProvider);
+  assertNewModel(model.modelProvider, model.modelId); // SECONDFIRE: model-catalog
   const pilot = await validatePilotBotModel(deps.prisma, actor, model.botId, {
     provider: model.modelProvider,
     model: model.modelId,

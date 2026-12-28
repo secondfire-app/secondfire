@@ -1460,6 +1460,28 @@ describe("bot model change validation", () => {
     };
   }
 
+  // SECONDFIRE: model-catalog
+  it("allows profile edits with an expired bot model but refuses a new thinking level", async () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2027, 0, 14));
+    try {
+      const current = { provider: "openai", model: "gpt-4o" };
+      const input = { ...scope, ...current, current };
+      const deps = changeDeps({});
+      await expect(validateBotModelChange(deps, input)).resolves.toMatchObject({
+        ok: true,
+        ...current,
+      });
+      await expect(
+        validateBotModelChange(deps, { ...input, thinkingLevel: "high" }),
+      ).resolves.toMatchObject({
+        ok: false,
+        error: expect.stringContaining("Choose another model"),
+      });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it("rejects a disconnected provider and an unknown model", async () => {
     const deps = changeDeps({ xai: credential("xai", "saved-model") });
     await expect(

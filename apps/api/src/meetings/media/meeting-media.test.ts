@@ -2,7 +2,7 @@ import type { AgentRunRequest, AgentRuntime, VoiceProvider } from "@secondfire/a
 import { ModelAccountError, VoiceAccountError } from "@secondfire/adapter-kit";
 import { NoVoiceConfigured, UnavailableModelForAuthError } from "@secondfire/adapters";
 import { MEETING_MEDIA_PATH } from "@secondfire/adapters/meeting-media";
-import { MISSING_MODEL_RUN_ERROR } from "@secondfire/core";
+import { ClientError, MISSING_MODEL_RUN_ERROR } from "@secondfire/core"; // SECONDFIRE: local-voice
 import type { PrismaClient } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
 import { Hono } from "hono";
@@ -297,6 +297,11 @@ describe("meeting microphone readiness", () => {
     );
     expect(hasDeploymentVoiceConsent).not.toHaveBeenCalled();
 
+    // SECONDFIRE: local-voice
+    vi.mocked(resolveVoiceTarget).mockRejectedValue(
+      new ClientError("BAD_REQUEST", "Choose another voice.", "READ_ALOUD_UNAVAILABLE"),
+    );
+    expect(await meetingVoiceReady(voiceDeps, actor, "emulator-bot")).toBe(false);
     vi.mocked(resolveVoiceTarget).mockRejectedValue(new NoVoiceConfigured("voice"));
     expect(await meetingVoiceReady(voiceDeps, actor, "emulator-bot")).toBe(false);
   });
