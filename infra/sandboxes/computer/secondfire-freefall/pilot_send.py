@@ -14,8 +14,15 @@ from urllib.parse import quote, quote_plus, unquote_plus, urlsplit
 import page_secrets
 from pilot_draft import body, header
 
-# A hidden tab of Chromium's own. Only from there can the kept connections be closed.
+# A hidden tab of Chromium's own. Only from there can its connections be closed.
 SOCKETS = "chrome://net-internals/#sockets"
+# Chromium does not say when it closed them. So a question goes the same way right after: its answer says so.
+CLOSES = """new Promise((heard) => {
+  const id = `pilot-${Math.random()}`, page = (self.cr ??= {}), was = page.webUIResponse;
+  page.webUIResponse = (one, ...more) => one === id ? (page.webUIResponse = was, heard(true)) : was?.(one, ...more);
+  chrome.send('flushSocketPools');
+  chrome.send('hstsQuery', [id, 'localhost']);
+})"""
 
 
 class Repeats(Exception):
@@ -55,19 +62,26 @@ class Hidden:
 
     def ask(self, expression):
         return page_secrets.page_value(self.client.call(
-            "Runtime.evaluate", {"expression": expression, "returnByValue": True}, session_id=self.session,
-            timeout_s=3))
+            "Runtime.evaluate", {"expression": expression, "returnByValue": True, "awaitPromise": True},
+            session_id=self.session, timeout_s=3))
 
 
 class FreshConnections(Hidden):
-    """Chromium itself sends a request again when a connection it kept open breaks before the answer.
+    """Chromium itself sends a request again when its connection breaks before the answer, whatever the request does.
 
-    The site would get it twice. On a new connection it never does.
+    The site gets it twice or more, and nobody is told: not the page, and not who holds its requests. It does so on
+    every connection that was there before: one it kept, one that was busy, one it opened ahead. On a new one it does not.
     """
     url = SOCKETS
 
-    def close_kept(self):
-        self.ask("chrome.send('closeIdleSockets')")
+    def close(self):
+        """Every connection there is, also the busy ones, for what comes next. Back once that is done."""
+        try:
+            done = self.ask(CLOSES)
+        except (RuntimeError, TimeoutError) as error:
+            raise Repeats() from error
+        if done is not True:
+            raise Repeats()
 
 
 # ------------------------------------------------------------------------------------ a saved login

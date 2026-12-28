@@ -1,7 +1,8 @@
-// Positive rules only. Unknown protocol, storage and deployment names fail review in
-// the reference check instead of being silently migrated by a nightly import.
+// Review display changes and quoted symbol rewrites outside known test and comment
+// contexts. Other source rewrites still need a human diff and the remaining-name check.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { MIGRATIONS } from "../rename-markers.mjs";
 
 const frozen =
@@ -75,7 +76,11 @@ function source(file, line) {
       /\brakazo_(?=(?:channel|call|live|scheduled|attention|replied)_|replied\b)/g,
       "secondfire_",
     );
-  if (/\.[cm]?[jt]sx?$/.test(file) || file.endsWith("no-unreferenced-exports.baseline.json")) {
+  return text;
+}
+
+function renameSymbols(file, text) {
+  if (script.test(file) || file.endsWith("no-unreferenced-exports.baseline.json")) {
     text = text.replace(localSymbols, (name) =>
       name.replace("rakazo", "secondfire").replace("Rakazo", "Secondfire"),
     );
@@ -185,37 +190,97 @@ function display(file, line) {
 const reviewed = JSON.parse(readFileSync(new URL("./display.json", import.meta.url), "utf8"));
 const testFile =
   /\.(?:test(?:-support)?|spec|smoke)\.|\/(?:tests?|e2e|fixtures?|testkit|\.maestro)\/|(?:^|\/)test_/;
-function comment(file, line) {
-  if (/\.mdx?$/.test(file)) return /^\s*<!--.*-->\s*$/.test(line);
-  if (/^\s*(?:\/\*|\* )/.test(line)) return !/\*\/\s*\S/.test(line);
-  return /^\s*(?:\/\/|# |<!--.*-->\s*$)/.test(line);
+// Use the same compiler API as rename-code.mjs, loaded from this checkout only.
+// Parsing is lazy: most changes are imports or prose and need no syntax tree.
+const script = /\.[cm]?[jt]sx?$/;
+const requireMobile = createRequire(new URL("../../../apps/mobile/package.json", import.meta.url));
+
+function context(file, text) {
+  let parsed;
+  function syntax() {
+    const ts = requireMobile("typescript");
+    parsed ??= ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+    return ts;
+  }
+  function comment(line, offset) {
+    if (!/^\s*(?:\/\/|\/\*|\* |# |<!--)/.test(line)) return false;
+    if (script.test(file)) {
+      const ts = syntax();
+      const range = ts.isInComment(parsed, offset + line.search(/rakazo/i));
+      return range && range.end >= offset + line.trimEnd().length;
+    }
+    // With no parser for these formats, err towards review after any opener
+    // that could put this line in quoted text, a here document or a YAML block.
+    const before = text.slice(0, offset);
+    if (/^\s*# /.test(line)) {
+      if (/\.ya?ml$/.test(file)) return !/["'|>]/.test(before);
+      if (
+        /\.(?:sh|bash|py|env)$|(?:^|\/)(?:Dockerfile|\.env[^/]*|Caddyfile[^/]*)$/.test(file) ||
+        /^#!.*\b(?:sh|bash|python3?)\b/.test(text)
+      )
+        return !/["'`]|<<|\\\r?\n/.test(before);
+      return false;
+    }
+    if (!/\.(?:swift|kt|css|prisma)$/.test(file) || before.includes('"""')) return false;
+    if (/^\s*\/\//.test(line)) return !file.endsWith(".css");
+    return (
+      (/^\s*\/\*/.test(line) ||
+        (/^\s*\* /.test(line) && before.lastIndexOf("/*") > before.lastIndexOf("*/"))) &&
+      !/\*\/\s*\S/.test(line)
+    );
+  }
+  function quotedSymbol(line, offset) {
+    if (!script.test(file)) return true; // JSON export snapshots
+    const ts = syntax();
+    for (const match of line.matchAll(/rakazo/gi)) {
+      const token = ts.getTokenAtPosition(parsed, offset + match.index);
+      if (
+        ts.isStringLiteralLike(token) ||
+        ts.isTemplateLiteralToken(token) ||
+        ts.isJsxText(token)
+      ) {
+        const value = token.getText(parsed);
+        if (renameSymbols(file, value) !== value) return true;
+      }
+    }
+    return false;
+  }
+  return { comment, quotedSymbol };
 }
 
 // Inspection returns the exact inputs and outputs, but cannot produce a Git tree.
 export function inspectText(file, text) {
   const rows = [];
   if (fixed(file) || !/rakazo/i.test(text)) return { text, rows };
-  const result = text.replace(/^.*rakazo.*$/gim, (line) => {
+  const { comment, quotedSymbol } = context(file, text);
+  const result = text.replace(/^.*rakazo.*$/gim, (line, offset) => {
     if (/copyright|©|SPDX-/i.test(line)) return line;
-    let next = source(file, line);
+    const base = source(file, line);
+    const renamed = renameSymbols(file, base);
+    let next = renamed;
     if (file === "infra/sandboxes/computer/session_hydrate.py")
       return next.replace("<title>rakazo</title>", "<title>Secondfire</title>");
     if (file === "packages/auth/src/email.tsx")
       next = next.replace('secondfireDisplayCopy("rakazo")', 'secondfireDisplayCopy("Secondfire")');
     const changed = display(file, next);
-    if (changed !== next && !testFile.test(file) && !comment(file, line))
+    if (
+      !testFile.test(file) &&
+      (changed !== next || (renamed !== base && quotedSymbol(line, offset))) &&
+      !comment(line, offset)
+    )
       rows.push([line.trim(), changed.trim()]);
     return changed;
   });
   const digest = rows.length
     ? `${rows.length} ${createHash("sha256").update(JSON.stringify(rows)).digest("hex")}`
     : undefined;
-  return { text: result, rows, digest };
+  const pending = digest && !reviewed[file]?.split(", ").includes(digest);
+  return { text: result, rows, digest, pending };
 }
 
 export function normalizeText(file, text) {
   const result = inspectText(file, text);
-  if (result.digest && !reviewed[file]?.split(", ").includes(result.digest))
+  if (result.pending)
     throw new Error(
       `Unreviewed display rewrite in ${file}. Inspect with --inspect REV before updating display.json.`,
     );

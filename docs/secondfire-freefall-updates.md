@@ -388,7 +388,18 @@ During a job a site cannot do these things. When a page looks half empty or says
 
 Everything is as before once the job is over, except for the pages that were closed.
 
-**Never twice.** Chromium can repeat a request by itself when a kept connection breaks, so each approved send leaves on a new one. If the site does not answer, answers with an error of its own, or the server restarts in the middle, the outcome is uncertain: the job ends, nothing is sent again, and the bot says that it does not know. For a day, a new card for the same site says that an earlier send may already have gone out.
+**Never twice.** Chromium sends a request again by itself when it went out on a connection that was already there and that one breaks before the answer. It does so for payments and messages too, up to once for each connection it still has, and tells neither the page nor Pilot. With an invented site that breaks the line, on Chrome and Chromium, it did so nearly every time on a connection that was kept, busy with something else, or opened ahead, and in none of 5,000 tries on a new one. So an approved request leaves only like this:
+
+1. Pilot tells the browser to close all its connections, and waits until the browser confirms it. Without that word nothing leaves, and the job stops.
+2. Only that request goes. What the page was already loading gets up to a second to be on its way, and is cut after that. Whatever else the page wants to load waits until the site answered, because it would open a connection that the request could end up on. For the same reason the browser of a Pilot job starts with Chromium's «Preload pages» off, so none is opened ahead.
+3. When the page sends the very same request once more, also from a frame, from a worker or because the site sends it back to the same address, it is stopped before it leaves. The outcome is then uncertain, never «sent».
+4. The browser of a Pilot job does not use QUIC (HTTP/3), where Chromium can send again on a new connection as well. Chromium's source says so; it was not measured.
+
+This also cuts what the page was still loading at that moment, and the live connections that share a line with it (HTTP/2). Most pages load it again or connect again by themselves.
+
+Two things stay outside. Chromium can start a read of its own over right after the closing, and that could still open a connection the request ends up on: Pilot has no way to see it, and it was never met in the tests. And the site itself can still handle one request twice, and nobody can see that from the browser.
+
+If the site does not answer, answers with an error of its own, or the server restarts in the middle, the outcome is uncertain: the job ends, nothing is sent again, and the bot says that it does not know. For a day, a new card for the same site says that an earlier send may already have gone out.
 
 How many yeses 32 ordinary shapes of a request need. They are invented, written from how such sites are usually made and never tried on a real one, so this shows the rule and says nothing of how often it asks in practice.
 

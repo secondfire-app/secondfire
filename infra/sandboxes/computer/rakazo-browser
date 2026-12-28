@@ -541,6 +541,20 @@ FLAGS="--no-sandbox --disable-dev-shm-usage $GPU_FLAGS $LANGUAGE_FLAGS --no-firs
 # SECONDFIRE: freefall-engine
 # Nothing of a page outlives it, and nothing is sent for it later.
 FLAGS="$FLAGS --disable-features=BackForwardCache,FetchLaterAPI,BackgroundFetch"
+# Where Pilot works, a request must not end up on a connection that was opened ahead, or go over QUIC: there the
+# browser may send it again by itself. The setting is its own for «Preload pages», added to what the profile already
+# says, like the name of the agent. A browser without it does not start.
+if [ -n "${SECONDFIRE_PILOT_BROWSER:-}" ]; then
+  FLAGS="$FLAGS --disable-quic"
+  /usr/bin/python3 -I - "$ACTUAL_PROFILE/Default/Preferences" <<'PILOT' || exit 1
+import json, pathlib, sys
+place = pathlib.Path(sys.argv[1])
+place.parent.mkdir(parents=True, exist_ok=True)
+said = json.loads(place.read_text()) if place.exists() else {}
+said.setdefault("net", {})["network_prediction_options"] = 2
+place.write_text(json.dumps(said))
+PILOT
+fi
 # A Chromium profile records the last directory opened. Keep the original
 # browser on its own directory after switching back from an optional one.
 marker="$ACTUAL_PROFILE/.rakazo-return-profile"

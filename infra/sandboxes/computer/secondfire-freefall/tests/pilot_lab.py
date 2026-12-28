@@ -26,7 +26,10 @@ sys.path[:0] = [str(HERE.parent), str(COMPUTER)]
 
 # The managed browser starts with these: no page is kept for the Back button, and none leaves a request behind.
 # An invented site of this machine may also talk to another one, as two sites on the internet do.
-BROWSER_FLAGS = re.search(r"--disable-features=\S+", (COMPUTER / "rakazo-browser").read_text())[0].strip('"') + ",LocalNetworkAccessChecks"
+LAUNCHER = (COMPUTER / "rakazo-browser").read_text()
+BROWSER_FLAGS = re.search(r"--disable-features=\S+", LAUNCHER)[0].strip('"') + ",LocalNetworkAccessChecks"
+# And what it writes in the profile first, where Pilot works.
+SETTINGS = re.search(r"<<'PILOT'[^\n]*\n(.*?)\nPILOT\n", LAUNCHER, re.S)[1]
 
 import page_secrets  # noqa: E402
 import pilot_client  # noqa: E402
@@ -268,6 +271,11 @@ class Lab(Held):
     def starts(self, headless, flags):
         """Whether the browser that answers is this one: another test may have taken the same port a moment before."""
         self.port, self.profile = free_port(), tempfile.mkdtemp(prefix="pilot-lab-")
+        (Path(self.profile) / "Default").mkdir()
+        # The computer names the profile after the agent before that.
+        settings = Path(self.profile) / "Default/Preferences"
+        settings.write_text(json.dumps({"profile": {"name": "Agent", "using_default_name": False}}))
+        subprocess.run([sys.executable, "-I", "-c", SETTINGS, str(settings)], check=True)
         self.process = subprocess.Popen(
             [sys.executable, "-B", str(Path(__file__).with_name("browser_guard.py")), self.profile,
              os.environ["SECONDFIRE_PILOT_CHROMIUM"], f"--remote-debugging-port={self.port}",
