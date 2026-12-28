@@ -29,7 +29,8 @@ jobs:
         env:
           DATABASE_URL: postgres://test:test@127.0.0.1:5433/test
       - name: Inject a temporary type error to verify the check
-        run: echo 'export const typecheckProbe: number = "invalid"' > packages/core/src/secondfire-typecheck-probe.ts
+        run: |
+          echo 'export const typecheckProbe: number = "invalid"' > packages/core/src/secondfire-typecheck-probe.ts
       - run: pnpm check --continue=always --concurrency=2
       - name: Save typecheck cache
         if: github.event_name == 'push'
