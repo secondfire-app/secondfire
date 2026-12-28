@@ -3,9 +3,9 @@ import type { PrismaClient } from "@secondfire/db";
 import { lockOwner } from "@secondfire/db";
 import * as z from "zod";
 import { chatContent } from "../chat/content.js";
-import { found, textBody, title } from "../chat/http.js";
+import { textBody, title } from "../chat/schemas.js";
 import type { PilotActor } from "../data-levels.js";
-import { PilotPermissionError } from "../data-levels.js";
+import { found, PilotPermissionError } from "../permission-error.js";
 
 type Connection = Pick<PrismaClient, "$queryRaw" | "$executeRaw">;
 type State = "active" | "review" | "archived";

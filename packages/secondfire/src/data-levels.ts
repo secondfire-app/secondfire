@@ -37,17 +37,14 @@ import { pilotMemoryRunAllowed, withMemoryTurnTools } from "./memory/turn-tools.
 import { canUsePilotModel, personalModelSettings } from "./model-grants.js";
 import { companyModelLabel, gatewayModel } from "./models/config.js";
 import { withNewsTool } from "./news.js";
+import { PilotPermissionError } from "./permission-error.js";
 import { guardedPilotRuntime, pilotEnabled, pilotSecondfireMemoryEnabled } from "./runtime.js";
 
 export const dataLevels = z.enum(["pubblico", "privato", "riservato"]);
 export type DataLevel = z.infer<typeof dataLevels>;
 export type PilotActor = { userId: string; spaceId: string };
 
-export class PilotPermissionError extends ClientError {
-  constructor(kind: "BAD_REQUEST" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT", message: string) {
-    super(kind, message, "KOALA_PERMISSION_REFUSED", { details: { scope: "koala-permissions" } });
-  }
-}
+export { PilotPermissionError } from "./permission-error.js";
 
 export function maximumDataLevel(values: Iterable<DataLevel>): DataLevel {
   const levels = [...values];

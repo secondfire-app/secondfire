@@ -12,9 +12,8 @@ import {
 } from "@secondfire/db";
 import { chatContent } from "../chat/content.js";
 import type { ChatActor } from "../chat/http.js";
-import { found } from "../chat/http.js";
 import type { PilotActor } from "../data-levels.js";
-import { PilotPermissionError } from "../data-levels.js";
+import { found, PilotPermissionError } from "../permission-error.js";
 import { pilotEnabled } from "../runtime.js";
 import { johnnyEnabled, johnnyReviewer, mentionsJohnny } from "./protocol.js";
 import { requestReview } from "./review.js";

@@ -1,10 +1,1 @@
-{
-  "apps/api/src/routes": 42,
-  "apps/web/src/pages/settings": 42,
-  "apps/web/src/pages/shell/chat": 43,
-  "packages/adapter-kit/src": 41,
-  "packages/adapters/src/runs/tools": 49,
-  "packages/chat-ui/src": 41,
-  "packages/i18n/src": 42,
-  "scripts/secondfire": 44
-}
+{}

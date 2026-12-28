@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
+import { adjustedList } from "../secondfire/checks/baselines.mjs"; // SECONDFIRE: map
 import { findUnreferenced, readBaseline } from "./no-unreferenced-exports.mjs";
 
 test("flags an export only its own file mentions", () => {
@@ -25,7 +26,7 @@ test("flags an export only its own file mentions", () => {
 });
 
 test("the baseline matches today's unreferenced exports", () => {
-  const baseline = readBaseline();
+  const baseline = adjustedList("no-unreferenced-exports", readBaseline()); // SECONDFIRE: map
   const current = findUnreferenced();
   const allowed = new Set(baseline);
   assert.deepEqual(

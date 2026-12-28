@@ -28,6 +28,8 @@ jobs:
       - run: pnpm db:generate
         env:
           DATABASE_URL: postgres://test:test@127.0.0.1:5433/test
+      - name: Load chat HTTP first in a fresh module graph
+        run: node --import tsx --input-type=module -e 'await import("./packages/secondfire/src/chat/http.ts")'
       - run: pnpm check --continue=always --concurrency=2
       - if: ${{ !cancelled() }}
         run: pnpm exec tsrs -p scripts/secondfire/checks/tsconfig.json

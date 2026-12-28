@@ -1,9 +1,9 @@
 import type { PrismaClient } from "@secondfire/db";
 import { runAsTenant } from "@secondfire/db";
 import type { Context } from "hono";
-import * as z from "zod";
+import type * as z from "zod";
 import type { PilotActor } from "../data-levels.js";
-import { PilotPermissionError } from "../data-levels.js";
+import { found, PilotPermissionError } from "../permission-error.js";
 import { isJohnnyAccount } from "../runtime.js";
 import {
   currentWebAliasAccess,
@@ -12,21 +12,11 @@ import {
 } from "../web-alias-access.js";
 import type { WorkspaceChanges } from "../workspace-changes.js";
 import { pilotWorkspaceChanged } from "../workspace-changes.js";
+import { resourceId, uuid } from "./schemas.js";
 
 export const chatPath = "/api/secondfire";
-export const resourceId = z
-  .string()
-  .min(1)
-  .max(160)
-  .refine((value) => !value.includes("\u0000"));
-export const title = resourceId.trim().min(1);
-export const uuid = z.uuid();
-export const textBody = z
-  .string()
-  .trim()
-  .min(1)
-  .max(8000)
-  .refine((value) => !value.includes("\u0000"));
+export { found } from "../permission-error.js";
+export { resourceId, textBody, title, uuid } from "./schemas.js";
 export type ChatActor = PilotActor & { name: string };
 export type ChatDependencies = {
   prisma: PrismaClient;
@@ -109,9 +99,4 @@ export function pathId(c: Context, key: string) {
   const result = uuid.safeParse(c.req.param(key));
   if (!result.success) throw new PilotPermissionError("NOT_FOUND", "Elemento non trovato.");
   return result.data;
-}
-
-export function found<T>(value: T | undefined): T {
-  if (value === undefined) throw new PilotPermissionError("NOT_FOUND", "Elemento non trovato.");
-  return value;
 }
