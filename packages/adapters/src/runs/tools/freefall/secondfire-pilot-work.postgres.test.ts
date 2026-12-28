@@ -4265,6 +4265,28 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       expect([await holder(), await statusOf(card)]).toEqual(["user", "denied"]);
     });
 
+    it.each([
+      ["had the screen", true],
+      ["did not have it", false],
+    ])(
+      "ends no hold that they took after they left when they leave once more, and at first %s",
+      async (_name, open) => {
+        asksToSignIn();
+        const runId = await asked();
+        if (open) await takesScreen();
+        const { card } = await pending(runId);
+        const events = { ...deps().events, answerRunInput: () => Promise.reject(new Error("No")) };
+        await leaveSite({ ...deps(), events }, identity, SHOP);
+        expect([await holder(), await statusOf(card)]).toEqual(["none", "intended"]);
+        await takesScreen();
+        await leaveSite(deps(), identity, SHOP);
+        expect([await holder(), await statusOf(card)]).toEqual(["user", "denied"]);
+        await pollUntil(() => !machine.on.length && !closing(), {
+          ...{ intervalMs: 10, timeoutMs: 5_000, waitingFor: "their browser to go off" },
+        });
+      },
+    );
+
     it.each(
       ["are done", "skipped it", "were late", "pressed Stop"].flatMap((how) => [
         [how, "with the window open", true] as const,

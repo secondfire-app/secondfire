@@ -329,8 +329,19 @@ export const PILOT_HELD = Prisma.sql`c.id = p.computer_id AND c."controlHolder" 
   AND c."controlLeaseId" IS NOT NULL AND c."controlUserId" = p.user_id`;
 
 /**
+ * The turn of the person at this browser is over, whoever ends it: writes down the hold they have on the screen now, if
+ * any. Only the first time, because whoever ends it once more ends that very hold, and none they took since then.
+ * `p` is the run. The job comes first, as for whoever leaves a site.
+ */
+export const endPilotHold = (tx: Pick<Tx, "$executeRaw">, which: Prisma.Sql) => tx.$executeRaw`
+  UPDATE secondfire_pilot_runs p
+  SET browser = p.browser || jsonb_build_object('lease',
+    (SELECT c."controlLeaseId" FROM computers c WHERE ${PILOT_HELD}))
+  WHERE ${which} AND NOT p.browser ? 'lease'`;
+
+/**
  * A browser that a person has to themselves on a site they left. `card`: what still asks them to sign in there.
- * `lease`: their hold on the screen right now. One that they take later is another one.
+ * `lease`: the hold on the screen that they had when their turn ended. One that they took since then is another one.
  */
 type PilotLeft = {
   runId: string;
@@ -355,18 +366,18 @@ export async function leavePilotSite(tx: Tx, run: Whose, site: string): Promise<
       AND ${site} = ANY(sites)`;
   await dropLoginSignIns(tx, run, site);
   await tx.$executeRaw`DELETE FROM pilot_person_sign_ins s WHERE ${theirs(run, site)}`;
+  const there = Prisma.sql`w.run_id = p.run_id AND w.effect_id = p.browser->>'job'
+    AND p.browser ? 'person' AND p.browser ? 'id' AND w.space_id = ${run.spaceId}
+    AND w.user_id = ${run.userId} AND w.bot_id = ${run.botId} AND ${site} = ANY(w.sites)`;
+  await endPilotHold(tx, Prisma.sql`EXISTS (SELECT 1 FROM pilot_work w WHERE ${there})`);
   return tx.$queryRaw<PilotLeft[]>`
     SELECT w.run_id AS "runId", w.effect_id AS job, p.computer, p.boot,
       ${pilotComputerIn(Prisma.sql`p.browser`)} AS browser, p.browser->>'start' AS start, e.id AS card,
-      c."controlLeaseId" AS lease
-    FROM pilot_work w JOIN secondfire_pilot_runs p ON p.run_id = w.run_id
-      AND p.browser->>'job' = w.effect_id AND p.browser ? 'person' AND p.browser ? 'id'
-    LEFT JOIN computers c ON ${PILOT_HELD}
+      p.browser->>'lease' AS lease
+    FROM pilot_work w JOIN secondfire_pilot_runs p ON ${there}
     LEFT JOIN external_effects e ON e."runId" = w.run_id AND e.kind = 'pilot_work'
       AND e.status = 'intended' AND e.request #>> '{pilot,job}' = w.effect_id
-      AND e.request #> '{pilot,signIn}' IS NOT NULL
-    WHERE w.space_id = ${run.spaceId} AND w.user_id = ${run.userId} AND w.bot_id = ${run.botId}
-      AND ${site} = ANY(w.sites)`;
+      AND e.request #> '{pilot,signIn}' IS NOT NULL`;
 }
 
 /**
