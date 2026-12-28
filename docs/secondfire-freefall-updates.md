@@ -107,7 +107,7 @@ After the yes to a job the supervisor turns on a second computer, beside the bot
 
 It needs a Docker server where every computer has its own network. With `SANDBOX_SCREEN_NETWORK=internal`, where all share one, Pilot does no job. Several installations may use the same Docker server: each turns off only what is its own. In one installation one supervisor has Pilot: it holds `pilot-supervisor.lock` in the data folder for as long as it runs. A second one goes on with everything else, but turns on no computer of Pilot and clears none, says so in its log, and takes over once the first one is gone.
 
-**Updates.** A server asks the supervisor for sign-ins and files only when that supervisor says that it knows them. A supervisor of a version before does not know whose job a start is for, so with it Pilot opens nothing, nor does this supervisor turn on a computer for a server of a version before. **Update, or go back to an earlier version, only with Pilot off for every bot, no job of Pilot open and no computer of Pilot still to be turned off.** A job that waits for its person is open. A computer can still wait to be turned off when its job is over. Nothing waits when this gives `0` on the installation's database. The first line makes it fail, instead of giving a false `0`, for a role that may not see every row:
+**Updates.** A server asks the supervisor for sign-ins and files only when that supervisor says that it knows them. A supervisor of a version before does not know whose job a start is for, so with it Pilot opens nothing, nor does this supervisor turn on a computer for a server of a version before. The same goes for a supervisor, or an image of the computer, that does not say that it [makes sure of its browser](#what-stops-working-in-the-background) before the first page: update the server, the supervisor and the image together. **Update, or go back to an earlier version, only with Pilot off for every bot, no job of Pilot open and no computer of Pilot still to be turned off.** A job that waits for its person is open. A computer can still wait to be turned off when its job is over. Nothing waits when this gives `0` on the installation's database. The first line makes it fail, instead of giving a false `0`, for a role that may not see every row:
 
 ```sql
 SET row_security = off;
@@ -189,7 +189,7 @@ Pilot signs in once on each site in a job. A refused login goes to the person. W
 
 | State   | When                                                                                      | What the bot may say                      |
 | ------- | ----------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Tried   | It left once, the site answered, and nothing proves more                                  | That it was sent, and what the page shows |
+| Tried   | Pilot let it go once, the site answered, and nothing proves more                                  | That it was sent, and what the page shows |
 | Refused | The answer to it had a number from 400 to 499, also when the rest of the step is in doubt | That the site refused it                  |
 | Unknown | It may have left, and no sure answer came                                                 | That nobody knows                         |
 
@@ -310,7 +310,7 @@ If the site answers that it does not take the message (400 to 499), Pilot does n
 
 ### A request that waits for a yes
 
-When a gesture makes the page send something without a yes, Pilot keeps that very request in its hand, in the browser, just before it leaves. The card shows all of it. After the yes it leaves as it is, once, and the page gets the answer as if nothing had happened. Nothing is written again and nothing is pressed again.
+When a gesture makes the page send something without a yes, Pilot keeps that very request in its hand, in the browser, just before it leaves. The card shows all of it. After the yes Pilot lets it go as it is, one time, and the page gets the answer as if nothing had happened. Nothing is written again and nothing is pressed again.
 
 - **One at a time.** The first request of a gesture that can be shown waits. The others of the same gesture are refused, and the outcome says so. One that is too large, or that nobody can read for certain, is refused as well.
 - **Ten minutes.** Then the request is refused and the page is closed. The card and the history say that nobody answered and that it did not leave. The time was tried up to fourteen minutes on a real computer.
@@ -390,16 +390,23 @@ During a job a site cannot do these things. When a page looks half empty or says
 
 Everything is as before once the job is over, except for the pages that were closed.
 
-**Never twice.** Chromium sends a request again by itself when it went out on a connection that was already there and that one breaks before the answer. It does so for payments and messages too, up to once for each connection it still has, and tells neither the page nor Pilot. With an invented site that breaks the line, on Chrome and Chromium, it did so nearly every time on a connection that was kept, busy with something else, or opened ahead, and in none of 5,000 tries on a new one. So an approved request leaves only like this:
+**How often a request can go out.** Pilot lets an approved request go one time, and never tries again. That alone does not make it arrive one time: Chromium sends a request again by itself when the connection it went out on was already there and breaks before the answer. It does so for payments and messages too, up to once for each connection it still has, and tells neither the page nor Pilot. With an invented site that breaks the line, on Chrome and Chromium, it did so nearly every time on a connection that was kept, busy with something else, or opened ahead, and in none of 5,000 tries on a new one. Pilot lowers that risk like this. It does not take it away:
 
-1. Pilot tells the browser to close all its connections, and waits until the browser confirms it. Without that word nothing leaves, and the job stops.
-2. Only that request goes. What the page was already loading gets up to a second to be on its way, and is cut after that. Whatever else the page wants to load waits until the site answered, because it would open a connection that the request could end up on. For the same reason the browser of a Pilot job starts with Chromium's «Preload pages» off, so none is opened ahead.
-3. When the page sends the very same request once more, also from a frame, from a worker or because the site sends it back to the same address, it is stopped before it leaves. The outcome is then uncertain, never «sent».
-4. The browser of a Pilot job does not use QUIC (HTTP/3), where Chromium can send again on a new connection as well. Chromium's source says so; it was not measured.
+1. Before the first page of a job, Pilot asks the browser that is really open, not its files, for two things: that it opens no connection ahead (Chromium's own setting «Preload pages», which Pilot turns off in the profile in use) and that it was started without QUIC (HTTP/3), over which Chromium can send again on a new connection as well. Chromium's source says that of QUIC; it was not measured. Without both answers no page opens, and the job is over.
+2. Right before the request goes, Pilot tells the browser to close all its connections, and then asks it a question. The browser answers in order, so the answer says that the closing was done before. It does not say that no connection was opened since.
+3. Only that request goes. What the page was already loading gets up to a second to be on its way, and is cut after that. Whatever else the page wants to load waits until the site answered, because it would open a connection that the request could end up on.
+4. All this has three seconds in all, looked at once more right before the request goes. Past them nothing leaves, and the job stops.
+5. When the page sends the very same request once more, also from a frame, from a worker or because the site sends it back to the same address, it is stopped before it leaves. The outcome is then uncertain, never «sent».
 
 This also cuts what the page was still loading at that moment, and the live connections that share a line with it (HTTP/2). Most pages load it again or connect again by themselves.
 
-Two things stay outside. Chromium can start a read of its own over right after the closing, and that could still open a connection the request ends up on: Pilot has no way to see it, and it was never met in the tests. And the site itself can still handle one request twice, and nobody can see that from the browser.
+**What stays possible.** The same request can still reach the site twice, and Pilot would not see it:
+
+- **HTTP/2.** Chromium has more reasons there to send again, also on a new connection: when the site refuses the stream, or when the line stays silent.
+- **A read of the browser itself.** Chromium can start one of its own over right after the closing, or make one that belongs to no page. That can open a connection, and the request can end up on it. It did not happen in the tests of an ordinary send. When it was brought about on purpose, it did.
+- **The site.** It can handle one request twice.
+
+Pilot watches what the network of the browser says of a request, not what arrives at the site. It says «sent» only once it saw an answer. When it saw none, or the browser gave an error as it was told to let the request go, the outcome is uncertain: only the browser's word that it was not holding that request any more counts as «did not leave». The first two are to be closed before Pilot is used on real sites, with a narrower way out of the network for that browser.
 
 If the site does not answer, answers with an error of its own, or the server restarts in the middle, the outcome is uncertain: the job ends, nothing is sent again, and the bot says that it does not know. For a day, a new card for the same site says that an earlier send may already have gone out.
 

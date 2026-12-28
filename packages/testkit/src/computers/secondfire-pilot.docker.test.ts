@@ -461,10 +461,9 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     const { runId } = await write("cut");
     await answer(runId, [pilotCardTexts.job], true);
     await answer(runId, signIn, true, async () => {
-      // On either of these the browser could send it again by itself.
-      expect(JSON.parse(docker("exec", pilot(), "python3", "-I", "-c", WITHOUT))).toEqual([
-        [true, true],
-      ]);
+      // On either of these the browser could send it again by itself. It writes its settings down when it likes.
+      const without = () => JSON.parse(docker("exec", pilot(), "python3", "-I", "-c", WITHOUT));
+      await expect.poll(without, { timeout: 30_000, interval: 1_000 }).toEqual([[true, true]]);
     });
     await answer(runId, draft, true);
     expect((await ended(runId)).status).toBe("completed");

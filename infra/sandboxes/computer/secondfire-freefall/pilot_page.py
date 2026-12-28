@@ -22,7 +22,7 @@ from pilot_draft import Draft, fits
 from pilot_end import LEAVES_S, QUIET_S
 from pilot_hand import cookies, place
 from pilot_own import Own
-from pilot_send import Login, Repeats
+from pilot_send import Login, Repeats, sure_of
 
 PAGE = "async function (...args) {{\n{}\n{}\nreturn _pilot(...args);\n}}".format(
     *((Path(__file__).resolve().parent / name).read_text(encoding="utf-8") for name in ("pilot_draft.js", "pilot.js")))
@@ -860,6 +860,8 @@ def step(browser, port, args, check_input, gate=None, known=set):
         check_input(0 if since is None else max(0, int(time.time() * 1000) - since))
         told = () if gate else known()
         if gate:
+            if args["op"] == "start":
+                sure_of(gate.client)
             gate.open()
         if args.get("reopen"):
             reopen(browser, port, args, check_input, gate)

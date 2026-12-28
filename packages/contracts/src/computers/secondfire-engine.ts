@@ -356,8 +356,11 @@ export const PilotComputerCommandSchema = z.union([
   /** Turns off the one this start may have got, or this job when no start is named, when nobody heard which it is. */
   PilotComputerJob.extend({ start: z.uuid().optional(), off: z.literal(true) }),
 ]);
-/** What a supervisor knows beside the pages of a job. It is only told, or asked for, what it said it knows. */
-export const PILOT_KNOWS = ["sign-ins", "files", "person", "slow", "wrong"];
+/**
+ * What a supervisor knows beside the pages of a job. It is only told, or asked for, what it said it knows. `once`: it
+ * turns on no computer whose browser may send a request again by itself, and without that word no job starts.
+ */
+export const PILOT_KNOWS = ["sign-ins", "files", "person", "slow", "wrong", "once"];
 /** Where a job's requests go. `botId`: the name this computer is known by, which is no bot's. */
 export const PilotComputerSchema = z.strictObject({
   id: z.string().min(1).max(64),
