@@ -253,7 +253,7 @@ export async function pilotPage(job: Job) {
   const run = { ...ctx.run, id: ctx.runId };
   const [first, browser] = await Promise.all([
     ownScreen(ctx, computer, null),
-    pilotBrowser(prisma, ctx.runId, id),
+    pilotBrowser(prisma, ctx.runId, id).then((own) => own?.browser),
   ]);
   if (!first || !browser) throw new PilotStopped("closed");
   const scope = JSON.stringify(first);

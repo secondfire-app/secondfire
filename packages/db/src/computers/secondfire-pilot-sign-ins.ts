@@ -319,7 +319,18 @@ export function pilotSignedInSites(
     ORDER BY site`;
 }
 
-/** A browser that a person has to themselves on a site they left. `card`: what still asks them to sign in there. */
+/** Pilot's computer alone, of what `secondfire_pilot_runs.browser` says beside it. */
+export const pilotComputerIn = (browser: Prisma.Sql) =>
+  Prisma.sql`${browser} - '{job,person,start,lease}'::text[]`;
+
+/** The hold that the person of this run has on the screen of its computer: `p` is the run, and `c` the computer. */
+export const PILOT_HELD = Prisma.sql`c.id = p.computer_id AND c."controlHolder" = 'user'
+  AND c."controlLeaseId" IS NOT NULL AND c."controlUserId" = p.user_id`;
+
+/**
+ * A browser that a person has to themselves on a site they left. `card`: what still asks them to sign in there.
+ * `lease`: their hold on the screen right now. One that they take later is another one.
+ */
 type PilotLeft = {
   runId: string;
   job: string;
@@ -328,6 +339,7 @@ type PilotLeft = {
   browser: PilotComputer;
   start: string | null;
   card: string | null;
+  lease: string | null;
 };
 
 /**
@@ -344,9 +356,11 @@ export async function leavePilotSite(tx: Tx, run: Whose, site: string): Promise<
   await tx.$executeRaw`DELETE FROM pilot_person_sign_ins s WHERE ${theirs(run, site)}`;
   return tx.$queryRaw<PilotLeft[]>`
     SELECT w.run_id AS "runId", w.effect_id AS job, p.computer, p.boot,
-      p.browser - 'job' - 'person' - 'start' AS browser, p.browser->>'start' AS start, e.id AS card
+      ${pilotComputerIn(Prisma.sql`p.browser`)} AS browser, p.browser->>'start' AS start, e.id AS card,
+      c."controlLeaseId" AS lease
     FROM pilot_work w JOIN secondfire_pilot_runs p ON p.run_id = w.run_id
       AND p.browser->>'job' = w.effect_id AND p.browser ? 'person' AND p.browser ? 'id'
+    LEFT JOIN computers c ON ${PILOT_HELD}
     LEFT JOIN external_effects e ON e."runId" = w.run_id AND e.kind = 'pilot_work'
       AND e.status = 'intended' AND e.request #>> '{pilot,job}' = w.effect_id
       AND e.request #> '{pilot,signIn}' IS NOT NULL

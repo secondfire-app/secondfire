@@ -57,7 +57,7 @@ export async function personTurn(
 /** The person gave the browser back. Their keyboard and mouse are taken off it before anything else. */
 export async function takeBack(ctx: RunContext, computer: ComputerRef, job: string) {
   const { prisma } = ctx.deps;
-  const browser = await pilotBrowser(prisma, ctx.runId, job);
+  const { browser, lease } = (await pilotBrowser(prisma, ctx.runId, job)) ?? {};
   if (browser)
     // When it does not answer, the end of that browser comes next all the same.
     await bestEffort(
@@ -67,7 +67,7 @@ export async function takeBack(ctx: RunContext, computer: ComputerRef, job: stri
         pilotBoot: browser.boot,
       }),
     );
-  await freeScreen(ctx.deps, ctx.computer.stored.id, ctx.run.userId, ctx.context, "done");
+  await freeScreen(ctx.deps, ctx.computer.stored.id, lease, ctx.context, "done");
 }
 
 /**

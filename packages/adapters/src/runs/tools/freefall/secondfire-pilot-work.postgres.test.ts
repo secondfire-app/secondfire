@@ -580,12 +580,12 @@ describePostgres("A Pilot job on PostgreSQL", () => {
   };
   const pending = async (runId: string) =>
     (await cards(runId)).filter(({ card }) => card.status === "pending").at(-1)!;
-  /** The person's answer to the card in the chat, and what the run does with it. */
+  /** The person's answer to the card in the chat, and what the run does with it. `before`: it goes on. */
   const answer = async (
     runId: string,
     value: string,
     answeredByUserId = identity.userId,
-    more: { expired?: true } = {},
+    { before, ...more }: { expired?: true; before?: () => Promise<unknown> } = {},
   ) => {
     const { messageId, card } = await pending(runId);
     const { spaceId, threadId } = identity;
@@ -599,6 +599,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       answer: value,
       ...more,
     });
+    await before?.();
     return work(runId);
   };
   const expire = (runId: string) => answer(runId, "deny", identity.userId, { expired: true });
@@ -732,6 +733,9 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       stuck: false,
     });
     later.clear();
+    // Whoever had the screen in the test before has it no more.
+    const nobody = { controlHolder: "none", controlLeaseId: null, controlUserId: null };
+    await system.computer.update({ where: { id: computerId }, data: nobody });
     await switchTo(true);
   });
   afterEach(async () => {
@@ -1108,9 +1112,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(own).toBeDefined();
     const other = randomUUID();
     expect(await keepPilotBrowser(system, runId, job, other)).toBe(false);
-    expect(await keepPilotBrowser(system, runId, job, other, { ...own!, id: "another" })).toBe(
-      false,
-    );
+    const another = { ...own!.browser, id: "another" };
+    expect(await keepPilotBrowser(system, runId, job, other, another)).toBe(false);
     expect(await pilotBrowser(system, runId, job)).toEqual(own);
     // Another one of it is gone, and says so late.
     await leavePilotBrowser(system, runId, job, "another");
@@ -3770,6 +3773,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
         data: {
           controlHolder: "user",
           controlLeaseId: randomUUID(),
+          controlLeaseExpiresAt: new Date(Date.now() + 60_000),
           controlUserId: identity.userId,
           controlBotId: identity.botId,
         },
@@ -4188,10 +4192,51 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       expect(availableAt!.getTime()).toBeLessThanOrEqual(Date.now());
       const next = (more?: object) =>
         runAsSystem("next", () => closePilotBrowserLater({ ...deps(), ...more }, payload));
-      await expect(next({ events })).rejects.toThrow("No");
+      const again = { name: "RetryJobLaterError", held: true };
+      await expect(next({ events })).rejects.toMatchObject(again);
       expect([machine.on, await statusOf(card)]).toEqual([[], "intended"]);
+      // Nor when it is not taken, which is no error.
+      const deaf = { ...events, answerRunInput: async () => false };
+      await expect(next({ events: deaf })).rejects.toMatchObject(again);
       await next();
       expect(await statusOf(card)).toBe("denied");
+      await next();
+    });
+
+    it("ends the hold they had when they left, and none that they took before their card had its answer", async () => {
+      asksToSignIn();
+      const runId = await asked();
+      await takesScreen();
+      const { card } = await pending(runId);
+      const events = { ...deps().events, answerRunInput: () => Promise.reject(new Error("No")) };
+      await leaveSite({ ...deps(), events }, identity, SHOP);
+      expect([await holder(), await statusOf(card)]).toEqual(["none", "intended"]);
+      const { payload } = closing()!;
+      await takesScreen();
+      await runAsSystem("next", () => closePilotBrowserLater(deps(), payload));
+      expect([await holder(), await statusOf(card)]).toEqual(["user", "denied"]);
+    });
+
+    it.each(
+      ["are done", "skipped it", "were late", "pressed Stop"].flatMap((how) => [
+        [how, "with the window open", true] as const,
+        [how, "with it closed", false] as const,
+      ]),
+    )("ends no hold that they took after they %s %s", async (how, _name, open) => {
+      asksToSignIn();
+      signsIn();
+      const runId = await asked();
+      if (open) await takesScreen();
+      const before = async () => {
+        await takesScreen();
+        if (how === "pressed Stop")
+          await stopThreadRuns(deps(), actor() as never, { kind: "bot", ...identity });
+      };
+      const expired = how === "were late" || undefined;
+      await answer(runId, how === "are done" ? "allow" : "deny", identity.userId, {
+        ...{ before, expired },
+      });
+      expect(await holder()).toBe("user");
     });
 
     it.each([

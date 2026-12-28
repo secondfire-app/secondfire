@@ -1,12 +1,18 @@
 import type { PilotComputer } from "@rakazo/contracts";
 import { PILOT_SITES_MAX, PilotPlanSchema } from "@rakazo/contracts";
 import { ClientError, isRecord } from "@rakazo/core";
-import type { Prisma } from "../database/client.js";
+import { Prisma } from "../database/client.js";
 import { pilotActivation } from "./secondfire-freefall-access.js";
 import type { PilotAnswer } from "./secondfire-pilot-history.js";
 import { recordPilotAnswer } from "./secondfire-pilot-history.js";
 import type { PilotUsedLogin } from "./secondfire-pilot-logins.js";
-import { PILOT_HANDED, PILOT_JOB_OPEN, pilotKeysStay } from "./secondfire-pilot-sign-ins.js";
+import {
+  PILOT_HANDED,
+  PILOT_HELD,
+  PILOT_JOB_OPEN,
+  pilotComputerIn,
+  pilotKeysStay,
+} from "./secondfire-pilot-sign-ins.js";
 
 type Tx = Pick<Prisma.TransactionClient, "$queryRaw" | "$executeRaw">;
 type Run = { id: string; spaceId: string; userId: string; botId: string };
@@ -65,6 +71,13 @@ export async function answerPilotWork(
 ) {
   const { data: plan } = PilotPlanSchema.safeParse(isRecord(request) ? request.pilot : undefined);
   if (plan) await recordPilotAnswer(tx, run, { id, plan, ...answer });
+  // Whoever ends their turn later ends this very hold on the screen, if any, and none they took after their answer.
+  if (plan?.signIn && plan.job)
+    await tx.$executeRaw`
+      UPDATE secondfire_pilot_runs p
+      SET browser = p.browser || jsonb_build_object('lease',
+        (SELECT c."controlLeaseId" FROM computers c WHERE ${PILOT_HELD}))
+      WHERE p.run_id = ${run.id} AND p.browser->>'job' = ${plan.job}`;
   if (!answer.allowed) return endPilotWork(tx, [run.id]);
   if (!plan) throw new ClientError("CONFLICT", "This permission for Pilot is no longer available.");
   if (plan.job) {
@@ -166,16 +179,19 @@ export async function pilotTurnTaken(db: Tx, runId: string, job: string) {
 
 /**
  * Which of these runs, stopped now, had asked its person to sign in, and that person still holds the screen. They held
- * it for Pilot's browser alone. A Stop answers an open card with a no before anyone reads this.
+ * it for Pilot's browser alone. A Stop answers an open card with a no before anyone reads this, and says nothing of a
+ * hold. Who answered before may have taken another one since then.
  */
 export async function pilotTurnScreens(db: Tx, runIds: string[]) {
   return db.$queryRaw<Array<{ runId: string; leaseId: string }>>`
     SELECT p.run_id AS "runId", c."controlLeaseId" AS "leaseId"
-    FROM secondfire_pilot_runs p JOIN computers c ON c.id = p.computer_id
-    WHERE p.run_id = ANY(${runIds}) AND c."controlHolder" = 'user'
-      AND c."controlLeaseId" IS NOT NULL AND c."controlUserId" = p.user_id AND EXISTS (
+    FROM secondfire_pilot_runs p JOIN computers c ON ${PILOT_HELD}
+    WHERE p.run_id = ANY(${runIds})
+      AND (p.browser ? 'lease' AND p.browser->>'lease' IS DISTINCT FROM c."controlLeaseId") IS NOT TRUE
+      AND EXISTS (
         SELECT 1 FROM external_effects e WHERE e."runId" = p.run_id AND e.kind = 'pilot_work'
-          AND e.status IN ('intended', 'denied') AND e.request #> '{pilot,signIn}' IS NOT NULL)`;
+          AND e.status IN ('intended', 'denied') AND e.request #> '{pilot,signIn}' IS NOT NULL
+          AND e.request #>> '{pilot,job}' = p.browser->>'job')`;
 }
 
 /** What a job did so far, for its report, even once its permission no longer holds. */
@@ -269,20 +285,21 @@ export async function keepPilotBrowser(
 
 /**
  * This computer of the job is surely off. The job is over, or goes on in another one, not known yet, and one that is
- * known by now stays.
+ * known by now stays. So does the hold on the screen that whoever ends the person's turn still has to end.
  */
 export async function leavePilotBrowser(db: Tx, runId: string, job: string, id: string) {
   await db.$executeRaw`
-    UPDATE secondfire_pilot_runs SET browser = jsonb_build_object('job', browser->'job')
+    UPDATE secondfire_pilot_runs SET browser = browser - ARRAY(
+      SELECT jsonb_object_keys(browser) EXCEPT SELECT unnest('{job,lease}'::text[]))
     WHERE run_id = ${runId} AND browser->>'job' = ${job} AND browser->>'id' = ${id}`;
 }
 
 /** Also once the job has no permission any more: its end has to find it. */
 export async function pilotBrowser(db: Tx, runId: string, job: string) {
-  const [row] = await db.$queryRaw<Array<{ browser: PilotComputer }>>`
-    SELECT browser - 'job' - 'person' - 'start' AS browser FROM secondfire_pilot_runs
+  const [row] = await db.$queryRaw<Array<{ browser: PilotComputer; lease: string | null }>>`
+    SELECT browser->>'lease' AS lease, ${pilotComputerIn(Prisma.sql`browser`)} AS browser FROM secondfire_pilot_runs
     WHERE run_id = ${runId} AND browser->>'job' = ${job} AND browser ? 'id'`;
-  return row?.browser;
+  return row;
 }
 
 /** The person's own turn at the browser of a job: `id` is the card that asks them. Over once it is answered or late. */
@@ -326,7 +343,7 @@ export async function pilotBrowserOn(
       ON l."computerId" = ${computerId} AND l."botId" = ${botId}
     LEFT JOIN secondfire_pilot_bots b ON b.bot_id = ${botId}
     LEFT JOIN LATERAL (
-      SELECT p.browser - 'job' - 'person' - 'start' AS browser, p.browser ? 'person' AS theirs, w.activation, w.run_id,
+      SELECT ${pilotComputerIn(Prisma.sql`p.browser`)} AS browser, p.browser ? 'person' AS theirs, w.activation, w.run_id,
         w.effect_id, w.handed
       FROM pilot_work w JOIN secondfire_pilot_runs p ON p.run_id = w.run_id
       JOIN runs r ON r.id = w.run_id
