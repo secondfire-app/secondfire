@@ -110,6 +110,24 @@ function Subject({ subject }: { subject: CardSubject }) {
   );
 }
 
+/** The way to the card. Without a network it can be read there, and nothing more. */
+function OpenCard({ card }: { card: DashboardCardItem }) {
+  const online = useOnline();
+  return (
+    <div className="look-actions">
+      {online ? null : (
+        <span className="look-off">
+          <WifiOff aria-hidden="true" />
+          <Trans>Without a network you can read, not decide</Trans>
+        </span>
+      )}
+      <Link className="look-button" data-tone="open" to={cardPath(card.id)}>
+        {online ? <Trans>Read and decide</Trans> : <Trans>Open</Trans>}
+      </Link>
+    </div>
+  );
+}
+
 /** The request to read first. It is decided on its card, never from here. */
 export function RequestCard({
   card,
@@ -129,7 +147,6 @@ export function RequestCard({
   /** Under the bot drawn large, with room for all it asks. */
   alone?: boolean;
 }) {
-  const online = useOnline();
   const subject = cardSubject(card.block);
   return (
     <article className={cn("look-ask", alone && "look-ask-alone")}>
@@ -156,17 +173,7 @@ export function RequestCard({
           </span>
         </p>
       ) : null}
-      <div className="look-actions">
-        {online ? null : (
-          <span className="look-off">
-            <WifiOff aria-hidden="true" />
-            <Trans>Without a network you can read, not decide</Trans>
-          </span>
-        )}
-        <Link className="look-button" data-tone="open" to={cardPath(card.id)}>
-          {online ? <Trans>Read and decide</Trans> : <Trans>Open</Trans>}
-        </Link>
-      </div>
+      <OpenCard card={card} />
     </article>
   );
 }
@@ -227,11 +234,7 @@ export function WholeRequest({
           <p key={index}>{paragraph}</p>
         ))}
       </div>
-      <div className="look-actions">
-        <Link className="look-button" data-tone="open" to={cardPath(card.id)}>
-          <Trans>Read and decide</Trans>
-        </Link>
-      </div>
+      <OpenCard card={card} />
     </article>
   );
 }

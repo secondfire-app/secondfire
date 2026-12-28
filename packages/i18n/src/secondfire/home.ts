@@ -23,7 +23,8 @@ export function hourText(hour: number): string {
 }
 
 export function greetingText(now: Date, name: string): string {
-  const part = partOfDay(now);
+  // In Italian it is «buongiorno» until after lunch.
+  const part = partOfDay(now, locale().startsWith("it") ? 13 : 12);
   if (part === "morning") return name ? t`Good morning, ${ph({ name })}.` : t`Good morning.`;
   if (part === "afternoon") return name ? t`Good afternoon, ${ph({ name })}.` : t`Good afternoon.`;
   return name ? t`Good evening, ${ph({ name })}.` : t`Good evening.`;

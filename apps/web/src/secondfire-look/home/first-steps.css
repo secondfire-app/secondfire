@@ -108,6 +108,10 @@
     padding: 13px 10px 6px;
   }
 
+  .look-steps-brief > ul {
+    margin-top: 7px;
+  }
+
   .look-steps-brief li {
     min-height: 3.375rem;
   }

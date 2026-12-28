@@ -1874,6 +1874,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - A number appears only after its read succeeded. A failed read says so and offers a retry. A part with nothing to show is left out.
 - A job goes by the name of its automation or by the words of the person who asked. The product starts some jobs with a text for the model: `jobRequest` recognizes those, and Home names them itself. A finished chat shows the bot's last message.
 - The amber color and the words «waits for you» appear only when the bot can be waiting for this person alone. Otherwise the bot waits for an answer.
+- The box where Home lets a person write to a bot holds the draft of that bot's chat, saved at every key. Only the chat sends it.
 - A job that did not succeed shows the reason the app already gives in the chat. **Retry** appears only where the server says the run can be retried.
 - On pages other than the chats the frame hosts the search, the settings and the other dialogs, so they open without loading a chat. If the new look cannot load, a notice offers the way back.
 - A person can spend the day without opening a chat, so the frame also does there what the chats do for an account. It settles the language, the time zone and the computer of the bots, and says when the credits are over. Both use what the app has already read.
@@ -1902,6 +1903,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/components/WindowChrome.tsx`, `apps/web/src/lib/platform/desktop.ts`, `apps/web/src/lib/pages/page-header.ts` and `apps/web/src/pages/settings/PeerMessagesOverlay.tsx` — Move the desktop window controls to the frame, except in full-screen panels.
 - `apps/web/src/components/account/OnboardingChecklist.tsx` — Shares the dismissal of the first steps with Home.
 - `apps/web/src/lib/bootstrap.ts` — Skips the first chat read when the page opens on Home and adds the card page to the enabled labs.
+- `apps/web/src/lib/pages/pages.ts` — Paints a page built by a bot again when the look changes.
 - `apps/web/src/lib/preferences/bots-sidebar-pref.ts` and `apps/web/src/pages/shell/resizable-side-panel.tsx` — Leave the chats the room the bar takes.
 - `apps/web/src/lib/preferences/ui-appearance.ts` — Gives the browser's own bar the color of the frame.
 - `apps/web/src/lib/spaces/last-chat.ts` — Exports the last chat for the bar and for the way back from Home.

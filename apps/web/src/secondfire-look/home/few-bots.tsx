@@ -5,7 +5,7 @@ import { clockText, dateText } from "@secondfire/i18n/secondfire-home";
 import { Plus } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { openNewBot } from "../look-dialogs";
-import { BotTile, isFirstDay } from "./bot-tile";
+import { BotTile, isFirstDay, knowsFirstDay } from "./bot-tile";
 import { FirstSteps, useFirstSteps } from "./first-steps";
 import { DataTime, Greeting } from "./home-head";
 import type { HomeParts } from "./home-page";
@@ -18,8 +18,10 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
   const { bots, starts, readings } = home;
   const [bot] = bots;
   const alone = bots.length === 1;
-  const steps = useFirstSteps(alone && home.me !== undefined && !home.me.webAliasRestricted);
+  const settled = !alone || knowsFirstDay(home);
   const first = alone && bot !== undefined && isFirstDay(bot, home);
+  const checklist = useFirstSteps(alone && home.me !== undefined && !home.me.webAliasRestricted);
+  const steps = settled ? checklist : null;
   // What a bot asks, does and has done is in its own tile. The day adds what starts by itself.
   const today = day.some(({ marks }) => marks.some(({ routineId }) => routineId !== undefined));
   const hasDay = Boolean(readings.automations.missing) || today || starts.tomorrow.length > 0;
@@ -27,12 +29,12 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
     <>
       <header className="look-head look-head-few">
         <Greeting now={now}>
-          <News home={home} now={now} first={first} />
+          {settled ? <News home={home} now={now} first={first} /> : dateText(now)}
         </Greeting>
         <p>
           <DataTime home={home} />
         </p>
-        {first ? null : <NewBotButton home={home} />}
+        {settled && !first ? <NewBotButton home={home} /> : null}
       </header>
       <div
         className="look-few"
@@ -49,6 +51,7 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
             layout={layout}
             room={room}
             alone={alone}
+            placed={settled}
             first={first}
             onFailed={() => onList("failed")}
           />

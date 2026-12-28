@@ -9,10 +9,11 @@ export function sameDay(a: Date, b: Date): boolean {
 
 type PartOfDay = "morning" | "afternoon" | "evening";
 
-export function partOfDay(now: Date): PartOfDay {
+/** A language that says «good morning» past noon gives its own hour for the afternoon. */
+export function partOfDay(now: Date, afternoonFrom = 12): PartOfDay {
   const hour = now.getHours();
-  if (hour >= 5 && hour < 13) return "morning";
-  return hour >= 13 && hour < 18 ? "afternoon" : "evening";
+  if (hour < 5 || hour >= 18) return "evening";
+  return hour < afternoonFrom ? "morning" : "afternoon";
 }
 
 /** How long something has waited, in the largest whole unit. */

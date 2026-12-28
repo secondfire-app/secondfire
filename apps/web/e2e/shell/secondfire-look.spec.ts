@@ -58,6 +58,11 @@ test("Home leads to the card that waits, and an unsent text outlives both change
   await captureScreenshot(page, testInfo, "new-look-home-light");
   await page.emulateMedia({ colorScheme: "dark" });
   await captureScreenshot(page, testInfo, "new-look-home-dark");
+  // Home writes to the only bot in the box of its chat, so the same text goes on there.
+  const box = home.getByRole("textbox");
+  await expect(box).toHaveValue(unsent);
+  const longer = `${unsent}, and by when`;
+  await box.fill(longer);
   await home.getByRole("link", { name: "Read and decide", exact: true }).click();
   const cards = page.getByTestId("dashboard-page");
   const deny = cards.getByRole("button", { name: "Deny", exact: true });
@@ -65,10 +70,10 @@ test("Home leads to the card that waits, and an unsent text outlives both change
   await expect(deny).toHaveCount(0);
 
   await bar.getByRole("link", { name: "Chat", exact: true }).click();
-  await expect(composer).toHaveValue(unsent);
+  await expect(composer).toHaveValue(longer);
   await bar.getByRole("button", { name: "Settings", exact: true }).click();
   await settings.getByTestId("new-look-switch").click();
   await expect(bar).toHaveCount(0);
   await settings.getByRole("button", { name: "Close user settings" }).click();
-  await expect(composer).toHaveValue(unsent);
+  await expect(composer).toHaveValue(longer);
 });

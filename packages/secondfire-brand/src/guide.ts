@@ -42,7 +42,7 @@ Se un lavoro di oggi non è riuscito, Inizio lo dice in una riga. Premila per le
 
 Aprire Inizio non segna nessuna chat come letta. Se leggi **Non aggiornato**, i dati non sono recenti: premi **Riprova**.
 
-Con uno o due bot, ogni bot ha un riquadro dove scrivere. Il testo passa nella sua chat, e da lì lo invii tu.
+Con uno o due bot, ogni bot ha un riquadro dove scrivere. Quello che scrivi lo ritrovi nella sua chat, e da lì lo invii tu.
 
 Se i crediti sono finiti, lo leggi in fondo a ogni pagina. Con **Guarda i consumi** vedi come li hai usati. Se gestisci i pagamenti, trovi anche **Aggiungi crediti**.
 

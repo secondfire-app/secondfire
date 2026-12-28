@@ -13,14 +13,14 @@ import {
 } from "@secondfire/i18n/secondfire-home";
 import { cn, FieldLabel } from "@secondfire/ui-web";
 import { ArrowUp, Check } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useId, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { stopPilotChat } from "../../components/computers/secondfire-pilot";
-import { appendComposerDraftText } from "../../lib/composer/composer-draft";
 import { useSave } from "../../lib/query/query";
 import { spaceChanged } from "../../lib/query/space-changes";
 import { isComposingKey } from "../../pages/shell/shell-shortcuts";
 import { useWindowSpaceId } from "../look-reads";
+import { useChatDraft } from "./chat-draft";
 import { botColor } from "./day-tile";
 import type { HomeParts } from "./home-page";
 import { FailedLine, ScreenRow, spacesWaiting, WaitingSpaces } from "./needs-you-tile";
@@ -36,6 +36,15 @@ export const isFirstDay = (bot: Bot, { readings, needs, jobs, tried }: HomeModel
   jobs.working.every(({ run }) => run.trigger === "created") &&
   (needs?.cards.every(isOpening) ?? true);
 
+/**
+ * Whether Home can already tell. A real request, or a stop at a screen, says at once that the bot
+ * is not new. Otherwise its jobs say it, so what differs on the first day waits for them.
+ */
+export const knowsFirstDay = ({ readings, needs }: HomeModel) =>
+  readings.bot.missing !== "waiting" ||
+  Boolean(needs?.screens.length) ||
+  needs?.cards.every(isOpening) === false;
+
 /** One bot: what it asks, does and has done, and where to write to it. */
 export function BotTile({
   bot,
@@ -44,11 +53,14 @@ export function BotTile({
   layout,
   room,
   alone,
+  placed,
   first,
   onFailed,
 }: Pick<HomeParts, "home" | "now" | "layout" | "room"> & {
   bot: Bot;
   alone: boolean;
+  /** Alone, where the bot stands depends on what there is to say about it. */
+  placed: boolean;
   first: boolean;
   onFailed: () => void;
 }) {
@@ -62,12 +74,11 @@ export function BotTile({
   // Without the card page nothing says what a bot asks, but in the person's own chat it asks them.
   const waits = cards.length > 0 || atScreen || (!home.cardPage && stopped === "you");
   const known = !reading.missing;
-  // Alone, where the bot stands depends on what there is to say about it, so its place waits too.
-  const placed = !alone || !cards.every(isOpening) || atScreen || reading.missing !== "waiting";
   // With nothing to read about it, the bot stands in the middle with the place to write below it.
   const centred = first || (alone && known && !waits && !job);
   const spaceName = home.spaces.length > 1 ? (home.roster?.current.name ?? null) : null;
-  const card = first ? undefined : cards[0];
+  const threadKey = chatThreadKey(`bot:${bot.id}`, bot.threadId);
+  const card = placed && !first ? cards[0] : undefined;
   const amount = cards.length - 1;
   const Card = alone && layout !== "narrow" ? WholeRequest : RequestCard;
   const size = first ? 132 : !alone ? 68 : !centred && room && room.height < 760 ? 98 : 118;
@@ -119,14 +130,20 @@ export function BotTile({
           </>
         ) : atScreen ? (
           <ScreenRow bot={bot} />
-        ) : job && !first ? (
+        ) : job && placed && !first ? (
           <AtWork job={job} />
         ) : placed && reading.missing === "waiting" ? (
           <Bones rows={2} />
         ) : null}
         <NotFresh reading={reading} />
       </div>
-      <WriteTo bot={bot} first={first} opening={first ? cards[0] : undefined} />
+      <WriteTo
+        key={threadKey}
+        threadKey={threadKey}
+        bot={bot}
+        first={first}
+        opening={first ? cards[0] : undefined}
+      />
       <div className="look-bot-past">
         {centred ? <Elsewhere home={home} /> : null}
         <Finished jobs={home.jobs.finished.filter(own).slice(0, 3)} now={now} />
@@ -230,12 +247,14 @@ function AtWork({ job }: { job: HomeJob }) {
   );
 }
 
-/** What is written here becomes the chat's draft and the chat opens. Only the chat sends. */
+/** The box of the bot's own chat: what is written here waits there too. Only the chat sends. */
 function WriteTo({
+  threadKey,
   bot,
   first,
   opening,
 }: {
+  threadKey: string;
   bot: Bot;
   first: boolean;
   /** What a new bot asks. The box answers it, and the jobs it proposes can fill the box. */
@@ -245,14 +264,10 @@ function WriteTo({
   const navigate = useNavigate();
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
-  const [text, setText] = useState("");
+  const [text, write] = useChatDraft(threadKey);
   const { name } = bot;
   const offers = opening ? openingOffers(opening) : [];
-  const openChat = () => {
-    if (text.trim())
-      appendComposerDraftText(chatThreadKey(`bot:${bot.id}`, bot.threadId), text.trim());
-    navigate(`/app/${bot.id}`);
-  };
+  const openChat = () => navigate(`/app/${bot.id}`);
   const form = (
     <form
       className="look-write"
@@ -273,7 +288,7 @@ function WriteTo({
         value={text}
         aria-label={first ? undefined : t`Write to ${name}`}
         placeholder={t`Write to ${name}`}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => write(event.target.value)}
         onKeyDown={(event) => {
           if (event.key !== "Enter" || event.shiftKey || isComposingKey(event.nativeEvent)) return;
           event.preventDefault();
@@ -294,9 +309,7 @@ function WriteTo({
   if (offers.length === 0) return form;
   const take = (offer: string) => {
     // What the person has already written stays.
-    setText((written) =>
-      written.trim() && !offers.includes(written) ? `${written}\n${offer}` : offer,
-    );
+    write(text.trim() && !offers.includes(text) ? `${text}\n${offer}` : offer);
     box.current?.focus();
   };
   return (

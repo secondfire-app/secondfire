@@ -1,8 +1,13 @@
 // @vitest-environment jsdom
 import type { DashboardCardItem } from "@secondfire/contracts";
 import { chatThreadKey } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { readComposerDraft } from "../../lib/composer/composer-draft";
+import {
+  readComposerDraft,
+  readComposerDraftBindings,
+  writeComposerDraft,
+} from "../../lib/composer/composer-draft";
 import { rememberLastChat } from "../../lib/spaces/last-chat";
 import {
   at,
@@ -177,7 +182,9 @@ function write(place: HTMLTextAreaElement, words: string) {
   place.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-it("turns what is written to the only bot into the chat's draft, and sends nothing", async () => {
+const quotesChat = chatThreadKey("bot:quotes", quotes.threadId);
+
+it("keeps what is written to the only bot in the chat's draft, and sends nothing", async () => {
   const server = standInServer({
     bots: [{ ...quotes, preview: "Quote 13 is ready." }],
     recent: [run(quotes, "completed", "Quote 13 for the school", at(11))],
@@ -186,12 +193,59 @@ it("turns what is written to the only bot into the chat's draft, and sends nothi
   const place = await writingPlace();
   expect(text()).toContain("Quote 13 is ready.");
   write(place, "Ask for the oak prices");
-  place.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  // Whatever the person opens next, the words are safe without a button to keep them.
+  press("Files");
+  await vi.waitFor(() => expect(address()).toBe("/app/artifacts"));
+  press("Home");
+  const again = await writingPlace();
+  expect(again.value).toBe("Ask for the oak prices");
+  again.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   await vi.waitFor(() => expect(address()).toBe("/app/quotes"));
-  expect(readComposerDraft(chatThreadKey("bot:quotes", quotes.threadId))).toBe(
-    "Ask for the oak prices",
-  );
+  expect(readComposerDraft(quotesChat)).toBe("Ask for the oak prices");
   expect(server.requests).not.toContain("threads/send");
+}, 15_000);
+
+it("goes on with what was left in the chat's box, until the chat sends it", async () => {
+  standInServer({
+    bots: [quotes],
+    recent: [run(quotes, "completed", "Quote 13 for the school", at(11))],
+  });
+  const agendaBot = { kind: "bot", id: agenda.id, name: agenda.name } as const;
+  const named = [{ start: 4, end: 11, mention: agendaBot }];
+  writeComposerDraft(quotesChat, "Ask @Agenda for a day", undefined, named);
+  await openApp("/app");
+  const place = await writingPlace();
+  expect(place.value).toBe("Ask @Agenda for a day");
+  const longer = "Please ask @Agenda for a day";
+  write(place, longer);
+  // The chat still knows which bot was named.
+  expect(readComposerDraftBindings(quotesChat)).toEqual([
+    { start: 11, end: 18, mention: agendaBot },
+  ]);
+  // What reaches the draft from the chat just left: dictated words, then the answer to a send.
+  const drafts = await import("../../lib/composer/composer-draft");
+  drafts.appendComposerDraftText(quotesChat, "this week");
+  await vi.waitFor(() => expect(place.value).toBe(`${longer} this week`));
+  const sent = drafts.beginComposerDraftSubmission(quotesChat, `${longer} this week`);
+  drafts.settleComposerDraftSubmission(quotesChat, sent, true);
+  await vi.waitFor(() => expect(place.value).toBe(""));
+}, 15_000);
+
+it("without a network lets the whole request be read, and says that it cannot be decided", async () => {
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  // A page with the room to show the email whole.
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1200);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(800);
+  const email = {
+    kind: "ask",
+    text: "Send quote 14 to Mountain Inn",
+    detail: "Quote 14\n\nHere are the four shutters.",
+    emailEnvelope: { to: ["inn@example.com"], cc: [] },
+  } as DashboardCardItem["block"];
+  standInServer({ bots: [quotes], cards: [card(quotes, "Send quote 14", { block: email })] });
+  await openApp("/app");
+  await shows("Here are the four shutters.", "Without a network you can read, not decide");
+  expect(text()).not.toContain("Read and decide");
 }, 15_000);
 
 it("gives two bots a card each, with what each one asks and does", async () => {
@@ -228,18 +282,50 @@ it("starts a new account from its first job, and keeps its first steps hidden on
   await shows("Quotes is at work.", "A quote for four shutters");
 }, 15_000);
 
-it("puts what a new bot asks over the box, and its ideas in the box for the person to change", async () => {
-  const question = card(quotes, "Which job do I start with?", {
-    trigger: "created",
-    block: {
-      kind: "ask",
-      text: "Which job do I start with?",
-      actions: [
-        { id: "a", label: "A quote for four shutters" },
-        { id: "b", label: "The prices in the list" },
-      ],
-    } as DashboardCardItem["block"],
+const question = card(quotes, "Which job do I start with?", {
+  trigger: "created",
+  block: {
+    kind: "ask",
+    text: "Which job do I start with?",
+    actions: [
+      { id: "a", label: "A quote for four shutters" },
+      { id: "b", label: "The prices in the list" },
+    ],
+  } as DashboardCardItem["block"],
+});
+
+it("waits to know whether the only bot is new, and never shows it first as one that is not", async () => {
+  const server = standInServer({
+    bots: [quotes],
+    cards: [question],
+    firstDay: true,
+    doneSteps: ["connect_app"],
   });
+  const jobs = deferred<{ runs: [] }>();
+  server.answers["runs/list"] = () => jobs.promise;
+  const pages: string[] = [];
+  const watch = new MutationObserver(() =>
+    pages.push(document.querySelector("main")?.textContent ?? ""),
+  );
+  watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+  await openApp("/app");
+  const { queryClient } = await import("../../lib/query/query");
+  const wasRead = (name: string) =>
+    queryClient
+      .getQueryCache()
+      .getAll()
+      .some(({ queryKey, state }) => state.data && JSON.stringify(queryKey).includes(name));
+  await vi.waitFor(() => expect(["dashboard", "checklist"].every(wasRead)).toBe(true));
+  jobs.resolve({ runs: [] });
+  await shows("Here is Quotes.", "1 of 4");
+  watch.disconnect();
+  // A greeting is no request, one bot is enough to begin, and the steps show those done too.
+  expect(pages.filter((page) => /waits for you|Read and decide|New bot/.test(page))).toEqual([]);
+  const steps = pages.filter((page) => page.includes("1 of 4"));
+  expect(steps.filter((page) => !page.includes("Connect an app"))).toEqual([]);
+}, 15_000);
+
+it("puts what a new bot asks over the box, and its ideas in the box for the person to change", async () => {
   const server = standInServer({ bots: [quotes], cards: [question] });
   const address = await openApp("/app");
   await shows("Here is Quotes.", "Waits for you");
@@ -256,7 +342,7 @@ it("puts what a new bot asks over the box, and its ideas in the box for the pers
   await vi.waitFor(() => expect(place.value).toBe(wanted));
   press("Continue in the chat");
   await vi.waitFor(() => expect(address()).toBe("/app/quotes"));
-  expect(readComposerDraft(chatThreadKey("bot:quotes", quotes.threadId))).toBe(wanted);
+  expect(readComposerDraft(quotesChat)).toBe(wanted);
   expect(server.requests.filter((path) => /send|answer/i.test(path))).toEqual([]);
 }, 15_000);
 

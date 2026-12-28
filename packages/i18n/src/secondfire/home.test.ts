@@ -1,6 +1,14 @@
 import { i18n } from "@lingui/core";
 import { beforeEach, describe, expect, it } from "vitest";
-import { clockText, dateText, endedText, hourText, startText, waitText } from "./home";
+import {
+  clockText,
+  dateText,
+  endedText,
+  greetingText,
+  hourText,
+  startText,
+  waitText,
+} from "./home";
 
 const NOW = new Date(2027, 0, 12, 14, 36);
 const at = (day: number, hour: number, minute = 0) => new Date(2027, 0, day, hour, minute);
@@ -21,6 +29,20 @@ describe("the words of time on Home", () => {
     speak("en");
     expect(plain(clockText(at(12, 9, 40)))).toBe("9:40 AM");
     expect(plain(hourText(9))).toBe("9 AM");
+  });
+
+  it("wishes a good morning for as long as each language does", () => {
+    const greets = (hours: number[]) => hours.map((hour) => greetingText(at(12, hour), ""));
+    const noon = [11, 12, 13];
+    expect(greets(noon)).toEqual(["Good morning.", "Good morning.", "Good afternoon."]);
+    speak("en");
+    expect(greets(noon)).toEqual(["Good morning.", "Good afternoon.", "Good afternoon."]);
+    expect(greets([4, 5, 17, 18])).toEqual([
+      "Good evening.",
+      "Good morning.",
+      "Good afternoon.",
+      "Good evening.",
+    ]);
   });
 
   it("starts the date like a sentence", () => {

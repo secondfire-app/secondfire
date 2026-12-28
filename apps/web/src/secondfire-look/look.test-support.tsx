@@ -121,8 +121,9 @@ type Account = {
   recent?: RunActivityRow[];
   routines?: Record<string, Routine[]>;
   labsAvailable?: LabFeature[];
-  /** The account was just made, so its first steps are still to do. */
+  /** The account was just made, so its first steps are still to do, but for those named here. */
   firstDay?: boolean;
+  doneSteps?: string[];
   /** Nothing was ever made here. */
   newcomer?: boolean;
   /** The name of a second Space, which never answers. */
@@ -151,6 +152,7 @@ export function standInServer({
   routines = {},
   labsAvailable = ["dashboard"],
   firstDay = false,
+  doneSteps = [],
   newcomer = false,
   otherSpace,
   news = false,
@@ -202,7 +204,7 @@ export function standInServer({
       earnedRewardCents: 0,
       steps: ["first_message", "connect_app", "create_routine", "second_bot"].map((id) => ({
         id,
-        completed: false,
+        completed: doneSteps.includes(id),
         rewardCents: 0,
       })),
     }),
