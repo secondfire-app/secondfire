@@ -264,7 +264,8 @@ export async function pilotAtWork(db: Tx, computerId: string, runId: string | nu
  * The computer Pilot has for this job, by the `start` that got it. Without one: it is about to be turned on, so the end
  * of the job looks for it even when nobody heard which it was. That is asked only within its ten minutes and while no key
  * changes, and from then on no change of the keys begins. False when the job is over, when it still has another one, and
- * for the answer to another start. `person`: it is for the person to have to themselves.
+ * for the answer to another start. `person`: it is for the person to have to themselves. `before`: an earlier job of this
+ * run whose computer nobody knows to be off yet, until it is, or until this one is on: the supervisor turns it off first.
  */
 export async function keepPilotBrowser(
   db: Tx,
@@ -278,7 +279,11 @@ export async function keepPilotBrowser(
   if (first && !(await pilotKeysStay(db))) return false;
   const kept = await db.$executeRaw`
     UPDATE secondfire_pilot_runs p
-    SET browser = ${JSON.stringify({ ...browser, job, start, person })}::jsonb
+    SET browser = ${JSON.stringify({ ...browser, job, start, person })}::jsonb || CASE WHEN ${first}
+      THEN jsonb_strip_nulls(jsonb_build_object('before',
+        CASE WHEN p.browser ? 'id' THEN jsonb_build_object('job', p.browser->'job', 'id', p.browser->'id')
+          ELSE p.browser->'before' END))
+      ELSE '{}' END
     WHERE p.run_id = ${runId}
       AND CASE WHEN ${first}
         THEN (p.browser->>'job' = ${job} AND p.browser ? 'id') IS NOT TRUE
@@ -297,6 +302,9 @@ export async function leavePilotBrowser(db: Tx, runId: string, job: string, id: 
     UPDATE secondfire_pilot_runs SET browser = browser - ARRAY(
       SELECT jsonb_object_keys(browser) EXCEPT SELECT unnest('{job,lease}'::text[]))
     WHERE run_id = ${runId} AND browser->>'job' = ${job} AND browser->>'id' = ${id}`;
+  await db.$executeRaw`
+    UPDATE secondfire_pilot_runs SET browser = browser - 'before'
+    WHERE run_id = ${runId} AND browser #>> '{before,id}' = ${id}`;
 }
 
 /** Also once the job has no permission any more: its end has to find it. */

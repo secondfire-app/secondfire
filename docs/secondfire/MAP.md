@@ -359,7 +359,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `apps/web/server/secondfire-screen-visitor.test.ts` — Uses the shared deferred promise to hold responses until access is checked again.
 - `apps/mobile/lib/computers/secondfire-screen-key.ts` — The key that the app shows with a link to a screen.
 - `apps/mobile/lib/computers/secondfire-screen-key.test.ts`
-- `packages/i18n/src/secondfire/screen-update.ts` — What a page of the web server says to an app that is too old. Plain words, since that server loads no catalog.
+- `packages/i18n/src/secondfire/screen-update.ts` — What a page of the web server says to an app that is too old, or on Android. Plain words, since that server loads no catalog.
 - `packages/core/src/node/secondfire-pilot-screen.ts` — What a link to the screen of a bot with Pilot is bound to.
 - `packages/core/src/node/secondfire-pilot-screen.test.ts`
 - `packages/db/prisma/migrations/20270317010000_secondfire_pilot_browser/migration.sql` — Which computer a job has.

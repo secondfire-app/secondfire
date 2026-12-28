@@ -24,6 +24,7 @@ import {
   Alert,
   AppState,
   Modal,
+  Platform, // SECONDFIRE: freefall-engine
   Pressable,
   ScrollView,
   StyleSheet,
@@ -76,11 +77,7 @@ import {
 } from "../lib/computers/computer-keyboard";
 import type { PilotChat } from "../lib/computers/secondfire-pilot-chat"; // SECONDFIRE: freefall-engine
 import { answerMobileComputerProposal } from "../lib/computers/secondfire-proposal-answer"; // SECONDFIRE: command-lab
-import {
-  createScreenLoads,
-  screenMayOpen,
-  screenSource,
-} from "../lib/computers/secondfire-screen-key"; // SECONDFIRE: freefall-engine
+import { createScreenWindow } from "../lib/computers/secondfire-screen-key"; // SECONDFIRE: freefall-engine
 import { createScreenRelink } from "../lib/computers/secondfire-screen-relink"; // SECONDFIRE: agent-desktop
 import { useComputerBoot } from "../lib/computers/use-computer-boot";
 import { tabletopLayout } from "../lib/layout/fold-layout";
@@ -949,7 +946,7 @@ function ScreenWebView({
   sourceUrl.current = retainScreenSource(sourceUrl.current, url);
   const loadedSource = sourceUrl.current;
   const loadedPageUrl = useRef<string | null>(null);
-  const [loads] = useState(createScreenLoads); // SECONDFIRE: freefall-engine
+  const [screen] = useState(() => createScreenWindow(Platform.OS)); // SECONDFIRE: freefall-engine
   const windowKey = `${nativeKeyboard ? "keys" : "view"}:${loadedSource}`;
   const reportStarted = useRef(false);
   const reportCallback = useRef(onScreenState);
@@ -972,8 +969,8 @@ function ScreenWebView({
       // Reload when control enables the native keyboard. The boot script only
       // runs on load, and a view-only page never attaches the key bridge.
       key={windowKey}
-      source={screenSource(loadedSource)} // SECONDFIRE: freefall-engine
-      onShouldStartLoadWithRequest={({ url: to }) => screenMayOpen(loadedSource, to)} // SECONDFIRE: freefall-engine
+      source={screen.source(windowKey, loadedSource)} // SECONDFIRE: freefall-engine
+      onShouldStartLoadWithRequest={({ url: to }) => screen.mayOpen(to)} // SECONDFIRE: freefall-engine
       injectedJavaScriptBeforeContentLoaded={
         nativeKeyboard ? NATIVE_COMPUTER_KEYBOARD_BOOT : undefined
       }
@@ -999,7 +996,7 @@ function ScreenWebView({
       onLoadStart={(event) => {
         loadedPageUrl.current = event?.nativeEvent?.url ?? null;
         // SECONDFIRE: freefall-engine
-        if (loads.again(windowKey, loadedSource)) return onScreenState?.("disconnected");
+        if (screen.again(windowKey, loadedSource)) return onScreenState?.("disconnected");
         onLoadStart?.();
       }}
       style={{ flex: 1, backgroundColor: tokens.background }}

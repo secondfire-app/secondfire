@@ -202,6 +202,14 @@ it("asks to update an app that opens the page without a key, and lets nobody in 
   expect(italian.body).toContain("Aggiorna l’app per vedere lo schermo");
   const { body } = await open(phone, { "accept-language": "de-DE" });
   expect(body).toContain("Update the app to see the screen");
+  // The app shows no key on Android, however new it is.
+  const agent =
+    "Mozilla/5.0 (Linux; Android 16; Pixel 9; wv) AppleWebKit/537.36 Chrome/143.0 Mobile";
+  const android = (lang: string) => open(phone, { "accept-language": lang, "user-agent": agent });
+  expect((await android("it-IT")).body).toContain(
+    "Lo schermo di Pilot non è ancora disponibile su Android",
+  );
+  expect((await android("en-GB")).body).toContain("Pilot’s screen is not available on Android yet");
   // The app is told that the page is there, or it would call it a broken connection.
   const said: string[] = [];
   const [, script] = /<script>([\s\S]*?)<\/script>/.exec(body)!;
