@@ -306,13 +306,16 @@ export async function pilotEndNotes(
 ) {
   const all = await pilotHistory(prisma, { ...run, runId: run.id });
   const lines = all.slice(all.findLastIndex(({ action }) => action === "job"));
-  const sites = (wanted: string) =>
-    lines.flatMap(({ action, site }) => (action === wanted ? pilotSite(site) : [])).join(", ");
+  const sites = (wanted: "closed" | "dropped" | "yesEnded") =>
+    lines
+      .filter((line) => (wanted === "yesEnded" ? line.yesEnded : line.action === wanted))
+      .map(({ site }) => pilotSite(site))
+      .join(", ");
   const { expired, moved, uncertain, closed, dropped, always, open } = PILOT_ENDED;
   const [theirs] = await prisma.$queryRaw<unknown[]>`
     SELECT 1 FROM secondfire_pilot_runs WHERE run_id = ${run.id} AND browser ? 'person'`;
   const last = lines.findLast(
-    ({ action }) => !["closed", "dropped", "always"].includes(action),
+    ({ action, yesEnded }) => !yesEnded && !["closed", "dropped"].includes(action),
   )?.result;
   return [
     ...(last === "expired" ? [expired] : last === "moved" ? [moved] : []),
@@ -320,6 +323,6 @@ export async function pilotEndNotes(
     ...(theirs ? [open] : []),
     ...(sites("closed") ? [closed(sites("closed"))] : []),
     ...(sites("dropped") ? [dropped(sites("dropped"))] : []),
-    ...(sites("always") ? [always(sites("always"))] : []),
+    ...(sites("yesEnded") ? [always(sites("yesEnded"))] : []),
   ];
 }

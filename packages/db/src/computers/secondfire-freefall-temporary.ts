@@ -127,7 +127,7 @@ export async function stopTemporaryGrant(
   scope: Omit<Scope, "runId">,
   grantId: string,
 ) {
-  await db.$executeRaw`
+  return db.$executeRaw`
     DELETE FROM secondfire_freefall_temporary WHERE grant_id=${grantId}
       AND space_id=${scope.spaceId} AND user_id=${scope.userId} AND bot_id=${scope.botId}
   `;

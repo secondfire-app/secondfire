@@ -250,23 +250,7 @@ async function _pilot(operation, spec) {
     const boxes = shows
       .filter(({ text }) => words.some((word) => text.includes(word)))
       .map(({ node, at }) => box(node, at));
-    for (const { at, pieces, text } of parts) {
-      let start = 0;
-      const starts = pieces.map(({ data }) => (start += data.length) - data.length);
-      const place = (offset) => {
-        const piece = starts.findLastIndex((from) => from <= offset);
-        return [pieces[piece], offset - starts[piece]];
-      };
-      for (const word of words)
-        for (let from = text.indexOf(word); from >= 0; from = text.indexOf(word, from + 1)) {
-          const range = pieces[0].ownerDocument.createRange();
-          range.setStart(...place(from));
-          const [last, offset] = place(from + word.length - 1);
-          range.setEnd(last, offset + 1);
-          for (const r of range.getClientRects())
-            boxes.push([r.left + at.x, r.top + at.y, r.width, r.height].map((n) => Math.round(n)));
-        }
-    }
+    for (const part of parts) boxes.push(..._pilotWhere(part, words));
     return boxes;
   };
   // What no picture may show: secret fields, anything the helper cannot read into, and the words in `hide`.

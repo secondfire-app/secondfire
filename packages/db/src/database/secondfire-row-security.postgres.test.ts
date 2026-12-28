@@ -157,6 +157,7 @@ describePostgres("Secondfire row-level security (PostgreSQL)", () => {
       await client.query("BEGIN");
       await client.query(`
         DROP TRIGGER pilot_end_sign_ins ON vault_credentials;
+        DROP TRIGGER pilot_new_yes ON pilot_logins;
         DROP FUNCTION pilot_end_sign_ins();
         ALTER TABLE pilot_sign_ins DROP COLUMN yes_id, DROP COLUMN grant_id, DROP COLUMN turn;
         ALTER TABLE pilot_logins DROP COLUMN grant_id;
@@ -176,6 +177,61 @@ describePostgres("Secondfire row-level security (PostgreSQL)", () => {
       await client.query(migration.replace(/^(BEGIN|COMMIT);$/gm, ""));
       await client.query("RESET ROLE");
       expect((await client.query("SELECT 1 FROM pilot_sign_ins")).rowCount).toBe(0);
+    } finally {
+      await client.query("ROLLBACK");
+      client.release();
+    }
+  });
+
+  it("gives what the version before wrote the names both versions read, also where the owner is no superuser", async () => {
+    const migration = await readFile(
+      new URL(
+        "../../prisma/migrations/20270324000000_pilot_one_name_for_a_yes/migration.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const client = await owner.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(`
+        DROP TRIGGER pilot_new_yes ON pilot_logins;
+        DROP FUNCTION pilot_new_yes();
+        -- What these rows belong to is not here.
+        ALTER TABLE pilot_logins DROP CONSTRAINT pilot_logins_space_id_fkey,
+          DROP CONSTRAINT pilot_logins_user_id_fkey, DROP CONSTRAINT pilot_logins_bot_id_fkey,
+          DROP CONSTRAINT pilot_logins_credential_id_fkey;
+        ALTER TABLE pilot_sign_ins DROP CONSTRAINT pilot_sign_ins_link_id_fkey,
+          DROP CONSTRAINT pilot_sign_ins_space_id_bot_id_fkey;
+        ALTER TABLE pilot_history DROP CONSTRAINT pilot_history_thread_id_fkey,
+          DROP CONSTRAINT pilot_history_run_id_fkey;
+        SET LOCAL session_replication_role = replica;
+        INSERT INTO pilot_logins (id, grant_id, space_id, user_id, bot_id, credential_id, saved_at, site, activation)
+          VALUES ('row', 'yes', 's1', 'u', 'b1', 'c', now(), 'https://a.example', 'a');
+        INSERT INTO pilot_sign_ins (link_id, space_id, bot_id, user_id, saved_at, activation, job, yes_id, grant_id)
+          VALUES ('l1', 's1', 'b1', 'u', now(), 'a', 'j', 'row', 'yes');
+        INSERT INTO pilot_history (id, space_id, thread_id, run_id, user_id, bot_id, site, action, result, consent,
+            confirmed_by, confirmed_at)
+          VALUES ('h', 's1', 't', 'r', 'u', 'b1', 'https://a.example', 'always', 'done', 'job', 'u', now());
+        SET LOCAL session_replication_role = origin;
+        CREATE ROLE pilot_plain_owner NOSUPERUSER NOBYPASSRLS;
+        GRANT USAGE, CREATE ON SCHEMA public TO pilot_plain_owner;
+        ALTER TABLE pilot_sign_ins OWNER TO pilot_plain_owner;
+        ALTER TABLE pilot_logins OWNER TO pilot_plain_owner;
+        ALTER TABLE pilot_history OWNER TO pilot_plain_owner;
+        SET LOCAL ROLE pilot_plain_owner`);
+      await client.query(migration.replace(/^(BEGIN|COMMIT);$/gm, ""));
+      await client.query("RESET ROLE");
+      const read = async (text: string) => (await client.query(text)).rows;
+      expect(await read("SELECT id FROM pilot_logins")).toEqual([{ id: "yes" }]);
+      expect(await read("SELECT yes_id FROM pilot_sign_ins")).toEqual([{ yes_id: "yes" }]);
+      expect(await read("SELECT action, result, control FROM pilot_history")).toEqual([
+        { action: "login", result: "skipped", control: "yes ended" },
+      ]);
+      const forced = await read(
+        "SELECT relname FROM pg_class WHERE relname ~ '^pilot_(logins|history)$' AND relforcerowsecurity",
+      );
+      expect(forced).toHaveLength(2);
     } finally {
       await client.query("ROLLBACK");
       client.release();

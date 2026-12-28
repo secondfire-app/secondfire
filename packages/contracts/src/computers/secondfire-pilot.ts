@@ -55,14 +55,15 @@ const SecondfireChatPilotSchema = z.object({
 export type SecondfireChatPilot = z.infer<typeof SecondfireChatPilotSchema>;
 
 /** One line of what Pilot did: never what was written, only the name of the control. */
-const PilotHistoryEntrySchema = z.object({
+export const PilotHistoryEntrySchema = z.object({
   id: Id,
   runId: Id,
   at: z.string(),
   site: z.string(),
   /**
    * `closed`: a page Pilot closed as the work ended. `dropped`: what that site had left to send later went with it.
-   * `always`: «Always allow» for its saved login ended, because in two jobs in a row it asked for the password again.
+   * An app or a server of the version before refuses the whole list for a word it does not know: say something new
+   * with a field beside words that are here.
    */
   action: z.enum([
     "job",
@@ -76,7 +77,6 @@ const PilotHistoryEntrySchema = z.object({
     "send",
     "closed",
     "dropped",
-    "always",
   ]),
   control: z.string(),
   /** The person had the browser to themselves. With `open`, which is what an older app shows. */
@@ -111,6 +111,11 @@ const PilotHistoryEntrySchema = z.object({
     "expired",
     "moved",
   ]),
+  /**
+   * With `login` and `skipped`, which is what an older app shows: «Always allow» for it ended, because in two jobs in a
+   * row nobody could tell whether the login had got in.
+   */
+  yesEnded: z.literal(true).optional(),
   /** The yes it had: the one that started the work, one of its own, or a standing one. */
   consent: z.enum(["job", "step", "always"]),
   confirmedBy: z.string().nullable(),

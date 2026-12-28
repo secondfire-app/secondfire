@@ -32,8 +32,17 @@ export type PilotWorkStep = {
   person?: true;
   login?: PilotUsedLogin;
 };
-/** A job's permission as it is now. `left` is zero or less once its ten minutes are over. */
-type PilotWorkGrant = { left: number; calls: number; sites: string[]; steps: PilotWorkStep[] };
+/**
+ * A job's permission as it is now. `left` is zero or less once its ten minutes are over. `kept`: its browser was given
+ * a kept sign-in.
+ */
+type PilotWorkGrant = {
+  left: number;
+  calls: number;
+  sites: string[];
+  steps: PilotWorkStep[];
+  kept: boolean;
+};
 
 /** Whether a card is still worth a yes. One answered after its ten minutes allows nothing. */
 export function pilotCardOpen(request: Prisma.JsonValue) {
@@ -110,7 +119,7 @@ export async function pilotWorkGrant(
   boot: string | undefined,
 ): Promise<PilotWorkGrant | undefined> {
   const [row] = await db.$queryRaw<Array<PilotWorkGrant & { activation: string }>>`
-    SELECT w.activation, w.calls, w.sites, w.steps,
+    SELECT w.activation, w.calls, w.sites, w.steps, w.handed IS NOT NULL AS kept,
       (EXTRACT(EPOCH FROM w.expires_at - clock_timestamp()) * 1000)::float8 AS left
     FROM pilot_work w
     JOIN runs r ON r.id = w.run_id AND r."spaceId" = w.space_id AND r."userId" = w.user_id
@@ -130,8 +139,8 @@ export async function pilotWorkGrant(
         JOIN organization o ON o.id = p."organizationId" AND o."allowPermanentApprovals"
         WHERE l.grant_id = w.handed))`;
   if (!row || (await pilotActivation(db, run))?.id !== row.activation) return;
-  const { left, calls, sites, steps } = row;
-  return { left: Math.floor(left), calls, sites, steps };
+  const { left, calls, sites, steps, kept } = row;
+  return { left: Math.floor(left), calls, sites, steps, kept };
 }
 
 /**

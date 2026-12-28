@@ -1,4 +1,5 @@
 import type { PilotHistoryEntry, PilotPlan } from "@rakazo/contracts";
+import { PilotHistoryEntrySchema } from "@rakazo/contracts";
 import type { Prisma } from "../database/client.js";
 
 type Tx = Pick<Prisma.TransactionClient, "$queryRaw" | "$executeRaw">;
@@ -97,16 +98,15 @@ function insertUnderJob(db: Tx, line: UnderJob, result: Result) {
     ON CONFLICT (id) DO NOTHING`;
 }
 
-/**
- * What Pilot did to a site as the job ended, once the computer confirmed it. `always`: the count of
- * `settlePilotLogin` ended the yes for good to its saved login.
- */
+/** What Pilot did to a site as the job ended, once the computer confirmed it. */
 export const notePilotEnd = (
   db: Tx,
-  line: Pick<UnderJob, "id" | "runId" | "job" | "site"> & {
-    action: "closed" | "dropped" | "always";
-  },
+  line: Pick<UnderJob, "id" | "runId" | "job" | "site"> & { action: "closed" | "dropped" },
 ) => insertUnderJob(db, { ...line, control: "" }, "done");
+
+/** `settlePilotLogin` ended the yes for good to the saved login of this site by its count. */
+export const notePilotYesEnded = (db: Tx, line: Pick<UnderJob, "id" | "runId" | "job" | "site">) =>
+  insertUnderJob(db, { ...line, action: "login", control: YES_ENDED }, "skipped");
 
 /** The person got the browser of a job to use it by themselves. `id`: the card that asked them. */
 export const notePilotPerson = (
@@ -151,7 +151,7 @@ export async function amendPilotAction(
     UPDATE pilot_history SET result = ${result}
     WHERE result = ANY(${from}) AND id = (
       SELECT id FROM pilot_history
-      WHERE run_id = ${runId} AND action NOT IN ('job', 'site', 'closed', 'dropped', 'always') AND NOT by_person
+      WHERE run_id = ${runId} AND action NOT IN ('job', 'site', 'closed', 'dropped') AND NOT by_person
         AND result NOT IN ('allowed', 'started', 'refused', 'skipped', 'asked', 'expired', 'moved')
         AND at >= (SELECT at FROM pilot_history WHERE id = ${job} AND run_id = ${runId})
         -- Before the person had the browser, everything had its end already.
@@ -162,10 +162,12 @@ export async function amendPilotAction(
 }
 
 /**
- * A page that was opened has no control. This word stands there when it was not all there in time, beside whatever
- * was stopped. A version of before never shows the control of a page, so it goes on telling the rest.
+ * Neither a page that was opened nor a saved login has a control. A word of ours stands there to say more: the page was
+ * not all there in time, beside whatever was stopped, or the yes for good to the login ended. A version of before never
+ * shows the control of these, so it goes on telling the rest.
  */
 const SLOW = "slow";
+const YES_ENDED = "yes ended";
 
 /** How one line ended. `started` goes in before the press of a card, so a crash cannot hide it. */
 export async function markPilotAction(
@@ -213,7 +215,7 @@ export async function pilotHistory(
 ): Promise<PilotHistoryEntry[]> {
   const rows = await db.$queryRaw<
     Array<
-      Omit<PilotHistoryEntry, "at" | "confirmedAt" | "byPerson" | "slow"> & {
+      Omit<PilotHistoryEntry, "at" | "confirmedAt" | "byPerson" | "slow" | "yesEnded"> & {
         at: Date;
         confirmedAt: Date;
         byPerson: boolean;
@@ -231,11 +233,17 @@ export async function pilotHistory(
     LEFT JOIN "user" u ON u.id = h.confirmed_by
     WHERE h.space_id = ${spaceId} AND h.thread_id = ${threadId} AND h.run_id = ${runId}
     ORDER BY h.at, h.id LIMIT 500`;
-  return rows.map(({ byPerson, ...row }) => ({
-    ...row,
-    ...(byPerson && { byPerson }),
-    ...(row.action === "open" && { control: "", ...(row.control === SLOW && { slow: true }) }),
-    at: row.at.toISOString(),
-    confirmedAt: row.confirmedAt.toISOString(),
-  }));
+  return rows.flatMap(({ byPerson, ...row }) => {
+    const entry = PilotHistoryEntrySchema.safeParse({
+      ...row,
+      ...(byPerson && { byPerson }),
+      ...(["open", "login"].includes(row.action) && { control: "" }),
+      ...(row.action === "open" && row.control === SLOW && { slow: true }),
+      ...(row.action === "login" && row.control === YES_ENDED && { yesEnded: true }),
+      at: row.at.toISOString(),
+      confirmedAt: row.confirmedAt.toISOString(),
+    });
+    // A later version may have left a line that this one has no words for. The others are still told.
+    return entry.success ? [entry.data] : [];
+  });
 }

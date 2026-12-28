@@ -634,21 +634,28 @@ def first_page(browser, port, args, check_input, gate):
         same = bool(rests) and front == target and whole(gate, session) == rests
         if same or time.monotonic() >= end:
             break
-    # After the person signed in there is nobody to ask: it is not where they were to.
-    if not known and "theirs" in args:
-        raise Elsewhere(site)
     stopped = gate.between()
     if stopped.get("leaked"):
         return dict(ok=True, leaked=True, done="done")
-    there = page_secrets.main_frame(gate.client, session)
-    rests = same and there["loaderId"] == rests
-    asked = gate.came.get(there["loaderId"], (there["url"],))[0]
-    if rests and known and asked != there["url"] and gate.asks_password(session):
-        gate.turned = asked
+    # That took a while too. The tab in front and its page are asked for once more, within the same time.
+    try:
+        front, _, site = front_site(browser, port)
+        known = approved(site, args["sites"])
+    except NoPage:
+        front = None
+    # After the person signed in there is nobody to ask: it is not where they were to.
+    if not known and "theirs" in args:
+        raise Elsewhere(site)
+    rests = same and front == target and whole(gate, session) == rests and time.monotonic() < end
+    there = rests and known and page_secrets.main_frame(gate.client, session)
+    if there:
+        asked = gate.came.get(there["loaderId"], (there["url"],))[0]
+        if asked != there["url"] and gate.asks_password(session):
+            gate.turned = asked
     # A server of before knows of nothing but what was stopped.
     slow = not rests and args.get("slow")
     # Its server tells whether everybody gets that page.
-    given = args.get("entry") and rests and known and gives(gate, session, there, url)
+    given = args.get("entry") and there and gives(gate, session, there, url)
     return dict(ok=True, done="done", **(dict(given=address_seal(url)) if given else {}),
                 **(dict(kept=True, opened=True) if stopped or empty or not (rests or slow) else {}),
                 **(dict(empty=True) if empty else {}), **(dict(slow=True) if slow else {}))
@@ -729,6 +736,18 @@ def entered(gate, page):
     return rests == there["loaderId"] and gives(gate, session, there, gate.turned)
 
 
+def says_no(gate, page):
+    """Whether the page that came of a login says that it did not get in, in the one way that needs no reading: it
+    still asks for a password, or marks a field as wrong. Only one that goes on saying so: a site that lets a login
+    in may take a moment to leave its form."""
+    session, end, said = gate.at[page.target], time.monotonic() + LEAVES_S, False
+    while at_rest(gate, session, end):
+        said = gate.asks_password(session, wrong=True)
+        if not said:
+            return False
+    return said and bool(whole(gate, session)) and gate.asks_password(session, wrong=True)
+
+
 def login(page, args, check_input):
     """Sign in with a saved login. The page only ever holds marks: see pilot_send.Login."""
     gesture, clear = args["gesture"], clearance(args, check_input)
@@ -774,15 +793,19 @@ def login(page, args, check_input):
         if not gate.sent:
             # The page wanted the login in a way that is not understood, or not at all.
             return dict(gate.outcome("held"), site=page.site)
-        inside = False
-        if args.get("entry") and wire.answered and not wire.refused:
+        inside = wrong = False
+        if wire.answered and not wire.refused:
             # A page that goes on just then is one that nobody knows of.
             with contextlib.suppress(RuntimeError, TimeoutError):
-                inside = entered(gate, page)
+                inside = bool(args.get("entry")) and entered(gate, page)
+                wrong = bool(args.get("wrong")) and not inside and says_no(gate, page)
         told = gate.outcome("done", sure=wire.sent and wire.answered and not wire.leaked and not gate.held)
-        if not args.get("entry") or told["done"] != "done" or not gate.turned or origin(gate.turned) != page.site:
+        if told["done"] != "done":
             return told
-        return dict(told, turned=address_seal(gate.turned), **(dict(entered=True) if inside else {}))
+        told.update(**(dict(entered=True) if inside else {}), **(dict(wrong=True) if wrong else {}))
+        if args.get("entry") and gate.turned and origin(gate.turned) == page.site:
+            told["turned"] = address_seal(gate.turned)
+        return told
 
 
 def perform(page, args, check_input, facts, found, gate):

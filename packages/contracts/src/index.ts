@@ -64,11 +64,12 @@ export * from "./computers/computer-command.js";
 export * from "./computers/secondfire-computer-defaults.js"; // SECONDFIRE: bot-computer-defaults
 export * from "./computers/secondfire-computer-proposal.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-engine.js"; // SECONDFIRE: freefall-engine
-export type {
-  PilotHistoryEntry,
-  PilotReceiver,
-  SecondfireChatPilot,
-  SecondfirePilot,
+export {
+  type PilotHistoryEntry,
+  PilotHistoryEntrySchema,
+  type PilotReceiver,
+  type SecondfireChatPilot,
+  type SecondfirePilot,
 } from "./computers/secondfire-pilot.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/secondfire-pilot-page.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/secondfire-teaching-input.js"; // SECONDFIRE: teach-fast-input

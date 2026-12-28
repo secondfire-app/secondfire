@@ -100,7 +100,7 @@ export const PILOT_ENDED = {
   uncertain:
     "The computer did not confirm how the last action ended. Say that you do not know whether anything left, and where to check.",
   always: (sites: string) =>
-    `«Always allow» for the saved login of ${sites} has ended. In two jobs in a row the site asked for the password again, and nothing showed that the login had got in. Before the next sign-in there the person is asked. Tell them so in plain words, and that the saved login may be wrong. Do not say that the site refused it.`,
+    `«Always allow» for the saved login of ${sites} has ended. In two jobs in a row Pilot could not verify that the login had got in. Before the next sign-in there the person is asked. Tell them so in plain words, and that the saved login may be wrong. Do not say that the site refused it.`,
   open: "Nobody has confirmed yet that the browser where the person was to sign in is closed. Do not say that it is. It is tried again, and it turns itself off.",
   closed: (sites: string) =>
     `Pilot closed the page on ${sites} because it had stopped something that was about to leave. What was written there may be lost.`,
