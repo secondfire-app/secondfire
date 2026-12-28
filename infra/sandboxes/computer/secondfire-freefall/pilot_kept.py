@@ -46,10 +46,16 @@ def sent(cookie, url):
     return goes(cookie, parts.hostname) and (at == path or at.startswith(path if path.endswith("/") else f"{path}/"))
 
 
+def ruled(cookie):
+    """It is new again in the next browser, and there a form of another site takes a new one along for two minutes when
+    nothing is said of other sites. `Lax` is how it was treated until now. What was kept by an earlier version may say
+    nothing either."""
+    return dict(cookie, sameSite=cookie.get("sameSite") or "Lax")
+
+
 def bare(cookie):
-    """What is said of a cookie wherever it goes. It is new again in the next browser, and there a form of another site
-    takes a new one along for two minutes when nothing is said of other sites. `Lax` is how it was treated until now."""
-    return dict({key: cookie[key] for key in ("name", "value", "path")}, sameSite=cookie.get("sameSite") or "Lax",
+    """What is said of a cookie wherever it goes."""
+    return dict({key: cookie[key] for key in ("name", "value", "path")}, sameSite=ruled(cookie)["sameSite"],
                 **({} if cookie.get("session") or cookie["expires"] <= 0 else dict(expires=cookie["expires"])))
 
 
@@ -60,7 +66,7 @@ def put(client, one):
     for cookie in one["cookies"]:
         # One that this browser does not take is one the site has to give again.
         with contextlib.suppress(RuntimeError):
-            client.call("Storage.setCookies", {"cookies": [dict(cookie, url=one["site"] + "/", secure=True, httpOnly=True)]})
+            client.call("Storage.setCookies", {"cookies": [dict(ruled(cookie), url=one["site"] + "/", secure=True, httpOnly=True)]})
 
 
 def take(client, sites):
@@ -92,7 +98,7 @@ def passes(client, url):
 
 def hand(client, url, cookies):
     """As `put`, for what the browser of the person passed on."""
-    for one in cookies:
+    for one in map(ruled, cookies):
         # One that this browser does not take is one the site has to give again.
         with contextlib.suppress(RuntimeError):
             client.call("Storage.setCookies", {"cookies": [one if "domain" in one else dict(one, url=url.partition("?")[0])]})

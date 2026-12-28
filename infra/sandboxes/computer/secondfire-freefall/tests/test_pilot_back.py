@@ -106,12 +106,23 @@ class BackTest(PageTest):
         with patch.dict(self.lab.pages, {"/from": HEAD + f"<form method=post action='{site}'></form><iframe></iframe>", "/conto": HEAD + "<h1>Conto</h1>"}):
             self.cookies(*(dict(name=name.lower(), domain="localhost", **({} if name == "Unsaid" else dict(sameSite=name))) for name in ("Strict", "Lax", "None", "Unsaid")))
             theirs, went = sends(), pilot_kept.passes(self.lab.client, site)
-            self.lab.client.call("Storage.clearCookies")
-            pilot_kept.hand(self.lab.client, site, went)
+            kept = pilot_kept.take(self.lab.client, ["https://localhost"])
             expected = {way: names for way, (*_, names) in ways.items()}
             # Theirs is not two minutes old: until then the browser lets a form take one along that says nothing of other sites.
             self.assertEqual(theirs, {**expected, "a form": {"none", "unsaid"}})
-            self.assertEqual(sends(), expected)
+            # An earlier version passed on, and kept, one that says nothing of other sites as it was.
+            before = lambda all_of_them: [{key: one[key] for key in one if key != "sameSite" or one["name"] != "unsaid"} for one in all_of_them]
+            gives = {
+                "passed on": lambda: pilot_kept.hand(self.lab.client, site, went),
+                "passed on by an earlier version": lambda: pilot_kept.hand(self.lab.client, site, before(went)),
+                "kept": lambda: pilot_kept.put(self.lab.client, kept[0]),
+                "kept by an earlier version": lambda: pilot_kept.put(self.lab.client, dict(kept[0], cookies=before(kept[0]["cookies"]))),
+            }
+            for name, give in gives.items():
+                with self.subTest(name):
+                    self.lab.client.call("Storage.clearCookies")
+                    give()
+                    self.assertEqual(sends(), expected)
 
     def until(self, there):
         end = time.monotonic() + 10
