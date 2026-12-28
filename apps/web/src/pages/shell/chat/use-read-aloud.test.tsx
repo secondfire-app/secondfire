@@ -134,6 +134,7 @@ it("silently handles a hidden tab's remote reply and still reads new visible rep
 
   rerenderRead({ snapshot: snapshot([first, remote, message("m3", "visible reply")]) });
   expect(speak).toHaveBeenCalledExactlyOnceWith("visible reply", {
+    onEndingSpeech: expect.any(Function), // SECONDFIRE: local-voice
     botId: "bot-b",
     messageId: "m3",
   });
@@ -148,6 +149,7 @@ it("auto-speaks its own reply in a hidden tab", () => {
     sentRunIds: new Set(["local-run"]),
   });
   expect(speak).toHaveBeenCalledExactlyOnceWith("local reply", {
+    onEndingSpeech: expect.any(Function), // SECONDFIRE: local-voice
     botId: "bot-b",
     messageId: "m2",
   });

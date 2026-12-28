@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { deploymentVoiceFromEnv } from "../voice/deployment-config.js";
 import { checkReadAloud, savedSpeechModel } from "./secondfire-read-aloud.js";
 
 afterEach(() => {
@@ -34,3 +35,32 @@ it("checks the compatible endpoint as well as the model", () => {
   expect(compatible("https://speech.example.test/v1")).toBe(false);
   expect(() => compatible("https://api.openai.com/v1")).toThrow(/Voice settings/);
 });
+
+it.each(["whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe"])(
+  "migrates %s and its rate together without changing the reservation",
+  (model) => {
+    const price = {
+      unit: "characters",
+      model: "tts-1",
+      microsPerUnit: 15,
+      maxRequestMicros: 80000,
+      source: "https://prices.example.test",
+      version: "test",
+    };
+    const migrated = deploymentVoiceFromEnv(
+      JSON.stringify({
+        provider: "openai",
+        connection: { plaintext: "fixture-voice-key", sttModel: model },
+        voiceId: "marin",
+        pricing: { synthesize: price, transcribe: { ...price, model, unit: "tokens" } },
+      }),
+    );
+    expect(migrated?.connection.sttModel).toBe("gpt-transcribe");
+    expect(migrated?.pricing.transcribe).toMatchObject({
+      model: "gpt-transcribe",
+      unit: "seconds",
+      microsPerUnit: 75,
+      maxRequestMicros: 80000,
+    });
+  },
+);

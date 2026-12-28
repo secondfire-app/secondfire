@@ -334,6 +334,7 @@
     },
     {
       "id": "gpt-4o",
+      "type": "chat",
       "name": "GPT-4o",
       "api": "openai-responses",
       "provider": "openai",
@@ -366,6 +367,7 @@
     },
     {
       "id": "gpt-4o-2024-08-06",
+      "type": "chat",
       "name": "GPT-4o (2024-08-06)",
       "api": "openai-responses",
       "provider": "openai",
@@ -398,6 +400,7 @@
     },
     {
       "id": "gpt-4o-2024-11-20",
+      "type": "chat",
       "name": "GPT-4o (2024-11-20)",
       "api": "openai-responses",
       "provider": "openai",
@@ -430,6 +433,7 @@
     },
     {
       "id": "gpt-4o-mini",
+      "type": "chat",
       "name": "GPT-4o mini",
       "api": "openai-responses",
       "provider": "openai",
@@ -462,6 +466,7 @@
     },
     {
       "id": "gpt-4o-mini-2024-07-18",
+      "type": "chat",
       "name": "GPT-4o mini (2024-07-18)",
       "api": "openai-responses",
       "provider": "openai",
@@ -494,6 +499,7 @@
     },
     {
       "id": "gpt-4.1",
+      "type": "chat",
       "name": "GPT-4.1",
       "api": "openai-responses",
       "provider": "openai",
@@ -526,6 +532,7 @@
     },
     {
       "id": "gpt-4.1-2025-04-14",
+      "type": "chat",
       "name": "GPT-4.1 (2025-04-14)",
       "api": "openai-responses",
       "provider": "openai",
@@ -558,6 +565,7 @@
     },
     {
       "id": "gpt-4.1-mini",
+      "type": "chat",
       "name": "GPT-4.1 mini",
       "api": "openai-responses",
       "provider": "openai",
@@ -590,6 +598,7 @@
     },
     {
       "id": "gpt-4.1-mini-2025-04-14",
+      "type": "chat",
       "name": "GPT-4.1 mini (2025-04-14)",
       "api": "openai-responses",
       "provider": "openai",

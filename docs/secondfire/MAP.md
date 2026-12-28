@@ -2166,7 +2166,7 @@ The chat routes supply Stop to the socket handler on the same app. The bridge ch
 
 ## `local-voice` — Voice and dictation
 
-OpenAI file and committed-turn recognition use GPT Transcribe with language lists and measured seconds at 75 microdollars per second. New OpenAI voice choices keep calls and dictation only. The existing speech override records this without changing the credential. Previously selected read-aloud ends January 6, 2027 UTC, including compatible connections to the direct speech endpoint. Voice settings and playback offer a change without redirecting text. No schema migration. Run `pnpm exec vitest run secondfire-read-aloud.test.ts secondfire-voice.test.ts openai-voice.test.ts openai-realtime.test.ts deployment-config.test.ts`.
+OpenAI file and committed-turn recognition use GPT Transcribe with language lists and measured seconds at 75 microdollars per second. New OpenAI voice choices keep calls and dictation only. The existing speech override records this without changing the credential. Previously selected read-aloud ends January 6, 2027 UTC, including compatible connections to the direct speech endpoint. Meeting readiness checks the same speech target before a reply. The unnamed bot voice list excludes ending services. Named lists still offer call voices. Voice settings and playback offer a change without redirecting text. No schema migration. Run `pnpm exec vitest run secondfire-read-aloud.test.ts secondfire-voice.test.ts openai-voice.test.ts openai-realtime.test.ts deployment-config.test.ts`.
 
 Whoever uses the microphone, calls or read-aloud keeps recognition on the device in Reserved chats and in chats of unknown level.
 
@@ -3352,7 +3352,7 @@ Switches Anthropic subscription sign-in defaults to `claude-opus-5-6` (with `low
 
 ## `model-catalog` — Saved models and provider metadata
 
-Direct OpenAI GPT-4o and GPT-4.1, including mini and the announced snapshots, stay available to saved runs until January 14, 2027 UTC. Settings show affected names separately from choices. Role, fallback, connection, bot and routine writes refuse new picks. Run resolution stops at shutdown without replacing the model. Azure and other routes keep their catalogs. Run `pnpm exec vitest run secondfire-openai-retirement.test.ts secondfire-catalog.test.ts`. No migration.
+Direct OpenAI GPT-4o and GPT-4.1, including mini and the announced snapshots, stay available to saved runs until January 14, 2027 UTC. Settings show affected names separately from choices. Role, fallback, connection, bot and routine writes refuse new picks. Run resolution stops at shutdown before credential or backup selection, even for a bot without a key. Expired backups are excluded from startup and runtime retries. Azure and other routes keep their catalogs. Run `pnpm exec vitest run secondfire-openai-retirement.test.ts secondfire-catalog.test.ts`. No migration.
 
 In `packages/adapters/src/models/deployment-model.ts`, an administrator’s saved default keeps its original connection and model even when that card retires. Only a saved card skips the hidden flag. The provider allowlist, credential and billing checks still apply. The picker for new defaults excludes those cards. Test the fallback path with `secondfire-catalog.test.ts` and `deployment-model.test.ts`.
 
@@ -3369,6 +3369,7 @@ Pi 1.12.0 supplies current chat models. Existing choices keep their model, endpo
 ### Secondfire files
 
 - `packages/contracts/src/models/secondfire-openai-retirement.ts`
+- `packages/adapters/src/runs/turn/secondfire-openai-start.test.ts`
 - `apps/api/src/models/secondfire-openai-retirement.ts`
 - `apps/api/src/models/secondfire-openai-retirement.test.ts`
 

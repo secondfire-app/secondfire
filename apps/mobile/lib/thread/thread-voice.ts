@@ -7,7 +7,10 @@ import {
   // SECONDFIRE: flames
   speechFromBlocks,
 } from "@secondfire/core";
-import { speechRetirementNotice } from "@secondfire/i18n/secondfire-openai-retirement"; // SECONDFIRE: local-voice
+import {
+  isSpeechRetirementError,
+  speechRetirementNotice,
+} from "@secondfire/i18n/secondfire-openai-retirement"; // SECONDFIRE: local-voice
 import { cloudDefaultLabel } from "@secondfire/i18n/voice";
 import { bestEffort } from "@secondfire/logging/best-effort";
 import { resolvePersonaColorDef } from "@secondfire/secondfire-brand/bot-colors"; // SECONDFIRE: flames
@@ -69,6 +72,9 @@ export function useAutoSpeakReply({
   showingSaved: boolean;
 }) {
   const navigation = useNavigation();
+  // SECONDFIRE: local-voice
+  const { t } = useLingui();
+  const router = useRouter();
   const autoSpoken = useRef<string | null>(null);
   const autoSpokenBotId = useRef<string | null>(null);
 
@@ -95,7 +101,14 @@ export function useAutoSpeakReply({
     if (decision.action !== "speak") return;
     autoSpokenBotId.current = currentBot.id;
     autoSpoken.current = decision.messageId;
+    // SECONDFIRE: local-voice
+    const warn = (message: string) =>
+      Alert.alert(t`Voice`, message, [
+        { text: t`Cancel` },
+        { text: t`Open Voice`, onPress: () => router.push("/voice") },
+      ]);
     void speakText(decision.text, {
+      onEndingSpeech: () => warn(speechRetirementNotice()),
       botId: currentBot.id,
       // SECONDFIRE: local-voice
       threadId: snap?.threadId,
@@ -103,12 +116,17 @@ export function useAutoSpeakReply({
         name: currentBot.name,
         color: resolvePersonaColorDef(currentBot.id, currentBot.color).hex,
       },
-    }).catch(() => undefined);
+    }).catch((error: unknown) => {
+      const message = errorText(error);
+      if (isSpeechRetirementError(message)) warn(message); // SECONDFIRE: local-voice
+    });
   }, [
     botId,
     inGroup,
     currentBot,
     navigation,
+    router, // SECONDFIRE: local-voice
+    t,
     showingSaved,
     snap?.botId,
     // SECONDFIRE: local-voice
@@ -201,7 +219,7 @@ export function useSpeakMessages({
         );
     },
     // SECONDFIRE: local-voice
-    [botId, displayName, mentionBots, members, threadId, visibleMessages],
+    [botId, displayName, mentionBots, members, threadId, visibleMessages, router, t],
   );
 }
 

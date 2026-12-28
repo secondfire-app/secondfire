@@ -119,6 +119,7 @@ export function deploymentVoiceFromEnv(
     );
     if (
       price &&
+      price.model !== config.pricing.transcribe.model && // SECONDFIRE: local-voice
       (!config.connection.sttModel ||
         config.connection.sttModel === config.pricing.transcribe.model)
     ) {

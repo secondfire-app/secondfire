@@ -186,7 +186,13 @@ export function toVoiceCredential(row: {
   };
 }
 
-async function readVoiceSecret(deps: VoiceDeps, actor: Pick<Actor, "userId">, secretId: string) {
+// SECONDFIRE: local-voice
+type VoiceSecretReader = Pick<VoiceDeps, "secrets"> & { prisma: Pick<PrismaClient, "secret"> };
+async function readVoiceSecret(
+  deps: VoiceSecretReader,
+  actor: Pick<Actor, "userId">,
+  secretId: string,
+) {
   const secret = await deps.prisma.secret.findFirst({
     where: { id: secretId, userId: actor.userId, spaceId: null },
   });
@@ -198,7 +204,7 @@ async function readVoiceSecret(deps: VoiceDeps, actor: Pick<Actor, "userId">, se
  * hosted providers and for a secret that cannot be read, which still lists the connection.
  */
 export async function voiceCredentialServer(
-  deps: VoiceDeps,
+  deps: VoiceSecretReader, // SECONDFIRE: local-voice
   actor: Actor,
   row: { provider: string; secretId: string },
 ) {
@@ -480,7 +486,7 @@ export async function resolveVoiceTarget(
   if (!loaded) throw new NoVoiceConfigured("key");
   const voiceId = input.voiceId || botVoiceId || loaded.cred.voiceId;
   if (!voiceId) throw new NoVoiceConfigured("voice");
-  return { ...loaded, voiceId };
+  return { ...loaded, voiceId, endingSpeech: checkReadAloud(loaded) }; // SECONDFIRE: local-voice
 }
 
 export async function persistVoiceCredential(
@@ -651,7 +657,8 @@ export async function persistVoiceCredential(
           server,
           previousPreference,
           override,
-          choicesChanged,
+          choicesChanged ||
+            (!!input.voiceId?.trim() && previousPreference?.voiceId !== selectedVoiceId), // SECONDFIRE: local-voice
         );
         await selectVoicePreference(tx, target, credential.id, selectedVoiceId, speechModel);
         if (existing && choicesChanged) {
@@ -759,7 +766,7 @@ export async function prepareVoice(
   let ending = false; // SECONDFIRE: local-voice
   try {
     const resolved = await resolveVoiceTarget(deps, actor, target);
-    ending = checkReadAloud(resolved); // SECONDFIRE: local-voice
+    ending = resolved.endingSpeech; // SECONDFIRE: local-voice
     if (voiceCatalogEntry(resolved.cred.provider)?.realtimeOnly) {
       return { ready: false, utterances: [] as string[] };
     }
@@ -816,7 +823,6 @@ export async function synthesizeVoice(
   // SECONDFIRE: local-voice
   const playback = await secondfireVoice.voicePlayback(deps.prisma, actor, input);
   const target = await resolveVoiceTarget(deps, actor, playback.target);
-  checkReadAloud(target); // SECONDFIRE: local-voice
   if (voiceCatalogEntry(target.cred.provider)?.realtimeOnly) {
     throw new ORPCError("BAD_REQUEST", {
       message: "This voice provider only supports live calls.",

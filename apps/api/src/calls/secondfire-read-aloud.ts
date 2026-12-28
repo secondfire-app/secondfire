@@ -33,25 +33,30 @@ export function displayedSpeechModel(model?: string | null) {
   return model === callsOnly ? "" : (model ?? "");
 }
 
-export function checkReadAloud(target: {
+type SpeechTarget = {
   cred: { provider: string; speechModel?: string | null };
   apiKey: string;
-}) {
-  const { provider, speechModel } = target.cred;
-  if (
-    !endingSpeech(
-      provider,
-      voiceCatalogEntry(provider)?.serverEndpoint
-        ? openAiCompatibleVoiceServer(target.apiKey)
-        : undefined,
-    )
-  )
-    return false;
+};
+
+export function endingSpeechTarget(target: SpeechTarget) {
+  const { provider } = target.cred;
+  return endingSpeech(
+    provider,
+    voiceCatalogEntry(provider)?.serverEndpoint
+      ? openAiCompatibleVoiceServer(target.apiKey)
+      : undefined,
+  );
+}
+
+export function checkReadAloud(target: SpeechTarget) {
+  const { speechModel } = target.cred;
+  if (!endingSpeechTarget(target)) return false;
   assertOpenAISpeech();
   if (speechModel === callsOnly)
     throw new ClientError(
       "BAD_REQUEST",
       "Choose another provider in Voice settings to read messages aloud.",
+      "READ_ALOUD_UNAVAILABLE",
     );
   return true;
 }

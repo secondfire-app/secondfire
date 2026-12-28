@@ -22,6 +22,7 @@ export function assertOpenAISpeech() {
     throw new ClientError(
       "BAD_REQUEST",
       "OpenAI no longer reads messages aloud. Choose another provider in Voice settings.",
+      "READ_ALOUD_UNAVAILABLE",
     );
 }
 

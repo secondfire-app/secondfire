@@ -1,7 +1,7 @@
 // SECONDFIRE: model-grants
 import type { AgentRunRequest } from "@secondfire/adapter-kit"; // SECONDFIRE: memory
 import type { ModelRoleChoice } from "@secondfire/contracts";
-import { modelRoleConnectionId } from "@secondfire/contracts";
+import { modelRoleConnectionId, retiredOpenAIModel } from "@secondfire/contracts"; // SECONDFIRE: model-catalog
 import { hasReadCache, loadUsableBotMcpServers, usableMcpServerIn } from "@secondfire/db";
 // SECONDFIRE: model-grants
 import { pilotBackupModel, pilotEnabled } from "@secondfire/secondfire/runtime";
@@ -74,6 +74,7 @@ export async function loadModelFallbacks(
     : [];
   const fallbackModels = [...companyChoices, ...candidates].filter(
     (candidate) =>
+      !retiredOpenAIModel(candidate.provider, candidate.modelId) && // SECONDFIRE: model-catalog
       !backups.unavailable.has(candidate) &&
       (candidate.provider !== runModelProvider ||
         candidate.modelId !== runModelId ||

@@ -51,7 +51,11 @@ export async function selectVoice(
         }
         // Picking a voice also makes its provider the one speak/transcribe use.
         // SECONDFIRE: local-voice
-        const server = await voiceCredentialServer(deps, actor, found);
+        const server = await voiceCredentialServer(
+          { prisma: tx, secrets: deps.secrets },
+          actor,
+          found,
+        );
         const previous = endingSpeech(found.provider, server)
           ? await findVoicePreference(tx, target, found.id)
           : null;
