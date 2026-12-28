@@ -78,6 +78,7 @@ import { createRunExecutor } from "../../executor/executor.js";
 import { stopThreadRuns } from "../../lifecycle/thread-stop.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import { computerTools } from "../run-tools-computer.js";
+import { turnOffBurnedStarts } from "./pilot-admission.js";
 import { closePilotBrowserLater, closePilotBrowserOfBefore, leaveSite } from "./pilot-end.js";
 import { readPilotSetting } from "./pilot-receivers.js";
 import { heldSignIns, keepSignIns, takeSignIn } from "./pilot-sign-ins.js";
@@ -3698,11 +3699,14 @@ describePostgres("A Pilot job on PostgreSQL", () => {
         job = at.job;
         other = await beside(at);
         went.push(await turn());
+        // Docker says nothing yet.
+        machine.stuck = true;
         await stopThreadRuns(deps(), actor() as never, { kind: "bot", ...identity });
         expect(await system.$queryRaw`SELECT 1 FROM pilot_work WHERE effect_id = ${job}`).toEqual(
           [],
         );
         went.push(await turn());
+        machine.stuck = false;
         return cut();
       };
       await answer(runId, "allow");
@@ -3711,6 +3715,90 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       expect(went).toEqual([undefined, undefined]);
       // Its computer is off now. Nobody heard what came of the login, so the next one finds that doubt.
       expect(await turn()).toMatchObject({ doubt: job });
+    });
+
+    describe("once nobody is left to say what came of a login", () => {
+      /** A job sends its login, and `then` is what happens meanwhile. `turn`: how another one finds the yes. */
+      const sending = async (
+        then: (at: {
+          job: string;
+          runId: string;
+          turn: () => ReturnType<typeof pilotLoginTurn>;
+          closes: () => Promise<unknown>;
+        }) => Promise<unknown>,
+      ) => {
+        const id = await save();
+        signInPage();
+        await first(() => said({}));
+        const [yes] = await pilotLogins(system, actor());
+        const went = deferred<unknown>();
+        await next(async () => {
+          const at = await atWork(id);
+          const other = await beside(at);
+          const { payload } = closing()!;
+          const all = then({
+            job: at.job,
+            runId: at.run.id,
+            turn: () =>
+              system.$transaction((tx) =>
+                pilotLoginTurn(tx, other.run, other.job, at.login, yes!.grantId),
+              ),
+            // As the queue does it, on whichever server.
+            closes: () => runAsSystem("another", () => closePilotBrowserLater(deps(), payload)),
+          });
+          went.resolve(all);
+          await all;
+          return cut();
+        }).catch(() => {});
+        await went.promise;
+      };
+      const late = (job: string) => system.$executeRaw`
+        UPDATE pilot_work SET expires_at = clock_timestamp() - interval '1 hour'
+        WHERE effect_id = ${job}`;
+
+      it("keeps the yes for as long as its computer may still be on, however late it is", () =>
+        sending(async ({ job, turn, closes }) => {
+          await late(job);
+          expect(await turn()).toBeUndefined();
+          machine.stuck = true;
+          await expect(closes()).rejects.toThrow();
+          expect(await turn()).toBeUndefined();
+          machine.stuck = false;
+          await closes();
+          expect(await turn()).toMatchObject({ doubt: job });
+        }));
+
+      it("frees it on the word of a Stop, also when its computer is still written down", () =>
+        sending(async ({ job, runId, turn }) => {
+          machine.stuck = true;
+          await stopThreadRuns(deps(), actor() as never, { kind: "bot", ...identity });
+          expect(await turn()).toBeUndefined();
+          machine.stuck = false;
+          const [{ computer }] = await system.$queryRaw<[{ computer: string }]>`
+            SELECT computer_id AS computer FROM secondfire_pilot_runs WHERE run_id = ${runId}`;
+          // The word is of another start of that computer.
+          await system.$executeRaw`
+            INSERT INTO secondfire_pilot_burned_starts
+            SELECT computer_id, 'another', space_id, bot_id, user_id, computer, now()
+            FROM secondfire_pilot_runs WHERE run_id = ${runId}`;
+          expect(await turn()).toBeUndefined();
+          await turnOffBurnedStarts(deps(), computer);
+          expect(await pilotBrowser(system, runId, job)).toBeDefined();
+          expect(await turn()).toMatchObject({ doubt: job });
+        }));
+
+      it("still knows of its computer when its run is about to begin another job", () =>
+        sending(async ({ job, runId, turn, closes }) => {
+          const [later, start] = [randomUUID(), randomUUID()];
+          await system.$executeRaw`
+            INSERT INTO external_effects SELECT (jsonb_populate_record(e, ${JSON.stringify({ id: later, idempotencyKey: later })}::jsonb)).*
+            FROM external_effects e WHERE id = ${job}`;
+          await system.$executeRaw`UPDATE pilot_work SET effect_id = ${later} WHERE effect_id = ${job}`;
+          expect(await keepPilotBrowser(system, runId, later, start)).toBe(true);
+          expect(await turn()).toBeUndefined();
+          await closes();
+          expect(await turn()).toMatchObject({ doubt: job });
+        }));
     });
 
     it("takes an attempt that was cut off before its end was written for a doubt", async () => {

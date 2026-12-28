@@ -128,14 +128,17 @@ export async function pilotLoginTurn(
     SELECT trying FROM pilot_logins WHERE ${thisYes(run, yes.grant)} FOR UPDATE`;
   if (!row) return;
   if (row.trying) {
-    // Nothing of a job leaves its computer any more eleven minutes after its own ten. One that was stopped is over once
-    // its computer is known to be off.
+    // Only the word that its computer is off ends an attempt, never the time alone: `leavePilotBrowser` had that word of
+    // this very computer, or a Stop had it of everything on that start of the bot's. A job that is still there may be
+    // about to say what came of it, or go on in another browser.
     const open = await tx.$queryRaw<unknown[]>`
       SELECT 1 FROM external_effects e
       LEFT JOIN pilot_work w ON w.effect_id = e.id
-      LEFT JOIN secondfire_pilot_runs p ON p.run_id = e."runId" AND p.browser->>'job' = e.id
-      WHERE e.id = ${row.trying} AND coalesce(
-        w.expires_at + interval '11 minutes' > clock_timestamp(), p.browser ? 'id')`;
+      LEFT JOIN secondfire_pilot_runs p ON p.run_id = e."runId"
+      WHERE e.id = ${row.trying} AND (w.expires_at + interval '11 minutes' > clock_timestamp()
+        OR (p.browser #>> '{before,job}' = e.id OR p.browser->>'job' = e.id AND p.browser ? 'id')
+          AND NOT EXISTS (SELECT 1 FROM secondfire_pilot_burned_starts b
+            WHERE b.computer_id = p.computer_id AND b.boot = p.boot AND b.proved_at IS NOT NULL))`;
     if (open.length) return;
     const cut = { ...login, grant: yes.grant, came: "unknown" } as const;
     if (await settlePilotLogin(tx, run, job, cut, row.trying)) return;
