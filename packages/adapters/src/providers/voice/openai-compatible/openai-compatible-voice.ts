@@ -31,6 +31,7 @@ import {
 } from "../../../runtime/pi/models/pi-openai-compatible-provider.js";
 import { OPENAI_VOICES } from "../../../voice/openai-voices.js";
 import { openRealtimeAudioSession } from "../../../voice/realtime-audio-session.js";
+import { assertCompatibleSpeech } from "../../../voice/secondfire-read-aloud.js"; // SECONDFIRE: local-voice
 import {
   readVoiceAudio,
   readVoiceJson,
@@ -588,8 +589,9 @@ export class OpenAiCompatibleVoiceProvider implements VoiceProvider {
      * body when the attempt still fails.
      */
     const attempt = async (voice: string): Promise<{ res: Response; refusal?: unknown }> => {
-      const send = (lang: string | undefined) =>
-        sendSpeech(endpoint(secret, "audio/speech"), {
+      const send = (lang: string | undefined) => {
+        assertCompatibleSpeech(secret); // SECONDFIRE: local-voice
+        return sendSpeech(endpoint(secret, "audio/speech"), {
           method: "POST",
           headers: headers(secret, { "content-type": "application/json" }),
           body: JSON.stringify({
@@ -601,6 +603,7 @@ export class OpenAiCompatibleVoiceProvider implements VoiceProvider {
           }),
           signal,
         });
+      }; // SECONDFIRE: local-voice
       const langCode = langRefused ? undefined : kokoroLangCode(voice);
       let res = await send(langCode);
       if (res.ok) return { res };

@@ -2,6 +2,7 @@ import type { Actor, RpcInput } from "@secondfire/contracts";
 import { ClientError } from "@secondfire/core";
 import {
   findDefaultVoiceCredential,
+  findVoicePreference, // SECONDFIRE: local-voice
   lockSpaceSettings,
   newestVoiceCredentialOrder,
   Prisma,
@@ -10,8 +11,9 @@ import {
   withTransactionRetry,
 } from "@secondfire/db";
 import { bestEffort } from "@secondfire/logging";
+import { endingSpeech, savedSpeechModel } from "./secondfire-read-aloud.js"; // SECONDFIRE: local-voice
 import type { VoiceDeps } from "./voice.js";
-import { includedVoice, toVoiceStatus } from "./voice.js";
+import { includedVoice, toVoiceStatus, voiceCredentialServer } from "./voice.js";
 
 export async function selectVoice(
   deps: VoiceDeps,
@@ -48,7 +50,23 @@ export async function selectVoice(
           throw new ClientError("BAD_REQUEST", "Connect a voice provider first.");
         }
         // Picking a voice also makes its provider the one speak/transcribe use.
-        const saved = await selectVoicePreference(tx, target, found.id, input.voiceId);
+        // SECONDFIRE: local-voice
+        const server = await voiceCredentialServer(
+          { prisma: tx, secrets: deps.secrets },
+          actor,
+          found,
+        );
+        const previous = endingSpeech(found.provider, server)
+          ? await findVoicePreference(tx, target, found.id)
+          : null;
+        const speech = savedSpeechModel(
+          found.provider,
+          server,
+          previous,
+          undefined,
+          previous?.voiceId !== input.voiceId,
+        ); // SECONDFIRE: local-voice
+        const saved = await selectVoicePreference(tx, target, found.id, input.voiceId, speech);
         return {
           provider: found.provider,
           transcriptionEnabled: found.transcriptionEnabled,

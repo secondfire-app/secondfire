@@ -685,17 +685,14 @@ async function signIn(
     : await prisma.$transaction((tx) => standingPilotLogin(tx, run, at));
   const given =
     grant ?? (stands && "card" in line && stands.grant === line.card ? line.card : undefined);
+  const used: PilotUsedLogin = { site, credentialId, savedAt, ...(given && { grant: given }) };
   const mayGo = async () => {
-    const turn =
-      given && (await prisma.$transaction((tx) => pilotLoginTurn(tx, run, job, at, given)));
+    const turn = given
+      ? await prisma.$transaction((tx) => pilotLoginTurn(tx, run, job, at, given))
+      : undefined;
+    if (turn?.doubt) used.doubt = turn.doubt;
     // What the person said yes to just now goes also while another job sends.
     return Boolean(turn || !grant);
-  };
-  const used: PilotUsedLogin = {
-    site,
-    credentialId,
-    savedAt,
-    ...(given && { grant: given }),
   };
   let left = true;
   const end: { came?: PilotLoginEnd } = { came: "unknown" };

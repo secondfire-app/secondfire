@@ -67,6 +67,12 @@ import {
   unreachableProvider,
 } from "../voice/secondfire-voice-failure.js";
 import { includedBotVoice, loadBotVoiceId } from "./bot-voice.js";
+import {
+  checkReadAloud,
+  displayedSpeechModel,
+  endingSpeech,
+  savedSpeechModel,
+} from "./secondfire-read-aloud.js"; // SECONDFIRE: local-voice
 import type { SpeechSummarizer } from "./speech-summary.js";
 import { voiceLinkOf } from "./voice-model-connection.js";
 import * as secondfireVoice from "./voice-secondfire.js"; // SECONDFIRE: local-voice
@@ -165,7 +171,9 @@ export function toVoiceCredential(row: {
     ...(modelCredentialId ? { modelCredentialId } : {}),
     isDefault: row.isDefault,
     voiceId: row.voiceId,
-    speechModel: row.speechModel ?? "",
+    // SECONDFIRE: local-voice
+    speechModel: displayedSpeechModel(row.speechModel),
+    ...(endingSpeech(row.provider, row.server) ? { endingSpeech: true } : {}),
     ...(row.realtimeModel ? { realtimeModel: row.realtimeModel } : {}),
     transcribe: Boolean(entry?.transcribe) && row.transcriptionEnabled !== false,
     endpoint: row.server?.endpoint ?? "",
@@ -178,7 +186,13 @@ export function toVoiceCredential(row: {
   };
 }
 
-async function readVoiceSecret(deps: VoiceDeps, actor: Pick<Actor, "userId">, secretId: string) {
+// SECONDFIRE: local-voice
+type VoiceSecretReader = Pick<VoiceDeps, "secrets"> & { prisma: Pick<PrismaClient, "secret"> };
+async function readVoiceSecret(
+  deps: VoiceSecretReader,
+  actor: Pick<Actor, "userId">,
+  secretId: string,
+) {
   const secret = await deps.prisma.secret.findFirst({
     where: { id: secretId, userId: actor.userId, spaceId: null },
   });
@@ -190,7 +204,7 @@ async function readVoiceSecret(deps: VoiceDeps, actor: Pick<Actor, "userId">, se
  * hosted providers and for a secret that cannot be read, which still lists the connection.
  */
 export async function voiceCredentialServer(
-  deps: VoiceDeps,
+  deps: VoiceSecretReader, // SECONDFIRE: local-voice
   actor: Actor,
   row: { provider: string; secretId: string },
 ) {
@@ -472,7 +486,7 @@ export async function resolveVoiceTarget(
   if (!loaded) throw new NoVoiceConfigured("key");
   const voiceId = input.voiceId || botVoiceId || loaded.cred.voiceId;
   if (!voiceId) throw new NoVoiceConfigured("voice");
-  return { ...loaded, voiceId };
+  return { ...loaded, voiceId, endingSpeech: checkReadAloud(loaded) }; // SECONDFIRE: local-voice
 }
 
 export async function persistVoiceCredential(
@@ -585,6 +599,7 @@ export async function persistVoiceCredential(
       Boolean(speechLink) || isModelConnectionVoiceSecret(plaintext),
       () =>
         provider.listVoices(apiKey, voiceContext(actor, input.signal), {
+          realtime: voiceCatalogEntry(input.provider)?.endingSpeech, // SECONDFIRE: local-voice
           model: requestedSpeechModel ?? undefined,
         }),
     );
@@ -633,10 +648,19 @@ export async function persistVoiceCredential(
           : null;
         const selectedVoiceId =
           voiceId || (choicesChanged ? "" : previousPreference?.voiceId) || "";
-        const speechModel =
+        const override = // SECONDFIRE: local-voice
           requestedSpeechModel !== undefined
             ? requestedSpeechModel
             : previousPreference?.speechModel;
+        // SECONDFIRE: local-voice
+        const speechModel = savedSpeechModel(
+          input.provider,
+          server,
+          previousPreference,
+          override,
+          choicesChanged ||
+            (!!input.voiceId?.trim() && previousPreference?.voiceId !== selectedVoiceId), // SECONDFIRE: local-voice
+        );
         await selectVoicePreference(tx, target, credential.id, selectedVoiceId, speechModel);
         if (existing && choicesChanged) {
           // The credential is account-wide but the account and each Space that overrides
@@ -740,8 +764,10 @@ export async function prepareVoice(
 ) {
   // SECONDFIRE: local-voice
   const { target, preview } = await secondfireVoice.voicePlayback(deps.prisma, actor, input);
+  let ending = false; // SECONDFIRE: local-voice
   try {
     const resolved = await resolveVoiceTarget(deps, actor, target);
+    ending = resolved.endingSpeech; // SECONDFIRE: local-voice
     if (voiceCatalogEntry(resolved.cred.provider)?.realtimeOnly) {
       return { ready: false, utterances: [] as string[] };
     }
@@ -754,6 +780,7 @@ export async function prepareVoice(
   // SECONDFIRE: local-voice
   return {
     ready: true,
+    ...(ending ? { endingSpeech: true } : {}), // SECONDFIRE: local-voice
     utterances: preview ? [await preview()] : await spokenUtterances(deps, actor, input),
   };
 }

@@ -67,6 +67,7 @@ import {
 import { requireAdmin } from "../auth/admins.js";
 import type { BillingService } from "../billing/billing.js";
 import { declineIncomingCall, incomingCallStream } from "../calls/incoming-call-stream.js";
+import { endingSpeechTarget } from "../calls/secondfire-read-aloud.js"; // SECONDFIRE: local-voice
 import { selectVoice } from "../calls/select-voice.js";
 import {
   disconnectVoiceCredential,
@@ -830,6 +831,8 @@ export function accountRoutes(ctx: RouterContext) {
             )
           : await loadDefaultVoiceCredential(deps, context.actor, input.scope, context.signal);
         if (!row) return [];
+        // SECONDFIRE: local-voice
+        if (!input.provider && endingSpeechTarget(row)) return [];
         const { provider, speechModel, realtimeModel } = row.cred;
         const language = input.language?.trim().toLowerCase() || undefined;
         return withVoiceConnection(provider, row.linked, () =>

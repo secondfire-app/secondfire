@@ -74,6 +74,7 @@ import {
 import { bestEffort } from "@secondfire/logging";
 import { assertNoDanglingModelPins } from "../bots/model-pins.js";
 import { mayUsePrivateEndpoint } from "../integrations/mcp-servers.js";
+import { assertNewModel } from "../models/secondfire-openai-retirement.js"; // SECONDFIRE: model-catalog
 import type { RouterDeps } from "../router.js";
 
 export function prepareAllowedThinkingLevels(
@@ -170,6 +171,7 @@ export async function prepareModelCredential(
   assertModelProviderAllowed(input.provider);
   const parsedSecret = parseModelSecret(input.plaintext);
   const requestedModelId = usableModelId(input.modelId);
+  assertNewModel(input.provider, requestedModelId); // SECONDFIRE: model-catalog
   const resolvedCodexModelId =
     isChatGptSignInProvider(input.provider) && parsedSecret.kind === "oauth" // SECONDFIRE: chatgpt-app-access
       ? await resolveCodexOAuthDefaultModel(
@@ -570,6 +572,7 @@ export function createModelConnector(deps: RouterDeps, codexCatalog: CodexLiveCa
       });
     }
     let plaintext: string;
+    assertNewModel(input.provider, input.modelId); // SECONDFIRE: model-catalog
     let resolvedModelId = input.modelId;
     let resolvedLabel = input.label;
     let expectedSecret: ModelCredentialInput["expectedSecret"];

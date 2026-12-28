@@ -21,6 +21,7 @@ import {
   voiceUsesServerEndpoint,
 } from "@secondfire/contracts";
 import { fetchFresh, writeSaved } from "@secondfire/core/query";
+import { speechRetirementNotice } from "@secondfire/i18n/secondfire-openai-retirement"; // SECONDFIRE: local-voice
 import { includedVoiceOption } from "@secondfire/i18n/voice";
 import { bestEffort } from "@secondfire/logging/best-effort";
 import {
@@ -595,6 +596,15 @@ export function VoiceSettingsOverlay({
         </div>
       ) : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
+      {/* SECONDFIRE: local-voice */}
+      {selected?.endingSpeech || credential?.endingSpeech ? (
+        <Notice tone="warning">{speechRetirementNotice()}</Notice>
+      ) : null}
+      {selected?.transcriptionLabel ? (
+        <p className="text-body-sm text-muted-foreground">
+          {t`Transcription`} · {selected.transcriptionLabel}
+        </p>
+      ) : null}
       {catalog.length || scope === "account" ? (
         <SettingsGroup>
           {catalog.length || status?.included ? (
@@ -844,7 +854,7 @@ export function VoiceSettingsOverlay({
           ) : null}
           {selected && credential ? (
             <SettingsRow
-              label={t`Voice`}
+              label={selected.endingSpeech ? t`Call voice` : t`Voice`} // SECONDFIRE: local-voice
               labelFor={voiceSelectId}
               control={
                 <>
@@ -891,7 +901,10 @@ export function VoiceSettingsOverlay({
                       />
                     )}
                   </div>
-                  {selected.realtimeOnly ? null : sampleButton}
+                  {/* SECONDFIRE: local-voice */}
+                  {selected.realtimeOnly || selected.endingSpeech || credential.endingSpeech
+                    ? null
+                    : sampleButton}
                 </>
               }
             >

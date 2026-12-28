@@ -6,7 +6,12 @@ import type {
   ModelRoleSettings,
   SettingsScope,
 } from "@secondfire/contracts";
-import { backupChoiceKey, modelRoleConnectionId, usableModelId } from "@secondfire/contracts";
+import {
+  backupChoiceKey,
+  modelRoleConnectionId,
+  retiredOpenAIModel,
+  usableModelId,
+} from "@secondfire/contracts"; // SECONDFIRE: model-catalog
 import type { PrismaClient } from "@secondfire/db";
 import {
   appliedModelRole,
@@ -310,11 +315,16 @@ export function selectConfiguredModel(input: {
             : provider === input.hostedProvider)),
     );
   // The override provider, model and credential must win together.
-  const useOverride = hasOverride && runnable(bot?.modelProvider, overrideCredential, bot?.modelId);
+  // SECONDFIRE: model-catalog
+  const useOverride =
+    hasOverride &&
+    (retiredOpenAIModel(bot?.modelProvider ?? "", bot?.modelId ?? "") ||
+      runnable(bot?.modelProvider, overrideCredential, bot?.modelId));
   const useMain =
     !useOverride &&
     main !== null &&
-    (Boolean(main.credentialId || main.creditOfferingId || main.organizationConnectionId) ||
+    (retiredOpenAIModel(main.provider, main.modelId) || // SECONDFIRE: model-catalog
+      Boolean(main.credentialId || main.creditOfferingId || main.organizationConnectionId) ||
       runnable(main.provider, main.credential, main.modelId));
   const fallback = deploymentModelRole("main", input.defaults).primary;
   const selected = useOverride

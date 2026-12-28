@@ -93,6 +93,7 @@ import {
 } from "../models/model-credentials.js";
 // SECONDFIRE: chatgpt-app-access
 import { endingSignIns, signInAgain } from "../models/secondfire-model-sign-in.js";
+import { assertNewModel } from "../models/secondfire-openai-retirement.js"; // SECONDFIRE: model-catalog
 import type { RouterContext } from "./context.js";
 import { organizationModelConnectionRoutes } from "./organization-model-connections.js";
 
@@ -587,6 +588,7 @@ export function modelsRoutes(ctx: RouterContext) {
         assertModelProviderAllowed(input.provider);
         const modelId = usableModelId(input.modelId);
         if (!modelId) throw new ORPCError("BAD_REQUEST", { message: "Choose a model" });
+        assertNewModel(input.provider, modelId); // SECONDFIRE: model-catalog
         const isPersonalCli = connectablePersonalCli(input.provider) !== undefined;
         if (isPersonalCli) {
           await assertPersonalCliAvailable(input.provider, {

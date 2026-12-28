@@ -114,7 +114,10 @@ it("auto-speaks a new reply when no call is active", () => {
   rerenderRead({
     snapshot: snapshot([message("m1", "first reply"), message("m2", "second reply")]),
   });
-  expect(speak).toHaveBeenCalledWith("second reply", { botId: "bot-b", messageId: "m2" });
+  expect(speak).toHaveBeenCalledWith(
+    "second reply",
+    expect.objectContaining({ botId: "bot-b", messageId: "m2" }),
+  ); // SECONDFIRE: local-voice
 });
 
 it("silently handles a hidden tab's remote reply and still reads new visible replies", () => {
@@ -131,6 +134,7 @@ it("silently handles a hidden tab's remote reply and still reads new visible rep
 
   rerenderRead({ snapshot: snapshot([first, remote, message("m3", "visible reply")]) });
   expect(speak).toHaveBeenCalledExactlyOnceWith("visible reply", {
+    onEndingSpeech: expect.any(Function), // SECONDFIRE: local-voice
     botId: "bot-b",
     messageId: "m3",
   });
@@ -145,6 +149,7 @@ it("auto-speaks its own reply in a hidden tab", () => {
     sentRunIds: new Set(["local-run"]),
   });
   expect(speak).toHaveBeenCalledExactlyOnceWith("local reply", {
+    onEndingSpeech: expect.any(Function), // SECONDFIRE: local-voice
     botId: "bot-b",
     messageId: "m2",
   });
@@ -189,7 +194,10 @@ it("reads a message on request in a hidden tab when no call is active", () => {
   vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
   renderRead({ snapshot: snapshot([message("m1", "first reply")]) });
   act(() => latest.speakMessage(message("m2", "spoken words")));
-  expect(speak).toHaveBeenCalledWith("spoken words", { botId: "bot-b", messageId: "m2" });
+  expect(speak).toHaveBeenCalledWith(
+    "spoken words",
+    expect.objectContaining({ botId: "bot-b", messageId: "m2" }),
+  ); // SECONDFIRE: local-voice
 });
 
 type ToastOptions = { id: string; action?: { label: string; onClick: () => void } };

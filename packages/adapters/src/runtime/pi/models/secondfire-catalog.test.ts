@@ -16,6 +16,19 @@ import { listAvailablePiCatalog } from "./pi-catalog-availability.js";
 import { listPiCatalog, offeredCatalog } from "./pi-models.js";
 
 describe("saved model compatibility", () => {
+  it("keeps a saved OpenAI snapshot runnable only before shutdown", () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2027, 0, 14) - 1);
+    try {
+      const choice = { provider: "openai", id: "gpt-4.1-mini-2025-04-14" };
+      expect(offeredCatalog(listPiCatalog())).not.toContainEqual(expect.objectContaining(choice));
+      expect(resolveRuntimeModel(choice).model).toMatchObject(choice);
+      now.mockReturnValue(Date.UTC(2027, 0, 14));
+      expect(resolveRuntimeModel(choice).model).toBeUndefined();
+      expect(resolveRuntimeModel({ provider: "azure", id: "gpt-4o" }).model?.id).toBe("gpt-4o");
+    } finally {
+      now.mockRestore();
+    }
+  });
   it.each(["oauth", "api_key"] as const)("offers both native Claude models with %s", (auth) => {
     const ids = offeredCatalog(listAvailablePiCatalog({ anthropic: auth }))
       .filter((entry) => entry.provider === "anthropic")

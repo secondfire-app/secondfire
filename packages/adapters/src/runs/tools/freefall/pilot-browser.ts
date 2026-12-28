@@ -69,7 +69,7 @@ export async function startPilotBrowser(
   computer: ComputerRef,
   job: string,
   person?: true,
-): Promise<"full" | "off" | undefined> {
+): Promise<"full" | "yours" | "off" | "closed" | undefined> {
   const { sandbox, prisma, jobs } = ctx.deps;
   const start = randomUUID();
   const unheard = pilotClosing({ ...ctx.run, id: ctx.runId }, job, {
@@ -83,8 +83,9 @@ export async function startPilotBrowser(
       await jobs.enqueueIn(tx, closeLater(one, ms));
       return true;
     });
-  if (!(await keep(unheard, HEARD_MS))) return "off";
-  const command = { command: "freefall_computer", job, start, says: true } as const;
+  if (!(await keep(unheard, HEARD_MS))) return "closed";
+  const { userId } = ctx.run;
+  const command = { command: "freefall_computer", job, start, person: userId } as const;
   const { data: reply } = PilotComputerReplySchema.safeParse(
     // A supervisor of an earlier version refuses the question, and did nothing: it could not tell two starts apart.
     await sandbox.pageBrowser!(computer, command, ctx.context).catch((error: unknown) => {

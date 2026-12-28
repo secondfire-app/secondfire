@@ -163,6 +163,7 @@ describe("live catalog merge and execution", () => {
     expect(preset.model?.contextWindow).toBe(DEFAULT_MODEL_CONTEXT_WINDOW);
     expect(preset.model?.maxTokens).toBeLessThanOrEqual(REASONING_MODEL_MAX_TOKENS);
     expect(cardOutputCeiling(preset.model!, preset.hasCardCeiling)).toBeUndefined();
+    vi.setSystemTime(Date.UTC(2027, 0, 13)); // SECONDFIRE: model-catalog
     const listedSibling = resolveRuntimeModel({ provider: "openai", id: "gpt-4o" });
     const sibling = listedSibling.model!;
     expect(listedSibling.hasCardCeiling).toBe(true);

@@ -370,7 +370,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     /** By computer, the start that got it, as the server named it. */
     starts: new Map<string, string | undefined>(),
     count: 0,
-    refuses: undefined as "full" | "off" | undefined,
+    refuses: undefined as "full" | "yours" | "off" | undefined,
     onStart: undefined as (() => Promise<unknown>) | undefined,
     /** A supervisor of the version before, which refuses whatever it does not know. */
     old: false,
@@ -403,14 +403,14 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     ) {
       const ends =
         command.command === "freefall_stop" ||
-        (command.command === "freefall_computer" && command.off) ||
+        (command.command === "freefall_computer" && "off" in command) ||
         (command.command === "freefall_pilot" && command.op === "end");
       if (machine.stuck && ends) throw new Error("Docker did not answer");
       switch (command.command) {
         case "freefall_computer": {
           if (machine.old && command.start) throw new SandboxRequestRejectedError();
           if (pilotBoot !== machine.boot) throw new Error("Not the start of the bot's computer");
-          if (command.off) {
+          if ("off" in command) {
             machine.on = machine.on.filter(
               (one) =>
                 machine.starts.get(one) !== command.start ||
@@ -418,6 +418,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
             );
             return { ok: false, error: "off" };
           }
+          expect(command.person).toBe(identity.userId);
           if (machine.refuses) return { ok: false, error: machine.refuses };
           const id = `pilot-${command.job}-${++machine.count}`;
           machine.on.push(id);
@@ -429,7 +430,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
               id,
               botId: `pilot-${computer.botId}`,
               boot: `on-${id}`,
-              ...(command.says && { knows: machine.knows }),
+              knows: machine.knows,
             },
           };
         }
@@ -992,7 +993,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect([await cards(runId), machine.on]).toEqual([[], []]);
   });
 
-  it.each(["full", "off"] as const)(
+  it.each(["full", "yours", "off"] as const)(
     "ends the job when its own computer is %s, and never takes the bot's browser",
     async (why) => {
       machine.refuses = why;
@@ -2864,6 +2865,36 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await permits()).toMatchObject([{ run_id: runId }]);
   });
 
+  it("changes no key between a yes and the browser of its job, while the job waits for its turn", async () => {
+    const runId = await ask();
+    const before = () => expect(changeKeys()).rejects.toThrow("Pilot is at work");
+    await answer(runId, "allow", identity.userId, { before });
+    expect(page.opened).toHaveLength(1);
+  });
+
+  it.each<[string, () => Promise<unknown>]>([
+    ["over", changed],
+    [
+      // Its time says that the yes still holds.
+      "going on",
+      () =>
+        system.$executeRaw`UPDATE pilot_work SET expires_at = clock_timestamp() + interval '5 minutes'`,
+    ],
+  ])(
+    "opens no browser with a yes left waiting from before a change of the keys that is %s",
+    async (_name, then) => {
+      const runId = await ask();
+      const before = async () => {
+        await forgotten();
+        await changeKeys();
+        await then();
+      };
+      await answer(runId, "allow", identity.userId, { before });
+      expect([page.opened, machine.on, await permits()]).toEqual([[], [], []]);
+      expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.closed });
+    },
+  );
+
   it("begins no job from before the first key changes until the change is finished", async () => {
     const runId = await ask();
     const refuses = async () => {
@@ -3486,6 +3517,28 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       expect(alone).toBe(1);
       expect(await ended(runId)).toBe(0);
       expect(await pilotLogins(system, actor())).toHaveLength(1);
+    });
+
+    it("keeps the doubt of a job that went later when an earlier one ends late", async () => {
+      const id = await save();
+      signInPage();
+      await first(() => said({}));
+      let doubt: string | undefined;
+      page.ended = async () => {
+        const at = await atWork(id);
+        const { run, job } = await beside(at);
+        const [yes] = await pilotLogins(system, actor());
+        const used = { ...at.login, grant: yes!.grantId!, came: "unknown" as const };
+        if (await goes({ run, job }, at.login)) await settlePilotLogin(system, run, job, used);
+        doubt = job;
+        return {};
+      };
+      expect(await next(() => said({}))).toMatchObject({ alone: 1, asked: false });
+      page.ended = undefined;
+      expect(doubt).toBeDefined();
+      expect(await system.$queryRaw`SELECT doubted_by FROM pilot_logins`).toEqual([
+        { doubted_by: doubt },
+      ]);
     });
 
     /** Another job of the same person and bot, on another computer. Its run holds up none of the chat. */
@@ -4233,6 +4286,28 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       await runAsSystem("next", () => closePilotBrowserLater(deps(), payload));
       expect([await holder(), await statusOf(card)]).toEqual(["user", "denied"]);
     });
+
+    it.each([
+      ["had the screen", true],
+      ["did not have it", false],
+    ])(
+      "ends no hold that they took after they left when they leave once more, and at first %s",
+      async (_name, open) => {
+        asksToSignIn();
+        const runId = await asked();
+        if (open) await takesScreen();
+        const { card } = await pending(runId);
+        const events = { ...deps().events, answerRunInput: () => Promise.reject(new Error("No")) };
+        await leaveSite({ ...deps(), events }, identity, SHOP);
+        expect([await holder(), await statusOf(card)]).toEqual(["none", "intended"]);
+        await takesScreen();
+        await leaveSite(deps(), identity, SHOP);
+        expect([await holder(), await statusOf(card)]).toEqual(["user", "denied"]);
+        await pollUntil(() => !machine.on.length && !closing(), {
+          ...{ intervalMs: 10, timeoutMs: 5_000, waitingFor: "their browser to go off" },
+        });
+      },
+    );
 
     it.each(
       ["are done", "skipped it", "were late", "pressed Stop"].flatMap((how) => [
