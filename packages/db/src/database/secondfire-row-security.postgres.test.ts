@@ -71,6 +71,7 @@ describePostgres("Secondfire row-level security (PostgreSQL)", () => {
         "pilot_logins",
         "pilot_sign_ins",
         "pilot_person_sign_ins",
+        "pilot_key_change",
       ]),
     );
     expect(tables.filter((table) => !table.protected)).toEqual([]);

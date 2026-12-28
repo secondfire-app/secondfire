@@ -139,7 +139,7 @@ export function forAnswer(
           by: userId,
           expired: input.expired,
         });
-      if (login) await savePilotLogin(tx, run, login);
+      if (login) await savePilotLogin(tx, run, login, effect.id);
       if (temporary && !(await saveTemporaryGrant(tx, input, run, effect, card)))
         throw new ClientError("CONFLICT", "This temporary permission is no longer available.");
       if (actionKind)

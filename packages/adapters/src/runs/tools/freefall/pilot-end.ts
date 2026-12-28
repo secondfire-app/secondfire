@@ -10,12 +10,15 @@ import { PilotPlanSchema, pilotSite } from "@rakazo/contracts";
 import { isFreefallEnabled, isRecord } from "@rakazo/core";
 import {
   amendPilotAction,
+  clearPilotDoubt,
   endPilotWork,
   finishPilotJob,
   leavePilotSite,
   markPilotAction,
   notePilotEnd,
+  Prisma,
   pilotAtWork,
+  pilotComputerIn,
   pilotHistory,
   pilotJobOpen,
   storedMessageBlocks,
@@ -100,28 +103,26 @@ export async function endPilotJob(
           action,
           site,
         });
+  if (sure && !leaked && !pause) await clearPilotDoubt(prisma, run.id, job);
   if (!pause || !sure || leaked) await closePilotJob(prisma, run.id, job);
   return ended;
 }
 
-/** The person had the screen for Pilot's browser alone, so what they hold of it ends with their turn. */
+/**
+ * The person had the screen for Pilot's browser alone, so what they hold of it ends with their turn: only `lease`, the
+ * hold they had as it ended. By now they may have the bot's own screen, on another one.
+ */
 export async function freeScreen(
   deps: TurnDeps,
   computerId: string,
-  userId: string,
+  lease: string | null | undefined,
   context: AdapterContext,
   reason: "done" | "skipped" | "expired",
 ) {
+  if (!lease) return;
   const row = await deps.prisma.computer.findUnique({ where: { id: computerId } });
-  if (row?.controlHolder === "user" && row.controlLeaseId && row.controlUserId === userId)
-    await releaseComputerControlLease(
-      deps,
-      row,
-      row.controlBotId,
-      row.controlLeaseId,
-      context,
-      reason,
-    );
+  if (row?.controlLeaseId === lease)
+    await releaseComputerControlLease(deps, row, row.controlBotId, lease, context, reason);
 }
 
 /** Nothing of the job is on any computer. */
@@ -146,16 +147,25 @@ type Own = {
   start?: string;
   browser?: PilotComputer;
   person: boolean;
+  lease?: string;
 };
 /** The bot's computer and its start, and Pilot's beside it once anybody heard of one. */
 async function browserOf(prisma: ExecutorDeps["prisma"], runId: string, job: string) {
   const [own] = await prisma.$queryRaw<
-    Array<Own & { start: string | null; browser: PilotComputer | null }>
+    Array<Own & { start: string | null; browser: PilotComputer | null; lease: string | null }>
   >`
     SELECT computer, boot, browser->>'start' AS start, browser ? 'person' AS person,
-      CASE WHEN browser ? 'id' THEN browser - 'job' - 'person' - 'start' END AS browser
+      browser->>'lease' AS lease,
+      CASE WHEN browser ? 'id' THEN ${pilotComputerIn(Prisma.sql`browser`)} END AS browser
     FROM secondfire_pilot_runs WHERE run_id = ${runId} AND browser->>'job' = ${job}`;
-  return own && { ...own, start: own.start ?? undefined, browser: own.browser ?? undefined };
+  return (
+    own && {
+      ...own,
+      start: own.start ?? undefined,
+      browser: own.browser ?? undefined,
+      lease: own.lease ?? undefined,
+    }
+  );
 }
 
 /**
@@ -192,7 +202,10 @@ export async function closePilotBrowserLater(deps: TurnDeps, one: PilotClosing) 
     throw new RetryJobLaterError(closeAgainIn(one), { held: true });
   await tellGone(deps, one);
   await forget(deps, one);
-  if (answered.status === "rejected") throw answered.reason;
+  if (answered.status === "fulfilled") return;
+  // It stays written down until the card has its answer, however often that fails.
+  getLogger().warn("pilot.card_unanswered", { runId: one.runId, error: answered.reason });
+  throw new RetryJobLaterError(closeAgainIn(one), { held: true });
 }
 
 /** Of a job that went on in another one nothing is said. */
@@ -239,17 +252,20 @@ export async function answerTurn(
 
 /** Who left the site has the screen no longer, and their card is answered as when they skip it. */
 async function answerLeft(deps: TurnDeps, one: PilotClosing) {
-  const { card, userId, runId: id } = one;
+  const { card, lease, runId: id } = one;
   if (!card) return;
-  const open = await deps.prisma.externalEffect.findFirst({
-    where: { id: card, status: "intended" },
-    select: { request: true },
-  });
+  const asks = () =>
+    deps.prisma.externalEffect.findFirst({
+      where: { id: card, status: "intended", run: { status: "waiting_input" } },
+      select: { request: true },
+    });
+  const open = await asks();
   if (!open) return;
   const { computerId } = PilotPlanSchema.parse(isRecord(open.request) && open.request.pilot);
-  await answerTurn(deps, { ...one, card }, "deny", () =>
-    freeScreen(deps, computerId, userId, endContext({ ...one, id }), "skipped"),
+  const answered = await answerTurn(deps, { ...one, card }, "deny", () =>
+    freeScreen(deps, computerId, lease, endContext({ ...one, id }), "skipped"),
   );
+  if (!answered && (await asks())) throw new Error("The card has no answer yet");
 }
 
 /**
@@ -264,11 +280,12 @@ export async function leaveSite(
 ) {
   const all = await deps.prisma.$transaction(async (tx) => {
     const left = await leavePilotSite(tx, whose, site);
-    const all = left.map(({ runId, job, card, start, ...own }) => ({
+    const all = left.map(({ runId, job, card, lease, start, ...own }) => ({
       ...pilotClosing({ ...whose, id: runId }, job, {
         ...{ ...own, start: start ?? undefined, person: true },
       }),
       ...(card && { card }),
+      ...(lease && { lease }),
     }));
     for (const one of all) await deps.jobs.enqueueIn(tx, closeLater(one, LEFT_MS));
     return all;
@@ -414,12 +431,13 @@ export async function settlePilotWork({ deps, run, runId, current }: RunHold) {
   const expired = isRecord(result) && result.expired === true;
   const mine = { ...run, id: runId, userId: run.userId };
   // An attempt that was cut off after they gave it back may have worked in the next one already.
-  const theirs = plan.signIn && (await browserOf(deps.prisma, runId, job))?.person;
+  const own = plan.signIn && (await browserOf(deps.prisma, runId, job));
+  const theirs = own?.person;
   const card = plan.step?.hand && { id, expired };
   await endPilotJob(deps, mine, job, theirs ? { person: true } : { ...(card && { card }) });
-  if (!plan.signIn) return;
+  if (!own) return;
   const context = endContext(mine);
-  await freeScreen(deps, plan.computerId, run.userId, context, expired ? "expired" : "skipped");
+  await freeScreen(deps, plan.computerId, own.lease, context, expired ? "expired" : "skipped");
 }
 
 /** The bot may look, but acts on the screen only when no job of Pilot is on it. `runId`: this run's own does not count. */

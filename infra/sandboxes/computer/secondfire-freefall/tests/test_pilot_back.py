@@ -106,12 +106,23 @@ class BackTest(PageTest):
         with patch.dict(self.lab.pages, {"/from": HEAD + f"<form method=post action='{site}'></form><iframe></iframe>", "/conto": HEAD + "<h1>Conto</h1>"}):
             self.cookies(*(dict(name=name.lower(), domain="localhost", **({} if name == "Unsaid" else dict(sameSite=name))) for name in ("Strict", "Lax", "None", "Unsaid")))
             theirs, went = sends(), pilot_kept.passes(self.lab.client, site)
-            self.lab.client.call("Storage.clearCookies")
-            pilot_kept.hand(self.lab.client, site, went)
+            kept = pilot_kept.take(self.lab.client, ["https://localhost"])
             expected = {way: names for way, (*_, names) in ways.items()}
             # Theirs is not two minutes old: until then the browser lets a form take one along that says nothing of other sites.
             self.assertEqual(theirs, {**expected, "a form": {"none", "unsaid"}})
-            self.assertEqual(sends(), expected)
+            # An earlier version passed on, and kept, one that says nothing of other sites as it was.
+            before = lambda all_of_them: [{key: one[key] for key in one if key != "sameSite" or one["name"] != "unsaid"} for one in all_of_them]
+            gives = {
+                "passed on": lambda: pilot_kept.hand(self.lab.client, site, went),
+                "passed on by an earlier version": lambda: pilot_kept.hand(self.lab.client, site, before(went)),
+                "kept": lambda: pilot_kept.put(self.lab.client, kept[0]),
+                "kept by an earlier version": lambda: pilot_kept.put(self.lab.client, dict(kept[0], cookies=before(kept[0]["cookies"]))),
+            }
+            for name, give in gives.items():
+                with self.subTest(name):
+                    self.lab.client.call("Storage.clearCookies")
+                    give()
+                    self.assertEqual(sends(), expected)
 
     def until(self, there):
         end = time.monotonic() + 10
@@ -179,17 +190,22 @@ class BackTest(PageTest):
             "of the element": ("#a::after { content: attr(data-di) }", f"<p id=a data-di={sid}>Conto</p>"),
             "half": ("#a::after { content: 'mano-1' }", "<p id=a>entrato-a-</p>"),
             "large letters": ("#a::after { content: 'entrato-a-mano-1'; text-transform: uppercase }", "<p id=a>Conto</p>"),
+            "a short one with words right after it": ("#a::before { content: 'a7f3b2' }", "<p id=a>Conto</p>"),
+            "a short one in large letters": ("#a::before { content: 'a7f3b2 '; text-transform: uppercase }", "<p id=a>Conto</p>"),
             "in a list": ("li::marker { content: 'entrato-a-mano-1 ' }", "<ul><li id=a>Conto</ul>"),
             "in a shadow": ("", "<p id=a></p><script>a.attachShadow({ mode: 'open' }).innerHTML = '<style>p::before { content: \\'entrato-a-mano-1\\' }</style><p>Conto</p>'</script>"),
             "in a frame": ("", "<iframe id=a srcdoc=\"<style>p::before { content: 'entrato-a-mano-1' }</style><p>Conto</p>\"></iframe>"),
         }
         plain = {
             "of its own": ("#a::before { content: '» ' } #a::first-letter { color: red }", f"<p id=a>{sid}</p>"),
+            "icons and numbers": ("i::before { content: '\\e900' } li { counter-increment: n; list-style: none } li::before { content: counter(n) '. ' }",
+                                  f"<p id=a><i></i>{sid}<i></i> a7f3b2<i></i></p><ol><li>Conto<li>Ordini</ol>"),
             "not drawn": ("#a::before { content: 'entrato-a-mano-1'; display: none }", "<p id=a>Conto</p>"),
         }
         for name, (style, body) in {**shown, **plain}.items():
             page = HEAD + f"<style>{style}</style><h1>Conto di prova</h1>{body}"
-            with self.subTest(name), patch.dict(self.lab.pages, {"/styled": page}):
+            short = {"/styled": {"Set-Cookie": "breve=a7f3b2; Secure; HttpOnly; Path=/"}}
+            with self.subTest(name), patch.dict(self.lab.pages, {"/styled": page}), patch.dict(self.lab.says, short):
                 self.lab.end()
                 self.lab.join()
                 self.cookies(dict(name="sid", domain="localhost", value=sid))

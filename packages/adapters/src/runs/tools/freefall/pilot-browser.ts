@@ -25,6 +25,11 @@ const LOOK_MS = 20_000;
 const AGAIN_MS = { least: 5_000, most: 10 * 60_000 };
 /** By then a start was answered, or never is: more than the supervisor gives it. */
 const HEARD_MS = 2 * 60_000;
+/**
+ * How long a start that nobody heard of is asked about, also when nothing of it is there. When the line to Docker breaks,
+ * nobody knows whether its computer is still being created.
+ */
+const MAY_COME_MS = 10 * 60_000;
 /** By then each one is over, also when nobody was left to end it: the turn of a person, and any other job. */
 const OVER_MS = { person: PILOT_TURN_MS + 2 * 60_000, job: 36 * 60_000 };
 
@@ -154,7 +159,7 @@ export async function turnOff({ sandbox }: CloseDeps, one: PilotClosing, wanted:
         ended,
       };
     }
-    // Whichever it got, and it never gets another one.
+    // Whichever it got or still gets, and it never gets another one.
     const off = { command: "freefall_computer", job, start, off: true } as const;
     const dropped = await sandbox.pageBrowser!(computer, off, {
       ...contextOf(one, END_MS),
@@ -163,7 +168,9 @@ export async function turnOff({ sandbox }: CloseDeps, one: PilotClosing, wanted:
       getLogger().warn("pilot.browser_end_unknown", { runId });
     });
     // Refused on another start of the bot's computer. Then only the end of that start says what became of it.
-    return { gone: Boolean(dropped) || (await stopped(computer, boot, true)) };
+    const none = Boolean(dropped) || (await stopped(computer, boot, true));
+    // Without a name nothing was asked for that could still come.
+    return { gone: none && (!start || Date.now() - one.since >= MAY_COME_MS) };
   } catch {
     return { gone: false };
   }

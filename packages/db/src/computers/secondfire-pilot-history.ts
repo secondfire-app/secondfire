@@ -234,12 +234,16 @@ export async function pilotHistory(
     WHERE h.space_id = ${spaceId} AND h.thread_id = ${threadId} AND h.run_id = ${runId}
     ORDER BY h.at, h.id LIMIT 500`;
   return rows.flatMap(({ byPerson, ...row }) => {
+    // An earlier version has a word of its own for this, and writes it again whenever somebody goes back to it.
+    const before = (row.action as string) === "always";
+    const yesEnded = before || (row.action === "login" && row.control === YES_ENDED);
     const entry = PilotHistoryEntrySchema.safeParse({
       ...row,
       ...(byPerson && { byPerson }),
+      ...(before && { action: "login", result: "skipped" }),
       ...(["open", "login"].includes(row.action) && { control: "" }),
       ...(row.action === "open" && row.control === SLOW && { slow: true }),
-      ...(row.action === "login" && row.control === YES_ENDED && { yesEnded: true }),
+      ...(yesEnded && { yesEnded: true }),
       at: row.at.toISOString(),
       confirmedAt: row.confirmedAt.toISOString(),
     });

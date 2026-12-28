@@ -26,6 +26,7 @@ import {
   rewrapSpaceKeys,
   rotateSpaceDataKeys,
   runAsSystem,
+  unfinishedPilotKeyChanges, // SECONDFIRE: freefall-engine
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { moveMcpArgsIntoSecrets } from "../integrations/mcp-args-migration.js";
@@ -230,8 +231,11 @@ let keyChange: Awaited<ReturnType<typeof beginPilotKeyChange>> | undefined;
 try {
   await runAsSystem("content encryption maintenance", async () => {
     // SECONDFIRE: freefall-engine
-    if (!dryRun && !["status", "export"].includes(command))
-      keyChange = await beginPilotKeyChange(prisma, pool, (error) => controller.abort(error));
+    if (!dryRun && !["status", "export"].includes(command)) {
+      const words = `${command}${flags.reencrypt ? " --reencrypt" : ""}`;
+      const broke = (error: Error) => controller.abort(error);
+      keyChange = await beginPilotKeyChange(prisma, pool, words, broke);
+    }
     if (command === "status") {
       const status = await contentEncryptionStatus(prisma);
       for (const table of status.tables)
@@ -261,6 +265,9 @@ try {
             }`
           : "artifacts: no artifact directory under DATA_DIR; run where the data volume is mounted",
       );
+      // SECONDFIRE: freefall-engine
+      for (const left of await unfinishedPilotKeyChanges(prisma))
+        write(`Pilot starts no job: "${left}" was not finished`);
     } else if (command === "migrate") {
       if (!resolveContentEncryption(process.env))
         write("CONTENT_ENCRYPTION is off: new content is still stored in plaintext");
@@ -305,7 +312,8 @@ try {
       await rewriteVaultValues("decrypt");
     }
     // SECONDFIRE: freefall-engine
-    if (keyChange) write(`kept sign-ins of Pilot: ${await keyChange.end()} removed`);
+    if (keyChange) write(`kept sign-ins of Pilot: ${keyChange.gone} removed`);
+    if (!process.exitCode) await keyChange?.end();
   });
 } catch (error) {
   process.stderr.write(
@@ -313,7 +321,7 @@ try {
   );
   process.exitCode = 1;
 } finally {
-  keyChange?.leave(); // SECONDFIRE: freefall-engine
+  if (keyChange) process.stderr.write(keyChange.leave()); // SECONDFIRE: freefall-engine
   await bestEffort("disconnect database client", prisma.$disconnect());
   await bestEffort("close database pool", pool.end());
 }

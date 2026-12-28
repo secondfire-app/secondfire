@@ -17,8 +17,8 @@ export const PILOT_HANDED = { person: "person", left: "left" } as const;
 
 /**
  * The job, held until the transaction ends, and its turn. Undefined once it is over, or its person left a site of it:
- * a job never writes again what they took away while it was going on. Undefined too while the keys of the vault change:
- * nobody then writes, takes or hands over what is kept. Pilot of the bot comes first, as turning it off ends what is
+ * a job never writes again what they took away while it was going on. Undefined too once the keys of the vault change,
+ * which only a job that lasted too long can see. Pilot of the bot comes first, as turning it off ends what is
  * kept before the job.
  */
 async function going(tx: Tx, run: Run, job: string) {
@@ -179,9 +179,9 @@ export async function forgetPilotSignIn(db: Pick<Tx, "$executeRaw">, job: string
 }
 
 /**
- * What came of a login is known, or the site asks who is there once more. Unless the login surely got in, what the site
- * knew of this browser is worth nothing, and `settlePilotLogin` says what becomes of the yes for good. All or nothing,
- * so that no job after this one goes by a yes, or a sign-in, that was left behind.
+ * A login was refused, or nobody knows what came of it, or the site asks who is there once more. Then what the site knew
+ * of this browser is worth nothing, and `settlePilotLogin` says what becomes of the yes for good. All or nothing, so
+ * that no job after this one goes by a yes, or a sign-in, that was left behind.
  */
 export async function settlePilotSignIn(
   prisma: Pick<PrismaClient, "$transaction">,
@@ -200,25 +200,24 @@ async function settle(
   used?: PilotUsedLogin,
 ) {
   if (used) await settlePilotLogin(tx, run, job, used);
-  if (used?.came !== "confirmed") await forgetPilotSignIn(tx, job, site);
+  await forgetPilotSignIn(tx, job, site);
 }
 
 /**
  * The attempt of this job is over, however it went: all that came of it is written at once, and the next login may go
- * by that yes. `came` is missing when nothing left. `turned`: see `overPilotLogin`. `wrong`: its page says that it did
- * not get in, which is no refusal of the site, but counts as a doubt.
+ * by that yes. `came` is missing when nothing left. `wrong`: its page asks for the password again, which is no refusal
+ * of the site, but counts as a doubt.
  */
 export async function endPilotAttempt(
   prisma: Pick<PrismaClient, "$transaction">,
   run: Whose & { id: string },
   job: string,
   used: PilotUsedLogin,
-  { turned, wrong }: { turned?: string; wrong?: boolean } = {},
+  wrong?: boolean,
 ) {
   const { came, site } = used;
   await prisma.$transaction(async (tx) => {
-    const got = came === "tried" || came === "confirmed";
-    await overPilotLogin(tx, run, job, used, got ? (turned ?? null) : undefined);
+    await overPilotLogin(tx, run, job, used);
     if (came && (came !== "tried" || wrong)) await settle(tx, run, job, site, used);
   });
 }
@@ -320,7 +319,18 @@ export function pilotSignedInSites(
     ORDER BY site`;
 }
 
-/** A browser that a person has to themselves on a site they left. `card`: what still asks them to sign in there. */
+/** Pilot's computer alone, of what `secondfire_pilot_runs.browser` says beside it. */
+export const pilotComputerIn = (browser: Prisma.Sql) =>
+  Prisma.sql`${browser} - '{job,person,start,lease}'::text[]`;
+
+/** The hold that the person of this run has on the screen of its computer: `p` is the run, and `c` the computer. */
+export const PILOT_HELD = Prisma.sql`c.id = p.computer_id AND c."controlHolder" = 'user'
+  AND c."controlLeaseId" IS NOT NULL AND c."controlUserId" = p.user_id`;
+
+/**
+ * A browser that a person has to themselves on a site they left. `card`: what still asks them to sign in there.
+ * `lease`: their hold on the screen right now. One that they take later is another one.
+ */
 type PilotLeft = {
   runId: string;
   job: string;
@@ -329,6 +339,7 @@ type PilotLeft = {
   browser: PilotComputer;
   start: string | null;
   card: string | null;
+  lease: string | null;
 };
 
 /**
@@ -345,9 +356,11 @@ export async function leavePilotSite(tx: Tx, run: Whose, site: string): Promise<
   await tx.$executeRaw`DELETE FROM pilot_person_sign_ins s WHERE ${theirs(run, site)}`;
   return tx.$queryRaw<PilotLeft[]>`
     SELECT w.run_id AS "runId", w.effect_id AS job, p.computer, p.boot,
-      p.browser - 'job' - 'person' - 'start' AS browser, p.browser->>'start' AS start, e.id AS card
+      ${pilotComputerIn(Prisma.sql`p.browser`)} AS browser, p.browser->>'start' AS start, e.id AS card,
+      c."controlLeaseId" AS lease
     FROM pilot_work w JOIN secondfire_pilot_runs p ON p.run_id = w.run_id
       AND p.browser->>'job' = w.effect_id AND p.browser ? 'person' AND p.browser ? 'id'
+    LEFT JOIN computers c ON ${PILOT_HELD}
     LEFT JOIN external_effects e ON e."runId" = w.run_id AND e.kind = 'pilot_work'
       AND e.status = 'intended' AND e.request #>> '{pilot,job}' = w.effect_id
       AND e.request #> '{pilot,signIn}' IS NOT NULL
@@ -355,19 +368,31 @@ export async function leavePilotSite(tx: Tx, run: Whose, site: string): Promise<
       AND ${site} = ANY(w.sites)`;
 }
 
-/**
- * Every use of what is kept holds this shared, and a change of the keys holds it alone, from before the first key
- * changes until the last one did. The connection that took it holds it, so it goes with whoever dies.
- */
+/** A job that still has a browser, or may have: `w` is its work and `r` its run. `pilotAtWork` says why eleven minutes. */
+export const PILOT_JOB_OPEN = Prisma.sql`r.status IN ('running', 'waiting_input')
+  AND w.expires_at + interval '11 minutes' > clock_timestamp()`;
+
+/** Held shared by whoever starts a job or writes what is kept, and alone by a change of the keys while it begins. */
 const USES = "pilot_key_changes";
 /** One change of the keys at a time, whichever command makes it. */
 const CHANGES = "content_key_changes";
+/** What a command also brings to an end, beside itself: what it does as well, or takes back. */
+const ENDS: Readonly<Record<string, readonly string[]>> = {
+  migrate: ["decrypt"],
+  decrypt: ["migrate"],
+  "rotate --reencrypt": ["rotate", "reencrypt"],
+};
 
-/** Whether nobody changes the keys, and nobody does before this transaction ends. It never waits for them. */
-export async function pilotKeysStay(tx: Tx) {
+/** Whether no change of the keys is going on or was left halfway, and none begins before this transaction ends. */
+export async function pilotKeysStay(tx: Pick<Tx, "$queryRaw">) {
   const [lock] = await tx.$queryRaw<Array<{ held: boolean }>>`
     SELECT pg_try_advisory_xact_lock_shared(hashtext(${USES})) AS held`;
-  return Boolean(lock?.held);
+  if (!lock?.held) return false;
+  // Asked by itself, so that it sees what a change wrote just before it let go.
+  const rows = await tx.$queryRaw<
+    unknown[]
+  >`SELECT 1 FROM pilot_key_change WHERE unfinished = '{}'`;
+  return rows.length > 0;
 }
 
 /**
@@ -387,22 +412,57 @@ async function emptyPilotSignIns(tx: Tx) {
   return gone;
 }
 
+/** Before its table is there, Pilot starts no job at all. */
+async function canClose(db: Pick<Tx, "$queryRaw">) {
+  const [found] = await db.$queryRaw<Array<{ there: boolean }>>`
+    SELECT to_regclass('pilot_key_change') IS NOT NULL AS there`;
+  return Boolean(found?.there);
+}
+
 /**
- * Before any key of the vault changes. Another change that is going on is not waited for: this one is refused. Every
- * use that began is waited for, and none begins until `leave`. Then all that is kept goes, so nothing is ever left
- * under an old key, also when this change breaks off halfway: whoever makes it again starts from here.
- * `broke`: the lock went with its connection, so the change has to stop. `end` tells how much went, once it is sure
- * that the lock was there all the time.
+ * Closes Pilot for this command, and says how much of what was kept went. Refused while a job is open, so no job ever
+ * goes on across a change. A job that died stops counting by itself, and a computer still to be turned off never counts.
+ */
+async function closePilot(tx: Tx, command: string) {
+  if (!(await canClose(tx))) return emptyPilotSignIns(tx);
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${USES}))::text`;
+  const [open] = await tx.$queryRaw<Array<{ jobs: number; until: string }>>`
+    SELECT count(*)::int AS jobs,
+      to_char((max(w.expires_at) + interval '12 minutes') AT TIME ZONE 'UTC', 'HH24:MI') AS until
+    FROM pilot_work w JOIN runs r ON r.id = w.run_id WHERE ${PILOT_JOB_OPEN}`;
+  if (open?.jobs)
+    throw new Error(
+      `Pilot is at work (open jobs: ${open.jobs}), so no key was changed. Stop these jobs in their chats or wait until they are over, then run this command again. A job that a server left behind stops counting by itself, at ${open.until} UTC as things stand.`,
+    );
+  await tx.$executeRaw`
+    UPDATE pilot_key_change SET unfinished = array_append(array_remove(unfinished, ${command}), ${command})`;
+  return emptyPilotSignIns(tx);
+}
+
+/**
+ * Before any key of the vault changes. Another change that is going on is not waited for: this one is refused. Then
+ * Pilot closes, and all that is kept goes, so nothing is ever left under an old key. Pilot opens again only at `end`,
+ * of this command or of one that `ENDS` it: when this one breaks off, `leave` says what to run.
+ * `broke`: the lock went with its connection, so the change has to stop.
  */
 export async function beginPilotKeyChange(
-  prisma: Pick<PrismaClient, "$transaction">,
+  prisma: PrismaClient,
   pool: Pool,
+  command: string,
   broke: (error: Error) => void,
 ) {
   const lock = await pool.connect();
   lock.on("error", broke);
-  // Closing the connection lets go of all it holds.
-  const leave = () => lock.release(true);
+  let over = false;
+  const leave = () => {
+    // Closing the connection lets go of all it holds.
+    lock.release(true);
+    if (over) return "";
+    const back = Object.keys(ENDS).find(
+      (other) => other !== command && ENDS[other]?.includes(command),
+    );
+    return `Pilot starts no job until this change is finished. Run "${command}" again${back ? `, or "${back}"` : ""}.\n`;
+  };
   try {
     await lock.query("BEGIN");
     await lock.query("SET LOCAL idle_in_transaction_session_timeout = 0");
@@ -412,17 +472,30 @@ export async function beginPilotKeyChange(
     );
     if (!rows[0]?.held)
       throw new Error("another command is changing the keys; run this one again once it is over");
-    await lock.query("SELECT pg_advisory_xact_lock(hashtext($1))::text", [USES]);
-    const gone = await prisma.$transaction(emptyPilotSignIns);
+    const gone = await prisma.$transaction((tx) => closePilot(tx, command), { timeout: 60_000 });
     return {
+      gone,
       leave,
       end: async () => {
         await lock.query("SELECT 1");
-        return gone;
+        const ended = [command, ...(ENDS[command] ?? [])];
+        if (await canClose(prisma))
+          await prisma.$executeRaw`
+            UPDATE pilot_key_change
+            SET unfinished = ARRAY(SELECT one FROM unnest(unfinished) one WHERE one <> ALL(${ended}))`;
+        over = true;
       },
     };
   } catch (error) {
     leave();
     throw error;
   }
+}
+
+/** The commands that began to change the keys and did not finish. */
+export async function unfinishedPilotKeyChanges(prisma: PrismaClient) {
+  if (!(await canClose(prisma))) return [];
+  const [row] = await prisma.$queryRaw<Array<{ unfinished: string[] }>>`
+    SELECT unfinished FROM pilot_key_change`;
+  return row?.unfinished ?? [];
 }

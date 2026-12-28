@@ -98,7 +98,7 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(screen.get_screen_saver().timeout, 0)
 
     def test_a_browser_that_came_up_with_no_window_in_front_is_brought_there(self):
-        from Xlib import X, Xutil, display
+        from Xlib import X, Xutil, display, error
         from Xlib.protocol import event
 
         self.until(True)
@@ -144,14 +144,43 @@ class WindowTest(unittest.TestCase):
         opened = self.look(op="open", url=url, expiresAt=int(time.time() * 1000) + 60_000)
         self.assertTrue(opened["ok"], opened)
         self.until(True)
+        # Nor over one that nobody can tell for sure.
+        import input_guard
+
+        class Gone(error.XError):
+            def __init__(self):
+                pass
+
+        read = input_guard.read
+
+        def unsure(connection, window, name):
+            if name == "_NET_CLIENT_LIST":
+                raise Gone
+            return read(connection, window, name)
+
+        self.lab.gets.clear()
+        with mock.patch.object(input_guard, "read", unsure):
+            refused = self.look(op="open", url=url, expiresAt=int(time.time() * 1000) + 60_000)
+        self.assertEqual((refused["error"], refused["uncertain"], self.lab.gets), ("freefall_window", False, []))
         # Another program in front keeps its place.
+        own = front()
         window = subprocess.Popen([sys.executable, "-c", WINDOW, "0"])
         self.addCleanup(window.wait)
         self.addCleanup(window.kill)
         self.until(False)
-        self.lab.gets.clear()
-        refused = self.look(op="open", url=url, expiresAt=int(time.time() * 1000) + 60_000)
-        self.assertEqual((refused["error"], refused["uncertain"], self.lab.gets), ("freefall_window", False, []))
+        for behind in (False, True):
+            with self.subTest(behind=behind):
+                if behind:
+                    # It came before the page is opened, and may come up again over what somebody then sees.
+                    comes = event.ClientMessage(window=screen.create_resource_object("window", own),
+                                                client_type=screen.intern_atom("_NET_ACTIVE_WINDOW"), data=(32, [2, X.CurrentTime, 0, 0, 0]))
+                    root.send_event(comes, event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
+                    screen.flush()
+                    self.until(True)
+                refused = self.look(op="open", url=url, expiresAt=int(time.time() * 1000) + 60_000)
+                self.assertEqual((refused["error"], refused["uncertain"], self.lab.gets), ("freefall_window", False, []))
+        # Only until the first page is there: a job that goes on asks for the window in front.
+        self.assert_seen()
 
     def test_only_the_managed_browser_in_front_is_looked_at(self):
         from Xlib import X, display

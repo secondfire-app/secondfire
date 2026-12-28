@@ -203,16 +203,27 @@ class FirstPageTest(PageTest):
             while self.lab.browser.front_tab(self.lab.port)[0] != tabs[-1]:
                 time.sleep(0.02)
 
-        for name, meanwhile in (("another tab", tab), ("the time", lambda: time.sleep(2.2))):
-            tabs, calls = [], [None]
+        whole = pilot_page.whole
+        for name, meanwhile, last in (("another tab", tab, False), ("the time", lambda: time.sleep(2.2), False),
+                                      ("another tab as its page is read for the last time", tab, True)):
+            tabs, calls, over = [], [None], []
 
-            def between(gate, meanwhile=meanwhile, calls=calls):
-                if not calls:
+            def between(gate, meanwhile=meanwhile, calls=calls, last=last, over=over):
+                over.append(True)
+                if not calls and not last:
                     calls.append(meanwhile())
                 return real(gate)
 
-            with self.subTest(name), patch.object(pilot_page, "LOADS_S", 2), patch.object(pilot_gate.Gate, "between", between):
-                found = self.start("/reads", ready=calls.clear)
+            def read(*at, meanwhile=meanwhile, calls=calls, last=last, over=over):
+                found = whole(*at)
+                if last and over and not calls:
+                    calls.append(meanwhile())
+                return found
+
+            with self.subTest(name), patch.object(pilot_page, "LOADS_S", 2), patch.object(
+                    pilot_page, "whole", read), patch.object(pilot_gate.Gate, "between", between):
+                # The job before this one ends first.
+                found = self.start("/reads", ready=lambda calls=calls, over=over: (calls.clear(), over.clear()))
                 self.assertEqual((found.get("done"), found.get("slow"), len(calls)), ("done", True, 1), found)
             for one in tabs:
                 self.lab.client.call("Target.closeTarget", {"targetId": one})

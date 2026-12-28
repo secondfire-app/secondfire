@@ -178,7 +178,7 @@ def serve(browser, args):
                     if beside.process.poll() is not None:
                         raise Alone()
                     idle(age_ms)
-                    if not front_window(process):
+                    if not front_window(process, alone=pilot_page.lone(asked)):
                         raise pilot_page.OtherWindow()
 
                 hold.until, looked = time.time() + STARTS_S, 0

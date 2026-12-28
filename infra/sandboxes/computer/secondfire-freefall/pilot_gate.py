@@ -32,7 +32,6 @@ ARRIVE_S = 10
 # How long a request may wait for the page to say what it is part of.
 TELL_S = 0.15
 WATCH = {"autoAttach": True, "waitForDebuggerOnStart": True, "flatten": True}
-FIELDS = ("INPUT", "SELECT", "TEXTAREA")
 PAGES, SHARED = ("page", "iframe"), ("service_worker", "shared_worker")
 # What a page says without waiting for an answer.
 PASSING = ("Ping", "CSPViolationReport")
@@ -116,8 +115,6 @@ class Gate(Ends):
         self.secrets = set()
         # What happened between the gesture before and this one.
         self.earlier = {}
-        # The address of the job, when its site sent the browser from there to a page that asks for a password.
-        self.turned = None
         self.fresh_connections, self.releasing = None, False
         # The session that watches each page there is, the page each session is a part of, and its site. A second
         # session on a page is of whoever reads it: that one watches nothing.
@@ -198,8 +195,6 @@ class Gate(Ends):
         # a page that says it went well.
         self.went, self.onward, self.final, self.astray = None, None, None, None
         self.coming, self.until = {}, 0
-        # Of each page that came since, by its loader: the address first asked for, how the last one was, and the answer.
-        self.came = {}
 
     # -------------------------------------------------------------------------------- as long as the job
     def open(self):
@@ -551,9 +546,6 @@ class Gate(Ends):
                 self.answer(params["requestId"], params["redirectResponse"]["status"])
                 if self.leads_on(params["requestId"]):
                     self.onward, self.final = (params["request"]["url"], session, params["requestId"]), None
-            if params["requestId"] == params["loaderId"]:
-                first = self.came.get(params["loaderId"], (params["request"]["url"],))[0]
-                self.came[params["loaderId"]] = first, params["request"]["method"], None
             # Only what goes to a site: not what a page says to Pilot as it goes.
             sends = params["request"]["method"] not in READS and params["request"]["url"].startswith("http")
             if self.holding and sends:
@@ -563,9 +555,6 @@ class Gate(Ends):
         elif method == "Network.responseReceived":
             self.heard = True
             self.answer(params["requestId"], params["response"]["status"])
-            if params["requestId"] in self.came:
-                kept = any(params["response"].get(where) for where in ("fromDiskCache", "fromPrefetchCache", "fromServiceWorker"))
-                self.came[params["requestId"]] = *self.came[params["requestId"]][:2], None if kept else params["response"]["status"]
             self.going |= any(number == params["requestId"] for number, _ in self.coming.values())
         elif method == "Network.responseReceivedExtraInfo" and params["statusCode"] // 100 != 3:
             # The site did answer, also where the page may not read what: Chromium then tells it failed.
@@ -773,17 +762,14 @@ class Gate(Ends):
         found = self.client.call("Network.getResponseBody", {"requestId": number}, session_id=session, timeout_s=2)
         return base64.b64decode(found["body"]).decode("utf-8", "replace") if found["base64Encoded"] else found["body"]
 
-    def asks_password(self, session, wrong=False):
-        """Whether a field for a password is in view on this page, or in a part of it. `wrong`: or any field that the
-        page marks as wrong, as it tells those who cannot see it."""
+    def asks_password(self, session):
+        """Whether a field for a password is in view on this page, or in a part of it."""
         rest = [self.client.call("DOM.getDocument", {"depth": -1, "pierce": True}, session_id=session)["root"]]
         while rest:
             node = rest.pop()
             rest += [*node.get("children", []), *node.get("shadowRoots", []), *filter(None, [node.get("contentDocument")])]
             said = node.get("attributes", [])
-            said = {name: value.lower() for name, value in zip(said[::2], said[1::2])}
-            if (node["nodeName"] == "INPUT" and said.get("type") == "password"
-                    or wrong and node["nodeName"] in FIELDS and said.get("aria-invalid", "false") not in ("", "false")):
+            if node["nodeName"] == "INPUT" and dict(zip(said[::2], said[1::2])).get("type", "").lower() == "password":
                 # One that is not drawn has no place.
                 with contextlib.suppress(RuntimeError):
                     self.client.call("DOM.getBoxModel", {"backendNodeId": node["backendNodeId"]}, session_id=session)

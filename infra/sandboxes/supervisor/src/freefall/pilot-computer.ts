@@ -57,6 +57,11 @@ const END_MS = 100_000;
 const GONE_MS = 10_000;
 /** A start that Docker does not finish by then failed, and nobody waits for it any more. */
 const START_MS = 45_000;
+/**
+ * How often what nobody here has is looked for. Docker may create a computer after its answer was lost. Nobody ever
+ * turned that one on, so it holds nothing and only waits to be removed.
+ */
+const LOOK_MS = 10 * 60_000;
 const OFF: PilotComputerReply = { ok: false, error: "off" };
 const USUAL_LIMIT = 2;
 
@@ -123,7 +128,7 @@ const begun = new Map<string, string>();
 const late = new Map<string, Promise<unknown>>();
 /** Whether what was left from before this process is gone. */
 let swept = false;
-/** The starts, or whole jobs, that were over before their computer was asked for, by when. None gets one any more. */
+/** The starts, by name or else by job, that were over before their computer was asked for, by when. None gets one. */
 const over = new Map<string, number>();
 /** Each one's tie to this process, by container. When it breaks, the computer turns itself off. */
 const ties = new Map<
@@ -189,9 +194,9 @@ function forget(id: string) {
   forgetRemovedComputerScreens(id);
 }
 
-/** Turns off every computer with these labels. The rest that belonged to it goes without anybody waiting. */
-async function turnOff(labels: Labels) {
-  const found = await labelled(labels);
+/** Turns off every computer with these labels, or that of one start. What belonged to it goes without anybody waiting. */
+async function turnOff(labels: Labels, only?: string) {
+  const found = (await labelled(labels)).filter(({ Labels }) => !only || keyOf(Labels) === only);
   for (const { Labels } of found) jobs.delete(keyOf(Labels));
   try {
     await Promise.all(found.map(({ Id }) => remove(Id)));
@@ -261,8 +266,11 @@ function tidy() {
   return tidying;
 }
 
-/** No job goes on without the process that started its computer, so none is left from before. */
+let looks = false;
+/** No job goes on without the process that started its computer, so none is left from before, nor by a lost answer. */
 export function sweepPilotBrowsers() {
+  if (!looks) setInterval(() => void tidy(), LOOK_MS).unref();
+  looks = true;
   // Said once in the log, before anybody needs it.
   resolvePilotComputerLimit();
   return tidy();
@@ -333,7 +341,8 @@ export async function endPilotBrowser(id: string) {
 
 /**
  * Turns off the computer of a start that nobody heard the end of. One that comes after this is refused. It answers only
- * once Docker knows of none, and is waiting to create none.
+ * once Docker knows of none, and is waiting to create none. A word that names no start is about one that had no name
+ * either: a job may have another one by now, which stays.
  */
 export async function dropPilotBrowser(
   id: string,
@@ -349,9 +358,9 @@ export async function dropPilotBrowser(
   const labels = { ...labelsOf(await ownerNow(), { id, boot, bot, space }), ...forOf(of) };
   const own = keyOf(labels);
   // After a start that is still going on.
-  const off = () => withBotLifecycleLock(bot, () => turnOff(labels));
+  const off = () => withBotLifecycleLock(bot, () => turnOff(labels, own));
   await off();
-  const asks = comes((key) => !of.start || key === own);
+  const asks = comes((key) => key === own);
   if (asks.length) {
     // Without keeping the bot waiting.
     await withAbort(Promise.all(asks), answered());
@@ -392,8 +401,7 @@ async function start(asked: Job, signal: AbortSignal): Promise<PilotComputerRepl
     return Boolean(info && runs(info, boot) && isRakazoContainer(info, bot, space)) && info;
   };
   const beside = await owns();
-  const ended = () =>
-    signal.aborted || over.has(asked.job) || (asked.start !== undefined && over.has(asked.start));
+  const ended = () => signal.aborted || over.has(asked.start ?? asked.job);
   if (!beside || ended()) return OFF;
   const owner = await ownerNow();
   const labels = { ...labelsOf(owner, asked), ...forOf(asked) };

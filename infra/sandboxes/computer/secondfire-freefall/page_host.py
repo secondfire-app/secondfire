@@ -570,8 +570,8 @@ def pilot_session(browser, args):
     try:
         if args["op"] == "end":
             return pilot_kept.leave(browser, args, pilot_hold.ask(browser, args, stops.append))
-        if args["op"] in ("start", "open") and not bring_in_front(browser_process(browser.cdp_port())):
-            return dict(ok=False, stopped=True, uncertain=False, error="freefall_window")
+        if args["op"] in ("start", "open"):
+            bring_in_front(browser_process(browser.cdp_port()))
         if args["op"] in pilot_hold.GESTURES:
             return pilot_hold.ask(browser, args, stops.append)
         port = browser.cdp_port()
@@ -579,7 +579,7 @@ def pilot_session(browser, args):
         with input_guard() as idle:
             def check_input(age_ms):
                 idle(age_ms)
-                if not front_window(process):
+                if not front_window(process, alone=pilot_page.lone(args)):
                     raise pilot_page.OtherWindow()
 
             return pilot_page.step(browser, port, args, check_input, known=pilot_hold.known)

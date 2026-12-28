@@ -46,6 +46,8 @@ const host = vi.hoisted(() => ({
   /** What a creation waits for before it does anything, and what one fails with once its network is there. */
   creating: undefined as Promise<void> | undefined,
   full: false,
+  /** The line to Docker breaks as it is asked for a computer: this creates that one, whenever it is called. */
+  lost: undefined as ((create: () => void) => void) | undefined,
   /** How many removals of a network fail. */
   busy: 0,
   /** Runs as a computer starts, after its process began. */
@@ -150,7 +152,10 @@ vi.mock("dockerode", () => ({
       host.creating = undefined;
       await creating;
       if (host.full) throw new Error("no space left on device");
-      return turnedOn(`${options.name}-${++host.created}`, options, false);
+      const create = () => turnedOn(`${options.name}-${++host.created}`, options, false);
+      if (!host.lost) return create();
+      host.lost(create);
+      throw new Error("socket hang up");
     };
   },
 }));
@@ -220,6 +225,7 @@ const reset = {
   slow: undefined,
   creating: undefined,
   full: false,
+  lost: undefined,
   busy: 0,
   onStart: undefined,
 };
@@ -426,6 +432,18 @@ describe("whose computer is turned off", () => {
     expect(beside()).toEqual([]);
   });
 
+  it("ends none that has a name for a word that names none, before it starts or after", async () => {
+    const one = bot("bot-1");
+    const start = crypto.randomUUID();
+    // What an earlier version left in the queue.
+    await one.drop("named-1");
+    expect(await one.begin("named-1", start)).toMatchObject({ ok: true });
+    await one.drop("named-1");
+    expect(here()).toHaveLength(1);
+    await one.drop("named-1", start);
+    expect(beside()).toEqual([]);
+  });
+
   it("does not call a start over while Docker may still create its computer", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const docker = deferred<void>();
@@ -541,7 +559,7 @@ describe("a server and a supervisor of different versions", () => {
       ok: true,
       computer: {
         ...before.computer,
-        knows: ["sign-ins", "files", "person", "slow", "entry", "wrong"],
+        knows: ["sign-ins", "files", "person", "slow", "wrong"],
       },
     });
   });
@@ -750,6 +768,40 @@ describe("what is left on Docker", () => {
     host.full = true;
     expect(await bot("bot-1").begin()).toEqual({ ok: false, error: "off" });
     await vi.waitFor(() => expect(host.networks.size).toBe(0));
+  });
+
+  it.each([
+    ["this process", false],
+    ["the next one", true],
+  ])("removes what Docker created long after its answer was lost, in %s", async (_name, again) => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    vi.resetModules();
+    const before = await import("./pilot-computer.js");
+    await before.sweepPilotBrowsers();
+    let create = () => {};
+    host.lost = (late) => {
+      create = late;
+    };
+    const one = bot("bot-1");
+    const { signal } = new AbortController();
+    const of = { job: "lost-1", start: crypto.randomUUID() };
+    // The store that says which start of the bot's computer asks is of these modules too.
+    const asks = (await import("./pilot-work.js")).pilotRequest;
+    const from = { id: "bot-1", boot: one.boot, signal };
+    expect(
+      await asks.run(from, () => before.startPilotBrowser("bot-1", "bot-1", "space", of, signal)),
+    ).toEqual({ ok: false, error: "off" });
+    await asks.run(from, () => before.dropPilotBrowser("bot-1", "bot-1", "space", of));
+    if (again) {
+      vi.clearAllTimers();
+      vi.resetModules();
+    }
+    // Nothing is left to do, and nobody looks right now.
+    await (again ? await import("./pilot-computer.js") : before).sweepPilotBrowsers();
+    create();
+    expect(beside().map(({ running }) => running)).toEqual([false]);
+    await vi.advanceTimersByTimeAsync(11 * 60_000);
+    await vi.waitFor(() => expect(beside()).toEqual([]));
   });
 
   it("leaves none after a computer that Docker had removed by itself", async () => {
