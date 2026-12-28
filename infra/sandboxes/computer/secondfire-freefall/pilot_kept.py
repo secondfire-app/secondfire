@@ -135,15 +135,21 @@ def code(value):
     return 5 <= len(value) < 8 and any(one.isalpha() for one in value) and any(one.isdigit() for one in value)
 
 
-def coded(values):
-    """Finds those in a text, an address or the name of a file, where no letter or digit goes on with it. Each other sign
+def signs(values):
+    """How a text, an address or the name of a file may say those, the longest first. Each sign that is no letter or digit
     counts as it is, as an address writes it and as the browser does in a name."""
     def sign(one):
-        return one if one.isalnum() else f"(?:{re.escape(one)}|(?i:{re.escape(quote(one, safe=''))})|_)"
+        return one if one.isalnum() else f"(?:{re.escape(one)}|{re.escape(quote(one, safe=''))}|_)"
 
-    short = sorted({form for value in values for form in (value, unquote(value)) if code(form)})
+    short = {form for value in values for form in (value, unquote(value)) if code(form)}
+    return ["".join(map(sign, one)) for one in sorted(short, key=len, reverse=True)]
+
+
+def coded(values):
+    """Finds those where no letter or digit goes on with them, whether in large or small letters."""
+    short = signs(values)
     # What an address writes with three signs can end with a letter or a digit, and goes on with nothing.
-    return short and re.compile(rf"(?:(?<![^\W_])|(?<=%[0-9A-Fa-f][0-9A-Fa-f]))(?:{'|'.join(''.join(map(sign, one)) for one in short)})(?![^\W_])")
+    return short and re.compile(rf"(?:(?<![^\W_])|(?<=%[0-9A-F][0-9A-F]))(?:{'|'.join(short)})(?![^\W_])", re.I)
 
 
 def said(words, known):
@@ -153,11 +159,14 @@ def said(words, known):
 
 
 def styled(client, session, known):
-    """Whether a style puts any of them on the page, alone or together with the words around it. Chromium itself says what
-    it draws as text: words that only a style adds are in no text of the page, so nothing could cover them."""
-    forms, codes = anyhow(written(known)), coded(known)
-    if not forms and not codes:
+    """Whether any of them may be on the page with something in it that a style adds. Chromium itself says what it draws as
+    text: words that only a style adds are in no text of the page, so nothing could cover them. In doubt it is: what stands
+    beside them may be far from them on the screen, so nothing around a short one counts as a part of it."""
+    forms = [*map(re.escape, written(known)), *signs(known)]
+    if not forms:
         return False
+    # Also those that begin inside another one.
+    any_of_them = re.compile(f"(?=({'|'.join(forms)}))", re.I)
     told = client.call("DOMSnapshot.captureSnapshot", {"computedStyles": []}, session_id=session)
     strings = told["strings"]
     for one in told["documents"]:
@@ -175,8 +184,9 @@ def styled(client, session, known):
             return (last[above[node]], 1, -above[node]) if kinds.get(node) == "after" else (node, 0, 0)
 
         texts = sorted(((node, strings[text]) for node, text in zip(drawn["nodeIndex"], drawn["text"]) if text >= 0), key=place)
-        whole, own = "".join(text for _, text in texts), "".join(text for node, text in texts if node not in added)
-        if any(len(form.findall(whole)) > len(form.findall(own)) for form in (forms, codes) if form):
+        # Each sign that is drawn, and whether only a style adds it.
+        whole, of_style = "".join(text for _, text in texts), [node in added for node, text in texts for _ in text]
+        if any(any(of_style[slice(*found.span(1))]) for found in any_of_them.finditer(whole)):
             return True
     return False
 

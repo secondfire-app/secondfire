@@ -136,9 +136,9 @@ class KeptTest(PageTest):
                          dict(title="Conto •••", seal="biscotto-finto-1234"))
 
     def test_a_short_value_that_is_no_word_or_number_is_told_to_nobody_either(self):
-        told = dict(text="Codice a7f3b2, lotto xa7f3b2 del 2027, tema scuro", url="https://posta.example/xa7f3b2/a7f3b2")
+        told = dict(text="Codice a7f3b2 o A7F3B2, lotto xa7f3b2 del 2027, tema scuro", url="https://posta.example/xa7f3b2/a7f3b2")
         self.assertEqual(pilot_kept.hidden(self.lab.client, told, {"a7f3b2", "2027", "scuro", "x1"}),
-                         dict(text="Codice •••, lotto xa7f3b2 del 2027, tema scuro", url="https://posta.example/xa7f3b2/•••"))
+                         dict(text="Codice ••• o •••, lotto xa7f3b2 del 2027, tema scuro", url="https://posta.example/xa7f3b2/•••"))
 
     def test_a_short_value_is_found_by_one_rule_in_a_text_an_address_and_a_name(self):
         for value in ("a7f3b", "a7f3b2", "a7f3b2c", "a+7/b", "%6197b2", "a7%2Bb29"):

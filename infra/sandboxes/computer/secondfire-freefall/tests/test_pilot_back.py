@@ -190,17 +190,22 @@ class BackTest(PageTest):
             "of the element": ("#a::after { content: attr(data-di) }", f"<p id=a data-di={sid}>Conto</p>"),
             "half": ("#a::after { content: 'mano-1' }", "<p id=a>entrato-a-</p>"),
             "large letters": ("#a::after { content: 'entrato-a-mano-1'; text-transform: uppercase }", "<p id=a>Conto</p>"),
+            "a short one with words right after it": ("#a::before { content: 'a7f3b2' }", "<p id=a>Conto</p>"),
+            "a short one in large letters": ("#a::before { content: 'a7f3b2 '; text-transform: uppercase }", "<p id=a>Conto</p>"),
             "in a list": ("li::marker { content: 'entrato-a-mano-1 ' }", "<ul><li id=a>Conto</ul>"),
             "in a shadow": ("", "<p id=a></p><script>a.attachShadow({ mode: 'open' }).innerHTML = '<style>p::before { content: \\'entrato-a-mano-1\\' }</style><p>Conto</p>'</script>"),
             "in a frame": ("", "<iframe id=a srcdoc=\"<style>p::before { content: 'entrato-a-mano-1' }</style><p>Conto</p>\"></iframe>"),
         }
         plain = {
             "of its own": ("#a::before { content: '» ' } #a::first-letter { color: red }", f"<p id=a>{sid}</p>"),
+            "icons and numbers": ("i::before { content: '\\e900' } li { counter-increment: n; list-style: none } li::before { content: counter(n) '. ' }",
+                                  f"<p id=a><i></i>{sid}<i></i> a7f3b2<i></i></p><ol><li>Conto<li>Ordini</ol>"),
             "not drawn": ("#a::before { content: 'entrato-a-mano-1'; display: none }", "<p id=a>Conto</p>"),
         }
         for name, (style, body) in {**shown, **plain}.items():
             page = HEAD + f"<style>{style}</style><h1>Conto di prova</h1>{body}"
-            with self.subTest(name), patch.dict(self.lab.pages, {"/styled": page}):
+            short = {"/styled": {"Set-Cookie": "breve=a7f3b2; Secure; HttpOnly; Path=/"}}
+            with self.subTest(name), patch.dict(self.lab.pages, {"/styled": page}), patch.dict(self.lab.says, short):
                 self.lab.end()
                 self.lab.join()
                 self.cookies(dict(name="sid", domain="localhost", value=sid))
