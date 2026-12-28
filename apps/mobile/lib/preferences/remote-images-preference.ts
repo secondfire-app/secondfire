@@ -1,10 +1,10 @@
-import type { RemoteImagesPreference } from "@rakazo/core";
+import type { RemoteImagesPreference } from "@secondfire/core";
 // SECONDFIRE: data-levels
 import {
   installationRemoteImagesDefault,
   normalizeRemoteImagesPreference,
   REMOTE_IMAGES_STORAGE_KEY,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { createDevicePreference } from "./device-preference";
 
 export type { RemoteImagesPreference };

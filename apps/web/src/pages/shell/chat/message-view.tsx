@@ -1,7 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useUserMarkdown } from "@rakazo/chat-ui/user-markdown";
-import { ChatMarkdown, LinkifiedText, withBlockMentions } from "@rakazo/chat-ui/web";
+import { useUserMarkdown } from "@secondfire/chat-ui/user-markdown";
+import { ChatMarkdown, LinkifiedText, withBlockMentions } from "@secondfire/chat-ui/web";
 import type {
   BotAvatarSet,
   CardAnswer,
@@ -10,9 +10,9 @@ import type {
   MessageBlock,
   MessageReaction,
   ThreadMessage,
-} from "@rakazo/contracts";
-import { consecutiveImageRun } from "@rakazo/contracts";
-import type { ChildBotBlock, PeerExchange, UserMentionTarget } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { consecutiveImageRun } from "@secondfire/contracts";
+import type { ChildBotBlock, PeerExchange, UserMentionTarget } from "@secondfire/core";
 import {
   accountDisplay,
   blocksWithoutQuoteComments,
@@ -25,12 +25,12 @@ import {
   personColors,
   productOffset,
   splitMentionText,
-} from "@rakazo/core";
-import { skippedImageLabel } from "@rakazo/i18n/image-skip";
-import { isPilotTurn } from "@rakazo/i18n/secondfire-pilot-turn"; // SECONDFIRE: freefall-engine
-import { resolvePersonaColorDef } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
-import { webTokensForAppearance } from "@rakazo/ui-tokens";
-import { BotAvatar, cn } from "@rakazo/ui-web";
+} from "@secondfire/core";
+import { skippedImageLabel } from "@secondfire/i18n/image-skip";
+import { isPilotTurn } from "@secondfire/i18n/secondfire-pilot-turn"; // SECONDFIRE: freefall-engine
+import { resolvePersonaColorDef } from "@secondfire/secondfire-brand/bot-colors"; // SECONDFIRE: flames
+import { webTokensForAppearance } from "@secondfire/ui-tokens";
+import { BotAvatar, cn } from "@secondfire/ui-web";
 import { Users } from "lucide-react";
 import { memo, Suspense, use, useCallback, useEffect, useMemo } from "react";
 import { CollaborationMarker } from "../../../components/ai/CollaborationMarker";

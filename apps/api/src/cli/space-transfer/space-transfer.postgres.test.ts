@@ -1,8 +1,8 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { Readable, Writable } from "node:stream";
-import type { ObjectStorage } from "@rakazo/adapter-kit";
-import { EncryptedSecretStore, ObjectArtifactStore, openVaultValue } from "@rakazo/adapters";
-import type { PrismaClient } from "@rakazo/db";
+import type { ObjectStorage } from "@secondfire/adapter-kit";
+import { EncryptedSecretStore, ObjectArtifactStore, openVaultValue } from "@secondfire/adapters";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   bootstrapUserSpace,
@@ -16,7 +16,7 @@ import {
   OUTBOUND_KEY_SCOPE,
   runAsSystem,
   withLocalMasterKeys,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { BundleEnd } from "./transfer-bundle.js";
 import { deleteSource } from "./transfer-delete.js";

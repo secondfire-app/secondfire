@@ -1,4 +1,4 @@
-import { Button } from "@rakazo/ui-web/components/ui/button";
+import { Button } from "@secondfire/ui-web/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import { people } from "../copy";
 import { Computer } from "./Computer";

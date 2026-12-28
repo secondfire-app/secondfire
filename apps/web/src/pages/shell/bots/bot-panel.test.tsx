@@ -2,9 +2,9 @@
 
 import { i18n } from "@lingui/core";
 import { ORPCError } from "@orpc/client";
-import type { Bot, BotAvatarSet } from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
-import type * as UiWeb from "@rakazo/ui-web";
+import type { Bot, BotAvatarSet } from "@secondfire/contracts";
+import { deferred, flush } from "@secondfire/core/test-async";
+import type * as UiWeb from "@secondfire/ui-web";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
@@ -55,7 +55,7 @@ vi.mock("../../../lib/query/rpc", () => {
     selectedSpaceId: () => null,
   };
 });
-vi.mock("@rakazo/ui-web", async (importOriginal) => {
+vi.mock("@secondfire/ui-web", async (importOriginal) => {
   const original = await importOriginal<typeof UiWeb>();
   const { OptionSelect } = original;
   const { createContext, useContext } = await import("react");

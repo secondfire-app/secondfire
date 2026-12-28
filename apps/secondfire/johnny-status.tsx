@@ -1,4 +1,4 @@
-import { Button, Switch } from "@rakazo/ui-web";
+import { Button, Switch } from "@secondfire/ui-web";
 import { useEffect, useId, useState } from "react";
 import type { JohnnyWatch } from "./johnny-client.js";
 import { johnnyRequest, useJohnnyRead } from "./johnny-client.js";

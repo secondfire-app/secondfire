@@ -1,4 +1,4 @@
-import { bestEffort } from "@rakazo/logging/best-effort";
+import { bestEffort } from "@secondfire/logging/best-effort";
 
 /** Where this Android build came from, or null when the installer is unknown. */
 export async function androidInstallSource(): Promise<"play" | "apk" | null> {

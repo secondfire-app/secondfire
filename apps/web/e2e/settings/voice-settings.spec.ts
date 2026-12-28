@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { AI_DISCLOSURE_VERSION, AI_PRIVACY_URL } from "@rakazo/contracts";
+import { AI_DISCLOSURE_VERSION, AI_PRIVACY_URL } from "@secondfire/contracts";
 import {
   captureScreenshot,
   chooseOption,
@@ -12,7 +12,7 @@ import {
 test("Voice offers subscription sign-in and reveals the API-key field on request", async ({
   page,
 }, testInfo) => {
-  await signup(page, `voice-sign-in-${Date.now()}@rakazo.test`, "password12", "Voice Preview");
+  await signup(page, `voice-sign-in-${Date.now()}@secondfire.test`, "password12", "Voice Preview");
   await completeOnboarding(page);
   await openUserSettings(page, "voice");
   const voice = page.getByTestId("voice-settings");
@@ -30,7 +30,7 @@ test("Voice offers subscription sign-in and reveals the API-key field on request
 test("choosing a saved speech server keeps recordings and manual keys out of the request", async ({
   page,
 }, testInfo) => {
-  await signup(page, `voice-saved-${Date.now()}@rakazo.test`, "password12", "Speech Preview");
+  await signup(page, `voice-saved-${Date.now()}@secondfire.test`, "password12", "Speech Preview");
   await completeOnboarding(page);
   await page.route("**/rpc/voice/catalog", async (route) => {
     const response = await route.fetch();
@@ -71,7 +71,12 @@ test("a self-hosted voice connection offers a separate transcription server", as
 }, testInfo) => {
   // The screenshot never submits the form or contacts a speech server.
   const stamp = Date.now();
-  await signup(page, `voice-stt-${stamp}@rakazo.test`, "password12", "Voice Transcription Preview");
+  await signup(
+    page,
+    `voice-stt-${stamp}@secondfire.test`,
+    "password12",
+    "Voice Transcription Preview",
+  );
   await completeOnboarding(page);
   await openUserSettings(page, "voice");
   const voice = page.getByTestId("voice-settings");
@@ -94,7 +99,7 @@ test("a self-hosted voice connection offers a separate transcription server", as
 test("automatic call language is opt-in and persists on this device", async ({
   page,
 }, testInfo) => {
-  await signup(page, `voice-language-${Date.now()}@rakazo.test`, "password12", "Voice Preview");
+  await signup(page, `voice-language-${Date.now()}@secondfire.test`, "password12", "Voice Preview");
   await completeOnboarding(page);
   await openUserSettings(page, "voice");
   const setting = page.getByRole("switch", { name: "Detect call language automatically" });
@@ -113,7 +118,7 @@ test("read-aloud asks before sharing voice data and cancel sends no speech", asy
   const stamp = Date.now();
   await signup(
     page,
-    `voice-consent-${stamp}@rakazo.test`,
+    `voice-consent-${stamp}@secondfire.test`,
     "password12",
     "Voice Disclosure Preview",
   );

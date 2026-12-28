@@ -1,4 +1,9 @@
-import type { RpcOutput, VaultCsv, VaultImportCount, VaultImportResult } from "@rakazo/contracts";
+import type {
+  RpcOutput,
+  VaultCsv,
+  VaultImportCount,
+  VaultImportResult,
+} from "@secondfire/contracts";
 import {
   newVaultImportRows,
   parseVaultCsv,
@@ -6,8 +11,8 @@ import {
   VAULT_IMPORT_FILE_LIMIT,
   vaultImportCounts,
   vaultImportProblems,
-} from "@rakazo/contracts/vault-import";
-import { vaultImportProblemList } from "@rakazo/core/vault";
+} from "@secondfire/contracts/vault-import";
+import { vaultImportProblemList } from "@secondfire/core/vault";
 import type { Result, Sources, Storage, Store } from "../../app.contract.d.ts";
 import { ApiError, rethrowBake, rpc } from "../api/client.ts";
 import type { VaultTarget } from "./vault-target.ts";

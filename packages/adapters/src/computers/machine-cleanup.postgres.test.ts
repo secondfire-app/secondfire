@@ -8,16 +8,16 @@ import type {
   SandboxProvider,
   UnreferencedMachine,
   UnreferencedMachineRecords,
-} from "@rakazo/adapter-kit";
-import { machineCleanupJobKey } from "@rakazo/adapter-kit";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { machineCleanupJobKey } from "@secondfire/adapter-kit";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   asSystem,
   createDb,
   provisionMessagingIdentity,
   runAsSystem,
   runAsTenant,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { BoatSandboxProvider } from "../providers/computer/boat/boat-sandbox.js";
 import { BoatSimulation } from "../providers/computer/boat/boat-simulation.test-support.js";

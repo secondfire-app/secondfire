@@ -1,7 +1,7 @@
-import type { IngressProvider } from "@rakazo/adapter-kit";
-import { createIngressProvider } from "@rakazo/adapters";
-import { botInboundUrl } from "@rakazo/contracts";
-import { deadlineSignal } from "@rakazo/core";
+import type { IngressProvider } from "@secondfire/adapter-kit";
+import { createIngressProvider } from "@secondfire/adapters";
+import { botInboundUrl } from "@secondfire/contracts";
+import { deadlineSignal } from "@secondfire/core";
 import type { AdminCommand, AdminResult } from "./admin-command.js";
 import { AdminCommandError } from "./admin-command.js";
 

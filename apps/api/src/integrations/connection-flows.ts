@@ -3,9 +3,9 @@ import type {
   AdapterContext,
   BackgroundJobPayloads,
   ManagedConnectorProvider,
-} from "@rakazo/adapter-kit";
-import { ConnectorAuthUnavailableError, connectionCleanupJob } from "@rakazo/adapter-kit";
-import type { ConnectionOwner } from "@rakazo/adapters";
+} from "@secondfire/adapter-kit";
+import { ConnectorAuthUnavailableError, connectionCleanupJob } from "@secondfire/adapter-kit";
+import type { ConnectionOwner } from "@secondfire/adapters";
 import {
   advisoryLock,
   authorizationInUse,
@@ -24,18 +24,18 @@ import {
   providerScopeKey,
   readHostedSignIn,
   settleRevokedHostedSignIn,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { spaceToolKey } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { spaceToolKey } from "@secondfire/contracts";
 import {
   ClientError,
   connectionLabelFrom,
   isAbortError,
   isTimeoutError,
   matchFeaturedConnectorId,
-} from "@rakazo/core";
-import { normalizedHttpUrl } from "@rakazo/core/egress";
-import type { Prisma } from "@rakazo/db";
+} from "@secondfire/core";
+import { normalizedHttpUrl } from "@secondfire/core/egress";
+import type { Prisma } from "@secondfire/db";
 import {
   allowConnectedTool,
   assertToolAllowed,
@@ -44,8 +44,8 @@ import {
   ProviderTransactionBusyError,
   recordSecurityEvent,
   runAsSystem,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { connectionCreatedEvent } from "../auth/security-audit.js";
 import type { RouterDeps } from "../router.js";
 import {

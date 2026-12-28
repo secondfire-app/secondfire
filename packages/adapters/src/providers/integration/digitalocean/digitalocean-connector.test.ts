@@ -1,5 +1,5 @@
-import type { AdapterContext, ConnectorEvent } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
+import type { AdapterContext, ConnectorEvent } from "@secondfire/adapter-kit";
+import { deferred } from "@secondfire/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import {
   DigitalOceanConnector,

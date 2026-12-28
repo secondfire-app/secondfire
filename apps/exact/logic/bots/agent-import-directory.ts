@@ -1,13 +1,13 @@
 import {
   AGENT_IMPORT_MAX_FILE_LENGTH,
   AGENT_IMPORT_MAX_PATH_LENGTH,
-} from "@rakazo/contracts/agent-import";
-import type { AgentImportReader } from "@rakazo/core/agent-import";
+} from "@secondfire/contracts/agent-import";
+import type { AgentImportReader } from "@secondfire/core/agent-import";
 import {
   AGENT_IMPORT_ARCHIVE_LIMITS,
   AgentImportArchiveError,
   isAgentImportFolderEntry,
-} from "@rakazo/core/agent-import";
+} from "@secondfire/core/agent-import";
 import type { Storage } from "../../app.contract.d.ts";
 import { rethrowBake } from "../api/client.ts";
 

@@ -1,6 +1,6 @@
 import type { Server } from "node:http";
 import { createServer } from "node:http";
-import type { RakazoDesktopOAuthCallback } from "@rakazo/contracts";
+import type { SecondfireDesktopOAuthCallback } from "@secondfire/contracts";
 import type { WebContents } from "electron";
 import { t } from "../i18n.js";
 import type { IpcHandler } from "../ipc/ipc.js";
@@ -12,7 +12,7 @@ export async function openBrowserAuth(
   options: {
     signal: AbortSignal;
     openExternal: (url: string) => Promise<unknown>;
-    onCallback: (callback: RakazoDesktopOAuthCallback) => void;
+    onCallback: (callback: SecondfireDesktopOAuthCallback) => void;
     onRefusal?: (state: string) => void;
     onClose?: () => void;
   },

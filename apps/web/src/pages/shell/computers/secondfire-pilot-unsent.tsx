@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { pilotUnsent } from "@rakazo/i18n/secondfire-pilot-history";
+import type { MessageBlock } from "@secondfire/contracts";
+import { pilotUnsent } from "@secondfire/i18n/secondfire-pilot-history";
 
 type Unsent = Extract<MessageBlock, { kind: "ask" }>["unsent"];
 

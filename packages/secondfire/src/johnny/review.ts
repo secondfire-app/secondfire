@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { redactSecrets } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { storedMessageBlocks, tryRecordAuditEvent } from "@rakazo/db";
+import { redactSecrets } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { storedMessageBlocks, tryRecordAuditEvent } from "@secondfire/db";
 import { found } from "../chat/http.js";
 import { roomMessages } from "../chat/rooms.js";
 import type { PilotActor } from "../data-levels.js";

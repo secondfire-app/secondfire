@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { TaughtSkill, TeachGesture, TeachInputBatch } from "@rakazo/contracts"; // SECONDFIRE: teach-fast-input
+import type { TaughtSkill, TeachGesture, TeachInputBatch } from "@secondfire/contracts"; // SECONDFIRE: teach-fast-input
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";

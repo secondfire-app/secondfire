@@ -1,4 +1,4 @@
-import { isRecord } from "@rakazo/core";
+import { isRecord } from "@secondfire/core";
 import type { RunContext } from "../../assembly/run-context.js";
 import { gateToolCall as gate } from "../run-tool-gate.js";
 import { personalRequest } from "./personal.js";

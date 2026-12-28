@@ -1,4 +1,4 @@
-import type { ProductEvent } from "@rakazo/contracts";
+import type { ProductEvent } from "@secondfire/contracts";
 import {
   displayName,
   memberMessageAlerts,
@@ -6,7 +6,7 @@ import {
   payloadAuthor,
   plainTextFromMarkdown,
   TAKEOVER_COMPUTER_PENDING_STATE,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { i18n } from "../locale/i18n";
 import { secondfireBrowserNotice } from "./secondfire-browser-notice"; // SECONDFIRE: data-levels
 

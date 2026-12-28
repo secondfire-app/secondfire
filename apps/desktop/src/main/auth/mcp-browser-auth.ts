@@ -1,4 +1,4 @@
-import { DESKTOP_MCP_OAUTH_STATE_PREFIX } from "@rakazo/contracts";
+import { DESKTOP_MCP_OAUTH_STATE_PREFIX } from "@secondfire/contracts";
 import type { WebContents } from "electron";
 import { t } from "../i18n.js";
 import type { IpcHandler } from "../ipc/ipc.js";

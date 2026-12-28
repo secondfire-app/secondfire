@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 
-import type { Bot, Me, RakazoDesktopPointAskState } from "@rakazo/contracts";
+import type { Bot, Me, SecondfireDesktopPointAskState } from "@secondfire/contracts";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { loadPointAskUi } from "./point-ask-lazy";
 import { usePointAsk } from "./use-point-ask";
 
-const chunk = await vi.hoisted(async () => (await import("@rakazo/core/test-async")).deferred());
+const chunk = await vi.hoisted(async () =>
+  (await import("@secondfire/core/test-async")).deferred(),
+);
 vi.mock("./point-ask-chunk", async (original) => {
   await chunk.promise;
   return original();
@@ -15,13 +17,13 @@ vi.mock("./point-ask-chunk", async (original) => {
 
 it("gives the desktop its owner and bots before the panel chunk loads, then catches up with a missed pick", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  let current: RakazoDesktopPointAskState | null = null;
-  const listeners = new Set<(state: RakazoDesktopPointAskState) => void>();
+  let current: SecondfireDesktopPointAskState | null = null;
+  const listeners = new Set<(state: SecondfireDesktopPointAskState) => void>();
   const setBots = vi.fn(async () => {});
   vi.stubGlobal("rakazoDesktop", {
     pointAsk: {
       state: async () => current,
-      onState: (listener: (state: RakazoDesktopPointAskState) => void) => {
+      onState: (listener: (state: SecondfireDesktopPointAskState) => void) => {
         listeners.add(listener);
         return () => listeners.delete(listener);
       },
@@ -45,7 +47,7 @@ it("gives the desktop its owner and bots before the panel chunk loads, then catc
   }
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
-  const push = (state: RakazoDesktopPointAskState) =>
+  const push = (state: SecondfireDesktopPointAskState) =>
     act(async () => {
       for (const listener of listeners) listener(state);
     });

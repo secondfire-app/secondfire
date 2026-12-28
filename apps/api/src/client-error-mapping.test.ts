@@ -1,7 +1,7 @@
 import { ORPCError, onError, os } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { WorkspacePathError } from "@rakazo/adapters";
-import { ClientError } from "@rakazo/core";
+import { WorkspacePathError } from "@secondfire/adapters";
+import { ClientError } from "@secondfire/core";
 import {
   BotSectionNameConflictError,
   CannotDeleteDefaultSpaceError,
@@ -24,8 +24,8 @@ import {
   SpaceNotFoundError,
   SpaceOwnerCannotLeaveError,
   SpaceOwnerRequiredError,
-} from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { afterEach, describe, expect, it } from "vitest";
 import { ArtifactListCursorError } from "./content/artifacts.js";
 import { PageListCursorError, PageShareConflictError } from "./content/pages.js";

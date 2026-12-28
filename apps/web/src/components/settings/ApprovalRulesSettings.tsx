@@ -1,12 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useListSearch } from "@rakazo/chat-ui/hooks";
+import { useListSearch } from "@secondfire/chat-ui/hooks";
 import type {
   ActionApprovalRule,
   ActionAutoReviewSettings,
   ApprovalMode,
   SettingsScope,
-} from "@rakazo/contracts";
-import type { ApprovalRuleChoice } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { ApprovalRuleChoice } from "@secondfire/core";
 import {
   APPROVAL_RULE_EFFECTS,
   approvalRuleApplies,
@@ -18,10 +18,10 @@ import {
   effectiveAwayMode,
   nextAwayModeForModeChange,
   withSavedApprovalRule,
-} from "@rakazo/core";
-import { writeSaved } from "@rakazo/core/query";
-import { approvalRuleTitle } from "@rakazo/i18n/approval-action";
-import { nameMacReadChoices } from "@rakazo/i18n/secondfire-mac-reads"; // SECONDFIRE: mac-reads
+} from "@secondfire/core";
+import { writeSaved } from "@secondfire/core/query";
+import { approvalRuleTitle } from "@secondfire/i18n/approval-action";
+import { nameMacReadChoices } from "@secondfire/i18n/secondfire-mac-reads"; // SECONDFIRE: mac-reads
 import {
   Button,
   Command,
@@ -36,7 +36,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";

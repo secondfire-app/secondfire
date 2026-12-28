@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
 import { i18n } from "@lingui/core";
-import type { Bot, ComputerStatus, Me, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
-import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "@rakazo/contracts";
-import { deferred, flush as flushTimer } from "@rakazo/core/test-async";
-import { sendRaces } from "@rakazo/core/test-send";
+import type { Bot, ComputerStatus, Me, ThreadMessage, ThreadSnapshot } from "@secondfire/contracts";
+import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "@secondfire/contracts";
+import { deferred, flush as flushTimer } from "@secondfire/core/test-async";
+import { sendRaces } from "@secondfire/core/test-send";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { ClientError } from "@rakazo/core";
-import { deferred, flush } from "@rakazo/core/test-async";
+import { ClientError } from "@secondfire/core";
+import { deferred, flush } from "@secondfire/core/test-async";
 import type { WebContents } from "electron";
 import type { Mock } from "vitest";
 import { describe, expect, it, vi } from "vitest";

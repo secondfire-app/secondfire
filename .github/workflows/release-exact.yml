@@ -43,7 +43,7 @@ jobs:
           xcrun swift --version
       - uses: ./.github/actions/setup-workspace
         with:
-          filter: "@rakazo/exact..."
+          filter: "@secondfire/exact..."
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.2

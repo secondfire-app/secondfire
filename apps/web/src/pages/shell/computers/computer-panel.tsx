@@ -5,9 +5,9 @@ import type {
   ComputerProposal,
   ComputerProposalAnswer,
   ComputerStatus,
-} from "@rakazo/contracts"; // SECONDFIRE: command-lab
-import { backupLimitNotice, computerPreviewPlaceholder } from "@rakazo/i18n/computer-preview";
-import { BotAvatar, Button, Disclosure } from "@rakazo/ui-web";
+} from "@secondfire/contracts"; // SECONDFIRE: command-lab
+import { backupLimitNotice, computerPreviewPlaceholder } from "@secondfire/i18n/computer-preview";
+import { BotAvatar, Button, Disclosure } from "@secondfire/ui-web";
 import { HardDrive, Maximize2, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { ComputerRestartButton } from "../../../components/computers/ComputerRestartButton";

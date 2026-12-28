@@ -1,6 +1,6 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { pilotUnsent } from "@rakazo/i18n/secondfire-pilot-history";
-import { typeScale } from "@rakazo/ui-tokens";
+import type { MessageBlock } from "@secondfire/contracts";
+import { pilotUnsent } from "@secondfire/i18n/secondfire-pilot-history";
+import { typeScale } from "@secondfire/ui-tokens";
 import { Text } from "react-native";
 import { useMobileTokens } from "../../lib/native/native";
 

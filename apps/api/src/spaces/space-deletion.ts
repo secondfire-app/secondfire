@@ -5,23 +5,23 @@ import type {
   JobPublisher,
   SandboxProvider,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import { devSandboxTemplateDeleteJob } from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
+import { devSandboxTemplateDeleteJob } from "@secondfire/adapter-kit";
 import type {
   AppTriggerService,
   MeetingCalendarService,
   MemoryProviderResolver,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import {
   deleteArkbrainSpace, // SECONDFIRE: memory
   destroyBot,
   forgetPageShareSecrets,
   removeAgentHome,
   toComputerRef,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { ClientError, stoppedComputer } from "@rakazo/core";
-import type { HeldLease, PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { ClientError, stoppedComputer } from "@secondfire/core";
+import type { HeldLease, PrismaClient } from "@secondfire/db";
 import {
   assertLeaseHeld,
   assertSpaceDeletable,
@@ -38,8 +38,8 @@ import {
   SPACE_DELETION_CLAIM_TIMEOUT_MS,
   SpaceDeletionInProgressError,
   withLease,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { rehomeItemsLeaving } from "./name-claims.js";
 import type { afterSpaceDeparture } from "./space-departure.js";
 

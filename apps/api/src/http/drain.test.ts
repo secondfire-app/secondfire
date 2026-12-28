@@ -4,7 +4,7 @@ import { createServer, IncomingMessage, request } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Socket } from "node:net";
 import { fileURLToPath } from "node:url";
-import { PHONE_CALL_ROUTES } from "@rakazo/adapters";
+import { PHONE_CALL_ROUTES } from "@secondfire/adapters";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { allowPhoneHandover, RUN_DRAIN_SIGNAL, trackConnections } from "./drain.js";
 

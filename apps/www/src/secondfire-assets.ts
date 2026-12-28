@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { webArtwork } from "@rakazo/ui-web/secondfire-assets";
+import { webArtwork } from "@secondfire/ui-web/secondfire-assets";
 import type { AstroIntegration } from "astro";
 import { BRAND_KIT_PATH } from "./brand";
 import { marketing } from "./marketing-site";

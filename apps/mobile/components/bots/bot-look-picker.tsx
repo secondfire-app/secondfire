@@ -1,16 +1,16 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { BotAvatarSet } from "@rakazo/contracts";
-import { BOT_COLORS } from "@rakazo/contracts";
+import type { BotAvatarSet } from "@secondfire/contracts";
+import { BOT_COLORS } from "@secondfire/contracts";
 import {
   botLookState,
   botLookWithColor,
   botLookWithShape,
   SHIPPED_BOT_AVATAR_SHAPE_KEYS,
-} from "@rakazo/core";
-import { wardrobeChoices } from "@rakazo/core/illustrated-avatar";
-import { avatarLabel, wardrobeSummaryLabel } from "@rakazo/i18n/avatar-label";
-import { typeScale } from "@rakazo/ui-tokens";
+} from "@secondfire/core";
+import { wardrobeChoices } from "@secondfire/core/illustrated-avatar";
+import { avatarLabel, wardrobeSummaryLabel } from "@secondfire/i18n/avatar-label";
+import { typeScale } from "@secondfire/ui-tokens";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";

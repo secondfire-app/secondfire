@@ -1,8 +1,8 @@
-import type { JobPublisher, JobTransaction } from "@rakazo/adapter-kit";
-import { approvalExpireJob } from "@rakazo/adapter-kit";
-import { approvalCardExpires, unattendedApprovalExpireAfterMs } from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { storedMessageBlocks } from "@rakazo/db";
+import type { JobPublisher, JobTransaction } from "@secondfire/adapter-kit";
+import { approvalExpireJob } from "@secondfire/adapter-kit";
+import { approvalCardExpires, unattendedApprovalExpireAfterMs } from "@secondfire/core";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
+import { storedMessageBlocks } from "@secondfire/db";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
 
 /**

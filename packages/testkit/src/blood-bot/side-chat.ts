@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import type { ModelEmulatorStep } from "../model-emulator.js";
 import type { AccessDriver } from "./access.js";
 

@@ -1,16 +1,16 @@
-import type { MessagingInboundMessage } from "@rakazo/adapter-kit";
-import type { OutboundLane } from "@rakazo/adapters";
-import { isLinkedChat, linkedChatThread, wakeRun } from "@rakazo/adapters";
-import type { MessageBlock } from "@rakazo/contracts";
-import { displayName, sanitizeMessagingLabel } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { MessagingInboundMessage } from "@secondfire/adapter-kit";
+import type { OutboundLane } from "@secondfire/adapters";
+import { isLinkedChat, linkedChatThread, wakeRun } from "@secondfire/adapters";
+import type { MessageBlock } from "@secondfire/contracts";
+import { displayName, sanitizeMessagingLabel } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   accountDeactivated,
   createThreadMessage,
   isSharedBotIdentity,
   SendClaimLostError,
   spacePaused,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { allowsDirectSignup, droppedWhileDeleting } from "./intake/direct-intake.js";
 import type { IdentityRow, MessagingInboundDeps } from "./messaging-inbound.js";
 import { wakeMessageRoutines } from "./messaging-routine-wakes.js";

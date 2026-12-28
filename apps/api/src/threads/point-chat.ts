@@ -1,7 +1,7 @@
-import type { Actor } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
-import { ChatMovedError, SpaceDeletionInProgressError, spaceTakesWork } from "@rakazo/db";
+import type { Actor } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { Prisma } from "@secondfire/db";
+import { ChatMovedError, SpaceDeletionInProgressError, spaceTakesWork } from "@secondfire/db";
 
 export class PointSourcesNeedPrivateChatError extends ClientError {
   constructor() {

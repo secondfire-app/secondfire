@@ -1,4 +1,4 @@
-import { readJsonColumn } from "@rakazo/db";
+import { readJsonColumn } from "@secondfire/db";
 import { z } from "zod";
 import type { WebhookDelivery } from "./flow.js";
 

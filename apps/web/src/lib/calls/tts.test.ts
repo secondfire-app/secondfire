@@ -1,6 +1,6 @@
-import { MAX_VOICE_AUDIO_BYTES, VOICE_RESPONSE_TIMEOUT_MS } from "@rakazo/core";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+import { MAX_VOICE_AUDIO_BYTES, VOICE_RESPONSE_TIMEOUT_MS } from "@secondfire/core";
+import type { Deferred } from "@secondfire/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { canUseDeviceOutput, localVoice } from "./device-voice.js";
 import { speechRate } from "./speech-rate-preference.js";

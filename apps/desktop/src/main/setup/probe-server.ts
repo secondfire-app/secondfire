@@ -1,17 +1,17 @@
-import type { DesktopReachability } from "@rakazo/contracts";
+import type { DesktopReachability } from "@secondfire/contracts";
 import { desktop } from "../desktop-state.js";
 import { t, withDetail } from "../i18n.js";
 import { desktopDocumentUrl } from "../secondfire-document-url.js"; // SECONDFIRE: distribution
 import { PROBE_TIMEOUT_MS, ServerUnavailable, serverProbeSession } from "../windows/app-window.js";
 import {
-  isRakazoHealth,
+  isSecondfireHealth,
   normalizeServerUrl,
   probeFailureMessage,
   readProbeJson,
   serverHeadersFor,
 } from "./setup-config.js";
 
-/** Verifies that an address answers Rakazo's health endpoint before setup saves or switches to it. */
+/** Verifies that an address answers Secondfire's health endpoint before setup saves or switches to it. */
 export async function probeServer(
   rawUrl: string,
   signal?: AbortSignal,
@@ -47,7 +47,7 @@ export async function probeServer(
       };
     }
     const health = await readProbeJson(response);
-    if (!isRakazoHealth(health)) {
+    if (!isSecondfireHealth(health)) {
       return {
         ok: false,
         status: response.status,

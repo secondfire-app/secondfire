@@ -9,9 +9,9 @@ import type {
   OnJobScheduled,
   QueuedAhead,
   RealtimeFanout,
-} from "@rakazo/adapter-kit";
-import { dispatchBackgroundJob } from "@rakazo/adapter-kit";
-import type { DatabaseOutage, Prisma, PrismaClient, ReadCacheSnapshot } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { dispatchBackgroundJob } from "@secondfire/adapter-kit";
+import type { DatabaseOutage, Prisma, PrismaClient, ReadCacheSnapshot } from "@secondfire/db";
 import {
   databaseOutage,
   endTakeoverWaits,
@@ -20,8 +20,8 @@ import {
   runAsTenant,
   snapshotReadCache,
   withReadCacheSeed,
-} from "@rakazo/db";
-import { getLogger, runCorrelatedJob } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger, runCorrelatedJob } from "@secondfire/logging";
 import type { Pool } from "pg";
 import { RunExecutionHost } from "../lifecycle/run-execution.js";
 import { findRunRecoveryBlockers } from "../lifecycle/run-recovery.js";

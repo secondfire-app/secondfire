@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { Bot, BotSection, Group, Me, Space } from "@rakazo/contracts";
-import { chatSnoozed, inboxView } from "@rakazo/core";
+import type { Bot, BotSection, Group, Me, Space } from "@secondfire/contracts";
+import { chatSnoozed, inboxView } from "@secondfire/core";
 import type { RefObject } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useDesktopBadge } from "../../../lib/platform/use-desktop-badge";

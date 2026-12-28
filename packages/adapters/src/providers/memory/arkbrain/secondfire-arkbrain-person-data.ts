@@ -1,4 +1,4 @@
-import { deadlineSignal } from "@rakazo/core";
+import { deadlineSignal } from "@secondfire/core";
 import type { MemoryConnection, MemoryDependencies } from "./organization-memory.js";
 
 export function withArkbrainPersonData<T>(

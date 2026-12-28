@@ -1,5 +1,5 @@
-import { RoutingMemoryStore } from "@rakazo/adapters";
-import { IsolationError } from "@rakazo/db";
+import { RoutingMemoryStore } from "@secondfire/adapters";
+import { IsolationError } from "@secondfire/db";
 import { expect, it } from "vitest";
 import { listOrganizationNotes, organizationNote } from "./secondfire-memory-documents.js";
 

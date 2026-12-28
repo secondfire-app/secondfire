@@ -1,5 +1,5 @@
-import type { ThreadMessage } from "@rakazo/contracts";
-import { AGENT_IMPORT_ASK_ACTION_ID, MessageBlock } from "@rakazo/contracts";
+import type { ThreadMessage } from "@secondfire/contracts";
+import { AGENT_IMPORT_ASK_ACTION_ID, MessageBlock } from "@secondfire/contracts";
 import {
   askOptionLetter,
   ClientError,
@@ -11,11 +11,11 @@ import {
   MAX_RPC_RESPONSE_BYTES,
   productTextLines,
   resolveAskChoice,
-} from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { historyMessageText } from "@rakazo/db";
-import type { PilotActor } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: data-levels
-import { assertPilotThreadExportAllowed } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: data-levels
+} from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { historyMessageText } from "@secondfire/db";
+import type { PilotActor } from "@secondfire/secondfire/data-levels"; // SECONDFIRE: data-levels
+import { assertPilotThreadExportAllowed } from "@secondfire/secondfire/data-levels"; // SECONDFIRE: data-levels
 import { FOCUS_DISMISSED_ANSWER_ID } from "../account/onboarding.js";
 import { exportBudget } from "../http/export-budget.js";
 import { exportMessagePages } from "./thread-message-pages.js";

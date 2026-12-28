@@ -1,12 +1,12 @@
-import type { PageState } from "@rakazo/contracts";
-import { PAGE_NOTIFY_BODY_MAX_LENGTH, PAGE_NOTIFY_TITLE_MAX_LENGTH } from "@rakazo/contracts";
+import type { PageState } from "@secondfire/contracts";
+import { PAGE_NOTIFY_BODY_MAX_LENGTH, PAGE_NOTIFY_TITLE_MAX_LENGTH } from "@secondfire/contracts";
 import {
   pageAskRequest,
   pageCopyRequest,
   pageLinkRequest,
   pageSourceRequest,
   pageStateRequest,
-} from "@rakazo/core";
+} from "@secondfire/core";
 
 /** What the page in the frame asked its app for, once it has been checked. */
 export type FrameRequest =

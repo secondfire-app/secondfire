@@ -1,4 +1,4 @@
-import { cancelResponseBody, ResponseBodyTooLargeError } from "@rakazo/core";
+import { cancelResponseBody, ResponseBodyTooLargeError } from "@secondfire/core";
 import { ParseError } from "eventsource-parser/stream";
 import * as z from "zod";
 import {

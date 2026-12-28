@@ -1,8 +1,8 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EmailEmulator } from "@rakazo/adapters";
-import { runAsSystem } from "@rakazo/db";
+import { EmailEmulator } from "@secondfire/adapters";
+import { runAsSystem } from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AppHandles } from "../app.js";
 import { createApp } from "../app.js";

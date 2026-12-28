@@ -1,12 +1,12 @@
-import { callTurnKey } from "@rakazo/adapters";
-import type { PrismaClient } from "@rakazo/db";
+import { callTurnKey } from "@secondfire/adapters";
+import type { PrismaClient } from "@secondfire/db";
 import {
   createLogger,
   createTestSink,
   getLogger,
   installLogger,
   runWithLogContext,
-} from "@rakazo/logging";
+} from "@secondfire/logging";
 import { expect, it, vi } from "vitest";
 import { recordVoiceTiming } from "./secondfire-voice-timing.js";
 

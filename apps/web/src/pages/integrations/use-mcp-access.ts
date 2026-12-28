@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { McpServer } from "@rakazo/contracts";
-import { writeSaved } from "@rakazo/core/query";
+import type { McpServer } from "@secondfire/contracts";
+import { writeSaved } from "@secondfire/core/query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { AgentAccess } from "../../components/integrations/agent-access";

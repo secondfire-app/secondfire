@@ -1,6 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { CapabilityInstall, PluginMarketplaceEntry } from "@rakazo/contracts";
+import { useTimeout } from "@secondfire/chat-ui/hooks";
+import type { CapabilityInstall, PluginMarketplaceEntry } from "@secondfire/contracts";
 import {
   // SECONDFIRE: brand
   browseSkillPacks,
@@ -10,7 +10,7 @@ import {
   SKILL_DIRECTORY_DEBOUNCE_MS,
   skillDirectoryQuery,
   skillPacks,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   Badge,
   Button,
@@ -25,7 +25,7 @@ import {
   Input,
   SectionHeading,
   Spinner,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LayoutTemplate, Plus, Sparkles } from "lucide-react";
 import { useState } from "react";

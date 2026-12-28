@@ -1,4 +1,4 @@
-import { stopChatKey } from "@rakazo/core";
+import { stopChatKey } from "@secondfire/core";
 import { useSyncExternalStore } from "react";
 import type { PilotChat } from "./secondfire-pilot-chat";
 

@@ -5,9 +5,9 @@ import { createReadStream } from "node:fs";
 import { mkdir, mkdtemp, open, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { WorkspaceTooLargeError } from "@rakazo/adapter-kit";
-import { openArtifact, sealArtifact } from "@rakazo/db";
-import { createLogger, installLogger } from "@rakazo/logging";
+import { WorkspaceTooLargeError } from "@secondfire/adapter-kit";
+import { openArtifact, sealArtifact } from "@secondfire/db";
+import { createLogger, installLogger } from "@secondfire/logging";
 import {
   checkpointComputerWorkspace,
   restoreComputerWorkspace,

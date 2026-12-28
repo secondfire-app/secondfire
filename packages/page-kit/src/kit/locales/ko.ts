@@ -71,7 +71,7 @@ export const ko: Messages = {
   loading: "불러오는 중…",
   listFailed: "이 목록을 불러올 수 없습니다.",
   tryAgain: "다시 시도",
-  listElsewhere: "이 목록을 보려면 Rakazo에서 이 페이지를 여세요.",
+  listElsewhere: "이 목록을 보려면 Secondfire에서 이 페이지를 여세요.",
   notSaved: "저장할 수 없습니다. 다시 시도하세요.",
   save: "저장",
   add: "추가",

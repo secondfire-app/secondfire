@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { AccountSecurity } from "@rakazo/contracts";
-import { identityConfirmationProviders, runWithIdentityConfirmation } from "@rakazo/contracts";
+import type { AccountSecurity } from "@secondfire/contracts";
+import { identityConfirmationProviders, runWithIdentityConfirmation } from "@secondfire/contracts";
 import {
   Button,
   Dialog,
@@ -11,7 +11,7 @@ import {
   FieldError,
   FieldLabel,
   Input,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   confirmIdentity,

@@ -71,7 +71,7 @@ export const vi: Messages = {
   loading: "Đang tải…",
   listFailed: "Không thể tải danh sách này.",
   tryAgain: "Thử lại",
-  listElsewhere: "Mở trang này trong Rakazo để xem danh sách này.",
+  listElsewhere: "Mở trang này trong Secondfire để xem danh sách này.",
   notSaved: "Không thể lưu. Hãy thử lại.",
   save: "Lưu",
   add: "Thêm",

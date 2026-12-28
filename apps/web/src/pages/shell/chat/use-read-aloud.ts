@@ -1,9 +1,9 @@
 import { t } from "@lingui/core/macro";
-import type { Bot, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
-import { speechFromBlocks } from "@rakazo/core";
+import type { Bot, ThreadMessage, ThreadSnapshot } from "@secondfire/contracts";
+import { speechFromBlocks } from "@secondfire/core";
 // SECONDFIRE: local-voice
-import { localReadAloudUnavailable } from "@rakazo/secondfire-brand/voice";
-import { toast } from "@rakazo/ui-web";
+import { localReadAloudUnavailable } from "@secondfire/secondfire-brand/voice";
+import { toast } from "@secondfire/ui-web";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { speaker, voiceNotReadyText } from "../../../lib/calls/tts";

@@ -1,6 +1,6 @@
 import type { Api, Context, Model } from "@earendil-works/pi-ai";
-import type { AgentRunModel, AgentRuntime, AgentRuntimeEvent } from "@rakazo/adapter-kit";
-import { bestEffort } from "@rakazo/logging";
+import type { AgentRunModel, AgentRuntime, AgentRuntimeEvent } from "@secondfire/adapter-kit";
+import { bestEffort } from "@secondfire/logging";
 import { withCloudflareAuth } from "../../../models/endpoints/cloudflare-ai-gateway.js";
 import { lowTextTokens } from "../../../runtime/context/context-selection.js";
 import { estimatePiImageTokens } from "../../../runtime/pi/pi-image-context.js";

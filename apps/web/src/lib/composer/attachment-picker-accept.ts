@@ -1,4 +1,4 @@
-import { ATTACHMENT_ALLOWED_MIME_TYPES, WORK_FILE_SUFFIXES } from "@rakazo/contracts"; // SECONDFIRE: work-files
+import { ATTACHMENT_ALLOWED_MIME_TYPES, WORK_FILE_SUFFIXES } from "@secondfire/contracts"; // SECONDFIRE: work-files
 
 /**
  * Android's document picker can filter out CSV files when the accept attribute

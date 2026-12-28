@@ -1,4 +1,4 @@
-import type { ActionApprovalRule as StoredActionApprovalRule } from "@rakazo/contracts";
+import type { ActionApprovalRule as StoredActionApprovalRule } from "@secondfire/contracts";
 import {
   ALLOW_ANY_SITE_ANSWER,
   ANY_SITE_RULE_VALUE,
@@ -6,7 +6,7 @@ import {
   isMacRead, // SECONDFIRE: mac-reads
   NATIVE_DEVICE_WRITES,
   parseConnectionToolRuleValue,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 
 export { isSecretAskBlock } from "../asks/ask-kind.js";
 

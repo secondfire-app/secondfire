@@ -1,9 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
-import type { ObjectStorage } from "@rakazo/adapter-kit";
-import { mapConcurrent } from "@rakazo/core";
-import { openArtifact, sealArtifact } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import type { ObjectStorage } from "@secondfire/adapter-kit";
+import { mapConcurrent } from "@secondfire/core";
+import { openArtifact, sealArtifact } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { z } from "zod";
 import type { ArchiveChunk } from "./home-archive.js";
 import {

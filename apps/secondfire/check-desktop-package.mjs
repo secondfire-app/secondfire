@@ -388,7 +388,7 @@ function pairValues(source, spans) {
 function invisibleLiteral(value) {
   if (invisibleExact.has(value)) return true;
   if (/^RAKAZO_[A-Z0-9_]*$/.test(value)) return true;
-  if (/^RakazoJob[A-Za-z]+$/.test(value)) return true;
+  if (/^SecondfireJob[A-Za-z]+$/.test(value)) return true;
   if (/^RakazoPage(?:\.[A-Za-z]+)?$/.test(value)) return true;
   if (/example|https?:/i.test(value) || /\s/.test(value)) return false;
   if (/^rakazo\.?$/i.test(value)) return false;

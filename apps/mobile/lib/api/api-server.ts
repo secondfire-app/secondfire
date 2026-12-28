@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import * as SecureStore from "expo-secure-store";
 import { resumeLiveNotifications } from "../notifications/live-notifications";
 import type { PendingSignOut } from "./api";

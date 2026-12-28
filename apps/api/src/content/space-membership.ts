@@ -1,6 +1,6 @@
-import type { Actor } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { Actor } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 
 export async function requireSpaceMembership(prisma: PrismaClient, actor: Actor) {
   const member = await prisma.spaceMember.findUnique({

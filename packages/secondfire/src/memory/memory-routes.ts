@@ -1,4 +1,4 @@
-import { ClientError } from "@rakazo/core";
+import { ClientError } from "@secondfire/core";
 import type { Context, Hono } from "hono";
 import * as z from "zod";
 import type { ChatActor, ChatDependencies } from "../chat/http.js";

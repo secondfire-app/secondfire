@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { QueryObserver } from "@tanstack/react-query";
 import { act } from "react";
 import type { Root } from "react-dom/client";

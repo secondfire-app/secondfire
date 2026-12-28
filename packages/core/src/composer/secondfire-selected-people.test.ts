@@ -1,5 +1,5 @@
-import type { MentionTargetInput } from "@rakazo/contracts";
-import { threadSendInput } from "@rakazo/contracts";
+import type { MentionTargetInput } from "@secondfire/contracts";
+import { threadSendInput } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import { pageReply } from "../messages/page-links.js";
 import { composerMentionsForPrompt } from "./composer-mention-bindings.js";

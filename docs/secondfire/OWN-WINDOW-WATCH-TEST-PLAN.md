@@ -5,10 +5,10 @@ Plan for the first run with the real screen driver ([OWN-WINDOW-WATCH.md](OWN-WI
 ## 1. What runs on this Mac
 
 - **Local stack.** `pnpm dev` with a fresh local database and two fake accounts, A and B, each with its own Space.
-- **Desktop.** The dev desktop app (`pnpm --filter @rakazo/desktop dev`), signed in to the local stack as account A, with screen control on and requests allowed for the account.
+- **Desktop.** The dev desktop app (`pnpm --filter @secondfire/desktop dev`), signed in to the local stack as account A, with screen control on and requests allowed for the account.
 - **Second computer.** A second dev desktop instance with its own data folder (`RAKAZO_PERFORMANCE_USER_DATA=<temporary folder>`), signed in as account B, so it pairs as a separate computer. It shares a second test window with different fake text.
 - **Test window.** A local HTML page in its own Chrome window. It holds only fake text, a 10 × 10 labelled grid, five 20 × 20 px buttons (centre and near each corner) and a 5000 px tall list for long scrolls. It prints the last click position in page pixels and as a fraction of the page, which button was hit, and the scroll position. Nothing else is open in that window.
-- **iPhone.** One iOS simulator with the development build (`pnpm --filter @rakazo/mobile ios`), signed in to the local stack as account A. Shut it down right after the run: the simulator has loaded this Mac heavily before.
+- **iPhone.** One iOS simulator with the development build (`pnpm --filter @secondfire/mobile ios`), signed in to the local stack as account A. Shut it down right after the run: the simulator has loaded this Mac heavily before.
 - **Android.** The SDK and emulator are installed, but there is no system image and no virtual device. Downloading one is a separate step that needs approval, so Android waits for a physical phone or a later run.
 
 ## 2. Checks

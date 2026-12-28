@@ -1,4 +1,4 @@
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -48,12 +48,12 @@ vi.mock("../../components/meetings/in-person-meeting", () => ({
 }));
 vi.mock("../platform/app-foreground", () => ({ useAppForeground: () => true }));
 vi.mock("../calls/call-session", () => ({ useCallActive: () => false }));
-vi.mock("@rakazo/core", async (original) => ({
-  ...(await original<typeof import("@rakazo/core")>()),
+vi.mock("@secondfire/core", async (original) => ({
+  ...(await original<typeof import("@secondfire/core")>()),
   showCalendarStatusRetry: () => mocks.calendarRetry,
 }));
 vi.mock("../platform/open-url", () => ({ openExternalUrl: vi.fn() }));
-vi.mock("@rakazo/i18n/meeting", () => ({
+vi.mock("@secondfire/i18n/meeting", () => ({
   meetingSetup: () => ({
     title: "Join by link",
     description: "Setup needed",

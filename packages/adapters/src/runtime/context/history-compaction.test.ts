@@ -3,12 +3,12 @@ import type {
   AgentRuntime,
   JobPublisher,
   SemanticMemoryResponse,
-} from "@rakazo/adapter-kit";
-import { historyCompactJob } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
-import { createLogger, createTestSink, installLogger, wrapJobPayload } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { historyCompactJob } from "@secondfire/adapter-kit";
+import type { MessageBlock } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
+import { createLogger, createTestSink, installLogger, wrapJobPayload } from "@secondfire/logging";
 import { describe, expect, it, vi } from "vitest";
 // SECONDFIRE: chatgpt-app-access
 import {

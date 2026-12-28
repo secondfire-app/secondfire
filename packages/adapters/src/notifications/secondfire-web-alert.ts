@@ -1,4 +1,4 @@
-import type { NotificationMessage } from "@rakazo/adapter-kit";
+import type { NotificationMessage } from "@secondfire/adapter-kit";
 
 // A colleague's message and a memory suggestion are also called completions.
 export function webAlert(message: NotificationMessage) {

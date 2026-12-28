@@ -3,6 +3,7 @@ import { cp, mkdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { replayAliases } from "./secondfire-replay.mjs"; // SECONDFIRE: original-name
 
 const [before, after, output] = process.argv.slice(2).map((dir) => resolve(dir));
 const { chromium } = createRequire(resolve("apps/web/package.json"))("@playwright/test");
@@ -77,7 +78,11 @@ async function capture(dir, baseline) {
   const { createServer } = await import(
     createRequire(resolve(root, "package.json")).resolve("vite")
   );
-  const server = await createServer({ root, server: { host: "127.0.0.1", port: 0 } });
+  const server = await createServer({
+    root,
+    resolve: { alias: replayAliases(root) }, // SECONDFIRE: original-name
+    server: { host: "127.0.0.1", port: 0 },
+  });
   const page = await browser.newPage({
     viewport: { width: 992, height: 1000 },
     locale: "en-US",

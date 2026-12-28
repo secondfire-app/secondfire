@@ -1,6 +1,6 @@
-import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
-import { ConnectionSetupError } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { AgentRunRequest, AgentRuntime } from "@secondfire/adapter-kit";
+import { ConnectionSetupError } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildModelConnectPlaintext, modelCredentialDto } from "../models/model-connect.js";
 import {
@@ -54,7 +54,7 @@ describe("personalCliCatalogEntries", () => {
     ]);
   });
 
-  it("stays unavailable on hosted Rakazo, multi-user servers, Docker containers, or when excluded by allowlist", async () => {
+  it("stays unavailable on hosted Secondfire, multi-user servers, Docker containers, or when excluded by allowlist", async () => {
     expect(
       await personalCliCatalogEntries({
         prisma: fakePrisma(1),

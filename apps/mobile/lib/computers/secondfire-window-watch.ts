@@ -1,5 +1,5 @@
-import type { WindowWatchEvent, WindowWatchProposal } from "@rakazo/contracts";
-import { WindowWatchEventSchema } from "@rakazo/contracts";
+import type { WindowWatchEvent, WindowWatchProposal } from "@secondfire/contracts";
+import { WindowWatchEventSchema } from "@secondfire/contracts";
 import { captureApiRequestContext, rpc } from "../api/api";
 import { subscribeRpcEvents } from "../api/api-live";
 

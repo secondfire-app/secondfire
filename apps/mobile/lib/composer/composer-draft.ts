@@ -1,10 +1,10 @@
-import type { ComposerMentionBinding } from "@rakazo/core";
+import type { ComposerMentionBinding } from "@secondfire/core";
 import {
   chatThreadKey,
   composerDraftKey,
   legacyBotDraftKey,
   validateComposerMentionBindings,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { Directory, File, Paths } from "expo-file-system";
 import { currentApiBase } from "../api/api";
 

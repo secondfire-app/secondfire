@@ -1,12 +1,12 @@
-import type { ServerUpdateCheck, ServerUpdateRun, ServerUpdateStatus } from "@rakazo/contracts";
-import { ServerUpdateRunSchema } from "@rakazo/contracts";
+import type { ServerUpdateCheck, ServerUpdateRun, ServerUpdateStatus } from "@secondfire/contracts";
+import { ServerUpdateRunSchema } from "@secondfire/contracts";
 import {
   ClientError,
   deadlineSignal,
   OFFICIAL_REPO_URL,
   readBoundedJsonResponse,
-} from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 
 const STATUS_TIMEOUT_MS = 5_000;
 const PLAN_TIMEOUT_MS = 30_000;

@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { BotAvatar, Button } from "@rakazo/ui-web";
+import { BotAvatar, Button } from "@secondfire/ui-web";
 import { X } from "lucide-react";
 import type { PointAsk } from "./use-point-ask";
 

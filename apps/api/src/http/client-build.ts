@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { MinimumClientBuilds } from "@rakazo/contracts";
+import type { MinimumClientBuilds } from "@secondfire/contracts";
 import {
   AnalyticsAppVersion,
   CLIENT_BUILD_HEADER,
@@ -13,8 +13,8 @@ import {
   MOBILE_APP_HEADER,
   parseClientBuild,
   SERVER_BUILD_HEADER,
-} from "@rakazo/contracts";
-import { enrichLogContext } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { enrichLogContext } from "@secondfire/logging";
 import type { MiddlewareHandler } from "hono";
 
 /**

@@ -5,8 +5,8 @@ import {
   recognitionLocaleTag,
   spokenMemory,
   voiceNeedsNoConsent,
-} from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { rpc } from "../api/api";
 import type { MobileSnapshot } from "../api/mobile-types";
 import { deviceLanguage, getActiveUiLocale } from "../i18n/i18n";

@@ -1,4 +1,4 @@
-import { deferred, flush } from "@rakazo/core/test-async";
+import { deferred, flush } from "@secondfire/core/test-async";
 import type { BrowserWindow, MenuItemConstructorOptions } from "electron";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { desktop } from "../desktop-state.js";
@@ -78,7 +78,7 @@ afterEach(() => {
 
 describe("the server menu", () => {
   const cloud = { mode: "existing" as const, serverUrl: "https://cloud.example.test" };
-  const selfHosted = { mode: "existing" as const, serverUrl: "https://rakazo.example.test" };
+  const selfHosted = { mode: "existing" as const, serverUrl: "https://secondfire.example.test" };
 
   it("offers Point and Ask once the app has a target and setup is closed", () => {
     desktop.localStack = { managedStackRunning: () => false } as typeof desktop.localStack;
@@ -114,9 +114,9 @@ describe("the server menu", () => {
       updaterEnvironment: {} as never,
     })();
     expect(item("cloud.example.test")?.checked).toBe(true);
-    item("rakazo.example.test")!.click!(undefined as never, undefined, {} as never);
+    item("secondfire.example.test")!.click!(undefined as never, undefined, {} as never);
     expect(mocks.switchToSavedServer).toHaveBeenCalledExactlyOnceWith(selfHosted, false);
-    await vi.waitFor(() => expect(item("rakazo.example.test")?.checked).toBe(true));
+    await vi.waitFor(() => expect(item("secondfire.example.test")?.checked).toBe(true));
     expect(item("cloud.example.test")?.checked).toBe(false);
   });
 
@@ -134,12 +134,12 @@ describe("the server menu", () => {
       revokeLocalComputerAccess: async () => {},
       updaterEnvironment: {} as never,
     })();
-    item("rakazo.example.test")!.click!(undefined as never, undefined, {} as never);
+    item("secondfire.example.test")!.click!(undefined as never, undefined, {} as never);
     desktop.setupWindow = windowStub() as unknown as BrowserWindow;
     await vi.waitFor(() =>
       expect(mocks.showMessageBox).toHaveBeenCalledWith(
         expect.objectContaining({
-          message: "rakazo.example.test",
+          message: "secondfire.example.test",
           detail: "Could not reach that address.",
         }),
       ),

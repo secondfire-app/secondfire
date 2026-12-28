@@ -6,12 +6,12 @@ import type {
   SecretStore,
   SemanticMemoryConversationTurn,
   SemanticMemoryProvider,
-} from "@rakazo/adapter-kit";
-import { memoryRetainTurnJob } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import { memoryRetainTurnJob } from "@secondfire/adapter-kit";
+import type { MessageBlock } from "@secondfire/contracts";
 // SECONDFIRE: data-levels
-import { redactSecrets } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import { redactSecrets } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   effectiveMemoryScope,
   isPartialReplyClientNonce,
@@ -20,10 +20,13 @@ import {
   partialReplyClientNonce,
   spaceIsShared,
   storedMessageBlocks,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 // SECONDFIRE: data-levels
-import { pilotRunHasRestrictedData, pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels";
+import {
+  pilotRunHasRestrictedData,
+  pilotWorkspaceInsider,
+} from "@secondfire/secondfire/data-levels";
 import { messageBlocksText } from "../runs/assembly/run-replies.prompt.js";
 import {
   isUserProgressClientNonce,

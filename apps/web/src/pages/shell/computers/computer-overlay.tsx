@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useComputerPreviewHint } from "@rakazo/chat-ui/computer-preview"; // SECONDFIRE: agent-desktop
+import { useComputerPreviewHint } from "@secondfire/chat-ui/computer-preview"; // SECONDFIRE: agent-desktop
 import type {
   Bot,
   ComputerProposal,
@@ -8,11 +8,11 @@ import type {
   ComputerReleaseReason,
   ComputerStatus,
   TaughtSkill,
-} from "@rakazo/contracts"; // SECONDFIRE: command-lab
-import { computerPreviewPlaceholder } from "@rakazo/i18n/computer-preview";
-import { computerLabel } from "@rakazo/i18n/computer-usage";
-import { pilotTurnLine } from "@rakazo/i18n/secondfire-pilot-turn"; // SECONDFIRE: freefall-engine
-import { BotAvatar, Button } from "@rakazo/ui-web";
+} from "@secondfire/contracts"; // SECONDFIRE: command-lab
+import { computerPreviewPlaceholder } from "@secondfire/i18n/computer-preview";
+import { computerLabel } from "@secondfire/i18n/computer-usage";
+import { pilotTurnLine } from "@secondfire/i18n/secondfire-pilot-turn"; // SECONDFIRE: freefall-engine
+import { BotAvatar, Button } from "@secondfire/ui-web";
 import { PanelLeft, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { ComputerRestartButton } from "../../../components/computers/ComputerRestartButton";

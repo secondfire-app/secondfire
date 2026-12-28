@@ -1,4 +1,4 @@
-import type { ComputerProposal } from "@rakazo/contracts";
+import type { ComputerProposal } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import { activeBotProposal, syncBotProposalSession } from "./secondfire-computer-proposal.js";
 

@@ -1,11 +1,11 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
-import type { MemoryDocument } from "@rakazo/contracts";
-import { isDeletableMemoryDocument } from "@rakazo/contracts/bot-memory";
-import { fetchFresh, writeSaved } from "@rakazo/core/query";
-import { secondfireMemoryErrorText } from "@rakazo/i18n/secondfire-memory-errors"; // SECONDFIRE: memory
-import { Button, FormActions, SectionHeading, Skeleton, Textarea } from "@rakazo/ui-web";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@rakazo/ui-web/components/ui/tooltip";
+import type { MemoryDocument } from "@secondfire/contracts";
+import { isDeletableMemoryDocument } from "@secondfire/contracts/bot-memory";
+import { fetchFresh, writeSaved } from "@secondfire/core/query";
+import { secondfireMemoryErrorText } from "@secondfire/i18n/secondfire-memory-errors"; // SECONDFIRE: memory
+import { Button, FormActions, SectionHeading, Skeleton, Textarea } from "@secondfire/ui-web";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@secondfire/ui-web/components/ui/tooltip";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";

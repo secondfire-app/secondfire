@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { i18n } from "@lingui/core";
-import type { AuditEvent } from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { AuditEvent } from "@secondfire/contracts";
+import { deferred, flush } from "@secondfire/core/test-async";
 import { act, useState } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";

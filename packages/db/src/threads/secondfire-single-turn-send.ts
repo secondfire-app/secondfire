@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { runReadsThreadHistory } from "@rakazo/core";
+import type { MessageBlock } from "@secondfire/contracts";
+import { runReadsThreadHistory } from "@secondfire/core";
 import type { Prisma } from "../database/client.js";
 import {
   attachmentOnlyAnswerText,

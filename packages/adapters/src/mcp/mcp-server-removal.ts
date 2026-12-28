@@ -1,4 +1,4 @@
-import type { MessageBlock } from "@rakazo/contracts";
+import type { MessageBlock } from "@secondfire/contracts";
 import {
   appendEventInTransaction,
   changeMessageBlocks,
@@ -8,7 +8,7 @@ import {
   organizationItemIn,
   Prisma,
   runAsSystemInTransaction,
-} from "@rakazo/db";
+} from "@secondfire/db";
 
 type OwnerScope = { spaceId: string; userId: string };
 type ApprovalBlock = Extract<MessageBlock, { kind: "mcp_approval" }>;

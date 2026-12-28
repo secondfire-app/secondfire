@@ -1,12 +1,12 @@
-import { callTurnNonce } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import { callTurnNonce } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   createLogger,
   createTestSink,
   getLogger,
   installLogger,
   runWithLogContext,
-} from "@rakazo/logging";
+} from "@secondfire/logging";
 import { expect, it, vi } from "vitest";
 import { callTurnKey, interruptedReply, logCallTurn } from "./secondfire-call-turns.js";
 

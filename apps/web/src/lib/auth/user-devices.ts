@@ -1,6 +1,10 @@
 import { t } from "@lingui/core/macro";
-import type { UserDeviceRequest } from "@rakazo/core";
-import { listPairedDevicesWith, readBoundedJsonResponse, removeUserDeviceWith } from "@rakazo/core";
+import type { UserDeviceRequest } from "@secondfire/core";
+import {
+  listPairedDevicesWith,
+  readBoundedJsonResponse,
+  removeUserDeviceWith,
+} from "@secondfire/core";
 
 const request: UserDeviceRequest = async (path, method) => {
   const response = await fetch(path, {

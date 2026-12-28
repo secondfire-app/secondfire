@@ -7,14 +7,14 @@ import type {
   ChatQueueSubmitInput,
   ChatQueueSubmitOutput,
   ChatQueueView,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   CHAT_QUEUE_BUSY_ERROR_CODE,
   CHAT_QUEUE_FILE_UNAVAILABLE_ERROR_CODE,
   CHAT_QUEUE_INVALID_ERROR_CODE,
   messageTextFits,
   QUESTION_WAITING_ERROR_CODE,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   AttachmentValidationError,
   ClientError,
@@ -23,8 +23,8 @@ import {
   MODEL_IMAGE_INPUT_ERROR,
   selectedPeopleAfterEdit,
   selectedPeopleMovedBy,
-} from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
   ciphertextKeyId,
   contentEncryptionOf,
@@ -33,8 +33,8 @@ import {
   IsolationError,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { resolveGroupSendAttachments, resolveSendAttachments } from "../content/artifacts.js";
 import { assertShownThread } from "./chat-moved.js";
 import {

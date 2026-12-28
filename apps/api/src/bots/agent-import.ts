@@ -1,12 +1,12 @@
 import { ORPCError } from "@orpc/server";
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { AgentImportSettings, ImportedMcpServer } from "@rakazo/adapters";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import type { AgentImportSettings, ImportedMcpServer } from "@secondfire/adapters";
 import {
   BUILTIN_AGENT_SKILLS,
   isCatalogModelChoice,
   readAgentImportSettings,
   readBotExportImportSettings,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import type {
   Actor,
   AgentImportErrorReason,
@@ -25,7 +25,7 @@ import type {
   Group,
   McpServerConfigInput,
   MessageBlock,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   AgentImportCreateInput,
   BOT_DESCRIPTION_MAX_LENGTH,
@@ -33,8 +33,8 @@ import {
   CreateRoutineInput,
   isValidTimeZone,
   MEMORY_INDEX_PATH,
-} from "@rakazo/contracts";
-import type { RoutineTriggersAvailable, SkillFiles } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { RoutineTriggersAvailable, SkillFiles } from "@secondfire/core";
 import {
   agentImportLeftoverMessages,
   agentImportSelection,
@@ -54,8 +54,8 @@ import {
   renameRoutineSkillMentions,
   renameRoutineSkills,
   resolveAgentImportNames,
-} from "@rakazo/core";
-import type { McpServer as McpServerRow, Prisma, PrismaClient, Routine } from "@rakazo/db";
+} from "@secondfire/core";
+import type { McpServer as McpServerRow, Prisma, PrismaClient, Routine } from "@secondfire/db";
 import {
   allowConnectedTool,
   appendEventInTransaction,
@@ -67,9 +67,9 @@ import {
   mayCreateBots,
   mcpServerToolKeys,
   organizationPolicyForSpace,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
-import { assertPilotImportAllowed } from "@rakazo/secondfire/runtime"; // SECONDFIRE: data-levels
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
+import { assertPilotImportAllowed } from "@secondfire/secondfire/runtime"; // SECONDFIRE: data-levels
 import {
   importedServerNeedsOAuth,
   isManagedPresetCandidate,

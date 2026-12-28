@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
-import type { VoiceTiming } from "@rakazo/contracts";
-import type { CallTurnTiming } from "@rakazo/core"; // SECONDFIRE: call-answer
+import type { VoiceTiming } from "@secondfire/contracts";
+import type { CallTurnTiming } from "@secondfire/core"; // SECONDFIRE: call-answer
 import {
   ACTIVE_RUN_STATUSES,
   abortableDelay,
@@ -12,10 +12,10 @@ import {
   reduceThreadSnapshot,
   retryDelayMs,
   speechFromBlocks,
-} from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 // SECONDFIRE: local-voice
-import { localReadAloudUnavailable } from "@rakazo/secondfire-brand/voice";
+import { localReadAloudUnavailable } from "@secondfire/secondfire-brand/voice";
 import { Alert, Platform } from "react-native";
 import type { ApiRequestContext } from "../api/api";
 import { captureApiRequestContext, rpc } from "../api/api";

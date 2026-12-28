@@ -1,16 +1,16 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { JobPublisher } from "@rakazo/adapter-kit";
-import type { Actor, PageAbility, PageAppInstall } from "@rakazo/contracts";
+import type { JobPublisher } from "@secondfire/adapter-kit";
+import type { Actor, PageAbility, PageAppInstall } from "@secondfire/contracts";
 import {
   approvedPageAbilities,
   knownPageAbilities,
   PAGE_APP_TOKEN,
   PAGE_APP_TOKEN_PREFIX,
   PageIconColorSchema,
-} from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { Page, PrismaClient } from "@rakazo/db";
-import { IsolationError, requireMembership, runAsSystem } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { Page, PrismaClient } from "@secondfire/db";
+import { IsolationError, requireMembership, runAsSystem } from "@secondfire/db";
 import { actorFromMembership } from "../auth/request-session.js";
 
 /** Enough for every device someone keeps; a runaway client stops here. */

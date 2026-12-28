@@ -1,5 +1,5 @@
-import type { Actor, MessageBlock, SearchHit } from "@rakazo/contracts";
-import { GROUP_MEMBER_MIN } from "@rakazo/contracts";
+import type { Actor, MessageBlock, SearchHit } from "@secondfire/contracts";
+import { GROUP_MEMBER_MIN } from "@secondfire/contracts";
 import {
   displayName,
   escapeJsonSearchWildcards,
@@ -7,8 +7,8 @@ import {
   extractLinksFromText,
   matchesSearchQuery,
   snippetAroundMatch,
-} from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   contentEncryptionOf,
   INDEXED_MESSAGE,
@@ -22,7 +22,7 @@ import {
   unrestrictedMemoryThreadSql, // SECONDFIRE: data-levels
   visibleBotSql,
   visibleBotWhere,
-} from "@rakazo/db";
+} from "@secondfire/db";
 
 const SEARCH_LIMIT = 25;
 /** Cap name matches so content hits (messages/files/links/routines) keep most of the budget. */

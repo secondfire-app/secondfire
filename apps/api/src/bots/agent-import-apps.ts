@@ -1,10 +1,10 @@
-import type { ImportedMcpServer } from "@rakazo/adapters";
+import type { ImportedMcpServer } from "@secondfire/adapters";
 import type {
   ConnectionCatalogItem,
   McpServerConfigInput,
   McpSourcePreset,
-} from "@rakazo/contracts";
-import { matchManagedCatalogPreset, mcpPresetForEndpoint } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { matchManagedCatalogPreset, mcpPresetForEndpoint } from "@secondfire/core";
 
 function hasImportedHeaderValue(config: McpServerConfigInput): boolean {
   if (config.transport === "stdio") return false;

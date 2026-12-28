@@ -1,5 +1,5 @@
-import { ATTACHMENT_MAX_BYTES, artifactPreviewKind } from "@rakazo/contracts";
-import { truncatePlainText } from "@rakazo/core";
+import { ATTACHMENT_MAX_BYTES, artifactPreviewKind } from "@secondfire/contracts";
+import { truncatePlainText } from "@secondfire/core";
 import type { File } from "expo-file-system";
 import { FileMode } from "expo-file-system";
 

@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { pilotSite } from "@rakazo/contracts";
-import { pilotSitesLabel } from "@rakazo/i18n/secondfire-pilot-turn";
+import { pilotSite } from "@secondfire/contracts";
+import { pilotSitesLabel } from "@secondfire/i18n/secondfire-pilot-turn";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Alert } from "react-native";
 import { glassHeaderOptions } from "../components/native/glass-title";

@@ -1,8 +1,8 @@
 import { ph, t } from "@lingui/core/macro";
-import type { Routine, RoutineEventTrigger } from "@rakazo/contracts";
-import { formatCron, formatRoutineEnd } from "@rakazo/core";
-import { cronLabels } from "@rakazo/i18n/cron";
-import { routineEventFilterText, routineMessageTriggerLabel } from "@rakazo/i18n/routine-event";
+import type { Routine, RoutineEventTrigger } from "@secondfire/contracts";
+import { formatCron, formatRoutineEnd } from "@secondfire/core";
+import { cronLabels } from "@secondfire/i18n/cron";
+import { routineEventFilterText, routineMessageTriggerLabel } from "@secondfire/i18n/routine-event";
 import { dateLocaleForUi, getActiveUiLocale } from "../i18n/i18n";
 
 /** Triggers set up on web. Mobile lists them and can remove them; of these it adds only a webhook. */

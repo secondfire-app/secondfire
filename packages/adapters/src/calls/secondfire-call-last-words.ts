@@ -1,6 +1,6 @@
-import type { RealtimeVoiceEvent } from "@rakazo/adapter-kit";
-import { isFarewell } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import type { RealtimeVoiceEvent } from "@secondfire/adapter-kit";
+import { isFarewell } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import { spokenWords } from "./secondfire-spoken-words.js";
 
 /**

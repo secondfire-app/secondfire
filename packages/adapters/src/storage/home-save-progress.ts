@@ -1,7 +1,7 @@
 import { Readable } from "node:stream";
-import type { ObjectStorage } from "@rakazo/adapter-kit";
-import { openArtifact, sealArtifact } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import type { ObjectStorage } from "@secondfire/adapter-kit";
+import { openArtifact, sealArtifact } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { z } from "zod";
 import { compressHome, decodeHome } from "./home-blocks.js";
 import type { Part } from "./home-incremental.js";

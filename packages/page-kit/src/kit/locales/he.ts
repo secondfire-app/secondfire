@@ -74,7 +74,7 @@ export const he: Messages = {
   loading: "טוען…",
   listFailed: "לא ניתן לטעון את הרשימה.",
   tryAgain: "ניסיון חוזר",
-  listElsewhere: "יש לפתוח את הדף ב-Rakazo כדי לראות את הרשימה.",
+  listElsewhere: "יש לפתוח את הדף ב-Secondfire כדי לראות את הרשימה.",
   notSaved: "לא ניתן לשמור. יש לנסות שוב.",
   save: "שמירה",
   add: "הוספה",

@@ -91,7 +91,7 @@ settings pane.
 | `src/ui/`          | The component library, one component per job: `avatar` (the drawn bot face), `buttons`, `fields`, `settings` (the cards settings are built from), `sheet` (a sheet's size), `table` (a Markdown table) and `icons` (generated: the icons Exact's symbols lack, drawn from Lucide). Screens compose these with the platform's own bars, sheets, lists and alerts. |
 | `app.ts`           | The data module's entry. It only re-exports from `logic/`.                                                                                                                                                                                                                                                                                                       |
 | `logic/<feature>/` | The data module, in TypeScript, with the same feature folders as `src/`. `api/` is the transport (RPC calls, auth routes, live streams) and `common/` holds what more than one feature uses.                                                                                                                                                                     |
-| `app.forma`        | The colour, corner radius, control height and row height tokens, generated from `@rakazo/ui-tokens` by `bun run tokens`. Screens name tokens (`background`, `radius.card`, `control.sm`), never values.                                                                                                                                                          |
+| `app.forma`        | The colour, corner radius, control height and row height tokens, generated from `@secondfire/ui-tokens` by `bun run tokens`. Screens name tokens (`background`, `radius.card`, `control.sm`), never values.                                                                                                                                                      |
 | `tests/`           | Tests, one `*.test.contract` file per feature. They run unchanged on every host against fixture answers, with no network.                                                                                                                                                                                                                                        |
 | `tools/`           | Scripts for developing the app: `dev-backend.sh`, `sync-shared.mjs` and `link-packages.mjs` (`bun run shared`), `sync-tokens.mjs` (`bun run tokens`). Nothing the app reads at run time.                                                                                                                                                                         |
 | `shared/`          | Generated, not committed. See below.                                                                                                                                                                                                                                                                                                                             |
@@ -111,13 +111,13 @@ settings pane.
   writes is a verb (`sendMessage`, `renameSpace`) and answers through `reply()`, so a refusal
   reaches the screen as `error` text. Every request goes through `rpc()`, `auth()` or
   `rpcStream()` in `logic/api/client.ts`.
-- Server types come from `@rakazo/contracts` with `import type`, and a source's own answer from
-  `Result<"name">`. Behaviour the other clients share comes from `@rakazo/core`, never a copy.
+- Server types come from `@secondfire/contracts` with `import type`, and a source's own answer from
+  `Result<"name">`. Behaviour the other clients share comes from `@secondfire/core`, never a copy.
 
 ## Shared code
 
-The app shares server address validation, a bot's email address names, which memory notes are empty or deletable, a group's member limits and default name, the Labs features, and types from `@rakazo/contracts` and the entries of
-`@rakazo/core`, so it behaves as the other clients do: `live-thread` folds thread events, `thread-cards` reads questions (and what answers them), drafts,
+The app shares server address validation, a bot's email address names, which memory notes are empty or deletable, a group's member limits and default name, the Labs features, and types from `@secondfire/contracts` and the entries of
+`@secondfire/core`, so it behaves as the other clients do: `live-thread` folds thread events, `thread-cards` reads questions (and what answers them), drafts,
 helpers, app connections, bot-to-bot exchanges, tool work, files and how each is labelled and previewed, failed runs, what a message offers (copy, reply, reactions), who a reply names, a chat's preview line and the bots a message names, `avatar-art` draws bot avatars, group avatars and chat colours,
 `app-catalog` orders the app catalog, tells what is connected and holds the server, plugin and source rules Connect apps shares, `routine-presets` holds the
 routine schedule presets, drafts, copies and run history the web's editor uses, `search` keys, dedupes and previews the Space search's results, `bot-sections` groups the chat list into pinned
@@ -148,7 +148,7 @@ To share more of core, export it from one of those entries, or add an entry to
 it, and Exact's status. To print Exact's gaps, missing first, from the repository root:
 
 ```sh
-pnpm --filter @rakazo/exact parity
+pnpm --filter @secondfire/exact parity
 ```
 
 The same command lists any web route, settings section or right panel, Expo route, or Exact route

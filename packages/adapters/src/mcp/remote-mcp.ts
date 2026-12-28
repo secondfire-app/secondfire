@@ -6,7 +6,7 @@ import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamable
 import type { RequestOptions } from "@modelcontextprotocol/sdk/shared/protocol.js";
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
-import type { ConnectorTool } from "@rakazo/adapter-kit";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
 import {
   ConnectionSetupError,
   ipVersion,
@@ -19,8 +19,8 @@ import {
   isNonPublicAddress,
   MCP_APP_READ_TIMEOUT_MS,
   normalizeHost,
-} from "@rakazo/contracts";
-import { cancelResponseBody } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { cancelResponseBody } from "@secondfire/core";
 import { Agent } from "undici";
 import { sensitiveQueryParameter } from "../integrations/connector-http.js";
 import { combineSignals } from "../integrations/connector-safety.js";

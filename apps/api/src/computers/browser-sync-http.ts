@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { SandboxProvider } from "@rakazo/adapter-kit";
+import type { SandboxProvider } from "@secondfire/adapter-kit";
 import {
   authenticateBrowserSyncToken,
   clearRunningSpaceBrowsers,
@@ -10,12 +10,12 @@ import {
   removeBrowserSyncSite,
   updateBrowserSyncConnection,
   upsertBrowserSyncSites,
-} from "@rakazo/adapters";
-import { BrowserSyncConfigPatchSchema, BrowserSyncUploadSchema } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/adapters";
+import { BrowserSyncConfigPatchSchema, BrowserSyncUploadSchema } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import type { Context, Hono } from "hono";
 import { cors } from "hono/cors";
 import { requestClientIp } from "../http/client-ip.js";

@@ -1,4 +1,4 @@
-import type { AppTriggerProvider } from "@rakazo/adapter-kit";
+import type { AppTriggerProvider } from "@secondfire/adapter-kit";
 import {
   ComposioTriggerProvider,
   composioTriggerConfigFromEnv,

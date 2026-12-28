@@ -3,7 +3,7 @@ import {
   MAX_RPC_RESPONSE_BYTES,
   readBoundedJsonResponse,
   withAbort,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { errorText } from "./user-error";
 export const RPC_TIMEOUT_MS = 8000;
 export let clientBuild: { headers: () => Record<string, string>; onUpdateRequired: () => void } = {

@@ -1,12 +1,12 @@
 import { lookup } from "node:dns/promises";
 import { MIMEType } from "node:util";
-import { isBlockedHostname, isNonPublicAddress } from "@rakazo/contracts";
+import { isBlockedHostname, isNonPublicAddress } from "@secondfire/contracts";
 import {
   parseRetryAfter,
   ResponseTooLargeError,
   readBoundedResponseBytes,
   withAbort,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import type { Dispatcher } from "undici";
 import type { ResolvedAddress, ResolveHostname } from "../network/network-address.js";
 import { egressRefused, privateAddressReason } from "../network/network-address.js";
@@ -16,7 +16,7 @@ import { dispatcherFetch, fetchPairedWithDispatcher } from "../network/undici-fe
 const DEFAULT_TIMEOUT_MS = 15_000;
 const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
-const DEFAULT_USER_AGENT = "Rakazo/0.1 (+https://github.com/elie222/rakazo)";
+const DEFAULT_USER_AGENT = "Secondfire/0.1 (+https://github.com/elie222/rakazo)";
 
 export class WebHttpError extends Error {
   constructor(

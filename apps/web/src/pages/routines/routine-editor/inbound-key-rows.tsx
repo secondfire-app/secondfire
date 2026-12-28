@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { Button, cn } from "@rakazo/ui-web";
+import { Button, cn } from "@secondfire/ui-web";
 import { Check, Copy, Eye, EyeOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCopyText } from "../../../lib/copy-text";

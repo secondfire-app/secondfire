@@ -1,7 +1,7 @@
 import { MenuView } from "@expo/ui/community/menu";
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { BillingStatus, ByokInterval, ModelCreditAmount } from "@rakazo/contracts";
+import type { BillingStatus, ByokInterval, ModelCreditAmount } from "@secondfire/contracts";
 import {
   AI_PRIVACY_URL,
   DEFAULT_MONTHLY_CREDIT_AMOUNT,
@@ -9,11 +9,11 @@ import {
   offeredCreditAmounts,
   paymentOverdue,
   SELF_HOST_URL,
-} from "@rakazo/contracts";
-import { canDeleteOrganization } from "@rakazo/core";
-import { writeSaved } from "@rakazo/core/query";
-import { formatBillingAmount, planUsageLabel } from "@rakazo/i18n/billing";
-import { botColors, botEyeColor, typeScale } from "@rakazo/ui-tokens";
+} from "@secondfire/contracts";
+import { canDeleteOrganization } from "@secondfire/core";
+import { writeSaved } from "@secondfire/core/query";
+import { formatBillingAmount, planUsageLabel } from "@secondfire/i18n/billing";
+import { botColors, botEyeColor, typeScale } from "@secondfire/ui-tokens";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { ComponentProps, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";

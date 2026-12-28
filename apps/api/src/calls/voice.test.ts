@@ -1,10 +1,10 @@
-import { VoiceAccountError } from "@rakazo/adapter-kit";
-import * as adapters from "@rakazo/adapters";
-import { VoiceProviderRefusedError } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import * as db from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+import { VoiceAccountError } from "@secondfire/adapter-kit";
+import * as adapters from "@secondfire/adapters";
+import { VoiceProviderRefusedError } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import * as db from "@secondfire/db";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isVoiceProviderFailure } from "../voice/http-errors.js";

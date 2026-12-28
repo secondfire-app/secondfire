@@ -1,4 +1,4 @@
-import { bestEffort } from "@rakazo/logging/best-effort";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { rpc } from "../api/api";
 
 /** Whether an app store keeps billing after the account goes, until the subscriber cancels there. */

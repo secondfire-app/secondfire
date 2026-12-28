@@ -1,6 +1,10 @@
-import { CLIENT_BUILD_HEADER, DESKTOP_SSO_EVENT_PATH, MOBILE_APP_HEADER } from "@rakazo/contracts";
-import { createLogger, createTestSink } from "@rakazo/logging";
-import { requestLogging } from "@rakazo/logging/hono";
+import {
+  CLIENT_BUILD_HEADER,
+  DESKTOP_SSO_EVENT_PATH,
+  MOBILE_APP_HEADER,
+} from "@secondfire/contracts";
+import { createLogger, createTestSink } from "@secondfire/logging";
+import { requestLogging } from "@secondfire/logging/hono";
 import { Hono } from "hono";
 import { expect, it, vi } from "vitest";
 import { clientSurfaceLogging } from "../http/client-build.js";

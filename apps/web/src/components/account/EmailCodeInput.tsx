@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@rakazo/ui-web";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@secondfire/ui-web";
 
 export const EMAIL_CODE_LENGTH = 6;
 const SLOTS = Array.from({ length: EMAIL_CODE_LENGTH }, (_, index) => index);

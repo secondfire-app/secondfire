@@ -1,7 +1,7 @@
-import type { SpaceChangeKind } from "@rakazo/contracts";
-import { isSecondfirePilot } from "@rakazo/core";
-import { Prisma, reservedThreadSql } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { SpaceChangeKind } from "@secondfire/contracts";
+import { isSecondfirePilot } from "@secondfire/core";
+import { Prisma, reservedThreadSql } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 
 type ReservedLookup = {
   $queryRaw: <T = unknown>(query: Prisma.Sql) => Promise<T>;

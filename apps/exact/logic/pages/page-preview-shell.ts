@@ -1,4 +1,4 @@
-import { PAGE_PREVIEW_SCROLL_MESSAGE } from "@rakazo/core/page-viewer";
+import { PAGE_PREVIEW_SCROLL_MESSAGE } from "@secondfire/core/page-viewer";
 
 // The shell only relays preview geometry to Exact and scroll offsets to the opaque page.
 export function scrollablePagePreview(document: string): string {

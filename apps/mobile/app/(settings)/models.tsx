@@ -1,22 +1,22 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ModelRoleView } from "@rakazo/contracts";
+import type { ModelRoleView } from "@secondfire/contracts";
 import {
   canonicalPiProviderId,
   compatibleEndpointPresets,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   providerDisplayName,
   savedCompatibleEndpointMatches,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   isFirstModelConnection,
   MAIN_MODEL_PROVIDER_OPTIONS,
   modelMark,
   popularModelProvidersFirst,
-} from "@rakazo/core";
-import { fetchFresh } from "@rakazo/core/query";
-import { localizeModelEntry, moreModelsSection } from "@rakazo/i18n/model-provider";
-import { bestEffort } from "@rakazo/logging/best-effort";
-import { accessLabel } from "@rakazo/secondfire-brand/menu"; // SECONDFIRE: pages
+} from "@secondfire/core";
+import { fetchFresh } from "@secondfire/core/query";
+import { localizeModelEntry, moreModelsSection } from "@secondfire/i18n/model-provider";
+import { bestEffort } from "@secondfire/logging/best-effort";
+import { accessLabel } from "@secondfire/secondfire-brand/menu"; // SECONDFIRE: pages
 import { isCancelledError, useQuery } from "@tanstack/react-query";
 import type { Href } from "expo-router";
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";

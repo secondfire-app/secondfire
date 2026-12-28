@@ -1,5 +1,5 @@
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+import type { Deferred } from "@secondfire/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 
 vi.mock("../settings/ai-consent", () => ({
   promptAiConsent: vi.fn(),
@@ -7,8 +7,8 @@ vi.mock("../settings/ai-consent", () => ({
 }));
 vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
 
-import type { RpcInput } from "@rakazo/contracts";
-import { isServerUnreachable, MAX_RPC_RESPONSE_BYTES } from "@rakazo/core";
+import type { RpcInput } from "@secondfire/contracts";
+import { isServerUnreachable, MAX_RPC_RESPONSE_BYTES } from "@secondfire/core";
 import * as SecureStore from "expo-secure-store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listUserDevices, removeUserDevice } from "../account/user-devices";

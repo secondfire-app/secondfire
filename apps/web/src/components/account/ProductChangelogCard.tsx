@@ -1,14 +1,14 @@
 import { useLingui } from "@lingui/react/macro";
-import type { AnalyticsChangelogAction, BotAvatarSet, Me } from "@rakazo/contracts";
+import type { AnalyticsChangelogAction, BotAvatarSet, Me } from "@secondfire/contracts";
 import type {
   ProductChangelogAction,
   ProductChangelogEntry,
   ProductChangelogPreviewId,
-} from "@rakazo/core";
-import { PRODUCT_CHANGELOG, visibleProductChangelogEntries } from "@rakazo/core";
-import { avatarPackSamples } from "@rakazo/core/illustrated-avatar";
-import { bestEffort } from "@rakazo/logging/best-effort";
-import { BotAvatar, Button } from "@rakazo/ui-web";
+} from "@secondfire/core";
+import { PRODUCT_CHANGELOG, visibleProductChangelogEntries } from "@secondfire/core";
+import { avatarPackSamples } from "@secondfire/core/illustrated-avatar";
+import { bestEffort } from "@secondfire/logging/best-effort";
+import { BotAvatar, Button } from "@secondfire/ui-web";
 import {
   ArrowRight,
   Box,

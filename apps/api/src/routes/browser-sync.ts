@@ -1,4 +1,4 @@
-import type { AdapterContext, ComputerRef } from "@rakazo/adapter-kit";
+import type { AdapterContext, ComputerRef } from "@secondfire/adapter-kit";
 import {
   clearRunningSpaceBrowsers,
   createBrowserSyncConnection,
@@ -7,10 +7,10 @@ import {
   readBrowserSyncStatus,
   removeBrowserSyncSite,
   updateBrowserSyncConnection,
-} from "@rakazo/adapters";
-import { ClientError } from "@rakazo/core";
-import { isSpaceOwner } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/adapters";
+import { ClientError } from "@secondfire/core";
+import { isSpaceOwner } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import type { RouterContext } from "./context.js";
 
 export async function hydrateComputerBrowserSync(

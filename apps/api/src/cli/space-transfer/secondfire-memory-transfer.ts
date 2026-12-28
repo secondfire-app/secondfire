@@ -1,4 +1,4 @@
-import type { PoolClient } from "@rakazo/db";
+import type { PoolClient } from "@secondfire/db";
 import { TransferError } from "./transfer-selection.js";
 
 export async function requireLocalSpaceMemory(client: PoolClient, spaceIds: string[]) {

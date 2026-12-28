@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Me } from "@rakazo/contracts";
-import { serverAdminCopy } from "@rakazo/i18n/server-admin";
-import { Button, buttonVariants, useCopyText } from "@rakazo/ui-web";
+import type { Me } from "@secondfire/contracts";
+import { serverAdminCopy } from "@secondfire/i18n/server-admin";
+import { Button, buttonVariants, useCopyText } from "@secondfire/ui-web";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { SettingsRow } from "../../components/settings/SettingsRows";

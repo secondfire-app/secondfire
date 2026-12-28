@@ -3,11 +3,11 @@ import type {
   SandboxKindCapabilities,
   SandboxProvider,
   UnreferencedMachineRecords,
-} from "@rakazo/adapter-kit";
-import type { ComputerProviderDescriptor, ComputerProviderField } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import type { ComputerProviderDescriptor, ComputerProviderField } from "@secondfire/contracts";
 import type { KubernetesSandboxOptions } from "../providers/computer/kubernetes/kubernetes-sandbox.js";
 
-export { linuxComputerBrowsers } from "@rakazo/core";
+export { linuxComputerBrowsers } from "@secondfire/core";
 
 export interface SandboxProviderOptions {
   hostComputerUrl?: string;

@@ -1,4 +1,4 @@
-import type { Bot } from "@rakazo/contracts";
+import type { Bot } from "@secondfire/contracts";
 import { expect, it } from "vitest";
 import { pendingModel } from "./secondfire-pending-model";
 

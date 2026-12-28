@@ -1,27 +1,34 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { Bot, GROK_BOT_EXPORT_PATH } from "@rakazo/contracts";
+import type { Bot, GROK_BOT_EXPORT_PATH } from "@secondfire/contracts";
 import {
   AGENT_IMPORT_MAX_BATCH,
   AGENT_IMPORT_MAX_TOTAL_LENGTH,
   GROK_BOT_EXPORT_MAX_LENGTH,
   RAKAZO_BOT_EXPORT_PATH,
-} from "@rakazo/contracts";
-import type { GrokBotGroup, ResolvedGrokBotGroup } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { GrokBotGroup, ResolvedGrokBotGroup } from "@secondfire/core";
 import {
   AGENT_IMPORT_NOT_FOUND,
   importBotBatch,
   newClientId,
   resolveGrokBotGroups,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   agentImportErrorText,
   grokBotErrorText,
-  rakazoExportErrorText,
-  rakazoImportErrorText,
-} from "@rakazo/i18n/agent-import-errors";
+  secondfireExportErrorText,
+  secondfireImportErrorText,
+} from "@secondfire/i18n/agent-import-errors";
 // SECONDFIRE: bot-computer-defaults
-import { computerChoiceErrorText } from "@rakazo/i18n/secondfire-computer-defaults";
-import { Button, Checkbox, DialogFooter, FieldError, Label, SectionHeading } from "@rakazo/ui-web";
+import { computerChoiceErrorText } from "@secondfire/i18n/secondfire-computer-defaults";
+import {
+  Button,
+  Checkbox,
+  DialogFooter,
+  FieldError,
+  Label,
+  SectionHeading,
+} from "@secondfire/ui-web";
 import { Check, ChevronRight } from "lucide-react";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useMemo } from "react";
@@ -61,7 +68,7 @@ export function BotExportPicker({
   onError: (err: unknown) => void;
 }) {
   const { t } = useLingui();
-  const rakazo = path === RAKAZO_BOT_EXPORT_PATH;
+  const ownExport = path === RAKAZO_BOT_EXPORT_PATH;
   const importable = bots.filter((bot) => bot.refusal === undefined);
   const picked = importable.filter(({ id }) => !batch.unpicked.has(id) && !batch.created.has(id));
   const first = bots.map(({ id }) => batch.created.get(id)).find(Boolean);
@@ -95,12 +102,12 @@ export function BotExportPicker({
   }
   function refusalText(result: { error: string; data?: Record<string, unknown> }): string {
     if (result.error === AGENT_IMPORT_NOT_FOUND) {
-      return (rakazo ? rakazoExportErrorText : grokBotErrorText)("not_export");
+      return (ownExport ? secondfireExportErrorText : grokBotErrorText)("not_export");
     }
     // SECONDFIRE: bot-computer-defaults
     return (
       computerChoiceErrorText(result.data) ??
-      (rakazo ? rakazoImportErrorText : agentImportErrorText)(result) ??
+      (ownExport ? secondfireImportErrorText : agentImportErrorText)(result) ??
       result.error
     );
   }
@@ -168,7 +175,7 @@ export function BotExportPicker({
         reasons.size === 0 &&
         groupReasons.size === 0 &&
         !groupOutcome.hadPartialGroup &&
-        (!rakazo || !left)
+        (!ownExport || !left)
       ) {
         onImported(made);
       }
@@ -181,7 +188,7 @@ export function BotExportPicker({
   const importing = importBots.pending;
   const sendable = picked.filter(({ content }) => content.length <= GROK_BOT_EXPORT_MAX_LENGTH);
   const tooMuch =
-    rakazo &&
+    ownExport &&
     (sendable.length > AGENT_IMPORT_MAX_BATCH ||
       sendable.reduce((sum, { content }) => sum + content.length, 0) >
         AGENT_IMPORT_MAX_TOTAL_LENGTH);
@@ -325,7 +332,7 @@ export function BotExportPicker({
       ) : null}
       {importable.length === 0 ? null : (
         <DialogFooter className="mt-4">
-          {first && (rakazo || (!canImport && picked.length === 0)) ? (
+          {first && (ownExport || (!canImport && picked.length === 0)) ? (
             <Button
               variant={canImport ? "outline" : "default"}
               disabled={busy || importing}
@@ -342,7 +349,7 @@ export function BotExportPicker({
             >
               {importing ? (
                 <Trans>Importing…</Trans>
-              ) : rakazo ? (
+              ) : ownExport ? (
                 <Plural value={picked.length} one="Import # bot" other="Import # bots" />
               ) : picked.length > 0 ? (
                 <Plural value={picked.length} one="Import # Bot" other="Import # Bots" />

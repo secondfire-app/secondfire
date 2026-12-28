@@ -4,13 +4,13 @@ import type {
   ComputerFileEntry,
   ComputerRef,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import { isSandboxProviderOutage, SandboxFileTooLargeError } from "@rakazo/adapter-kit";
-import type { ComputerMode, MessageBlock } from "@rakazo/contracts";
-import { ATTACHMENT_MAX_BYTES, attachmentSizeLabel } from "@rakazo/contracts";
-import { inferAttachmentMimeType, redactSecrets } from "@rakazo/core";
-import { PLOT_TOOL_GUIDE, searchChartCatalog } from "@rakazo/core/plot-catalog";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { isSandboxProviderOutage, SandboxFileTooLargeError } from "@secondfire/adapter-kit";
+import type { ComputerMode, MessageBlock } from "@secondfire/contracts";
+import { ATTACHMENT_MAX_BYTES, attachmentSizeLabel } from "@secondfire/contracts";
+import { inferAttachmentMimeType, redactSecrets } from "@secondfire/core";
+import { PLOT_TOOL_GUIDE, searchChartCatalog } from "@secondfire/core/plot-catalog";
+import { getLogger } from "@secondfire/logging";
 import {
   displayBotWorkspacePath,
   resolveBotWorkspacePath,

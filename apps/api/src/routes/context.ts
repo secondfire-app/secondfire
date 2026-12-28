@@ -1,6 +1,6 @@
 import { implement, ORPCError } from "@orpc/server";
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import type { CatalogReads } from "@rakazo/adapters";
+import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
+import type { CatalogReads } from "@secondfire/adapters";
 import {
   adminDeploymentModel,
   applyCodexLiveCatalog,
@@ -47,7 +47,7 @@ import {
   validateConnectedModelChoice,
   validateCreditOfferingChoice,
   withLiveModelSettings,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import type {
   Actor,
   ModelCatalogEntry,
@@ -55,15 +55,15 @@ import type {
   ModelRoleChoice,
   ModelRoleView,
   SettingsScope,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   appContract,
   canonicalPiProviderId,
   hasLab,
   modelSupportsRole,
   OPENAI_COMPATIBLE_PROVIDER_ID,
-} from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
 import {
   createGroupRepos,
   createRepos,
@@ -72,17 +72,17 @@ import {
   runAsTenant,
   SpacePausedError,
   spacePaused,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 // SECONDFIRE: guests
-import { pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels";
-import { pilotCatalog } from "@rakazo/secondfire/model-grants";
-import { pilotWorkspaceAppEnabled } from "@rakazo/secondfire/runtime";
+import { pilotWorkspaceInsider } from "@secondfire/secondfire/data-levels";
+import { pilotCatalog } from "@secondfire/secondfire/model-grants";
+import { pilotWorkspaceAppEnabled } from "@secondfire/secondfire/runtime";
 // SECONDFIRE: web-alias-access
 import {
   assertWebAliasRpcInputAllowed,
   currentWebAliasAccess,
-} from "@rakazo/secondfire/web-alias-access";
+} from "@secondfire/secondfire/web-alias-access";
 import type { PendingAliasUser } from "../auth/secondfire-web-alias.js"; // SECONDFIRE: web-alias-access
 import { procedureSecurityEvent } from "../auth/security-audit.js";
 import { createAgentImportServices } from "../bots/agent-import-services.js";

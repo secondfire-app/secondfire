@@ -1,7 +1,7 @@
 import { t } from "@lingui/core/macro";
-import { useModelSignIn } from "@rakazo/chat-ui/model-sign-in";
-import type { ModelCredential, SettingsScope, ThinkingLevel } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import { useModelSignIn } from "@secondfire/chat-ui/model-sign-in";
+import type { ModelCredential, SettingsScope, ThinkingLevel } from "@secondfire/contracts";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import {
   analyticsSurface,
   desktopBridge,

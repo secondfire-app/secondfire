@@ -2,8 +2,8 @@ import { lookup } from "node:dns/promises";
 import { existsSync } from "node:fs";
 import { BlockList, isIP } from "node:net";
 import { networkInterfaces } from "node:os";
-import { CLIENT_IP_HEADER } from "@rakazo/auth";
-import { withSecurityRequest } from "@rakazo/db";
+import { CLIENT_IP_HEADER } from "@secondfire/auth";
+import { withSecurityRequest } from "@secondfire/db";
 import type { Context, MiddlewareHandler } from "hono";
 import { socketPeer } from "./socket-peer.js";
 

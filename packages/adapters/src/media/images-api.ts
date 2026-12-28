@@ -1,8 +1,8 @@
-import type { AdapterContext, GeneratedMedia, MediaSourceImage } from "@rakazo/adapter-kit";
-import { MediaGenerationError } from "@rakazo/adapter-kit";
-import { ATTACHMENT_MAX_BASE64_LENGTH, ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
-import { deadlineSignal, ResponseTooLargeError } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import type { AdapterContext, GeneratedMedia, MediaSourceImage } from "@secondfire/adapter-kit";
+import { MediaGenerationError } from "@secondfire/adapter-kit";
+import { ATTACHMENT_MAX_BASE64_LENGTH, ATTACHMENT_MAX_BYTES } from "@secondfire/contracts";
+import { deadlineSignal, ResponseTooLargeError } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import { z } from "zod";
 import type { ResolveHostname } from "../web/web-ssrf.js";
 import { fetchSafeWebBytes, readBodyCapped } from "../web/web-ssrf.js";

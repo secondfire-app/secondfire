@@ -1,5 +1,5 @@
-import { createAuth } from "@rakazo/auth";
-import { createDb } from "@rakazo/db";
+import { createAuth } from "@secondfire/auth";
+import { createDb } from "@secondfire/db";
 import { Hono } from "hono";
 import { expect, it } from "vitest";
 import { loadEnv } from "../env.js";

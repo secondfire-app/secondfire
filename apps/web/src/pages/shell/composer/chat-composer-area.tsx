@@ -8,18 +8,18 @@ import type {
   NavLink,
   ThreadMessage,
   ThreadSnapshot,
-} from "@rakazo/contracts";
-import type { SlashActionId } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { SlashActionId } from "@secondfire/core";
 import {
   chatThreadKey,
   isDiagnoseCommand,
   messageAuthorName,
   shownBotThreadId,
   sideChatQuestion,
-} from "@rakazo/core";
+} from "@secondfire/core";
 // SECONDFIRE: local-voice
-import { needsLocalVoice } from "@rakazo/secondfire-brand/voice";
-import { Button, toast } from "@rakazo/ui-web";
+import { needsLocalVoice } from "@secondfire/secondfire-brand/voice";
+import { Button, toast } from "@secondfire/ui-web";
 import type { ComponentProps } from "react";
 // SECONDFIRE: johnny
 import { lazy, Suspense, useEffect, useState } from "react";
@@ -46,7 +46,7 @@ const ComposerModelPicker = lazyComponent(() =>
 
 type ComposerProps = ComponentProps<typeof Composer>;
 // SECONDFIRE: johnny
-const JohnnyStatus = lazy(() => import("@rakazo/secondfire-guide/johnny-status"));
+const JohnnyStatus = lazy(() => import("@secondfire/secondfire-guide/johnny-status"));
 
 /** The side chat reads one bot's chat; a group has no single bot to ask yet. */
 const GROUP_HIDDEN_SLASH_ACTIONS: readonly SlashActionId[] = ["side-chat"];

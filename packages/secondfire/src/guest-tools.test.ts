@@ -1,4 +1,4 @@
-import { disabledBuiltinToolSet } from "@rakazo/contracts";
+import { disabledBuiltinToolSet } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import { guestRestrictedTools } from "./guest-tools.js";
 

@@ -1,4 +1,4 @@
-import { initialBotMemory, MEMORY_INDEX_PATH } from "@rakazo/contracts";
+import { initialBotMemory, MEMORY_INDEX_PATH } from "@secondfire/contracts";
 import { memoryWriteKey } from "./arkbrain-documents.js";
 import { ArkbrainMemoryStore } from "./arkbrain-memory-store.js";
 import type { MemoryConnection, MemoryDependencies } from "./organization-memory.js";

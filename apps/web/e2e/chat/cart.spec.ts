@@ -18,7 +18,7 @@ for (const theme of ["light", "dark"] as const) {
     page,
   }, testInfo) => {
     await page.emulateMedia({ colorScheme: theme });
-    await signup(page, `cart-${theme}-${Date.now()}@rakazo.test`, "password12", "Cart");
+    await signup(page, `cart-${theme}-${Date.now()}@secondfire.test`, "password12", "Cart");
     await completeOnboarding(page);
     await page.goto("/app");
     await page.waitForURL(/\/app\/[^/]+$/);

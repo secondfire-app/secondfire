@@ -1,5 +1,5 @@
-import type { AgentImportNeed, AgentImportStatus } from "@rakazo/contracts";
-import { englishImportNeed, importNeedMessage } from "@rakazo/i18n/import-need";
+import type { AgentImportNeed, AgentImportStatus } from "@secondfire/contracts";
+import { englishImportNeed, importNeedMessage } from "@secondfire/i18n/import-need";
 
 export function need(item: AgentImportNeed): string {
   return englishImportNeed(importNeedMessage(item));

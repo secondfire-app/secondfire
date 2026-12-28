@@ -1,5 +1,5 @@
 import { defineMiddleware } from "astro:middleware";
-import { secondfirePublishedCopy } from "@rakazo/core/published-copy";
+import { secondfirePublishedCopy } from "@secondfire/core/published-copy";
 import { showUpstreamProject } from "./secondfire-publisher";
 
 // Apply the same naming to all rendered locales, the Markdown twins and the agent indexes.

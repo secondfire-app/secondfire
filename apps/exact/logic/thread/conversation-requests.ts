@@ -1,6 +1,6 @@
-import type { MessageBlock, ThreadMessage } from "@rakazo/contracts";
-import { AGENT_IMPORT_ASK_ACTION_ID, BOT_INSTRUCTIONS_MAX_LENGTH } from "@rakazo/contracts";
-import { isQuestionAskBlock, isSecretAskBlock } from "@rakazo/core/thread-cards";
+import type { MessageBlock, ThreadMessage } from "@secondfire/contracts";
+import { AGENT_IMPORT_ASK_ACTION_ID, BOT_INSTRUCTIONS_MAX_LENGTH } from "@secondfire/contracts";
+import { isQuestionAskBlock, isSecretAskBlock } from "@secondfire/core/thread-cards";
 import type { Result, Sources, Store } from "../../app.contract.d.ts";
 import { Refusal, reply, rethrowBake, rpc } from "../api/client.ts";
 import { SUBMIT, secretAnswer, secretRefusal } from "./ask-forms.ts";

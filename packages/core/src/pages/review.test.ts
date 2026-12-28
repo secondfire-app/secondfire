@@ -1,4 +1,4 @@
-import type { PageReview } from "@rakazo/contracts";
+import type { PageReview } from "@secondfire/contracts";
 import { expect, it } from "vitest";
 import { pageReviewSections, pageSelectionRequest } from "../computers/artifact-sandbox.js";
 import {

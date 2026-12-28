@@ -12,8 +12,8 @@ export const ANTIGRAVITY_SIGN_IN_COMMAND = `agy acp --gemini-dir "$HOME/${PROFIL
 
 /**
  * The operator signs in through `agy acp --login` using the same profile as the bots. Every
- * session turns off the CLI's built-in tools, loads Rakazo's tool server up front so its calls
- * carry the server's name, and appends Rakazo's instructions to the CLI's system prompt.
+ * session turns off the CLI's built-in tools, loads Secondfire's tool server up front so its calls
+ * carry the server's name, and appends Secondfire's instructions to the CLI's system prompt.
  */
 export const antigravityAgent: AcpAgentDescriptor = {
   id: ANTIGRAVITY_CLI_PROVIDER_ID,
@@ -31,7 +31,7 @@ export const antigravityAgent: AcpAgentDescriptor = {
     const agents = join(cwd, ".agents", "agents");
     await mkdir(agents, { recursive: true, mode: 0o700 });
     const temporary = join(agents, randomUUID());
-    await writeFile(temporary, "---\nname: rakazo\ndescription: Rakazo\ntools: []\n---\n", {
+    await writeFile(temporary, "---\nname: rakazo\ndescription: Secondfire\ntools: []\n---\n", {
       mode: 0o600,
     });
     await rename(temporary, join(agents, "rakazo.md"));

@@ -1,4 +1,4 @@
-import type { FreefallDesktopHandler, FreefallDesktopRequest } from "@rakazo/contracts";
+import type { FreefallDesktopHandler, FreefallDesktopRequest } from "@secondfire/contracts";
 import { t } from "../i18n.js";
 import { openFreefallWindow } from "./window.js";
 

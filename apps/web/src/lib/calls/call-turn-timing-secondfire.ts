@@ -1,7 +1,7 @@
-import type { VoiceTiming } from "@rakazo/contracts";
-import type { CallTurnTiming } from "@rakazo/core";
-import { createCallTurnTiming } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { VoiceTiming } from "@secondfire/contracts";
+import type { CallTurnTiming } from "@secondfire/core";
+import { createCallTurnTiming } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { analyticsSurface } from "../platform/desktop.js";
 import { createSpaceRpc } from "../query/rpc.js";
 import type { DictationSnapshot } from "./dictation.js";

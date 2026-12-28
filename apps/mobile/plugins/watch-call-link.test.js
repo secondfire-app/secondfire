@@ -19,18 +19,18 @@ it.skipIf(process.platform !== "darwin").each([
     "5",
     "ios-watch/WatchCallVolume.swift",
     "watch-call-volume",
-    "modules/rakazo-live-audio/ios/LiveSpeechPlayer.swift",
+    "modules/secondfire-live-audio/ios/LiveSpeechPlayer.swift",
   ],
   [
     "lowers queued iOS speech during an interruption",
     "5",
-    "modules/rakazo-live-audio/ios/LiveSpeechPlayer.swift",
+    "modules/secondfire-live-audio/ios/LiveSpeechPlayer.swift",
     "voice-overlap",
   ],
   [
     "plays live speech without gaps of its own",
     "5",
-    "modules/rakazo-live-audio/ios/LiveSpeechPlayer.swift",
+    "modules/secondfire-live-audio/ios/LiveSpeechPlayer.swift",
     "speech-gaps",
   ],
 ])(

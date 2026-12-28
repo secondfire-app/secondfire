@@ -1,4 +1,4 @@
-import type { MessageBlock } from "@rakazo/contracts";
+import type { MessageBlock } from "@secondfire/contracts";
 
 export const toolApproval: MessageBlock = {
   kind: "tool_question",

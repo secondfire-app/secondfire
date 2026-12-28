@@ -1,8 +1,8 @@
-import type { JobPublisher, SecretStore } from "@rakazo/adapter-kit";
-import type { DeploymentMessagingProviderCodec } from "@rakazo/adapters";
-import { DeploymentMessagingSettings } from "@rakazo/adapters";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { JobPublisher, SecretStore } from "@secondfire/adapter-kit";
+import type { DeploymentMessagingProviderCodec } from "@secondfire/adapters";
+import { DeploymentMessagingSettings } from "@secondfire/adapters";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { AdminContext } from "./admin-command.js";

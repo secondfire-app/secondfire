@@ -1,7 +1,7 @@
 import type { Api, Context, Message, Model } from "@earendil-works/pi-ai";
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { DEFAULT_CONTEXT_STRATEGY } from "@rakazo/adapter-kit";
-import { getLogger } from "@rakazo/logging";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import { DEFAULT_CONTEXT_STRATEGY } from "@secondfire/adapter-kit";
+import { getLogger } from "@secondfire/logging";
 import { describe, expect, it, vi } from "vitest";
 import { toHistory } from "../pi/pi-runtime-history.js";
 import {

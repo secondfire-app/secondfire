@@ -71,8 +71,8 @@ describe.skipIf(!databaseAvailable)("team learning eval in a private chat", () =
       const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-team-learning-eval-"));
       let evidence: Evidence | undefined;
       try {
-        const { createApp } = await import("@rakazo/api/app");
-        const { PiAgentRuntime } = await import("@rakazo/adapters");
+        const { createApp } = await import("@secondfire/api/app");
+        const { PiAgentRuntime } = await import("@secondfire/adapters");
         const result = await runTrial(
           {
             ...scenario,

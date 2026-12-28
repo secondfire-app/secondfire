@@ -1,4 +1,4 @@
-import type { VoiceTiming } from "@rakazo/contracts";
+import type { VoiceTiming } from "@secondfire/contracts";
 
 // Estimate the last voiced frame locally. Never use the transcript timestamp:
 // some providers deliver it only when the reply starts.

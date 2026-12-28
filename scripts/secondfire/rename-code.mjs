@@ -28,9 +28,9 @@ import { gitRunner, MIGRATIONS, readText, updateBaseline } from "./rename-marker
 const posix = path.posix;
 
 export const PACKAGES = new Map([
-  ["@rakazo/koala-pilot-guide", "@rakazo/secondfire-guide"],
-  ["@rakazo/koala-pilot", "@rakazo/secondfire"],
-  ["@rakazo/koala-brand", "@rakazo/secondfire-brand"],
+  ["@secondfire/koala-pilot-guide", "@secondfire/secondfire-guide"],
+  ["@secondfire/koala-pilot", "@secondfire/secondfire"],
+  ["@secondfire/koala-brand", "@secondfire/secondfire-brand"],
 ]);
 
 /** Folders whose new name is not the plain word swap. */
@@ -141,7 +141,8 @@ function indexRepo(files, readPackage) {
   const exportKeys = new Map();
   for (const file of files.filter((name) => posix.basename(name) === "package.json")) {
     const manifest = readPackage(file);
-    if (!manifest?.name?.startsWith("@rakazo/") || typeof manifest.exports !== "object") continue;
+    if (!manifest?.name?.startsWith("@secondfire/") || typeof manifest.exports !== "object")
+      continue;
     for (const key of Object.keys(manifest.exports ?? {})) {
       if (OLD.test(key))
         exportKeys.set(`${manifest.name}${key.slice(1)}`, renameWord(key).slice(1));
@@ -155,7 +156,7 @@ function indexRepo(files, readPackage) {
 }
 
 function mapPackage(spec, repo) {
-  const match = /^(@rakazo\/[\w.-]+)(\/.*)?$/.exec(spec);
+  const match = /^(@secondfire\/[\w.-]+)(\/.*)?$/.exec(spec);
   if (!match) return spec;
   const [, name, sub = ""] = match;
   return (PACKAGES.get(name) ?? name) + (repo.exportKeys.get(name + sub) ?? sub);
@@ -207,7 +208,7 @@ function mapRelative(fileDir, relative, repo) {
 /** Rewrites one path-like token, or returns null when it names nothing that moved. */
 function mapToken(token, fileDir, repo) {
   const [, body, tail] = /^(.*?)([.,:;]*)$/.exec(token);
-  if (body.startsWith("@rakazo/")) {
+  if (body.startsWith("@secondfire/")) {
     const next = mapPackage(body, repo);
     return next === body ? null : next + tail;
   }
@@ -250,7 +251,7 @@ function resolveModule(target, repo) {
 }
 
 function mapSpecifier(file, spec, repo) {
-  if (spec.startsWith("@rakazo/")) return mapPackage(spec, repo);
+  if (spec.startsWith("@secondfire/")) return mapPackage(spec, repo);
   if (!spec.startsWith("./") && !spec.startsWith("../")) return spec;
   const fileDir = posix.dirname(file);
   if (posix.normalize(posix.join(fileDir, spec)).startsWith("../")) return spec;
@@ -292,7 +293,7 @@ function isModuleCall(ts, node) {
 }
 
 function isExternal(spec) {
-  return !spec.startsWith(".") && !spec.startsWith("@rakazo/");
+  return !spec.startsWith(".") && !spec.startsWith("@secondfire/");
 }
 
 function scriptKind(ts, file) {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import type { Routine } from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { Routine } from "@secondfire/contracts";
+import { deferred, flush } from "@secondfire/core/test-async";
 import { act, createElement } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";

@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { MessageBlock } from "@rakazo/contracts";
-import { typeScale } from "@rakazo/ui-tokens";
+import type { MessageBlock } from "@secondfire/contracts";
+import { typeScale } from "@secondfire/ui-tokens";
 import { Text } from "react-native";
 import { useMobileTokens } from "../../lib/native/native";
 

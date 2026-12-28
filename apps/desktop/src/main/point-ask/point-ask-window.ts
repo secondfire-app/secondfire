@@ -1,5 +1,5 @@
 import path from "node:path";
-import { bestEffort } from "@rakazo/logging";
+import { bestEffort } from "@secondfire/logging";
 import type { BrowserWindowConstructorOptions, Session } from "electron";
 import { app, BrowserWindow, shell } from "electron";
 import { appWindowTargets, isPointPage, pointAskWindow } from "../desktop-state.js";

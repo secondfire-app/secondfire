@@ -1,4 +1,4 @@
-import { buildBotMessageWakePrompt } from "@rakazo/core";
+import { buildBotMessageWakePrompt } from "@secondfire/core";
 import { expect, it } from "vitest";
 import {
   continueOwnRequestWake,

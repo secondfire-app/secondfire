@@ -25,7 +25,7 @@ import page_secrets
 ORIGINS_MANIFEST_FILE = ".rakazo-browser-sync-origins.json"
 HYDRATE_PATH = "/__rakazo_hydrate__"
 SYNTHETIC_HTML_B64 = base64.b64encode(
-    b"<!doctype html><html><head><meta charset='utf-8'><title>rakazo</title></head><body></body></html>"
+    b"<!doctype html><html><head><meta charset='utf-8'><title>Secondfire</title></head><body></body></html>"
 ).decode("ascii")
 
 HYDRATE_ORIGIN_JS = r"""

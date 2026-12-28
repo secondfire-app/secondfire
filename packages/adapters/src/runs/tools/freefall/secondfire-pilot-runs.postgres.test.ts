@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AgentRunRequest, ComputerRef, PageBrowserCommand } from "@rakazo/adapter-kit";
-import { BACKGROUND_HELPER_TRIGGER, PILOT_HELD_RUN_ERROR } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { AgentRunRequest, ComputerRef, PageBrowserCommand } from "@secondfire/adapter-kit";
+import { BACKGROUND_HELPER_TRIGGER, PILOT_HELD_RUN_ERROR } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   createDb,
@@ -14,7 +14,7 @@ import {
   provisionMessagingIdentity,
   revokeOrganizationMember,
   runAsSystem,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { InMemoryRealtimeFanout } from "../../../notifications/realtime.js";
 import { FakeSandboxProvider } from "../../../providers/computer/fake/fake-sandbox.js";
@@ -65,7 +65,7 @@ describePostgres("Which runs are Pilot runs, on PostgreSQL", () => {
   let colleague: string;
   let guest: string;
   const computerId = randomUUID();
-  const address = `pilot-runs-${randomUUID()}@rakazo.test`;
+  const address = `pilot-runs-${randomUUID()}@secondfire.test`;
   const sandbox = new FakeDocker();
   const secretStore = { load: async (value: string) => value, store: async () => "" };
   /** What the model does in its turn, with a look at the bot's screen as its tool. */
@@ -108,7 +108,7 @@ describePostgres("Which runs are Pilot runs, on PostgreSQL", () => {
   const addPerson = (role: string) =>
     runAsSystem("add someone to the space", async () => {
       const id = randomUUID();
-      const email = `${id}@rakazo.test`;
+      const email = `${id}@secondfire.test`;
       await system.user.create({ data: { id, name: "Prova", email, emailVerified: true } });
       const at = { id: randomUUID(), organizationId, userId: id, createdAt: new Date() };
       // Joining the organization also adds them to its default Space, this one.

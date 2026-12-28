@@ -1,4 +1,4 @@
-import { avatarPhotoDot } from "@rakazo/core";
+import { avatarPhotoDot } from "@secondfire/core";
 import { useEffect } from "react";
 import { View } from "react-native";
 import type { SharedValue } from "react-native-reanimated";

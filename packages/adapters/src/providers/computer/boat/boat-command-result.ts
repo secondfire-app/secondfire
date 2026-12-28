@@ -1,5 +1,5 @@
-import type { ProcessEvent } from "@rakazo/adapter-kit";
-import { WorkspaceSaveFailedError } from "@rakazo/adapter-kit";
+import type { ProcessEvent } from "@secondfire/adapter-kit";
+import { WorkspaceSaveFailedError } from "@secondfire/adapter-kit";
 
 export interface BoatCommandResult {
   stdout: string;

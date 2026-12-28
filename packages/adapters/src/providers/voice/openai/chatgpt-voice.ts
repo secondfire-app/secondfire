@@ -9,8 +9,8 @@ import type {
   VoiceProvider,
   VoiceSynthesizeRequest,
   VoiceVerifyResult,
-} from "@rakazo/adapter-kit";
-import { ClientError } from "@rakazo/core";
+} from "@secondfire/adapter-kit";
+import { ClientError } from "@secondfire/core";
 import { oauthCredentialAccountId } from "../../../runtime/pi/models/model-auth-resolution.js";
 import { CHATGPT_OAUTH_PROVIDER } from "../../../runtime/pi/models/pi-oauth.js";
 import { CHATGPT_LIVE_VOICES } from "../../../voice/openai-voices.js";

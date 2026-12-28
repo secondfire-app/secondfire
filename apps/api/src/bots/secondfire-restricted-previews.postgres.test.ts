@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { createRouterClient } from "@orpc/server";
-import { loadUserIncomingCalls } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { callRequestClientNonce } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, restrictedMemoryThreadIds } from "@rakazo/db";
+import { loadUserIncomingCalls } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { callRequestClientNonce } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { asSystem, createDb, restrictedMemoryThreadIds } from "@secondfire/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";

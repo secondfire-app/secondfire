@@ -1,5 +1,5 @@
-import type { PilotHistoryEntry, PilotPlan } from "@rakazo/contracts";
-import { PilotHistoryEntrySchema } from "@rakazo/contracts";
+import type { PilotHistoryEntry, PilotPlan } from "@secondfire/contracts";
+import { PilotHistoryEntrySchema } from "@secondfire/contracts";
 import type { Prisma } from "../database/client.js";
 
 type Tx = Pick<Prisma.TransactionClient, "$queryRaw" | "$executeRaw">;

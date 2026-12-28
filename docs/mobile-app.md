@@ -66,7 +66,7 @@ working status while a bot runs.
 
 ## Shortcuts and Siri
 
-On iPhone, Rakazo adds actions to Shortcuts, Siri and the Action button:
+On iPhone, Secondfire adds actions to Shortcuts, Siri and the Action button:
 
 - **Message Bot** and **Ask Bot**: send a message. Ask Bot also returns the reply.
 - **Record Message**: talk, then pause or press again to send it to the bot whose chat you opened last.
@@ -109,8 +109,8 @@ previous one until it next hears from the iPhone, which removes the key and the 
 
 ## Share to a bot
 
-On iOS, open another app's share sheet and choose **Rakazo** to share text, a link, images or files.
+On iOS, open another app's share sheet and choose **Secondfire** to share text, a link, images or files.
 Pick a bot to open the chat with the shared content in the draft, then review it before sending.
 
-On Android, share text, images, audio, video, PDFs or files from another app to Rakazo.
+On Android, share text, images, audio, video, PDFs or files from another app to Secondfire.
 Pick a bot to open the chat with the shared content in the draft, then review it before sending.

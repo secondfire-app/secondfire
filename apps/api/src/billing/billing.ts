@@ -9,30 +9,33 @@ import type {
   RealtimeFanout,
   SandboxProvider,
   StoreBillingProvider,
-} from "@rakazo/adapter-kit";
-import { BillingCheckoutCompletedError, BillingCustomerNotFoundError } from "@rakazo/adapter-kit";
-import type { Experiments } from "@rakazo/adapters";
+} from "@secondfire/adapter-kit";
+import {
+  BillingCheckoutCompletedError,
+  BillingCustomerNotFoundError,
+} from "@secondfire/adapter-kit";
+import type { Experiments } from "@secondfire/adapters";
 import {
   sandboxAllowance,
   sandboxDisplayedHourMicros,
   sandboxHoursLeft,
   sandboxKindCapabilities,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import type {
   Actor,
   BillingClient,
   BillingStatus,
   ByokInterval,
   ByokTier,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   INVITED_TRIAL_WEEKS,
   SANDBOX_SIZE_HOURLY_COST_MICROS,
   TRIAL_DAYS,
   usdToCredits,
-} from "@rakazo/contracts";
-import { ClientError, retry } from "@rakazo/core";
-import type { BillingAccount, PrismaClient } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { ClientError, retry } from "@secondfire/core";
+import type { BillingAccount, PrismaClient } from "@secondfire/db";
 import {
   activeFreeByokTier,
   billingAccountForOrganization,
@@ -66,8 +69,8 @@ import {
   syncCreditPurchases,
   unexpiredCreditAccount,
   unexpiredCreditBalance,
-} from "@rakazo/db";
-import { bestEffort, getLogger, runWithLogContext } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger, runWithLogContext } from "@secondfire/logging";
 import { applyAccessGrants, grantCreditCode } from "../auth/access-grants.js";
 import type { ScheduleLifecycleEmail } from "../email/lifecycle-email.js";
 import { activateByokPlan } from "./activate-byok-plan.js";

@@ -1,8 +1,8 @@
-import type { NavLink } from "@rakazo/contracts";
-import type { MenuStatus } from "@rakazo/secondfire-brand/menu";
-import { hasPixelMenu, pixelMenu } from "@rakazo/secondfire-brand/menu";
-import { requestFor } from "@rakazo/secondfire-guide/page-data";
-import { Button } from "@rakazo/ui-web";
+import type { NavLink } from "@secondfire/contracts";
+import type { MenuStatus } from "@secondfire/secondfire-brand/menu";
+import { hasPixelMenu, pixelMenu } from "@secondfire/secondfire-brand/menu";
+import { requestFor } from "@secondfire/secondfire-guide/page-data";
+import { Button } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import {
   BookMarked,

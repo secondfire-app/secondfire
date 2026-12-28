@@ -1,8 +1,12 @@
 import { useLingui } from "@lingui/react/macro";
-import { ChatMarkdown, useNativeLinkConfirm } from "@rakazo/chat-ui/native";
-import type { MessageBlock } from "@rakazo/contracts";
-import { cloudAgentHttpsUrl, helperCardState, displayName as safeDisplayName } from "@rakazo/core";
-import { typeScale } from "@rakazo/ui-tokens";
+import { ChatMarkdown, useNativeLinkConfirm } from "@secondfire/chat-ui/native";
+import type { MessageBlock } from "@secondfire/contracts";
+import {
+  cloudAgentHttpsUrl,
+  helperCardState,
+  displayName as safeDisplayName,
+} from "@secondfire/core";
+import { typeScale } from "@secondfire/ui-tokens";
 import { useEffect, useRef, useState } from "react";
 import type { ViewInstance } from "react-native";
 import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";

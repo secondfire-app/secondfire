@@ -1,12 +1,12 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
 import {
   BOT_INSTRUCTIONS_MAX_LENGTH,
   ComputerModeSchema,
   MemoryScopeSchema,
   ReplyModeSchema,
   ThinkingLevelSchema,
-} from "@rakazo/contracts";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { getLogger } from "@secondfire/logging";
 import { Type } from "typebox";
 import { MAX_APPROVAL_DETAIL_LENGTH } from "../../../approvals/approval-ask.js";
 import { argumentGiven } from "../../../bots/update-bot-patch.js";

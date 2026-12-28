@@ -1,4 +1,4 @@
-import { ACTIVE_RUN_STATUSES } from "@rakazo/core";
+import { ACTIVE_RUN_STATUSES } from "@secondfire/core";
 import { Prisma } from "../database/client.js";
 import { markPilotRuns } from "./secondfire-freefall-access.js";
 

@@ -1,10 +1,10 @@
-import type { MessageBlock, ThreadSnapshot } from "@rakazo/contracts";
+import type { MessageBlock, ThreadSnapshot } from "@secondfire/contracts";
 import {
   CALL_CUE_AFTER_MS,
   heardReplyOf,
   INTERIM_BARGE_IN_MS,
   runThreadSubscription,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { rpc } from "../query/rpc.js";
 import { endCall, getSnapshot, startCall } from "./call-session";
@@ -12,8 +12,8 @@ import { callDictation as dictation } from "./dictation.js";
 import type { SpeechSnapshot } from "./tts.js";
 import { speaker } from "./tts.js";
 
-vi.mock("@rakazo/core", async (load) => ({
-  ...(await load<typeof import("@rakazo/core")>()),
+vi.mock("@secondfire/core", async (load) => ({
+  ...(await load<typeof import("@secondfire/core")>()),
   runThreadSubscription: vi.fn(async () => undefined),
 }));
 vi.mock("./call-pickup.js", () => ({ pickUp: async () => undefined }));

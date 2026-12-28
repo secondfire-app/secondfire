@@ -5,14 +5,14 @@ import type {
   SecretPutOptions,
   SecretRecord,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import { SecretNotFoundError, SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import { parseRetryAfter, readBoundedJsonResponse, retry } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { SecretNotFoundError, SecretStoreUnavailableError } from "@secondfire/adapter-kit";
+import { parseRetryAfter, readBoundedJsonResponse, retry } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { credentialDigest } from "../../../secrets/credential-digest.js";
 import { SecretChanges } from "../../../secrets/secret-changes.js";
 
-export { SecretNotFoundError, SecretStoreUnavailableError } from "@rakazo/adapter-kit";
+export { SecretNotFoundError, SecretStoreUnavailableError } from "@secondfire/adapter-kit";
 
 export const INFISICAL_REF_PREFIX = "infisical:v1:";
 export interface InfisicalSecretStoreOptions {

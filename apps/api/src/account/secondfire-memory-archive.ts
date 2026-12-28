@@ -1,5 +1,5 @@
-import { arkbrainArchive } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
+import { arkbrainArchive } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
 import type { RouterDeps } from "../router.js";
 import { zipStream } from "./account-export.js";
 

@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
-import type { BillingProvider } from "@rakazo/adapter-kit";
-import type { BillingStatus } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { BillingProvider } from "@secondfire/adapter-kit";
+import type { BillingStatus } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   billingAccountForOrganization,
   byokTierPriceCents,
@@ -11,8 +11,8 @@ import {
   isUniqueViolation,
   needsBillingPortal,
   reconcileCreditPurchase,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 
 const CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 const CODE_LENGTH = 8;

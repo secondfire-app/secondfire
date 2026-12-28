@@ -1,4 +1,4 @@
-import type { DesktopSetup } from "@rakazo/contracts";
+import type { DesktopSetup } from "@secondfire/contracts";
 import { app, dialog } from "electron";
 import { desktop } from "../desktop-state.js";
 import { t } from "../i18n.js";

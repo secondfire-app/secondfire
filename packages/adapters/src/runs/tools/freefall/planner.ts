@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
-import type { PilotGesture } from "@rakazo/contracts";
-import { pilotTurn } from "@rakazo/secondfire/runtime";
+import type { PilotGesture } from "@secondfire/contracts";
+import { pilotTurn } from "@secondfire/secondfire/runtime";
 import type { RunContext } from "../../assembly/run-context.js";
 
 export type Planner = {

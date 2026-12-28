@@ -1,5 +1,5 @@
-import { deferred } from "@rakazo/core/test-async";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import { deferred } from "@secondfire/core/test-async";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 
 type Queries = Pick<PrismaClient, "$executeRaw">;
 

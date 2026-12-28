@@ -1,6 +1,6 @@
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
 
-import { stateClassName } from "@rakazo/ui-web/lib/utils";
+import { stateClassName } from "@secondfire/ui-web/lib/utils";
 import { CheckIcon, MinusIcon } from "lucide-react";
 
 function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {

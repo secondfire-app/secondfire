@@ -1,11 +1,11 @@
-import type { SandboxProvider } from "@rakazo/adapter-kit";
-import { cancelThreadRuns, stopThreadRuns } from "@rakazo/adapters";
-import type { Actor, MessageBlock } from "@rakazo/contracts";
-import { callClientNonce } from "@rakazo/core";
-import type * as MessageQuoteModule from "@rakazo/core/message-quote";
-import { flush } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
-import { businessVisibleWhere } from "@rakazo/db";
+import type { SandboxProvider } from "@secondfire/adapter-kit";
+import { cancelThreadRuns, stopThreadRuns } from "@secondfire/adapters";
+import type { Actor, MessageBlock } from "@secondfire/contracts";
+import { callClientNonce } from "@secondfire/core";
+import type * as MessageQuoteModule from "@secondfire/core/message-quote";
+import { flush } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
+import { businessVisibleWhere } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { cancelSupersededQueuedRuns, replayExistingSend } from "./send-receipt.js";
 import { latestWaitingRun, sendThreadMessage } from "./thread-dispatch.js";
@@ -16,7 +16,7 @@ import { replyParentBotId, sendTargetBotIds, threadHead } from "./thread-target.
 
 // Passthrough mock: every hint derives for real except the sentinel that
 // exercises the "derivation must never cost the send" path.
-vi.mock("@rakazo/core/message-quote", async (importOriginal) => {
+vi.mock("@secondfire/core/message-quote", async (importOriginal) => {
   const actual = await importOriginal<typeof MessageQuoteModule>();
   return {
     ...actual,

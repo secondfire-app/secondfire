@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ApprovalRuleChoice } from "@rakazo/core";
-import { approvalRuleChoiceGroups, approvalRuleChoices, listSearch } from "@rakazo/core";
-import { nameMacReadChoices } from "@rakazo/i18n/secondfire-mac-reads"; // SECONDFIRE: mac-reads
+import type { ApprovalRuleChoice } from "@secondfire/core";
+import { approvalRuleChoiceGroups, approvalRuleChoices, listSearch } from "@secondfire/core";
+import { nameMacReadChoices } from "@secondfire/i18n/secondfire-mac-reads"; // SECONDFIRE: mac-reads
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useLayoutEffect, useMemo, useState } from "react";
 import { StyleSheet, Text } from "react-native";

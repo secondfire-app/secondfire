@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { Button } from "@rakazo/ui-web";
+import { Button } from "@secondfire/ui-web";
 import { ChevronRight, Plus } from "lucide-react";
 import { SettingsGroup } from "../../components/settings/SettingsRows";
 

@@ -5,17 +5,17 @@ import type {
   RealtimeVoiceEvent,
   RealtimeVoiceSession,
   RealtimeVoiceSessionRequest,
-} from "@rakazo/adapter-kit";
-import type { Actor, MessageBlock } from "@rakazo/contracts";
-import type { LiveVoiceServerMessage } from "@rakazo/contracts/voice-live";
-import { callClientNonce, callRequestClientNonce, modelFallbackFailure } from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import type { Actor, MessageBlock } from "@secondfire/contracts";
+import type { LiveVoiceServerMessage } from "@secondfire/contracts/voice-live";
+import { callClientNonce, callRequestClientNonce, modelFallbackFailure } from "@secondfire/core";
+import type { Prisma } from "@secondfire/db";
 import {
   createThreadEvents,
   createThreadMessageInTransaction,
   storedMessageBlocks,
-} from "@rakazo/db";
-import * as Logging from "@rakazo/logging";
+} from "@secondfire/db";
+import * as Logging from "@secondfire/logging";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
 import { InMemoryRealtimeFanout } from "../notifications/realtime.js";

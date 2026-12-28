@@ -2,8 +2,8 @@
 
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import type { AppBootstrap, Bot, Space, SpaceBot } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import type { AppBootstrap, Bot, Space, SpaceBot } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { act, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";

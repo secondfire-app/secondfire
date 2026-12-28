@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
-import type { DesktopPhoneAccessConfig, DesktopPhoneAccessState } from "@rakazo/contracts";
-import { normalizeHttpsOrigin } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging";
+import type { DesktopPhoneAccessConfig, DesktopPhoneAccessState } from "@secondfire/contracts";
+import { normalizeHttpsOrigin } from "@secondfire/contracts";
+import { bestEffort } from "@secondfire/logging";
 import { desktop } from "../desktop-state.js";
 import { handleIpc } from "../ipc/ipc.js";
 import { readPrivateFile, writePrivateFile } from "../setup/setup-store.js";

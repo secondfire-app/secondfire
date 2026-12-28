@@ -4,10 +4,10 @@ import type {
   BillingSubscriptionSnapshot,
   RealtimeFanout,
   StoreBillingProvider,
-} from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { BillingAccount, PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import type { Actor } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { BillingAccount, PrismaClient } from "@secondfire/db";
 import {
   creditAccount,
   hasBillingAccess,
@@ -17,7 +17,7 @@ import {
   publishOrganizationChange,
   releaseByokTrialCheckouts,
   syncBillingSnapshot,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { withCheckoutLease } from "./checkout-lease.js";
 
 export function storeCheckoutOpen(account: BillingAccount): boolean {

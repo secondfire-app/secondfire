@@ -1,5 +1,5 @@
 import { rect } from "@observablehq/plot";
-import { chartStyle } from "@rakazo/ui-tokens";
+import { chartStyle } from "@secondfire/ui-tokens";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { useWords } from "../labels.js";

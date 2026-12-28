@@ -1,5 +1,5 @@
-import type { DeploymentMessagingField } from "@rakazo/contracts";
-import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
+import type { DeploymentMessagingField } from "@secondfire/contracts";
+import { ATTACHMENT_MAX_BYTES } from "@secondfire/contracts";
 import { z } from "zod";
 import { larkMessaging } from "../providers/messaging/lark/lark-messaging.js";
 import { linqDeploymentCodec } from "../providers/messaging/linq/linq-messaging.js";

@@ -1,6 +1,6 @@
-import { messagingReplyJobKey } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
-import { externalConversationAsksPath, pageWebAppUrl } from "@rakazo/contracts";
+import { messagingReplyJobKey } from "@secondfire/adapter-kit";
+import type { MessageBlock } from "@secondfire/contracts";
+import { externalConversationAsksPath, pageWebAppUrl } from "@secondfire/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   BOT_MESSAGE_MAX_HOPS,
@@ -13,8 +13,8 @@ import {
   pageLinksAsTitles,
   productTextLines,
   teamChatResponseText,
-} from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
+} from "@secondfire/core";
+import type { Prisma } from "@secondfire/db";
 import {
   accountDeactivated,
   appendEventInTransaction,
@@ -32,7 +32,7 @@ import {
   sharedBotMessagingIdentity,
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { z } from "zod";
 import { loadRunOrigin } from "../runs/lifecycle/run-origin.js";
 import { isUserProgressClientNonce } from "../runs/lifecycle/user-progress.js";
@@ -687,7 +687,7 @@ export class MessagingDelivery extends MessagingOutboundQueue {
     const message = run.externalMessage;
     const conversation = message.externalConversation;
     // External contacts in a Telegram Business chat must never see internal
-    // owner approval prompts or Rakazo app URLs; those stay in the app.
+    // owner approval prompts or Secondfire app URLs; those stay in the app.
     if (isTelegramBusinessConversation(conversation.conversationId)) return undefined;
     const outbound = this.platformFor(conversation.provider)?.outbound;
     const threadId = resolveMessagingThreadId(conversation.conversationId, message.replyThreadId);

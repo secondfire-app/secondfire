@@ -16,9 +16,9 @@ import type {
   ScreenSession,
   SnapshotRef,
   TerminalRequest,
-} from "@rakazo/adapter-kit";
-import { SandboxDamagedError } from "@rakazo/adapter-kit";
-import type { DesktopEnvironment } from "@rakazo/core/node/desktop-runtime";
+} from "@secondfire/adapter-kit";
+import { SandboxDamagedError } from "@secondfire/adapter-kit";
+import type { DesktopEnvironment } from "@secondfire/core/node/desktop-runtime";
 import {
   BROWSER_APPLICATIONS,
   BROWSER_EGRESS_PROXY_CONFIGURED_EXIT,
@@ -43,8 +43,8 @@ import {
   screenPorts,
   shellQuote,
   stopAllDesktopBrowsersCommand,
-} from "@rakazo/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
+import { getLogger } from "@secondfire/logging";
 import {
   BrowserStillRunningError,
   BrowserStoppedReleaseError,
@@ -659,7 +659,7 @@ const FIND_MISSING_DESKTOP_TOOLS = [
 ];
 
 /**
- * Same as infra/sandboxes/computer/browser-policy.json. Rakazo keeps credentials itself, so
+ * Same as infra/sandboxes/computer/browser-policy.json. Secondfire keeps credentials itself, so
  * the browser's save-password, address, and card prompts only cover the page. Pop-ups open: a
  * page that opens a report once it has made it is past the click's user activation, and the
  * pop-up blocker would drop it without a sign the page tools can see. The --no-sandbox warning

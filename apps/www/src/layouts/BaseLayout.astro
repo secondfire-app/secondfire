@@ -1,18 +1,18 @@
 ---
 import "../styles/global.css";
 import { getMarkdownAlternate } from "../agent-content";
-import type { ArticleMeta } from "../structured-data";
 import {
   DEFAULT_LOCALE,
+  isLocale,
   LOCALE_HREFLANG,
   LOCALE_HTML_LANG,
   LOCALE_OG,
-  isLocale,
-  RTL_LOCALES,
   type Locale,
+  RTL_LOCALES,
 } from "../i18n/locales";
 import { pageVersions } from "../i18n/translations";
 import { SITE_NAME, SITE_URL } from "../site";
+import type { ArticleMeta } from "../structured-data";
 
 type Props = {
   title?: string;
@@ -35,7 +35,7 @@ const {
   description,
   structuredData,
   skipLabel = "Skip to content",
-  ogImageAlt = "Rakazo. AI teammates you actually own. Your keys, your model, your machine.",
+  ogImageAlt = "Secondfire. AI teammates you actually own. Your keys, your model, your machine.",
   ogImage = "/og-image.png",
   article,
   index = true,
@@ -51,8 +51,7 @@ const socialImage = new URL(ogImage, SITE_URL).toString();
 const structuredDataJson = structuredData
   ? JSON.stringify(structuredData).replaceAll("<", "\\u003c")
   : null;
-const markdownAlternate =
-  Astro.props.markdownAlternate ?? getMarkdownAlternate(Astro.url.pathname);
+const markdownAlternate = Astro.props.markdownAlternate ?? getMarkdownAlternate(Astro.url.pathname);
 const htmlLang = LOCALE_HTML_LANG[locale];
 const ogLocale = LOCALE_OG[locale];
 const versions = pageVersions(Astro.url.pathname).map((version) => ({
@@ -111,7 +110,7 @@ const englishVersion = versions.find((version) => version.locale === DEFAULT_LOC
     {markdownAlternate && (
       <link rel="alternate" type="text/markdown" href={markdownAlternate} />
     )}
-    <link rel="alternate" type="application/rss+xml" title="Rakazo blog" href="/blog/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title="Secondfire blog" href="/blog/rss.xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="describedby" type="text/plain" href="/llms.txt" />
     <link rel="ai-catalog" type="application/ai-catalog+json" href="/.well-known/ai-catalog.json" />

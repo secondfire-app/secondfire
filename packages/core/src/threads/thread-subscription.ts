@@ -1,4 +1,4 @@
-import type { ProductEvent } from "@rakazo/contracts";
+import type { ProductEvent } from "@secondfire/contracts";
 import { abortableDelay } from "../primitives/async.js";
 import {
   readWhenSpaceAvailable,

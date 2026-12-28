@@ -1,11 +1,11 @@
 import { getEnvApiKey } from "@earendil-works/pi-ai/compat";
-import type { ModelUsageLookup, SecretStore } from "@rakazo/adapter-kit";
+import type { ModelUsageLookup, SecretStore } from "@secondfire/adapter-kit";
 import {
   assertHeaderSafeApiKey,
   canonicalPiProviderId,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   usableModelId,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { modelCreditOfferings } from "../model-credits/offerings.js";
 import { LOCAL_PROVIDER_ID, localModelIds } from "../runtime/pi/models/pi-local-provider-id.js";
 import type { PiCatalogEntry } from "../runtime/pi/models/pi-models.js";

@@ -1,6 +1,6 @@
-import type { DesktopMenuCommand, DesktopSetup, DesktopUpdateState } from "@rakazo/contracts";
-import { secureHttpOrigin } from "@rakazo/contracts/network-host";
-import { bestEffort } from "@rakazo/logging";
+import type { DesktopMenuCommand, DesktopSetup, DesktopUpdateState } from "@secondfire/contracts";
+import { secureHttpOrigin } from "@secondfire/contracts/network-host";
+import { bestEffort } from "@secondfire/logging";
 import { app, BrowserWindow, dialog, Menu } from "electron";
 import { desktop } from "../desktop-state.js";
 import { freefallNotices } from "../freefall/notices.js"; // SECONDFIRE: freefall-engine

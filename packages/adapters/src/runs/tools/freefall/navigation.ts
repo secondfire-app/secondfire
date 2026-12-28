@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { FreefallNavigation } from "@rakazo/contracts";
-import { containsSecret, isRecord } from "@rakazo/core";
-import { freefallAccess } from "@rakazo/db";
+import type { FreefallNavigation } from "@secondfire/contracts";
+import { containsSecret, isRecord } from "@secondfire/core";
+import { freefallAccess } from "@secondfire/db";
 import type { RunContext } from "../../assembly/run-context.js";
 import type { ToolRequest } from "../run-tool-request.js";
 import { rememberBrowserElementLabels } from "../secondfire-freefall-gate.js";

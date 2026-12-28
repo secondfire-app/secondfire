@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { formatSpeechRate, nextSpeechRate } from "@rakazo/core";
+import { formatSpeechRate, nextSpeechRate } from "@secondfire/core";
 import { useEffect, useSyncExternalStore } from "react";
 import { Pressable, Text } from "react-native";
 import {

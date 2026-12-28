@@ -43,9 +43,9 @@ jobs:
           node-version: 24
           check-latest: true
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --filter @rakazo/mobile... --filter rakazo
+        run: pnpm install --frozen-lockfile --filter @secondfire/mobile... --filter secondfire
       - name: Verify mobile project
-        run: pnpm --filter @rakazo/mobile check
+        run: pnpm --filter @secondfire/mobile check
 
       # Without Firebase config the APK never registers for push, and an OTA update can't add it.
       - name: Require Firebase config

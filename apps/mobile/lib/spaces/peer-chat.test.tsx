@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { flush } from "@rakazo/core/test-async";
+import { flush } from "@secondfire/core/test-async";
 import type { ReactNode, Ref } from "react";
 import { act, createElement, useEffect, useImperativeHandle } from "react";
 import type { Root } from "react-dom/client";
@@ -72,7 +72,7 @@ vi.mock("../native/native", () => ({
   useThemedStyles: (createStyles: () => unknown) => createStyles(),
 }));
 vi.mock("../../components/native/glass-title", () => ({ glassHeaderOptions: () => ({}) }));
-vi.mock("@rakazo/chat-ui/native", () => ({
+vi.mock("@secondfire/chat-ui/native", () => ({
   ChatMarkdown: ({ children }: { children: ReactNode }) => createElement("p", null, children),
 }));
 vi.mock("expo-router", () => ({

@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
-import type { WorkspaceExportLimits } from "@rakazo/adapter-kit";
+import type { WorkspaceExportLimits } from "@secondfire/adapter-kit";
 import type {
   ApnsVoipConfig,
   McpOAuthDefaultClients,
   MessagingEnvironmentValues,
   SandboxProviderOptions,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import {
   absoluteHttpOrigin,
   apnsVoipConfig,
@@ -26,17 +26,21 @@ import {
   secretStoreOptionsFromEnv,
   webOriginFromEnv,
   workspaceSaveLimits,
-} from "@rakazo/adapters";
-import type { OidcConfig, SocialAuthConfig } from "@rakazo/auth";
-import { API_KEY_RATE_LIMIT, oidcAuthorizationParams, socialAuthFromFields } from "@rakazo/auth";
-import type { LabFeature, MinimumClientBuilds, NavLink } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import type { OidcConfig, SocialAuthConfig } from "@secondfire/auth";
+import {
+  API_KEY_RATE_LIMIT,
+  oidcAuthorizationParams,
+  socialAuthFromFields,
+} from "@secondfire/auth";
+import type { LabFeature, MinimumClientBuilds, NavLink } from "@secondfire/contracts";
 import {
   isPrivateNetworkHost,
   parseMinimumClientBuilds,
   parseNavLinks,
   secureHttpOrigin,
-} from "@rakazo/contracts";
-import { parseCrispWebsiteId } from "@rakazo/contracts/content-security-policy";
+} from "@secondfire/contracts";
+import { parseCrispWebsiteId } from "@secondfire/contracts/content-security-policy";
 import {
   attachmentCountFromEnv,
   parseEnvFlag,
@@ -46,20 +50,20 @@ import {
   SIGNUPS_ENABLED_VALUES,
   signupsOpen,
   uploadSizeFromEnv,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   MAX_SANDBOX_COMMAND_TIMEOUT_MS,
   sandboxCommandTimeoutExceedsMax,
-} from "@rakazo/core/node/sandbox-command";
+} from "@secondfire/core/node/sandbox-command";
 import {
   resolveAuthSecret,
   resolveContentEncryption,
   resolveEncryptionKey,
   resolveScreenProxySecret,
   resolveSupervisorToken,
-} from "@rakazo/core/node/secrets-guard";
-import { billingConfiguration } from "@rakazo/db";
-import { getLogger, monitoringPseudonymSecret } from "@rakazo/logging";
+} from "@secondfire/core/node/secrets-guard";
+import { billingConfiguration } from "@secondfire/db";
+import { getLogger, monitoringPseudonymSecret } from "@secondfire/logging";
 import type { CreditCode } from "./billing/credit-codes.js";
 import { parseCreditCodes } from "./billing/credit-codes.js";
 import { MAX_API_KEYS_PER_ACCOUNT } from "./bot-access/api-key-routes.js";

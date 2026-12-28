@@ -34,23 +34,23 @@ export function pointAskFrameInset(platform: string): number {
   return platform === "darwin" ? 0 : 40;
 }
 
-export interface RakazoDesktopPointSource {
+export interface SecondfireDesktopPointSource {
   key: string;
   source: Omit<PointSourceInput, "imageArtifactId">;
   icon?: string;
   crop?: string;
 }
 
-export interface RakazoDesktopPointBot {
+export interface SecondfireDesktopPointBot {
   id: string;
   name: string;
   color: string;
 }
 
-export interface RakazoDesktopPointAskState {
+export interface SecondfireDesktopPointAskState {
   session: number;
   phase: "picking" | "composing" | "panel";
-  sources: RakazoDesktopPointSource[];
+  sources: SecondfireDesktopPointSource[];
   botId: string | null;
   typed?: string;
   startLive?: boolean;
@@ -60,7 +60,7 @@ export interface RakazoDesktopPointAskState {
   liveAlternate?: string;
 }
 
-export interface RakazoDesktopPointAskPrefs {
+export interface SecondfireDesktopPointAskPrefs {
   liveShortcut?: boolean;
   localSpeech?: boolean;
   shortcut: boolean;
@@ -68,7 +68,7 @@ export interface RakazoDesktopPointAskPrefs {
   tray: boolean;
 }
 
-export interface RakazoDesktopPointAskSettings extends RakazoDesktopPointAskPrefs {
+export interface SecondfireDesktopPointAskSettings extends SecondfireDesktopPointAskPrefs {
   setup?: "dismissed" | "intro" | "permissions" | "done";
   permissions?: { accessibility: boolean; screen: boolean };
   liveRemembered?: boolean;
@@ -105,10 +105,14 @@ export const LiveConsentSchema = z.object({
 });
 export type LiveConsent = z.infer<typeof LiveConsentSchema>;
 
-export interface RakazoDesktopPointAsk {
-  state: () => Promise<RakazoDesktopPointAskState | null>;
-  onState: (listener: (state: RakazoDesktopPointAskState) => void) => () => void;
-  setBots: (bots: RakazoDesktopPointBot[], current: string | null, owner: string) => Promise<void>;
+export interface SecondfireDesktopPointAsk {
+  state: () => Promise<SecondfireDesktopPointAskState | null>;
+  onState: (listener: (state: SecondfireDesktopPointAskState) => void) => () => void;
+  setBots: (
+    bots: SecondfireDesktopPointBot[],
+    current: string | null,
+    owner: string,
+  ) => Promise<void>;
   transcribe?: (language: string, pcm: Uint8Array) => Promise<string | null>;
   shareWindow?: (
     session: number,

@@ -1,4 +1,4 @@
-import { withLease } from "@rakazo/db";
+import { withLease } from "@secondfire/db";
 import { afterAll, describe, expect, it } from "vitest";
 import { PHONE_CALL_INPUT, phoneCallFixture, postgresOnly } from "../phone-call.test-support.js";
 import { PHONE_CALL_LEASE_MS, phoneCallLeaseKey } from "../phone-call-recovery.js";

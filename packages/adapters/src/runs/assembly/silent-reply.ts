@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { NO_RESPONSE } from "@rakazo/contracts";
+import type { MessageBlock } from "@secondfire/contracts";
+import { NO_RESPONSE } from "@secondfire/contracts";
 
 export { NO_RESPONSE };
 

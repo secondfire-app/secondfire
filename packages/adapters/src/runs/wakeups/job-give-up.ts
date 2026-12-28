@@ -1,5 +1,5 @@
-import { SEAT_JOB_PREFIX, SEAT_LEASE_PREFIX, SEAT_SYNC_TASK } from "@rakazo/adapter-kit";
-import { bestEffort, getLogger, unwrapJobPayload } from "@rakazo/logging";
+import { SEAT_JOB_PREFIX, SEAT_LEASE_PREFIX, SEAT_SYNC_TASK } from "@secondfire/adapter-kit";
+import { bestEffort, getLogger, unwrapJobPayload } from "@secondfire/logging";
 import type { Job } from "graphile-worker";
 import type { Pool } from "pg";
 

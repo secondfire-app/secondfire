@@ -1,5 +1,5 @@
-import type { AgentUsage } from "@rakazo/adapter-kit";
-import { customerPriceUsd } from "@rakazo/db";
+import type { AgentUsage } from "@secondfire/adapter-kit";
+import { customerPriceUsd } from "@secondfire/db";
 import { z } from "zod";
 import {
   modelProviderAllowed,

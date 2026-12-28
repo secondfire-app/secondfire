@@ -1,8 +1,8 @@
 import type { Writable } from "node:stream";
-import type { ObjectStorage } from "@rakazo/adapter-kit";
-import { WORKING_RUN_STATUSES } from "@rakazo/core";
-import type { Pool, PoolClient } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import type { ObjectStorage } from "@secondfire/adapter-kit";
+import { WORKING_RUN_STATUSES } from "@secondfire/core";
+import type { Pool, PoolClient } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { requireLocalSpaceMemory } from "./secondfire-memory-transfer.js"; // SECONDFIRE: memory
 import { requireOnlyMovableContent } from "./secondfire-movable-content.js"; // SECONDFIRE: transfer
 import { BundleWriter } from "./transfer-bundle.js";

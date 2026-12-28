@@ -1,11 +1,11 @@
-import type { InboxFilterChoice, InboxScopeSpace } from "@rakazo/core";
+import type { InboxFilterChoice, InboxScopeSpace } from "@secondfire/core";
 import {
   FOLLOW_ACTIVE_ORGANIZATION,
   manualInboxOrganizationChoice,
   resolveInboxOrganizationFilter,
   shouldResetInboxOrganizationChoice,
-} from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { selectedSpaceId } from "../api/api";
 import { activeOrganization, switchOrganization, useOrganizations } from "../spaces/organizations";

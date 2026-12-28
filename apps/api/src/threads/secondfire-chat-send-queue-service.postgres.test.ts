@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Actor, ChatQueueSubmitInput, MessageBlock } from "@rakazo/contracts";
+import type { Actor, ChatQueueSubmitInput, MessageBlock } from "@secondfire/contracts";
 import {
   CHAT_MOVED_ERROR_CODE,
   CHAT_QUEUE_BUSY_ERROR_CODE,
@@ -8,16 +8,16 @@ import {
   CHAT_QUEUE_INVALID_ERROR_CODE,
   QUESTION_WAITING_ERROR_CODE,
   THREAD_MESSAGE_TEXT_MAX_LENGTH,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   ClientError,
   finalSend,
   MODEL_IMAGE_INPUT_ERROR,
   MODEL_IMAGE_INPUT_UNVERIFIED,
   pageReply,
-} from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   clearThread,
@@ -26,7 +26,7 @@ import {
   provisionMessagingIdentity,
   runAsSystem,
   runAsTenant,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { handleRpcError } from "../rpc-errors.js";

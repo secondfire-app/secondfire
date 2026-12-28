@@ -1,6 +1,6 @@
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
 
-import { stateClassName } from "@rakazo/ui-web/lib/utils";
+import { stateClassName } from "@secondfire/ui-web/lib/utils";
 
 function Switch({
   className,

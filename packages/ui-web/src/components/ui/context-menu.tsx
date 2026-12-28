@@ -1,5 +1,5 @@
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
-import { cn, stateClassName } from "@rakazo/ui-web/lib/utils";
+import { cn, stateClassName } from "@secondfire/ui-web/lib/utils";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import type * as React from "react";
 

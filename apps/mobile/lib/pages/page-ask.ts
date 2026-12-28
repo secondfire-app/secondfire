@@ -1,6 +1,6 @@
-import type { AiDataUse, PageDetail } from "@rakazo/contracts";
-import { ensureAiDataConsent } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { AiDataUse, PageDetail } from "@secondfire/contracts";
+import { ensureAiDataConsent } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { allowPromptedAiConsent, rpc } from "../api/api";
 import { askPage } from "../api/api-live";
 import { promptAiConsent } from "../settings/ai-consent";

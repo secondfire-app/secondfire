@@ -14,10 +14,10 @@ import type {
   ComputerRef,
   PageBrowserCommand,
   PageBrowserResult,
-} from "@rakazo/adapter-kit";
-import { SandboxUnavailableError, SandboxUnresponsiveError } from "@rakazo/adapter-kit";
-import { COMPUTER_CACHE_ENV } from "@rakazo/core/node/desktop-runtime";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { SandboxUnavailableError, SandboxUnresponsiveError } from "@secondfire/adapter-kit";
+import { COMPUTER_CACHE_ENV } from "@secondfire/core/node/desktop-runtime";
+import { bestEffort } from "@secondfire/logging";
 import type { RawExecEvent } from "../../../computers/sandbox/exec-computer.js";
 import {
   RawExecChannel,
@@ -58,7 +58,7 @@ export interface KubernetesSandboxOptions {
   podLabels?: Record<string, string>;
   readyTimeoutMs?: number;
   /**
-   * Claim in the sandbox namespace that holds the Rakazo data directory. When
+   * Claim in the sandbox namespace that holds the Secondfire data directory. When
    * set, each Computer mounts only its own `homes/<bot id>` directory at the
    * workspace, so the home persists in place and is never copied in or out.
    * The claim's volume is ReadWriteOnce, so the pod must also be placed with

@@ -1,4 +1,4 @@
-import { containsMeetingTranscript } from "@rakazo/contracts";
+import { containsMeetingTranscript } from "@secondfire/contracts";
 import {
   DEFAULT_APPROVAL,
   DEFAULT_FAILURE,

@@ -1,16 +1,16 @@
 import { createHash, createHmac } from "node:crypto";
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
+import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
 import {
   ComposedSecretStore,
   EncryptedSecretStore,
   GithubWebhookEmulator,
   InfisicalSecretStore,
-} from "@rakazo/adapters";
-import { routinesMatchingSubscription } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
-import { SpaceDeletionInProgressError } from "@rakazo/db";
-import { createLogger, createTestSink } from "@rakazo/logging";
-import { requestLogging } from "@rakazo/logging/hono";
+} from "@secondfire/adapters";
+import { routinesMatchingSubscription } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
+import { SpaceDeletionInProgressError } from "@secondfire/db";
+import { createLogger, createTestSink } from "@secondfire/logging";
+import { requestLogging } from "@secondfire/logging/hono";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { infisicalFake } from "../../../../packages/adapters/src/secrets/secret-store-fake.js";
@@ -835,7 +835,7 @@ describe("inbound webhook HTTP route", () => {
           return new Promise(() => undefined);
         },
       });
-      const request = new Request("https://rakazo.example.test/webhook", {
+      const request = new Request("https://secondfire.example.test/webhook", {
         method: "POST",
         headers:
           kind === "declared"

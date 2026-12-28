@@ -1,6 +1,6 @@
-import { symbolColors } from "@rakazo/secondfire-brand/symbol";
-import type { ResolvedAppearance } from "@rakazo/ui-tokens";
-import { tokensForAppearance as defaults } from "@rakazo/ui-tokens";
+import { symbolColors } from "@secondfire/secondfire-brand/symbol";
+import type { ResolvedAppearance } from "@secondfire/ui-tokens";
+import { tokensForAppearance as defaults } from "@secondfire/ui-tokens";
 
 const surfaces = {
   light: { ...defaults("light"), background: symbolColors.ink, foreground: symbolColors.graphite },

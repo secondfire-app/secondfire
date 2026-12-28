@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { tableDocument } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import { tableDocument } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import * as Clipboard from "expo-clipboard";
 import { useMemo } from "react";
 import { Alert, I18nManager } from "react-native";

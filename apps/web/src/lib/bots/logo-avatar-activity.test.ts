@@ -1,5 +1,5 @@
-import type { ProductEvent } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import type { ProductEvent } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   newLogoAvatarActivitySource,

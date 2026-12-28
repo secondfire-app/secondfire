@@ -1,6 +1,6 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { CHART_RUNTIME_PATH, chartViewerDocument } from "@rakazo/core/page-viewer";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { MessageBlock } from "@secondfire/contracts";
+import { CHART_RUNTIME_PATH, chartViewerDocument } from "@secondfire/core/page-viewer";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { Result, Sources, Storage, Store } from "../../app.contract.d.ts";
 import { rethrowBake } from "../api/client.ts";
 import { viewerRuntime } from "../api/viewer-runtime.ts";

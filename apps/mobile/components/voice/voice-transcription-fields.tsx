@@ -1,10 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
-import type { VoiceCredential, VoiceDraftField } from "@rakazo/contracts";
+import type { VoiceCredential, VoiceDraftField } from "@secondfire/contracts";
 import {
   DEFAULT_COMPATIBLE_STT_MODEL,
   MAX_TRANSCRIPTION_VOCABULARY_LENGTH,
   savedVoiceTranscriptionVocabulary,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import type { StyleProp, TextStyle } from "react-native";
 import { Text, TextInput } from "react-native";
 

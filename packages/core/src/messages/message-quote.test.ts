@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { meetingTranscriptMessage, REPLY_QUOTE_MAX_LENGTH } from "@rakazo/contracts";
+import type { MessageBlock } from "@secondfire/contracts";
+import { meetingTranscriptMessage, REPLY_QUOTE_MAX_LENGTH } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import {
   deriveMessageQuote,

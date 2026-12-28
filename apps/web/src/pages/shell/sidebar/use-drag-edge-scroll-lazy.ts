@@ -1,4 +1,4 @@
-import { bestEffort } from "@rakazo/logging/best-effort";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { DragEventHandler } from "react";
 import { useCallback, useEffect, useRef } from "react";
 import { importChunk } from "../../../lib/platform/preload-recovery";

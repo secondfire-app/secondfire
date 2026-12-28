@@ -1,4 +1,4 @@
-import { Button } from "@rakazo/ui-web";
+import { Button } from "@secondfire/ui-web";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 

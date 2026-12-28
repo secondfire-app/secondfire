@@ -1,6 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { useListSearch } from "@rakazo/chat-ui/hooks";
-import { modelMenuLabels } from "@rakazo/contracts";
+import { useListSearch } from "@secondfire/chat-ui/hooks";
+import { modelMenuLabels } from "@secondfire/contracts";
 import {
   compatibleModelLabel,
   compatibleModelSearchText,
@@ -8,8 +8,8 @@ import {
   offersFoundModels,
   sameCompatibleModelEndpoint,
   toggleEnabledModelId,
-} from "@rakazo/core";
-import { modelProtocolChoices } from "@rakazo/i18n/model-provider";
+} from "@secondfire/core";
+import { modelProtocolChoices } from "@secondfire/i18n/model-provider";
 import {
   Button,
   Checkbox,
@@ -20,7 +20,7 @@ import {
   Label,
   ListSearchInput,
   OptionSelect,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import type { ReactNode } from "react";
 import { ModelHeadersEditor } from "../../components/models/ModelHeadersEditor";
 import { Notice } from "../../components/Notice";

@@ -11,7 +11,7 @@ const APP_FILES = [
   "VoiceMessageActivity.swift",
 ];
 const WIDGET_TARGET = "RakazoWidgets";
-const NOTIFICATIONS = path.join(__dirname, "..", "modules", "rakazo-notifications", "ios");
+const NOTIFICATIONS = path.join(__dirname, "..", "modules", "secondfire-notifications", "ios");
 const WIDGET_FILES = [
   "RakazoWidgets.swift",
   "HomeBots.swift",

@@ -1,4 +1,4 @@
-import type { Prisma } from "@rakazo/db";
+import type { Prisma } from "@secondfire/db";
 
 export function revokeBrowserPush(
   tx: Pick<Prisma.TransactionClient, "$executeRaw">,

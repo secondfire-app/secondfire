@@ -1,5 +1,5 @@
-import { AiConsentBlocked, hangUpAndStop } from "@rakazo/core"; // SECONDFIRE: continuous-voice
-import { deferred, flush } from "@rakazo/core/test-async";
+import { AiConsentBlocked, hangUpAndStop } from "@secondfire/core"; // SECONDFIRE: continuous-voice
+import { deferred, flush } from "@secondfire/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { saveServerHeaders } from "../api/server-headers";
 import type { NativeLiveAudioModule } from "./live-voice-client";
@@ -95,7 +95,7 @@ describe("mobile live voice client", () => {
         botId: "bot-1",
         callId: "call-1",
         requestContext: {
-          apiBase: "https://api.rakazo.test",
+          apiBase: "https://api.secondfire.test",
           sessionGeneration: 0,
           headers: {},
         },

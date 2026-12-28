@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import { chromium, expect } from "@playwright/test";
-import { createSecondfireGateway } from "@rakazo/secondfire/gateway";
+import { createSecondfireGateway } from "@secondfire/secondfire/gateway";
 import { startModelEmulator } from "../model-emulator.js";
 
 const [dir, screenshots, phase] = process.argv.slice(2);

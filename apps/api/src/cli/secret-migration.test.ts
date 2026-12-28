@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { EncryptedSecretStore, InfisicalSecretStore, migrateSecrets } from "@rakazo/adapters";
-import type { PrismaClient, SpaceKeyRecord } from "@rakazo/db";
-import { ContentKeyRing, encryptText, LocalKeyProvider, Prisma } from "@rakazo/db";
+import { EncryptedSecretStore, InfisicalSecretStore, migrateSecrets } from "@secondfire/adapters";
+import type { PrismaClient, SpaceKeyRecord } from "@secondfire/db";
+import { ContentKeyRing, encryptText, LocalKeyProvider, Prisma } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { infisicalFake } from "../../../../packages/adapters/src/secrets/secret-store-fake.js";
 import { createSecretMigrationRepository } from "./secret-migration.js";

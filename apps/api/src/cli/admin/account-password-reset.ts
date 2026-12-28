@@ -1,10 +1,10 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { StringDecoder } from "node:string_decoder";
-import { UserDevices, userDeviceForwardSecret } from "@rakazo/adapters";
-import { checkBreachedPassword, hashPassword } from "@rakazo/auth";
-import { isMessagingEmail, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@rakazo/core";
-import { lockOwner, recordSecurityEvent } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import { UserDevices, userDeviceForwardSecret } from "@secondfire/adapters";
+import { checkBreachedPassword, hashPassword } from "@secondfire/auth";
+import { isMessagingEmail, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@secondfire/core";
+import { lockOwner, recordSecurityEvent } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { revokeBrowserPush } from "../../account/secondfire-web-push.js"; // SECONDFIRE: web-push
 import type { AdminAccountTarget } from "./account-target.js";
 import { adminAccountTarget, findAdminAccountByTarget } from "./account-target.js";

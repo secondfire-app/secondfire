@@ -1,6 +1,6 @@
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import { CloudAgentRequestRejected, CloudAgentRetryLater } from "@rakazo/adapter-kit";
-import type { McpServer, PrismaClient } from "@rakazo/db";
+import type { AdapterContext } from "@secondfire/adapter-kit";
+import { CloudAgentRequestRejected, CloudAgentRetryLater } from "@secondfire/adapter-kit";
+import type { McpServer, PrismaClient } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import type { CloudAgentConnection } from "../../../cloud-agents/cloud-agent-factory.js";
 import { CloudAgentPermissionDenied } from "../../../cloud-agents/cloud-agent-factory.js";

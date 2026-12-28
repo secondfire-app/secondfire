@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import type { BotAvatarSet } from "@rakazo/contracts";
-import { avatarPackSamples } from "@rakazo/core/illustrated-avatar";
-import { avatarPackOptions } from "@rakazo/i18n/avatar-label";
+import type { BotAvatarSet } from "@secondfire/contracts";
+import { avatarPackSamples } from "@secondfire/core/illustrated-avatar";
+import { avatarPackOptions } from "@secondfire/i18n/avatar-label";
 import { Text, View } from "react-native";
 import { useMobileTokens } from "../../lib/native/native";
 import { NativeSymbol } from "../native/native-symbol";

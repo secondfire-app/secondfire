@@ -1,5 +1,5 @@
-import type { Actor } from "@rakazo/contracts";
-import * as db from "@rakazo/db";
+import type { Actor } from "@secondfire/contracts";
+import * as db from "@secondfire/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DeploymentModelSettingsDeps } from "./deployment-model-settings.js";
 import {
@@ -10,10 +10,10 @@ import {
 const admin: Actor = {
   userId: "admin-user",
   spaceId: "admin-space",
-  email: "admin@rakazo.test",
+  email: "admin@secondfire.test",
   isDeploymentOwner: false,
 };
-const member: Actor = { ...admin, userId: "member-user", email: "member@rakazo.test" };
+const member: Actor = { ...admin, userId: "member-user", email: "member@secondfire.test" };
 
 type Row = {
   deploymentModelProvider: string | null;

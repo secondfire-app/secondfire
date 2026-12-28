@@ -1,10 +1,10 @@
-import type { OrganizationList, Space } from "@rakazo/contracts";
+import type { OrganizationList, Space } from "@secondfire/contracts";
 import {
   hasMultipleOrganizations,
   organizationLandingSpaceId,
   organizationOfSpace,
   refreshQueriesAfterSignal,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import type { QueryFilters } from "@tanstack/react-query";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { queryClient, spaceQueries, useQueryUserId } from "../query/query";

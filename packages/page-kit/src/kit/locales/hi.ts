@@ -71,7 +71,7 @@ export const hi: Messages = {
   loading: "लोड हो रहा है…",
   listFailed: "यह सूची लोड नहीं हो सकी।",
   tryAgain: "फिर से कोशिश करें",
-  listElsewhere: "यह सूची देखने के लिए इस पेज को Rakazo में खोलें।",
+  listElsewhere: "यह सूची देखने के लिए इस पेज को Secondfire में खोलें।",
   notSaved: "सहेजा नहीं जा सका। फिर से कोशिश करें।",
   save: "सहेजें",
   add: "जोड़ें",

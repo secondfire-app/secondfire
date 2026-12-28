@@ -1,7 +1,7 @@
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
-import { credentialForModel } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
+import type { Actor } from "@secondfire/contracts";
+import { credentialForModel } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { listAvailablePiCatalog } from "../runtime/pi/models/pi-catalog-availability.js";
 import type { CodexLiveCatalog } from "../runtime/pi/models/pi-codex-catalog.js";

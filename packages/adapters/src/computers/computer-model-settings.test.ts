@@ -1,7 +1,7 @@
-import type { AgentRunModel } from "@rakazo/adapter-kit";
-import type { ModelRoleChoice } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
+import type { AgentRunModel } from "@secondfire/adapter-kit";
+import type { ModelRoleChoice } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { createLogger, createTestSink, getLogger, installLogger } from "@secondfire/logging";
 import { describe, expect, it, vi } from "vitest";
 import { ModelConnectionGoneError } from "../models/model-selection.js";
 import { resolveComputerRunModel, turnCheckpointModelResolver } from "./computer-model-settings.js";

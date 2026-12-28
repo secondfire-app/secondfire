@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { GUEST_PAGE_LISTS_REFUSAL } from "@rakazo/contracts";
+import { GUEST_PAGE_LISTS_REFUSAL } from "@secondfire/contracts";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";

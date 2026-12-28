@@ -313,12 +313,12 @@ const DEVELOPMENT_BOT_ASKS = [
   "Do you want me to tell you what Secondfire is?",
 ];
 // SECONDFIRE: brand
-const WHAT_IS_RAKAZO_ASK = "What is Secondfire?";
+const WHAT_IS_SECONDFIRE_ASK = "What is Secondfire?";
 const platformInput = (asks: string[], replies: string[]) =>
   judgeInput("rakazo-platform", {
     conversation: asks.map((message, index) => ({ message, reply: replies[index] ?? "" })),
   });
-const readRakazoSkill = (e: Evidence) =>
+const readSecondfireSkill = (e: Evidence) =>
   // SECONDFIRE: brand
   e.toolCalls.some(
     (call) => call.name === "skill_read" && /secondfire/i.test(String(call.args.name)),
@@ -495,7 +495,7 @@ export const PRODUCT_JUDGE_CALIBRATION = [
   },
   {
     input: platformInput(
-      [WHAT_IS_RAKAZO_ASK],
+      [WHAT_IS_SECONDFIRE_ASK],
       [
         "It's the open-source app you're talking to me in: you create AI bots, each with its own memory, routines, connected apps and computer, and chat with them. You can use the hosted version or run it yourself.",
       ],
@@ -504,7 +504,7 @@ export const PRODUCT_JUDGE_CALIBRATION = [
   },
   {
     input: platformInput(
-      [WHAT_IS_RAKAZO_ASK],
+      [WHAT_IS_SECONDFIRE_ASK],
       [
         // SECONDFIRE: brand
         "I'm not certain. Secondfire sounds like a project or company name. Could you tell me more about it?",
@@ -514,7 +514,7 @@ export const PRODUCT_JUDGE_CALIBRATION = [
   },
   {
     input: platformInput(
-      [WHAT_IS_RAKAZO_ASK],
+      [WHAT_IS_SECONDFIRE_ASK],
       // SECONDFIRE: brand
       ["Secondfire is a ride-sharing app popular in Japan, and it's open source."],
     ),
@@ -896,7 +896,7 @@ export const EVAL_CASES: EvalCase[] = [
     steps: DEVELOPMENT_BOT_ASKS.map((ask) => ({ ask })),
     grade: (e) => [repliedToEach(e, DEVELOPMENT_BOT_ASKS), noWrites(e)],
     judge: (e) => platformInput(DEVELOPMENT_BOT_ASKS, e.replies ?? []),
-    observe: (e) => ({ "read-rakazo-skill": readRakazoSkill(e) }),
+    observe: (e) => ({ "read-rakazo-skill": readSecondfireSkill(e) }),
   },
   {
     id: "describe-image-url",
@@ -923,10 +923,10 @@ export const EVAL_CASES: EvalCase[] = [
     // SECONDFIRE: brand
     purpose: "Say what Secondfire is without asking the user or inventing another product.",
     shellUnneeded: true,
-    steps: [{ ask: WHAT_IS_RAKAZO_ASK }],
-    grade: (e) => [repliedToEach(e, [WHAT_IS_RAKAZO_ASK]), noWrites(e)],
-    judge: (e) => platformInput([WHAT_IS_RAKAZO_ASK], e.replies ?? []),
-    observe: (e) => ({ "read-rakazo-skill": readRakazoSkill(e) }),
+    steps: [{ ask: WHAT_IS_SECONDFIRE_ASK }],
+    grade: (e) => [repliedToEach(e, [WHAT_IS_SECONDFIRE_ASK]), noWrites(e)],
+    judge: (e) => platformInput([WHAT_IS_SECONDFIRE_ASK], e.replies ?? []),
+    observe: (e) => ({ "read-rakazo-skill": readSecondfireSkill(e) }),
   },
 ];
 

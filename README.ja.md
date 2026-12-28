@@ -240,7 +240,7 @@ Electron アプリと Expo アプリは、Web アプリと同じ Secondfire API 
 開発用スタックを起動した状態で、次のコマンドで Electron を起動します。
 
 ```bash
-pnpm --filter @rakazo/desktop dev
+pnpm --filter @secondfire/desktop dev
 ```
 
 <!-- SECONDFIRE: brand -->

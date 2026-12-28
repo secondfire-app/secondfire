@@ -1,4 +1,4 @@
-import { BOT_COLOR_LIST, BotAvatarValueSchema } from "@rakazo/contracts";
+import { BOT_COLOR_LIST, BotAvatarValueSchema } from "@secondfire/contracts";
 import { expect, it } from "vitest";
 import { contrastRatio } from "../bot-avatar-colors.js";
 import {

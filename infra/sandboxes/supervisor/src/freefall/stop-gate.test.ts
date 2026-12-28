@@ -1,5 +1,5 @@
 import { PassThrough } from "node:stream";
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import type Docker from "dockerode";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";

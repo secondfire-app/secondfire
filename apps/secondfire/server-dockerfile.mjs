@@ -10,7 +10,7 @@ function replaceLine(line, replacement) {
   dockerfile = `${before}\n${replacement}\n${after}`;
 }
 
-const generate = "RUN pnpm --filter @rakazo/db generate";
+const generate = "RUN pnpm --filter @secondfire/db generate";
 replaceLine(
   generate,
   `RUN cp -R packages/secondfire/migrations/. packages/db/prisma/migrations/\n${generate}`,

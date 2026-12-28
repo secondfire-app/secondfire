@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { BotSecretDestination, SettingsScope, VaultPolicy } from "@rakazo/contracts";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import type { BotSecretDestination, SettingsScope, VaultPolicy } from "@secondfire/contracts";
 import {
   BotSecretAuth,
   commandVariableName,
@@ -12,16 +12,16 @@ import {
   loginCommandName,
   VAULT_ITEM_LIMIT,
   vaultLoginKey,
-} from "@rakazo/contracts";
-import type { HeldLease, Prisma, PrismaClient } from "@rakazo/db";
+} from "@secondfire/contracts";
+import type { HeldLease, Prisma, PrismaClient } from "@secondfire/db";
 import {
   assertLeaseHeld,
   ciphertextKeyId,
   settingsTarget,
   TransactionConflictError,
   withTransactionRetry,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { CredentialProviderError } from "../../credential-providers/external-credentials.js";
 import { PROVIDER_SAVE_FAILED } from "../../credential-providers/external-login.prompt.js";
 import {

@@ -1,5 +1,5 @@
-import type { RpcOutput } from "@rakazo/contracts";
-import { isLocalhostOrLoopbackIp } from "@rakazo/contracts";
+import type { RpcOutput } from "@secondfire/contracts";
+import { isLocalhostOrLoopbackIp } from "@secondfire/contracts";
 import * as z from "zod";
 import type { Sources, Store } from "../../app.contract.d.ts";
 import { KEPT, Refusal, reply, rpc, serverBase } from "../api/client.ts";

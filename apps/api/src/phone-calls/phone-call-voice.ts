@@ -1,9 +1,9 @@
-import type { RealtimeVoiceSession, RealtimeVoiceSessionRequest } from "@rakazo/adapter-kit";
-import type { PhoneCallOwner } from "@rakazo/adapters";
-import { phoneModelError, voiceCatalogEntry } from "@rakazo/adapters"; // SECONDFIRE: phone-model
-import { runAsTenant } from "@rakazo/db";
+import type { RealtimeVoiceSession, RealtimeVoiceSessionRequest } from "@secondfire/adapter-kit";
+import type { PhoneCallOwner } from "@secondfire/adapters";
+import { phoneModelError, voiceCatalogEntry } from "@secondfire/adapters"; // SECONDFIRE: phone-model
+import { runAsTenant } from "@secondfire/db";
 // SECONDFIRE: local-voice
-import { assertPilotThreadExportAllowed } from "@rakazo/secondfire/data-levels";
+import { assertPilotThreadExportAllowed } from "@secondfire/secondfire/data-levels";
 import type { VoiceDeps } from "../calls/voice.js";
 import {
   loadDefaultVoiceCredential,

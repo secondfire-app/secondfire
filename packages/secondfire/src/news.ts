@@ -1,6 +1,6 @@
 import { open } from "node:fs/promises";
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { readSecondfireEnv } from "@rakazo/core";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import { readSecondfireEnv } from "@secondfire/core";
 import type { Hono } from "hono";
 import * as z from "zod";
 import type { ChatDependencies } from "./chat/http.js";

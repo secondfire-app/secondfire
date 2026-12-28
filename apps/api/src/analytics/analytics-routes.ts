@@ -1,5 +1,5 @@
-import { trackStarterCreditRecovery } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import { trackStarterCreditRecovery } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { recordVoiceTiming } from "../calls/secondfire-voice-timing.js"; // SECONDFIRE: call-answer
 import { recordSignInStep } from "../models/model-connect-analytics.js";
 import type { RouterContext } from "../routes/context.js";

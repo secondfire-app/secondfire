@@ -1,4 +1,4 @@
-import type { BackupGroup } from "@rakazo/contracts";
+import type { BackupGroup } from "@secondfire/contracts";
 import {
   COMPUTER_ALLOWANCE_USED_ERROR,
   COMPUTER_DAMAGED_ERROR,
@@ -7,7 +7,7 @@ import {
   COMPUTER_PROVIDER_UNAVAILABLE_ERROR,
   COMPUTER_RATE_LIMIT_ERROR,
   COMPUTER_START_FAILED_ERROR,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 
 /** The sandbox provider refused the request because an account rate limit or quota was hit. */
 export class SandboxRateLimitError extends Error {

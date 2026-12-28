@@ -1,15 +1,15 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import type { JobPublisher, JobQueueOrder, JobWorkerHost } from "@rakazo/adapter-kit";
+import type { JobPublisher, JobQueueOrder, JobWorkerHost } from "@secondfire/adapter-kit";
 import {
   liveModelCatalogEnabled,
   startOrganizationMemorySync, // SECONDFIRE: memory
   unwrapEnvFromKeyManager,
-} from "@rakazo/adapters";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
+} from "@secondfire/adapters";
+import { loadRootEnv } from "@secondfire/core/node/load-root-env";
 import {
   STOP_WITH_COMPUTERS_SIGNAL,
   stopOnShutdownSignals,
-} from "@rakazo/core/node/shutdown-signals";
+} from "@secondfire/core/node/shutdown-signals";
 import { startWorkerHealth, watchWorkerMemory } from "./health.js";
 
 loadRootEnv();
@@ -74,15 +74,15 @@ import {
   userDeviceForwardSecret,
   withHostComputerScreen,
   withRunWorker,
-} from "@rakazo/adapters"; // SECONDFIRE: memory
-import { emailCopyAvailable } from "@rakazo/auth/email-copy";
-import { LIFECYCLE_EMAIL_KINDS } from "@rakazo/contracts";
-import { abortableDelay, parseEnvFlag } from "@rakazo/core";
+} from "@secondfire/adapters"; // SECONDFIRE: memory
+import { emailCopyAvailable } from "@secondfire/auth/email-copy";
+import { LIFECYCLE_EMAIL_KINDS } from "@secondfire/contracts";
+import { abortableDelay, parseEnvFlag } from "@secondfire/core";
 import {
   MAX_SANDBOX_COMMAND_TIMEOUT_MS,
   sandboxCommandTimeoutExceedsMax,
-} from "@rakazo/core/node/sandbox-command";
-import { resolveEncryptionKey, resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
+} from "@secondfire/core/node/sandbox-command";
+import { resolveEncryptionKey, resolveSupervisorToken } from "@secondfire/core/node/secrets-guard";
 import {
   createDb,
   databaseCapacityBackoffMs,
@@ -91,11 +91,11 @@ import {
   parsePositiveInteger,
   requireBillingConfiguration,
   runAsSystem,
-} from "@rakazo/db";
-import { bestEffort, SERVICE_NAMES } from "@rakazo/logging";
-import { createRootLogger } from "@rakazo/logging/axiom";
-import { watchEventLoopStalls } from "@rakazo/logging/event-loop";
-import { MarkdownMemoryStore } from "@rakazo/memory";
+} from "@secondfire/db";
+import { bestEffort, SERVICE_NAMES } from "@secondfire/logging";
+import { createRootLogger } from "@secondfire/logging/axiom";
+import { watchEventLoopStalls } from "@secondfire/logging/event-loop";
+import { MarkdownMemoryStore } from "@secondfire/memory";
 
 const logger = await createRootLogger(SERVICE_NAMES.worker);
 

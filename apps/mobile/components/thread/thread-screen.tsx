@@ -1,7 +1,7 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { ReservedChatContent } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
-import type { AgentSkillCatalogEntry } from "@rakazo/contracts";
+import { ReservedChatContent } from "@secondfire/chat-ui/reserved-images"; // SECONDFIRE: data-levels
+import type { AgentSkillCatalogEntry } from "@secondfire/contracts";
 import {
   activeThreadRuns,
   buildComposerMentionOptions,
@@ -19,45 +19,31 @@ import {
   displayName as safeDisplayName,
   shownBotThreadId,
   workingRoutineName,
-} from "@rakazo/core";
-import { cronLabels } from "@rakazo/i18n/cron";
-import { imageSkipFailedLabel } from "@rakazo/i18n/image-skip";
-import { replyPageDescription } from "@rakazo/i18n/page-review";
-import { modelRetryLabel } from "@rakazo/i18n/run-error";
-import { workingFallback } from "@rakazo/i18n/working-label";
-import { bestEffort } from "@rakazo/logging/best-effort";
-import { chatUserBubbleColors, resolvePersonaColorDef } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
-import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
-import { useHeaderHeight } from "expo-router/react-navigation";
+} from "@secondfire/core";
+import { cronLabels } from "@secondfire/i18n/cron";
+import { imageSkipFailedLabel } from "@secondfire/i18n/image-skip";
+import { replyPageDescription } from "@secondfire/i18n/page-review";
+import { modelRetryLabel } from "@secondfire/i18n/run-error";
+import { workingFallback } from "@secondfire/i18n/working-label";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import {
-  useCallback,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { Alert, I18nManager, Platform, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+  chatUserBubbleColors,
+  resolvePersonaColorDef,
+} from "@secondfire/secondfire-brand/bot-colors"; // SECONDFIRE: flames
+import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Alert, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useLiveStream } from "../../lib/api/roster-signals";
 import { errorText } from "../../lib/api/user-error";
 import { mobileTokens } from "../../lib/appearance/appearance";
 import type { MobileArtifactTarget } from "../../lib/artifacts/artifact-open";
-import { CallKeyboardContext } from "../../lib/calls/call-keyboard-context";
-import { useCallSession } from "../../lib/calls/call-session";
 import { composerDraftScope } from "../../lib/composer/composer-draft";
 import { useComposerModel } from "../../lib/composer/composer-model";
 import { ComposerOfferContext } from "../../lib/composer/composer-offer";
 import { computerRoute } from "../../lib/computers/secondfire-pilot-chat"; // SECONDFIRE: freefall-engine
 import { useUiLocale } from "../../lib/i18n/i18n";
-import { readableGutters } from "../../lib/layout/adaptive-layout";
-import {
-  ThreadDockHeightContext,
-  useContentBottomInset,
-} from "../../lib/layout/content-bottom-inset";
-import { useSplitView } from "../../lib/layout/split-view";
+
 import { announceToScreenReader } from "../../lib/native/announce";
 import { useThemedStyles } from "../../lib/native/native";
 import { NewestPageCards } from "../../lib/pages/page-card";
@@ -69,13 +55,7 @@ import { useScreenQuery } from "../../lib/query/screen-query";
 import { useInboxBot } from "../../lib/search/search-inbox";
 import { displayedFrontierSeq } from "../../lib/thread/displayed-frontier";
 import { ThreadColumnLayoutContext } from "../../lib/thread/scroll/thread-column";
-import {
-  THREAD_HEADER_PILL_BOTTOM_INSET,
-  threadColumnPadding,
-  threadHeaderClearance,
-  threadHeaderFloats,
-} from "../../lib/thread/scroll/thread-edges";
-import { useThreadKeyboard } from "../../lib/thread/scroll/thread-keyboard";
+import { THREAD_HEADER_PILL_BOTTOM_INSET } from "../../lib/thread/scroll/thread-edges"; // SECONDFIRE: original-name
 import { useThreadListScroll } from "../../lib/thread/scroll/thread-list-scroll";
 import {
   isOwnThreadMessage,
@@ -115,6 +95,7 @@ import { createThreadHeaderStyles } from "./header/thread-header-styles";
 import { QuoteSheet } from "./quote-sheet";
 import { SecondfirePilotBar } from "./secondfire-pilot-bar"; // SECONDFIRE: freefall-engine
 import { usePilotHistories } from "./secondfire-pilot-history"; // SECONDFIRE: freefall-engine
+import { useThreadDock, useThreadViewport } from "./secondfire-thread-layout"; // SECONDFIRE: original-name
 import { SelectionBar } from "./selection-bar";
 import { useSideChats } from "./side-chats";
 import { useThreadCart } from "./thread-cart";
@@ -152,30 +133,9 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const focused = useIsFocused();
   const foreground = useAppForeground();
   const router = useRouter();
-  // Beside the chat list on a wide window, the chat has only the width the list leaves.
-  const { inboxShown, contentWidth: windowWidth } = useSplitView();
-  const nativeHeaderHeight = useHeaderHeight();
-  const headerHeight = threadHeaderFloats() ? nativeHeaderHeight : 0;
-  const call = useCallSession();
-  const headerClearance = threadHeaderClearance(
-    headerHeight + (call && Platform.OS === "ios" ? 88 : 0),
-  );
-  const insets = useSafeAreaInsets();
-  const paneInsets = {
-    left: inboxShown && !I18nManager.isRTL ? 0 : insets.left,
-    right: inboxShown && I18nManager.isRTL ? 0 : insets.right,
-  };
-  // An unfolded or tablet window keeps messages and the composer in a centred reading column.
-  const columnInsets = readableGutters(windowWidth, paneInsets);
-  const columnWidth = windowWidth - columnInsets.left - columnInsets.right;
-  const columnLayout = useMemo(
-    () => ({ columnWidth, insets: paneInsets }),
-    [columnWidth, paneInsets.left, paneInsets.right],
-  );
-  const columnPadding = useMemo(
-    () => threadColumnPadding(columnInsets, I18nManager.isRTL),
-    [columnInsets.left, columnInsets.right],
-  );
+  // SECONDFIRE: original-name
+  const { headerHeight, call, headerClearance, columnWidth, columnLayout, columnPadding } =
+    useThreadViewport();
   const {
     botId,
     groupId,
@@ -199,30 +159,11 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const requestedThreadId = typeof threadId === "string" && threadId ? threadId : undefined;
   const inGroup = Boolean(groupId);
   useLiveStream(focused);
-  const rootAvoidsKeyboard = useContext(CallKeyboardContext);
-  const contentBottomInset = useContentBottomInset();
   const onCall = Boolean(botId) && call?.botId === botId;
   useDeviceCalendar(botId, !sideThreadId && focused && !readOnly && !inGroup && !onCall);
-  // The composer floats over the list, which scrolls underneath; this keeps the newest message
-  // clear of it. A read-only chat has no composer.
-  const [dockHeight, setDockHeight] = useState(0);
-  // SECONDFIRE: work-continuity
-  const [statusHeight, setStatusHeight] = useState(0);
-  const statusInset = rootAvoidsKeyboard ? 0 : Math.max(contentBottomInset, 8);
-  const controlsHeight = dockHeight + (statusHeight ? statusHeight + statusInset : 0);
-  const activeDockHeight = useContext(ThreadDockHeightContext);
-  useLayoutEffect(() => {
-    if (!focused || !activeDockHeight) return;
-    activeDockHeight.value = controlsHeight; // SECONDFIRE: work-continuity
-    return () => {
-      activeDockHeight.value = 0;
-    };
-  }, [activeDockHeight, controlsHeight, focused]); // SECONDFIRE: work-continuity
-  const keyboard = useThreadKeyboard({ restoreOnFocus: Platform.OS === "android" });
-  const keyboardPadding = useAnimatedStyle(() => ({
-    paddingBottom: rootAvoidsKeyboard ? 0 : keyboard.height.value,
-  }));
-  const bottomInset = Math.max(dockHeight, readOnly && !statusHeight ? contentBottomInset : 0); // SECONDFIRE: work-continuity
+  // SECONDFIRE: original-name
+  const { setDockHeight, setStatusHeight, statusInset, keyboard, keyboardPadding, bottomInset } =
+    useThreadDock(focused, readOnly);
   const activeBotId = useRef(botId);
   activeBotId.current = botId;
   const activeGroupId = useRef(groupId);

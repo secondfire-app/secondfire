@@ -1,4 +1,4 @@
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { expect, it, vi } from "vitest";
 import {
   createRunWorkContinuation,

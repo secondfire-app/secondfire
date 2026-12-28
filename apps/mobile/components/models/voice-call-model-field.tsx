@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { CUSTOM_CALL_MODEL, useVoiceCallModel } from "@rakazo/chat-ui/voice-settings";
-import type { VoiceModelInfo } from "@rakazo/contracts";
+import { CUSTOM_CALL_MODEL, useVoiceCallModel } from "@secondfire/chat-ui/voice-settings";
+import type { VoiceModelInfo } from "@secondfire/contracts";
 import { TextInput, View } from "react-native";
 import { native, useThemedStyles } from "../../lib/native/native";
 import { createVoiceStyles } from "../../lib/voice/voice-settings-styles";

@@ -1,4 +1,4 @@
-import { mobileRadius, typeScale } from "@rakazo/ui-tokens";
+import { mobileRadius, typeScale } from "@secondfire/ui-tokens";
 import type { ReactNode } from "react";
 import { Children, Fragment, isValidElement } from "react";
 import type { PressableProps, TextInputProps } from "react-native";

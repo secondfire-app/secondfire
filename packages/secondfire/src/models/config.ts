@@ -1,5 +1,5 @@
-import { canonicalPiProviderId } from "@rakazo/contracts";
-import { readSecondfireEnv } from "@rakazo/core";
+import { canonicalPiProviderId } from "@secondfire/contracts";
+import { readSecondfireEnv } from "@secondfire/core";
 import * as z from "zod";
 
 export function loopbackEndpoint(raw: string, pathname?: string) {

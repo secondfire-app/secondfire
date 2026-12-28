@@ -1,14 +1,14 @@
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import * as adapters from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
+import * as adapters from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
 import {
   createLogger,
   createTestSink,
   getLogContext,
   installLogger,
   runWithLogContext,
-} from "@rakazo/logging";
+} from "@secondfire/logging";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { VoiceDeps } from "./voice.js";

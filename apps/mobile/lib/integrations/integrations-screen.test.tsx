@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { i18n } from "@lingui/core";
-import { MCP_OAUTH_CLIENT_REQUIRED } from "@rakazo/contracts";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred, flush } from "@rakazo/core/test-async";
+import { MCP_OAUTH_CLIENT_REQUIRED } from "@secondfire/contracts";
+import type { Deferred } from "@secondfire/core/test-async";
+import { deferred, flush } from "@secondfire/core/test-async";
 import type { ReactNode } from "react";
 import { act, createElement, useEffect, useSyncExternalStore } from "react";
 import type { Root } from "react-dom/client";

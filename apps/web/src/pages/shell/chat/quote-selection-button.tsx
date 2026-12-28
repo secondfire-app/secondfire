@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { selectionPlacement } from "@rakazo/core/page-review";
-import { Button, cn } from "@rakazo/ui-web";
+import { selectionPlacement } from "@secondfire/core/page-review";
+import { Button, cn } from "@secondfire/ui-web";
 import { TextQuote } from "lucide-react";
 import type { RefObject } from "react";
 import { memo, useLayoutEffect, useRef, useState } from "react";

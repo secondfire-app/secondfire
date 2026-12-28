@@ -1,5 +1,5 @@
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
-import type { OutgoingDraftDescriptor } from "@rakazo/adapter-kit";
+import type { OutgoingDraftDescriptor } from "@secondfire/adapter-kit";
 
 const EMAIL_TOOL_PATTERN = /(?:^|_)(?:send|reply(?:_to)?)_(?:e?mail|gmail_message)$/;
 const CHAT_TOOL_PATTERN = /(?:^|_)(?:slack|discord|teams)_(?:send|post)_message$/;

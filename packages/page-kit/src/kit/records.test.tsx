@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { PageCollectionField, PageRecord } from "@rakazo/contracts";
+import type { PageCollectionField, PageRecord } from "@secondfire/contracts";
 import type { ReactElement } from "react";
 import { act, useState } from "react";
 import { createRoot } from "react-dom/client";

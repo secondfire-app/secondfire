@@ -66,7 +66,7 @@ describePostgres("commitBotUpdate against a moving default avatar set (PostgreSQ
         data: {
           id: ids.userId,
           name: ids.userId,
-          email: `${ids.userId}@rakazo.test`,
+          email: `${ids.userId}@secondfire.test`,
           emailVerified: false,
           botAvatarSet: "organic",
         },

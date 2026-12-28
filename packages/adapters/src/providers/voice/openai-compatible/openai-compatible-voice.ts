@@ -8,15 +8,15 @@ import type {
   VoiceSynthesizeRequest,
   VoiceTranscribeRequest,
   VoiceVerifyResult,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   ConnectionSetupError,
   DEFAULT_COMPATIBLE_STT_MODEL,
   DEFAULT_COMPATIBLE_TTS_MODEL,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   parseModelHeaders,
-} from "@rakazo/contracts";
-import { deadlineSignal, isAbortError, isTimeoutError, redactSecrets } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { deadlineSignal, isAbortError, isTimeoutError, redactSecrets } from "@secondfire/core";
 import {
   assertAllowedOpenAiCompatibleRequestUrl,
   assertAllowedOpenAiCompatibleUrl,

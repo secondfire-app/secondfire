@@ -3,8 +3,8 @@ import { access, lstat, open, readFile, rename, unlink } from "node:fs/promises"
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
-import type { ServerUpdateRun } from "@rakazo/contracts";
-import type { ComposeUpdateStep, UpdateRequest } from "@rakazo/core";
+import type { ServerUpdateRun } from "@secondfire/contracts";
+import type { ComposeUpdateStep, UpdateRequest } from "@secondfire/core";
 import {
   chooseUpdateStrategy,
   commitImageTag,
@@ -33,12 +33,12 @@ import {
   selectLatestRelease,
   upsertEnvAssignments,
   validateUpdateRequest,
-} from "@rakazo/core";
-import { hasValidBearerToken } from "@rakazo/core/node/secrets-guard";
-import type { Logger } from "@rakazo/logging";
-import { bestEffort, SERVICE_NAMES } from "@rakazo/logging";
-import { createRootLogger } from "@rakazo/logging/axiom";
-import { requestLogging } from "@rakazo/logging/hono";
+} from "@secondfire/core";
+import { hasValidBearerToken } from "@secondfire/core/node/secrets-guard";
+import type { Logger } from "@secondfire/logging";
+import { bestEffort, SERVICE_NAMES } from "@secondfire/logging";
+import { createRootLogger } from "@secondfire/logging/axiom";
+import { requestLogging } from "@secondfire/logging/hono";
 import type { Context } from "hono";
 import { Hono } from "hono";
 import type { CommandResult, UpdaterCommandRunner } from "./host-command.js";

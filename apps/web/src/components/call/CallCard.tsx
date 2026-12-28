@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import { useNow } from "@rakazo/chat-ui/hooks";
-import { hangUpAndStop } from "@rakazo/core"; // SECONDFIRE: continuous-voice
-import { BotAvatar, Button, cn, defaultBotAvatarValue } from "@rakazo/ui-web";
+import { useNow } from "@secondfire/chat-ui/hooks";
+import { hangUpAndStop } from "@secondfire/core"; // SECONDFIRE: continuous-voice
+import { BotAvatar, Button, cn, defaultBotAvatarValue } from "@secondfire/ui-web";
 import { Captions, ChevronDown, Mic, MicOff, PhoneOff, Settings } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import {

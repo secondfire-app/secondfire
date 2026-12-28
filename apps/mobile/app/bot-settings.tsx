@@ -1,6 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { Bot, BotAvatarSet, ComputerMode, ThinkingLevel } from "@rakazo/contracts";
+import type { Bot, BotAvatarSet, ComputerMode, ThinkingLevel } from "@secondfire/contracts";
 import {
   BOT_DESCRIPTION_MAX_LENGTH,
   BOT_INSTRUCTIONS_MAX_LENGTH,
@@ -8,7 +8,7 @@ import {
   memberLimits,
   parseWardrobe,
   resolveBotAvatarSet,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   botLookState,
   botModelKey,
@@ -16,12 +16,12 @@ import {
   DEFAULT_BOT_AVATAR_COLOR,
   isServerUnreachable,
   MODEL_SEARCH_THRESHOLD,
-} from "@rakazo/core";
-import { localizeModelEntry } from "@rakazo/i18n/model-provider";
+} from "@secondfire/core";
+import { localizeModelEntry } from "@secondfire/i18n/model-provider";
 // SECONDFIRE: bot-computer-defaults
-import { computerModeSwitchNotice } from "@rakazo/i18n/secondfire-computer-defaults";
-import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
-import { typeScale } from "@rakazo/ui-tokens";
+import { computerModeSwitchNotice } from "@secondfire/i18n/secondfire-computer-defaults";
+import { thinkingLevelLabel } from "@secondfire/i18n/thinking-level";
+import { typeScale } from "@secondfire/ui-tokens";
 import type { NativeStackNavigationProp } from "expo-router";
 import { Stack, useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import type { Voice } from "expo-speech";

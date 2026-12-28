@@ -1,13 +1,13 @@
-import type { AgentRunModel } from "@rakazo/adapter-kit";
-import type { ModelTestResult, RunErrorKind } from "@rakazo/contracts";
-import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
+import type { AgentRunModel } from "@secondfire/adapter-kit";
+import type { ModelTestResult, RunErrorKind } from "@secondfire/contracts";
+import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@secondfire/contracts";
 import {
   ClientError,
   deadlineSignal,
   MODEL_REQUEST_LIMIT_ERROR,
   normalizeRunError,
   savedThinkingLevel,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { withChatCompletionsCompatibility } from "../runtime/chat-completions-compat.js";
 import { resolveRuntimeModel, thinkingLevelFor } from "../runtime/pi/pi-runtime-models.js";
 import { reliableModelStream } from "../runtime/pi/stream/pi-runtime-stream.js";

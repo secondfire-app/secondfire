@@ -5,17 +5,17 @@ import type {
   PluginMarketplaceEntry,
   PluginPart,
   PluginPreview,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   mcpServerConnection,
   mcpServerNeedsSignIn,
   PLUGIN_CATEGORIES,
   PluginPartSchema,
   PluginPreviewSchema,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { catalogItemKey } from "./connection-catalog.js";
 
-export { PLUGIN_CATEGORIES } from "@rakazo/contracts";
+export { PLUGIN_CATEGORIES } from "@secondfire/contracts";
 export type PluginCategory = (typeof PLUGIN_CATEGORIES)[number];
 
 /** The chip-less filter behind the uncategorized section's View all. */
@@ -434,7 +434,7 @@ export function curatedSkillDescription(installSource: string | undefined): stri
 type SkillEdit = { file: string; marker: string; from: string; to: string };
 
 /**
- * Rakazo's own edits to curated skills' files, by installed source, applied whenever a bot reads
+ * Secondfire's own edits to curated skills' files, by installed source, applied whenever a bot reads
  * one. Each `from` is copied from the pinned commit.
  */
 const CURATED_SKILL_EDITS: Record<string, readonly SkillEdit[]> = {
@@ -450,7 +450,7 @@ const CURATED_SKILL_EDITS: Record<string, readonly SkillEdit[]> = {
   ],
 };
 
-/** A skill's files as a bot reads them, with Rakazo's edits, and the files an edit no longer matches. */
+/** A skill's files as a bot reads them, with Secondfire's edits, and the files an edit no longer matches. */
 export function editCuratedSkillFiles(
   installSource: string | undefined,
   files: Record<string, string>,

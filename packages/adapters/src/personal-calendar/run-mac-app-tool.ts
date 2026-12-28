@@ -1,6 +1,6 @@
-import type { CalendarResponse } from "@rakazo/contracts";
-import { isCalendarOperation, LocationResults, NativeDeviceOperation } from "@rakazo/contracts";
-import { locationSecrets } from "@rakazo/core";
+import type { CalendarResponse } from "@secondfire/contracts";
+import { isCalendarOperation, LocationResults, NativeDeviceOperation } from "@secondfire/contracts";
+import { locationSecrets } from "@secondfire/core";
 import { uncertainEffectResult } from "../approvals/approval-effect.js";
 import { redactConnectorPayload } from "../integrations/connector-safety.js";
 import { macReadRefusal } from "../mac-messages/secondfire-mac-reads.js"; // SECONDFIRE: mac-reads

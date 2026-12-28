@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient } from "@secondfire/db";
 import { expect, it, vi } from "vitest";
 import { serializeModelSecret } from "./model-secret.js";
 import { notifyExpiringModelSignIns } from "./model-sign-in-expiry-notice.js";

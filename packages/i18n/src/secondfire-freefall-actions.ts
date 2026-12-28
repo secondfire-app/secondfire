@@ -1,6 +1,6 @@
 import { ph, t } from "@lingui/core/macro";
-import type { SecondfireFreefallActionKind } from "@rakazo/contracts";
-import { freefallLoginTitles } from "@rakazo/contracts";
+import type { SecondfireFreefallActionKind } from "@secondfire/contracts";
+import { freefallLoginTitles } from "@secondfire/contracts";
 import { pilotCardView } from "./secondfire/pilot-card.js";
 import { pilotSendSummary } from "./secondfire/pilot-send.js";
 

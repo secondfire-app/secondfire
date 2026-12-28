@@ -11,9 +11,9 @@ import type {
   VoiceTranscribeRequest,
   VoiceUsage,
   VoiceVerifyResult,
-} from "@rakazo/adapter-kit";
-import { VoiceAccountError } from "@rakazo/adapter-kit";
-import { deadlineSignal } from "@rakazo/core";
+} from "@secondfire/adapter-kit";
+import { VoiceAccountError } from "@secondfire/adapter-kit";
+import { deadlineSignal } from "@secondfire/core";
 import {
   readVoiceAudio,
   readVoiceJson,

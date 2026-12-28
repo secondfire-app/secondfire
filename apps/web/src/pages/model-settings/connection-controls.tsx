@@ -1,7 +1,7 @@
 import { ph } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { daysUntilSignInExpiry } from "@rakazo/core";
-import { cliSelfHostSetupAdvice } from "@rakazo/i18n/model-provider";
+import { daysUntilSignInExpiry } from "@secondfire/core";
+import { cliSelfHostSetupAdvice } from "@secondfire/i18n/model-provider";
 import {
   Button,
   Disclosure,
@@ -13,7 +13,7 @@ import {
   OptionSelect,
   Spinner,
   Switch,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { Check, Copy } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { SubscriptionSignInSteps } from "../../components/models/SubscriptionSignInSteps";

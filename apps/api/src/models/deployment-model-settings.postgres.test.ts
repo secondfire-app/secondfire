@@ -3,9 +3,9 @@ import {
   EncryptedSecretStore,
   loadAdminDeploymentConnection,
   matchingAdminDeploymentModel,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { asSystem, createDb } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { asSystem, createDb } from "@secondfire/db";
 import { expect, it, vi } from "vitest";
 import type { DeploymentModelSettingsDeps } from "./deployment-model-settings.js";
 import {

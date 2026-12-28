@@ -5,14 +5,14 @@ import type {
   UsageBreakdown,
   UsageBreakdownBot,
   UsageFigure,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   compatibleModelLabel,
   distinctModelLabels,
   visibleModelLabel,
-} from "@rakazo/contracts/model-backups";
-import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts/model-connections";
-import { canonicalPiProviderId } from "@rakazo/contracts/model-provider";
+} from "@secondfire/contracts/model-backups";
+import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@secondfire/contracts/model-connections";
+import { canonicalPiProviderId } from "@secondfire/contracts/model-provider";
 
 type ModelIdentity = UsageBreakdown["modelOptions"][number];
 type CatalogName = Pick<ModelCatalogEntry, "provider" | "id" | "label" | "providerName">;

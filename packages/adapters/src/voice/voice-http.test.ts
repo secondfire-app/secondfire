@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { VoiceAccountError } from "@rakazo/adapter-kit";
-import { ResponseTooLargeError } from "@rakazo/core";
+import { VoiceAccountError } from "@secondfire/adapter-kit";
+import { ResponseTooLargeError } from "@secondfire/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MAX_VOICE_JSON_BYTES,

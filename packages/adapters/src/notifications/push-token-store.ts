@@ -1,7 +1,7 @@
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem, withTransactionRetry } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsSystem, withTransactionRetry } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { advisoryLock } from "../locks/advisory-lock.js";
 import type { WebPushChannel } from "../providers/notifications/web-push/channel.js"; // SECONDFIRE: web-push
 import { webPushChannel } from "../providers/notifications/web-push/channel.js"; // SECONDFIRE: web-push

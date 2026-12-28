@@ -1,13 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { MeetingBot } from "@rakazo/chat-ui/in-person-meeting";
-import { canLeaveMeeting } from "@rakazo/contracts";
+import type { MeetingBot } from "@secondfire/chat-ui/in-person-meeting";
+import { canLeaveMeeting } from "@secondfire/contracts";
 import {
   meetingLinkNotice,
   meetingPlatformLabel,
   meetingStatusLabel,
   meetingTime,
-} from "@rakazo/i18n/meeting";
-import { Button, Input } from "@rakazo/ui-web";
+} from "@secondfire/i18n/meeting";
+import { Button, Input } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight, Mic } from "lucide-react";
 import { useState } from "react";

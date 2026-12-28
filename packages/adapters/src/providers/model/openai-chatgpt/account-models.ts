@@ -1,5 +1,5 @@
-import { isTimeoutError, readResponseWithin } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import { isTimeoutError, readResponseWithin } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 
 const MODELS_URL = "https://api.openai.com/v1/models";
 const TIMEOUT_MS = 12_000;

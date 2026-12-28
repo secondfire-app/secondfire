@@ -1,4 +1,4 @@
-import type { LogoAvatarActivity } from "@rakazo/core";
+import type { LogoAvatarActivity } from "@secondfire/core";
 import type { Ref } from "react";
 import { useId } from "react";
 import { useFlame } from "./use-flame.js";

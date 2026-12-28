@@ -1,5 +1,5 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
-import { CATALOG_APPROVAL_TOOL } from "@rakazo/contracts";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
+import { CATALOG_APPROVAL_TOOL } from "@secondfire/contracts";
 import { expect, it } from "vitest";
 import { catalogApprovalRequest } from "../../../approvals/approval-effect.js";
 import type { RunContext } from "../../assembly/run-context.js";

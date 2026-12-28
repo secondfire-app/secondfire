@@ -6,9 +6,9 @@ import type {
   RealtimeVoiceEvent,
   RealtimeVoiceSession,
   RealtimeVoiceSessionRequest,
-} from "@rakazo/adapter-kit";
-import { newClientId, settleWithTimeout } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { newClientId, settleWithTimeout } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import WebSocket from "ws";
 import { HeldReply } from "./secondfire-held-reply.js"; // SECONDFIRE: call-answer
 import { VoiceProviderUnavailableError, voiceRequestError } from "./voice-http.js";

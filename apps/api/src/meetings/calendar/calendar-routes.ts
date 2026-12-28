@@ -1,5 +1,5 @@
-import type { MeetingCalendarService } from "@rakazo/adapters";
-import type { Actor, MeetingCalendarOAuthError } from "@rakazo/contracts";
+import type { MeetingCalendarService } from "@secondfire/adapters";
+import type { Actor, MeetingCalendarOAuthError } from "@secondfire/contracts";
 import {
   DESKTOP_MEETING_CALENDAR_DENIED,
   DESKTOP_MEETING_CALENDAR_FAILED,
@@ -10,8 +10,8 @@ import {
   MEETING_CALENDAR_RETURN_PARAM,
   MOBILE_MEETING_CALENDAR_CALLBACK_URL,
   secondfireMobileReturns, // SECONDFIRE: distribution
-} from "@rakazo/contracts";
-import { ClientError, isSecondfirePilot } from "@rakazo/core"; // SECONDFIRE: distribution
+} from "@secondfire/contracts";
+import { ClientError, isSecondfirePilot } from "@secondfire/core"; // SECONDFIRE: distribution
 import type { Hono } from "hono";
 import { clientErrorStatus } from "../../client-error-status.js";
 import { readBoundedBody } from "../../http/http-body.js";

@@ -1,21 +1,21 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ModelSignInCancelReason, SettingsScope } from "@rakazo/contracts";
+import type { ModelSignInCancelReason, SettingsScope } from "@secondfire/contracts";
 import {
   connectedModelLabel,
   modelConnectionNames,
   modelRoleChoiceKey,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   savedCompatibleEndpointMatches,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   catalogEntryFor,
   connectionModels,
   connectionServesModel,
   isFirstModelConnection,
   popularModelProvidersFirst,
-} from "@rakazo/core";
-import { localizeModelEntry, moreModelsSection } from "@rakazo/i18n/model-provider";
-import { Button, Disclosure, FormActions, SectionHeading, Spinner } from "@rakazo/ui-web";
+} from "@secondfire/core";
+import { localizeModelEntry, moreModelsSection } from "@secondfire/i18n/model-provider";
+import { Button, Disclosure, FormActions, SectionHeading, Spinner } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Unplug, X } from "lucide-react";
 import type { ReactNode } from "react";

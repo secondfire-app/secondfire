@@ -1,5 +1,5 @@
-import type { AppIcon } from "@rakazo/contracts";
-import { DEFAULT_APP_ICON, isAppIcon } from "@rakazo/contracts";
+import type { AppIcon } from "@secondfire/contracts";
+import { DEFAULT_APP_ICON, isAppIcon } from "@secondfire/contracts";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import type { ImageSourcePropType } from "react-native";
 

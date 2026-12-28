@@ -4,7 +4,7 @@ import type {
   PaidServiceCallResult,
   PaidServiceInput,
   PaidServiceProvider,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import { TregPaidServiceProvider } from "../providers/paid-service/treg/treg-paid-services.js";
 
 const FAKE_SERVICES: PaidService[] = [

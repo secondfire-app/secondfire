@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/server";
-import { stopGuestPilot } from "@rakazo/adapters"; // SECONDFIRE: freefall-engine
-import { organizationInvitationEmail } from "@rakazo/auth";
-import { ClientError } from "@rakazo/core";
+import { stopGuestPilot } from "@secondfire/adapters"; // SECONDFIRE: freefall-engine
+import { organizationInvitationEmail } from "@secondfire/auth";
+import { ClientError } from "@secondfire/core";
 import {
   acceptOrganizationInvitation,
   addOrganizationAllowedDomain,
@@ -27,8 +27,8 @@ import {
   setMemberBudget,
   setOrganizationMemberRole,
   setOrganizationPolicy,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 // SECONDFIRE: web-alias-access
 import {
   acceptWebAliasOrganizationInvitation,
@@ -36,7 +36,7 @@ import {
   previewWebAliasOrganizationInvitation,
   webAliasConfinesToDesignatedSpace, // SECONDFIRE: web-alias-access
   webAliasInvitationUrl,
-} from "@rakazo/secondfire/web-alias-access";
+} from "@secondfire/secondfire/web-alias-access";
 import { deleteOrganization } from "../account/account-deletion.js";
 import { invitationRecipientKey, sendInvitationEmail } from "../email/invitation-email.js";
 import type { RouterDeps } from "../router.js";

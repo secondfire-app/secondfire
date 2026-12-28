@@ -1,6 +1,6 @@
-import { Button } from "@rakazo/ui-web/components/ui/button";
-import { ChatCard } from "@rakazo/web/src/components/messages/ChatCard";
-import { OptionRow } from "@rakazo/web/src/components/messages/OptionRow";
+import { Button } from "@secondfire/ui-web/components/ui/button";
+import { ChatCard } from "@secondfire/web/src/components/messages/ChatCard";
+import { OptionRow } from "@secondfire/web/src/components/messages/OptionRow";
 import { Fragment, useEffect, useRef } from "react";
 import type { Language } from "../copy";
 import { people } from "../copy";

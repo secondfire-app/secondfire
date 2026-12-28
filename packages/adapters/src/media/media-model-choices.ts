@@ -3,12 +3,12 @@ import type {
   MediaModelRole,
   MediaModelRoleView,
   MediaModelsView,
-} from "@rakazo/contracts";
-import { distinctConnectionNames } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { ModelRoleTarget, ModelRoleWriteTarget, PrismaClient } from "@rakazo/db";
-import { getModelRole, updateModelRole } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { distinctConnectionNames } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { ModelRoleTarget, ModelRoleWriteTarget, PrismaClient } from "@secondfire/db";
+import { getModelRole, updateModelRole } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { isMediaModelId } from "./images-api.js";
 import type { MediaModelOption } from "./media-models.js";
 import type { MediaConnection } from "./media-sources.js";

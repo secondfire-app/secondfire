@@ -5,15 +5,15 @@ import type {
   BillingSubscriptionStatus,
   StoreBillingProvider,
   StorePurchase,
-} from "@rakazo/adapter-kit";
-import { BILLING_REQUEST_TIMEOUT_MS } from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
+import { BILLING_REQUEST_TIMEOUT_MS } from "@secondfire/adapter-kit";
 import {
   APP_STORE_TOKEN_PREFIX,
   GOOGLE_PLAY_OWN_KEY,
   googlePlayPlanForBasePlan,
   googlePlaySubscriptionsUrl,
-} from "@rakazo/contracts";
-import { readBoundedJsonResponse } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { readBoundedJsonResponse } from "@secondfire/core";
 import { z } from "zod";
 import { storeSubscriptionSnapshot } from "../../../billing/store-snapshot.js";
 

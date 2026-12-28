@@ -3,8 +3,8 @@ import type {
   ConnectorCatalogItem,
   ManagedConnectorProvider,
   ToolSearchHit,
-} from "@rakazo/adapter-kit";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { bestEffort } from "@secondfire/logging";
 import { appendPresetsOutsideCatalog } from "../../integrations/connect-app.js";
 import type { ToolSearchSource } from "./tool-search.js";
 

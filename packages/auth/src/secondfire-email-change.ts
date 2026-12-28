@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
-import { IDENTITY_CONFIRMATION_REQUIRED } from "@rakazo/contracts";
-import { isMessagingEmail } from "@rakazo/core";
+import type { TransactionalEmailProvider } from "@secondfire/adapter-kit";
+import { IDENTITY_CONFIRMATION_REQUIRED } from "@secondfire/contracts";
+import { isMessagingEmail } from "@secondfire/core";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { sessionForAuthHook } from "./account-security.js";

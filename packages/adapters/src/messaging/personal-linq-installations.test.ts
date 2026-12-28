@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
-import type { AdapterContext, SecretStore } from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { AdapterContext, SecretStore } from "@secondfire/adapter-kit";
+import type { Actor } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { deploymentMessagingCodecs } from "./deployment-messaging-codecs.js";
 import {

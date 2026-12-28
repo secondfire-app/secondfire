@@ -1,4 +1,4 @@
-# Self-hosting Rakazo
+# Self-hosting Secondfire
 
 Run the API, worker, web app, database and bot computers on a machine you control.
 Other self-hosted AI agents are compared on the [self-hosted AI agent](https://rakazo.com/self-hosted-ai-agent/#other-agents) page.
@@ -7,11 +7,11 @@ The signed-in product is a long-running API, a Graphile Worker, Postgres, and a 
 
 English | [简体中文](./zh-CN/self-host.md)
 
-Already running Rakazo? [Find setup instructions for optional features](#configure-and-operate).
+Already running Secondfire? [Find setup instructions for optional features](#configure-and-operate).
 
 ## Hosting platforms
 
-The quickest way to run Rakazo is a DigitalOcean Droplet with Rakazo preinstalled. It comes with HTTPS and a private sign-up link for the first account.
+The quickest way to run Secondfire is a DigitalOcean Droplet with Secondfire preinstalled. It comes with HTTPS and a private sign-up link for the first account.
 
 [![Deploy to DigitalOcean](https://www.deploytodo.com/do-btn-blue.svg)](https://marketplace.digitalocean.com/apps/rakazo?refcode=de7fd0239eb7&action=deploy)
 
@@ -22,7 +22,7 @@ The button is a referral link. Other one-click options:
 
 ## What you need
 
-- A server with 2 vCPUs and 4 GB of RAM. Rakazo itself uses about 1 GB; each running bot computer
+- A server with 2 vCPUs and 4 GB of RAM. Secondfire itself uses about 1 GB; each running bot computer
   can use up to 2 GB (`RAKAZO_COMPUTER_MEMORY`), so add memory for several busy bots or use a
   remote computer provider.
 - Docker Engine 26 or newer with the Compose plugin, curl and OpenSSL. On Linux, running the
@@ -54,7 +54,7 @@ the newest stable release for `latest`. Other tags, such as `edge`, use `main`.
 
 **Use local Docker computers only for personal, single-user installs.** For shared or production
 instances, [choose a remote computer provider](./self-host-sandbox-providers.md#quick-pick) before
-inviting users. You can still run Rakazo itself with Docker Compose.
+inviting users. You can still run Secondfire itself with Docker Compose.
 
 `SANDBOX_PROVIDER` defaults to `docker`. The images Compose file runs a sandbox supervisor
 (from the app image, on the internal network only) and pulls `ghcr.io/elie222/rakazo/computer`.
@@ -113,7 +113,7 @@ generated one, so set it before the first start or not at all: a changed databas
 `ENCRYPTION_KEY` breaks an existing install.
 
 Set `RAKAZO_PUBLIC_URL` to the address people open, such as `https://app.example.com`, whenever
-they reach Rakazo by anything but `127.0.0.1`: it sets `BETTER_AUTH_URL`, `WEB_ORIGIN` and `API_URL`
+they reach Secondfire by anything but `127.0.0.1`: it sets `BETTER_AUTH_URL`, `WEB_ORIGIN` and `API_URL`
 and allows its host, and without it the app refuses that address. Optional variables:
 
 - `OPENROUTER_API_KEY`, or add a model in the app after signup.
@@ -121,7 +121,7 @@ and allows its host, and without it the app refuses that address. Optional varia
   When the panel's proxy reaches the `web` service on port 5173 over Docker's network, leave it.
   To open the app directly at the server's address, set `RAKAZO_WEB_BIND=0.0.0.0` and
   `RAKAZO_PUBLIC_URL=http://<server-address>:5173`. That serves sign-in over plain HTTP, so use it
-  only to try Rakazo and put TLS in front before real use.
+  only to try Secondfire and put TLS in front before real use.
 
 The `secrets` volume holds `ENCRYPTION_KEY`, so back it up with the database: encrypted content
 cannot be read without it. Removing the stack's volumes deletes both.
@@ -139,12 +139,12 @@ If the installer, Compose downloads, or image pulls are blocked, use the
 Hosts such as DigitalOcean, Vultr, Akamai (Linode), Hetzner and Hostinger take a cloud-init
 "user data" script when you create a server. Create an Ubuntu 22.04 or newer server of the
 [size above](#what-you-need), paste [`infra/cloud-init/user-data.yaml`](../infra/cloud-init/user-data.yaml)
-into that field, and Rakazo installs itself into `/opt/rakazo` on first boot with no SSH.
+into that field, and Secondfire installs itself into `/opt/rakazo` on first boot with no SSH.
 `/var/log/cloud-init-output.log` shows progress.
 
 Its two settings are optional. `OPENROUTER_API_KEY` gives everyone a model; user data stays readable
 from the host's metadata service, so you may prefer to connect a model in the app instead. Without
-`RAKAZO_DOMAIN`, Rakazo listens only on the server's loopback: open an SSH tunnel with
+`RAKAZO_DOMAIN`, Secondfire listens only on the server's loopback: open an SSH tunnel with
 `ssh -N -L 5173:127.0.0.1:5173 root@SERVER_IP` and browse to `http://127.0.0.1:5173`.
 
 To serve it publicly, point a domain's DNS at the server and run:
@@ -191,7 +191,7 @@ Do not publish Postgres on a public interface.
 
 ## Local (source checkout)
 
-Same as the README quick start: `.env` from `.env.example`, `pnpm sandbox:build`, `pnpm dev`, then the URL it prints ([http://127.0.0.1:5173](http://127.0.0.1:5173) by default, or `http://localhost:5173` — both loopback hosts are trusted). Electron: `pnpm --filter @rakazo/desktop dev` while that stack is up, choosing **Existing instance** with that address. The desktop app's **This computer** option manages a separate local stack, using port 45173 by default so it can run alongside `pnpm dev`. If that port is occupied, the app selects and remembers another loopback port. All desktop traffic uses the web origin. That server is only reachable from the same computer, so phones can't connect to it; see [Desktop "This computer" servers](./self-host-clients.md#desktop-this-computer-servers).
+Same as the README quick start: `.env` from `.env.example`, `pnpm sandbox:build`, `pnpm dev`, then the URL it prints ([http://127.0.0.1:5173](http://127.0.0.1:5173) by default, or `http://localhost:5173` — both loopback hosts are trusted). Electron: `pnpm --filter @secondfire/desktop dev` while that stack is up, choosing **Existing instance** with that address. The desktop app's **This computer** option manages a separate local stack, using port 45173 by default so it can run alongside `pnpm dev`. If that port is occupied, the app selects and remembers another loopback port. All desktop traffic uses the web origin. That server is only reachable from the same computer, so phones can't connect to it; see [Desktop "This computer" servers](./self-host-clients.md#desktop-this-computer-servers).
 
 On Apple silicon Macs with macOS 26 or later, builds that include a server bundle can run this stack without Docker. Fresh setups use this path, downloading the server and computer runtime as needed. Existing Docker setups are offered a move while Docker is running; **Keep Docker** preserves the Docker path. Moving copies the bots and data and stops the old Docker stack without removing it. The Docker-free server stops when the desktop app quits.
 
@@ -207,7 +207,7 @@ Compose bot homes mount only their own subdirectory of the application volume us
 
 One DigitalOcean API token can run bot computers, app integrations and models, with no other
 vendor. A [server admin](./self-host-accounts.md#server-admin-setup) pastes it once in
-**Admin → Server defaults → DigitalOcean → Connect**. Rakazo checks the token and saves it as:
+**Admin → Server defaults → DigitalOcean → Connect**. Secondfire checks the token and saves it as:
 
 - the computer provider: bot computers run as
   [DigitalOcean sandboxes](./self-host-sandbox-providers.md#digitalocean-computers);
@@ -216,7 +216,7 @@ vendor. A [server admin](./self-host-accounts.md#server-admin-setup) pastes it o
   the DigitalOcean model already chosen);
 - the [Action Gateway](./self-host-integrations.md#apps-and-connectors) provider for apps.
 
-If another computer provider or default model was chosen before, Rakazo asks before replacing it.
+If another computer provider or default model was chosen before, Secondfire asks before replacing it.
 **Disconnect** puts all three back to the server's own defaults. The row shows when the server
 can choose computers in Admin (`COMPUTER_SETTINGS_ENABLED=true`, which the DigitalOcean
 Marketplace image sets) and the default model is not set by model credits.
@@ -237,7 +237,7 @@ the deployment model switch to DigitalOcean only through the two settings above,
 
 ### What it costs
 
-Rakazo is free; DigitalOcean bills your team. An example for one person running their own server,
+Secondfire is free; DigitalOcean bills your team. An example for one person running their own server,
 at December 2026 prices:
 
 |                                | Light use               | Daily use                 |
@@ -248,7 +248,7 @@ at December 2026 prices:
 | **Total a month**              | **about $33**           | **about $62**             |
 
 A task here is about 50,000 input and 2,000 output tokens. Cached input costs a fifth as much, so
-long conversations often cost less. Most tasks never open the computer, and Rakazo pauses it when
+long conversations often cost less. Most tasks never open the computer, and Secondfire pauses it when
 idle. Sandboxes bill per second, at most $0.126 an hour; a running computer that is waiting pays
 only for memory, about $0.04 an hour, and a paused one only for storage. Action Gateway costs $0.10
 per 1,000 app actions. Check [DigitalOcean's pricing](https://www.digitalocean.com/pricing) for
@@ -404,4 +404,4 @@ paths or message content; servers, bots and runs appear only as short hashes.
 
 When a user asks their bot to report a bug or send feedback, the report is saved on your server
 in the `feedback_reports` table, with the chat, bot and run it came from. Nothing is sent to the
-Rakazo project.
+Secondfire project.

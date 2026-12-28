@@ -1,5 +1,5 @@
-import type { CredentialProxyProvider, CredentialProxySignUp } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
+import type { CredentialProxyProvider, CredentialProxySignUp } from "@secondfire/adapter-kit";
+import { deferred } from "@secondfire/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import type { RunContext } from "../runs/assembly/run-context.js";
 import type { ToolCall } from "../runs/tools/run-tool-gate.js";

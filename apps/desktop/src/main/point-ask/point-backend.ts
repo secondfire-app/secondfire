@@ -3,9 +3,9 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline";
-import type { HostScreenScope, ScreenDestination } from "@rakazo/adapters/host-screen";
-import { deadlineSignal, isPrivateSurface, sliceWellFormed } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import type { HostScreenScope, ScreenDestination } from "@secondfire/adapters/host-screen";
+import { deadlineSignal, isPrivateSurface, sliceWellFormed } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import { app, screen } from "electron";
 import type { LinuxDesktop, LinuxWindow } from "./linux.js";
 import {

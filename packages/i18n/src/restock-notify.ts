@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
-import type { ProductItem } from "@rakazo/contracts";
-import { restockNotifyTarget } from "@rakazo/core";
+import type { ProductItem } from "@secondfire/contracts";
+import { restockNotifyTarget } from "@secondfire/core";
 
 /** What a member's composer offers to send to watch a sold-out item, or nothing without a link. */
 export function restockNotifyText(

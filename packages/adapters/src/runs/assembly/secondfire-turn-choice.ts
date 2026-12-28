@@ -1,6 +1,6 @@
-import { guestRestrictedTools } from "@rakazo/secondfire/guest-tools";
-import { pilotWorkspaceAppEnabled } from "@rakazo/secondfire/runtime";
-import { pilotRunChoiceForTurn } from "@rakazo/secondfire/turn-choice";
+import { guestRestrictedTools } from "@secondfire/secondfire/guest-tools";
+import { pilotWorkspaceAppEnabled } from "@secondfire/secondfire/runtime";
+import { pilotRunChoiceForTurn } from "@secondfire/secondfire/turn-choice";
 import { ensureDynamicCatalogModel } from "../../runtime/pi/models/secondfire-dynamic-catalog.js";
 import type { RunHold } from "../lifecycle/run-attempt.js";
 import type { ConnectedRun, RunRecords, SavedTurn } from "./run-assembly-records.js";

@@ -1,5 +1,5 @@
-import { FIRST_BOT_SPAWN_KEY } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import { FIRST_BOT_SPAWN_KEY } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import type { Experiments } from "../analytics/experiments.js";
 
 const OFFER_WINDOW_MS = 72 * 60 * 60 * 1000;

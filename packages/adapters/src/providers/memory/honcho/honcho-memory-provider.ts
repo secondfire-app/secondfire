@@ -7,8 +7,8 @@ import type {
   SemanticMemoryResponse,
   SemanticMemoryResult,
   SemanticMemorySaveRequest,
-} from "@rakazo/adapter-kit";
-import { byteLength, withAbort } from "@rakazo/core";
+} from "@secondfire/adapter-kit";
+import { byteLength, withAbort } from "@secondfire/core";
 import {
   assertLocalServiceBaseUrlSync,
   LocalServiceHost,
@@ -70,7 +70,7 @@ export function honchoBotPeerId(botId: string): string {
   return honchoResourceId(`${BOT_PEER_PREFIX}${botId}`);
 }
 
-/** Peer IDs Rakazo creates and writes to: the shared Space peer and every bot peer. */
+/** Peer IDs Secondfire creates and writes to: the shared Space peer and every bot peer. */
 export function isReservedHonchoPeerId(peerId: string): boolean {
   return peerId === SHARED_PEER_ID || peerId.startsWith(BOT_PEER_PREFIX);
 }
@@ -113,7 +113,7 @@ function parseHonchoConnection(
   if (userPeerId && !/^[A-Za-z0-9_-]{1,512}$/.test(userPeerId)) {
     throw new Error("userPeerId may contain only letters, digits, '_' and '-'");
   }
-  // Rakazo writes to its own peers, so a user peer that aliases one would not stay read-only.
+  // Secondfire writes to its own peers, so a user peer that aliases one would not stay read-only.
   if (userPeerId && isReservedHonchoPeerId(userPeerId)) {
     // SECONDFIRE: brand
     throw new Error("userPeerId uses a peer ID reserved for Secondfire");
@@ -319,7 +319,7 @@ export class HonchoMemoryProvider implements SemanticMemoryProvider {
       perspectives.map(async ({ entity, ...perspective }) => {
         const [result, conclusions] = await Promise.all([
           honchoPeerChat(connection.value, workspaceId, perspective, context.signal),
-          // Only Rakazo's own facts are cited, so forget never reaches the user peer.
+          // Only Secondfire's own facts are cited, so forget never reaches the user peer.
           observers.includes(entity)
             ? queryHonchoConclusions(
                 connection.value,
@@ -391,7 +391,7 @@ export class HonchoMemoryProvider implements SemanticMemoryProvider {
     context: AdapterContext,
   ): Promise<SemanticMemoryResponse> {
     if (request.source.kind === "history") {
-      // Compaction summaries stay in Rakazo; Honcho holds durable facts only.
+      // Compaction summaries stay in Secondfire; Honcho holds durable facts only.
       return { ok: true, value: undefined };
     }
     const content = request.content.trim();

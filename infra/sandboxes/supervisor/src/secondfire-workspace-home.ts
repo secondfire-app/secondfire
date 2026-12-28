@@ -3,7 +3,7 @@ import {
   managedHomeAliasCommand,
   managedHomePrefix,
   resolveManagedHomePath,
-} from "@rakazo/core/node/desktop-runtime";
+} from "@secondfire/core/node/desktop-runtime";
 import type Docker from "dockerode";
 import { runContainerCommand } from "./exec.js";
 import { normalizeWorkspaceRelative } from "./supervisor-logic.js";

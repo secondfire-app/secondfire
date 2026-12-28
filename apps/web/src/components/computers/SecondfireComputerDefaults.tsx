@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ComputerDefaultScope, ComputerMode } from "@rakazo/contracts";
-import { writeSaved } from "@rakazo/core/query";
-import { computerDefaultOptions } from "@rakazo/i18n/secondfire-computer-defaults";
-import { OptionSelect, toast } from "@rakazo/ui-web";
+import type { ComputerDefaultScope, ComputerMode } from "@secondfire/contracts";
+import { writeSaved } from "@secondfire/core/query";
+import { computerDefaultOptions } from "@secondfire/i18n/secondfire-computer-defaults";
+import { OptionSelect, toast } from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SpaceQueries } from "../../lib/query/query";
 import { useSave, useSpaceQueries } from "../../lib/query/query";

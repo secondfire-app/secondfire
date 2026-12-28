@@ -8,12 +8,12 @@ import type {
   SecretCleanupKind,
   SecretPutOptions,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import { SecretNotFoundError } from "@rakazo/adapter-kit";
-import { deadlineSignal } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { Prisma, runAsSystem } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { SecretNotFoundError } from "@secondfire/adapter-kit";
+import { deadlineSignal } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { Prisma, runAsSystem } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { credentialDigest } from "./credential-digest.js";
 import holderColumns from "./secret-holder-columns.json" with { type: "json" };
 

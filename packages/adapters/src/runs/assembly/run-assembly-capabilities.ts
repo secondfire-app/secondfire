@@ -1,6 +1,6 @@
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
-import { disabledBuiltinToolSet } from "@rakazo/contracts";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import type { MessageBlock } from "@secondfire/contracts";
+import { disabledBuiltinToolSet } from "@secondfire/contracts";
 import {
   chatAppConnectNote, // SECONDFIRE: command-lab
   isAppConnectionFollowUp,
@@ -11,14 +11,14 @@ import {
   messagingChannelPrivacyBlock,
   messagingDmSurfaceNote,
   nonOwnerChatPrivacyBlock,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   mayBeChannelMessage,
   mayCreateBots,
   PrivateChatComputerOffError,
   parseComputerMode,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { createApprovedEffectReplayQueue } from "../../approvals/approval-effect.js";
 import { replayOutsideText, taskPromptIsOutside } from "../../approvals/review-target-sources.js";
 import { loadGroupContext } from "../../bots/group-handoff.js";

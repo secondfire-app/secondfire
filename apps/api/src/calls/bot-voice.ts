@@ -1,9 +1,9 @@
-import type { AdapterContext, VoiceProvider } from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
-import { withAbort } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { IsolationError, safeIsSpaceOwner, visibleBotWhere } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { AdapterContext, VoiceProvider } from "@secondfire/adapter-kit";
+import type { Actor } from "@secondfire/contracts";
+import { withAbort } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { IsolationError, safeIsSpaceOwner, visibleBotWhere } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import type { DeploymentVoice } from "../voice/deployment-config.js";
 import { createVoiceCatalogCache } from "./voice-catalog-cache.js";
 

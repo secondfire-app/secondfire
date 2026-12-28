@@ -7,15 +7,15 @@ import type {
   ArtifactStore,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import { runJobKey } from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
+import { runJobKey } from "@secondfire/adapter-kit";
 import {
   asSystem,
   bootstrapUserSpace,
   createDb,
   createSpaceForMember,
   runAsTenant,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { deleteSpaceWithContent } from "./space-deletion.js";
 

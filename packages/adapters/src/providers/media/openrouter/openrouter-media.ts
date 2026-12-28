@@ -4,10 +4,10 @@ import type {
   MediaGenerationInput,
   MediaGenerationProvider,
   MediaVideoJob,
-} from "@rakazo/adapter-kit";
-import { MediaGenerationError } from "@rakazo/adapter-kit";
-import { deadlineSignal, ResponseTooLargeError } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { MediaGenerationError } from "@secondfire/adapter-kit";
+import { deadlineSignal, ResponseTooLargeError } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import { z } from "zod";
 import {
   checkMediaModelId,

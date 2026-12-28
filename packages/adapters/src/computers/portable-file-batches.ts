@@ -1,4 +1,4 @@
-import type { PortableFile } from "@rakazo/adapter-kit";
+import type { PortableFile } from "@secondfire/adapter-kit";
 import { shouldSkipPortableWorkspaceFile } from "../storage/workspace-save-policy.js";
 
 export const PORTABLE_TRANSFER_BATCH_BYTES = 8 * 1024 * 1024;

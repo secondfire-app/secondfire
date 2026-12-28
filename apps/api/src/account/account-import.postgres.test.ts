@@ -7,11 +7,11 @@ import type {
   ArtifactStore,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import { LocalAgentHomeStore } from "@rakazo/adapters";
-import type { AccountExportRecord, Actor } from "@rakazo/contracts";
-import { PAGE_SOURCE_MAX_BYTES } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { LocalAgentHomeStore } from "@secondfire/adapters";
+import type { AccountExportRecord, Actor } from "@secondfire/contracts";
+import { PAGE_SOURCE_MAX_BYTES } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 // SECONDFIRE: bot-computer-defaults
 import {
   asSystem,
@@ -19,7 +19,7 @@ import {
   createDb,
   createOrganizationForUser,
   saveComputerDefault,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { importAccount } from "./account-import.js";
 import {
@@ -334,7 +334,7 @@ describePostgres("account import (PostgreSQL)", () => {
   const actor: Actor = {
     userId,
     spaceId: baseSpaceId,
-    email: `${userId}@rakazo.test`,
+    email: `${userId}@secondfire.test`,
     isDeploymentOwner: false,
   };
   const stored = new Map<string, Uint8Array>();

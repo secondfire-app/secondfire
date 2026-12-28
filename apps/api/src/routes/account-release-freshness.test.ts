@@ -16,10 +16,10 @@ it.each([
     NODE_ENV: "test",
     DATABASE_URL: "postgres://localhost/test",
     GIT_SHA: "a".repeat(40),
-    RAKAZO_ADMIN_EMAILS: "admin@rakazo.test",
+    RAKAZO_ADMIN_EMAILS: "admin@secondfire.test",
     RELEASE_CHECK_ENABLED: check.setting,
   });
-  const admin = { email: "admin@rakazo.test", emailVerified: true, deactivatedAt: null };
+  const admin = { email: "admin@secondfire.test", emailVerified: true, deactivatedAt: null };
   const client = createRouterClient(
     createRouter({
       prisma: {

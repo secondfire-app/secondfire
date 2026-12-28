@@ -1,7 +1,7 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { CapabilityInstall, ConnectionCatalogItem } from "@rakazo/contracts";
-import { SUBMIT_PLUGIN_URL } from "@rakazo/contracts";
+import type { CapabilityInstall, ConnectionCatalogItem } from "@secondfire/contracts";
+import { SUBMIT_PLUGIN_URL } from "@secondfire/contracts";
 import {
   addedMcpEndpoints,
   browsablePlugins,
@@ -22,11 +22,11 @@ import {
   pluginBrands,
   pluginCategories,
   presetsOutsideCatalog,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   localizeSecondfireIntegrationCopy,
   pluginCategoryLabel,
-} from "@rakazo/i18n/plugin-catalog"; // SECONDFIRE: translations
+} from "@secondfire/i18n/plugin-catalog"; // SECONDFIRE: translations
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";

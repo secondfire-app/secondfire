@@ -1,12 +1,12 @@
-import type { AgentRuntime, ArtifactStore } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { AgentRuntime, ArtifactStore } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
 import {
   accountPreferencesChangesScope,
   auditActionFilter,
   recordAuditEvent,
   runAsSystem,
   runAsTenant,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import type { Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import * as z from "zod";

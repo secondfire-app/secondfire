@@ -1,11 +1,11 @@
-import type { BotAvatarSet, BotColorDef } from "@rakazo/contracts";
+import type { BotAvatarSet, BotColorDef } from "@secondfire/contracts";
 import {
   BOT_COLOR_LIST,
   BOT_COLORS,
   isIllustratedSet,
   parseBotAvatarValue,
-} from "@rakazo/contracts";
-import type { AvatarEyes, LogoAvatarActivity } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { AvatarEyes, LogoAvatarActivity } from "@secondfire/core";
 import {
   avatarEyeRects,
   avatarIdentitySeed,
@@ -24,10 +24,10 @@ import {
   SHIPPED_BOT_AVATAR_SHAPES,
   SHIPPED_BOT_AVATAR_VIEWBOX,
   shippedBotAvatarShapePath,
-} from "@rakazo/core";
+} from "@secondfire/core";
 // SECONDFIRE: brand
-import { isSecondfireRenderer, SecondfireLogo } from "@rakazo/secondfire-brand/web";
-import { proactiveStar } from "@rakazo/ui-tokens";
+import { isSecondfireRenderer, SecondfireLogo } from "@secondfire/secondfire-brand/web";
+import { proactiveStar } from "@secondfire/ui-tokens";
 import type { ComponentProps, CSSProperties } from "react";
 import { lazy, memo, Suspense, useLayoutEffect, useMemo, useState } from "react";
 import { useBotAvatarActivity } from "./bot-avatar-activity.js";
@@ -159,7 +159,7 @@ function AvatarFace({
     return (
       <div
         ref={ref}
-        className={cn("rakazo-bot-avatar relative shrink-0 select-none", className)}
+        className={cn("secondfire-bot-avatar relative shrink-0 select-none", className)}
         data-working={isWorking}
         style={{ width: size, height: size }}
       >
@@ -174,7 +174,7 @@ function AvatarFace({
             />
           </Suspense>
         ) : (
-          <div className="rakazo-bot-avatar-picture relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-border bg-secondary">
+          <div className="secondfire-bot-avatar-picture relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-border bg-secondary">
             <img
               src={imageUrl}
               alt=""
@@ -185,7 +185,7 @@ function AvatarFace({
         )}
         {isWorking ? (
           <svg
-            className="rakazo-bot-avatar-ring rakazo-bot-avatar-ring-working absolute pointer-events-none"
+            className="secondfire-bot-avatar-ring secondfire-bot-avatar-ring-working absolute pointer-events-none"
             style={{
               inset: -4,
               width: size + 8,
@@ -251,7 +251,7 @@ function AvatarFace({
   );
 }
 
-/** Only live Rakazo consumers subscribe to public activity updates. */
+/** Only live Secondfire consumers subscribe to public activity updates. */
 function LiveLogoAvatar({
   status,
   ...props
@@ -283,7 +283,7 @@ function OrganicAvatar({
       viewBox={ORGANIC_AVATAR_VIEWBOX}
       eyes={ORGANIC_AVATAR_EYES}
       eyeTilt={organicAvatarEyeTilt(seed)}
-      className={cn("rakazo-organic-avatar", className)}
+      className={cn("secondfire-organic-avatar", className)}
     />
   );
 }
@@ -356,7 +356,7 @@ function MascotAvatar({
       ref={ref}
       viewBox={viewBox}
       aria-hidden="true"
-      className={cn("rakazo-mascot-avatar overflow-visible select-none", className)}
+      className={cn("secondfire-mascot-avatar overflow-visible select-none", className)}
       data-working={isWorking}
       data-paused={!visible}
       data-shape-family={seed % 10}
@@ -367,24 +367,24 @@ function MascotAvatar({
           width: size,
           height: size,
           flex: "none",
-          "--rakazo-mascot-unit": `${unit}px`,
+          "--secondfire-mascot-unit": `${unit}px`,
         } as CSSProperties
       }
     >
       {(["idle", "working"] as const).map((mode) => (
         <path
           key={mode}
-          className={`rakazo-mascot-avatar-body rakazo-mascot-avatar-body-${mode}`}
+          className={`secondfire-mascot-avatar-body secondfire-mascot-avatar-body-${mode}`}
           data-avatar-gaze={mode === "idle" ? "head" : undefined}
           d={body}
           fill={color}
           style={
             {
-              "--rakazo-mascot-path": `path("${body}")`,
+              "--secondfire-mascot-path": `path("${body}")`,
               filter:
                 mode === "working"
                   ? `drop-shadow(0 0 ${Math.round(size * 0.16 * unit)}px ${color})`
-                  : "drop-shadow(0 calc(2 * var(--rakazo-mascot-unit)) calc(3 * var(--rakazo-mascot-unit)) rgba(0,0,0,.34))",
+                  : "drop-shadow(0 calc(2 * var(--secondfire-mascot-unit)) calc(3 * var(--secondfire-mascot-unit)) rgba(0,0,0,.34))",
             } as CSSProperties
           }
         >
@@ -400,7 +400,7 @@ function MascotAvatar({
         </path>
       ))}
       <g
-        className="rakazo-mascot-avatar-gaze"
+        className="secondfire-mascot-avatar-gaze"
         data-avatar-gaze="eyes"
         style={{ transformOrigin: eyeOrigin }}
       >
@@ -408,7 +408,7 @@ function MascotAvatar({
           {(["idle", "working"] as const).map((mode) => (
             <g
               key={mode}
-              className={`rakazo-mascot-avatar-eyes rakazo-mascot-avatar-eyes-${mode} ${eyeFill(color)}`}
+              className={`secondfire-mascot-avatar-eyes secondfire-mascot-avatar-eyes-${mode} ${eyeFill(color)}`}
               style={{ transformOrigin: eyeOrigin }}
             >
               <BarEyes eyes={eyes} />
@@ -447,7 +447,7 @@ export function Wordmark({ className }: { className?: string }) {
       </div>
       {/* off-scale: wordmark sized to the 44px logo mark */}
       <span className="font-[Aeonik,ui-sans-serif] text-[28px] tracking-tight text-foreground">
-        Rakazo
+        Secondfire
       </span>
     </div>
   );

@@ -1,6 +1,6 @@
-import type { AgentContextStrategy, ComputerRef } from "@rakazo/adapter-kit";
-import type { RunStatus } from "@rakazo/contracts";
-import { BACKGROUND_HELPER_TRIGGER, isTerminal } from "@rakazo/core";
+import type { AgentContextStrategy, ComputerRef } from "@secondfire/adapter-kit";
+import type { RunStatus } from "@secondfire/contracts";
+import { BACKGROUND_HELPER_TRIGGER, isTerminal } from "@secondfire/core";
 import {
   accountDeactivated,
   appendEventInTransaction,
@@ -16,8 +16,8 @@ import {
   settleReleasedTakeoverCards,
   spacePaused,
   THREAD_LOCK_TRANSACTION_OPTIONS,
-} from "@rakazo/db";
-import { bestEffort, enrichLogContext, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, enrichLogContext, getLogger } from "@secondfire/logging";
 import type { ComputerExecutionLease } from "../../computers/computer-lifecycle.js";
 import {
   acquireComputerExecutionLease,

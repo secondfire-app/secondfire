@@ -1,16 +1,16 @@
 import { t } from "@lingui/core/macro";
-import type { VoiceTiming } from "@rakazo/contracts";
-import type { LiveVoicePlayer, LiveVoiceResume } from "@rakazo/contracts/voice-live";
-import { buildLiveVoiceWsUrl, VOICE_LIVE_SAMPLE_RATE } from "@rakazo/contracts/voice-live";
-import type { LiveVoiceLinkMessage, LiveVoiceSocket } from "@rakazo/core";
+import type { VoiceTiming } from "@secondfire/contracts";
+import type { LiveVoicePlayer, LiveVoiceResume } from "@secondfire/contracts/voice-live";
+import { buildLiveVoiceWsUrl, VOICE_LIVE_SAMPLE_RATE } from "@secondfire/contracts/voice-live";
+import type { LiveVoiceLinkMessage, LiveVoiceSocket } from "@secondfire/core";
 import {
   AiConsentBlocked,
   LiveVoiceLink,
   liveSound,
   takeVoiceStop,
   voiceTiming,
-} from "@rakazo/core"; // SECONDFIRE: continuous-voice
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/core"; // SECONDFIRE: continuous-voice
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { ApiRequestContext } from "../api/api";
 import { serverHeaders } from "../api/server-headers";
 import { reportMobileError } from "../platform/monitoring";

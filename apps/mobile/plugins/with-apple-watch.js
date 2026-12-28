@@ -20,7 +20,7 @@ const SHARED = "WatchExchange.swift";
 const SHELF = "WatchShelf.swift";
 /** The playback of live calls, the same on the iPhone and the watch. */
 const PLAYER = "LiveSpeechPlayer.swift";
-const LIVE_AUDIO = path.join(__dirname, "..", "modules", "rakazo-live-audio", "ios");
+const LIVE_AUDIO = path.join(__dirname, "..", "modules", "secondfire-live-audio", "ios");
 const WATCH_FILES = [
   "RakazoWatch.swift",
   "WatchConnection.swift",

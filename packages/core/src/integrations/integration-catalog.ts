@@ -4,13 +4,13 @@ import type {
   IntegrationCatalogSurface,
   McpServer,
   McpSourcePreset,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   CATALOG_SEARCH_QUERY_MAX_LENGTH,
   CATALOG_SEARCH_QUERY_MIN_LENGTH,
   isLoopbackHost,
   McpRemoteEndpointSchema,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { MCP_SOURCE_PRESETS, publicSourcePreset } from "./mcp-source-presets.js";
 
 function canUseSignInOrigins(webOrigin: string, signInOrigins?: readonly string[]): boolean {

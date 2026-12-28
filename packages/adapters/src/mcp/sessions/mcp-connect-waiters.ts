@@ -1,4 +1,4 @@
-import { withAbort } from "@rakazo/core";
+import { withAbort } from "@secondfire/core";
 
 /** Each caller can leave immediately. Only the last caller leaving cancels the handshake. */
 export class McpConnectWaiters {

@@ -3,8 +3,8 @@ import type {
   ModelCredential,
   ModelRoleChoice,
   ThinkingLevel,
-} from "@rakazo/contracts";
-import { modelRoleConnectionId, OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
+} from "@secondfire/contracts";
+import { modelRoleConnectionId, OPENAI_COMPATIBLE_PROVIDER_ID } from "@secondfire/contracts";
 import { modelMark } from "../models/model-marks.js";
 import type { ChatModelChoice, ConnectedModelChoice } from "../models/model-providers.js";
 import {

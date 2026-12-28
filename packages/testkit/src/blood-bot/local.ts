@@ -3,9 +3,9 @@ import { once } from "node:events";
 import type { Server } from "node:http";
 import { createServer } from "node:net";
 import { serve } from "@hono/node-server";
-import { ComposioConnector, FakeComposioClient } from "@rakazo/adapters";
-import { BOT_COLOR_LIST } from "@rakazo/contracts";
-import { createThreadMessage, runAsSystem } from "@rakazo/db";
+import { ComposioConnector, FakeComposioClient } from "@secondfire/adapters";
+import { BOT_COLOR_LIST } from "@secondfire/contracts";
+import { createThreadMessage, runAsSystem } from "@secondfire/db";
 import type { ModelEmulatorStep } from "../model-emulator.js";
 import { startModelEmulator } from "../model-emulator.js";
 import { seedBenchmarkThread } from "../performance/web-chat-fixture.js";
@@ -55,7 +55,7 @@ Object.assign(process.env, {
   SIGNUP_ALLOWLIST: "",
   CI: "1",
 });
-const { createApp } = await import("@rakazo/api/app");
+const { createApp } = await import("@secondfire/api/app");
 const handles = await createApp({
   apiHost: "127.0.0.1",
   apiUrl,

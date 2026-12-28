@@ -1,5 +1,5 @@
-import { BotAvatarValueSchema, botAvatarPhoto, parseBotAvatarValue } from "@rakazo/contracts";
-import { tokensForAppearance } from "@rakazo/ui-tokens";
+import { BotAvatarValueSchema, botAvatarPhoto, parseBotAvatarValue } from "@secondfire/contracts";
+import { tokensForAppearance } from "@secondfire/ui-tokens";
 import type { AvatarEyes } from "./avatar-shape.js";
 import {
   avatarEyeRects,

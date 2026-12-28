@@ -1,14 +1,14 @@
-import type { BillingProvider, BillingSubscriptionStatus } from "@rakazo/adapter-kit";
-import { SEAT_JOB_PREFIX, SEAT_SYNC_TASK } from "@rakazo/adapter-kit";
-import { GraphileJobWorkerHost, holdsBillingSubscription } from "@rakazo/adapters";
-import { createRefreshCoalescer, settleWithTimeout } from "@rakazo/core";
-import type { BillingAccount, Pool, PrismaClient } from "@rakazo/db";
+import type { BillingProvider, BillingSubscriptionStatus } from "@secondfire/adapter-kit";
+import { SEAT_JOB_PREFIX, SEAT_SYNC_TASK } from "@secondfire/adapter-kit";
+import { GraphileJobWorkerHost, holdsBillingSubscription } from "@secondfire/adapters";
+import { createRefreshCoalescer, settleWithTimeout } from "@secondfire/core";
+import type { BillingAccount, Pool, PrismaClient } from "@secondfire/db";
 import {
   createListenerPool,
   DatabaseOutage,
   organizationSeatCount,
   retryWhileDatabaseUnavailable,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import type { BillingService } from "./billing.js";
 import { withSeatLease } from "./checkout-lease.js";
 

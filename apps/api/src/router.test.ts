@@ -9,12 +9,12 @@ import {
   MessagingInstallRefusedError,
   routineWakeupJob,
   SecretStoreUnavailableError,
-} from "@rakazo/adapter-kit";
-import * as adapters from "@rakazo/adapters";
-import { LocalAgentHomeStore, serializeModelSecret } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { accountPreferencesChangesScope } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import * as adapters from "@secondfire/adapters";
+import { LocalAgentHomeStore, serializeModelSecret } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { accountPreferencesChangesScope } from "@secondfire/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter as createRouterWith } from "./router.js";
@@ -23,7 +23,7 @@ import { appHandler, createRouter, handle } from "./router-test-support.js";
 describe("account preferences", () => {
   function preferencesDeps(avatarStyle: string, timezone: string | null = null) {
     const user = {
-      email: "user@rakazo.test",
+      email: "user@secondfire.test",
       name: "Test User",
       avatarStyle,
       timezone,
@@ -106,7 +106,7 @@ describe("account preferences", () => {
     const actor = {
       spaceId: "workspace-1",
       userId: "user-1",
-      email: "user@rakazo.test",
+      email: "user@secondfire.test",
       isDeploymentOwner: true,
     } satisfies Actor;
     return {
@@ -801,7 +801,7 @@ describe("billing", () => {
       user: {
         findFirst: async () => null,
         findUniqueOrThrow: vi.fn().mockResolvedValue({
-          email: "user@rakazo.test",
+          email: "user@secondfire.test",
           name: "Test User",
           avatarStyle: "robot",
           signupSurvey,
@@ -828,7 +828,7 @@ describe("billing", () => {
     const actor = {
       spaceId: "workspace-1",
       userId: "user-1",
-      email: "user@rakazo.test",
+      email: "user@secondfire.test",
       isDeploymentOwner,
     } satisfies Actor;
     return createRouterClient(createRouter(deps), { context: { actor } });
@@ -973,7 +973,7 @@ describe("updater owner gate", () => {
       user: {
         findUnique: async () => null,
         findUniqueOrThrow: vi.fn().mockResolvedValue({
-          email: "user@rakazo.test",
+          email: "user@secondfire.test",
           name: "Test User",
           avatarStyle: "robot",
           secrets: [],
@@ -1002,7 +1002,7 @@ describe("updater owner gate", () => {
     const actor = {
       spaceId: "workspace-1",
       userId: "user-2",
-      email: "member@rakazo.test",
+      email: "member@secondfire.test",
       isDeploymentOwner: false,
     } satisfies Actor;
 
@@ -1024,7 +1024,7 @@ describe("updater owner gate", () => {
     const actor = {
       spaceId: "workspace-1",
       userId: "user-1",
-      email: "owner@rakazo.test",
+      email: "owner@secondfire.test",
       isDeploymentOwner: true,
     } satisfies Actor;
 
@@ -1046,7 +1046,7 @@ describe("updater owner gate", () => {
     const actor = {
       spaceId: "workspace-1",
       userId: "user-1",
-      email: "owner@rakazo.test",
+      email: "owner@secondfire.test",
       isDeploymentOwner: true,
     } satisfies Actor;
 
@@ -1122,7 +1122,7 @@ describe("link favicons", () => {
   const reader = {
     spaceId: "workspace-1",
     userId: "user-1",
-    email: "user@rakazo.test",
+    email: "user@secondfire.test",
     isDeploymentOwner: false,
   } satisfies Actor;
 
@@ -1169,7 +1169,7 @@ describe("adapter refusals answered by type", () => {
   const actor = {
     spaceId: "workspace-1",
     userId: "user-1",
-    email: "user@rakazo.test",
+    email: "user@secondfire.test",
     isDeploymentOwner: true,
   } satisfies Actor;
   const call = (deps: RouterDeps, path: string, body: unknown) =>
@@ -1277,7 +1277,7 @@ describe("export.bot", () => {
   const actor = {
     spaceId: "workspace-1",
     userId: "user-1",
-    email: "user@rakazo.test",
+    email: "user@secondfire.test",
     isDeploymentOwner: true,
   } satisfies Actor;
   const roots: string[] = [];
@@ -1441,7 +1441,7 @@ describe("export.bot", () => {
 });
 
 describe("memory documents", () => {
-  const actor = { userId: "user-1", spaceId: "space-1", email: "user@rakazo.test" };
+  const actor = { userId: "user-1", spaceId: "space-1", email: "user@secondfire.test" };
 
   function memoryClient(
     doc: {
@@ -1568,7 +1568,7 @@ describe("a paused Space", () => {
     const actor = {
       spaceId: "space-paused",
       userId: "user-1",
-      email: "user@rakazo.test",
+      email: "user@secondfire.test",
       isDeploymentOwner: false,
     } satisfies Actor;
     const write = vi.fn();

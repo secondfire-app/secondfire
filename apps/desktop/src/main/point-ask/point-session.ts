@@ -1,5 +1,5 @@
-import { MAX_POINT_SOURCES } from "@rakazo/contracts";
-import { withAbort } from "@rakazo/core";
+import { MAX_POINT_SOURCES } from "@secondfire/contracts";
+import { withAbort } from "@secondfire/core";
 import type { Point } from "./point-geometry.js";
 import { contains, sameFrame } from "./point-geometry.js";
 import type { HitOutcome, PickTarget } from "./point-target.js";

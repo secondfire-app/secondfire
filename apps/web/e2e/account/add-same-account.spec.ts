@@ -4,7 +4,7 @@ import { completeOnboarding, openEmailSignIn, signup } from "../helpers/helpers"
 test("signing in again to the account in use with an emailed code returns to the app", async ({
   page,
 }) => {
-  const email = `same-account-${Date.now()}@rakazo.test`;
+  const email = `same-account-${Date.now()}@secondfire.test`;
   await signup(page, email, "password12", "Same Account QA");
   await completeOnboarding(page);
   await page.getByRole("button", { name: /^Account menu for/ }).click();

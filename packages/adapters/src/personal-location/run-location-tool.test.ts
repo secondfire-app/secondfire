@@ -1,4 +1,4 @@
-import { locationSecrets, redactSecrets } from "@rakazo/core";
+import { locationSecrets, redactSecrets } from "@secondfire/core";
 import { expect, it } from "vitest";
 
 it("hides shortened coordinates without hiding digits inside other numbers", () => {

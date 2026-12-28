@@ -5,7 +5,7 @@
  *
  * Root `<svg>` (viewBox `-4.667 -4.667 65.333 65.333`: the 56-unit grid inside its tile;
  * transforms are in grid units, with `transform-box: view-box`):
- *   class `koala-face koala-segno rakazo-logo-avatar`, plus the caller's `className`
+ *   class `koala-face koala-segno secondfire-logo-avatar`, plus the caller's `className`
  *   `data-stato`   one of the eleven states (SECONDFIRE_STATES in ./secondfire-forms.js): riposo, ascolta,
  *                  pensa, lavora, scrive, finito, permesso, errore, dorme, saluta, festeggia
  *   `data-motion`  "true" while it may move; "false" shows the state's still pose
@@ -157,7 +157,7 @@ export const SecondfireFace = memo(function SecondfireFace({
       height={size}
       // Inline size so a parent's icon sizing (Button sizes bare SVGs) cannot shrink it.
       style={{ width: size, height: size }}
-      className={["koala-face koala-segno rakazo-logo-avatar shrink-0", className]
+      className={["koala-face koala-segno secondfire-logo-avatar shrink-0", className]
         .filter(Boolean)
         .join(" ")}
       data-stato={shown}

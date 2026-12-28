@@ -1,7 +1,7 @@
 import { ph, t } from "@lingui/core/macro";
-import type { AiDataUse, AiRecipient } from "@rakazo/contracts";
-import { pageRevisionDataDisclosure } from "@rakazo/i18n/page-review";
-import { liveBackupDisclosure } from "@rakazo/i18n/voice";
+import type { AiDataUse, AiRecipient } from "@secondfire/contracts";
+import { pageRevisionDataDisclosure } from "@secondfire/i18n/page-review";
+import { liveBackupDisclosure } from "@secondfire/i18n/voice";
 import { Alert } from "react-native";
 
 /** What a provider receives for one use of AI data, in full, for the settings screen. */

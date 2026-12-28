@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createRouterClient } from "@orpc/server";
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   clearThread,
@@ -10,7 +10,7 @@ import {
   provisionMessagingIdentity,
   runAsSystem,
   runAsTenant,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createOwnedArtifact } from "../content/artifacts.js";
 import type { RouterDeps } from "../router.js";

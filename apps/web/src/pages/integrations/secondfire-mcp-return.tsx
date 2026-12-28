@@ -3,9 +3,9 @@ import {
   DESKTOP_MCP_OAUTH_STATE_PREFIX,
   MOBILE_MCP_OAUTH_STATE_PREFIX,
   secondfireMobileReturns,
-} from "@rakazo/contracts";
-import { LEGACY_DESKTOP_SCHEME } from "@rakazo/core/desktop-scheme";
-import { Button } from "@rakazo/ui-web";
+} from "@secondfire/contracts";
+import { LEGACY_DESKTOP_SCHEME } from "@secondfire/core/desktop-scheme";
+import { Button } from "@secondfire/ui-web";
 
 export function mobileMcpReturn(params: URLSearchParams) {
   return import.meta.env.SECONDFIRE_PILOT &&

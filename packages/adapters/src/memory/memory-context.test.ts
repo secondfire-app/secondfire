@@ -1,5 +1,5 @@
-import type { AdapterContext, MemorySnapshot, MemoryStore } from "@rakazo/adapter-kit";
-import { redactSecrets } from "@rakazo/core";
+import type { AdapterContext, MemorySnapshot, MemoryStore } from "@secondfire/adapter-kit";
+import { redactSecrets } from "@secondfire/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadAgentMemory, loadAgentMemoryContext } from "./memory-context.js";
 import { agentMemoryMaxBytes, buildAgentMemoryPrompt } from "./memory-context.prompt.js";

@@ -1,4 +1,4 @@
-import type { IntegrationCatalogResult, IntegrationCatalogSurface } from "@rakazo/contracts";
+import type { IntegrationCatalogResult, IntegrationCatalogSurface } from "@secondfire/contracts";
 import { deadlineSignal } from "../primitives/async.js";
 import { ClientError } from "../primitives/client-error.js";
 import { cancelResponseBody } from "../primitives/http-response.js";

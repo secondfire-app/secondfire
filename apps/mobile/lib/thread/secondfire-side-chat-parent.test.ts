@@ -1,4 +1,4 @@
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { expect, it, vi } from "vitest";
 import { followSideChatParent } from "./secondfire-side-chat-parent";
 

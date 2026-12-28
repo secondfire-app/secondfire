@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { deferred } from "@rakazo/core/test-async";
-import { createDb, createThreadEvents, runAsSystem } from "@rakazo/db";
+import { deferred } from "@secondfire/core/test-async";
+import { createDb, createThreadEvents, runAsSystem } from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { placeholderObservation } from "../../computers/screens/computer-support.js";
 import { LocalArtifactStore } from "../../storage/artifacts.js";
@@ -33,7 +33,7 @@ postgres("attach_file (PostgreSQL)", () => {
     root = await mkdtemp(path.join(tmpdir(), "rakazo-attach-file-"));
     run = await fixture(async () => {
       await prisma.user.create({
-        data: { id: userId, name: "Attach tester", email: `${id}@rakazo.test` },
+        data: { id: userId, name: "Attach tester", email: `${id}@secondfire.test` },
       });
       await prisma.organization.create({
         data: { id: organizationId, name: "Attach tests", slug: id, createdAt: new Date() },

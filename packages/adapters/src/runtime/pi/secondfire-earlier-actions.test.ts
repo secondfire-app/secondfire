@@ -1,5 +1,5 @@
 import { zstdDecompressSync } from "node:zlib";
-import type { AgentRunModel, AgentRunRequest, AgentRuntimeEvent } from "@rakazo/adapter-kit";
+import type { AgentRunModel, AgentRunRequest, AgentRuntimeEvent } from "@secondfire/adapter-kit";
 import { expect, it, vi } from "vitest";
 import { builtinAgentTools } from "../../tools/builtin.tool-definition.js";
 import { PiAgentRuntime } from "./pi-runtime.js";

@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { buttonVariants, SectionHeading } from "@rakazo/ui-web";
+import { buttonVariants, SectionHeading } from "@secondfire/ui-web";
 import { useEffect } from "react";
 
 export function IntegrationCallbackPage() {

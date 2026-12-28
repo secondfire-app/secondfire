@@ -109,7 +109,7 @@ export async function selectBalancedE2eShard(
   if (!parsed) return null;
 
   const raw = await capturePnpm(
-    ["--filter", "@rakazo/web", "exec", "playwright", "test", "--list", "--reporter=json"],
+    ["--filter", "@secondfire/web", "exec", "playwright", "test", "--list", "--reporter=json"],
     env,
   );
   const jsonStart = raw.indexOf("{");

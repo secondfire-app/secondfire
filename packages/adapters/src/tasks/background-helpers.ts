@@ -1,5 +1,9 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { canonicalPiProviderId, MCP_APP_MIME_TYPE, ThinkingLevelSchema } from "@rakazo/contracts";
+import type { MessageBlock } from "@secondfire/contracts";
+import {
+  canonicalPiProviderId,
+  MCP_APP_MIME_TYPE,
+  ThinkingLevelSchema,
+} from "@secondfire/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   HELPER_RESULT_TRIGGER,
@@ -7,8 +11,8 @@ import {
   isConversationalRun,
   QUEUE_HOLDING_RUN_STATUSES,
   STOPPED_HELPER_RESULT,
-} from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
+} from "@secondfire/core";
+import type { Prisma } from "@secondfire/db";
 import {
   appendEventInTransaction,
   assertRunCanWriteHistory,
@@ -18,7 +22,7 @@ import {
   loadRunSourceAttachmentMessages,
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { reopenWaitingWork } from "../messaging/secondfire-reopen-waiting-work.js"; // SECONDFIRE: work-continuity
 import { withoutDeclinedModels } from "../models/model-ai-recipient.js";
 import { resolveModelChoice } from "../models/model-choice.js";

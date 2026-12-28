@@ -1,16 +1,16 @@
-import { routineWakeupJob } from "@rakazo/adapter-kit";
-import type { ChatPreferencesPatch } from "@rakazo/contracts";
-import { TimeZoneSchema } from "@rakazo/contracts";
+import { routineWakeupJob } from "@secondfire/adapter-kit";
+import type { ChatPreferencesPatch } from "@secondfire/contracts";
+import { TimeZoneSchema } from "@secondfire/contracts";
 import {
   isOneShotRoutineCrons,
   nextCronDateAcross,
   unevenInterval,
   wallClock,
   zonedDateTime,
-} from "@rakazo/core";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
-import { runAsSystemInTransaction } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/core";
+import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
+import { runAsSystemInTransaction } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { routineEnded, routineEndInZone } from "../../routines/routine-end.js";
 import { resolveScheduleTiming } from "../schedule-timing.js";
 import type { ScheduleToolDeps } from "../schedule-tools.js";

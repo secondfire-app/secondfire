@@ -1,5 +1,5 @@
-import { pilotRunHasRestrictedData } from "@rakazo/secondfire/data-levels";
-import { pilotEnabled } from "@rakazo/secondfire/runtime";
+import { pilotRunHasRestrictedData } from "@secondfire/secondfire/data-levels";
+import { pilotEnabled } from "@secondfire/secondfire/runtime";
 import type { RunContext } from "../assembly/run-context.js";
 
 export const RESERVED_EMAIL_ERROR =

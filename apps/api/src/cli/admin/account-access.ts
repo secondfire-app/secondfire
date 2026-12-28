@@ -1,6 +1,10 @@
-import { isMessagingEmail } from "@rakazo/core";
-import { accountPreferencesChangesScope, recordSecurityEvent, spaceChangesTopic } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import { isMessagingEmail } from "@secondfire/core";
+import {
+  accountPreferencesChangesScope,
+  recordSecurityEvent,
+  spaceChangesTopic,
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { isAdmin } from "../../auth/admins.js";
 import { adminAccountTarget, findAdminAccountByTarget } from "./account-target.js";
 import type { AdminCommand } from "./admin-command.js";

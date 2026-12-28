@@ -6,11 +6,11 @@ import type {
   JobPublisher,
   PageBrowserCommand,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
-import { BACKGROUND_HELPER_TRIGGER } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import type { Actor } from "@secondfire/contracts";
+import { BACKGROUND_HELPER_TRIGGER } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
+import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   asSystem,
   createDb,
@@ -21,7 +21,7 @@ import {
   revokeOrganizationMember,
   runAsSystem,
   THREAD_LOCK_TRANSACTION_OPTIONS,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopRunningComputers } from "../../../computers/computer-shutdown.js";
 import { USER_COMPUTER_ACT_TOOL } from "../../../computers/host/user-computer-tools.js";
@@ -55,7 +55,7 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
   let identity: { userId: string; spaceId: string; botId: string; threadId: string };
   let otherBot: string;
   let computerId: string;
-  const address = `pilot-stop-${randomUUID()}@rakazo.test`;
+  const address = `pilot-stop-${randomUUID()}@secondfire.test`;
   let starts = 0;
   /** The bot's Docker computer as the supervisor shows it: its current start, if it runs. */
   const machine = {
@@ -837,7 +837,7 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
       const { organizationId } = await system.space.findUniqueOrThrow({ where: { id: spaceId } });
       await runAsSystem("add a member", async () => {
         await system.user.create({
-          data: { id, name: "Prova", email: `${id}@rakazo.test`, emailVerified: true },
+          data: { id, name: "Prova", email: `${id}@secondfire.test`, emailVerified: true },
         });
         // Joining the organization also adds them to its default Space, this one.
         const at = { id: randomUUID(), organizationId, userId: id, createdAt: new Date() };

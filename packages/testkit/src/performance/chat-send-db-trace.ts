@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
-import type { ChatSendDbMode, ChatSendDbTraceResult } from "@rakazo/api/test-chat-db-trace";
-import { formatChatSendDbTrace, traceChatSendDb } from "@rakazo/api/test-chat-db-trace";
+import type { ChatSendDbMode, ChatSendDbTraceResult } from "@secondfire/api/test-chat-db-trace";
+import { formatChatSendDbTrace, traceChatSendDb } from "@secondfire/api/test-chat-db-trace";
 import type { DisposablePostgres } from "../cli/postgres.js";
 import { disposableDatabaseEnv, startPostgres } from "../cli/postgres.js";
 
@@ -56,7 +56,7 @@ async function main() {
     postgres = await startPostgres();
     databaseUrl = postgres.getConnectionUri();
     console.error("Running Prisma migrations...");
-    execFileSync("pnpm", ["--filter", "@rakazo/db", "exec", "prisma", "migrate", "deploy"], {
+    execFileSync("pnpm", ["--filter", "@secondfire/db", "exec", "prisma", "migrate", "deploy"], {
       env: { ...process.env, ...disposableDatabaseEnv(databaseUrl) },
       stdio: "inherit",
     });

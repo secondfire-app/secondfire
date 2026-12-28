@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
-import type { PairedPhoneSession } from "@rakazo/contracts";
-import { MAX_PAIRED_DEVICE_NAME_LENGTH, PHONE_PAIRING_CODE_PATTERN } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { PairedPhoneSession } from "@secondfire/contracts";
+import { MAX_PAIRED_DEVICE_NAME_LENGTH, PHONE_PAIRING_CODE_PATTERN } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthEndpoint, sessionMiddleware } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
@@ -55,7 +55,7 @@ const phonePairingDisabled = () =>
   });
 
 /**
- * Authenticated, single-use, revocable phone pairing for Rakazo servers (including desktop
+ * Authenticated, single-use, revocable phone pairing for Secondfire servers (including desktop
  * `This computer` hosts). Pairing codes are hashed at rest, expire in 5 minutes, are consumed
  * atomically on exchange, require the issuing desktop session to remain active, and only issue
  * a session for the existing signed-in account.

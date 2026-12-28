@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import type { PageBrowserCommand } from "@rakazo/adapter-kit";
+import type { PageBrowserCommand } from "@secondfire/adapter-kit";
 import {
   clearRunningSpaceBrowsers,
   EncryptedSecretStore,
@@ -9,11 +9,11 @@ import {
   hydrateSyncedBrowserSession,
   revokeMemberBrowserSync,
   toComputerRef,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, createThreadEvents, runAsTenant } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { asSystem, createDb, createThreadEvents, runAsTenant } from "@secondfire/db";
 import { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";

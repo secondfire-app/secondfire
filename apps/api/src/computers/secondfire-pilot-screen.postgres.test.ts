@@ -1,11 +1,14 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { createRouterClient } from "@orpc/server";
-import type { BackgroundJob, ComputerRef } from "@rakazo/adapter-kit";
-import { FakeSandboxProvider } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { SCREEN_TARGET_ENDPOINT, SCREEN_VISITOR_HEADER } from "@rakazo/core/node/screen-capability";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
+import type { BackgroundJob, ComputerRef } from "@secondfire/adapter-kit";
+import { FakeSandboxProvider } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import {
+  SCREEN_TARGET_ENDPOINT,
+  SCREEN_VISITOR_HEADER,
+} from "@secondfire/core/node/screen-capability";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   createDb,
@@ -13,7 +16,7 @@ import {
   leavePilotSite,
   pilotHistory,
   setBotAccess,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { Hono } from "hono";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
@@ -68,7 +71,7 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
       const actor: Actor = {
         spaceId,
         userId,
-        email: `${userId}@rakazo.test`,
+        email: `${userId}@secondfire.test`,
         isDeploymentOwner: false,
       };
       return createRouterClient(
@@ -218,7 +221,7 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
       await system.space.create({ data: { id: spaceId, organizationId, name: "Prova" } });
       for (const id of [owner, colleague]) {
         await system.user.create({
-          data: { id, name: "Prova", email: `${id}@rakazo.test`, emailVerified: true },
+          data: { id, name: "Prova", email: `${id}@secondfire.test`, emailVerified: true },
         });
         const role = id === owner ? "owner" : "member";
         const membership = { organizationId, userId: id, role, createdAt };

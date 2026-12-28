@@ -1,9 +1,9 @@
 import { release } from "node:os";
 import path from "node:path";
-import type { DesktopRecentBot } from "@rakazo/contracts";
-import { DESKTOP_RECENT_BOTS_LIMIT } from "@rakazo/contracts";
-import { isBotChatRouteId, isReservedAppSegment } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import type { DesktopRecentBot } from "@secondfire/contracts";
+import { DESKTOP_RECENT_BOTS_LIMIT } from "@secondfire/contracts";
+import { isBotChatRouteId, isReservedAppSegment } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import type { BrowserWindow, MenuItemConstructorOptions, WebContents } from "electron";
 import { app, Menu, nativeImage, Tray } from "electron";
 import { desktop } from "../desktop-state.js";

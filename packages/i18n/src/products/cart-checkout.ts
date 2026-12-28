@@ -1,8 +1,8 @@
 import { t } from "@lingui/core/macro";
-import type { CartItem } from "@rakazo/contracts";
-import { messageTextFits } from "@rakazo/contracts";
-import type { ComposerMention } from "@rakazo/core";
-import { mentionedGroupBotIds, resolveComposerSendPlan } from "@rakazo/core";
+import type { CartItem } from "@secondfire/contracts";
+import { messageTextFits } from "@secondfire/contracts";
+import type { ComposerMention } from "@secondfire/core";
+import { mentionedGroupBotIds, resolveComposerSendPlan } from "@secondfire/core";
 import { cartCheckoutText } from "./product-buy.prompt";
 
 type CheckoutComposer = {

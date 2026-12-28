@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
-import type { CartItem } from "@rakazo/contracts";
-import { handOffCart as offerCart } from "@rakazo/i18n/cart-checkout";
+import type { CartItem } from "@secondfire/contracts";
+import { handOffCart as offerCart } from "@secondfire/i18n/cart-checkout";
 import type { CartComposer } from "../../../lib/composer/cart-composer";
 import { appendOfferText } from "../../../lib/composer/cart-composer";
 import type { ChatTarget } from "../../../lib/query/query";

@@ -1,11 +1,10 @@
-import type { ThreadSnapshot } from "@rakazo/contracts";
-import { activeThreadRuns, pilotRunEnds } from "@rakazo/core";
-import { pilotHistoryLine, pilotHistoryTitle } from "@rakazo/i18n/secondfire-pilot-history";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger, cn } from "@rakazo/ui-web";
+import { usePilotHistoryRows } from "@secondfire/chat-ui/hooks";
+import type { ThreadSnapshot } from "@secondfire/contracts";
+import { pilotHistoryLine, pilotHistoryTitle } from "@secondfire/i18n/secondfire-pilot-history";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger, cn } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
-import { useMemo } from "react";
 import { useSpaceQueries } from "../../../lib/query/query";
 
 type Chat = { botId?: string; groupId?: string; sideThreadId?: string };
@@ -69,21 +68,9 @@ export function PilotHistory({ chat, runId }: { chat: Chat; runId: string }) {
 
 /** Adds the history of each finished Pilot work to what a chat shows under its messages. */
 export function usePilotHistories(
-  { botId, groupId, sideThreadId }: Chat,
+  chat: Chat,
   snapshot: Pick<ThreadSnapshot, "messages" | "run" | "activeRuns"> | null | undefined,
   under?: ReadonlyMap<string, ReactNode[]>,
 ) {
-  return useMemo(() => {
-    if (!snapshot) return under;
-    const ends = pilotRunEnds(snapshot.messages, activeThreadRuns(snapshot));
-    if (!ends.size) return under;
-    const rows = new Map(under);
-    const chat = { botId, groupId, sideThreadId };
-    for (const [runId, messageId] of ends)
-      rows.set(messageId, [
-        <PilotHistory key={`pilot-${runId}`} chat={chat} runId={runId} />,
-        ...(rows.get(messageId) ?? []),
-      ]);
-    return rows;
-  }, [snapshot, under, botId, groupId, sideThreadId]);
+  return usePilotHistoryRows(PilotHistory, chat, snapshot, under);
 }

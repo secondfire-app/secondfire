@@ -1,5 +1,5 @@
-import type { ComputerStatus } from "@rakazo/contracts";
-import { isRetryableError } from "@rakazo/core";
+import type { ComputerStatus } from "@secondfire/contracts";
+import { isRetryableError } from "@secondfire/core";
 import { SCREEN_URL_RENEW_MS, screenRenewReadAt } from "./computer";
 import { createScreenReadBackoff, isComputerReadRefusal } from "./secondfire-screen-retry"; // SECONDFIRE: agent-desktop
 

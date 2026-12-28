@@ -1,5 +1,9 @@
-import { API_KEY_RATE_LIMIT } from "@rakazo/auth";
-import { CreateTaskInputSchema, PublicTaskSchema, TaskMessageInputSchema } from "@rakazo/contracts";
+import { API_KEY_RATE_LIMIT } from "@secondfire/auth";
+import {
+  CreateTaskInputSchema,
+  PublicTaskSchema,
+  TaskMessageInputSchema,
+} from "@secondfire/contracts";
 import * as z from "zod";
 import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 import { ChatCompletionRequestSchema } from "./openai-compat.js";

@@ -27,7 +27,7 @@ describe("RakazoIntents", () => {
 
   it("hands a voice chat to the module that reads it", () => {
     const swift = read("ios-intents/RakazoIntents.swift");
-    const module = read("modules/rakazo-voice-chat/ios/RakazoVoiceChatModule.swift");
+    const module = read("modules/secondfire-voice-chat/ios/RakazoVoiceChatModule.swift");
     expect(swift).toContain('"rakazo.pending_voice_chat"');
     expect(module).toContain('"rakazo.pending_voice_chat"');
     for (const source of [swift, module]) {

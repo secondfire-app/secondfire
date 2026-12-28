@@ -1,4 +1,4 @@
-import { FREEFALL_BROWSER_PATTERN, readBoundedJsonResponse } from "@rakazo/core"; // SECONDFIRE: command-lab
+import { FREEFALL_BROWSER_PATTERN, readBoundedJsonResponse } from "@secondfire/core"; // SECONDFIRE: command-lab
 import type Docker from "dockerode";
 import type { z } from "zod";
 import {

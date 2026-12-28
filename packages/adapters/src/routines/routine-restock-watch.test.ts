@@ -1,5 +1,5 @@
-import type { RestockObservation, RoutineWatchState } from "@rakazo/contracts";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+import type { RestockObservation, RoutineWatchState } from "@secondfire/contracts";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { compareRestockObservation } from "./routine-restock-watch.js";
 import type {

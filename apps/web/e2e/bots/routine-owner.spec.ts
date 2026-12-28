@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import type { Routine } from "@rakazo/contracts";
+import type { Routine } from "@secondfire/contracts";
 import {
   captureScreenshot,
   completeOnboarding,
@@ -25,9 +25,9 @@ test("another member's routine is read-only, can be turned on, and can be copied
   const stamp = Date.now();
   const owner = await (await browser.newContext()).newPage();
   const member = await (await browser.newContext()).newPage();
-  await signup(owner, `routine-owner-${stamp}@rakazo.test`, "password12", "Dana Owner");
+  await signup(owner, `routine-owner-${stamp}@secondfire.test`, "password12", "Dana Owner");
   await completeOnboarding(owner);
-  await signup(member, `routine-member-${stamp}@rakazo.test`, "password12", "Ada Member");
+  await signup(member, `routine-member-${stamp}@secondfire.test`, "password12", "Ada Member");
   await completeOnboarding(member);
 
   const home = await rpc<{ id: string }>(owner, "spaces/create", { name: "Home" });

@@ -1,4 +1,4 @@
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import * as SecureStore from "expo-secure-store";
 import { beforeEach, expect, it, vi } from "vitest";
 

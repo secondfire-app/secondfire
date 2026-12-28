@@ -1,12 +1,12 @@
-import type { AgentRuntimeEvent } from "@rakazo/adapter-kit";
+import type { AgentRuntimeEvent } from "@secondfire/adapter-kit";
 import {
   createStreamingRedactor,
   isBackgroundRunTrigger,
   redactSecrets,
   redactSecretsAfter,
-} from "@rakazo/core";
-import { RunHistoryWriteError, recordUsage, runLeaseTopic } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/core";
+import { RunHistoryWriteError, recordUsage, runLeaseTopic } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
 import { withRuntimeCleanup } from "../../runtime/runtime-stream.js";
 import { snapshotReply } from "../assembly/reply-snapshot.js";

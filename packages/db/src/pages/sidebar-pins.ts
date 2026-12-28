@@ -1,6 +1,6 @@
-import type { SidebarPinTarget } from "@rakazo/contracts";
-import { MAX_SIDEBAR_PINS } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import type { SidebarPinTarget } from "@secondfire/contracts";
+import { MAX_SIDEBAR_PINS } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
 import type { Prisma } from "../generated/prisma/client.js";
 import type { ThreadEvents } from "../threads/events.js";
 import { signalPageUsers } from "./page-collaboration.js";

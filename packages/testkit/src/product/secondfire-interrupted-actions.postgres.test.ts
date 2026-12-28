@@ -1,4 +1,4 @@
-import { approvalEffectKey } from "@rakazo/core/node/approval-effect-key";
+import { approvalEffectKey } from "@secondfire/core/node/approval-effect-key";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ModelEmulatorStep } from "../model-emulator.js";
 import type { Effect } from "./secondfire-interrupted-turns.test-support.js";

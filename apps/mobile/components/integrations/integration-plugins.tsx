@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ConnectionCatalogItem, PluginMarketplaceEntry } from "@rakazo/contracts";
-import { OTHER_PLUGINS, pluginSite } from "@rakazo/core";
+import type { ConnectionCatalogItem, PluginMarketplaceEntry } from "@secondfire/contracts";
+import { OTHER_PLUGINS, pluginSite } from "@secondfire/core";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { PluginParams } from "../../lib/integrations/plugin-marketplace";

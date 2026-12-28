@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ComputerReleaseReason } from "@rakazo/contracts";
-import { pilotTurnLine } from "@rakazo/i18n/secondfire-pilot-turn";
-import { typeScale } from "@rakazo/ui-tokens";
+import type { ComputerReleaseReason } from "@secondfire/contracts";
+import { pilotTurnLine } from "@secondfire/i18n/secondfire-pilot-turn";
+import { typeScale } from "@secondfire/ui-tokens";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import type { PilotChat } from "../../lib/computers/secondfire-pilot-chat";
 import { usePilotChat } from "../../lib/computers/secondfire-pilot-chat";

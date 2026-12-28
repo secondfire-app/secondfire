@@ -26,7 +26,7 @@ describe("Android mobile platform contract", () => {
       readFileSync(
         resolve(
           mobileRoot,
-          "modules/rakazo-notifications/android/src/test/resources/endpoint-allowlist-cases.json",
+          "modules/secondfire-notifications/android/src/test/resources/endpoint-allowlist-cases.json",
         ),
         "utf8",
       ),
@@ -40,7 +40,7 @@ describe("Android mobile platform contract", () => {
   it("requests live-update promotion and exposes its Android settings", () => {
     const nativeRoot = resolve(
       mobileRoot,
-      "modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications",
+      "modules/secondfire-notifications/android/src/main/java/com/rakazo/notifications",
     );
     const service = ["RakazoNotificationService.kt", "RunNotificationExtras.kt"]
       .map((file) => readFileSync(resolve(nativeRoot, file), "utf8"))
@@ -121,7 +121,7 @@ describe("Android mobile platform contract", () => {
         readFileSync(
           resolve(
             mobileRoot,
-            "modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications",
+            "modules/secondfire-notifications/android/src/main/java/com/rakazo/notifications",
             file,
           ),
           "utf8",
@@ -145,7 +145,7 @@ describe("Android mobile platform contract", () => {
     const service = readFileSync(
       resolve(
         mobileRoot,
-        "modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt",
+        "modules/secondfire-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt",
       ),
       "utf8",
     );

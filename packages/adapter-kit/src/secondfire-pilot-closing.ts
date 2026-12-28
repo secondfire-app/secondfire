@@ -1,5 +1,5 @@
-import type { PilotComputer } from "@rakazo/contracts";
-import { PilotComputerSchema } from "@rakazo/contracts";
+import type { PilotComputer } from "@secondfire/contracts";
+import { PilotComputerSchema } from "@secondfire/contracts";
 import { z } from "zod";
 import type { ComputerRef } from "./computers.js";
 

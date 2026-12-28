@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ReservedChatContent } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
-import { ChatMarkdown } from "@rakazo/chat-ui/web";
-import type { BotAvatarSet } from "@rakazo/contracts";
+import { ReservedChatContent } from "@secondfire/chat-ui/reserved-images"; // SECONDFIRE: data-levels
+import { ChatMarkdown } from "@secondfire/chat-ui/web";
+import type { BotAvatarSet } from "@secondfire/contracts";
 import {
   botNameColor,
   loadPeerHistory,
@@ -9,9 +9,9 @@ import {
   pageCardSuperseded,
   peerConversations,
   // SECONDFIRE: flames
-} from "@rakazo/core";
-import { resolvePersonaColorDef } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
-import { webTokensForAppearance } from "@rakazo/ui-tokens";
+} from "@secondfire/core";
+import { resolvePersonaColorDef } from "@secondfire/secondfire-brand/bot-colors"; // SECONDFIRE: flames
+import { webTokensForAppearance } from "@secondfire/ui-tokens";
 import {
   BotAvatar,
   Button,
@@ -20,7 +20,7 @@ import {
   DialogContent,
   DialogTitle,
   Spinner,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import { useCallback, useMemo, useRef } from "react";

@@ -1,8 +1,8 @@
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { usableMcpServerIn } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { AdapterContext } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { usableMcpServerIn } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { mcpToolFields } from "../integrations/mcp-tool-metadata.js";
 import { needsGmailReview } from "./secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
 

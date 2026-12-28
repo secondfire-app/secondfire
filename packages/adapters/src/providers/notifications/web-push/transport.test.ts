@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { describe, expect, it } from "vitest";
 import { generateVAPIDKeys } from "web-push";
 import { createSafeRemoteFetch } from "../../../mcp/remote-mcp.js";

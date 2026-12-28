@@ -4,14 +4,14 @@ import type {
   PageAskEvent,
   PageCollectionsTick,
   PageSourceTick,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   IncomingBotCallSchema,
   PageAskEventSchema,
   PageCollectionsTickSchema,
   PageSourceTickSchema,
   SpaceChangeKind,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   cancelResponseBody,
   displayIdentityEvent,
@@ -22,8 +22,8 @@ import {
   newClientId,
   readBoundedJsonResponse,
   requestDeadline,
-} from "@rakazo/core";
-import { identityLabels } from "@rakazo/i18n/identity-display";
+} from "@secondfire/core";
+import { identityLabels } from "@secondfire/i18n/identity-display";
 import {
   beginMobileAvatarFeed,
   mobileLogoAvatarActivity,

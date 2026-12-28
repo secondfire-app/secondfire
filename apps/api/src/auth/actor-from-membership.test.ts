@@ -1,6 +1,6 @@
-import type { Auth } from "@rakazo/auth";
-import type { PrismaClient } from "@rakazo/db";
-import { requireMembership } from "@rakazo/db";
+import type { Auth } from "@secondfire/auth";
+import type { PrismaClient } from "@secondfire/db";
+import { requireMembership } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { actorFromMembership, requestSessions } from "./request-session.js";
 

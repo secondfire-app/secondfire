@@ -1,8 +1,8 @@
 import { t } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { McpServer } from "@rakazo/contracts";
-import { MCP_OAUTH_CLIENT_REQUIRED } from "@rakazo/contracts";
-import type { CatalogMcpServer, McpToolDraft } from "@rakazo/core";
+import type { McpServer } from "@secondfire/contracts";
+import { MCP_OAUTH_CLIENT_REQUIRED } from "@secondfire/contracts";
+import type { CatalogMcpServer, McpToolDraft } from "@secondfire/core";
 import {
   canShareWithOrganization,
   connectionSharingOrganization,
@@ -12,8 +12,8 @@ import {
   mcpToolAccess,
   organizationOfSpace,
   sameMcpServerAccess,
-} from "@rakazo/core";
-import { fetchFresh, writeSaved } from "@rakazo/core/query";
+} from "@secondfire/core";
+import { fetchFresh, writeSaved } from "@secondfire/core/query";
 import {
   Button,
   Checkbox,
@@ -29,7 +29,7 @@ import {
   FormActions,
   Spinner,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Ellipsis, Plus, Server } from "lucide-react";
 import { useEffect, useRef, useState } from "react";

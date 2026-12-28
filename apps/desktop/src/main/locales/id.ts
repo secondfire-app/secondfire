@@ -4,7 +4,7 @@ export const ID_MESSAGES: Record<string, string> = {
   "Check for Updates…": "Periksa Pembaruan…",
   "Computer Access…": "Akses Komputer…",
   "Revoke Local Computer Access": "Cabut Akses Komputer Lokal",
-  "Change Rakazo Server…": "Ubah Server Rakazo…",
+  "Change Rakazo Server…": "Ubah Server Secondfire…",
   "Switch Server": "Ganti Server",
   "Open Server in New Window": "Buka server di jendela baru",
   "Add Server…": "Tambah Server…",
@@ -12,7 +12,7 @@ export const ID_MESSAGES: Record<string, string> = {
   "Hide Others": "Sembunyikan Lainnya",
   "Show All": "Tampilkan Semua",
   "Quick Ask": "Tanya Cepat",
-  "Open Rakazo": "Buka Rakazo",
+  "Open Rakazo": "Buka Secondfire",
   "Recent Bots": "Bot Terbaru",
   "{name}, unread": "{name}, belum dibaca",
   "1 unread chat": "1 obrolan belum dibaca",
@@ -52,13 +52,13 @@ export const ID_MESSAGES: Record<string, string> = {
   "Downloading Update…": "Mengunduh Pembaruan…",
   "Restart to Update…": "Mulai Ulang untuk Memperbarui…",
   "Installing Update…": "Memasang Pembaruan…",
-  "Downloading Rakazo {version}…": "Mengunduh Rakazo {version}…",
-  "Rakazo {version} is ready to install.": "Rakazo {version} siap dipasang.",
+  "Downloading Rakazo {version}…": "Mengunduh Secondfire {version}…",
+  "Rakazo {version} is ready to install.": "Secondfire {version} siap dipasang.",
   Restart: "Mulai ulang",
   Later: "Nanti",
   "Could not install the update.": "Tidak dapat memasang pembaruan.",
   "Could not check for updates.": "Tidak dapat memeriksa pembaruan.",
-  "Rakazo is up to date.": "Rakazo sudah versi terbaru.",
+  "Rakazo is up to date.": "Secondfire sudah versi terbaru.",
   "Version {version}": "Versi {version}",
   "Automatic updates are turned off for this install.":
     "Pembaruan otomatis dimatikan untuk pemasangan ini.",
@@ -67,10 +67,10 @@ export const ID_MESSAGES: Record<string, string> = {
   "No desktop releases are published for this build yet.":
     "Belum ada rilis desktop yang diterbitkan untuk build ini.",
   "Move Rakazo to Applications to install updates.":
-    "Pindahkan Rakazo ke Applications untuk memasang pembaruan.",
+    "Pindahkan Secondfire ke Applications untuk memasang pembaruan.",
   "Free up disk space to install updates.": "Kosongkan ruang penyimpanan untuk memasang pembaruan.",
   "This update could not be verified. Reinstall Rakazo from a trusted download.":
-    "Pembaruan ini tidak dapat diverifikasi. Pasang ulang Rakazo dari unduhan tepercaya.",
+    "Pembaruan ini tidak dapat diverifikasi. Pasang ulang Secondfire dari unduhan tepercaya.",
   "The update could not be completed. Try again later.":
     "Pembaruan tidak dapat diselesaikan. Coba lagi nanti.",
   "Could not reach the update server.": "Tidak dapat menjangkau server pembaruan.",
@@ -119,15 +119,15 @@ export const ID_MESSAGES: Record<string, string> = {
   "Could not open browser sign-in. Close other sign-in attempts and retry.":
     "Tidak dapat membuka masuk lewat browser. Tutup upaya masuk lainnya lalu coba lagi.",
   "Sign-in callback rejected. Return to Rakazo to retry.":
-    "Callback masuk ditolak. Kembali ke Rakazo untuk mencoba lagi.",
+    "Callback masuk ditolak. Kembali ke Secondfire untuk mencoba lagi.",
   "You can close this tab and return to Rakazo.":
-    "Anda dapat menutup tab ini dan kembali ke Rakazo.",
+    "Anda dapat menutup tab ini dan kembali ke Secondfire.",
 
   // Setup window
-  "Set up Rakazo": "Siapkan Rakazo",
-  "Quit Rakazo": "Keluar dari Rakazo",
-  "Welcome to Rakazo": "Selamat datang di Rakazo",
-  "Choose where Rakazo runs.": "Pilih tempat Rakazo berjalan.",
+  "Set up Rakazo": "Siapkan Secondfire",
+  "Quit Rakazo": "Keluar dari Secondfire",
+  "Welcome to Rakazo": "Selamat datang di Secondfire",
+  "Choose where Rakazo runs.": "Pilih tempat Secondfire berjalan.",
   Instance: "Instans",
   "This computer": "Komputer ini",
   "Existing instance": "Instans yang sudah ada",
@@ -140,15 +140,15 @@ export const ID_MESSAGES: Record<string, string> = {
   Continue: "Lanjutkan",
   Retry: "Coba lagi",
   "Getting ready…": "Menyiapkan…",
-  "Downloading Rakazo…": "Mengunduh Rakazo…",
-  "Starting Rakazo…": "Memulai Rakazo…",
+  "Downloading Rakazo…": "Mengunduh Secondfire…",
+  "Starting Rakazo…": "Memulai Secondfire…",
   "Almost ready…": "Hampir siap…",
-  "Rakazo is ready.": "Rakazo siap digunakan.",
+  "Rakazo is ready.": "Secondfire siap digunakan.",
   "{size} downloaded": "{size} diunduh",
   "{done} of {total}": "{done} dari {total}",
   "Connecting…": "Menghubungkan…",
   "Checking…": "Memeriksa…",
-  "Rakazo answered at {url}.": "Rakazo merespons di {url}.",
+  "Rakazo answered at {url}.": "Secondfire merespons di {url}.",
   "Enter a server address first.": "Masukkan alamat server terlebih dahulu.",
   "Could not save that address.": "Tidak dapat menyimpan alamat tersebut.",
   "Could not save that address. Try again.": "Tidak dapat menyimpan alamat tersebut. Coba lagi.",
@@ -158,7 +158,7 @@ export const ID_MESSAGES: Record<string, string> = {
     "Tidak dapat menjalankan pemeriksaan koneksi. Coba lagi.",
   "Setup bridge unavailable.": "Bridge penyiapan tidak tersedia.",
   "Setup could not start. Quit Rakazo and try again.":
-    "Penyiapan tidak dapat dimulai. Keluar dari Rakazo lalu coba lagi.",
+    "Penyiapan tidak dapat dimulai. Keluar dari Secondfire lalu coba lagi.",
 
   // Connecting to a server
   "Enter a server address.": "Masukkan alamat server.",
@@ -167,9 +167,9 @@ export const ID_MESSAGES: Record<string, string> = {
     "Masukkan alamat server yang valid. Server publik memerlukan HTTPS; instans lokal baru harus menggunakan localhost.",
   "Invalid custom headers": "Header kustom tidak valid",
   "That address redirects elsewhere. Enter the final Rakazo server address.":
-    "Alamat tersebut dialihkan ke tempat lain. Masukkan alamat akhir server Rakazo.",
+    "Alamat tersebut dialihkan ke tempat lain. Masukkan alamat akhir server Secondfire.",
   "That address did not respond like a Rakazo server.":
-    "Alamat tersebut tidak merespons seperti server Rakazo.",
+    "Alamat tersebut tidak merespons seperti server Secondfire.",
   "The server answered with HTTP {status}.": "Server merespons dengan HTTP {status}.",
   "Timed out reaching that address.": "Waktu habis saat menjangkau alamat tersebut.",
   "Nothing is listening at that address yet.": "Belum ada layanan yang aktif di alamat tersebut.",
@@ -193,7 +193,7 @@ export const ID_MESSAGES: Record<string, string> = {
   "Connected, but could not save setup for the next launch. Try Continue again.":
     "Terhubung, tetapi tidak dapat menyimpan penyiapan untuk peluncuran berikutnya. Coba klik Lanjutkan lagi.",
   "The app-managed Rakazo services are not ready. Retry setup.":
-    "Layanan Rakazo yang dikelola aplikasi belum siap. Coba ulangi penyiapan.",
+    "Layanan Secondfire yang dikelola aplikasi belum siap. Coba ulangi penyiapan.",
 
   // Docker
   "Docker is installed, but Docker Compose is missing. Install Docker Desktop or the docker-compose-plugin.":
@@ -217,9 +217,9 @@ export const ID_MESSAGES: Record<string, string> = {
   "Docker Compose is missing. Install Docker Desktop or the docker-compose-plugin, then retry.":
     "Docker Compose tidak ditemukan. Pasang Docker Desktop atau docker-compose-plugin, lalu coba lagi.",
   "Downloading Rakazo images failed. Check the output below, then retry.":
-    "Gagal mengunduh image Rakazo. Periksa output di bawah, lalu coba lagi.",
+    "Gagal mengunduh image Secondfire. Periksa output di bawah, lalu coba lagi.",
   "Rakazo services did not start. Check the output below, then retry.":
-    "Layanan Rakazo tidak dapat dimulai. Periksa output di bawah, lalu coba lagi.",
+    "Layanan Secondfire tidak dapat dimulai. Periksa output di bawah, lalu coba lagi.",
   "The stack started but the web app did not answer. Retry, and check the output below.":
     "Stack sudah dimulai tetapi aplikasi web tidak merespons. Coba lagi dan periksa output di bawah.",
   "Check that the desktop stack’s .env file is readable and no larger than 4 MiB, then retry.":
@@ -245,14 +245,14 @@ export const ID_MESSAGES: Record<string, string> = {
   Help: "Bantuan",
   "Keyboard Shortcuts": "Pintasan Keyboard",
   "Downloading Rakazo failed. Check the internet connection, then retry.":
-    "Gagal mengunduh Rakazo. Periksa koneksi internet, lalu coba lagi.",
+    "Gagal mengunduh Secondfire. Periksa koneksi internet, lalu coba lagi.",
   "Could not move your data from Docker. Check the output below, then retry.":
     "Tidak dapat memindahkan data Anda dari Docker. Periksa output di bawah, lalu coba lagi.",
   "The computer runtime already running is too old. Update or quit it, then retry.":
     "Runtime komputer yang sedang berjalan terlalu lama. Perbarui atau tutup, lalu coba lagi.",
   "Your Rakazo data is in a different computer runtime. Quit the one running, then retry.":
-    "Data Rakazo Anda berada di runtime komputer lain. Tutup yang sedang berjalan, lalu coba lagi.",
-  "Run Rakazo without Docker?": "Jalankan Rakazo tanpa Docker?",
+    "Data Secondfire Anda berada di runtime komputer lain. Tutup yang sedang berjalan, lalu coba lagi.",
+  "Run Rakazo without Docker?": "Jalankan Secondfire tanpa Docker?",
   "Your bots and data move over. Docker is stopped, not removed.":
     "Bot dan data Anda akan dipindahkan. Docker dihentikan, bukan dihapus.",
   Move: "Pindahkan",
@@ -262,11 +262,11 @@ export const ID_MESSAGES: Record<string, string> = {
   "Connect to a server you or your team already run.":
     "Hubungkan ke server yang sudah dijalankan oleh Anda atau tim Anda.",
   "Rakazo needs Docker Desktop to run on this computer.":
-    "Rakazo memerlukan Docker Desktop untuk berjalan di komputer ini.",
+    "Secondfire memerlukan Docker Desktop untuk berjalan di komputer ini.",
   "Rakazo needs Docker to run on this computer.":
-    "Rakazo memerlukan Docker untuk berjalan di komputer ini.",
+    "Secondfire memerlukan Docker untuk berjalan di komputer ini.",
   "Docker Desktop is a free app that runs Rakazo in the background. Install it and open it once.":
-    "Docker Desktop adalah aplikasi gratis yang menjalankan Rakazo di latar belakang. Pasang lalu buka sekali.",
+    "Docker Desktop adalah aplikasi gratis yang menjalankan Secondfire di latar belakang. Pasang lalu buka sekali.",
   "Install Docker Engine and start it.": "Pasang Docker Engine lalu jalankan.",
   "Download Docker Desktop": "Unduh Docker Desktop",
   "Install Docker": "Pasang Docker",
@@ -275,19 +275,19 @@ export const ID_MESSAGES: Record<string, string> = {
   "Starting {app}…": "Memulai {app}…",
   "Docker is installed but not running. Start the Docker service to continue.":
     "Docker sudah terpasang tetapi tidak berjalan. Jalankan layanan Docker untuk melanjutkan.",
-  "Rakazo stopped unexpectedly.": "Rakazo berhenti secara tidak terduga.",
+  "Rakazo stopped unexpectedly.": "Secondfire berhenti secara tidak terduga.",
   Reload: "Muat ulang",
   "Mac app control": "Kontrol aplikasi Mac",
   "Set up Mac app control": "Siapkan kontrol aplikasi Mac",
   "Commands already work. To use apps, allow Accessibility and Screen Recording for Rakazo in System Settings, then restart Rakazo.":
-    "Perintah sudah berfungsi. Untuk menggunakan aplikasi, izinkan Aksesibilitas dan Perekaman Layar untuk Rakazo di Pengaturan Sistem, lalu mulai ulang Rakazo.",
+    "Perintah sudah berfungsi. Untuk menggunakan aplikasi, izinkan Aksesibilitas dan Perekaman Layar untuk Secondfire di Pengaturan Sistem, lalu mulai ulang Secondfire.",
   "Open System Settings": "Buka Pengaturan Sistem",
-  "Restart Rakazo": "Mulai Ulang Rakazo",
+  "Restart Rakazo": "Mulai Ulang Secondfire",
   "Not Now": "Nanti Saja",
-  "Restart Rakazo to finish setup": "Mulai ulang Rakazo untuk menyelesaikan penyiapan",
+  "Restart Rakazo to finish setup": "Mulai ulang Secondfire untuk menyelesaikan penyiapan",
   // Page apps
   "Keep on Top": "Tetap di Atas",
-  "Open in Rakazo": "Buka di Rakazo",
+  "Open in Rakazo": "Buka di Secondfire",
   "Uninstall…": "Copot Pemasangan…",
   "Uninstall {name}?": "Copot pemasangan {name}?",
   Uninstall: "Copot Pemasangan",
@@ -299,9 +299,9 @@ export const ID_MESSAGES: Record<string, string> = {
   "Click something to ask about it, or drag to select an area.":
     "Klik sesuatu untuk menanyakannya, atau seret untuk memilih area.",
   "Drag the app into the list and turn it on.": "Seret app ke daftar lalu aktifkan.",
-  "Return to Rakazo": "Kembali ke Rakazo",
+  "Return to Rakazo": "Kembali ke Secondfire",
   "Point and Ask works in other apps. Move Rakazo out of the way.":
-    "Tunjuk dan Tanya berfungsi di aplikasi lain. Geser jendela Rakazo ke samping.",
+    "Tunjuk dan Tanya berfungsi di aplikasi lain. Geser jendela Secondfire ke samping.",
   "Can't tell which window is on top here.":
     "Tidak dapat mengetahui jendela mana yang paling atas di sini.",
   "Password fields can't be picked.": "Kolom kata sandi tidak dapat dipilih.",
@@ -316,11 +316,11 @@ export const ID_MESSAGES: Record<string, string> = {
   "This window is private, so it can't be picked.":
     "Jendela ini pribadi, jadi tidak dapat dipilih.",
   "To pick a region, allow Rakazo in System Settings > Privacy & Security > Screen Recording.":
-    "Untuk memilih area, izinkan Rakazo di Pengaturan Sistem > Privasi & Keamanan > Perekaman Layar.",
+    "Untuk memilih area, izinkan Secondfire di Pengaturan Sistem > Privasi & Keamanan > Perekaman Layar.",
   "To pick, allow Rakazo in System Settings > Privacy & Security > Accessibility.":
-    "Untuk memilih, izinkan Rakazo di Pengaturan Sistem > Privasi & Keamanan > Aksesibilitas.",
+    "Untuk memilih, izinkan Secondfire di Pengaturan Sistem > Privasi & Keamanan > Aksesibilitas.",
   "Turn on accessibility support to pick.": "Aktifkan dukungan aksesibilitas untuk memilih.",
-  "Can’t reach Rakazo Cloud": "Tidak dapat menjangkau Rakazo Cloud",
+  "Can’t reach Rakazo Cloud": "Tidak dapat menjangkau Secondfire Cloud",
   "Can’t reach {host}": "Tidak dapat menjangkau {host}",
   "Reconnecting…": "Menyambungkan kembali…",
   "Switch server": "Ganti server",

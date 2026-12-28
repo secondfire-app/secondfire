@@ -1,5 +1,5 @@
-import type { SemanticMemoryProvider } from "@rakazo/adapter-kit";
-import { guestRestrictedTools } from "@rakazo/secondfire/guest-tools";
+import type { SemanticMemoryProvider } from "@secondfire/adapter-kit";
+import { guestRestrictedTools } from "@secondfire/secondfire/guest-tools";
 import { describe, expect, it, vi } from "vitest";
 import { selectBuiltinToolsForRun } from "../tools/run-tool-selection.js";
 import { assemblyTiming } from "./assembly-timing.js";

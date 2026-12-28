@@ -1,11 +1,15 @@
-import type { CompatibleEndpointPreset, ModelApiProtocol, ModelHeaderRow } from "@rakazo/contracts";
+import type {
+  CompatibleEndpointPreset,
+  ModelApiProtocol,
+  ModelHeaderRow,
+} from "@secondfire/contracts";
 import {
   distinctModelLabels,
   ModelHeaderRowsSchema,
   modelHeadersInput,
   normalizeOpenAiCompatibleBaseUrl,
   savedCompatibleEndpointMatches,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 
 export const MODEL_DISCOVERY_DELAY_MS = 450;
 

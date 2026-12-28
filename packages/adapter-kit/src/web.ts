@@ -1,4 +1,4 @@
-import type { PurchaseCardField } from "@rakazo/contracts";
+import type { PurchaseCardField } from "@secondfire/contracts";
 
 export interface WebSearchCapabilities {
   search: boolean;
@@ -296,11 +296,11 @@ export interface BrowserPurchaseCheckResult {
 
 /** A sandbox must route these commands through its owned screen, never generic host execution. */
 export type PageBrowserCommand =
-  | import("@rakazo/contracts").FreefallBrowserCommand // SECONDFIRE: freefall-engine
-  | import("@rakazo/contracts").FreefallStopCommand // SECONDFIRE: freefall-engine
-  | import("@rakazo/contracts").FreefallBootCommand // SECONDFIRE: freefall-engine
-  | import("@rakazo/contracts").PilotPageCommand // SECONDFIRE: freefall-engine
-  | import("@rakazo/contracts").PilotComputerCommand // SECONDFIRE: freefall-engine
+  | import("@secondfire/contracts").FreefallBrowserCommand // SECONDFIRE: freefall-engine
+  | import("@secondfire/contracts").FreefallStopCommand // SECONDFIRE: freefall-engine
+  | import("@secondfire/contracts").FreefallBootCommand // SECONDFIRE: freefall-engine
+  | import("@secondfire/contracts").PilotPageCommand // SECONDFIRE: freefall-engine
+  | import("@secondfire/contracts").PilotComputerCommand // SECONDFIRE: freefall-engine
   | { command: "navigate"; url: string; downloads?: string }
   | { command: "snapshot"; query?: string; downloads?: string }
   | { command: "act"; actions: BrowserActStep[]; downloads?: string }
@@ -332,7 +332,7 @@ export type PageBrowserCommand =
     };
 
 export type PageBrowserResult = Partial<BrowserSnapshotResult & BrowserActResult> & {
-  proposal?: import("@rakazo/contracts").FreefallProposal; // SECONDFIRE: freefall-engine
+  proposal?: import("@secondfire/contracts").FreefallProposal; // SECONDFIRE: freefall-engine
   verified?: boolean;
   navigationFrames?: string[]; // SECONDFIRE: freefall-engine
   ok: boolean;

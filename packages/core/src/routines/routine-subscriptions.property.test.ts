@@ -2,7 +2,7 @@ import {
   legacyRoutineFromSubscriptions,
   patchLegacySubscriptions,
   subscriptionsFromLegacyRoutine,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import fc from "fast-check";
 import { expect, it } from "vitest";
 import { routinesMatchingSubscription } from "./inbound-routine.js";

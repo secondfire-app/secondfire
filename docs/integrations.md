@@ -41,12 +41,12 @@ ask to add an event. It uses the calendars in the Mac's Calendar app, so you don
 an account. Keep the chat open while the bot works. The Mac asks before the bot reads a calendar or
 adds an event, and shows which calendar it will use.
 
-If you declined Calendar access, allow Rakazo under **Calendars** in System Settings → Privacy &
+If you declined Calendar access, allow Secondfire under **Calendars** in System Settings → Privacy &
 Security.
 
 Reminders work the same way with the Mac's Reminders app: ask the bot to list, add or complete
 reminders. The Mac asks before the bot reads a list, adds a reminder or completes one. If you
-declined Reminders access, allow Rakazo under **Reminders** in the same settings.
+declined Reminders access, allow Secondfire under **Reminders** in the same settings.
 
 You can also search and read unlocked notes, add a note, look up contacts, search and read Mail,
 or open a draft for review. You send the draft yourself. For nearby places, you can share a
@@ -62,9 +62,9 @@ read or send texts. Keep the chat open while the bot works.
 The Mac asks before each read. Every send shows an approval card in chat, even in **Never ask**,
 and then the Mac shows the exact text and who gets it before sending.
 
-Turn on Rakazo under **Full Disk Access** in System Settings → Privacy & Security. Reading needs it,
+Turn on Secondfire under **Full Disk Access** in System Settings → Privacy & Security. Reading needs it,
 and so does sending, since the Mac looks up who's in the chat before it asks you. The first send
-also asks to let Rakazo control Messages; if you declined, allow it under **Automation**.
+also asks to let Secondfire control Messages; if you declined, allow it under **Automation**.
 
 ## Add your own tools
 
@@ -109,7 +109,7 @@ sign in again, or change server settings.
   This limit applies to the server’s named tools, including
   batch tools as a whole. Bot access and personal approval rules still apply.
 - **Pre-registered OAuth**: if an MCP server or plugin doesn't support dynamic client registration,
-  Rakazo prompts inline for your client credentials and shows the copyable Redirect URI upfront.
+  Secondfire prompts inline for your client credentials and shows the copyable Redirect URI upfront.
 
 A tool call can take a few minutes; it stops after six minutes with no answer or progress
 from the server.
@@ -119,7 +119,7 @@ share. During one bot run, every call to a server added with a token or no authe
 one session, so servers that keep state in the session (a paused step you confirm mid-run, for
 example) see the same session until the run ends. Two runs never share such a session, and each
 closes when its run ends or after about ten minutes without a call. A paused step can be resumed
-only while the run continues in the same Rakazo instance, within that window and the server's own.
+only while the run continues in the same Secondfire instance, within that window and the server's own.
 After ten idle minutes, or when the run continues on another instance, the next call opens a fresh
 session.
 
@@ -168,7 +168,7 @@ Space owners can further limit available tools but cannot override the organizat
 - Turn off **Allow custom API connections** to block custom OpenAPI and GraphQL tools.
 
 Previously connected tools remain saved for other organizations. These controls apply to
-Rakazo integrations. Use separate network controls for web access and commands on computers.
+Secondfire integrations. Use separate network controls for web access and commands on computers.
 
 ## Organization inventory
 

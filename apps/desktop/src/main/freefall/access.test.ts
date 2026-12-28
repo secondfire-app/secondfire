@@ -1,4 +1,4 @@
-import type { FreefallDesktopRequest } from "@rakazo/contracts";
+import type { FreefallDesktopRequest } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import { localFreefall, pairedFreefall } from "./access.js";
 

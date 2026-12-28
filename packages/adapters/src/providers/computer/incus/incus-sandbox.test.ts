@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { PeerCertificate } from "node:tls";
 import { rootCertificates } from "node:tls";
-import type { AdapterContext, ComputerRef, ProcessEvent } from "@rakazo/adapter-kit";
-import { SandboxUnavailableError } from "@rakazo/adapter-kit";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { AdapterContext, ComputerRef, ProcessEvent } from "@secondfire/adapter-kit";
+import { SandboxUnavailableError } from "@secondfire/adapter-kit";
+import { deferred, flush } from "@secondfire/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import {
   MachineRecords,

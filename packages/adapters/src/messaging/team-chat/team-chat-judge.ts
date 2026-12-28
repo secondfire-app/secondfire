@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
-import type { AgentRunModel, AgentRuntime, SecretStore } from "@rakazo/adapter-kit";
-import { redactSecrets, savedThinkingLevel } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { findModelCredential, findModelCredentialById, recordUsage } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { AgentRunModel, AgentRuntime, SecretStore } from "@secondfire/adapter-kit";
+import { redactSecrets, savedThinkingLevel } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { findModelCredential, findModelCredentialById, recordUsage } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import {
   approvedModelCreditOffering,
   modelCreditOfferings,

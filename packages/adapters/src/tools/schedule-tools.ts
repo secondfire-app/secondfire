@@ -3,20 +3,20 @@ import type {
   JobPublisher,
   ProductAnalytics,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import { routineWakeupJob } from "@rakazo/adapter-kit";
-import type { RoutineWatch } from "@rakazo/contracts";
-import { RoutineWatchSchema, TimeZoneSchema } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import { routineWakeupJob } from "@secondfire/adapter-kit";
+import type { RoutineWatch } from "@secondfire/contracts";
+import { RoutineWatchSchema, TimeZoneSchema } from "@secondfire/contracts";
 import {
   ClientError,
   isOneShotRoutineCron,
   isOneShotRoutineCrons,
   ONCE_ROUTINE_CRON,
   offsetDateTime,
-} from "@rakazo/core";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
-import { assertCanChangeBot, IsolationError, runAsSystem } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/core";
+import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
+import { assertCanChangeBot, IsolationError, runAsSystem } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import type { McpEventClient } from "../mcp/events/event-client.js";
 import { mcpEventToolError, validateMcpRoutineEvent } from "../mcp/events/event-client.js";
 import { newRoutineEnd, routineEndInZone } from "../routines/routine-end.js";

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { promisify } from "node:util";
-import { DESKTOP_SCHEME, LEGACY_DESKTOP_SCHEME } from "@rakazo/core/desktop-scheme";
+import { DESKTOP_SCHEME, LEGACY_DESKTOP_SCHEME } from "@secondfire/core/desktop-scheme";
 import {
   assertMacProfile,
   assertMacUpdateChannel,

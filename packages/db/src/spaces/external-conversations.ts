@@ -1,6 +1,10 @@
-import type { Actor, ExternalConversation, ExternalConversationPolicy } from "@rakazo/contracts";
-import { AutomatedSenderPoliciesSchema, TeamChatAccessSchema } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import type {
+  Actor,
+  ExternalConversation,
+  ExternalConversationPolicy,
+} from "@secondfire/contracts";
+import { AutomatedSenderPoliciesSchema, TeamChatAccessSchema } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
 import { isOwnerRole } from "../billing/billing.js";
 import { visibleBotWhere } from "../bots/bot-access.js";
 import { othersBusinessChatWhere } from "../bots/business-chats.js";

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Writable } from "node:stream";
-import { EncryptedSecretStore } from "@rakazo/adapters";
-import { createPool, LocalKeyProvider, masterKeysFromEnv, runAsSystem } from "@rakazo/db";
+import { EncryptedSecretStore } from "@secondfire/adapters";
+import { createPool, LocalKeyProvider, masterKeysFromEnv, runAsSystem } from "@secondfire/db";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { deleteSource } from "./transfer-delete.js";
 import { exportSpaces } from "./transfer-export.js";

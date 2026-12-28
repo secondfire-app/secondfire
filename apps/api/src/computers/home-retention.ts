@@ -1,10 +1,10 @@
-import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
-import { EmailRecipientRejectedError } from "@rakazo/adapter-kit";
-import type { RemoteDiskAgentHomeStore } from "@rakazo/adapters";
-import { EMPTY_SAVED_HOME, sandboxKindsWhere } from "@rakazo/adapters";
-import type { HomeDeletionReason } from "@rakazo/auth";
-import { emailLocale, homeDeletionEmail } from "@rakazo/auth";
-import type { PrismaClient } from "@rakazo/db";
+import type { TransactionalEmailProvider } from "@secondfire/adapter-kit";
+import { EmailRecipientRejectedError } from "@secondfire/adapter-kit";
+import type { RemoteDiskAgentHomeStore } from "@secondfire/adapters";
+import { EMPTY_SAVED_HOME, sandboxKindsWhere } from "@secondfire/adapters";
+import type { HomeDeletionReason } from "@secondfire/auth";
+import { emailLocale, homeDeletionEmail } from "@secondfire/auth";
+import type { PrismaClient } from "@secondfire/db";
 import {
   assertLeaseHeld,
   hasModelAccess,
@@ -13,8 +13,8 @@ import {
   Prisma,
   runAsSystem,
   withLease,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PLAN_ENDED_DAYS = 30;

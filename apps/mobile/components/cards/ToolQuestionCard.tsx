@@ -1,10 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ToolAnswer } from "@rakazo/chat-ui/tool-question";
-import { useToolQuestion } from "@rakazo/chat-ui/tool-question";
-import type { MessageBlock, ToolQuestionDraft, ToolQuestionField } from "@rakazo/contracts";
-import { toolApprovalText } from "@rakazo/contracts";
-import { toolApprovalLabel, toolApprovalSource } from "@rakazo/i18n/approval-action";
-import { fontWeight, typeScale } from "@rakazo/ui-tokens";
+import type { ToolAnswer } from "@secondfire/chat-ui/tool-question";
+import { useToolQuestion } from "@secondfire/chat-ui/tool-question";
+import type { MessageBlock, ToolQuestionDraft, ToolQuestionField } from "@secondfire/contracts";
+import { toolApprovalText } from "@secondfire/contracts";
+import { toolApprovalLabel, toolApprovalSource } from "@secondfire/i18n/approval-action";
+import { fontWeight, typeScale } from "@secondfire/ui-tokens";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
 import type { MobileArtifactTarget } from "../../lib/artifacts/artifact-open";

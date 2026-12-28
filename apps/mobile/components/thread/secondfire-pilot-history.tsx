@@ -1,8 +1,8 @@
-import { activeThreadRuns, pilotRunEnds } from "@rakazo/core";
-import { pilotHistoryLine, pilotHistoryTitle } from "@rakazo/i18n/secondfire-pilot-history";
-import { fontWeight, typeScale } from "@rakazo/ui-tokens";
+import { usePilotHistoryRows } from "@secondfire/chat-ui/hooks";
+import { pilotHistoryLine, pilotHistoryTitle } from "@secondfire/i18n/secondfire-pilot-history";
+import { fontWeight, typeScale } from "@secondfire/ui-tokens";
 import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { MobileSnapshot } from "../../lib/api/mobile-types";
 import { useSpaceChanges } from "../../lib/api/roster-signals";
@@ -102,21 +102,9 @@ export function PilotHistory({ chat, runId }: { chat: Chat; runId: string }) {
 
 /** Adds the history of each finished Pilot work to what a chat shows under its messages. */
 export function usePilotHistories(
-  { botId, groupId, sideThreadId }: Chat,
+  chat: Chat,
   snapshot: MobileSnapshot | null,
   under: ReadonlyMap<string, ReactNode[]>,
 ) {
-  return useMemo(() => {
-    if (!snapshot) return under;
-    const ends = pilotRunEnds(snapshot.messages, activeThreadRuns(snapshot));
-    if (!ends.size) return under;
-    const rows = new Map(under);
-    const chat = { botId, groupId, sideThreadId };
-    for (const [runId, messageId] of ends)
-      rows.set(messageId, [
-        <PilotHistory key={`pilot-${runId}`} chat={chat} runId={runId} />,
-        ...(rows.get(messageId) ?? []),
-      ]);
-    return rows;
-  }, [snapshot, under, botId, groupId, sideThreadId]);
+  return usePilotHistoryRows(PilotHistory, chat, snapshot, under);
 }

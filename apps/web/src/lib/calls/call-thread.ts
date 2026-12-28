@@ -1,11 +1,11 @@
-import type { ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
+import type { ThreadMessage, ThreadSnapshot } from "@secondfire/contracts";
 import {
   answerableAskMessageIds,
   callRunStatus,
   isActive,
   isApprovalAskBlock,
   isRunWorking,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import type { CallApproval } from "./call-state.js";
 
 export function pendingApproval(

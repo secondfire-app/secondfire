@@ -12,7 +12,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PILOT_FILE_MAX, PILOT_FILES_MAX, pollUntil } from "@rakazo/core";
+import { PILOT_FILE_MAX, PILOT_FILES_MAX, pollUntil } from "@secondfire/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const host = vi.hoisted(() => ({

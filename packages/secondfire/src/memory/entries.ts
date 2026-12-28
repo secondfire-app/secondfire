@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { PrismaClient } from "@rakazo/db";
-import { lockOwner } from "@rakazo/db";
+import type { PrismaClient } from "@secondfire/db";
+import { lockOwner } from "@secondfire/db";
 import * as z from "zod";
 import { chatContent } from "../chat/content.js";
 import { found, textBody, title } from "../chat/http.js";

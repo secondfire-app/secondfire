@@ -1,7 +1,7 @@
-import { MAC_READ_ACTIONS } from "@rakazo/contracts";
-import type { ActionApprovalRule } from "@rakazo/core";
-import { MAC_READ_ANSWER } from "@rakazo/db";
-import { macReadName } from "@rakazo/i18n/secondfire-mac-reads";
+import { MAC_READ_ACTIONS } from "@secondfire/contracts";
+import type { ActionApprovalRule } from "@secondfire/core";
+import { MAC_READ_ANSWER } from "@secondfire/db";
+import { macReadName } from "@secondfire/i18n/secondfire-mac-reads";
 import type { Mock } from "vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

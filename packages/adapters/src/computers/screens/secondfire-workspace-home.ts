@@ -3,14 +3,14 @@ import type {
   AgentHomeStore,
   ComputerRef,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   HOME_NAME_FILES,
   HOME_PATH_FILES,
   managedHomeAliasCommand,
   managedHomePrefix,
   resolveManagedHomePath,
-} from "@rakazo/core/node/desktop-runtime";
+} from "@secondfire/core/node/desktop-runtime";
 
 const imageKinds = new Set(["docker", "kubernetes", "incus", "exe", "local-vm", "railway"]);
 

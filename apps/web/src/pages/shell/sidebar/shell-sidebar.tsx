@@ -6,13 +6,13 @@ import type {
   NavLink,
   SwitchableAccount,
   WorkspaceAppDescriptor,
-} from "@rakazo/contracts";
-import { MAX_SIGNED_IN_ACCOUNTS } from "@rakazo/contracts";
-import { accountDisplay } from "@rakazo/core";
-import { hasPixelMenu } from "@rakazo/secondfire-brand/menu"; // SECONDFIRE: pages
+} from "@secondfire/contracts";
+import { MAX_SIGNED_IN_ACCOUNTS } from "@secondfire/contracts";
+import { accountDisplay } from "@secondfire/core";
+import { hasPixelMenu } from "@secondfire/secondfire-brand/menu"; // SECONDFIRE: pages
 // SECONDFIRE: pages
-import { isLocalNavLink, navLinkPath } from "@rakazo/secondfire-guide/nav-links";
-import { OfficinaLink } from "@rakazo/secondfire-guide/officina-link";
+import { isLocalNavLink, navLinkPath } from "@secondfire/secondfire-guide/nav-links";
+import { OfficinaLink } from "@secondfire/secondfire-guide/officina-link";
 import {
   InputGroup,
   InputGroupAddon,
@@ -20,7 +20,7 @@ import {
   InputGroupInput,
   Sidebar,
   TooltipProvider,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { Search, SlidersHorizontal } from "lucide-react";
 import type { ReactNode, Ref, UIEvent } from "react";
 import { lazy, Suspense, useEffect, useState } from "react";

@@ -2,8 +2,11 @@ import { once } from "node:events";
 import type { Server } from "node:http";
 import { createServer, request } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { PilotScreenScope } from "@rakazo/core/node/screen-capability";
-import { SCREEN_VISITOR_HEADER, sealScreenCapability } from "@rakazo/core/node/screen-capability";
+import type { PilotScreenScope } from "@secondfire/core/node/screen-capability";
+import {
+  SCREEN_VISITOR_HEADER,
+  sealScreenCapability,
+} from "@secondfire/core/node/screen-capability";
 import { afterEach, expect, it } from "vitest";
 import type { Middleware, WebServerHost, WebServerSettings } from "./preview-middleware.js";
 import { attachNovncProxy } from "./preview-middleware.js";

@@ -13,7 +13,7 @@ import {
 test("opening and releasing the computer keep a view-only stream; a failed release can be retried", async ({
   page,
 }, testInfo) => {
-  await signup(page, `view-only-${Date.now()}@rakazo.test`, "password12", "Computer");
+  await signup(page, `view-only-${Date.now()}@secondfire.test`, "password12", "Computer");
   await completeOnboarding(page);
   await createNamedBot(page, "Chief");
   let takeovers = 0;
@@ -79,7 +79,7 @@ test("a person can take control while a Team bot works", async ({ page }, testIn
 
   await signup(
     page,
-    `active-team-control-${stamp}@rakazo.test`,
+    `active-team-control-${stamp}@secondfire.test`,
     "password12",
     "Active Team Control",
   );

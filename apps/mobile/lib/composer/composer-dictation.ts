@@ -4,7 +4,7 @@ import {
   recognitionLocaleTag,
   requestDeadline,
   VOICE_RESPONSE_TIMEOUT_MS,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { useNavigation, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState } from "react-native";

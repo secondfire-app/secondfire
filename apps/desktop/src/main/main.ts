@@ -3,11 +3,11 @@ import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { HostScreen } from "@rakazo/adapters/host-screen";
-import { startUserDeviceClient } from "@rakazo/adapters/user-device-client";
-import type { DesktopLocalStackState, DesktopSetup } from "@rakazo/contracts";
-import { setForkNode } from "@rakazo/core/node/node-process";
-import { bestEffort } from "@rakazo/logging";
+import type { HostScreen } from "@secondfire/adapters/host-screen";
+import { startUserDeviceClient } from "@secondfire/adapters/user-device-client";
+import type { DesktopLocalStackState, DesktopSetup } from "@secondfire/contracts";
+import { setForkNode } from "@secondfire/core/node/node-process";
+import { bestEffort } from "@secondfire/logging";
 import type { Session } from "electron";
 import {
   app,

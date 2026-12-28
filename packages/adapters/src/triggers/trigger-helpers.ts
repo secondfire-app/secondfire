@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { AppTriggerProvider, NormalizedAppTriggerEvent } from "@rakazo/adapter-kit";
+import type { AppTriggerProvider, NormalizedAppTriggerEvent } from "@secondfire/adapter-kit";
 
 export type VerifyWebhookInput = Parameters<AppTriggerProvider["verifyAndParseWebhook"]>[0];
 export type StoredTriggerAccount = Awaited<ReturnType<VerifyWebhookInput["loadAccounts"]>>[number];

@@ -1,6 +1,6 @@
-import type { BillingProvider } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
+import type { BillingProvider } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { createLogger, createTestSink, getLogger, installLogger } from "@secondfire/logging";
 import { describe, expect, it, vi } from "vitest";
 import { createReferrals } from "./referrals.js";
 

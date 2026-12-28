@@ -1,4 +1,4 @@
-import type { PluginMarketplaceEntry } from "@rakazo/contracts";
+import type { PluginMarketplaceEntry } from "@secondfire/contracts";
 
 type PluginCategory = NonNullable<PluginMarketplaceEntry["category"]>;
 

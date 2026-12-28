@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ORPCError } from "@orpc/server";
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import type { ComputerExecutionLease } from "@rakazo/adapters";
+import type { AdapterContext } from "@secondfire/adapter-kit";
+import type { ComputerExecutionLease } from "@secondfire/adapters";
 import {
   acquireComputerExecutionLease,
   anotherPersonHoldsControl,
@@ -33,9 +33,9 @@ import {
   scheduleHoldRenewal,
   screenLeaseIdForRun,
   toComputerRef,
-} from "@rakazo/adapters";
-import type { Actor, AwakeHours, ComputerStatus } from "@rakazo/contracts";
-import { COMPUTER_CONTROL_ALREADY_HELD } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import type { Actor, AwakeHours, ComputerStatus } from "@secondfire/contracts";
+import { COMPUTER_CONTROL_ALREADY_HELD } from "@secondfire/contracts";
 import {
   ACTIVE_RUN_STATUSES,
   abortableDelay,
@@ -47,8 +47,8 @@ import {
   RELEASED_CONTROL,
   stoppedComputer,
   WakeLatch,
-} from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   assertCanChangeBot,
   computerLeaseTopic,
@@ -59,8 +59,8 @@ import {
   recordComputerRunEnd,
   runsOnComputer,
   spaceIsShared,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { RouterDeps } from "../router.js";
 import { computerContext } from "../routes/shared.js";
 import { resolveComputerWork, toComputerStatus } from "./computer-status.js";

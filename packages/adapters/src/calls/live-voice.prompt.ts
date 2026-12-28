@@ -1,4 +1,4 @@
-import { escapePromptData } from "@rakazo/core";
+import { escapePromptData } from "@secondfire/core";
 import { localDateTime } from "../runs/assembly/current-time.prompt.js";
 import { voiceHandoff } from "./secondfire-call-answer.prompt.js"; // SECONDFIRE: call-answer
 

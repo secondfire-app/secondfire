@@ -33,7 +33,7 @@ Use these steps for the first install, when native iOS code or plugins change, o
    unset RAKAZO_EXPO_PROJECT_ID RAKAZO_EXPO_OWNER SENTRY_AUTH_TOKEN EAS_BUILD_PROFILE
    export EXPO_NO_DOTENV=1
    export EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1
-   pnpm --filter @rakazo/mobile exec expo prebuild --platform ios --no-install
+   pnpm --filter @secondfire/mobile exec expo prebuild --platform ios --no-install
    /usr/libexec/PlistBuddy -c 'Delete :com.apple.developer.applesignin' \
      apps/mobile/ios/Secondfire/Secondfire.entitlements
    printf 'export NODE_BINARY="%s"\n' "$(command -v node)" > apps/mobile/ios/.xcode.env.local
@@ -118,7 +118,7 @@ node apps/mobile/scripts/publish-update.mjs --platform ios --channel pilot \
    export EXPO_NO_DOTENV=1
    export EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1
    unset RAKAZO_EXPO_PROJECT_ID RAKAZO_EXPO_OWNER SENTRY_AUTH_TOKEN GOOGLE_SERVICES_JSON EAS_BUILD_PROFILE
-   pnpm --filter @rakazo/mobile exec expo prebuild --platform android --no-install
+   pnpm --filter @secondfire/mobile exec expo prebuild --platform android --no-install
    # Reuse the original signing identity. Stop on conflicts or a missing key; never regenerate it.
    LEGACY="$HOME/.android/koala-team-pilot-debug.keystore"
    KEYSTORE="$HOME/.android/secondfire-pilot-debug.keystore"

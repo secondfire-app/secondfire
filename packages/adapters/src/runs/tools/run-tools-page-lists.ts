@@ -1,7 +1,7 @@
-import type { PageCollectionBinding } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import { readCollectionFields, requireVisibleCollection } from "@rakazo/db";
-import { pageCollectionBindings } from "@rakazo/page-kit/compile";
+import type { PageCollectionBinding } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import { readCollectionFields, requireVisibleCollection } from "@secondfire/db";
+import { pageCollectionBindings } from "@secondfire/page-kit/compile";
 import { guestPageListProblem } from "../../pages/secondfire-page-lists.js"; // SECONDFIRE: guests
 import type { RunContext } from "../assembly/run-context.js";
 import { collectionActorOf } from "./run-tools-collections.js";

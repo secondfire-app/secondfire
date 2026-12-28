@@ -1,7 +1,7 @@
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import { initialBotMemory, MEMORY_INDEX_PATH } from "@rakazo/contracts";
-import type { HeldLease, Prisma } from "@rakazo/db";
-import { assertLeaseHeld, newSpaceMemoryContent } from "@rakazo/db";
+import type { AdapterContext } from "@secondfire/adapter-kit";
+import { initialBotMemory, MEMORY_INDEX_PATH } from "@secondfire/contracts";
+import type { HeldLease, Prisma } from "@secondfire/db";
+import { assertLeaseHeld, newSpaceMemoryContent } from "@secondfire/db";
 import * as z from "zod";
 import type { ArkbrainClient } from "./arkbrain-client.js";
 import { ArkbrainRequestError, arkbrainClient } from "./arkbrain-client.js";

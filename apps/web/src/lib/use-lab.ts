@@ -1,5 +1,5 @@
-import type { LabFeature, WorkspaceAppDescriptor } from "@rakazo/contracts";
-import { enabledWorkspaceApps } from "@rakazo/contracts";
+import type { LabFeature, WorkspaceAppDescriptor } from "@secondfire/contracts";
+import { enabledWorkspaceApps } from "@secondfire/contracts";
 import { useMemo, useSyncExternalStore } from "react";
 import { getCollectionsEnabled, getLabs, subscribeLabs } from "./bootstrap"; // SECONDFIRE: guests
 

@@ -1,21 +1,21 @@
 import { ORPCError } from "@orpc/server";
-import type { CodexLiveCatalog, parseModelSecret } from "@rakazo/adapters";
+import type { CodexLiveCatalog, parseModelSecret } from "@secondfire/adapters";
 import {
   assertModelProviderAllowed,
   assertPersonalCliAvailable,
   connectablePersonalCli,
   findConnectedModelCredential,
   validateConnectedModelChoice,
-} from "@rakazo/adapters";
-import type { Actor, ModelDisconnectPreview } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import type { Actor, ModelDisconnectPreview } from "@secondfire/contracts";
 import {
   MAX_MODEL_DISCONNECT_NAMES,
   MediaModelRoleSchema,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   usableModelId,
-} from "@rakazo/contracts";
-import { modelCredentialProviderFilter, modelRoleTarget, runAsSystem } from "@rakazo/db";
-import { validatePilotBotModel } from "@rakazo/secondfire/turn-choice"; // SECONDFIRE: model-grants
+} from "@secondfire/contracts";
+import { modelCredentialProviderFilter, modelRoleTarget, runAsSystem } from "@secondfire/db";
+import { validatePilotBotModel } from "@secondfire/secondfire/turn-choice"; // SECONDFIRE: model-grants
 import type { RouterDeps } from "../router.js";
 
 /**

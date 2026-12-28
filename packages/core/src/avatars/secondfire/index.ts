@@ -1,4 +1,4 @@
-import { botPaletteColor, parseBotAvatarValue } from "@rakazo/contracts";
+import { botPaletteColor, parseBotAvatarValue } from "@secondfire/contracts";
 import type { ExistingBotLook, NewBotLook } from "../../bots/bot-look.js";
 import { pickLeastUsed } from "../../bots/bot-look.js";
 import { contrastRatio, expandHex, shippedHash, shippedRandom } from "../bot-avatar-colors.js";

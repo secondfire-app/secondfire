@@ -1,5 +1,10 @@
-import type { AiConsentStatus, AiRecipient, LiveConsent, SettingsScope } from "@rakazo/contracts";
-import { ensureAiDataConsent } from "@rakazo/core";
+import type {
+  AiConsentStatus,
+  AiRecipient,
+  LiveConsent,
+  SettingsScope,
+} from "@secondfire/contracts";
+import { ensureAiDataConsent } from "@secondfire/core";
 import { createSpaceRpc } from "../query/rpc";
 
 export type VoiceConsentRequest = {

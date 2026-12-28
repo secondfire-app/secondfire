@@ -1,6 +1,6 @@
-import type { PageSummary } from "@rakazo/contracts";
-import { PAGE_LIST_MAX_LIMIT } from "@rakazo/contracts";
-import { uniquePages } from "@rakazo/core";
+import type { PageSummary } from "@secondfire/contracts";
+import { PAGE_LIST_MAX_LIMIT } from "@secondfire/contracts";
+import { uniquePages } from "@secondfire/core";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { rpc } from "../api/api";

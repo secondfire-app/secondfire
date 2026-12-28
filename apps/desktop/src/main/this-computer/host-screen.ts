@@ -4,15 +4,19 @@ import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:f
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
-import type { AgentDesktopHostScreenOptions } from "@rakazo/adapters/agent-desktop-host-screen";
+import type { AgentDesktopHostScreenOptions } from "@secondfire/adapters/agent-desktop-host-screen";
 import {
   agentDesktopCli,
   createAgentDesktopHostScreen,
-} from "@rakazo/adapters/agent-desktop-host-screen";
-import type { CuaHostScreenOptions } from "@rakazo/adapters/cua-host-screen";
-import { createCuaHostScreen, cuaDriverConnector } from "@rakazo/adapters/cua-host-screen";
-import type { HostScreen, HostScreenScope, ScreenDestination } from "@rakazo/adapters/host-screen";
-import { EXPIRED_LIVE_GRANT_MESSAGE, HostScreenError } from "@rakazo/adapters/host-screen";
+} from "@secondfire/adapters/agent-desktop-host-screen";
+import type { CuaHostScreenOptions } from "@secondfire/adapters/cua-host-screen";
+import { createCuaHostScreen, cuaDriverConnector } from "@secondfire/adapters/cua-host-screen";
+import type {
+  HostScreen,
+  HostScreenScope,
+  ScreenDestination,
+} from "@secondfire/adapters/host-screen";
+import { EXPIRED_LIVE_GRANT_MESSAGE, HostScreenError } from "@secondfire/adapters/host-screen";
 import { screenPermissionMessage } from "./secondfire-screen-permission.js"; // SECONDFIRE: distribution
 
 export const SCREEN_LOCKED_MESSAGE =

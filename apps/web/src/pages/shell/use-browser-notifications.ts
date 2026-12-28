@@ -1,8 +1,8 @@
-import type { Bot, ChatAlert, ProductEvent } from "@rakazo/contracts";
-import { botAvatarPhoto, chatAlertNeedsAttention } from "@rakazo/contracts";
-import { chatSnoozed, followStream, retry, signalSpaceAvailabilityChange } from "@rakazo/core";
-import { notificationResumeState } from "@rakazo/core/query";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { Bot, ChatAlert, ProductEvent } from "@secondfire/contracts";
+import { botAvatarPhoto, chatAlertNeedsAttention } from "@secondfire/contracts";
+import { chatSnoozed, followStream, retry, signalSpaceAvailabilityChange } from "@secondfire/core";
+import { notificationResumeState } from "@secondfire/core/query";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useRef } from "react";
 import { computerUpdates } from "../../lib/computers/computer-updates";
@@ -11,7 +11,7 @@ import {
   deliverBrowserNotification as deliverNativeBrowserNotification,
   shouldNotifyBrowser,
 } from "../../lib/platform/browser-notifications";
-import type { RakazoDesktop } from "../../lib/platform/desktop";
+import type { SecondfireDesktop } from "../../lib/platform/desktop";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { macAppsSignalled } from "../../lib/platform/desktop-mac-apps";
 import {
@@ -35,7 +35,7 @@ import {
 /** How many held alerts survive a long session without a permission answer. */
 const PENDING_ALERT_LIMIT = 10;
 // The main process hands out a launch click once. A remount must join the pending read.
-type DesktopPush = NonNullable<RakazoDesktop["push"]>;
+type DesktopPush = NonNullable<SecondfireDesktop["push"]>;
 const opening = new WeakMap<DesktopPush, ReturnType<DesktopPush["takeOpened"]>>();
 
 function takeOpened(push: DesktopPush) {

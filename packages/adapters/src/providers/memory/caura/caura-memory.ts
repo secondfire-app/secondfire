@@ -3,7 +3,7 @@ import type {
   SemanticMemoryProvider,
   SemanticMemoryResponse,
   SemanticMemoryResult,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import { z } from "zod";
 import { memoryHttpRequest } from "../../../memory/memory-http.js";
 import type { MemoryProviderDefinition } from "../../../memory/memory-provider-descriptor.js";

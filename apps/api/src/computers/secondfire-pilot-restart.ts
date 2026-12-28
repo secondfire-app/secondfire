@@ -1,8 +1,12 @@
-import type { SandboxProvider } from "@rakazo/adapter-kit";
-import { PilotComputerGoneError, pilotStopTouched, turnOffBurnedStarts } from "@rakazo/adapters";
-import type { Actor, ComputerStatus } from "@rakazo/contracts";
-import { FreefallBootReplySchema } from "@rakazo/contracts";
-import { stoppedComputer } from "@rakazo/core";
+import type { SandboxProvider } from "@secondfire/adapter-kit";
+import {
+  PilotComputerGoneError,
+  pilotStopTouched,
+  turnOffBurnedStarts,
+} from "@secondfire/adapters";
+import type { Actor, ComputerStatus } from "@secondfire/contracts";
+import { FreefallBootReplySchema } from "@secondfire/contracts";
+import { stoppedComputer } from "@secondfire/core";
 import type { RouterDeps } from "../router.js";
 import type { getComputerBot } from "./computer-control.js";
 import { lostMachine } from "./computer-control.js";

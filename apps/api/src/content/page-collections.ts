@@ -8,9 +8,9 @@ import type {
   PageRecord,
   ReadPageCollectionInput,
   WritePageCollectionInput,
-} from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { CollectionPageRecord, PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { CollectionPageRecord, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   archiveCollectionRecord,
   IsolationError,
@@ -21,7 +21,7 @@ import {
   requireVisibleCollection,
   runAsSystem,
   saveCollectionRecord,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { windowCounter } from "../http/window-counter.js";
 import { readPageReview } from "./page-collaboration.js";
 import type { PageCollectionBindings } from "./page-collection-sharing.js";

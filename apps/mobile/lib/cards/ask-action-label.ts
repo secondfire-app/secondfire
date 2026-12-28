@@ -1,7 +1,7 @@
 import { t } from "@lingui/core/macro";
-import { ALLOW_ANY_SITE_ANSWER } from "@rakazo/contracts";
-import { allowEverySiteLabel, alwaysAllowActionLabel } from "@rakazo/i18n/approval-action";
-import { freefallAlwaysLabel } from "@rakazo/i18n/secondfire-freefall-actions"; // SECONDFIRE: command-lab
+import { ALLOW_ANY_SITE_ANSWER } from "@secondfire/contracts";
+import { allowEverySiteLabel, alwaysAllowActionLabel } from "@secondfire/i18n/approval-action";
+import { freefallAlwaysLabel } from "@secondfire/i18n/secondfire-freefall-actions"; // SECONDFIRE: command-lab
 
 export type AskAction = {
   id: string;

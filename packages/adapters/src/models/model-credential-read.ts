@@ -1,5 +1,5 @@
-import type { SecretStore } from "@rakazo/adapter-kit";
-import { getLogger } from "@rakazo/logging";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import { getLogger } from "@secondfire/logging";
 
 /** Keep high-volume read telemetry out of the account audit log and the request's DB transaction. */
 export async function readModelCredential(

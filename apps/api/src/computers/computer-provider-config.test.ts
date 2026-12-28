@@ -1,13 +1,13 @@
-import type { BackgroundJob, SandboxProvider } from "@rakazo/adapter-kit";
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
+import type { BackgroundJob, SandboxProvider } from "@secondfire/adapter-kit";
+import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
 import {
   computerProviderDescriptors,
   computerSignInClient,
   recordSecretCleanup,
   retrySecretCleanup,
   secretCleanupJobKey,
-} from "@rakazo/adapters";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { PrismaClient } from "@secondfire/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   beginAccountComputerSignIn,

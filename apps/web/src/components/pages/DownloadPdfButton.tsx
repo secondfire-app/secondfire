@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button } from "@rakazo/ui-web";
+import { Button } from "@secondfire/ui-web";
 import { Download } from "lucide-react";
 import type { ComponentProps } from "react";
 import { IconTooltip } from "../IconTooltip";

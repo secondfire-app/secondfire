@@ -8,7 +8,7 @@ import {
 } from "../helpers/helpers";
 
 test("a reply opens its thread and keeps the regular composer", async ({ page }, testInfo) => {
-  await signup(page, `time-replies-${Date.now()}@rakazo.test`, "password12", "Reply Tester");
+  await signup(page, `time-replies-${Date.now()}@secondfire.test`, "password12", "Reply Tester");
   await completeOnboarding(page);
   const botId = activeBotId(page);
   await rpc(page, "threads/clear", { botId });

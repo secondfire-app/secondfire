@@ -4,8 +4,8 @@ import type {
   ByokInterval,
   ByokTier,
   ComputerSize,
-} from "@rakazo/contracts";
-import { BillingConfigurationSchema, ByokTierSchema } from "@rakazo/contracts";
+} from "@secondfire/contracts";
+import { BillingConfigurationSchema, ByokTierSchema } from "@secondfire/contracts";
 
 let cached: { raw: string; value: BillingConfiguration } | undefined;
 

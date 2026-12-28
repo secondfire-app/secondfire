@@ -1,5 +1,5 @@
 import { posix } from "node:path";
-import { ATTACHMENT_MAX_COUNT } from "@rakazo/contracts";
+import { ATTACHMENT_MAX_COUNT } from "@secondfire/contracts";
 import {
   BOT_MESSAGE_MAX_LENGTH,
   BOT_MESSAGE_TOO_LONG,
@@ -7,9 +7,9 @@ import {
   isQuietPeerUpdate,
   redactSecrets,
   resolveBotAddress,
-} from "@rakazo/core";
-import { isPrivateBot } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/core";
+import { isPrivateBot } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import {
   connectAgent,
   messageConnectedAgent,

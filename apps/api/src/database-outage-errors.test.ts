@@ -1,15 +1,15 @@
 import { ORPCError } from "@orpc/server";
-import { SandboxUnavailableError } from "@rakazo/adapter-kit";
-import { DatabaseOutage, databaseOutage } from "@rakazo/db";
-import type { TestSink } from "@rakazo/logging";
+import { SandboxUnavailableError } from "@secondfire/adapter-kit";
+import { DatabaseOutage, databaseOutage } from "@secondfire/db";
+import type { TestSink } from "@secondfire/logging";
 import {
   createLogger,
   createTestSink,
   getLogger,
   installLogger,
   runWithLogContext,
-} from "@rakazo/logging";
-import { requestLogging } from "@rakazo/logging/hono";
+} from "@secondfire/logging";
+import { requestLogging } from "@secondfire/logging/hono";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { authLibraryLogger, withAuthLibraryFailures } from "./auth/auth-library-failures.js";

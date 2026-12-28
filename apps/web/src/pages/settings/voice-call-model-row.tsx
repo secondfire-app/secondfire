@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import { CUSTOM_CALL_MODEL, useVoiceCallModel } from "@rakazo/chat-ui/voice-settings";
-import type { VoiceModelInfo } from "@rakazo/contracts";
-import { Input, OptionSelect } from "@rakazo/ui-web";
+import { CUSTOM_CALL_MODEL, useVoiceCallModel } from "@secondfire/chat-ui/voice-settings";
+import type { VoiceModelInfo } from "@secondfire/contracts";
+import { Input, OptionSelect } from "@secondfire/ui-web";
 import { useId } from "react";
 import { SettingsRow } from "../../components/settings/SettingsRows";
 import { isComposingKey } from "../shell/shell-shortcuts";

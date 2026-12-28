@@ -12,10 +12,10 @@ import type {
   MailThreadStateInput,
   MailThreadSummary,
   TransactionalEmailProvider,
-} from "@rakazo/adapter-kit";
-import { BotEmailRecipientSchema } from "@rakazo/contracts";
-import { ClientError, matchesSearchQuery, redactSecrets } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { BotEmailRecipientSchema } from "@secondfire/contracts";
+import { ClientError, matchesSearchQuery, redactSecrets } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   contentEncryptionOf,
   createRowId,
@@ -23,8 +23,8 @@ import {
   Prisma,
   reserveBotEmailSend,
   storedEmailAttachments,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import {
   BOT_EMAIL_SEND_RECIPIENTS_MAX,
   BOT_EMAIL_SEND_TEXT_MAX_CHARS,

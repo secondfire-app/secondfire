@@ -1,5 +1,5 @@
-import { useNow } from "@rakazo/chat-ui/hooks";
-import { cn } from "@rakazo/ui-web";
+import { useNow } from "@secondfire/chat-ui/hooks";
+import { cn } from "@secondfire/ui-web";
 import { useState } from "react";
 import { SecondfireLoading } from "./secondfire-loading"; // SECONDFIRE: brand
 import "./beautiful-ui.css";

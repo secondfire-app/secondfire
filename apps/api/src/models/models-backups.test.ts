@@ -1,8 +1,8 @@
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import * as adapters from "@rakazo/adapters";
-import { listPiCatalog, serializeModelSecret } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { getLogger } from "@rakazo/logging";
+import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
+import * as adapters from "@secondfire/adapters";
+import { listPiCatalog, serializeModelSecret } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { getLogger } from "@secondfire/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -346,7 +346,7 @@ describe("model backup settings API", () => {
       ...owner,
       userId: "user-two",
       spaceId: "space-two",
-      email: "two@rakazo.test",
+      email: "two@secondfire.test",
     };
     const kept = { userId: owner.userId, provider: "openrouter", modelId: "keep", position: 0 };
     const { rows, call, userModelRoleChoice } = setup({ actor, existing: [kept] });

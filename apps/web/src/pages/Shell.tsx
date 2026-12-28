@@ -1,7 +1,7 @@
-import type { Bot } from "@rakazo/contracts";
-import { shownBotThreadId } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
-import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
+import type { Bot } from "@secondfire/contracts";
+import { shownBotThreadId } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
+import { useIsMobile } from "@secondfire/ui-web/hooks/use-mobile";
 // SECONDFIRE: guests
 import { Suspense, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";

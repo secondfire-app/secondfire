@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { asSystem, createDb, runAsTenant } from "@rakazo/db";
+import { asSystem, createDb, runAsTenant } from "@secondfire/db";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EncryptedSecretStore } from "../../../secrets/secrets.js";
 import { answering, FakeChatGpt, HOST_ID } from "./fake-service.test-support.js";

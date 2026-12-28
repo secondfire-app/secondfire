@@ -1,6 +1,6 @@
-import type { BillingProvider } from "@rakazo/adapter-kit";
-import { GooglePlayBillingProvider, GooglePlayEmulator } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
+import type { BillingProvider } from "@secondfire/adapter-kit";
+import { GooglePlayBillingProvider, GooglePlayEmulator } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import type { BillingService } from "./billing.js";
@@ -15,7 +15,7 @@ import {
 const actor: Actor = {
   userId: "user-1",
   spaceId: "space-1",
-  email: "user@rakazo.test",
+  email: "user@secondfire.test",
   isDeploymentOwner: false,
 };
 

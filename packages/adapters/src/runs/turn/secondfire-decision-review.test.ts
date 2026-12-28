@@ -1,4 +1,4 @@
-import { installAuditEventStore } from "@rakazo/db";
+import { installAuditEventStore } from "@secondfire/db";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { autoReviewCheckerProvider } from "./run-auto-review.js";

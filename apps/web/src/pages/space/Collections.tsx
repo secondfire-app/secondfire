@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Collection, CollectionViewType } from "@rakazo/contracts";
-import { CALENDAR_COLLECTION_KIND } from "@rakazo/contracts";
-import { followStream } from "@rakazo/core";
+import type { Collection, CollectionViewType } from "@secondfire/contracts";
+import { CALENDAR_COLLECTION_KIND } from "@secondfire/contracts";
+import { followStream } from "@secondfire/core";
 import {
   Button,
   buttonVariants,
@@ -23,7 +23,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Calendar as CalendarIcon,

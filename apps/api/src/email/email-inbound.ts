@@ -1,23 +1,23 @@
 import { createHash } from "node:crypto";
-import type { MessagingInboundAttachment } from "@rakazo/adapter-kit";
-import type { InboundEmail } from "@rakazo/adapters";
+import type { MessagingInboundAttachment } from "@secondfire/adapter-kit";
+import type { InboundEmail } from "@secondfire/adapters";
 import {
   INBOUND_EMAIL_MAX_BYTES,
   ownerChatThreadId,
   readInboundEmail,
   resolveInboundThread,
   storedRoutinesStartedBy,
-} from "@rakazo/adapters";
-import type { RoutineEmailSenders } from "@rakazo/contracts";
-import { ATTACHMENT_MAX_COUNT } from "@rakazo/contracts";
-import type { EventFieldValue, RoutineEvent } from "@rakazo/core";
+} from "@secondfire/adapters";
+import type { RoutineEmailSenders } from "@secondfire/contracts";
+import { ATTACHMENT_MAX_COUNT } from "@secondfire/contracts";
+import type { EventFieldValue, RoutineEvent } from "@secondfire/core";
 import {
   AttachmentValidationError,
   INBOUND_ROUTINE_MAX,
   sanitizeMessagingLabel,
-} from "@rakazo/core";
-import { hasValidBearerToken } from "@rakazo/core/node/secrets-guard";
-import type { EmailAttachment, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/core";
+import { hasValidBearerToken } from "@secondfire/core/node/secrets-guard";
+import type { EmailAttachment, ThreadEvents } from "@secondfire/db";
 import {
   appendEventInTransaction,
   assertBotChatOpen,
@@ -29,8 +29,8 @@ import {
   SpaceDeletionInProgressError,
   spacePaused,
   storedEmailAttachments,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { Hono } from "hono";
 import { cancelBody, readBoundedBytes } from "../http/http-body.js";
 import {

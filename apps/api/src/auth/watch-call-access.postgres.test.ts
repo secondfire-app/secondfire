@@ -4,9 +4,9 @@ import { createServer, get } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { WatchCallCredential } from "@rakazo/contracts/voice-live";
-import { VOICE_LIVE_WATCH_PATH, VOICE_LIVE_WS_PATH } from "@rakazo/contracts/voice-live";
-import { asSystem, createDb } from "@rakazo/db";
+import type { WatchCallCredential } from "@secondfire/contracts/voice-live";
+import { VOICE_LIVE_WATCH_PATH, VOICE_LIVE_WS_PATH } from "@secondfire/contracts/voice-live";
+import { asSystem, createDb } from "@secondfire/db";
 import { expect, it, vi } from "vitest";
 import { createApp } from "../app.js";
 

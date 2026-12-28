@@ -1,5 +1,5 @@
-import type { ColorTokens, ResolvedAppearance } from "@rakazo/ui-tokens";
-import { darkTokens } from "@rakazo/ui-tokens";
+import type { ColorTokens, ResolvedAppearance } from "@secondfire/ui-tokens";
+import { darkTokens } from "@secondfire/ui-tokens";
 import { memo, useMemo } from "react";
 import { View } from "react-native";
 import type { ChatMarkdownProps } from "./markdown";

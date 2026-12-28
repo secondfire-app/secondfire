@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import type { AgentUsage, BillingCreditPurchase } from "@rakazo/adapter-kit";
-import type { BillingKind } from "@rakazo/contracts";
+import type { AgentUsage, BillingCreditPurchase } from "@secondfire/adapter-kit";
+import type { BillingKind } from "@secondfire/contracts";
 import {
   BillingKindLimitError,
   MODEL_CREDITS_EXHAUSTED_ERROR,
   MODEL_UNPRICED_FOR_CREDITS_ERROR,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import type { PrismaClient } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
 import { Prisma } from "../generated/prisma/client.js";

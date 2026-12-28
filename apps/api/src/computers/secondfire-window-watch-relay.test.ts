@@ -1,4 +1,4 @@
-import { userDeviceServerMessage } from "@rakazo/adapters";
+import { userDeviceServerMessage } from "@secondfire/adapters";
 import { describe, expect, it } from "vitest";
 import { windowFrames, windowWatchRequest } from "./secondfire-window-watch-relay.js";
 

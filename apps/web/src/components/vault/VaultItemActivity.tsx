@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { SettingsScope } from "@rakazo/contracts";
-import { siteHost } from "@rakazo/core";
-import { Button } from "@rakazo/ui-web";
+import type { SettingsScope } from "@secondfire/contracts";
+import { siteHost } from "@secondfire/core";
+import { Button } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { formatRelativeTime } from "../../lib/locale/relative-time";

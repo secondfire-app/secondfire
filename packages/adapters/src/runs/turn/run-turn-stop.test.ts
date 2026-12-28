@@ -1,6 +1,6 @@
-import type { AgentRuntimeEvent } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
-import { runLeaseTopic } from "@rakazo/db";
+import type { AgentRuntimeEvent } from "@secondfire/adapter-kit";
+import { deferred } from "@secondfire/core/test-async";
+import { runLeaseTopic } from "@secondfire/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InMemoryRealtimeFanout } from "../../notifications/realtime.js";
 import type { RunContext } from "../assembly/run-context.js";

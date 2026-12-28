@@ -1,4 +1,4 @@
-import type { CollectionField, CollectionRecord } from "@rakazo/contracts";
+import type { CollectionField, CollectionRecord } from "@secondfire/contracts";
 import { localDayOfIso, parseLocalDate } from "../primitives/time.js";
 
 export function collectionRecordTitle(

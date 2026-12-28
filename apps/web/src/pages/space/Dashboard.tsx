@@ -6,15 +6,15 @@ import type {
   LoginFieldInput,
   MessageBlock,
   ThreadMessage,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   dashboardMessagePlainText,
   dashboardThreadTarget,
   followStream,
   formatDashboardCardAge,
   nextDashboardCardId,
-} from "@rakazo/core";
-import { dashboardKindLabel, dashboardTriggerLabel } from "@rakazo/i18n/workspace-apps";
+} from "@secondfire/core";
+import { dashboardKindLabel, dashboardTriggerLabel } from "@secondfire/i18n/workspace-apps";
 import {
   BotAvatar,
   Button,
@@ -30,7 +30,7 @@ import {
   Spinner,
   ToggleGroup,
   ToggleGroupItem,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, CheckCircle2, ChevronLeft, Inbox, LayoutDashboard } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";

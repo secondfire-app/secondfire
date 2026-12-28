@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { AuditEvent, AuditEventFilter } from "@rakazo/contracts";
-import { auditExportPath, auditRoleChange } from "@rakazo/core";
-import { Button } from "@rakazo/ui-web";
+import type { AuditEvent, AuditEventFilter } from "@secondfire/contracts";
+import { auditExportPath, auditRoleChange } from "@secondfire/core";
+import { Button } from "@secondfire/ui-web";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { downloadArtifactBytes } from "../../lib/pages/artifact-open";

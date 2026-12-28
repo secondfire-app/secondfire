@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { ChatMarkdown } from "@rakazo/chat-ui/native";
+import { ChatMarkdown } from "@secondfire/chat-ui/native";
 import { useState } from "react";
 import {
   SettingsGroup,

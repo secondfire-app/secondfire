@@ -1,4 +1,4 @@
-import { Button, Checkbox, FieldLabel } from "@rakazo/ui-web";
+import { Button, Checkbox, FieldLabel } from "@secondfire/ui-web";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { PRACTICE_INVITE_PATH } from "../nav-links.js";

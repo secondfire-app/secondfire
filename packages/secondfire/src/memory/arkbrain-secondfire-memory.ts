@@ -1,7 +1,7 @@
-import type { AdapterContext, AgentRunModel } from "@rakazo/adapter-kit";
-import { ClientError, isSecondfirePilot } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import type { AdapterContext, AgentRunModel } from "@secondfire/adapter-kit";
+import { ClientError, isSecondfirePilot } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
 import type { Entry, EntryBody } from "./entries.js";
 import type { AgentMemoryScope } from "./search-service.js";
 

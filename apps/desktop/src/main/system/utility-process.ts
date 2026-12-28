@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
-import type { ForkNode, NodeProcess } from "@rakazo/core/node/node-process";
+import type { ForkNode, NodeProcess } from "@secondfire/core/node/node-process";
 import type { UtilityProcess } from "electron";
 import { utilityProcess } from "electron";
 

@@ -1,9 +1,9 @@
-import type { AgentToolExecutionObserver } from "@rakazo/adapter-kit";
-import { BACKGROUND_HELPER_TRIGGER } from "@rakazo/core";
+import type { AgentToolExecutionObserver } from "@secondfire/adapter-kit";
+import { BACKGROUND_HELPER_TRIGGER } from "@secondfire/core";
 // SECONDFIRE: data-levels
-import { finishQueryTiming, withQueryTiming } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
-import { pilotRunHasRestrictedData } from "@rakazo/secondfire/data-levels";
+import { finishQueryTiming, withQueryTiming } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
+import { pilotRunHasRestrictedData } from "@secondfire/secondfire/data-levels";
 import {
   isInternalTermination,
   isTerminatingReplyResult,

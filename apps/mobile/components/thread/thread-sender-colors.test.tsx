@@ -5,8 +5,8 @@ import {
   personColors,
   resolvePersonaColorDef,
   shouldShowBotSenderName,
-} from "@rakazo/core";
-import { botColors, darkTokens, lightTokens } from "@rakazo/ui-tokens";
+} from "@secondfire/core";
+import { botColors, darkTokens, lightTokens } from "@secondfire/ui-tokens";
 import type { ComponentProps } from "react";
 import { createContext } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -46,7 +46,7 @@ vi.mock("../../lib/native/native", () => ({
   useResolvedAppearance: () => appearanceState.scheme,
 }));
 
-vi.mock("@rakazo/chat-ui/native", () => ({
+vi.mock("@secondfire/chat-ui/native", () => ({
   MarkdownLongPressContext: createContext(undefined),
   ChatMarkdown: () => null,
   withBlockMentions: <T,>(blocks: T) => blocks,

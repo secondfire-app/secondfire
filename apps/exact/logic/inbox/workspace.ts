@@ -1,6 +1,6 @@
-import { enabledWorkspaceApps } from "@rakazo/contracts/labs";
-import { collectionRecordTitleSource, formatFieldValue } from "@rakazo/core/record-format";
-import { wallClock, zonedDateTime } from "@rakazo/core/routine-presets";
+import { enabledWorkspaceApps } from "@secondfire/contracts/labs";
+import { collectionRecordTitleSource, formatFieldValue } from "@secondfire/core/record-format";
+import { wallClock, zonedDateTime } from "@secondfire/core/routine-presets";
 import type { Sources } from "../../app.contract.d.ts";
 import { rpc, serverBase } from "../api/client.ts";
 import { LAB_COPY } from "../settings/general.ts";

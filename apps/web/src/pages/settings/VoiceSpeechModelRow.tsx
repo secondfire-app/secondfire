@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { VoiceModelInfo } from "@rakazo/contracts";
-import { Input, OptionSelect } from "@rakazo/ui-web";
+import type { VoiceModelInfo } from "@secondfire/contracts";
+import { Input, OptionSelect } from "@secondfire/ui-web";
 import { useId } from "react";
 import { SettingsRow } from "../../components/settings/SettingsRows";
 import { isComposingKey } from "../shell/shell-shortcuts";

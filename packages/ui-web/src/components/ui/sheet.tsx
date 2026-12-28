@@ -1,7 +1,7 @@
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
-import { Button } from "@rakazo/ui-web/components/ui/button";
-import { useKitLabels } from "@rakazo/ui-web/components/ui/kit-labels";
-import { cn, stateClassName } from "@rakazo/ui-web/lib/utils";
+import { Button } from "@secondfire/ui-web/components/ui/button";
+import { useKitLabels } from "@secondfire/ui-web/components/ui/kit-labels";
+import { cn, stateClassName } from "@secondfire/ui-web/lib/utils";
 import { XIcon } from "lucide-react";
 import type * as React from "react";
 

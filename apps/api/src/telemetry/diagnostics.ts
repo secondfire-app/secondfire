@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { runTimingFields } from "@rakazo/db";
+import { runTimingFields } from "@secondfire/db";
 import type { AppEnv } from "../env.js";
 import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 

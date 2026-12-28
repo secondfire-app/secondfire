@@ -1,4 +1,4 @@
-import { BOT_MESSAGE_MAX_HOPS, messageDeliveryHop } from "@rakazo/core";
+import { BOT_MESSAGE_MAX_HOPS, messageDeliveryHop } from "@secondfire/core";
 import { describe, expect, it, vi } from "vitest";
 import { emitSpaceEvent, formatSpaceEventPrompt } from "./space-events.js";
 

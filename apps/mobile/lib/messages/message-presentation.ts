@@ -1,11 +1,11 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { AGENT_IMPORT_ASK_ACTION_ID } from "@rakazo/contracts";
-import { isRetiredImportSetup, isToolActivityBlock } from "@rakazo/core";
+import type { MessageBlock } from "@secondfire/contracts";
+import { AGENT_IMPORT_ASK_ACTION_ID } from "@secondfire/contracts";
+import { isRetiredImportSetup, isToolActivityBlock } from "@secondfire/core";
 import {
   MAX_QUOTABLE_SOURCE_LENGTH,
   visibleTextFromMarkdown,
   visibleUserText,
-} from "@rakazo/core/message-quote";
+} from "@secondfire/core/message-quote";
 
 export function isCenteredAgentEvent(blocks: readonly MessageBlock[]): boolean {
   return blocks.some(

@@ -1,10 +1,10 @@
 import { t } from "@lingui/core/macro";
-import type { RpcInput, RpcOutput, RpcPath, ThreadSnapshot } from "@rakazo/contracts";
+import type { RpcInput, RpcOutput, RpcPath, ThreadSnapshot } from "@secondfire/contracts";
 import {
   CLIENT_UPDATE_REQUIRED_STATUS,
   parseServerHeaders,
   SpaceNavigationSchema,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   aiDataUsesForProcedure,
   cancelResponseBody,
@@ -15,9 +15,9 @@ import {
   parseRetryAfter,
   readBoundedJsonResponse,
   withAbort,
-} from "@rakazo/core";
-import { identityLabels } from "@rakazo/i18n/identity-display";
-import { clientCorrelationHeaders, responseCorrelation } from "@rakazo/logging/monitoring";
+} from "@secondfire/core";
+import { identityLabels } from "@secondfire/i18n/identity-display";
+import { clientCorrelationHeaders, responseCorrelation } from "@secondfire/logging/monitoring";
 import * as SecureStore from "expo-secure-store";
 import { followSelectedSpace, selectedSpaceChanged } from "../billing/referral";
 import {

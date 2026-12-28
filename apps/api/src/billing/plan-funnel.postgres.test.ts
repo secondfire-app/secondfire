@@ -1,15 +1,19 @@
-import type { ProductAnalytics } from "@rakazo/adapter-kit";
-import { BillingEmulator, GooglePlayBillingProvider, GooglePlayEmulator } from "@rakazo/adapters";
-import type { Actor, AnalyticsEvent, AnalyticsPersonProperties } from "@rakazo/contracts";
-import { GOOGLE_PLAY_OWN_KEY } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { ProductAnalytics } from "@secondfire/adapter-kit";
+import {
+  BillingEmulator,
+  GooglePlayBillingProvider,
+  GooglePlayEmulator,
+} from "@secondfire/adapters";
+import type { Actor, AnalyticsEvent, AnalyticsPersonProperties } from "@secondfire/contracts";
+import { GOOGLE_PLAY_OWN_KEY } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   billingAccountForOrganization,
   billingConfiguration,
   createDb,
-} from "@rakazo/db";
-import { getLogContext, runWithLogContext } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogContext, runWithLogContext } from "@secondfire/logging";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createBillingService, TRIAL_DAYS } from "./billing.js";
 
@@ -30,7 +34,7 @@ dbTests("plan choice funnel", () => {
   const actor: Actor = {
     userId,
     spaceId,
-    email: `funnel-${stamp}@rakazo.test`,
+    email: `funnel-${stamp}@secondfire.test`,
     isDeploymentOwner: false,
   };
   const provider = new BillingEmulator({ modelCredits: true, namespace: `funnel-${stamp}` });
@@ -63,7 +67,7 @@ dbTests("plan choice funnel", () => {
         data: {
           id: fixture.userId,
           name: "Demo owner",
-          email: `${fixture.userId}@rakazo.test`,
+          email: `${fixture.userId}@secondfire.test`,
           emailVerified: false,
         },
       });

@@ -3,11 +3,11 @@ import type {
   AgentHomeStore,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import { computerControlExpireJobKey } from "@rakazo/adapter-kit";
-import type { ComputerUpdate } from "@rakazo/contracts";
-import { RELEASED_CONTROL, stoppedComputer } from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { computerControlExpireJobKey } from "@secondfire/adapter-kit";
+import type { ComputerUpdate } from "@secondfire/contracts";
+import { RELEASED_CONTROL, stoppedComputer } from "@secondfire/core";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   computerServesBot,
   Prisma,
@@ -16,8 +16,8 @@ import {
   runAsSystem,
   runsOnComputer,
   spaceTakesWork,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { removeAgentHome } from "../storage/home.js";
 import { RemoteDiskAgentHomeStore } from "../storage/home-remote-disk.js";
 import { EMPTY_SAVED_HOME } from "../storage/home-versions.js";

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import type { ThreadScrollState } from "@rakazo/core";
+import type { ThreadScrollState } from "@secondfire/core";
 import {
   openThreadWindow,
   signalSpaceAvailabilityChange,
   withLiveStreamingProgress,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { act, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";

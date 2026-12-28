@@ -5,7 +5,7 @@ import {
   MODEL_REQUEST_LIMIT_ERROR,
   MODEL_SIGN_IN_EXPIRED_ERROR,
   modelFallbackFailure,
-} from "@rakazo/core";
+} from "@secondfire/core";
 
 /**
  * The error a failing run throws; "overloaded" sends the body Anthropic returns with a 529 and

@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { ChatMarkdown } from "@rakazo/chat-ui/web";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@rakazo/ui-web";
+import { ChatMarkdown } from "@secondfire/chat-ui/web";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@secondfire/ui-web";
 
 /** A handoff in a group: who messaged whom, with the message itself behind a click. */
 export function HandoffRow({ from, to, text }: { from: string; to: string; text: string }) {

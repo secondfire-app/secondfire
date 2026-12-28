@@ -1,6 +1,6 @@
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { isOwnerRole, runAsTenant } from "@rakazo/db";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { isOwnerRole, runAsTenant } from "@secondfire/db";
 import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import * as z from "zod";

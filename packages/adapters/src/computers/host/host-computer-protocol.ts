@@ -3,8 +3,8 @@ import {
   BrowserEgressHost,
   BrowserEgressHosts,
   FreefallDesktopRequest, // SECONDFIRE: freefall-engine
-} from "@rakazo/contracts";
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
+} from "@secondfire/contracts";
+import { boundedSandboxCommandTimeoutMs } from "@secondfire/core/node/sandbox-command";
 import { z } from "zod";
 import { hostScreenMethods, hostWireActions, screenDestination } from "../screens/host-screen.js";
 import { windowWatchRequests } from "./secondfire-window-watch-host.js"; // SECONDFIRE: own-window-watch

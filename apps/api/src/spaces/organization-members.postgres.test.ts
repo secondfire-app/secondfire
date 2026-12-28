@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import type { TransactionalEmail } from "@rakazo/adapter-kit";
-import type { ProtectedBrowserLauncher } from "@rakazo/adapters";
-import { EncryptedSecretStore, ProtectedBrowserError } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import type { TransactionalEmail } from "@secondfire/adapter-kit";
+import type { ProtectedBrowserLauncher } from "@secondfire/adapters";
+import { EncryptedSecretStore, ProtectedBrowserError } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
   acceptOrganizationInvitation,
   addOrganizationMember,
@@ -24,7 +24,7 @@ import {
   OwnedOrganizationHasMembersError,
   publishOrganizationChange,
   revokeOrganizationMember,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
@@ -1541,7 +1541,7 @@ describePostgres("organization members and invitations (PostgreSQL)", () => {
     expect(sent.slice(before)).toHaveLength(1);
     const message = sent.at(-1)!;
     expect(message.to).toBe(outsider.email);
-    expect(message.subject).toBe("owner invited you to Clients on Rakazo");
+    expect(message.subject).toBe("owner invited you to Clients on Secondfire");
     expect(message.text).toContain(url);
     // Anyone holding the link may join, so the email asks for no particular address.
     expect(message.text).not.toContain("Sign in with this email address");

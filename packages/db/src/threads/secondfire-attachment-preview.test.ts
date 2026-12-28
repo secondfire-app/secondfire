@@ -1,4 +1,4 @@
-import { previewSnippet } from "@rakazo/core";
+import { previewSnippet } from "@secondfire/core";
 import { expect, it } from "vitest";
 import { previewFromBlocks } from "./thread-listing.js";
 

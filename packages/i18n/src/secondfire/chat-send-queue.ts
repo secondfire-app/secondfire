@@ -7,8 +7,8 @@ import {
   CHAT_QUEUE_INVALID_ERROR_CODE,
   CHAT_QUEUE_NO_CHAT_ERROR_CODE,
   QUESTION_WAITING_ERROR_CODE,
-} from "@rakazo/contracts";
-import { errorCode } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { errorCode } from "@secondfire/core";
 
 /** Why the chat send queue turned an action down, in words the person can act on. */
 export function chatQueueErrorText(error: unknown): string | undefined {

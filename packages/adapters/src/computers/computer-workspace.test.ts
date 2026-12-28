@@ -19,11 +19,11 @@ import type {
   ComputerRef,
   SandboxProvider,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
-import { SandboxDamagedError, WorkspaceTooLargeError } from "@rakazo/adapter-kit";
-import { deferred, flush } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
-import * as Logging from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { SandboxDamagedError, WorkspaceTooLargeError } from "@secondfire/adapter-kit";
+import { deferred, flush } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
+import * as Logging from "@secondfire/logging";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { FakeSandboxProvider } from "../providers/computer/fake/fake-sandbox.js";
 import { LocalAgentHomeStore } from "../storage/home.js";

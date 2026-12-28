@@ -1,6 +1,6 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { pageKitPalette } from "@rakazo/ui-tokens";
+import { pageKitPalette } from "@secondfire/ui-tokens";
 import type { PressableProps } from "react-native";
 import {
   ActivityIndicator,

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="secondfire_call_channel">Panggilan berlangsung</string>
+  <!-- SECONDFIRE: brand -->
+  <string name="secondfire_call_title">Panggilan Secondfire</string>
+  <string name="secondfire_call_text">Mikrofon aktif</string>
+  <string name="secondfire_call_answer">Jawab</string>
+  <string name="secondfire_call_decline">Tolak</string>
+</resources>

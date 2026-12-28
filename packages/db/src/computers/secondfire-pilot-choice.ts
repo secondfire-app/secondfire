@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import type { PilotReceiver, SecondfirePilot } from "@rakazo/contracts";
+import type { PilotReceiver, SecondfirePilot } from "@secondfire/contracts";
 import {
   ACTIVE_RUN_STATUSES,
   BACKGROUND_HELPER_TRIGGER,
   ClientError,
   isFreefallEnabled,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { recordAuditEvent } from "../account/audit-events.js";
 import { GUEST_ROLE } from "../billing/billing.js";
 import { canManageBotAccessRecord } from "../bots/bot-access.js";

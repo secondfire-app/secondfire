@@ -5,8 +5,8 @@ import type {
   AdapterContext,
   MessagingInboundEvent,
   MessagingInboundMessage,
-} from "@rakazo/adapter-kit";
-import { ATTACHMENT_MAX_BYTES, ATTACHMENT_MAX_COUNT } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import { ATTACHMENT_MAX_BYTES, ATTACHMENT_MAX_COUNT } from "@secondfire/contracts";
 import { Message } from "chat";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatSdkMessagingSurface } from "../../../messaging/chat-sdk-surface.js";
@@ -100,7 +100,7 @@ function messageWith(messageType: string, content: unknown) {
 }
 
 function webhook(body: unknown, headers: Record<string, string> = {}) {
-  return new Request("https://rakazo.test/api/v1/messaging/webhook/lark", {
+  return new Request("https://secondfire.test/api/v1/messaging/webhook/lark", {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body: JSON.stringify(body),
@@ -127,7 +127,7 @@ function encryptedWebhook(
   const signature = createHash("sha256")
     .update(timestamp + nonce + encryptKey + body)
     .digest("hex");
-  return new Request("https://rakazo.test/api/v1/messaging/webhook/lark", {
+  return new Request("https://secondfire.test/api/v1/messaging/webhook/lark", {
     method: "POST",
     headers: {
       "content-type": "application/json",

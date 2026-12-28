@@ -5,10 +5,14 @@ import {
   hasEngineCard, // SECONDFIRE: freefall-engine
   useBotProposal,
   useCommandPreview,
-} from "@rakazo/chat-ui/command-preview";
-import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
-import { freefallAlwaysLabel, temporaryLabel } from "@rakazo/i18n/secondfire-freefall-actions";
-import { Button } from "@rakazo/ui-web";
+} from "@secondfire/chat-ui/command-preview";
+import type {
+  ComputerProposal,
+  ComputerProposalAnswer,
+  ComputerStatus,
+} from "@secondfire/contracts";
+import { freefallAlwaysLabel, temporaryLabel } from "@secondfire/i18n/secondfire-freefall-actions";
+import { Button } from "@secondfire/ui-web";
 import { ArrowDown, Check, Square } from "lucide-react";
 import { Notice } from "../../../components/Notice";
 import { proxiedScreenCapability } from "../../../lib/computers/computer-screen";

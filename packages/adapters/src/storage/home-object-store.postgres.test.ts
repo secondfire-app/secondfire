@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { mkdir, mkdtempDisposable, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PrismaClient, SpaceKeyRecord, SpaceKeyStore } from "@rakazo/db";
+import type { PrismaClient, SpaceKeyRecord, SpaceKeyStore } from "@secondfire/db";
 import {
   asSystem,
   ContentKeyRing,
@@ -10,7 +10,7 @@ import {
   LocalKeyProvider,
   provisionMessagingIdentity,
   runAsSystem,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { withHomeEvictionLock } from "./home-cache-lock.js";
 import {
@@ -29,7 +29,7 @@ describePostgres("agent home storage records (PostgreSQL)", () => {
   let db: ReturnType<typeof createDb>;
   let system: PrismaClient;
   let identity: { userId: string; spaceId: string };
-  const address = `home-records-${randomUUID()}@rakazo.test`;
+  const address = `home-records-${randomUUID()}@secondfire.test`;
 
   beforeAll(async () => {
     db = createDb(url!);

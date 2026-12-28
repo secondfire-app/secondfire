@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import type { VoiceCatalogEntry } from "@rakazo/contracts";
-import { speechServerOptions } from "@rakazo/i18n/voice";
-import { Button, Field, FieldLabel, OptionSelect } from "@rakazo/ui-web";
+import type { VoiceCatalogEntry } from "@secondfire/contracts";
+import { speechServerOptions } from "@secondfire/i18n/voice";
+import { Button, Field, FieldLabel, OptionSelect } from "@secondfire/ui-web";
 import { useId } from "react";
 import { SubscriptionSignInSteps } from "../../components/models/SubscriptionSignInSteps";
 import { useCopyText } from "../../lib/copy-text";

@@ -2,8 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { createSocket } from "node:dgram";
 import { lookup } from "node:dns/promises";
 import { networkInterfaces } from "node:os";
-import { isTimeoutError } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import { isTimeoutError } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { z } from "zod";
 import type { HostComputerRequest } from "../../computers/host/host-computer-protocol.js";
 import {

@@ -1,5 +1,5 @@
-import { displayName } from "@rakazo/core";
-import { freefallAccess, organizationPolicyForSpace } from "@rakazo/db";
+import { displayName } from "@secondfire/core";
+import { freefallAccess, organizationPolicyForSpace } from "@secondfire/db";
 import type { ApprovalCardOptions } from "../../../approvals/approval-ask.js";
 import { approvalActionName, buildApprovalAskBlock } from "../../../approvals/approval-ask.js";
 import type { RunContext } from "../../assembly/run-context.js";

@@ -4,12 +4,12 @@ import {
   diskUsedPercent,
   holdsUserControl,
   sandboxKindCapabilities,
-} from "@rakazo/adapters";
-import type { ComputerStatus } from "@rakazo/contracts";
-import { ComputerBackupSchema, ComputerHomeInventorySchema } from "@rakazo/contracts";
-import { ACTIVE_RUN_STATUSES, isConfirmedCommandLease, isFreefallEnabled } from "@rakazo/core"; // SECONDFIRE: command-lab
-import type { PrismaClient } from "@rakazo/db";
-import { readJsonColumn, runsOnComputer } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { ComputerStatus } from "@secondfire/contracts";
+import { ComputerBackupSchema, ComputerHomeInventorySchema } from "@secondfire/contracts";
+import { ACTIVE_RUN_STATUSES, isConfirmedCommandLease, isFreefallEnabled } from "@secondfire/core"; // SECONDFIRE: command-lab
+import type { PrismaClient } from "@secondfire/db";
+import { readJsonColumn, runsOnComputer } from "@secondfire/db";
 import { commandPreviewAvailable } from "./secondfire-command-preview.js"; // SECONDFIRE: command-lab
 import type { PendingProposal } from "./secondfire-pending-proposal.js"; // SECONDFIRE: command-lab
 

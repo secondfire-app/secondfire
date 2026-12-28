@@ -1,5 +1,5 @@
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
+import type { AdapterContext } from "@secondfire/adapter-kit";
+import { ATTACHMENT_MAX_BYTES } from "@secondfire/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { GENERATED_VIDEO_MAX_BYTES } from "../../../media/media-generation-provider.js";
 import { OpenRouterMediaGenerationProvider } from "./openrouter-media.js";

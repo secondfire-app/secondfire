@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { buildSkillMd, CURATED_SKILL_PACKS } from "@rakazo/core";
+import { buildSkillMd, CURATED_SKILL_PACKS } from "@secondfire/core";
 
 type BundledCuratedSkill = {
   slug: string;

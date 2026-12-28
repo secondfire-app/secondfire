@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import type { BotAvatarSet } from "@rakazo/contracts";
+import type { BotAvatarSet } from "@secondfire/contracts";
 
-import type { AvatarEyes, AvatarMotionMode, LogoAvatarActivity } from "@rakazo/core";
+import type { AvatarEyes, AvatarMotionMode, LogoAvatarActivity } from "@secondfire/core";
 import {
   AVATAR_LID_CLOSE,
   AVATAR_MOTION_UNITS,
@@ -26,9 +26,9 @@ import {
   SHIPPED_BOT_AVATAR_EYES,
   SHIPPED_BOT_AVATAR_VIEWBOX,
   usesLogoAvatar,
-} from "@rakazo/core";
-import { illustratedAvatar } from "@rakazo/core/illustrated-avatar";
-import { proactiveStar } from "@rakazo/ui-tokens";
+} from "@secondfire/core";
+import { illustratedAvatar } from "@secondfire/core/illustrated-avatar";
+import { proactiveStar } from "@secondfire/ui-tokens";
 import { memo, useSyncExternalStore } from "react";
 import { Image, Pressable, View } from "react-native";
 import Animated, {
@@ -206,12 +206,12 @@ function AvatarFace(props: BotAvatarProps) {
     );
   }
   if (usesLogoAvatar(props)) {
-    return <RakazoBotAvatar {...props} />;
+    return <SecondfireBotAvatar {...props} />;
   }
   return <LegacyBotAvatar {...props} />;
 }
 
-function RakazoBotAvatar({
+function SecondfireBotAvatar({
   color,
   identity,
   size = 54,

@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { SpanAttributes, TelemetryContext, TelemetrySpan } from "@earendil-works/pi-telemetry";
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { REDACTED_MARKER, redactSecrets } from "@rakazo/core";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import { REDACTED_MARKER, redactSecrets } from "@secondfire/core";
 
 const current = new AsyncLocalStorage<{
   span: TelemetryContext;

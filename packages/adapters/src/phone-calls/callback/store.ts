@@ -1,12 +1,12 @@
 import { createHmac } from "node:crypto";
-import type { HeldLease, Prisma, PrismaClient } from "@rakazo/db";
+import type { HeldLease, Prisma, PrismaClient } from "@secondfire/db";
 import {
   assertLeaseHeld,
   contentEncryptionOf,
   encryptText,
   recordAuditEventInTransaction,
   runAsSystem,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { advisoryLock } from "../../locks/advisory-lock.js";
 import { updatePhoneCallCard } from "../phone-call-cards.js";
 import { readPhoneCallLines } from "../phone-call-readers.js";

@@ -1,13 +1,13 @@
 /** @jsxRuntime automatic */
-import type { TransactionalEmail } from "@rakazo/adapter-kit";
+import type { TransactionalEmail } from "@secondfire/adapter-kit";
 import { Text } from "react-email";
 import { Button, FinePrint, message } from "./email.js";
 import { secondfireDisplayCopy } from "./secondfire-copy.js";
 
 const IT_COPY: Readonly<Record<string, string>> = {
-  "Verify your new Rakazo email": "Verifica il tuo nuovo indirizzo email di Rakazo",
+  "Verify your new Rakazo email": "Verifica il tuo nuovo indirizzo email di Secondfire",
   "Confirm your new email address to update your Rakazo account:":
-    "Conferma il tuo nuovo indirizzo email per aggiornare il tuo account Rakazo:",
+    "Conferma il tuo nuovo indirizzo email per aggiornare il tuo account Secondfire:",
   "Verify new email": "Verifica nuova email",
   "Your current email address stays active until you confirm this link.":
     "Il tuo indirizzo email attuale resta attivo finché non confermi questo link.",

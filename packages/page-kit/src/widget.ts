@@ -1,4 +1,4 @@
-import type { PageWidget, PageWidgetLayout } from "@rakazo/contracts";
+import type { PageWidget, PageWidgetLayout } from "@secondfire/contracts";
 
 /** Never stringify a connector response. Only explicitly selected scalar fields leave the Page. */
 export function widgetValues(widget: PageWidgetLayout, data: unknown): PageWidget["items"] {

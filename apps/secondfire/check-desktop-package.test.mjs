@@ -151,7 +151,7 @@ test("accepts a catalog key whose value is Secondfire and an internal struct nam
     const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Secondfire…" };
     await pack(dir, {
       "secondfire-setup.html": `${page}<h1>Welcome to Rakazo</h1><span>Rakazo</span>`,
-      "dist/main.js": `${english}\nconst re = /["']/ const name = rakazoDesktop; "ok"\n{"Open Rakazo":"Open Secondfire"}\n"RakazoJobLimits"\n"open page in Rakazo"`,
+      "dist/main.js": `${english}\nconst re = /["']/ const name = rakazoDesktop; "ok"\n{"Open Rakazo":"Open Secondfire"}\n"SecondfireJobLimits"\n"open page in Rakazo"`,
       ...scripts,
       "locales/it.json": JSON.stringify(italian),
     });
@@ -223,7 +223,7 @@ test("rejects product words a long token or a colon pair used to hide", () => {
 
 test("keeps a catalog key, a translate call, and an internal id", () => {
   const sample =
-    '{"Open Rakazo":"Open Secondfire"} t("Open Rakazo") "RakazoJobLimits" "RakazoPage.mount" "open page in Rakazo" "rakazoDesktop" service: "rakazo" NATIVE_OWNER = "rakazo" _enum2(["organic", "rakazo"])';
+    '{"Open Rakazo":"Open Secondfire"} t("Open Rakazo") "SecondfireJobLimits" "RakazoPage.mount" "open page in Rakazo" "rakazoDesktop" service: "rakazo" NATIVE_OWNER = "rakazo" _enum2(["organic", "rakazo"])';
   assert.deepEqual(visibleRakazoProblems(sample), []);
 });
 

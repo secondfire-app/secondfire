@@ -1,9 +1,9 @@
 import { MenuView } from "@expo/ui/community/menu";
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { SpaceMember } from "@rakazo/contracts";
-import { accountDisplay, spaceInvitee } from "@rakazo/core";
-import { spaceSharingConfirmation } from "@rakazo/i18n/space-sharing";
+import type { SpaceMember } from "@secondfire/contracts";
+import { accountDisplay, spaceInvitee } from "@secondfire/core";
+import { spaceSharingConfirmation } from "@secondfire/i18n/space-sharing";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Platform, ScrollView, Share, StyleSheet } from "react-native";

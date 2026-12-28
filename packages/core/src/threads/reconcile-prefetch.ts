@@ -1,4 +1,4 @@
-import type { ComputerStatus, ThreadSnapshot } from "@rakazo/contracts";
+import type { ComputerStatus, ThreadSnapshot } from "@secondfire/contracts";
 
 // A live event can change one field while the server independently updates another.
 // Include keys removed locally so a dismissed warning or released lease stays cleared.

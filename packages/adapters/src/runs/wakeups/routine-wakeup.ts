@@ -1,6 +1,6 @@
-import type { JobPublisher } from "@rakazo/adapter-kit";
-import { routineWakeupJob } from "@rakazo/adapter-kit";
-import { Prisma } from "@rakazo/db";
+import type { JobPublisher } from "@secondfire/adapter-kit";
+import { routineWakeupJob } from "@secondfire/adapter-kit";
+import { Prisma } from "@secondfire/db";
 
 // The timer and the reconciler may publish the same occurrence. Serialize with edits and
 // preserve a matching wake's retry delay. A sweep can skip a busy row and revisit it later.

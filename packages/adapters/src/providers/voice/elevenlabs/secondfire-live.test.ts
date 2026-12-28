@@ -1,6 +1,6 @@
-import type { RealtimeVoiceEvent, RealtimeVoiceSessionRequest } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
-import { getLogger } from "@rakazo/logging";
+import type { RealtimeVoiceEvent, RealtimeVoiceSessionRequest } from "@secondfire/adapter-kit";
+import { deferred } from "@secondfire/core/test-async";
+import { getLogger } from "@secondfire/logging";
 import { afterEach, expect, it, vi } from "vitest";
 import { LIVE_VOICE_TOOLS } from "../../../calls/live-voice.tool-definition.js";
 import { openElevenLive } from "./secondfire-live.js";

@@ -1,9 +1,9 @@
-import { assertBaseMemoryImport } from "@rakazo/adapters";
-import type { Actor, AgentImportCreateInput } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { computerModeUnlessGuest } from "@rakazo/db";
-import { requireSkillEditor } from "@rakazo/secondfire/data-levels";
+import { assertBaseMemoryImport } from "@secondfire/adapters";
+import type { Actor, AgentImportCreateInput } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { computerModeUnlessGuest } from "@secondfire/db";
+import { requireSkillEditor } from "@secondfire/secondfire/data-levels";
 
 export async function withComputerDefault(
   db: PrismaClient,

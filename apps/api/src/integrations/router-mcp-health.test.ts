@@ -1,15 +1,15 @@
 import { createRouterClient } from "@orpc/server";
-import type { McpOAuthSummary } from "@rakazo/adapters";
+import type { McpOAuthSummary } from "@secondfire/adapters";
 import {
   MCP_DYNAMIC_REGISTRATION_UNSUPPORTED,
   McpOAuthClientRequiredError,
   McpOAuthRefusedError,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { MCP_OAUTH_CLIENT_REQUIRED, mcpServerConnection } from "@rakazo/contracts";
-import { flush } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
-import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { MCP_OAUTH_CLIENT_REQUIRED, mcpServerConnection } from "@secondfire/contracts";
+import { flush } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
+import { createLogger, createTestSink, getLogger, installLogger } from "@secondfire/logging";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { appHandler, createRouter, handle } from "../router-test-support.js";
@@ -109,9 +109,9 @@ describe("MCP server health", () => {
       mcpServerSpace: { findMany: vi.fn(async () => []), count: vi.fn(async () => 0) },
       secret: { findFirst: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
       user: {
-        findUnique: vi.fn(async () => ({ email: "owner@rakazo.test", emailVerified: true })),
+        findUnique: vi.fn(async () => ({ email: "owner@secondfire.test", emailVerified: true })),
         findUniqueOrThrow: vi.fn(async () => ({
-          email: "owner@rakazo.test",
+          email: "owner@secondfire.test",
           emailVerified: true,
           name: "Owner",
           secrets: [],
@@ -146,7 +146,7 @@ describe("MCP server health", () => {
         sandboxProvider: "fake",
         mcpStdioEnabled: true,
         mcpStdioAllowedCommands: ["npx"],
-        adminEmails: ["owner@rakazo.test"],
+        adminEmails: ["owner@secondfire.test"],
       },
       dataDir: "/tmp/rakazo-router-test",
     } as unknown as RouterDeps;
@@ -156,7 +156,7 @@ describe("MCP server health", () => {
           actor: {
             spaceId: "workspace-1",
             userId: "owner-1",
-            email: "owner@rakazo.test",
+            email: "owner@secondfire.test",
             isDeploymentOwner: true,
             ...actor,
           },
@@ -175,7 +175,7 @@ describe("MCP server health", () => {
             actor: {
               spaceId: "workspace-1",
               userId: "owner-1",
-              email: "owner@rakazo.test",
+              email: "owner@secondfire.test",
               isDeploymentOwner: true,
             },
           } as never,
@@ -223,7 +223,7 @@ describe("MCP server health", () => {
 
   it("lets only admins add or change stdio servers", async () => {
     const h = harness();
-    Object.assign(h.deps.env, { adminEmails: ["someone-else@rakazo.test"] });
+    Object.assign(h.deps.env, { adminEmails: ["someone-else@secondfire.test"] });
     const refusal = { code: "FORBIDDEN", message: "Only admins can add local MCP servers" };
 
     expect((await h.client.me()).mcpStdioEnabled).toBe(false);
@@ -766,7 +766,7 @@ describe("MCP server health", () => {
               actor: {
                 spaceId: "workspace-1",
                 userId: "owner-1",
-                email: "owner@rakazo.test",
+                email: "owner@secondfire.test",
                 isDeploymentOwner: true,
               },
             },
@@ -811,7 +811,7 @@ describe("MCP server health", () => {
           actor: {
             spaceId: "workspace-1",
             userId: "owner-1",
-            email: "owner@rakazo.test",
+            email: "owner@secondfire.test",
             isDeploymentOwner: true,
           },
         } as never,
@@ -854,7 +854,7 @@ describe("MCP server health", () => {
           actor: {
             spaceId: "workspace-1",
             userId: "owner-1",
-            email: "owner@rakazo.test",
+            email: "owner@secondfire.test",
             isDeploymentOwner: true,
           },
         } as never,
@@ -877,7 +877,7 @@ describe("MCP server health", () => {
           actor: {
             spaceId: "workspace-1",
             userId: "owner-1",
-            email: "owner@rakazo.test",
+            email: "owner@secondfire.test",
             isDeploymentOwner: true,
           },
         } as never,
@@ -907,7 +907,7 @@ describe("MCP server health", () => {
           actor: {
             spaceId: "workspace-1",
             userId: "owner-1",
-            email: "owner@rakazo.test",
+            email: "owner@secondfire.test",
             isDeploymentOwner: true,
           },
         } as never,
@@ -1187,7 +1187,7 @@ describe("private API connectors", () => {
     return {
       spaceId: "workspace-1",
       userId: isDeploymentOwner ? "owner-1" : "member-1",
-      email: "user@rakazo.test",
+      email: "user@secondfire.test",
       isDeploymentOwner,
     };
   }

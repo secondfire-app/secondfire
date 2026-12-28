@@ -1,4 +1,4 @@
-import type { CollectionField } from "@rakazo/contracts";
+import type { CollectionField } from "@secondfire/contracts";
 import { ClientError } from "../primitives/client-error.js";
 import { localDayOfIso } from "../primitives/time.js";
 

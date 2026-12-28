@@ -6,9 +6,9 @@ import type {
   PageImages,
   PageSectionAnchor,
   PageState,
-} from "@rakazo/contracts";
-import { pageSourceErrorOf } from "@rakazo/contracts";
-import type { PageCitation, PageSelection } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { pageSourceErrorOf } from "@secondfire/contracts";
+import type { PageCitation, PageSelection } from "@secondfire/core";
 import {
   createPageLists,
   createPageSourceFollower,
@@ -19,8 +19,8 @@ import {
   pageReply,
   pageReplyText,
   pageViewerDocument,
-} from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { QueryKey } from "@tanstack/react-query";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {

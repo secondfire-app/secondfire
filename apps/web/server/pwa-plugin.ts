@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
-import { isBuildId } from "@rakazo/contracts/client-build";
-import { webDarkTokens } from "@rakazo/ui-tokens";
+import { isBuildId } from "@secondfire/contracts/client-build";
+import { webDarkTokens } from "@secondfire/ui-tokens";
 import type { Plugin, Rolldown } from "vite";
 import { CACHE_PREFIX } from "../src/pwa/service-worker.js";
 
@@ -17,8 +17,8 @@ export function webManifest() {
   }));
   return {
     id: "/",
-    name: "Rakazo",
-    short_name: "Rakazo",
+    name: "Secondfire",
+    short_name: "Secondfire",
     description: "Your team of always-on agents.",
     start_url: "/",
     scope: "/",
@@ -75,7 +75,7 @@ export function injectShell(code: string, precache: readonly string[], buildId: 
 
 /** Installable PWA shell: the web manifest and the service worker. */
 // SECONDFIRE: brand
-export function rakazoPwa(buildId: string, app = webManifest()): Plugin[] {
+export function secondfirePwa(buildId: string, app = webManifest()): Plugin[] {
   const manifest = () => JSON.stringify(app, null, 2);
   return [
     {

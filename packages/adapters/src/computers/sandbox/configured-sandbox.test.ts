@@ -1,7 +1,7 @@
-import type { ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
-import { SandboxProviderAccountError } from "@rakazo/adapter-kit";
-import { COMPUTER_OWN_ACCOUNT_ERROR } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { ComputerRef, SandboxProvider } from "@secondfire/adapter-kit";
+import { SandboxProviderAccountError } from "@secondfire/adapter-kit";
+import { COMPUTER_OWN_ACCOUNT_ERROR } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { FakeSandboxProvider } from "../../providers/computer/fake/fake-sandbox.js";
 import type { ComputerProviderSelection, StoredComputerSettings } from "./configured-sandbox.js";

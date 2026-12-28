@@ -16,8 +16,8 @@
   },
   "dependencies": {
     "@hono/node-server": "2.1.13",
-    "@rakazo/core": "workspace:*",
-    "@rakazo/logging": "workspace:*",
+    "@secondfire/core": "workspace:*",
+    "@secondfire/logging": "workspace:*",
     "dockerode": "5.0.1",
     "hono": "4.13.27",
     "tsx": "4.23.16",

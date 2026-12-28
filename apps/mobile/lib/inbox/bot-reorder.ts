@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
-import type { SpaceBot } from "@rakazo/contracts";
-import { chatSnoozed, groupBotsForSidebar } from "@rakazo/core";
+import type { SpaceBot } from "@secondfire/contracts";
+import { chatSnoozed, groupBotsForSidebar } from "@secondfire/core";
 import type { MobileBot } from "../api/mobile-types";
 import type { InboxSpace } from "./inbox-spaces";
 

@@ -1,4 +1,4 @@
-import { MediaGenerationError } from "@rakazo/adapter-kit";
+import { MediaGenerationError } from "@secondfire/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
 import { OpenAICodexMediaGenerationProvider } from "./openai-codex-media.js";
 

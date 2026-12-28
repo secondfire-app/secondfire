@@ -5,7 +5,7 @@ import type { AddressInfo, TcpNetConnectOpts } from "node:net";
 import net, { connect } from "node:net";
 import type { Api, Model } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
-import { normalizeRunError, runFailureError } from "@rakazo/core";
+import { normalizeRunError, runFailureError } from "@secondfire/core";
 import type * as Undici from "undici";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

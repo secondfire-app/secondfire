@@ -2,8 +2,8 @@ import type {
   RoutineEventFilters,
   RoutineEventTrigger,
   RoutineEventWhere,
-} from "@rakazo/contracts";
-import { ROUTINE_EVENT_TRIGGERS, RoutineEventContainsSchema } from "@rakazo/contracts";
+} from "@secondfire/contracts";
+import { ROUTINE_EVENT_TRIGGERS, RoutineEventContainsSchema } from "@secondfire/contracts";
 
 export function eventContainsText(filters: RoutineEventFilters, trigger: RoutineEventTrigger) {
   return filters[trigger]?.contains?.join(", ") ?? "";

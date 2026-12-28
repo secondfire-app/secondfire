@@ -5,24 +5,24 @@ import type {
   RealtimeFanout,
   RealtimeVoiceEvent,
   RealtimeVoiceSessionRequest,
-} from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import type { Actor } from "@secondfire/contracts";
 import type {
   LiveVoiceClientMessage,
   LiveVoicePlayer,
   LiveVoiceResume,
   LiveVoiceServerMessage,
-} from "@rakazo/contracts/voice-live";
-import { LIVE_VOICE_PLAYERS, VOICE_LIVE_WS_PATH } from "@rakazo/contracts/voice-live";
-import { ClientError, callClientNonce, newClientId } from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/contracts/voice-live";
+import { LIVE_VOICE_PLAYERS, VOICE_LIVE_WS_PATH } from "@secondfire/contracts/voice-live";
+import { ClientError, callClientNonce, newClientId } from "@secondfire/core";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
   runAsTenant,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
-import { pilotLiveWithoutChatAllowed } from "@rakazo/secondfire/runtime"; // SECONDFIRE: local-voice
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
+import { pilotLiveWithoutChatAllowed } from "@secondfire/secondfire/runtime"; // SECONDFIRE: local-voice
 import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";
 import type { UserDeviceGateway } from "../computers/host/user-device-protocol.js";

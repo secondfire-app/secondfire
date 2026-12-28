@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
-import type { ThreadMessage } from "@rakazo/contracts";
-import { previewMessageText as previewText } from "@rakazo/core";
+import type { ThreadMessage } from "@secondfire/contracts";
+import { previewMessageText as previewText } from "@secondfire/core";
 
 export type PendingAttachment = {
   id: string;

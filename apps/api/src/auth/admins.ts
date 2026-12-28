@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs";
 import { ORPCError } from "@orpc/server";
-import { isMessagingEmail } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import { isMessagingEmail } from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import type { RouterDeps } from "../router.js";
 
 type AdminDeps = Pick<RouterDeps, "prisma"> & { env: Pick<RouterDeps["env"], "adminEmails"> };

@@ -1,13 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { MeetingBot, MeetingMessage } from "@rakazo/chat-ui/in-person-meeting";
-import { sendMeetingTranscript, useInPersonMeeting } from "@rakazo/chat-ui/in-person-meeting";
+import type { MeetingBot, MeetingMessage } from "@secondfire/chat-ui/in-person-meeting";
+import { sendMeetingTranscript, useInPersonMeeting } from "@secondfire/chat-ui/in-person-meeting";
 import {
   meetingTime,
   recordingConsent,
   recordingStatus,
   transcriptionPaused,
-} from "@rakazo/i18n/meeting";
-import { Button } from "@rakazo/ui-web";
+} from "@secondfire/i18n/meeting";
+import { Button } from "@secondfire/ui-web";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { ErrorNotice } from "../../../components/ErrorNotice";

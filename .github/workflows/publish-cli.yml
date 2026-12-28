@@ -26,7 +26,7 @@ jobs:
           node-version: 24
           check-latest: true
           package-manager-cache: false
-      - run: pnpm install --frozen-lockfile --filter '@rakazo/cli...' --filter rakazo
+      - run: pnpm install --frozen-lockfile --filter '@rakazo/cli...' --filter secondfire
       - run: pnpm --filter @rakazo/cli test
       - run: pnpm --filter @rakazo/cli build
       - run: npm pack ./apps/cli/dist --pack-destination "$RUNNER_TEMP"

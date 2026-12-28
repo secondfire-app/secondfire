@@ -3,11 +3,11 @@ import type {
   JobPublisher,
   ProductAnalytics,
   TransactionalEmailProvider,
-} from "@rakazo/adapter-kit";
-import { lifecycleEmailJob } from "@rakazo/adapter-kit";
-import type { LifecycleEmailKind } from "@rakazo/contracts";
-import { ActorSchema } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { lifecycleEmailJob } from "@secondfire/adapter-kit";
+import type { LifecycleEmailKind } from "@secondfire/contracts";
+import { ActorSchema } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   claimProductEmail,
   grantModelCredit,
@@ -15,8 +15,8 @@ import {
   isOwnerRole,
   isUnifiedPlanSubscription,
   modelCreditGrantId,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 
 /** No person gets two of our mails closer together than this, whichever kinds they are. */
 export const LIFECYCLE_EMAIL_GAP_MS = 24 * 60 * 60 * 1000;

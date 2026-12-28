@@ -1,11 +1,11 @@
 import type { OAuthCredential } from "@earendil-works/pi-ai";
-import type { ModelBilling } from "@rakazo/adapter-kit";
+import type { ModelBilling } from "@secondfire/adapter-kit";
 import type {
   ModelApiProtocol,
   ModelContextLimits,
   ModelSettings,
   ThinkingLevel,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   MAX_MODEL_CONTEXT_WINDOW,
   MAX_MODEL_MAX_TOKENS,
@@ -14,7 +14,7 @@ import {
   ModelSettingsSchema,
   parseModelHeaders,
   parseThinkingLevels,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import type { ListedModelDetails } from "./endpoints/listed-model-details.js";
 import { ListedModelDetailsSchema, listedDetails } from "./endpoints/listed-model-details.js";
 import type { ModelLocation } from "./secondfire-model-location.js"; // SECONDFIRE: memory

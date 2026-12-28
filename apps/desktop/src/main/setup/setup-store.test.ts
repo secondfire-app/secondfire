@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { getLogger } from "@rakazo/logging";
+import { getLogger } from "@secondfire/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { handleIpc } from "../ipc/ipc.js";
 import {

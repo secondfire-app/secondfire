@@ -26,7 +26,7 @@ case "$download_base" in
   https://*) ;;
   *)
     if [[ -n "${RAKAZO_DOWNLOAD_BASE:-}" ]]; then
-      echo "Rakazo setup failed: RAKAZO_DOWNLOAD_BASE must use https." >&2
+      echo "Secondfire setup failed: RAKAZO_DOWNLOAD_BASE must use https." >&2
       exit 1
     fi
     ;;
@@ -91,7 +91,7 @@ cleanup() {
 trap cleanup EXIT
 
 fail() {
-  echo "Rakazo setup failed: $*" >&2
+  echo "Secondfire setup failed: $*" >&2
   exit 1
 }
 
@@ -508,7 +508,7 @@ validate_required_secrets
 warn_unpassed_settings
 
 if [[ "$prepare_only" == true ]]; then
-  echo "Rakazo files are ready. Edit .env, then run: bash install-images.sh"
+  echo "Secondfire files are ready. Edit .env, then run: bash install-images.sh"
   exit 0
 fi
 
@@ -542,4 +542,4 @@ else
 fi
 remove_replaced_images
 
-echo "Rakazo is starting at http://127.0.0.1:5173"
+echo "Secondfire is starting at http://127.0.0.1:5173"

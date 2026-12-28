@@ -1,7 +1,7 @@
-import type { JobPublisher, ProductAnalytics } from "@rakazo/adapter-kit";
-import { wakeRun } from "@rakazo/adapters";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
-import { clearEndedRunState } from "@rakazo/db";
+import type { JobPublisher, ProductAnalytics } from "@secondfire/adapter-kit";
+import { wakeRun } from "@secondfire/adapters";
+import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
+import { clearEndedRunState } from "@secondfire/db";
 
 import { replayPersonCall } from "./secondfire-person-call.js"; // SECONDFIRE: johnny
 

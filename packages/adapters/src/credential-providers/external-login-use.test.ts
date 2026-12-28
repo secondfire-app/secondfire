@@ -3,13 +3,13 @@ import type {
   AgentToolCompletion,
   BrowserProvider,
   ComputerRef,
-} from "@rakazo/adapter-kit";
-import type { ExternalLoginReference } from "@rakazo/contracts";
-import { encodeExternalLoginReference, encodeLoginSecret } from "@rakazo/contracts";
-import { createStreamingRedactor } from "@rakazo/core";
-import type * as DbModule from "@rakazo/db";
-import { runLoginKind } from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import type { ExternalLoginReference } from "@secondfire/contracts";
+import { encodeExternalLoginReference, encodeLoginSecret } from "@secondfire/contracts";
+import { createStreamingRedactor } from "@secondfire/core";
+import type * as DbModule from "@secondfire/db";
+import { runLoginKind } from "@secondfire/db";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApprovedEffectReplayQueue } from "../approvals/approval-effect.js";
 import { vaultProvider } from "../providers/credential/configured.js";
@@ -71,7 +71,7 @@ vi.mock("../runs/lifecycle/run-effects.js", async (importOriginal) => ({
 }));
 // Audit rows go to the organization's audit log, which has no store here.
 const audit = vi.hoisted(() => ({ record: vi.fn(async (_event: unknown) => undefined) }));
-vi.mock("@rakazo/db", async (importOriginal) => ({
+vi.mock("@secondfire/db", async (importOriginal) => ({
   ...(await importOriginal<typeof DbModule>()),
   recordAuditEvent: audit.record,
 }));

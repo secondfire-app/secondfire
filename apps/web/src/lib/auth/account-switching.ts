@@ -1,7 +1,7 @@
-import type { SwitchableAccount } from "@rakazo/contracts";
-import { switchableAccountsSchema } from "@rakazo/contracts";
-import { readBoundedJsonResponse } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { SwitchableAccount } from "@secondfire/contracts";
+import { switchableAccountsSchema } from "@secondfire/contracts";
+import { readBoundedJsonResponse } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import {
   endCallBeforeSignOut,
   forgetSignedInUser,

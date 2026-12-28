@@ -1,6 +1,6 @@
-import type { MessageBlock, PhoneCallLine } from "@rakazo/contracts";
-import { PHONE_CALL_MAX_LINES } from "@rakazo/contracts";
-import type { HeldLease, Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { MessageBlock, PhoneCallLine } from "@secondfire/contracts";
+import { PHONE_CALL_MAX_LINES } from "@secondfire/contracts";
+import type { HeldLease, Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   appendEventInTransaction,
   assertLeaseHeld,
@@ -8,8 +8,8 @@ import {
   runAsSystem,
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { readPhoneCallLines } from "./phone-call-readers.js";
 
 export type PhoneCallBlock = Extract<MessageBlock, { kind: "phone_call" }>;

@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { aiRecipient } from "@rakazo/adapters";
-import { AI_DISCLOSURE_VERSION } from "@rakazo/contracts";
-import { modelGraph } from "@rakazo/core/node/test-model";
-import { asSystem, createDb, createOrganizationForUser, runAsTenant } from "@rakazo/db";
+import { aiRecipient } from "@secondfire/adapters";
+import { AI_DISCLOSURE_VERSION } from "@secondfire/contracts";
+import { modelGraph } from "@secondfire/core/node/test-model";
+import { asSystem, createDb, createOrganizationForUser, runAsTenant } from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hasDeploymentVoiceConsent } from "../voice/deployment-consent.js";
 import { readAiDecisions, writeAiDecision } from "./ai-decisions.js";
@@ -18,7 +18,12 @@ describePostgres("AI data sharing decisions", () => {
     db = createDb(url!);
     const system = asSystem(db.prisma);
     await system.user.create({
-      data: { id: userId, name: "Fixture", email: `${userId}@rakazo.test`, emailVerified: false },
+      data: {
+        id: userId,
+        name: "Fixture",
+        email: `${userId}@secondfire.test`,
+        emailVerified: false,
+      },
     });
     const org = await createOrganizationForUser(system, { userId, name: "Test" });
     owner = { userId, spaceId: org.defaultSpaceId };

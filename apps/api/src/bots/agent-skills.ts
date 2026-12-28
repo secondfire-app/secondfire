@@ -6,10 +6,10 @@ import {
   MAX_SKILL_FILES_BYTES,
   renameSkillInRoutines,
   signalRenamedRoutines,
-} from "@rakazo/adapters";
-import type { Actor, AgentSkill, AgentSkillSource } from "@rakazo/contracts";
-import { UpdateAgentSkillInput } from "@rakazo/contracts";
-import type { SkillSource } from "@rakazo/core";
+} from "@secondfire/adapters";
+import type { Actor, AgentSkill, AgentSkillSource } from "@secondfire/contracts";
+import { UpdateAgentSkillInput } from "@secondfire/contracts";
+import type { SkillSource } from "@secondfire/core";
 import {
   buildSkillMd,
   ClientError,
@@ -17,8 +17,8 @@ import {
   isSkillReadOnly,
   mergeBuiltinSkills,
   parseSkillMd,
-} from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/core";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   AVAILABILITY_SELECT,
   assertNameFreeWhereAvailable,
@@ -37,8 +37,8 @@ import {
   spaceAvailability,
   TransactionConflictError,
   withTransactionRetry,
-} from "@rakazo/db";
-import { agentSkillIn, agentSkillListIn } from "@rakazo/secondfire/agent-skills"; // SECONDFIRE: guests
+} from "@secondfire/db";
+import { agentSkillIn, agentSkillListIn } from "@secondfire/secondfire/agent-skills"; // SECONDFIRE: guests
 import { z } from "zod";
 import { userAddedAvailability } from "../spaces/name-claims.js";
 import {

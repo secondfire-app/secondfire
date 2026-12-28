@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { computerModeSwitchNotice } from "@rakazo/i18n/secondfire-computer-defaults";
+import { computerModeSwitchNotice } from "@secondfire/i18n/secondfire-computer-defaults";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { SwitchRow } from "./bot-settings-sections";

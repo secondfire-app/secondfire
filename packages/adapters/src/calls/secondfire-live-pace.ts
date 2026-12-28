@@ -2,8 +2,8 @@ import type {
   LiveSound,
   LiveVoiceCallMessage,
   LiveVoiceClientMessage,
-} from "@rakazo/contracts/voice-live";
-import { getLogger, withoutLogContext } from "@rakazo/logging";
+} from "@secondfire/contracts/voice-live";
+import { getLogger, withoutLogContext } from "@secondfire/logging";
 import { audioMs } from "../voice/pcm-duration.js";
 import type { LiveVoiceFloor } from "./live-voice-floor.js";
 import { callTurnKey } from "./secondfire-call-turns.js";

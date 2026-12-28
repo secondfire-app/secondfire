@@ -1,7 +1,7 @@
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { SandboxDamagedError, SandboxRateLimitError } from "@rakazo/adapter-kit";
-import type * as Adapters from "@rakazo/adapters";
+import { SandboxDamagedError, SandboxRateLimitError } from "@secondfire/adapter-kit";
+import type * as Adapters from "@secondfire/adapters";
 import {
   ComputerBusyError,
   ComputerRecoveryRequiredError,
@@ -9,11 +9,11 @@ import {
   RemoteDiskAgentHomeStore,
   SandboxPausedError,
   screenLeaseIdForRun,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
-import { computerLeaseTopic, PRIVATE_CHAT_COMPUTER_OFF, Prisma } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
+import { computerLeaseTopic, PRIVATE_CHAT_COMPUTER_OFF, Prisma } from "@secondfire/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
@@ -27,7 +27,7 @@ const lifecycle = vi.hoisted(() => ({
   releaseComputerExecutionLease: vi.fn(),
 }));
 
-vi.mock("@rakazo/adapters", async (original) => {
+vi.mock("@secondfire/adapters", async (original) => {
   const adapters = await original<typeof Adapters>();
   lifecycle.realAcquire = adapters.acquireComputerExecutionLease;
   return {

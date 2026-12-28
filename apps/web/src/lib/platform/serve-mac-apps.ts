@@ -1,6 +1,6 @@
-import type { NativeCalendarRequest, RakazoDesktopMacAppRequest } from "@rakazo/contracts";
-import { isCalendarOperation, isReminderOperation, nativeDeviceApp } from "@rakazo/contracts";
-import { serveNativeRequests } from "@rakazo/core";
+import type { NativeCalendarRequest, SecondfireDesktopMacAppRequest } from "@secondfire/contracts";
+import { isCalendarOperation, isReminderOperation, nativeDeviceApp } from "@secondfire/contracts";
+import { serveNativeRequests } from "@secondfire/core";
 import type { RpcClient } from "../query/rpc";
 import { desktopBridge } from "./desktop";
 
@@ -8,12 +8,14 @@ import { desktopBridge } from "./desktop";
  * Which handler in the desktop app answers a server request. Every Mac app shares the one device
  * request, whose operation is keyed by `action`; an app picks its kind here by its actions.
  */
-export function macAppRequest({ operation }: NativeCalendarRequest): RakazoDesktopMacAppRequest {
+export function macAppRequest({
+  operation,
+}: NativeCalendarRequest): SecondfireDesktopMacAppRequest {
   if (isCalendarOperation(operation)) {
     if (isReminderOperation(operation)) return { kind: "reminders", operation };
     return { kind: "calendar", operation };
   }
-  return { kind: nativeDeviceApp(operation), operation } as RakazoDesktopMacAppRequest;
+  return { kind: nativeDeviceApp(operation), operation } as SecondfireDesktopMacAppRequest;
 }
 
 export async function serveMacApps(

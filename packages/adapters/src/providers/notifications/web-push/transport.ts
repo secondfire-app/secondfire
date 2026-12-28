@@ -1,5 +1,5 @@
 import { createECDH } from "node:crypto";
-import { getLogger } from "@rakazo/logging";
+import { getLogger } from "@secondfire/logging";
 import type { PushSubscription } from "web-push";
 import { createSafeRemoteFetch } from "../../../mcp/remote-mcp.js";
 import { isEgressRefused } from "../../../network/network-address.js";

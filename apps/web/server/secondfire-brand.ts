@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { webArtwork } from "@rakazo/secondfire-brand/web-assets";
-import { renamedPagePath } from "@rakazo/secondfire-guide/nav-links";
+import { webArtwork } from "@secondfire/secondfire-brand/web-assets";
+import { renamedPagePath } from "@secondfire/secondfire-guide/nav-links";
 import type { Plugin } from "vite";
 import { webManifest } from "./pwa-plugin.js";
 

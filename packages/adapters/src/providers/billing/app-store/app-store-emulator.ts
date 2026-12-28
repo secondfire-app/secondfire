@@ -1,6 +1,10 @@
 import { generateKeyPairSync } from "node:crypto";
-import type { StorePlanGeneration } from "@rakazo/contracts";
-import { APP_STORE_OWN_KEY, APP_STORE_STANDARD, APP_STORE_TOKEN_PREFIX } from "@rakazo/contracts";
+import type { StorePlanGeneration } from "@secondfire/contracts";
+import {
+  APP_STORE_OWN_KEY,
+  APP_STORE_STANDARD,
+  APP_STORE_TOKEN_PREFIX,
+} from "@secondfire/contracts";
 import type { AppStoreBillingConfig } from "./app-store-billing.js";
 
 const DAY_MS = 86_400_000;

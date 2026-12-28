@@ -1,15 +1,15 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { VoiceStatus } from "@rakazo/contracts";
+import type { VoiceStatus } from "@secondfire/contracts";
 import {
   memberName,
   nextAutoSpeakAction,
   // SECONDFIRE: flames
   speechFromBlocks,
-} from "@rakazo/core";
-import { cloudDefaultLabel } from "@rakazo/i18n/voice";
-import { bestEffort } from "@rakazo/logging/best-effort";
-import { resolvePersonaColorDef } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
+} from "@secondfire/core";
+import { cloudDefaultLabel } from "@secondfire/i18n/voice";
+import { bestEffort } from "@secondfire/logging/best-effort";
+import { resolvePersonaColorDef } from "@secondfire/secondfire-brand/bot-colors"; // SECONDFIRE: flames
 import { useFocusEffect, useNavigation, useRouter } from "expo-router";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";

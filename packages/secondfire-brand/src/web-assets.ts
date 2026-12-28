@@ -38,15 +38,17 @@ function artwork(target: "app" | "site", appIcons: readonly string[]) {
     }
     files.set("secondfire/welcome.jpg", "site/welcome.jpg");
     files.set("email/welcome.jpg", "site/welcome.jpg");
-    files.set("brand/rakazo-mark.png", "desktop/default.png");
-    files.set("brand/rakazo-mark-72.webp", "site/mark-72.webp");
-    files.set("brand/kit/rakazo-wordmark.svg", "wordmark.svg");
-    files.set("brand/kit/rakazo-icon.png", "mobile/icon.png");
-    files.set("brand/kit/rakazo-icon-preview.webp", "site/icon.webp");
-    files.set("brand/kit/rakazo-logo.png", "site/logo.png");
-    files.set("brand/kit/rakazo-logo-preview.webp", "site/logo.webp");
-    files.set("brand/kit/rakazo-mascot.png", "desktop/default.png");
-    files.set("brand/kit/rakazo-mascot-preview.webp", "site/symbol.webp");
+    for (const prefix of ["secondfire", "rakazo"]) {
+      files.set(`brand/${prefix}-mark.png`, "desktop/default.png");
+      files.set(`brand/${prefix}-mark-72.webp`, "site/mark-72.webp");
+      files.set(`brand/kit/${prefix}-wordmark.svg`, "wordmark.svg");
+      files.set(`brand/kit/${prefix}-icon.png`, "mobile/icon.png");
+      files.set(`brand/kit/${prefix}-icon-preview.webp`, "site/icon.webp");
+      files.set(`brand/kit/${prefix}-logo.png`, "site/logo.png");
+      files.set(`brand/kit/${prefix}-logo-preview.webp`, "site/logo.webp");
+      files.set(`brand/kit/${prefix}-mascot.png`, "desktop/default.png");
+      files.set(`brand/kit/${prefix}-mascot-preview.webp`, "site/symbol.webp");
+    }
   }
   return files;
 }

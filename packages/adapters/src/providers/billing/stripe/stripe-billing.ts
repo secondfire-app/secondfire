@@ -10,22 +10,22 @@ import type {
   BillingProvider,
   BillingSubscriptionSnapshot,
   BillingSubscriptionStatus,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   BILLING_REQUEST_TIMEOUT_MS,
   BillingCheckoutCompletedError,
   BillingCustomerNotFoundError,
   BillingNoMonthlyCreditsError,
   BillingPaymentNotCompletedError,
-} from "@rakazo/adapter-kit";
-import type { BillingCancellationReason, ByokTier } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import type { BillingCancellationReason, ByokTier } from "@secondfire/contracts";
 import {
   BILLING_CANCELLATION_REASONS,
   ByokTierSchema,
   HeldCreditAmountSchema,
   ModelCreditAmountSchema,
-} from "@rakazo/contracts";
-import { parseRetryAfter, readBoundedJsonResponse } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { parseRetryAfter, readBoundedJsonResponse } from "@secondfire/core";
 import { z } from "zod";
 import { stripeInvoiceRefund } from "./stripe-invoice-refund.js";
 

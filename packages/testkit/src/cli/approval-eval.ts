@@ -7,10 +7,10 @@ import type {
   AutoReviewRequest,
   DecisionProvider,
   ModelCallObserver,
-} from "@rakazo/adapter-kit";
-import { ModelConnectInputSchema } from "@rakazo/contracts";
-import { escapePromptData } from "@rakazo/core";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
+} from "@secondfire/adapter-kit";
+import { ModelConnectInputSchema } from "@secondfire/contracts";
+import { escapePromptData } from "@secondfire/core";
+import { loadRootEnv } from "@secondfire/core/node/load-root-env";
 import { caseKey, runFingerprint } from "../evals/fingerprint.js";
 import type { EvalPricing, MeasuredCall } from "../evals/measurement.js";
 import { SpendBudget, validatePricing } from "../evals/measurement.js";

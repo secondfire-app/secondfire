@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Packs the API, worker, web server and migrations into one archive that runs on plain Node, or
-// in the desktop app's Electron utility processes, for hosts that run Rakazo without containers.
+// in the desktop app's Electron utility processes, for hosts that run Secondfire without containers.
 // Usage: build-server-bundle.mjs <out-dir> [download-base-url]
-// Needs `pnpm db:generate` and `pnpm --filter @rakazo/web build` first. Writes
+// Needs `pnpm db:generate` and `pnpm --filter @secondfire/web build` first. Writes
 // rakazo-server-<platform>-<arch>-<version>.tar.xz and server-bundle.json { url, sha256, size,
 // version } to <out-dir>; the url is the base joined with the archive's name.
 //

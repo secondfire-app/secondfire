@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import type { Actor } from "@rakazo/contracts";
-import { AI_DISCLOSURE_VERSION } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { Actor } from "@secondfire/contracts";
+import { AI_DISCLOSURE_VERSION } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 
 type Owner = Pick<Actor, "userId" | "spaceId">;
 type Member = { id: string; aiConsentReset: number };

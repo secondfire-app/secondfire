@@ -1,5 +1,5 @@
-import type { PrismaClient } from "@rakazo/db";
-import { setBotNotifyFor, setThreadMuteFor } from "@rakazo/db";
+import type { PrismaClient } from "@secondfire/db";
+import { setBotNotifyFor, setThreadMuteFor } from "@secondfire/db";
 
 /** Which bots are private, and the exporter's own mutes, written once the history is in. */
 export class ImportedChatPrivacy {

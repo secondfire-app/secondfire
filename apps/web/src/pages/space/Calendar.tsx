@@ -1,6 +1,6 @@
 import type { I18n } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { CalendarEntry, CalendarEntryStatus } from "@rakazo/contracts";
+import type { CalendarEntry, CalendarEntryStatus } from "@secondfire/contracts";
 import {
   addDaysLocal,
   ClientError,
@@ -10,7 +10,7 @@ import {
   localDateKey,
   monthGridDays,
   startOfDayLocal,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   Badge,
   Button,
@@ -37,7 +37,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Calendar as CalendarIcon,

@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { ph, t } from "@lingui/core/macro";
-import type { PilotReceiver, PilotStop, SecondfirePilot } from "@rakazo/contracts";
+import type { PilotReceiver, PilotStop, SecondfirePilot } from "@secondfire/contracts";
 import { nameList } from "../meeting.js";
 
 /** What happened, then what to know or do about it. */

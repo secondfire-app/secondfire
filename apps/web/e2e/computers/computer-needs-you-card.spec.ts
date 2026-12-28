@@ -10,7 +10,7 @@ import {
 
 test("needs-you computer card opens a group member bot computer", async ({ page }, testInfo) => {
   const stamp = Date.now();
-  await signup(page, `needs-you-group-${stamp}@rakazo.test`, "password12", "Needs You Group");
+  await signup(page, `needs-you-group-${stamp}@secondfire.test`, "password12", "Needs You Group");
   await completeOnboarding(page);
   const plannerId = await createSpaceBot(page, "Planner");
   const writerId = await createSpaceBot(page, "Writer");

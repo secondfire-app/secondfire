@@ -3,9 +3,9 @@ import type {
   AgentHomeStore,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import { memberComputerCleanupJob, memberComputerCleanupJobKey } from "@rakazo/adapter-kit";
-import type { Computer, PrismaClient, RetiredMemberComputer } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { memberComputerCleanupJob, memberComputerCleanupJobKey } from "@secondfire/adapter-kit";
+import type { Computer, PrismaClient, RetiredMemberComputer } from "@secondfire/db";
 import {
   businessChatOfRun,
   businessComputerSharedWithOthers,
@@ -18,8 +18,8 @@ import {
   recordComputerRunEnd,
   retiredComputerScopeKey,
   withTransactionRetry,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { removeAgentHome } from "../storage/home.js";
 import { sandboxKindCapabilities } from "./sandbox/sandbox-kind-capabilities.js";
 import { toComputerRef } from "./screens/computer-support.js";

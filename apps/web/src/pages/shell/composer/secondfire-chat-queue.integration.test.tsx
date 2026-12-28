@@ -9,11 +9,11 @@ import type {
   Group,
   ThreadMessage,
   ThreadSnapshot,
-} from "@rakazo/contracts";
-import { MODEL_IMAGE_INPUT_UNVERIFIED } from "@rakazo/core";
-import { deferred, flush as flushTimer } from "@rakazo/core/test-async";
-import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences";
-import { toast } from "@rakazo/ui-web";
+} from "@secondfire/contracts";
+import { MODEL_IMAGE_INPUT_UNVERIFIED } from "@secondfire/core";
+import { deferred, flush as flushTimer } from "@secondfire/core/test-async";
+import { SecondfirePreferencesContext } from "@secondfire/secondfire-brand/preferences";
+import { toast } from "@secondfire/ui-web";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { clearComposerDrafts } from "../../../lib/composer/composer-draft";

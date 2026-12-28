@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { createRouterClient } from "@orpc/server";
-import { removeMcpServersInTransaction } from "@rakazo/adapters";
-import type { Actor, MessageBlock } from "@rakazo/contracts";
-import { pollUntil } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import { removeMcpServersInTransaction } from "@secondfire/adapters";
+import type { Actor, MessageBlock } from "@secondfire/contracts";
+import { pollUntil } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   appendEventInTransaction,
   createDb,
@@ -13,7 +13,7 @@ import {
   runAsTenant,
   storedMessageBlocks,
   withMcpApprovalTransaction,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";

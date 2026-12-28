@@ -32,7 +32,7 @@ function kimiCodeAgentFile(instructions: string, toolServer: string): string {
 
 /**
  * The turn's config: the profile's model settings, plus a rule that lets the tool server's tools
- * run without Kimi Code asking first. Rakazo approves its own tools, and any other request stops
+ * run without Kimi Code asking first. Secondfire approves its own tools, and any other request stops
  * the turn.
  */
 async function kimiCodeConfig(profileConfig: string, toolServer: string): Promise<string> {
@@ -68,7 +68,7 @@ export function kimiToolName(server: string, tool: string): string {
  * Kimi Code takes its system prompt and tool list only from its home folder, so each turn gets a
  * home of its own: the profile's model settings, a link to the profile's sign-in so refreshed
  * tokens are kept, and the turn's agent file. The operator signs in once, or adds a provider to
- * the profile's config.toml, as the user that runs the Rakazo worker.
+ * the profile's config.toml, as the user that runs the Secondfire worker.
  */
 export const kimiCodeAgent: AcpAgentDescriptor = {
   id: KIMI_CODE_CLI_PROVIDER_ID,

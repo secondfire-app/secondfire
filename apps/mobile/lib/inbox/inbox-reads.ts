@@ -1,4 +1,4 @@
-import { createChatQueues } from "@rakazo/core";
+import { createChatQueues } from "@secondfire/core";
 import { useEffect, useMemo, useReducer } from "react";
 
 type Change = { unread: boolean };

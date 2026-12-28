@@ -1,7 +1,7 @@
 import { writeText } from "@exact/clipboard";
-import type { PhonePairingCodeResponse, PhonePairingListResponse } from "@rakazo/contracts";
-import { isLoopbackHost } from "@rakazo/contracts/network-host";
-import { buildPhonePairingUrl, normalizeHttpsOrigin } from "@rakazo/contracts/phone-pairing";
+import type { PhonePairingCodeResponse, PhonePairingListResponse } from "@secondfire/contracts";
+import { isLoopbackHost } from "@secondfire/contracts/network-host";
+import { buildPhonePairingUrl, normalizeHttpsOrigin } from "@secondfire/contracts/phone-pairing";
 import type { Sources } from "../../app.contract.d.ts";
 import { Refusal, reply, rethrowBake, serverRequest } from "../api/client.ts";
 import { capabilities } from "../auth/session.ts";

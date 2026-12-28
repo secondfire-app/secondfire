@@ -1,4 +1,4 @@
-import type { OrganizationPolicy } from "@rakazo/contracts";
+import type { OrganizationPolicy } from "@secondfire/contracts";
 import { recordAuditEventInTransaction } from "../account/audit-events.js";
 import type { PrismaClient } from "../database/client.js";
 import { cachedRead } from "../database/read-cache.js";

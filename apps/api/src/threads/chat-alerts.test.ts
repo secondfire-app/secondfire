@@ -1,6 +1,6 @@
 import { createRouterClient } from "@orpc/server";
-import type { Actor, ChatAlert } from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { Actor, ChatAlert } from "@secondfire/contracts";
+import { deferred, flush } from "@secondfire/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import { desktopPresence } from "../account/desktop-push.js";
 import type { RouterDeps } from "../router.js";
@@ -11,7 +11,7 @@ const unpausedSpace = { findUnique: async () => null };
 const actor: Actor = {
   spaceId: "space-1",
   userId: "user-1",
-  email: "user@rakazo.test",
+  email: "user@secondfire.test",
   isDeploymentOwner: true,
 };
 

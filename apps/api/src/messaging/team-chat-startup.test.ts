@@ -1,6 +1,6 @@
-import type { MessagingInboundMessage } from "@rakazo/adapter-kit";
-import { settleWithTimeout } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
+import type { MessagingInboundMessage } from "@secondfire/adapter-kit";
+import { settleWithTimeout } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import { prefersTeamChatSurface } from "./team-chat-startup.js";
 

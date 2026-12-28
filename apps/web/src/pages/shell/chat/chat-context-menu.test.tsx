@@ -2,7 +2,7 @@
 
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import type { Bot, BotSection, Group, Space, SpaceBot } from "@rakazo/contracts";
+import type { Bot, BotSection, Group, Space, SpaceBot } from "@secondfire/contracts";
 import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

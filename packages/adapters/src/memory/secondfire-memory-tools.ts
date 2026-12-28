@@ -1,4 +1,4 @@
-import type { MemoryRevision } from "@rakazo/adapter-kit";
+import type { MemoryRevision } from "@secondfire/adapter-kit";
 import type { RunContext } from "../runs/assembly/run-context.js";
 import { RoutingMemoryStore } from "./routing-memory-store.js";
 import { memorySavedMasked, memorySavedUnreadable } from "./secondfire-memory-tools.prompt.js";

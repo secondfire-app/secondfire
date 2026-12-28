@@ -1,5 +1,5 @@
-import type { HostScreen } from "@rakazo/adapters/host-screen";
-import { setWindowWatchHost } from "@rakazo/adapters/user-device-client";
+import type { HostScreen } from "@secondfire/adapters/host-screen";
+import { setWindowWatchHost } from "@secondfire/adapters/user-device-client";
 import { dialog, powerMonitor } from "electron";
 import { desktop } from "../desktop-state.js";
 import { liveWindowTarget, secondfireLiveShare } from "../point-ask/point-controller.js";

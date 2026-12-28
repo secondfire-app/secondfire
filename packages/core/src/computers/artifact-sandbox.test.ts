@@ -1,4 +1,4 @@
-import { PAGE_LIVE_RESULT_MAX_BYTES } from "@rakazo/contracts";
+import { PAGE_LIVE_RESULT_MAX_BYTES } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import {
   chartViewerDocument,

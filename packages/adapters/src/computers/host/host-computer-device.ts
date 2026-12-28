@@ -1,5 +1,5 @@
-import { pairedFreefallRequest } from "@rakazo/contracts"; // SECONDFIRE: freefall-engine
-import type { PrismaClient } from "@rakazo/db";
+import { pairedFreefallRequest } from "@secondfire/contracts"; // SECONDFIRE: freefall-engine
+import type { PrismaClient } from "@secondfire/db";
 import { sandboxKindCapabilities } from "../sandbox/sandbox-kind-capabilities.js";
 import type { HostComputerEnvironment, HostComputerRequest } from "./host-computer-protocol.js";
 import { HostComputerSandbox } from "./host-computer-sandbox.js";

@@ -1,13 +1,13 @@
 import { Readable } from "node:stream";
-import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
-import { deferred, flush } from "@rakazo/core/test-async";
+import { resolveSupervisorToken } from "@secondfire/core/node/secrets-guard";
+import { deferred, flush } from "@secondfire/core/test-async";
 import {
   createLogger,
   createTestSink,
   getLogger,
   installLogger,
   runWithLogContext,
-} from "@rakazo/logging";
+} from "@secondfire/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { supervisorApp } from "./index.js";
 import { logRequestFailure } from "./request-failures.js";

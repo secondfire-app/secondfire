@@ -1,15 +1,15 @@
-import type { AdapterContext, PaidServiceProvider } from "@rakazo/adapter-kit";
+import type { AdapterContext, PaidServiceProvider } from "@secondfire/adapter-kit";
 import {
   organizationForMember,
   recordCreditReceipt,
   recordUsage,
   reserveCredits,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { findPaidServices, serviceCallFromTool } from "./paid-service-tools.js";
 import { FakePaidServiceProvider } from "./paid-services-factory.js";
 
-vi.mock("@rakazo/db", () => ({
+vi.mock("@secondfire/db", () => ({
   // The deployment's paid service multiple.
   customerPriceUsd: (_kind: string, costUsd: number) => costUsd * 1.2,
   organizationForMember: vi.fn(),

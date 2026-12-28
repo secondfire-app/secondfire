@@ -1,4 +1,4 @@
-import type { RealtimeVoiceTool } from "@rakazo/adapter-kit";
+import type { RealtimeVoiceTool } from "@secondfire/adapter-kit";
 
 /** Tools exposed to the live speech-to-speech model during an in-app voice chat. */
 export const LIVE_VOICE_TOOLS: RealtimeVoiceTool[] = [

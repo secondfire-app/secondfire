@@ -1,9 +1,9 @@
-import type { RunActivityRow } from "@rakazo/contracts";
-import { ACTIVITY_STATUSES, filterActivityRuns } from "@rakazo/core/activity-filters";
-import { activitySections } from "@rakazo/core/activity-sections";
-import { chatSnoozed } from "@rakazo/core/chat-snooze";
-import { activityPreviewText } from "@rakazo/i18n/activity-preview";
-import { runStatusMessages } from "@rakazo/i18n/run-status";
+import type { RunActivityRow } from "@secondfire/contracts";
+import { ACTIVITY_STATUSES, filterActivityRuns } from "@secondfire/core/activity-filters";
+import { activitySections } from "@secondfire/core/activity-sections";
+import { chatSnoozed } from "@secondfire/core/chat-snooze";
+import { activityPreviewText } from "@secondfire/i18n/activity-preview";
+import { runStatusMessages } from "@secondfire/i18n/run-status";
 import type { Result, Sources } from "../../app.contract.d.ts";
 import { rpc } from "../api/client.ts";
 

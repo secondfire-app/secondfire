@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { CardAnswer } from "@rakazo/contracts";
-import { BOT_INSTRUCTIONS_MAX_LENGTH } from "@rakazo/contracts";
+import type { CardAnswer } from "@secondfire/contracts";
+import { BOT_INSTRUCTIONS_MAX_LENGTH } from "@secondfire/contracts";
 import {
   approvalMenuAnswers,
   askOptionLetter,
@@ -8,9 +8,9 @@ import {
   inlineCustomAskAnswer,
   resolveAskChoice,
   toggleAskChoice,
-} from "@rakazo/core";
-import { routineApprovalActionLabel } from "@rakazo/i18n/routine-approval";
-import { mobileRadius, typeScale } from "@rakazo/ui-tokens";
+} from "@secondfire/core";
+import { routineApprovalActionLabel } from "@secondfire/i18n/routine-approval";
+import { mobileRadius, typeScale } from "@secondfire/ui-tokens";
 import { useState } from "react";
 import type { ViewProps } from "react-native";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, TextInput, View } from "react-native";

@@ -1,6 +1,6 @@
-import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
-import { writeEmailCopyDir } from "@rakazo/auth/test-email-copy";
-import { deferred } from "@rakazo/core/test-async";
+import type { TransactionalEmailProvider } from "@secondfire/adapter-kit";
+import { writeEmailCopyDir } from "@secondfire/auth/test-email-copy";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startPeriodicSweep } from "../http/periodic-sweep.js";
 import { unsubscribeUrl } from "./marketing-email.js";

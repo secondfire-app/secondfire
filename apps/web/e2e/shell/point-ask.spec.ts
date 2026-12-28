@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { RakazoDesktopPointAskSettings } from "@rakazo/contracts";
+import type { SecondfireDesktopPointAskSettings } from "@secondfire/contracts";
 import { captureScreenshot, completeOnboarding, signup } from "../helpers/helpers";
 
 type TestWindow = Window & { resumePointSetup?: () => void };
@@ -7,14 +7,14 @@ type TestWindow = Window & { resumePointSetup?: () => void };
 test("Point and Ask resumes shortcut setup without promoting it in the sidebar", async ({
   page,
 }, testInfo) => {
-  await signup(page, `point-${Date.now()}@rakazo.test`, "password12", "Point Tester");
+  await signup(page, `point-${Date.now()}@secondfire.test`, "password12", "Point Tester");
   await completeOnboarding(page);
   await page.route("**/rpc/onboarding/checklist", (route) =>
     route.fulfill({ json: { json: { eligible: false, steps: [] } } }),
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
-    let saved: RakazoDesktopPointAskSettings = {
+    let saved: SecondfireDesktopPointAskSettings = {
       shortcut: false,
       registered: false,
       tray: true,

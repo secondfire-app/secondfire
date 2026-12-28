@@ -2,7 +2,7 @@ import {
   localDictationLanguageDownloadable,
   localDictationLanguageDownloading,
   localDictationUnavailable,
-} from "@rakazo/secondfire-brand/voice";
+} from "@secondfire/secondfire-brand/voice";
 import { desktopBridge } from "../platform/desktop.js";
 import { DesktopSpeechRecognition } from "./desktop-speech.js";
 import type { DictationMode } from "./dictation.js";

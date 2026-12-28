@@ -1,6 +1,6 @@
-import type { UnreferencedMachine, UnreferencedMachineRecords } from "@rakazo/adapter-kit";
-import { deadlineSignal, retry, withAbort } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import type { UnreferencedMachine, UnreferencedMachineRecords } from "@secondfire/adapter-kit";
+import { deadlineSignal, retry, withAbort } from "@secondfire/core";
+import { bestEffort, getLogger } from "@secondfire/logging";
 
 const ATTEMPTS = 4;
 /**

@@ -2,11 +2,11 @@ import { randomBytes } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { createRouterClient } from "@orpc/server";
-import { FakeSandboxProvider, LocalAgentHomeStore } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, createThreadEvents } from "@rakazo/db";
-import { MarkdownMemoryStore } from "@rakazo/memory";
+import { FakeSandboxProvider, LocalAgentHomeStore } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { asSystem, createDb, createThreadEvents } from "@secondfire/db";
+import { MarkdownMemoryStore } from "@secondfire/memory";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
@@ -39,7 +39,7 @@ describe.skipIf(!enabled)("waking a computer a Pilot Stop turned off (PostgreSQL
   const actor: Actor = {
     spaceId,
     userId,
-    email: `${userId}@rakazo.test`,
+    email: `${userId}@secondfire.test`,
     isDeploymentOwner: false,
   };
   const client = () =>
@@ -94,7 +94,7 @@ describe.skipIf(!enabled)("waking a computer a Pilot Stop turned off (PostgreSQL
     });
     await system.space.create({ data: { id: spaceId, organizationId, name: "Prova" } });
     await system.user.create({
-      data: { id: userId, name: "Prova", email: `${userId}@rakazo.test`, emailVerified: true },
+      data: { id: userId, name: "Prova", email: `${userId}@secondfire.test`, emailVerified: true },
     });
     await system.member.create({
       data: { id: `${userId}-member`, organizationId, userId, role: "owner", createdAt },

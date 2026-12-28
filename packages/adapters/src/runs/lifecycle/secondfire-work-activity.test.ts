@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient } from "@secondfire/db";
 import { expect, it, vi } from "vitest";
 import { EncryptedSecretStore } from "../../secrets/secrets.js";
 import type { WorkActivityPushProvider } from "./work-activity.js";

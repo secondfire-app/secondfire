@@ -1,4 +1,4 @@
-import { newBotLook } from "@rakazo/core/avatar-art";
+import { newBotLook } from "@secondfire/core/avatar-art";
 import type { Sources } from "../../app.contract.d.ts";
 import { reply, rpc } from "../api/client.ts";
 import { keptProfile } from "../auth/session.ts";

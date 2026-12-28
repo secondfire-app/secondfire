@@ -1,4 +1,4 @@
-import { deadlineSignal, readErrorTextWithin, readResponseWithin } from "@rakazo/core";
+import { deadlineSignal, readErrorTextWithin, readResponseWithin } from "@secondfire/core";
 export const MAX_CREATEOS_ERROR_RESPONSE_BYTES = 8 * 1024;
 export const MAX_CREATEOS_SUCCESS_RESPONSE_BYTES = 16 * 1024 * 1024;
 const MAX_ERROR_BODY_CHARS = 2_000;

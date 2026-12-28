@@ -1,5 +1,5 @@
-import type { PointSourceBlock, PointSourceInput } from "@rakazo/contracts";
-import { POINT_SOURCE_MAX } from "@rakazo/contracts";
+import type { PointSourceBlock, PointSourceInput } from "@secondfire/contracts";
+import { POINT_SOURCE_MAX } from "@secondfire/contracts";
 import { looksLikeCredential } from "../agent-import/credentials.js";
 import { ClientError } from "../primitives/client-error.js";
 import { sliceWellFormed } from "../primitives/utf8.js";

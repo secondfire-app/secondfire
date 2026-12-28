@@ -1,14 +1,14 @@
 import { useLingui } from "@lingui/react/macro";
-import { useNewBotLook } from "@rakazo/chat-ui/settings";
-import type { BotAvatarSet } from "@rakazo/contracts";
-import { BOT_NAME_MAX_LENGTH, memberLimits, resolveBotAvatarSet } from "@rakazo/contracts";
+import { useNewBotLook } from "@secondfire/chat-ui/settings";
+import type { BotAvatarSet } from "@secondfire/contracts";
+import { BOT_NAME_MAX_LENGTH, memberLimits, resolveBotAvatarSet } from "@secondfire/contracts";
 import {
   existingBotsForSpace,
   newBotLookInput,
   newBotPreviewIdentity,
   newFlameInput, // SECONDFIRE: flames
   ORGANIC_PREVIEW_IDENTITIES,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react"; // SECONDFIRE: flames
 import { AccessibilityInfo, BackHandler, ScrollView, Text, TextInput, View } from "react-native";

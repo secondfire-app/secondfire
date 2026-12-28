@@ -1,24 +1,24 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { productIllustration } from "@rakazo/chat-ui/product-art";
-import { RemoteImageScopeContext } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
+import { productIllustration } from "@secondfire/chat-ui/product-art";
+import { RemoteImageScopeContext } from "@secondfire/chat-ui/reserved-images"; // SECONDFIRE: data-levels
 import {
   markRemoteImageLoaded,
   RemoteImagesContext,
   remoteImageRenders,
   useLinkFavicon,
   useLinkPrompt,
-} from "@rakazo/chat-ui/web";
-import type { ProductItem } from "@rakazo/contracts";
+} from "@secondfire/chat-ui/web";
+import type { ProductItem } from "@secondfire/contracts";
 import {
   productLinkHref,
   productListingTarget,
   productPhotos,
   productRestockCard,
   productStoreName,
-} from "@rakazo/core";
-import { Badge, Button, buttonVariants } from "@rakazo/ui-web";
-import { cn } from "@rakazo/ui-web/lib/utils";
+} from "@secondfire/core";
+import { Badge, Button, buttonVariants } from "@secondfire/ui-web";
+import { cn } from "@secondfire/ui-web/lib/utils";
 import {
   BellIcon,
   Check,

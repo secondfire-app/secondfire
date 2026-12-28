@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { Actor, OrganizationList } from "@rakazo/contracts";
-import { OrganizationPolicySchema } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import type { Actor, OrganizationList } from "@secondfire/contracts";
+import { OrganizationPolicySchema } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
 import {
   createOrganizationWithDefaultSpace,
   lockWorkspaceSetup,

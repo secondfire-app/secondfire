@@ -1,5 +1,5 @@
-import type { Actor } from "@rakazo/contracts"; // SECONDFIRE: tests
-import { FIRST_BOT_SPAWN_KEY } from "@rakazo/contracts"; // SECONDFIRE: tests
+import type { Actor } from "@secondfire/contracts"; // SECONDFIRE: tests
+import { FIRST_BOT_SPAWN_KEY } from "@secondfire/contracts"; // SECONDFIRE: tests
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "../database/client.js";
 import { IsolationError } from "../database/scope.js";

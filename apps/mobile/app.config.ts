@@ -1,6 +1,10 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { isLoopbackAddress, isLoopbackHost, normalizeHost } from "@rakazo/contracts/network-host";
+import {
+  isLoopbackAddress,
+  isLoopbackHost,
+  normalizeHost,
+} from "@secondfire/contracts/network-host";
 import type { ConfigContext, ExpoConfig } from "expo/config";
 import { withSecondfireMobileConfig } from "./secondfire-app-config.cjs"; // SECONDFIRE: distribution
 

@@ -8,8 +8,8 @@ import https from "node:https";
 import net from "node:net";
 import path from "node:path";
 import type { Duplex } from "node:stream";
-import { wuyingScreenPolicy } from "@rakazo/adapters/wuying-screen-policy";
-import type { DesktopStackProbeResponse } from "@rakazo/contracts";
+import { wuyingScreenPolicy } from "@secondfire/adapters/wuying-screen-policy";
+import type { DesktopStackProbeResponse } from "@secondfire/contracts";
 import {
   appContentSecurityPolicy,
   COMPUTER_SCREEN_RUNTIME_PATH,
@@ -17,7 +17,7 @@ import {
   contentSecurityPolicyFor,
   parseContentSecuritySources,
   parseCrispWebsiteId,
-} from "@rakazo/contracts/content-security-policy";
+} from "@secondfire/contracts/content-security-policy";
 import {
   DESKTOP_STACK_CHALLENGE_HEADER,
   DESKTOP_STACK_PROOF_HEADER,
@@ -25,13 +25,13 @@ import {
   loopbackIpAddress,
   normalizeStackIdentityHost,
   stackIdentityProof,
-} from "@rakazo/core/node/desktop-stack-identity";
+} from "@secondfire/core/node/desktop-stack-identity";
 import {
   safeScreenProxyResponseHeaders,
   stripSensitiveHandshakeHeaders,
-} from "@rakazo/core/node/screen-proxy-response";
-import { resolveScreenProxySecret } from "@rakazo/core/node/secrets-guard";
-import type { Logger } from "@rakazo/logging";
+} from "@secondfire/core/node/screen-proxy-response";
+import { resolveScreenProxySecret } from "@secondfire/core/node/secrets-guard";
+import type { Logger } from "@secondfire/logging";
 import { ASSET_ARCHIVE_DIR, archiveAssets } from "./asset-archive.js";
 import { indexPageMiddleware, publicOrigin, withAbsoluteSocialImage } from "./index-page.js";
 import { instanceThemeMiddleware, withInstanceThemeLink } from "./instance-theme.js";

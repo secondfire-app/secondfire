@@ -64,11 +64,11 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-workspace
         with:
-          filter: "@rakazo/web..."
+          filter: "@secondfire/web..."
       - run: pnpm db:generate
         env:
           DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
-      - run: pnpm --filter @rakazo/web build
+      - run: pnpm --filter @secondfire/web build
         env:
           RAKAZO_ALLOW_DEV_SECRETS: "1"
           RAKAZO_DESKTOP_RELEASE: "1"
@@ -99,12 +99,12 @@ jobs:
       - uses: ./.github/actions/setup-workspace
         with:
           electron: "true"
-          filter: "@rakazo/desktop..."
+          filter: "@secondfire/desktop..."
       - run: pnpm db:generate
         env:
           DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
           electron_config_cache: ${{ runner.temp }}/electron-cache
-      - run: pnpm --filter @rakazo/desktop build
+      - run: pnpm --filter @secondfire/desktop build
         env:
           electron_config_cache: ${{ runner.temp }}/electron-cache
       - run: >-
@@ -118,7 +118,7 @@ jobs:
           apps/desktop/src/main/this-computer/host-computer.test.ts
           ${{ runner.os == 'Windows' && 'apps/desktop/src/main/this-computer/host-screen.windows.test.ts' || '' }}
       - name: Native computer in headless Electron
-        run: pnpm --filter @rakazo/desktop exec electron ../../node_modules/vitest/vitest.mjs run --root ../.. packages/adapters/src/computers/host/host-computer.test.ts apps/desktop/src/main/this-computer/host-computer.test.ts
+        run: pnpm --filter @secondfire/desktop exec electron ../../node_modules/vitest/vitest.mjs run --root ../.. packages/adapters/src/computers/host/host-computer.test.ts apps/desktop/src/main/this-computer/host-computer.test.ts
         env:
           ELECTRON_RUN_AS_NODE: "1"
           electron_config_cache: ${{ runner.temp }}/electron-cache
@@ -146,7 +146,7 @@ jobs:
         env:
           DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
           electron_config_cache: ${{ runner.temp }}/electron-cache
-      - run: pnpm --filter @rakazo/web build
+      - run: pnpm --filter @secondfire/web build
         env:
           RAKAZO_ALLOW_DEV_SECRETS: "1"
           RAKAZO_DESKTOP_RELEASE: "1"
@@ -173,8 +173,8 @@ jobs:
         env:
           electron_config_cache: ${{ runner.temp }}/electron-cache
         run: |
-          pnpm --filter @rakazo/desktop build
-          pnpm --filter @rakazo/desktop exec electron-builder --win --dir --publish never
+          pnpm --filter @secondfire/desktop build
+          pnpm --filter @secondfire/desktop exec electron-builder --win --dir --publish never
       - name: Fuses and native smoke test
         working-directory: apps/desktop
         run: |
@@ -430,10 +430,10 @@ jobs:
       - uses: ./.github/actions/setup-workspace
         if: steps.ota.outputs.publish == 'true'
         with:
-          filter: "@rakazo/mobile..."
+          filter: "@secondfire/mobile..."
       - name: Verify mobile project
         if: steps.ota.outputs.publish == 'true'
-        run: pnpm --filter @rakazo/mobile check
+        run: pnpm --filter @secondfire/mobile check
       - name: Publish production update
         if: steps.ota.outputs.publish == 'true'
         working-directory: apps/mobile

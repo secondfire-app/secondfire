@@ -1,6 +1,6 @@
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { loadMessageAuthor, recordAuditEvent, runAsSystem, runAsTenant } from "@rakazo/db";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { loadMessageAuthor, recordAuditEvent, runAsSystem, runAsTenant } from "@secondfire/db";
 import { chatContent } from "../chat/content.js";
 import type { PilotActor } from "../data-levels.js";
 import { pilotMemoryRunAllowed } from "../memory/turn-tools.js";

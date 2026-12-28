@@ -9,13 +9,13 @@ import type {
   AuditEventMetadata,
   AuditEventPage,
   AuditOutcome,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   AuditActorTypeSchema,
   AuditEventMetadataSchema,
   AuditOutcomeSchema,
-} from "@rakazo/contracts";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { getLogger } from "@secondfire/logging";
 import { GUEST_ROLE, ownedOrganizationId } from "../billing/billing.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { JsonObject, readJsonColumn, warnJsonColumnOnce } from "../database/json-column.js";

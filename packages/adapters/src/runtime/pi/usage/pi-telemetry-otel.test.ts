@@ -8,7 +8,7 @@ import {
   SimpleSpanProcessor,
   TracerProvider,
 } from "@opentelemetry/sdk-trace";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { afterEach, expect, it, vi } from "vitest";
 import { shutdownPiTelemetry, withPiTelemetry } from "./pi-telemetry.js";
 import {

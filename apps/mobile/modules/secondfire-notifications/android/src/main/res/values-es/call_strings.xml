@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="secondfire_call_channel">Llamada en curso</string>
+  <!-- SECONDFIRE: brand -->
+  <string name="secondfire_call_title">Llamada de Secondfire</string>
+  <string name="secondfire_call_text">El micrófono está activo</string>
+  <string name="secondfire_call_answer">Responder</string>
+  <string name="secondfire_call_decline">Rechazar</string>
+</resources>

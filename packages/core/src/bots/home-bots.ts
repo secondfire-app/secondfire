@@ -1,5 +1,5 @@
-import type { SpaceNavigation } from "@rakazo/contracts";
-import { parseBotAvatarValue } from "@rakazo/contracts";
+import type { SpaceNavigation } from "@secondfire/contracts";
+import { parseBotAvatarValue } from "@secondfire/contracts";
 import { expandHex, resolvePersonaColorDef } from "../avatars/bot-avatar-colors.js";
 import { logoAvatarTraits } from "../avatars/logo-avatar-traits.js";
 import { notificationAvatarSource } from "../avatars/notification-avatar.js";

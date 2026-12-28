@@ -1,13 +1,13 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import type { AuthInteraction, Credential, OAuthCredential } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { ModelOAuthBegin, ModelSignInCancelReason, SettingsScope } from "@rakazo/contracts";
-import { signInErrorText } from "@rakazo/contracts"; // SECONDFIRE: chatgpt-app-access
-import { retry } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { runAsSystem, runAsTenant } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import type { ModelSignInCancelReason, SettingsScope } from "@secondfire/contracts";
+import { signInErrorText } from "@secondfire/contracts"; // SECONDFIRE: chatgpt-app-access
+import { retry } from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import { runAsSystem, runAsTenant } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { ModelProviderNotAllowedError } from "../../../models/model-provider-allowlist.js";
 import type { ModelProviderDefinition } from "../../../models/model-provider-registry.js";
 import { modelProviders } from "../../../models/model-provider-registry.js";
@@ -48,7 +48,7 @@ export const COPILOT_OAUTH_PROVIDER = "github-copilot";
 export const XAI_OAUTH_PROVIDER = "xai";
 const ANTHROPIC_OAUTH_PROVIDER = "anthropic";
 
-/** Providers Rakazo offers a subscription sign-in for, by id. */
+/** Providers Secondfire offers a subscription sign-in for, by id. */
 export const SUBSCRIPTION_SIGN_IN_PROVIDERS = Object.fromEntries(
   Object.entries(modelProviders as Record<string, ModelProviderDefinition>).flatMap(
     ([id, { signIn }]) => (signIn ? [[id, signIn]] : []),
@@ -115,7 +115,7 @@ export type PiOAuthFinish<T> =
   | { status: "connected"; value: T; provider: string }
   | { status: "error"; error: string; provider?: string; measure?: PiOAuthMeasure };
 
-export type PiOAuthBegin = ModelOAuthBegin;
+export type PiOAuthBegin = import("@secondfire/contracts").ModelOAuthBegin; // SECONDFIRE: original-name
 
 type WithoutLogin<T> = T extends unknown ? Omit<T, "loginId" | "provider"> : never;
 type PiOAuthStarted = WithoutLogin<PiOAuthBegin>;

@@ -1,5 +1,5 @@
-import type { PointSourceBlock } from "@rakazo/contracts";
-import { Disclosure } from "@rakazo/ui-web";
+import type { PointSourceBlock } from "@secondfire/contracts";
+import { Disclosure } from "@secondfire/ui-web";
 import { MousePointer2 } from "lucide-react";
 import { use } from "react";
 import { PointPanelContext } from "./point-panel-context";

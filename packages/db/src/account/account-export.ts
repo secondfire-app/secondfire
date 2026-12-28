@@ -1,11 +1,11 @@
-import type { AccountExportManifest, AccountExportRecord } from "@rakazo/contracts";
+import type { AccountExportManifest, AccountExportRecord } from "@secondfire/contracts";
 import {
   legacyRoutineFromSubscriptions,
   PageIconColorSchema,
   ReplyQuotesSchema,
   RoutineEventFilterSchema,
   RoutineSubscriptionsSchema,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { conversationModeOf } from "../bots/member-threads.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import {

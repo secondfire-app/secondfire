@@ -1,6 +1,6 @@
-import type { BotAvatarSet } from "@rakazo/contracts";
-import type { GroupAvatarSlot } from "@rakazo/core";
-import { groupAvatarLayout } from "@rakazo/core";
+import type { BotAvatarSet } from "@secondfire/contracts";
+import type { GroupAvatarSlot } from "@secondfire/core";
+import { groupAvatarLayout } from "@secondfire/core";
 import { memo } from "react";
 import type { ViewStyle } from "react-native";
 import { StyleSheet, Text, View } from "react-native";

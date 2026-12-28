@@ -1,9 +1,9 @@
 import { ORPCError } from "@orpc/server";
-import type { Actor, SettingsScope, VoiceStatus } from "@rakazo/contracts";
-import { AppLocaleSchema, Id } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { assertPilotThreadExportAllowed } from "@rakazo/secondfire/data-levels";
-import { pilotEnabled, pilotLiveWithoutChatAllowed } from "@rakazo/secondfire/runtime";
+import type { Actor, SettingsScope, VoiceStatus } from "@secondfire/contracts";
+import { AppLocaleSchema, Id } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { assertPilotThreadExportAllowed } from "@secondfire/secondfire/data-levels";
+import { pilotEnabled, pilotLiveWithoutChatAllowed } from "@secondfire/secondfire/runtime";
 import type { SpeechSummarizer } from "./speech-summary.js";
 
 export type VoiceThread = { threadId?: string };

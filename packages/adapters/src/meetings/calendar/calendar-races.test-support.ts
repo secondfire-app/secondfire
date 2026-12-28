@@ -1,7 +1,7 @@
-import type { MeetingCalendarProvider } from "@rakazo/adapter-kit";
-import { MeetingCalendarScheduleRejected } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem, runAsTenant, withLease } from "@rakazo/db";
+import type { MeetingCalendarProvider } from "@secondfire/adapter-kit";
+import { MeetingCalendarScheduleRejected } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsSystem, runAsTenant, withLease } from "@secondfire/db";
 import { expect, vi } from "vitest";
 import type { RecallCalendarEmulator } from "../../providers/meeting/recall/calendar-emulator.js";
 import { reconcileStartedBooking } from "./calendar-bookings.js";

@@ -7,13 +7,13 @@ import {
   McpOAuthBroker,
   McpOAuthClientRequiredError,
   withSecretPersistence,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { connectionToolRuleValue } from "@rakazo/contracts";
-import { pollUntil } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
-import { createDb, lockOwner, runAsSystem, runAsTenant } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { connectionToolRuleValue } from "@secondfire/contracts";
+import { pollUntil } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
+import { createDb, lockOwner, runAsSystem, runAsTenant } from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";

@@ -2,10 +2,10 @@ import { useLingui } from "@lingui/react/macro";
 import type {
   OnboardingChecklist as OnboardingChecklistData,
   OnboardingChecklistStepId,
-} from "@rakazo/contracts";
-import { summarizeOnboardingChecklist } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging/best-effort";
-import { typeScale } from "@rakazo/ui-tokens";
+} from "@secondfire/contracts";
+import { summarizeOnboardingChecklist } from "@secondfire/contracts";
+import { bestEffort } from "@secondfire/logging/best-effort";
+import { typeScale } from "@secondfire/ui-tokens";
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect, useGlobalSearchParams, usePathname } from "expo-router";
 import * as SecureStore from "expo-secure-store";

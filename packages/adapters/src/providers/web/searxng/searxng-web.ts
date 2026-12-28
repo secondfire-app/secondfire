@@ -1,4 +1,4 @@
-import { WebProviderBusyError } from "@rakazo/adapter-kit";
+import { WebProviderBusyError } from "@secondfire/adapter-kit";
 import { z } from "zod";
 import type { JsonWebSearch } from "../../../web/json-web-search.js";
 import { searchResultSource } from "../../../web/json-web-search.js";

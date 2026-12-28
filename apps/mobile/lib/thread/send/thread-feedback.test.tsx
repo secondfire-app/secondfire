@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 
-import * as core from "@rakazo/core";
+import * as core from "@secondfire/core";
 import {
   AiConsentBlocked,
   MODEL_REQUIRED_SEND_ERROR,
   reduceThreadSnapshot,
   resolveComposerSendPlan,
-} from "@rakazo/core";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
-import { sendRaces } from "@rakazo/core/test-send";
+} from "@secondfire/core";
+import type { Deferred } from "@secondfire/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
+import { sendRaces } from "@secondfire/core/test-send";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { act, createElement } from "react";

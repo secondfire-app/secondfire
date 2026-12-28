@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { MemoryRevisionConflictError } from "@rakazo/adapter-kit";
-import type { ClientErrorKind } from "@rakazo/core";
-import { ClientError } from "@rakazo/core";
+import { MemoryRevisionConflictError } from "@secondfire/adapter-kit";
+import type { ClientErrorKind } from "@secondfire/core";
+import { ClientError } from "@secondfire/core";
 import * as z from "zod";
 import { MemoryStoreUnavailableError } from "../../../memory/secondfire-memory-errors.js";
 import type { ArkbrainClient } from "./arkbrain-client.js";

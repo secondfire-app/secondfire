@@ -1,4 +1,4 @@
-import { bestEffort } from "@rakazo/logging";
+import { bestEffort } from "@secondfire/logging";
 import type { BrowserWindow } from "electron";
 import { desktop } from "../desktop-state.js";
 import { serverHeadersFor } from "../setup/setup-config.js";

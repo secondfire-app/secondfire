@@ -1,4 +1,4 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
 import {
   BotSecretName,
   botSecretDestinationSchema,
@@ -10,8 +10,8 @@ import {
   ProductsInputSchema,
   SecretAskPurpose,
   SecretHttpRequest,
-} from "@rakazo/contracts";
-import { botMemoryBudget } from "@rakazo/core/node/bot-memory-limit";
+} from "@secondfire/contracts";
+import { botMemoryBudget } from "@secondfire/core/node/bot-memory-limit";
 import { z } from "zod";
 import {
   SUGGEST_TEAM_LEARNING_CONTENT_DESCRIPTION,

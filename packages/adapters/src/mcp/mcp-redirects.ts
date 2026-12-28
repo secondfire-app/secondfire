@@ -1,6 +1,6 @@
-import { ipVersion, normalizeHost } from "@rakazo/contracts";
-import { cancelResponseBody } from "@rakazo/core";
-import { isPublicSuffix } from "@rakazo/core/egress";
+import { ipVersion, normalizeHost } from "@secondfire/contracts";
+import { cancelResponseBody } from "@secondfire/core";
+import { isPublicSuffix } from "@secondfire/core/egress";
 
 const MAX_SAFE_REDIRECTS = 5;
 const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);

@@ -5,7 +5,7 @@ import {
   isCallBargeIn,
   newClientId,
   recognitionLocaleTag,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { Platform } from "react-native";
 import type { ApiRequestContext } from "../api/api";
 import { rpc } from "../api/api";

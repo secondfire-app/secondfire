@@ -1,12 +1,12 @@
-import type { SecretStore } from "@rakazo/adapter-kit";
-import { MemoryRevisionConflictError } from "@rakazo/adapter-kit";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import type { OrganizationMemoryResolver } from "@rakazo/secondfire/memory/arkbrain-secondfire-memory";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import { MemoryRevisionConflictError } from "@secondfire/adapter-kit";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import type { OrganizationMemoryResolver } from "@secondfire/secondfire/memory/arkbrain-secondfire-memory";
 import {
   markRestrictedMemory,
   markRestrictedMemoryWrite,
-} from "@rakazo/secondfire/memory/restricted-memory";
+} from "@secondfire/secondfire/memory/restricted-memory";
 import * as z from "zod";
 import { MemoryTransferInProgressError } from "../../../memory/secondfire-memory-errors.js";
 import { withArkbrainAccess } from "./arkbrain-access.js";

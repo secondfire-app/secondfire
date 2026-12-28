@@ -1,8 +1,8 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
-import type { WatchBinding } from "@rakazo/contracts";
-import { TRANSFERRED_WATCH_ROUTE, WatchBindingSchema } from "@rakazo/contracts";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { mcpServerIn, usableMcpServerIn } from "@rakazo/db";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
+import type { WatchBinding } from "@secondfire/contracts";
+import { TRANSFERRED_WATCH_ROUTE, WatchBindingSchema } from "@secondfire/contracts";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import { mcpServerIn, usableMcpServerIn } from "@secondfire/db";
 import { storedRoutineWatchState } from "./routine-mcp-watch.js";
 import type { RoutineWatchTarget } from "./routine-watch.js";
 import { RoutineWatchRetry } from "./routine-watch-errors.js";

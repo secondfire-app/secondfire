@@ -5,7 +5,7 @@ vi.mock("react-native", () => ({ Alert: { alert } }));
 
 import { i18n } from "@lingui/core";
 import { generateMessageId } from "@lingui/message-utils/generateMessageId";
-import type { AiRecipient } from "@rakazo/contracts";
+import type { AiRecipient } from "@secondfire/contracts";
 import { resetI18nForTests } from "../i18n/i18n";
 import { promptAiConsent, promptPageRevisionConsent } from "./ai-consent";
 

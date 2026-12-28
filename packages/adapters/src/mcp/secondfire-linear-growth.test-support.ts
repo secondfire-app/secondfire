@@ -1,4 +1,4 @@
-import { expectLinearTime } from "@rakazo/contracts/test-timing";
+import { expectLinearTime } from "@secondfire/contracts/test-timing";
 import { expect } from "vitest";
 
 /** How much larger the second input is. */

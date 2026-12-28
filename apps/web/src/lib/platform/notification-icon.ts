@@ -1,6 +1,6 @@
 // SECONDFIRE: flames
-import { flameNotification, notificationAvatarSource as originalSource } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import { flameNotification, notificationAvatarSource as originalSource } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 
 // SECONDFIRE: flames
 const notificationAvatarSource =

@@ -1,8 +1,8 @@
-import { validateBotModelChange } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { Bot, PrismaClient } from "@rakazo/db";
-import { botModelCredentialAfter, readSpacePolicy } from "@rakazo/db";
+import { validateBotModelChange } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { Bot, PrismaClient } from "@secondfire/db";
+import { botModelCredentialAfter, readSpacePolicy } from "@secondfire/db";
 
 class InvalidBotModelSettingsError extends ClientError {
   constructor(message: string) {

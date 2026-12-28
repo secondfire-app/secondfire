@@ -1,8 +1,8 @@
-import { createAdapterContext } from "@rakazo/adapter-kit";
-import { deleteRetiredMemberComputers, destroyBot } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { createRepos, Prisma } from "@rakazo/db";
-import { requireSpaceOwner, retireMemberComputers } from "@rakazo/db";
+import { createAdapterContext } from "@secondfire/adapter-kit";
+import { deleteRetiredMemberComputers, destroyBot } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import type { createRepos, Prisma } from "@secondfire/db";
+import { requireSpaceOwner, retireMemberComputers } from "@secondfire/db";
 import type { RouterDeps } from "../router.js";
 
 /** A bot this actor may remove: theirs or the owner's, in this space, archived included. */

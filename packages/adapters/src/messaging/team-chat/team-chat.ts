@@ -1,19 +1,19 @@
-import type { JobPublisher } from "@rakazo/adapter-kit";
+import type { JobPublisher } from "@secondfire/adapter-kit";
 import {
   messagingReplyJob,
   teamChatAmbientJob,
   teamChatEngageJob,
   teamChatEngageJobKey,
-} from "@rakazo/adapter-kit";
-import type { AutomatedSenderPolicies } from "@rakazo/contracts";
-import { ATTACHMENT_MAX_COUNT, AutomatedSenderPoliciesSchema } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import type { AutomatedSenderPolicies } from "@secondfire/contracts";
+import { ATTACHMENT_MAX_COUNT, AutomatedSenderPoliciesSchema } from "@secondfire/contracts";
 import {
   messageBlockForArtifact,
   promptTextForAttachments,
   teamChatAmbientPrompt,
   teamChatPrompt,
-} from "@rakazo/core";
-import type { HeldLease, Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/core";
+import type { HeldLease, Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   assertLeaseHeld,
   heldLeases,
@@ -22,8 +22,8 @@ import {
   SendClaimLostError,
   SpaceDeletionInProgressError,
   teamChatRunClientNonce,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { z } from "zod";
 import { wakeRun } from "../../runs/wakeups/wake-run.js";
 import {
@@ -246,7 +246,7 @@ export class TeamChat {
   constructor(private readonly deps: TeamChatDeps) {}
 
   /**
-   * Copies a message into the bot's Rakazo thread before anything answers it. With `files`, the
+   * Copies a message into the bot's Secondfire thread before anything answers it. With `files`, the
    * receiving process stored its attachments; without, uploads an earlier attempt finished are
    * reused, since attachment fetchers do not survive a restart.
    */

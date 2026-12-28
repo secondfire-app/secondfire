@@ -1,6 +1,6 @@
-import { WindowWatchOutcomeSchema } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import { accountPreferencesChangesScope } from "@rakazo/db";
+import { WindowWatchOutcomeSchema } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import { accountPreferencesChangesScope } from "@secondfire/db";
 import type { RouterContext } from "../routes/context.js";
 import { HEARTBEAT, withHeartbeats } from "../routes/shared.js";
 import { windowFrames, windowWatchRequest } from "./secondfire-window-watch-relay.js";

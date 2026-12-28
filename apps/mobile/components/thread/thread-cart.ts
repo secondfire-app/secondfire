@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { flatProductText } from "@rakazo/core";
+import { flatProductText } from "@secondfire/core";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Alert } from "react-native";
 import { useSpaceChanges } from "../../lib/api/roster-signals";

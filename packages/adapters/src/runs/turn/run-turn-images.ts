@@ -1,12 +1,12 @@
-import type { AgentRunRequest, AgentSteeringMessage } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
+import type { AgentRunRequest, AgentSteeringMessage } from "@secondfire/adapter-kit";
+import type { MessageBlock } from "@secondfire/contracts";
 import {
   ATTACHMENT_MAX_BYTES,
   isAttachmentImageMimeType,
   isModelImageBlock,
   storedImageMimeType,
-} from "@rakazo/contracts";
-import { blocksToAgentHistoryText, textWithoutQuoteComments } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { blocksToAgentHistoryText, textWithoutQuoteComments } from "@secondfire/core";
 // SECONDFIRE: call-answer
 import type { CallTurnMessage } from "../../calls/secondfire-call-turns.js";
 import { interruptedReply } from "../../calls/secondfire-call-turns.js";

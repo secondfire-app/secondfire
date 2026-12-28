@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import { IDENTITY_CONFIRMATION_REQUIRED } from "@rakazo/contracts";
+import { IDENTITY_CONFIRMATION_REQUIRED } from "@secondfire/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";

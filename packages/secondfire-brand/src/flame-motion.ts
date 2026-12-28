@@ -1,4 +1,4 @@
-import type { LogoAvatarActivity } from "@rakazo/core";
+import type { LogoAvatarActivity } from "@secondfire/core";
 
 type Gesture = "arrive" | "idle" | "listen" | "think" | "work" | "finish" | "attention";
 

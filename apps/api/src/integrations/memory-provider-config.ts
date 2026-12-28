@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { ORPCError } from "@orpc/server";
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { AccountMemoryProviderValue } from "@rakazo/adapters";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import type { AccountMemoryProviderValue } from "@secondfire/adapters";
 import {
   ACCOUNT_MEMORY_PROVIDER_KIND,
   accountMemoryProviderWhere,
@@ -17,12 +17,17 @@ import {
   prepareMemoryProviderConnection,
   spaceMemoryConnection,
   toStringRecord,
-} from "@rakazo/adapters";
-import type { Actor, SettingsScope } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { findSpaceMemoryConfig, Prisma, requireSpaceOwner, withTransactionRetry } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapters";
+import type { Actor, SettingsScope } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import {
+  findSpaceMemoryConfig,
+  Prisma,
+  requireSpaceOwner,
+  withTransactionRetry,
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { hideSpaceProviderFromGuest } from "./secondfire-memory-provider-config.js"; // SECONDFIRE: guests
 
 interface MemoryProviderConfigDeps {

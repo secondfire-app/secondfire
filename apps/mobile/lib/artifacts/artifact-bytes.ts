@@ -1,4 +1,4 @@
-import { readJsonObjectWithin, requestDeadline, withAbort } from "@rakazo/core";
+import { readJsonObjectWithin, requestDeadline, withAbort } from "@secondfire/core";
 import { File, FileMode } from "expo-file-system";
 import type { ApiRequestContext } from "../api/api";
 import { httpError, requestError } from "../api/api";

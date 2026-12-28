@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { i18n } from "@lingui/core";
-import type { ComputerSizeSetting } from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { ComputerSizeSetting } from "@secondfire/contracts";
+import { deferred, flush } from "@secondfire/core/test-async";
 import { notifyManager } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act, useEffect } from "react";

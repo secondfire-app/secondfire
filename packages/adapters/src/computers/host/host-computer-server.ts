@@ -11,7 +11,7 @@ export async function startHostComputerServer(options: {
   token: string;
   port?: number;
   hostname?: string;
-  freefall?: import("@rakazo/contracts").FreefallDesktopHandler; // SECONDFIRE: freefall-engine
+  freefall?: import("@secondfire/contracts").FreefallDesktopHandler; // SECONDFIRE: freefall-engine
   /** Drives this computer's apps. Owned by the caller, which closes it. */
   screen?: HostScreen;
 }) {

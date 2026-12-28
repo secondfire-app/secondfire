@@ -1,5 +1,5 @@
 {
-  "name": "@rakazo/secondfire",
+  "name": "@secondfire/secondfire",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -25,11 +25,11 @@
   "dependencies": {
     "@hono/node-server": "2.1.13",
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@rakazo/adapter-kit": "workspace:*",
-    "@rakazo/contracts": "workspace:*",
-    "@rakazo/core": "workspace:*",
-    "@rakazo/db": "workspace:*",
-    "@rakazo/secondfire-brand": "workspace:*",
+    "@secondfire/adapter-kit": "workspace:*",
+    "@secondfire/contracts": "workspace:*",
+    "@secondfire/core": "workspace:*",
+    "@secondfire/db": "workspace:*",
+    "@secondfire/secondfire-brand": "workspace:*",
     "hono": "4.13.27",
     "zod": "4.6.7"
   }

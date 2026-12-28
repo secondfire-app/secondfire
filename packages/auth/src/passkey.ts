@@ -1,6 +1,5 @@
 import { isIP } from "node:net";
 import { passkey } from "@better-auth/passkey";
-import { isSecondfirePilot } from "@rakazo/core"; // SECONDFIRE: brand
 import type { BetterAuthPlugin } from "better-auth";
 
 export interface PasskeyRelyingParty {
@@ -58,7 +57,7 @@ export function androidApkKeyHashOrigin(fingerprint: string): string[] {
 export function passkeySignIn({ rpID, origins }: PasskeyRelyingParty): BetterAuthPlugin {
   return passkey({
     rpID,
-    rpName: isSecondfirePilot() ? "Secondfire" : "Rakazo", // SECONDFIRE: brand
+    rpName: "Secondfire", // SECONDFIRE: brand
     origin: origins,
     // The passkey is the only factor asked for, so possession alone must not sign in.
     authenticatorSelection: { userVerification: "required" },

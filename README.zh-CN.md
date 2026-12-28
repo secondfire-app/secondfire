@@ -248,7 +248,7 @@ Secondfire Exact 是基于 [Exact](https://github.com/expo/exact) 构建的客�
 开发服务启动后，使用以下命令启动 Electron：
 
 ```bash
-pnpm --filter @rakazo/desktop dev
+pnpm --filter @secondfire/desktop dev
 ```
 
 <!-- SECONDFIRE: brand -->

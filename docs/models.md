@@ -28,7 +28,7 @@ Have a ChatGPT, Claude, OpenCode, or other plan? See [Model subscriptions](./mod
 for connection options, separate API billing, and provider restrictions.
 
 > [!NOTE]
-> On rakazo.com you can skip this and choose **Use Rakazo credits**, which includes monthly model
+> On rakazo.com you can skip this and choose **Use Secondfire credits**, which includes monthly model
 > credits. See [Account and billing](./account.md).
 
 ## Main model and fallbacks
@@ -38,7 +38,7 @@ backup models; if the main model fails or hits a limit, the bot moves to the nex
 and **Move down** set the order.
 
 A bot with its own model can still use the account’s fallback list. If you choose a specific
-connection for the bot, Rakazo keeps that connection and skips account fallbacks.
+connection for the bot, Secondfire keeps that connection and skips account fallbacks.
 
 Each model has a **Thinking** level, from **Minimal** to **Max**. Higher thinking is slower and
 costs more, and helps on hard, multi-step work.

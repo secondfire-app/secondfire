@@ -4,17 +4,17 @@ import type {
   AppTriggerDescriptor,
   AppTriggerProvider,
   NormalizedAppTriggerEvent,
-} from "@rakazo/adapter-kit";
-import type { AppTriggerRoutineSubscription } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import type { AppTriggerRoutineSubscription } from "@secondfire/contracts";
 import {
   AppTriggerConfigSchema,
   appTriggerConfigHash,
   RoutineSubscriptionsSchema,
-} from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { readJsonColumn, runAsSystem, runAsTenant } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import { readJsonColumn, runAsSystem, runAsTenant } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { AppTriggerRegistry } from "../providers/triggers/configured.js";
 import { EncryptedSecretStore } from "../secrets/secrets.js";
 import { screenAppTriggerEvent } from "./secondfire-app-trigger-screen.js"; // SECONDFIRE: gmail-screen

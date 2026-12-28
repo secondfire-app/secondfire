@@ -1,5 +1,5 @@
-import { buildTrustedOrigins } from "@rakazo/auth";
-import { SERVER_BUILD_HEADER } from "@rakazo/contracts";
+import { buildTrustedOrigins } from "@secondfire/auth";
+import { SERVER_BUILD_HEADER } from "@secondfire/contracts";
 import type { MiddlewareHandler } from "hono";
 import { cors } from "hono/cors";
 import type { AppEnv } from "../env.js";

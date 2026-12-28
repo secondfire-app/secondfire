@@ -1,7 +1,7 @@
-import { DEFAULT_CONTEXT_STRATEGY } from "@rakazo/adapter-kit";
-import type { ThreadEvents } from "@rakazo/db";
-import { retryWhileDatabaseUnavailable, withQueryTiming } from "@rakazo/db";
-import { bestEffort, enrichLogContext, runWithLogContext } from "@rakazo/logging";
+import { DEFAULT_CONTEXT_STRATEGY } from "@secondfire/adapter-kit";
+import type { ThreadEvents } from "@secondfire/db";
+import { retryWhileDatabaseUnavailable, withQueryTiming } from "@secondfire/db";
+import { bestEffort, enrichLogContext, runWithLogContext } from "@secondfire/logging";
 import { createBrowserProvider } from "../../browser/browser-provider-factory.js";
 import { createCredentialProxyProvider } from "../../credential-proxy/credential-proxy-factory.js";
 import { createMediaGenerationProvider } from "../../media/media-generation-factory.js";

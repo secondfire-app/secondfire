@@ -1,4 +1,4 @@
-import type { AgentRuntime } from "@rakazo/adapter-kit";
+import type { AgentRuntime } from "@secondfire/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
 import {
   guardedPilotRuntime,

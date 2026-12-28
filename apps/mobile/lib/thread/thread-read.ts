@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ReadBoundary } from "@rakazo/core";
-import { settleReadBoundary } from "@rakazo/core";
+import type { ReadBoundary } from "@secondfire/core";
+import { settleReadBoundary } from "@secondfire/core";
 import { useNavigation } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState } from "react-native";

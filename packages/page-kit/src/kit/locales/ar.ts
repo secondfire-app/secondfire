@@ -92,7 +92,7 @@ export const ar: Messages = {
   loading: "جارٍ التحميل…",
   listFailed: "تعذّر تحميل هذه القائمة.",
   tryAgain: "إعادة المحاولة",
-  listElsewhere: "افتح هذه الصفحة في Rakazo لعرض هذه القائمة.",
+  listElsewhere: "افتح هذه الصفحة في Secondfire لعرض هذه القائمة.",
   notSaved: "تعذّر الحفظ. حاول مرة أخرى.",
   save: "حفظ",
   add: "إضافة",

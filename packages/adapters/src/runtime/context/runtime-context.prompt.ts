@@ -1,5 +1,5 @@
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { textBoundary } from "@rakazo/core";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import { textBoundary } from "@secondfire/core";
 
 /** Opens the recalled-memory history message, which context trimming keeps. */
 export const RECALLED_MEMORY_LEAD = "Memory recalled from earlier conversations.";

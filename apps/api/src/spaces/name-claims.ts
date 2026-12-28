@@ -1,8 +1,13 @@
 import { ORPCError } from "@orpc/server";
-import { lockMcpOAuthMaterial } from "@rakazo/adapters";
-import type { AccountItem, Actor, AvailabilityKind, SpaceAvailability } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import { lockMcpOAuthMaterial } from "@secondfire/adapters";
+import type {
+  AccountItem,
+  Actor,
+  AvailabilityKind,
+  SpaceAvailability,
+} from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
   AVAILABILITY_SELECT,
   assertNameFreeWhereAvailable,
@@ -12,9 +17,9 @@ import {
   runAsSystem,
   runAsSystemInTransaction,
   spaceAvailability,
-} from "@rakazo/db";
-import { requireSkillEditor } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: guests
-import { pilotEnabled } from "@rakazo/secondfire/runtime"; // SECONDFIRE: guests
+} from "@secondfire/db";
+import { requireSkillEditor } from "@secondfire/secondfire/data-levels"; // SECONDFIRE: guests
+import { pilotEnabled } from "@secondfire/secondfire/runtime"; // SECONDFIRE: guests
 
 /** What a user adds themselves follows them into every space; see VISION.md. */
 export function userAddedAvailability(actor: Pick<Actor, "spaceId">): SpaceAvailability {

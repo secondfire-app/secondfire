@@ -1,13 +1,13 @@
-import type { Actor } from "@rakazo/contracts";
-import { CALL_CLIENT_NONCE_PREFIX } from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { Actor } from "@secondfire/contracts";
+import { CALL_CLIENT_NONCE_PREFIX } from "@secondfire/core";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
   isUniqueViolation,
   runAsTenant,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 
 export function callMarkerClientNonce(callId: string) {
   return `${CALL_CLIENT_NONCE_PREFIX}${callId}:marker`;

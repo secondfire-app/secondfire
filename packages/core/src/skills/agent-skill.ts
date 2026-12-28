@@ -1,4 +1,4 @@
-import { containsMeetingTranscript } from "@rakazo/contracts";
+import { containsMeetingTranscript } from "@secondfire/contracts";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { ClientError } from "../primitives/client-error.js";
 import { formatForcedSkillPrompt } from "./agent-skill.prompt.js";

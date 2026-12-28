@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { BOT_COLOR_LIST, signInProviders } from "@rakazo/contracts";
-import type { AuthMode } from "@rakazo/core";
+import { BOT_COLOR_LIST, signInProviders } from "@secondfire/contracts";
+import type { AuthMode } from "@secondfire/core";
 import {
   authCapabilities,
   authFlow,
@@ -10,8 +10,16 @@ import {
   MIN_PASSWORD_LENGTH,
   signupRequiresEmailVerification,
   suggestEmailCorrection,
-} from "@rakazo/core";
-import { Button, Field, FieldGroup, FieldLabel, Input, Label, LogoAvatar } from "@rakazo/ui-web";
+} from "@secondfire/core";
+import {
+  Button,
+  Field,
+  FieldGroup,
+  FieldLabel,
+  Input,
+  Label,
+  LogoAvatar,
+} from "@secondfire/ui-web";
 import { ChevronLeft } from "lucide-react";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -36,9 +44,8 @@ import { desktopBridge, windowChromeKind } from "../../lib/platform/desktop";
 import { clearSpaceSelection } from "../../lib/query/rpc";
 import { authErrorText, credentialIssueText } from "../../lib/query/user-error";
 import { PasswordResetUnavailable } from "./PasswordResetUnavailable";
-import { AuthLoading, SignInTitle } from "./secondfire-auth"; // SECONDFIRE: brand
+import { AuthLoading, fieldClass, PasswordField, SignInTitle } from "./secondfire-auth"; // SECONDFIRE: original-name
 
-const fieldClass = "mt-2";
 export const submitClass = "mt-3 w-full";
 
 export function AuthPage({
@@ -964,37 +971,5 @@ export function AuthFrame({
   );
 }
 
-function PasswordField({
-  id,
-  label,
-  value,
-  onChange,
-  className = "",
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  className?: string;
-}) {
-  return (
-    <div className={`w-full ${className}`}>
-      <Label htmlFor={id} className="text-muted-foreground">
-        {label}
-      </Label>
-      <Input
-        id={id}
-        name={id}
-        autoComplete="new-password"
-        type="password"
-        required
-        minLength={MIN_PASSWORD_LENGTH}
-        maxLength={MAX_PASSWORD_LENGTH}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        size="xl"
-        className={fieldClass}
-      />
-    </div>
-  );
-}
+// PasswordField lives with the other sign-in components.
+// SECONDFIRE: original-name

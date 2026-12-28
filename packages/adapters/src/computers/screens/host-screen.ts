@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { isPrivateSurface, requestDeadline, withAbort } from "@rakazo/core";
+import { isPrivateSurface, requestDeadline, withAbort } from "@secondfire/core";
 import { z } from "zod";
 import { OMITTED_ROWS } from "./host-screen.prompt.js";
 

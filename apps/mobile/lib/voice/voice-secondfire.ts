@@ -1,6 +1,6 @@
-import type { SettingsScope } from "@rakazo/contracts";
-import type { SpeechFeed, SpeechFeedVoice } from "@rakazo/core";
-import { createCallClips, createSpeechFeed } from "@rakazo/core";
+import type { SettingsScope } from "@secondfire/contracts";
+import type { SpeechFeed, SpeechFeedVoice } from "@secondfire/core";
+import { createCallClips, createSpeechFeed } from "@secondfire/core";
 import { getActiveUiLocale } from "../i18n/i18n";
 import { loadDeviceVoiceEnabled } from "./device-voice";
 

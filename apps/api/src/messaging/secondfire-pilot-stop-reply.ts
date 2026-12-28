@@ -1,4 +1,4 @@
-import { finishThreadStop, pilotStopNote } from "@rakazo/adapters";
+import { finishThreadStop, pilotStopNote } from "@secondfire/adapters";
 import type { IdentityRow, MessagingInboundDeps } from "./messaging-inbound.js";
 
 type Stop = Parameters<typeof finishThreadStop>[3];

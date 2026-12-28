@@ -16,7 +16,7 @@ import type {
   ScreenSession,
   TerminalRequest,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   INVALID_BROWSER_REQUEST,
   SandboxDamagedError,
@@ -25,8 +25,8 @@ import {
   SandboxUnavailableError,
   SandboxUnresponsiveError,
   WorkspaceTooLargeError,
-} from "@rakazo/adapter-kit";
-import { COMPUTER_UNRESPONSIVE_ERROR } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import { COMPUTER_UNRESPONSIVE_ERROR } from "@secondfire/contracts";
 import {
   cancelResponseBody,
   deadlineSignal,
@@ -35,11 +35,11 @@ import {
   readResponseWithin,
   requestDeadline,
   withAbort,
-} from "@rakazo/core";
-import { managedHomePrefix } from "@rakazo/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
-import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
-import { outgoingCorrelationHeaders } from "@rakazo/logging";
+} from "@secondfire/core";
+import { managedHomePrefix } from "@secondfire/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
+import { boundedSandboxCommandTimeoutMs } from "@secondfire/core/node/sandbox-command";
+import { resolveSupervisorToken } from "@secondfire/core/node/secrets-guard";
+import { outgoingCorrelationHeaders } from "@secondfire/logging";
 import { sandboxCommandArgv } from "../../../computers/sandbox/sandbox-command-environment.js";
 import {
   isSandboxGoneError,

@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { formatCompactDuration } from "@rakazo/core/thread-cards";
+import type { MessageBlock } from "@secondfire/contracts";
+import { formatCompactDuration } from "@secondfire/core/thread-cards";
 import type { Result } from "../../app.contract.d.ts";
 
 type Row = Result<"thread">["rows"][number];

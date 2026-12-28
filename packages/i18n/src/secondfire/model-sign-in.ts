@@ -4,7 +4,7 @@ import {
   SIGN_IN_OTHER_ACCOUNT_ERROR,
   SIGN_IN_PLAN_REFUSED_ERROR,
   signInReturnsToBrowserHost,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 
 /** What to paste when the provider's last page cannot open and its address finishes the sign-in. */
 export function pasteAddressCopy(verificationUri: string) {

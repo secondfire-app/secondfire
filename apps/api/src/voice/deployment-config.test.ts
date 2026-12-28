@@ -1,10 +1,10 @@
-import * as adapters from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { AI_DISCLOSURE_VERSION } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import type * as Database from "@rakazo/db";
-import { admitLiveSpeech, admitSpeech, fundableSpeechMicros, settleSpeech } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import * as adapters from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { AI_DISCLOSURE_VERSION } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
+import type * as Database from "@secondfire/db";
+import { admitLiveSpeech, admitSpeech, fundableSpeechMicros, settleSpeech } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openInAppRealtime } from "../calls/app-live-voice.js";
 import { includedBotVoice } from "../calls/bot-voice.js";
@@ -27,7 +27,7 @@ import {
   MIN_DEPLOYMENT_LIVE_SECONDS,
 } from "./deployment-config.js";
 
-vi.mock("@rakazo/db", async (original) => ({
+vi.mock("@secondfire/db", async (original) => ({
   ...(await original<typeof Database>()),
   admitSpeech: vi.fn(async () => "speech-call"),
   settleSpeech: vi.fn(async () => {}),

@@ -1,4 +1,4 @@
-import { looksLikeCredential } from "@rakazo/core/credentials";
+import { looksLikeCredential } from "@secondfire/core/credentials";
 import { z } from "zod";
 import { controlRows } from "../computers/screens/control-rows.js";
 import type { ScreenDestination } from "../computers/screens/host-screen.js";

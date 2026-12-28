@@ -5,7 +5,7 @@ export {
   recordedSpeech,
   unescapePromptData,
   visibleTranscriptBlock,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 export * from "./account/ai-consent.js";
 export * from "./account/audit-filter.js";
 export * from "./account/auth-flow.js";

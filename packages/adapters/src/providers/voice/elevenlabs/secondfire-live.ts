@@ -2,9 +2,9 @@ import type {
   AdapterContext,
   RealtimeVoiceSession,
   RealtimeVoiceSessionRequest,
-} from "@rakazo/adapter-kit";
-import { ClientError, deadlineSignal } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { ClientError, deadlineSignal } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { isLoud } from "../../../voice/pcm-loudness.js";
 import { openRealtimeSocket } from "../../../voice/realtime-ws.js";
 import {
@@ -183,7 +183,7 @@ async function agentRequest(
     const error = voiceRequestError(response.status, "ElevenLabs", "starting a call", null);
     const refused = error instanceof VoiceProviderRefusedError && error.status !== 429;
     if (!refused && !(body && isRetentionPlanRefusal(response.status, payload))) throw error;
-    const { default: catalog } = await import("@rakazo/i18n/secondfire-catalog", {
+    const { default: catalog } = await import("@secondfire/i18n/secondfire-catalog", {
       with: { type: "json" },
     });
     const copy = catalog.it.qWe11E;

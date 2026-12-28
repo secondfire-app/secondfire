@@ -1,5 +1,5 @@
-import { flames, flameValue } from "@rakazo/core";
-import { Flame } from "@rakazo/ui-web/secondfire-avatar";
+import { flames, flameValue } from "@secondfire/core";
+import { Flame } from "@secondfire/ui-web/secondfire-avatar";
 import { people } from "../copy";
 
 export function Avatar({ id, size = 22 }: { id: 0 | 1 | 2; size?: number }) {

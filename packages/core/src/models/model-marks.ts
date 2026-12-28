@@ -1,4 +1,4 @@
-import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
+import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@secondfire/contracts";
 
 /**
  * Model makers' marks, drawn beside a model's name in the maker's brand color, or the text color for

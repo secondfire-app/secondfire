@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { Actor, PageCollectionChange } from "@rakazo/contracts";
-import { GUEST_PAGE_LISTS_REFUSAL } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { Actor, PageCollectionChange } from "@secondfire/contracts";
+import { GUEST_PAGE_LISTS_REFUSAL } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   createCollection,
@@ -11,7 +11,7 @@ import {
   runAsSystem,
   runAsTenant,
   saveCollectionRecord,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPageReview, grantPage, listPageReviews } from "./page-collaboration.js";
 import { OUTSIDE_SHARING_REFUSAL } from "./page-collection-sharing.js";
@@ -52,7 +52,7 @@ describe.skipIf(!enabled)("guests and pages shared with the Space (PostgreSQL)",
       provisionMessagingIdentity(prisma, { provider: "test", address: `guests-${randomUUID()}` }),
     );
     users.push(identity.userId);
-    const email = `${identity.userId}@rakazo.test`.toLowerCase();
+    const email = `${identity.userId}@secondfire.test`.toLowerCase();
     await system.user.update({
       where: { id: identity.userId },
       data: { email, emailVerified: true },
@@ -105,7 +105,7 @@ describe.skipIf(!enabled)("guests and pages shared with the Space (PostgreSQL)",
       setPageVisibility(
         {
           prisma,
-          webOrigin: "https://rakazo.test",
+          webOrigin: "https://secondfire.test",
           events: createThreadEvents(prisma),
         } as Parameters<typeof setPageVisibility>[0],
         inOwnerSpace(by),

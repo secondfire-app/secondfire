@@ -1,18 +1,18 @@
 import { useLingui } from "@lingui/react/macro";
-import type { RpcOutput } from "@rakazo/contracts";
+import type { RpcOutput } from "@secondfire/contracts";
 import {
   MeetingCalendarAccountSchema,
   MeetingCalendarOAuthErrorSchema,
   MOBILE_MEETING_CALENDAR_CALLBACK_URL,
-} from "@rakazo/contracts";
-import type { MeetingCalendarAction } from "@rakazo/i18n/meeting";
+} from "@secondfire/contracts";
+import type { MeetingCalendarAction } from "@secondfire/i18n/meeting";
 import {
   meetingCalendarActionLabel,
   meetingCalendarActions,
   meetingCalendarSharingNotice,
   meetingCalendarStatusLabel,
   meetingPlatformLabel,
-} from "@rakazo/i18n/meeting";
+} from "@secondfire/i18n/meeting";
 import { useIsFocused, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Platform, ScrollView } from "react-native";

@@ -1,4 +1,4 @@
-import type { SignupAttribution as Attribution } from "@rakazo/contracts";
+import type { SignupAttribution as Attribution } from "@secondfire/contracts";
 import {
   ANALYTICS_VISITOR_COOKIE,
   AnalyticsVisitorId,
@@ -6,7 +6,7 @@ import {
   PartnerClickId,
   SIGNUP_ATTRIBUTION_COOKIE,
   SignupAttribution,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { getDomain } from "tldts";
 import { signupAttributionFromCookie } from "./signup-attribution.js";
 

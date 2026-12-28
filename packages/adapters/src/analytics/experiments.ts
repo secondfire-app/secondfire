@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import type { ProductAnalytics } from "@rakazo/adapter-kit";
-import type { AnalyticsEvent, ExperimentCatalog } from "@rakazo/contracts";
-import { EXPERIMENTS } from "@rakazo/contracts";
+import type { ProductAnalytics } from "@secondfire/adapter-kit";
+import type { AnalyticsEvent, ExperimentCatalog } from "@secondfire/contracts";
+import { EXPERIMENTS } from "@secondfire/contracts";
 
 /** `runningKeys` is the deployment's `EXPERIMENTS` setting: comma-separated keys. Unknown keys are ignored. */
 export function createExperiments<C extends ExperimentCatalog = typeof EXPERIMENTS>(

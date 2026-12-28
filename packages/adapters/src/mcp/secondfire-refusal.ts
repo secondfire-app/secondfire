@@ -1,6 +1,6 @@
 import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { isRecord, MCP_SOURCE_PRESETS, mcpApprovalProvider } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import { isRecord, MCP_SOURCE_PRESETS, mcpApprovalProvider } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import { messagesFor } from "./secondfire-gmail.js";
 import { expectedFailure, McpConnectFailure } from "./sessions/mcp-connection-errors.js";
 

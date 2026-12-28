@@ -1,4 +1,4 @@
-import { MemoryRevisionConflictError } from "@rakazo/adapter-kit";
+import { MemoryRevisionConflictError } from "@secondfire/adapter-kit";
 import {
   HistoryReadInputSchema,
   HistorySearchInputSchema,
@@ -6,9 +6,9 @@ import {
   MEMORY_ARCHIVE_PATH,
   MEMORY_INDEX_PATH,
   MEMORY_SUGGESTION_MAX_LENGTH,
-} from "@rakazo/contracts";
-import { escapePromptData, REDACTED_MARKER, redactedRanges, redactSecrets } from "@rakazo/core";
-import { looksLikeCredential } from "@rakazo/core/credentials";
+} from "@secondfire/contracts";
+import { escapePromptData, REDACTED_MARKER, redactedRanges, redactSecrets } from "@secondfire/core";
+import { looksLikeCredential } from "@secondfire/core/credentials";
 import {
   canManageBotConversationMode,
   createMemorySuggestion,
@@ -17,9 +17,9 @@ import {
   readCodeModeActivity,
   readHistory,
   searchHistory,
-} from "@rakazo/db";
+} from "@secondfire/db";
 
-import { bestEffort } from "@rakazo/logging";
+import { bestEffort } from "@secondfire/logging";
 import { z } from "zod";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
 import { readAgentMemory } from "../../memory/memory-context.js";

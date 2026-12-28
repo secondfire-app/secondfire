@@ -3,12 +3,12 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { connect } from "node:net";
-import type { AgentRunModel, AgentRunRequest, AgentRuntimeEvent } from "@rakazo/adapter-kit";
-import { ClientError } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
-import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
-import type { PilotTurn } from "@rakazo/secondfire/runtime";
-import { guardedPilotRuntime, pilotTurn } from "@rakazo/secondfire/runtime";
+import type { AgentRunModel, AgentRunRequest, AgentRuntimeEvent } from "@secondfire/adapter-kit";
+import { ClientError } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
+import { createLogger, createTestSink, getLogger, installLogger } from "@secondfire/logging";
+import type { PilotTurn } from "@secondfire/secondfire/runtime";
+import { guardedPilotRuntime, pilotTurn } from "@secondfire/secondfire/runtime";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerClaudeCodeProvider } from "../../../providers/cli-model/claude-code/provider.js";
 import {

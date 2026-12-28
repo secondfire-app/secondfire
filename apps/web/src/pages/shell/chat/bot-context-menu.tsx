@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import type { Bot, BotSection } from "@rakazo/contracts";
-import type { SnoozePreset } from "@rakazo/core";
-import { SNOOZE_PRESETS, snoozePresetTime } from "@rakazo/core";
+import type { Bot, BotSection } from "@secondfire/contracts";
+import type { SnoozePreset } from "@secondfire/core";
+import { SNOOZE_PRESETS, snoozePresetTime } from "@secondfire/core";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -9,7 +9,7 @@ import {
   ContextMenuSub,
   ContextMenuSubContent,
   ContextMenuSubTrigger,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import {
   Archive,
   Bell,

@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { ChatMarkdown } from "@rakazo/chat-ui/web";
+import { ChatMarkdown } from "@secondfire/chat-ui/web";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 

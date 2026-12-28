@@ -3,8 +3,8 @@ import type {
   AgentImportMemoryDestination,
   AgentImportPlan,
   AgentImportWarning,
-} from "@rakazo/contracts";
-import { agentImportErrorReason } from "@rakazo/contracts";
+} from "@secondfire/contracts";
+import { agentImportErrorReason } from "@secondfire/contracts";
 import {
   AGENT_IMPORT_MAX_BATCH,
   AGENT_IMPORT_MAX_FILE_LENGTH,
@@ -14,9 +14,13 @@ import {
   GROK_BOT_EXPORT_PATH,
   RAKAZO_BOT_EXPORT_PATH,
   RAKAZO_EXPORT_MAX_BYTES,
-} from "@rakazo/contracts/agent-import";
-import { BOT_DESCRIPTION_MAX_LENGTH } from "@rakazo/contracts/bot";
-import type { AgentImportReader, GrokBot, GrokBotExportErrorCode } from "@rakazo/core/agent-import";
+} from "@secondfire/contracts/agent-import";
+import { BOT_DESCRIPTION_MAX_LENGTH } from "@secondfire/contracts/bot";
+import type {
+  AgentImportReader,
+  GrokBot,
+  GrokBotExportErrorCode,
+} from "@secondfire/core/agent-import";
 import {
   AGENT_IMPORT_ARCHIVE_LIMITS,
   AGENT_IMPORT_ASSISTANTS,
@@ -33,14 +37,14 @@ import {
   looksLikeCredential,
   openAgentImportArchive,
   parseGrokBotExport,
-  readRakazoBotExport,
-} from "@rakazo/core/agent-import";
-import { AGENT_IMPORT_PROMPT, isAgentDocument } from "@rakazo/core/agent-import-document";
+  readSecondfireBotExport,
+} from "@secondfire/core/agent-import";
+import { AGENT_IMPORT_PROMPT, isAgentDocument } from "@secondfire/core/agent-import-document";
 import {
   agentImportSelection,
   agentImportUncheckedByDefault,
-} from "@rakazo/core/agent-import-selection";
-import { importSkipMessage } from "@rakazo/i18n/import-need";
+} from "@secondfire/core/agent-import-selection";
+import { importSkipMessage } from "@secondfire/i18n/import-need";
 import type { Result, Sources, Storage, Store } from "../../app.contract.d.ts";
 import { ApiError, Refusal, reply, rethrowBake, rpc } from "../api/client.ts";
 import { readAgentImportDirectory } from "./agent-import-directory.ts";
@@ -76,7 +80,7 @@ type Prepared = {
  */
 type Read = {
   spaceId: string;
-  /** The catalog's name for where it came from, "" for a reply or a Rakazo export. */
+  /** The catalog's name for where it came from, "" for a reply or a Secondfire export. */
   origin: string;
   reader: AgentImportReader | null;
   candidates: Candidate[];
@@ -89,7 +93,7 @@ const reads = new Map<string, Read>();
 let readsAsked = 0;
 let exportSession = { scope: "", receipts: new Map<string, ExportReceipt>() };
 
-const RAKAZO = "rakazo";
+const EXPORT_SOURCE = "rakazo";
 const ANOTHER = "another";
 
 const TOO_LARGE = "These files are too large to import.";
@@ -268,8 +272,8 @@ async function exportFileBots(storage: Storage, path: string, name: string): Pro
   return bots;
 }
 
-/** One chosen Rakazo export as a bot, or, when it cannot come over, a row saying why. */
-async function rakazoCandidate(
+/** One chosen Secondfire export as a bot, or, when it cannot come over, a row saying why. */
+async function secondfireCandidate(
   storage: Storage,
   path: string,
   name: string,
@@ -286,7 +290,7 @@ async function rakazoCandidate(
     } catch {
       throw new Refusal("Choose a file saved as UTF-8.");
     }
-    const exported = readRakazoBotExport(text);
+    const exported = readSecondfireBotExport(text);
     const content = JSON.stringify(exported);
     if (content.length > GROK_BOT_EXPORT_MAX_LENGTH) throw new GrokBotExportError("too_large");
     return {
@@ -353,7 +357,7 @@ async function read(
     if (!path) throw new Refusal(UNREADABLE);
     return fresh([], await readArchive(storage, path));
   }
-  if ((assistant || originId === RAKAZO) && paths.length > AGENT_IMPORT_MAX_BATCH)
+  if ((assistant || originId === EXPORT_SOURCE) && paths.length > AGENT_IMPORT_MAX_BATCH)
     throw new Refusal(`Choose at most ${AGENT_IMPORT_MAX_BATCH} exports at a time.`);
   if (assistant) {
     try {
@@ -388,7 +392,7 @@ async function read(
       throw error;
     }
   }
-  if (originId === RAKAZO) {
+  if (originId === EXPORT_SOURCE) {
     await checkExportSizes(
       storage,
       paths,
@@ -399,7 +403,7 @@ async function read(
       const candidates: Candidate[] = [];
       for (const [index, path] of paths.entries())
         candidates.push(
-          await rakazoCandidate(storage, path, names[index] ?? "", index, paths.length === 1),
+          await secondfireCandidate(storage, path, names[index] ?? "", index, paths.length === 1),
         );
       return fresh(candidates);
     } catch (error) {
@@ -756,7 +760,7 @@ export const agentImportSources: Pick<
       prompt: assistant.home ? "" : GROK_BOT_EXPORT_PROMPT,
     })),
     // SECONDFIRE: brand
-    { id: RAKAZO, name: "Secondfire", kind: "export", home: "", prompt: "" },
+    { id: EXPORT_SOURCE, name: "Secondfire", kind: "export", home: "", prompt: "" },
     {
       id: ANOTHER,
       name: "Another assistant",

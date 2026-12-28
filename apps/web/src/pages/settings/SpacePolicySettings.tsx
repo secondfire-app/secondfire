@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import type { SpacePolicy } from "@rakazo/contracts";
-import { parseModelOptionKey, spacePolicySettings } from "@rakazo/core";
-import { writeSaved } from "@rakazo/core/query";
-import { localizeModelEntry } from "@rakazo/i18n/model-provider";
+import type { SpacePolicy } from "@secondfire/contracts";
+import { parseModelOptionKey, spacePolicySettings } from "@secondfire/core";
+import { writeSaved } from "@secondfire/core/query";
+import { localizeModelEntry } from "@secondfire/i18n/model-provider";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SettingsGroup, SettingsSwitchRow } from "../../components/settings/SettingsRows";
 import { spaceQueries, useQueryUserId, useSave, useSpaceQueries } from "../../lib/query/query";

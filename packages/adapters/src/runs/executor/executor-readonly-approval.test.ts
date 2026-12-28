@@ -7,25 +7,28 @@ import type {
   ConnectorCall,
   ConnectorEvent,
   ConnectorTool,
-} from "@rakazo/adapter-kit";
-import { MemoryRevisionConflictError } from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
+import { MemoryRevisionConflictError } from "@secondfire/adapter-kit";
 import type {
   ModelRoleSettings,
   ReplyMode,
   ScopedBatchAction,
   SpendingLimit,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   BOT_INSTRUCTIONS_MAX_LENGTH,
   CATALOG_APPROVAL_TOOL,
   connectionToolRuleValue,
-} from "@rakazo/contracts";
-import type { ActionApprovalRule } from "@rakazo/core";
-import { expandSkillReferencesInPrompt, inboundRoutineBlock } from "@rakazo/core";
-import { approvalEffectKey, toolEffectIdempotencyKey } from "@rakazo/core/node/approval-effect-key";
-import type { PrismaClient } from "@rakazo/db";
-import { createPendingSteeringRun, sendUserMessage } from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import type { ActionApprovalRule } from "@secondfire/core";
+import { expandSkillReferencesInPrompt, inboundRoutineBlock } from "@secondfire/core";
+import {
+  approvalEffectKey,
+  toolEffectIdempotencyKey,
+} from "@secondfire/core/node/approval-effect-key";
+import type { PrismaClient } from "@secondfire/db";
+import { createPendingSteeringRun, sendUserMessage } from "@secondfire/db";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   boundDirectApprovalRequest,

@@ -1,13 +1,13 @@
-import type { RealtimeFanout } from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
+import type { RealtimeFanout } from "@secondfire/adapter-kit";
+import type { Actor } from "@secondfire/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   CALL_CLIENT_NONCE_PREFIX,
   HELPER_RESULT_TRIGGER,
-} from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { runAsTenant, storedMessageBlocks } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import { runAsTenant, storedMessageBlocks } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { USER_PROGRESS_CLIENT_NONCE_PREFIX } from "../runs/lifecycle/user-progress.js";
 import type { LiveVoiceNews } from "./live-voice-news.js";
 import { liveVoiceFailure } from "./live-voice-news.js";

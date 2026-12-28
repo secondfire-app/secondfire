@@ -1,7 +1,18 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { IDENTITY_CONFIRMATION_REQUIRED, isIdentityConfirmationRequired } from "@rakazo/contracts";
-import { errorCode } from "@rakazo/core";
-import { Button, Field, FieldError, FieldLabel, FormActions, Input, toast } from "@rakazo/ui-web";
+import {
+  IDENTITY_CONFIRMATION_REQUIRED,
+  isIdentityConfirmationRequired,
+} from "@secondfire/contracts";
+import { errorCode } from "@secondfire/core";
+import {
+  Button,
+  Field,
+  FieldError,
+  FieldLabel,
+  FormActions,
+  Input,
+  toast,
+} from "@secondfire/ui-web";
 import { useEffect, useId, useState } from "react";
 import { authClient } from "../../lib/auth/auth";
 import { useSave } from "../../lib/query/query";

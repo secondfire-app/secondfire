@@ -1,4 +1,4 @@
-import { SandboxRateLimitError, SandboxUnresponsiveError } from "@rakazo/adapter-kit";
+import { SandboxRateLimitError, SandboxUnresponsiveError } from "@secondfire/adapter-kit";
 import {
   SandboxConnectionRequiredError,
   sandboxNotFoundError,

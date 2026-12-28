@@ -5,7 +5,7 @@ import { captureScreenshot, completeOnboarding, rpc, signup } from "../helpers/h
 test("a caller can review and deny an approval without leaving the call", async ({
   page,
 }, testInfo) => {
-  await signup(page, `call-approval-${Date.now()}@rakazo.test`, "password12", "Call Approval");
+  await signup(page, `call-approval-${Date.now()}@secondfire.test`, "password12", "Call Approval");
   await completeOnboarding(page);
   const call = await startCall(page);
 

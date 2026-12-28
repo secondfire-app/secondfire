@@ -1,4 +1,4 @@
-import { ClientError } from "@rakazo/core";
+import { ClientError } from "@secondfire/core";
 
 function hasCause(error: unknown, matches: (current: Error) => boolean): boolean {
   for (let current: unknown = error; current instanceof Error; current = current.cause) {

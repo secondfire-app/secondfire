@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useListSearch } from "@rakazo/chat-ui/hooks";
-import type { ConnectionModel } from "@rakazo/core";
-import { ListSearchInput, SectionHeading } from "@rakazo/ui-web";
+import { useListSearch } from "@secondfire/chat-ui/hooks";
+import type { ConnectionModel } from "@secondfire/core";
+import { ListSearchInput, SectionHeading } from "@secondfire/ui-web";
 import type { ReactNode } from "react";
 import { SettingsPageHeader } from "../../components/settings/SettingsPageHeader";
 import { SettingsGroup, SettingsListRow } from "../../components/settings/SettingsRows";

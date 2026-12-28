@@ -1,4 +1,4 @@
-import type { SemanticMemoryProvider } from "@rakazo/adapter-kit";
+import type { SemanticMemoryProvider } from "@secondfire/adapter-kit";
 
 export function conversationRetentionRoom(
   thread: {

@@ -2,8 +2,8 @@
 
 A deployment can let people fill website logins from [1Password](#1password) directly or from
 a gateway next to a password manager. Gateways answer signed requests over a private address.
-In both cases the Rakazo vault keeps a reference to each item. A fill fetches the item's
-current fields for one `browser_act` call. Rakazo never saves the login values or authenticator keys.
+In both cases the Secondfire vault keeps a reference to each item. A fill fetches the item's
+current fields for one `browser_act` call. Secondfire never saves the login values or authenticator keys.
 
 The model uses the same `list_secrets` entry and `fill_secret` and `fill_code` steps as for any
 saved login. `list_secrets` shows `source: "provider"`, the field labels and, when the provider
@@ -29,10 +29,10 @@ the worker, which holds pairing keys and service account tokens.
 
 1. Add `1password` to the allowed providers on both services and restart them. For example,
    `RAKAZO_CREDENTIAL_PROVIDER_ORIGINS=1password@user-id-1` enables it for one person.
-2. In 1Password, create a dedicated vault such as **Shared with Rakazo**. Move only website
+2. In 1Password, create a dedicated vault such as **Shared with Secondfire**. Move only website
    logins your bots may use into it. The default Shared vault cannot be used with a service account.
 3. [Create a service account](https://www.1password.dev/service-accounts/get-started) with
-   **Read Items** on just that vault. Leave all other permissions off. Rakazo rejects tokens
+   **Read Items** on just that vault. Leave all other permissions off. Secondfire rejects tokens
    that list zero or multiple vaults and only calls read operations. Check the permissions in
    1Password since the vault list does not report write access.
 4. Open **Settings → Vault → Credential providers → Connect** in your account, choose **1Password**
@@ -49,7 +49,7 @@ titles, item IDs, HTTPS origins, field labels, code availability and revisions. 
 out of titles. Use at most 500 active website logins per vault.
 
 Each fill checks that the item is still active and that the exact HTTPS origin still allows
-autofill. Save URLs with an explicit `https://` prefix. Sites marked **Never** are excluded. The adapter computes codes using Rakazo's
+autofill. Save URLs with an explicit `https://` prefix. Sites marked **Never** are excluded. The adapter computes codes using Secondfire's
 authenticator support. Notes, custom fields, cards and other item types are excluded. New logins
 created by bots are never written to 1Password.
 
@@ -108,7 +108,7 @@ Storage), so it needs no column of its own.
 When a paired provider's catalog says it takes new logins (`saves: true`), a login a bot creates
 with `generate_secret` goes to that provider instead of the vault. The provider stores it and
 answers with its new item; the vault keeps a provider login pointing at that item, as it does for
-any other, and Rakazo keeps no copy of the values. With more than one such provider, the first
+any other, and Secondfire keeps no copy of the values. With more than one such provider, the first
 paired one is used. The call is approved like any other `generate_secret` call; the provider
 decides which bots may use the login afterwards.
 
@@ -119,7 +119,7 @@ still go to the vault: the person typed the one and the bot's shell needs the ot
 ## When a provider login fills
 
 A provider login fills under the same rules as a login saved in the vault. Before the call is
-gated and again at the fill, Rakazo checks only that the login's connection is the run user's,
+gated and again at the fill, Secondfire checks only that the login's connection is the run user's,
 paired and still allowed for them, and that the bot itself fills it rather than a helper. Who
 started the run, whether the Space is shared and what the run has read are left to the approval
 mode, as for every other call.
@@ -133,7 +133,7 @@ login whose provider makes no codes is refused before the gate, a code past its 
 not typed, and codes stop after a site keeps asking for them, as with a saved key.
 
 A provider login's values are hidden from the model's view of the run that filled them only:
-Rakazo keeps no copy, so a later run cannot recognize them. Fill only fields a site does not
+Secondfire keeps no copy, so a later run cannot recognize them. Fill only fields a site does not
 show back after sign-in.
 
 Any failure types nothing: the call reports "This login could not be loaded from its provider" and
@@ -157,7 +157,7 @@ files. A fill from a credential provider is therefore no more secret from a bot 
 on its computer than a login saved in the vault.
 
 Every item the provider lists is a login the person's bots can fill, so the provider decides what
-is shared. Point it at a vault or collection kept for Rakazo, holding only the logins bots should
+is shared. Point it at a vault or collection kept for Secondfire, holding only the logins bots should
 use, rather than the whole password manager.
 
 ## Protocol (`ecp1`)

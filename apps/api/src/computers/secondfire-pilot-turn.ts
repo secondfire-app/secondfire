@@ -1,7 +1,7 @@
-import { answerTurn } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { isFreefallEnabled } from "@rakazo/core";
-import { pilotBrowserOn } from "@rakazo/db";
+import { answerTurn } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { isFreefallEnabled } from "@secondfire/core";
+import { pilotBrowserOn } from "@secondfire/db";
 import type { RouterDeps } from "../router.js";
 
 /**

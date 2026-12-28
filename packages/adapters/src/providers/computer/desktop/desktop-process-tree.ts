@@ -1,7 +1,7 @@
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
-import type { NodeProcess } from "@rakazo/core/node/node-process";
-import { forkNode } from "@rakazo/core/node/node-process";
+import type { NodeProcess } from "@secondfire/core/node/node-process";
+import { forkNode } from "@secondfire/core/node/node-process";
 import koffi from "koffi";
 
 export interface NativeProcessTree {
@@ -13,7 +13,7 @@ export interface NativeProcessTree {
 let windowsApi: ReturnType<typeof loadWindowsApi> | undefined;
 function loadWindowsApi() {
   const library = koffi.load("kernel32.dll");
-  const limits = koffi.struct("RakazoJobLimits", {
+  const limits = koffi.struct("SecondfireJobLimits", {
     PerProcessUserTimeLimit: "int64_t",
     PerJobUserTimeLimit: "int64_t",
     LimitFlags: "uint32_t",
@@ -24,7 +24,7 @@ function loadWindowsApi() {
     PriorityClass: "uint32_t",
     SchedulingClass: "uint32_t",
   });
-  const io = koffi.struct("RakazoJobIoCounters", {
+  const io = koffi.struct("SecondfireJobIoCounters", {
     ReadOperationCount: "uint64_t",
     WriteOperationCount: "uint64_t",
     OtherOperationCount: "uint64_t",
@@ -32,7 +32,7 @@ function loadWindowsApi() {
     WriteTransferCount: "uint64_t",
     OtherTransferCount: "uint64_t",
   });
-  const extended = koffi.struct("RakazoJobExtendedLimits", {
+  const extended = koffi.struct("SecondfireJobExtendedLimits", {
     BasicLimitInformation: limits,
     IoInfo: io,
     ProcessMemoryLimit: "size_t",

@@ -3,13 +3,13 @@ import type {
   CredentialProxyProvider,
   CredentialProxySession,
   CredentialProxySignUp,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   CredentialProxyPaused,
   CredentialProxyRefused,
   CredentialProxySignUpEnded,
   CredentialProxyWrongKind,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 
 /** OneCLI caps an agent session's name at this many UTF-16 code units. */
 const SESSION_NAME_MAX_LENGTH = 64;

@@ -32,7 +32,7 @@ jobs:
           electron: "true"
       - run: node --test apps/secondfire/mac-*.test.mjs
       - run: node apps/secondfire/renderer-build.mjs
-      - run: pnpm --filter @rakazo/desktop build
+      - run: pnpm --filter @secondfire/desktop build
       - name: Sign, fail and interrupt, and compare the keychain search list
         env:
           # electron-builder skips signing on pull requests. This job has no secret to protect: the

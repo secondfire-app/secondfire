@@ -4,7 +4,7 @@ import { captureScreenshot, completeOnboarding, openBotSettings, signup } from "
 test("bot settings shows Permissions with Use my computer and persists toggling it", async ({
   page,
 }, testInfo) => {
-  await signup(page, `bot-permissions-${Date.now()}@rakazo.test`, "password12", "Tester");
+  await signup(page, `bot-permissions-${Date.now()}@secondfire.test`, "password12", "Tester");
   await completeOnboarding(page);
   await openBotSettings(page);
 

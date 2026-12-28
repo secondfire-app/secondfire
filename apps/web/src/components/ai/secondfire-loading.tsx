@@ -1,4 +1,4 @@
-import { SecondfireLogo } from "@rakazo/secondfire-brand/web";
+import { SecondfireLogo } from "@secondfire/secondfire-brand/web";
 
 // Keep progress below the chat controls and let translated titles wrap on small screens.
 export const updateLayout =

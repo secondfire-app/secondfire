@@ -1,5 +1,5 @@
-import { AI_CONSENT_REQUIRED, AI_DISCLOSURE_VERSION } from "@rakazo/contracts";
-import { flush } from "@rakazo/core/test-async";
+import { AI_CONSENT_REQUIRED, AI_DISCLOSURE_VERSION } from "@secondfire/contracts";
+import { flush } from "@secondfire/core/test-async";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   approveLiveControl,

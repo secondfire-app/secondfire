@@ -1,5 +1,5 @@
-import type { TaughtSkill } from "@rakazo/contracts";
-import { DEFAULT_COMPUTER_SCREEN } from "@rakazo/core";
+import type { TaughtSkill } from "@secondfire/contracts";
+import { DEFAULT_COMPUTER_SCREEN } from "@secondfire/core";
 import { useEffect, useRef } from "react";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
 import { captureTeachGestures } from "./secondfire-teaching-capture"; // SECONDFIRE: teach-fast-input

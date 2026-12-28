@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { mobileRadius } from "@rakazo/ui-tokens";
+import { mobileRadius } from "@secondfire/ui-tokens";
 import type { StyleProp, TextStyle } from "react-native";
 import { StyleSheet, TextInput } from "react-native";
 import { native, useThemedStyles } from "../../lib/native/native";

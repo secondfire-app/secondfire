@@ -1,12 +1,12 @@
-import type { LiveVoiceCallMessage } from "@rakazo/contracts/voice-live";
-import { liveSound } from "@rakazo/core";
+import type { LiveVoiceCallMessage } from "@secondfire/contracts/voice-live";
+import { liveSound } from "@secondfire/core";
 import {
   createLogger,
   createTestSink,
   getLogger,
   installLogger,
   runWithLogContext,
-} from "@rakazo/logging";
+} from "@secondfire/logging";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LiveVoiceFloor } from "./live-voice-floor.js";
 import { callAnswer } from "./secondfire-call-answer.js";

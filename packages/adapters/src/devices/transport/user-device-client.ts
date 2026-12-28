@@ -1,7 +1,7 @@
-import type { BrowserEgressConsentProof } from "@rakazo/contracts";
-import { BROWSER_EGRESS_DESKTOP_PATH, USER_DEVICE_CONNECT_PATH } from "@rakazo/contracts";
-import { secureHttpOrigin } from "@rakazo/contracts/network-host";
-import { bestEffort } from "@rakazo/logging";
+import type { BrowserEgressConsentProof } from "@secondfire/contracts";
+import { BROWSER_EGRESS_DESKTOP_PATH, USER_DEVICE_CONNECT_PATH } from "@secondfire/contracts";
+import { secureHttpOrigin } from "@secondfire/contracts/network-host";
+import { bestEffort } from "@secondfire/logging";
 import WebSocket, { createWebSocketStream } from "ws";
 import {
   BrowserEgressRefusedError,
@@ -44,7 +44,7 @@ const NOT_ALLOWED_MESSAGE =
 
 export interface UserDeviceClientOptions {
   serverUrl: string;
-  freefall?: import("@rakazo/contracts").FreefallDesktopHandler; // SECONDFIRE: freefall-engine
+  freefall?: import("@secondfire/contracts").FreefallDesktopHandler; // SECONDFIRE: freefall-engine
   /** Configured access-proxy authentication for this destination, refreshed on reconnect. */
   serverHeaders?: (url: string) => Record<string, string>;
   token: string;
@@ -71,7 +71,7 @@ export interface UserDeviceClientOptions {
 }
 
 /**
- * Connects outbound to a Rakazo server so its bots can use this computer. The server never
+ * Connects outbound to a Secondfire server so its bots can use this computer. The server never
  * connects in. Runs only while started; `close` stops every command and the connection, and
  * `cancelAll` stops every command and refuses requests still waiting on `authorize`.
  */

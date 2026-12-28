@@ -1,8 +1,8 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { Duplex } from "node:stream";
-import { BROWSER_EGRESS_BROWSER_PATH, BROWSER_EGRESS_DESKTOP_PATH } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import { BROWSER_EGRESS_BROWSER_PATH, BROWSER_EGRESS_DESKTOP_PATH } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, expect, it, vi } from "vitest";
 import { createWebSocketStream, WebSocket } from "ws";
 import type { UserDeviceGateway } from "../../computers/host/user-device-protocol.js";

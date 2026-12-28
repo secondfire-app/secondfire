@@ -2,14 +2,18 @@ import {
   connectedBackupOptions,
   MODEL_KEY_FORMAT_ERROR,
   ModelConnectInputSchema,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   canUseCompatibleModelAsDefault,
   modelSettingsForm,
   modelSettingsThinkingLevels,
   modelThinkingLevels,
-} from "@rakazo/core";
-import { customUsageNames, usageModelKey, usageModelLabels } from "@rakazo/core/usage-model-labels";
+} from "@secondfire/core";
+import {
+  customUsageNames,
+  usageModelKey,
+  usageModelLabels,
+} from "@secondfire/core/usage-model-labels";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CLOUDFLARE_AI_GATEWAY_CONFIG_MESSAGE,

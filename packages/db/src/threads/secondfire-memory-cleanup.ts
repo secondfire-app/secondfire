@@ -1,4 +1,4 @@
-import { isSecondfirePilot } from "@rakazo/core";
+import { isSecondfirePilot } from "@secondfire/core";
 import type { Prisma } from "../database/client.js";
 import { runAsSystemInTransaction } from "../database/row-security.js";
 

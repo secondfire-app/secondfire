@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { COMPUTER_RECOVERY_REQUIRED_ERROR, COMPUTER_RUNNING_ERROR } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { Prisma, runAsSystem } from "@rakazo/db";
+import { COMPUTER_RECOVERY_REQUIRED_ERROR, COMPUTER_RUNNING_ERROR } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { Prisma, runAsSystem } from "@secondfire/db";
 
 /** The newest saves are kept whatever their day, so a bad last save can be undone at once. */
 const RECENT_HOME_VERSIONS = 2;

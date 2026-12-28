@@ -1,4 +1,4 @@
-import { agentImportUpload, parseGrokBotExport, readAgentImportFolder } from "@rakazo/core";
+import { agentImportUpload, parseGrokBotExport, readAgentImportFolder } from "@secondfire/core";
 import { describe, expect, it } from "vitest";
 import {
   intervalCron,
@@ -214,7 +214,7 @@ describe("OpenClaw settings", () => {
     });
   });
 
-  it("maps MCP servers and skips what Rakazo cannot express", () => {
+  it("maps MCP servers and skips what Secondfire cannot express", () => {
     const settings = openclaw(false);
     expect(settings.mcpServers.map((server) => [server.title, server.config])).toEqual([
       [
@@ -437,7 +437,7 @@ describe("Hermes settings", () => {
     ]);
   });
 
-  it("rewrites Hermes' [SILENT] token to Rakazo's silent reply in job prompts", () => {
+  it("rewrites Hermes' [SILENT] token to Secondfire's silent reply in job prompts", () => {
     const upload = agentImportUpload(
       [
         { path: ".hermes/SOUL.md", home: "SOUL.md", content: "Direct.\n" },

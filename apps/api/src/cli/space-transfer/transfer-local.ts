@@ -6,9 +6,9 @@ import {
   exportLocalHome,
   LocalArtifactStore,
   workspaceSaveLimits,
-} from "@rakazo/adapters";
-import type { DataKey } from "@rakazo/db";
-import { createRowId, sealArtifact } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { DataKey } from "@secondfire/db";
+import { createRowId, sealArtifact } from "@secondfire/db";
 import type { BundleWriter } from "./transfer-bundle.js";
 import type { SealTranslator } from "./transfer-keys.js";
 import type { Row } from "./transfer-selection.js";

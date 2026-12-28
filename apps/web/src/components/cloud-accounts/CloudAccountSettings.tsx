@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { CloudAccount } from "@rakazo/contracts";
-import { Button, Input, toast } from "@rakazo/ui-web";
+import type { CloudAccount } from "@secondfire/contracts";
+import { Button, Input, toast } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useSave, useSpaceQueries } from "../../lib/query/query";

@@ -2,8 +2,8 @@
 
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
 import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group";
-import { toggleVariants } from "@rakazo/ui-web/components/ui/toggle";
-import { cn, stateClassName } from "@rakazo/ui-web/lib/utils";
+import { toggleVariants } from "@secondfire/ui-web/components/ui/toggle";
+import { cn, stateClassName } from "@secondfire/ui-web/lib/utils";
 import type { VariantProps } from "class-variance-authority";
 import * as React from "react";
 

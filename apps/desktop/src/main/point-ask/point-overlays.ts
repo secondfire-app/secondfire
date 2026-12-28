@@ -1,6 +1,6 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { bestEffort } from "@rakazo/logging";
+import { bestEffort } from "@secondfire/logging";
 import type { BrowserWindow, WebContents } from "electron";
 import type { IpcCaller } from "../ipc/ipc.js";
 import type { LinuxPlacer } from "./linux-placer.js";

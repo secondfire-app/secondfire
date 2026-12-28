@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { deadlineSignal, FREEFALL_BROWSER_PATTERN, withAbort } from "@rakazo/core"; // SECONDFIRE: command-lab
-import { BoundedCommandOutput } from "@rakazo/core/node/sandbox-command";
+import { deadlineSignal, FREEFALL_BROWSER_PATTERN, withAbort } from "@secondfire/core"; // SECONDFIRE: command-lab
+import { BoundedCommandOutput } from "@secondfire/core/node/sandbox-command";
 import type Docker from "dockerode";
 import type { z } from "zod";
 import { warnNearLimits } from "./computer-limits.js";

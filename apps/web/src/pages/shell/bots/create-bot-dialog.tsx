@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useNewBotLook } from "@rakazo/chat-ui/settings";
-import type { BotAvatarSet, Space } from "@rakazo/contracts";
-import { BOT_NAME_MAX_LENGTH } from "@rakazo/contracts";
-import type { ExistingBotLook } from "@rakazo/core";
+import { useNewBotLook } from "@secondfire/chat-ui/settings";
+import type { BotAvatarSet, Space } from "@secondfire/contracts";
+import { BOT_NAME_MAX_LENGTH } from "@secondfire/contracts";
+import type { ExistingBotLook } from "@secondfire/core";
 import {
   chooseSpaceId,
   existingBotsForSpace,
@@ -10,7 +10,7 @@ import {
   newBotPreviewIdentity,
   newFlameInput, // SECONDFIRE: flames
   ORGANIC_PREVIEW_IDENTITIES,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   BotAvatar,
   Button,
@@ -23,7 +23,7 @@ import {
   FieldLabel,
   Input,
   OptionSelect,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useEffect, useId, useMemo, useRef, useState } from "react"; // SECONDFIRE: flames
 import { useSave } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";

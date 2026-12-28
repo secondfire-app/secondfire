@@ -8,9 +8,9 @@ import {
   isUserComputerToolName,
   MAIL_FOLDERS,
   MESSAGE_REACTIONS,
-} from "@rakazo/contracts";
-import type { WorkspaceAppId } from "@rakazo/contracts/labs";
-import { WORKSPACE_APPS } from "@rakazo/contracts/labs";
+} from "@secondfire/contracts";
+import type { WorkspaceAppId } from "@secondfire/contracts/labs";
+import { WORKSPACE_APPS } from "@secondfire/contracts/labs";
 import {
   avatarEyeRects,
   avatarIdentitySeed,

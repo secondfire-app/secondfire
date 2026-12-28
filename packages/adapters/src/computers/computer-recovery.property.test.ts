@@ -1,5 +1,5 @@
-import type { ComputerRef } from "@rakazo/adapter-kit";
-import { RELEASED_CONTROL } from "@rakazo/core";
+import type { ComputerRef } from "@secondfire/adapter-kit";
+import { RELEASED_CONTROL } from "@secondfire/core";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {

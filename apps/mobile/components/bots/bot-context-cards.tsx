@@ -1,9 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ConversationMode } from "@rakazo/contracts";
-import { isEmptyBotMemory } from "@rakazo/contracts";
-import { isServerUnreachable, shownOpenWork } from "@rakazo/core";
-import { writeSaved } from "@rakazo/core/query";
-import { visibleWorkNotes } from "@rakazo/secondfire-brand/work-continuity"; // SECONDFIRE: work-continuity
+import type { ConversationMode } from "@secondfire/contracts";
+import { isEmptyBotMemory } from "@secondfire/contracts";
+import { isServerUnreachable, shownOpenWork } from "@secondfire/core";
+import { writeSaved } from "@secondfire/core/query";
+import { visibleWorkNotes } from "@secondfire/secondfire-brand/work-continuity"; // SECONDFIRE: work-continuity
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";

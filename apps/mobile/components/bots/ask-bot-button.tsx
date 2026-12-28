@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { Bot } from "@rakazo/contracts";
+import type { Bot } from "@secondfire/contracts";
 import { useRouter } from "expo-router";
 import type { StyleProp, ViewStyle } from "react-native";
 import { useWindowDimensions } from "react-native";

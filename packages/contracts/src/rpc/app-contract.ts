@@ -22,7 +22,9 @@ import { skillsRpc } from "../skills/skills-rpc.js";
 import { spacesRpc } from "../spaces/spaces-rpc.js";
 import { threadsRpc } from "../threads/threads-rpc.js";
 
-export const appContract = {
+// Split the declaration to stay within the compiler size limit.
+// SECONDFIRE: original-name
+const accountRoutes = {
   ...accountRpc,
   ...billingRpc,
   ...spacesRpc,
@@ -31,6 +33,9 @@ export const appContract = {
   ...computersRpc,
   ...devicesRpc,
   ...modelsRpc,
+};
+const workRoutes = {
+  // SECONDFIRE: original-name
   ...botsRpc,
   ...threadsRpc,
   ...meetingsRpc,
@@ -43,7 +48,9 @@ export const appContract = {
   ...runsRpc,
 };
 
-export type AppContract = typeof appContract;
+// SECONDFIRE: original-name
+export type AppContract = typeof accountRoutes & typeof workRoutes;
+export const appContract: AppContract = { ...accountRoutes, ...workRoutes };
 
 type ProcedurePaths<Router, Prefix extends string = ""> = {
   [Key in keyof Router & string]: Router[Key] extends AnyContractProcedure

@@ -4,7 +4,7 @@ import type {
   ComputerRef,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   isSandboxProviderOutage,
   runJobKey,
@@ -16,18 +16,17 @@ import {
   SandboxUnresponsiveError,
   WorkspaceSaveFailedError,
   WorkspaceTooLargeError,
-} from "@rakazo/adapter-kit";
-import { COMPUTER_ALLOWANCE_USED_ERROR } from "@rakazo/contracts";
-import { controlAfterPause, isFreefallEnabled, RELEASED_CONTROL, withAbort } from "@rakazo/core"; // SECONDFIRE: freefall-engine
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { COMPUTER_ALLOWANCE_USED_ERROR } from "@secondfire/contracts";
+import { controlAfterPause, RELEASED_CONTROL, withAbort } from "@secondfire/core"; // SECONDFIRE: freefall-engine
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   createGroupRepos,
-  pilotAtWork, // SECONDFIRE: freefall-engine
   recordComputerRunEnd,
   recordComputerRunSeen,
   runsOnComputer,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { activeCodingAgent } from "../cloud-agents/coding-agent-activity.js";
 import { RemoteDiskAgentHomeStore } from "../storage/home-remote-disk.js";
 import { diskUpdate, measureComputerDisk } from "./computer-disk.js";
@@ -66,6 +65,7 @@ import {
   expireComputerControl,
   hasActiveComputerControl,
 } from "./screens/computer-control.js";
+import { pilotHoldsComputer } from "./secondfire-pilot-activity.js"; // SECONDFIRE: original-name
 
 export {
   computerMaxActiveMs,
@@ -425,7 +425,7 @@ export async function sleepComputerIfIdle(
     if (ignoreHolds) return;
     const run = await findComputerHoldingRun(deps.prisma, holder, activeControl && !limitReached);
     if (run) return run.status === "waiting_takeover" ? "takeover" : "computer_run";
-    if (isFreefallEnabled() && (await pilotAtWork(deps.prisma, computerId))) return "computer_run"; // SECONDFIRE: freefall-engine
+    if (await pilotHoldsComputer(deps.prisma, computerId)) return "computer_run"; // SECONDFIRE: freefall-engine
   };
   const policy = idleState(deps.sandbox, ref, computer, ignoreHolds, activeControl);
   const backgroundWorkCap = policy.phase === "inspect" ? policy.until : undefined;

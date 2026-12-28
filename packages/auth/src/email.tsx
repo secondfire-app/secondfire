@@ -1,7 +1,7 @@
 /** @jsxRuntime automatic */
-import type { TransactionalEmail } from "@rakazo/adapter-kit";
-import { displayName, matchUiLocale, textDirectionForLocale, translate } from "@rakazo/core";
-import { webLightTokens as lightTokens, webDarkTokens } from "@rakazo/ui-tokens";
+import type { TransactionalEmail } from "@secondfire/adapter-kit";
+import { displayName, matchUiLocale, textDirectionForLocale, translate } from "@secondfire/core";
+import { webLightTokens as lightTokens, webDarkTokens } from "@secondfire/ui-tokens";
 import type { ReactNode } from "react";
 import { Fragment } from "react";
 import {
@@ -175,7 +175,7 @@ export async function message(
               >
                 {/* SECONDFIRE: brand */}
                 <SecondfireEmailMark />
-                {secondfireDisplayCopy("rakazo")}
+                {secondfireDisplayCopy("Secondfire")}
               </Text>
             )}
             {content}

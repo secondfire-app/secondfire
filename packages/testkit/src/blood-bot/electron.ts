@@ -50,7 +50,7 @@ export async function captureElectron(apiUrl: string) {
         cwd: desktop,
         args: perf ? [] : ["."],
         executablePath: perf
-          ? path.join(installed, "MacOS/Rakazo")
+          ? path.join(installed, "MacOS/Secondfire")
           : createRequire(path.join(desktop, "package.json"))("electron"),
         env: {
           ...env,

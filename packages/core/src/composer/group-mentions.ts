@@ -1,4 +1,4 @@
-import type { MentionTargetInput } from "@rakazo/contracts";
+import type { MentionTargetInput } from "@secondfire/contracts";
 import { withoutSelectedPeople } from "./secondfire-selected-people.js"; // SECONDFIRE: group-mentions
 
 export type GroupMemberRef = {

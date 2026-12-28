@@ -1,6 +1,6 @@
 import { createRouterClient } from "@orpc/server";
-import type { PrismaClient } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { PrismaClient } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router-test-support.js";
@@ -38,7 +38,7 @@ function catalogClient(
         actor: {
           spaceId: "workspace-1",
           userId: "user-1",
-          email: "user@rakazo.test",
+          email: "user@secondfire.test",
           isDeploymentOwner: true,
         },
       } as never,

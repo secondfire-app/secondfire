@@ -5,16 +5,16 @@ import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { migrateJobQueue } from "@rakazo/adapters/job-queue-migrate";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
+import { migrateJobQueue } from "@secondfire/adapters/job-queue-migrate";
+import { loadRootEnv } from "@secondfire/core/node/load-root-env";
 import {
   databaseUrls,
   deployMigrations,
   provisionRuntimeRole,
   RUNTIME_ROLE,
   SINGLE_DATABASE_URL_WARNING,
-} from "@rakazo/db";
-import { stageSecondfireMigrations } from "@rakazo/secondfire/stage-migrations"; // SECONDFIRE: install
+} from "@secondfire/db";
+import { stageSecondfireMigrations } from "@secondfire/secondfire/stage-migrations"; // SECONDFIRE: install
 
 loadRootEnv();
 const urls = databaseUrls(process.env);
@@ -27,7 +27,7 @@ const dbPackageDir = process.env.RAKAZO_DB_PACKAGE_DIR // SECONDFIRE: install
   ? path.resolve(process.env.RAKAZO_DB_PACKAGE_DIR)
   : existsSync(path.join(sourceDbPackageDir, "prisma", "migrations"))
     ? sourceDbPackageDir
-    : execFileSync("pnpm", ["--filter", "@rakazo/db", "exec", "pwd"], {
+    : execFileSync("pnpm", ["--filter", "@secondfire/db", "exec", "pwd"], {
         encoding: "utf8",
       }).trim();
 const stagedMigrations = stageSecondfireMigrations(dbPackageDir); // SECONDFIRE: install

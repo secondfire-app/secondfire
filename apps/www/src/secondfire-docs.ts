@@ -1,4 +1,4 @@
-import { secondfirePublishedCopy } from "@rakazo/core/published-copy";
+import { secondfirePublishedCopy } from "@secondfire/core/published-copy";
 import { showUpstreamProject, supportPath } from "./secondfire-links";
 import { GITHUB_URL, SETUP_PROMPT_URL, SITE_URL } from "./site";
 

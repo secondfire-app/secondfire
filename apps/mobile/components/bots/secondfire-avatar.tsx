@@ -1,12 +1,12 @@
-import type { SecondfireAppearance } from "@rakazo/secondfire-brand/appearance";
+import type { SecondfireAppearance } from "@secondfire/secondfire-brand/appearance";
 import {
   SECONDFIRE_COLORLESS_FUR,
   SECONDFIRE_EYES,
   SECONDFIRE_VIEWBOX,
   secondfireDrawing,
   secondfireFacetPaths,
-} from "@rakazo/secondfire-brand/drawing";
-import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences";
+} from "@secondfire/secondfire-brand/drawing";
+import { SecondfirePreferencesContext } from "@secondfire/secondfire-brand/preferences";
 import { useContext, useMemo } from "react";
 import Svg, { Path, Rect } from "react-native-svg";
 

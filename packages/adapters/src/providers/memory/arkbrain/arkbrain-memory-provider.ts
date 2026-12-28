@@ -4,14 +4,14 @@ import type {
   SemanticMemoryProvider,
   SemanticMemoryRecallRequest,
   SemanticMemorySaveRequest,
-} from "@rakazo/adapter-kit";
-import { RetryJobLaterError } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { RetryJobLaterError } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
 import {
   markRestrictedMemory,
   markRestrictedMemoryWrite,
-} from "@rakazo/secondfire/memory/restricted-memory";
+} from "@secondfire/secondfire/memory/restricted-memory";
 import * as z from "zod";
 import {
   MemoryConsentRequiredError,

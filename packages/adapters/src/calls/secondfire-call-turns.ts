@@ -7,10 +7,10 @@ import {
   speechFromBlocks,
   toUtterances,
   wordsHeard,
-} from "@rakazo/core";
-import type { ClaimedCallTurn, PrismaClient } from "@rakazo/db";
-import { storedMessageBlocks } from "@rakazo/db";
-import { getLogger, withoutLogContext } from "@rakazo/logging";
+} from "@secondfire/core";
+import type { ClaimedCallTurn, PrismaClient } from "@secondfire/db";
+import { storedMessageBlocks } from "@secondfire/db";
+import { getLogger, withoutLogContext } from "@secondfire/logging";
 import { interruptedReplyNote } from "./secondfire-call-turns.prompt.js";
 
 /** Enough of its end for the bot to find where it was cut off. */

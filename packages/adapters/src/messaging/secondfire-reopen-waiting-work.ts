@@ -1,4 +1,4 @@
-import { reopenWaitingBotNotes } from "@rakazo/secondfire/work-continuity";
+import { reopenWaitingBotNotes } from "@secondfire/secondfire/work-continuity";
 
 type WaitingRow = { id: string; notes: string | null };
 

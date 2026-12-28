@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import { act, createElement, Suspense, startTransition } from "react";
 import { createRoot } from "react-dom/client";

@@ -1,6 +1,6 @@
-import type { Actor } from "@rakazo/contracts";
-import { BACKGROUND_HELPER_TRIGGER } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { Actor } from "@secondfire/contracts";
+import { BACKGROUND_HELPER_TRIGGER } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { LiveVoiceNews } from "./live-voice-news.js";
 import { LiveVoiceRuns } from "./live-voice-run.js";

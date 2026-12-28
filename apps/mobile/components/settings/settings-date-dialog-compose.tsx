@@ -1,5 +1,5 @@
 import { DatePickerDialog, Host } from "@expo/ui/jetpack-compose";
-import { localDateOfDay } from "@rakazo/core";
+import { localDateOfDay } from "@secondfire/core";
 import { dayOfUtcDate } from "../../lib/native/calendar-day";
 
 export default function ComposeDateDialog({

@@ -1,11 +1,11 @@
-import { BOT_COLOR_LIST, BOT_COLORS } from "@rakazo/contracts";
+import { BOT_COLOR_LIST, BOT_COLORS } from "@secondfire/contracts";
 import {
   ORGANIC_AVATAR_FAMILY_COUNT,
   ORGANIC_AVATAR_HEART_FAMILY,
   organicAvatarFamily,
   organicAvatarLook,
   seededLogoAvatarColor,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { describe, expect, it } from "vitest";
 import { BOT_ID_ATTEMPTS, chooseBotAvatar, pickLeastUsed } from "./bot-avatar-choice.js";
 
@@ -41,7 +41,7 @@ describe("pickLeastUsed", () => {
 });
 
 describe("chooseBotAvatar", () => {
-  it("derives a Rakazo colour from the chosen persistent id, independently of roster order", () => {
+  it("derives a Secondfire colour from the chosen persistent id, independently of roster order", () => {
     for (let seed = 1; seed <= 30; seed++) {
       const chosen = chooseBotAvatar([], undefined, {
         avatarSet: "rakazo",
@@ -75,7 +75,7 @@ describe("chooseBotAvatar", () => {
     });
   });
 
-  it("keeps an explicit Rakazo appearance", () => {
+  it("keeps an explicit Secondfire appearance", () => {
     const color = "#8B5CF6::shape_3";
     expect(
       chooseBotAvatar([], color, { avatarSet: "rakazo", random: seeded(1), now: 0 }).color,

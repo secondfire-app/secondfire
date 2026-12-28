@@ -1,5 +1,5 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
+import type { MessageBlock } from "@secondfire/contracts";
 import {
   Id,
   IsoDate,
@@ -10,7 +10,7 @@ import {
   PAGE_TITLE_MAX_LENGTH,
   PageIconColorSchema,
   PageTitleSchema,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   CARD_TITLE_ESCAPED_CHARACTERS,
   containsSecret,
@@ -18,8 +18,8 @@ import {
   redactSecrets,
   textEditsGiven,
   watchToolRefusal,
-} from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
+} from "@secondfire/core";
+import type { Prisma } from "@secondfire/db";
 import {
   isUniqueViolation,
   pageImageNames,
@@ -32,16 +32,16 @@ import {
   signalPage,
   signalPageUsers,
   signalSidebarChange,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import {
   authoredViewerCode,
   pageCollectionBindings,
   pageLiveBindings,
   replaceSourceData,
-} from "@rakazo/page-kit/compile";
-import { isPageIcon } from "@rakazo/page-kit/icon-names";
-import { checkPageSource, PAGE_KIT_GUIDE, PAGE_LISTS_GUIDE } from "@rakazo/page-kit/validate";
+} from "@secondfire/page-kit/compile";
+import { isPageIcon } from "@secondfire/page-kit/icon-names";
+import { checkPageSource, PAGE_KIT_GUIDE, PAGE_LISTS_GUIDE } from "@secondfire/page-kit/validate";
 import { z } from "zod";
 import { MAX_APPROVAL_DETAIL_LENGTH } from "../../approvals/approval-ask.js";
 import { argumentGiven } from "../../bots/update-bot-patch.js";

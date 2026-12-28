@@ -1,11 +1,11 @@
 import { os } from "@orpc/server";
-import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
+import { ATTACHMENT_MAX_BYTES } from "@secondfire/contracts";
 import {
   addScreenProxyCapability,
   SCREEN_TARGET_ENDPOINT,
-} from "@rakazo/core/node/screen-capability";
-import type { PrismaClient } from "@rakazo/db";
-import type { WebAliasAccessConfig } from "@rakazo/secondfire/web-alias-access";
+} from "@secondfire/core/node/screen-capability";
+import type { PrismaClient } from "@secondfire/db";
+import type { WebAliasAccessConfig } from "@secondfire/secondfire/web-alias-access";
 import { Hono } from "hono";
 import { expect, it, vi } from "vitest";
 import { webAliasAccessMiddleware } from "../auth/secondfire-web-alias.js";

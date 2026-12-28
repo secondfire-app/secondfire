@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { RpcInput, SetBotAccessInput } from "@rakazo/contracts";
+import type { RpcInput, SetBotAccessInput } from "@secondfire/contracts";
 import { Alert } from "react-native";
 import { selectedSpaceId } from "../../lib/api/api";
 import { rpcQuery, useSave } from "../../lib/query/query";

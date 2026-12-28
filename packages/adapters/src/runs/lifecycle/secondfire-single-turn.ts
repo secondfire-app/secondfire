@@ -1,6 +1,6 @@
-import { BACKGROUND_HELPER_TRIGGER, QUEUE_HOLDING_RUN_STATUSES } from "@rakazo/core";
-import type { Prisma, PrismaClient, Run } from "@rakazo/db";
-import { HOLDS_CHAT, privateBotThreadFor, privateWaitingInputBlocker } from "@rakazo/db";
+import { BACKGROUND_HELPER_TRIGGER, QUEUE_HOLDING_RUN_STATUSES } from "@secondfire/core";
+import type { Prisma, PrismaClient, Run } from "@secondfire/db";
+import { HOLDS_CHAT, privateBotThreadFor, privateWaitingInputBlocker } from "@secondfire/db";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { wakeRun } from "../wakeups/wake-run.js";
 

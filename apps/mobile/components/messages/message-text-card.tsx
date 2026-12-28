@@ -1,6 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { UserMarkdownContext } from "@rakazo/chat-ui/user-markdown";
+import { UserMarkdownContext } from "@secondfire/chat-ui/user-markdown";
 import type { ReactNode } from "react";
 import { useContext } from "react";
 import { Pressable, View } from "react-native";

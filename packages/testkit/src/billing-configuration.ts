@@ -1,4 +1,4 @@
-import type { BillingConfiguration } from "@rakazo/contracts";
+import type { BillingConfiguration } from "@secondfire/contracts";
 
 const plan = (
   name: string,

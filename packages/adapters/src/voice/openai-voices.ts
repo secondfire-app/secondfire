@@ -1,4 +1,4 @@
-import type { VoiceInfo } from "@rakazo/adapter-kit";
+import type { VoiceInfo } from "@secondfire/adapter-kit";
 
 const DEFAULT_VOICE = "marin";
 

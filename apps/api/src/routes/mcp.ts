@@ -1,16 +1,16 @@
 import { ORPCError } from "@orpc/server";
-import type { McpServerHealthUpdate, McpServerProbe } from "@rakazo/adapters";
+import type { McpServerHealthUpdate, McpServerProbe } from "@secondfire/adapters";
 import {
   McpOAuthClientRequiredError,
   persistPreparedSecret,
   recordMcpServerHealth,
   wakeRun,
   writeMcpServerHealth,
-} from "@rakazo/adapters";
-import type { Actor, McpServerConfigInput, RpcInput } from "@rakazo/contracts";
-import { MCP_OAUTH_REDIRECT_MISMATCH } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor, McpServerConfigInput, RpcInput } from "@secondfire/contracts";
+import { MCP_OAUTH_REDIRECT_MISMATCH } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { Prisma } from "@secondfire/db";
 import {
   AVAILABILITY_SELECT,
   allowConnectedTool,
@@ -39,8 +39,8 @@ import {
   serverSecretOwner,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withMcpApprovalTransaction,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { assignMcpServer } from "../integrations/assign-mcp-server.js";
 import {
   checkMcpSignInCard,

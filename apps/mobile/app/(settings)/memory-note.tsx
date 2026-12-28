@@ -1,9 +1,9 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { MemoryDocument } from "@rakazo/contracts";
-import { isDeletableMemoryDocument } from "@rakazo/contracts";
-import { fetchFresh } from "@rakazo/core/query";
-import { secondfireMemoryErrorText } from "@rakazo/i18n/secondfire-memory-errors"; // SECONDFIRE: memory
+import type { MemoryDocument } from "@secondfire/contracts";
+import { isDeletableMemoryDocument } from "@secondfire/contracts";
+import { fetchFresh } from "@secondfire/core/query";
+import { secondfireMemoryErrorText } from "@secondfire/i18n/secondfire-memory-errors"; // SECONDFIRE: memory
 import { useLocalSearchParams, usePreventRemove, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, StyleSheet, Text, TextInput } from "react-native";

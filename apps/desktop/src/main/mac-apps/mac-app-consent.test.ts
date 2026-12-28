@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import type { WebContents, WebFrameMain } from "electron";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { IpcCaller } from "../ipc/ipc.js";

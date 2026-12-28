@@ -1,5 +1,5 @@
 import type { Route } from "@playwright/test";
-import type { BillingStatus } from "@rakazo/contracts";
+import type { BillingStatus } from "@secondfire/contracts";
 
 export const price = {
   amount: 1200,

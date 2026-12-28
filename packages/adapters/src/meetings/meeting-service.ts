@@ -6,19 +6,19 @@ import type {
   MeetingJoinRequest,
   MeetingObservation,
   MeetingProvider,
-} from "@rakazo/adapter-kit";
-import { MeetingJoinRejected } from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import { MeetingJoinRejected } from "@secondfire/adapter-kit";
+import type { Actor } from "@secondfire/contracts";
 import {
   hasLeftMeeting,
   MEETING_LEFT_STATUSES,
   MeetingPlatformSchema,
   MeetingStatusSchema,
-} from "@rakazo/contracts";
-import { ClientError, deadlineSignal } from "@rakazo/core";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
-import { LeaseHeldError, runAsSystem, runAsSystemInTransaction, withLease } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { ClientError, deadlineSignal } from "@secondfire/core";
+import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
+import { LeaseHeldError, runAsSystem, runAsSystemInTransaction, withLease } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { parseMeetingUrl } from "./meeting-link.js";
 import {
   meetingTranscriptArtifact,

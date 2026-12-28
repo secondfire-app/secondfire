@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { ModelSettings, ThinkingLevel } from "@rakazo/contracts";
-import { canonicalPiProviderId, MediaModelRoleSchema } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import type { ModelSettings, ThinkingLevel } from "@secondfire/contracts";
+import { canonicalPiProviderId, MediaModelRoleSchema } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import { readModelCredential } from "../../../models/model-credential-read.js";
 import { parseModelSecret } from "../../../models/model-secret.js";
 import { piBuiltinModels } from "./pi-builtin-models.js";

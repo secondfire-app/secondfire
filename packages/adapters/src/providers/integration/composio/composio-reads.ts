@@ -1,4 +1,4 @@
-import type { AdapterContext, ConnectorCall } from "@rakazo/adapter-kit";
+import type { AdapterContext, ConnectorCall } from "@secondfire/adapter-kit";
 import type { ComposioClient } from "./composio-connector.js";
 import { sanitizeIntegrationError } from "./composio-errors.js";
 export const COMPOSIO_CONNECTOR_CAPABILITIES = {

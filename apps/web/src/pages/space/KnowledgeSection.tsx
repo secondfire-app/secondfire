@@ -4,15 +4,19 @@ import type {
   AgentSkillCatalogEntry,
   MemoryDocument,
   MemoryScope,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   isDeletableMemoryDocument,
   isEmptyBotMemory,
   omittedMemoryKilobytes,
-} from "@rakazo/contracts/bot-memory";
-import { activeOrganizationForSpace, canShareWithOrganization, sortOwnSkills } from "@rakazo/core";
-import { fetchFresh } from "@rakazo/core/query";
-import { secondfireMemoryErrorText } from "@rakazo/i18n/secondfire-memory-errors"; // SECONDFIRE: memory
+} from "@secondfire/contracts/bot-memory";
+import {
+  activeOrganizationForSpace,
+  canShareWithOrganization,
+  sortOwnSkills,
+} from "@secondfire/core";
+import { fetchFresh } from "@secondfire/core/query";
+import { secondfireMemoryErrorText } from "@secondfire/i18n/secondfire-memory-errors"; // SECONDFIRE: memory
 import {
   Badge,
   Button,
@@ -23,8 +27,8 @@ import {
   SectionHeading,
   Skeleton,
   Textarea,
-} from "@rakazo/ui-web";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@rakazo/ui-web/components/ui/tooltip";
+} from "@secondfire/ui-web";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@secondfire/ui-web/components/ui/tooltip";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Download, Plus } from "lucide-react";
 import type { ReactNode } from "react";

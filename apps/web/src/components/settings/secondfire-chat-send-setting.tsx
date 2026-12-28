@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences";
-import { ToggleGroup, ToggleGroupItem, toast } from "@rakazo/ui-web";
+import { SecondfirePreferencesContext } from "@secondfire/secondfire-brand/preferences";
+import { ToggleGroup, ToggleGroupItem, toast } from "@secondfire/ui-web";
 import { useContext, useId } from "react";
 import { SettingsRow } from "./SettingsRows";
 

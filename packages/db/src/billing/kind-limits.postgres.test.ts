@@ -1,4 +1,4 @@
-import { BillingKindLimitError } from "@rakazo/core";
+import { BillingKindLimitError } from "@secondfire/core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "../database/client.js";
 import { createDb } from "../database/client.js";

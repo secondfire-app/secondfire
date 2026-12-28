@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/server";
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { CodexLiveCatalog } from "@rakazo/adapters";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import type { CodexLiveCatalog } from "@secondfire/adapters";
 import {
   approvedModelCreditOffering,
   approvedModelCreditSeesImages,
@@ -22,25 +22,25 @@ import {
   selectConfiguredModel,
   selectedOrganizationModelConnection,
   subscriptionModelNeedsLookup, // SECONDFIRE: auto-models
-} from "@rakazo/adapters";
-import type { Actor, MessageBlock } from "@rakazo/contracts";
-import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import type { Actor, MessageBlock } from "@secondfire/contracts";
+import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@secondfire/contracts";
 // SECONDFIRE: model-grants
 import {
   ClientError,
   MODEL_IMAGE_INPUT_ERROR,
   MODEL_IMAGE_INPUT_UNKNOWN,
   MODEL_IMAGE_INPUT_UNVERIFIED, // SECONDFIRE: auto-models
-} from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   appliedModelRole,
   findModelCredential,
   findModelCredentialById,
   runAsSystemInTransaction,
-} from "@rakazo/db";
+} from "@secondfire/db";
 // SECONDFIRE: model-grants
-import { pilotRunChoice } from "@rakazo/secondfire/turn-choice";
+import { pilotRunChoice } from "@secondfire/secondfire/turn-choice";
 import { lookUpImageModel } from "./secondfire-image-model-lookup.js"; // SECONDFIRE: auto-models
 
 type ModelChoice = {

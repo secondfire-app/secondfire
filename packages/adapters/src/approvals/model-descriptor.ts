@@ -1,5 +1,5 @@
-import type { DecisionProvider, DecisionProviderOptions } from "@rakazo/adapter-kit";
-import type { ModelCatalogEntry } from "@rakazo/contracts";
+import type { DecisionProvider, DecisionProviderOptions } from "@secondfire/adapter-kit";
+import type { ModelCatalogEntry } from "@secondfire/contracts";
 
 /** The hosts that serve the decision protocol. */
 export const DECISION_HOSTS = ["openrouter", "typesafe", "opencode-go", "opencode"] as const;

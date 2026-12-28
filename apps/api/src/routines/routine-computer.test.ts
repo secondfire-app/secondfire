@@ -1,10 +1,10 @@
 import { createRouterClient } from "@orpc/server";
-import { routineComputerFingerprint } from "@rakazo/adapters";
+import { routineComputerFingerprint } from "@secondfire/adapters";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router-test-support.js";
 
-const actor = { userId: "user-1", spaceId: "space-1", email: "user@rakazo.test" };
+const actor = { userId: "user-1", spaceId: "space-1", email: "user@secondfire.test" };
 
 function harness({
   routineOwner = "user-1",

@@ -1,5 +1,5 @@
-import { freefallSnapshot, recoverAbandonedBoot } from "@rakazo/adapters"; // SECONDFIRE: freefall-engine
-import type { ThreadSnapshot } from "@rakazo/contracts";
+import { freefallSnapshot, recoverAbandonedBoot } from "@secondfire/adapters"; // SECONDFIRE: freefall-engine
+import type { ThreadSnapshot } from "@secondfire/contracts";
 import {
   ACTIVE_RUN_STATUSES,
   BACKGROUND_HELPER_TRIGGER,
@@ -7,18 +7,21 @@ import {
   groupRunHeadline,
   projectMessages,
   runFailureError,
-} from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/core";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   botRunStatuses,
   isPrivateBot,
   memberComputerScopeKey,
   Prisma,
   spaceIsShared,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging/best-effort";
 // SECONDFIRE: local-voice
-import { pilotThreadVoiceFields, unclassifiedThreadFields } from "@rakazo/secondfire/data-levels";
+import {
+  pilotThreadVoiceFields,
+  unclassifiedThreadFields,
+} from "@secondfire/secondfire/data-levels";
 import { resolveComputerWork, toComputerStatus } from "../computers/computer-status.js";
 import { findPendingComputerProposalFromMessages } from "../computers/secondfire-pending-proposal.js"; // SECONDFIRE: command-lab
 import type { RouterDeps } from "../router.js"; // SECONDFIRE: freefall-engine

@@ -1,9 +1,9 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { useListSearch } from "@rakazo/chat-ui/hooks";
-import { useCompatibleModelDiscovery } from "@rakazo/chat-ui/model-discovery";
-import { useModelConnectionFields } from "@rakazo/chat-ui/model-fields";
-import type { ModelApiProtocol, ModelHeaderRow } from "@rakazo/contracts";
+import { useListSearch } from "@secondfire/chat-ui/hooks";
+import { useCompatibleModelDiscovery } from "@secondfire/chat-ui/model-discovery";
+import { useModelConnectionFields } from "@secondfire/chat-ui/model-fields";
+import type { ModelApiProtocol, ModelHeaderRow } from "@secondfire/contracts";
 import {
   compatibleEndpointPresets,
   matchCompatibleEndpointPreset,
@@ -14,7 +14,7 @@ import {
   OPENAI_COMPATIBLE_PROVIDER_ID,
   providerDisplayName,
   savedCompatibleEndpointMatches,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   compatibleConnectionReady,
   compatibleModelRows,
@@ -31,9 +31,9 @@ import {
   sameCompatibleModelEndpoint,
   sanitizeModelConnectionError,
   savedCompatibleModelIds,
-} from "@rakazo/core";
-import { localizeModelEntry, modelApiKeyAdvice } from "@rakazo/i18n/model-provider";
-import { pasteAddressCopy } from "@rakazo/i18n/secondfire-model-sign-in"; // SECONDFIRE: chatgpt-app-access
+} from "@secondfire/core";
+import { localizeModelEntry, modelApiKeyAdvice } from "@secondfire/i18n/model-provider";
+import { pasteAddressCopy } from "@secondfire/i18n/secondfire-model-sign-in"; // SECONDFIRE: chatgpt-app-access
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {

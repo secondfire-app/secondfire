@@ -2,7 +2,7 @@ import type {
   AdapterContext,
   RealtimeVoiceSession,
   RealtimeVoiceSessionRequest,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   openOpenAiStyleRealtimeSession,
   realtimeAudioFormatSpec,

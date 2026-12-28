@@ -1,4 +1,4 @@
-import type { AdapterContext } from "@rakazo/adapter-kit";
+import type { AdapterContext } from "@secondfire/adapter-kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FishAudioVoiceProvider, fishAudioVoice } from "./fish-audio-voice.js";
 

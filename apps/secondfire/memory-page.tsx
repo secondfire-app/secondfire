@@ -1,4 +1,4 @@
-import { Button, Input, Spinner, Switch, Textarea } from "@rakazo/ui-web";
+import { Button, Input, Spinner, Switch, Textarea } from "@secondfire/ui-web";
 import type { FormEvent } from "react";
 import { useId, useState } from "react";
 

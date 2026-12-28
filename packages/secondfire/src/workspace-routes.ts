@@ -1,4 +1,4 @@
-import type { MenuStatus } from "@rakazo/secondfire-brand/menu";
+import type { MenuStatus } from "@secondfire/secondfire-brand/menu";
 import type { Hono } from "hono";
 import * as z from "zod";
 import type { ChatDependencies } from "./chat/http.js";

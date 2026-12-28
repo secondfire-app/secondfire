@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ReplyPreview, ReplyQuote, ThreadMessage } from "@rakazo/contracts";
+import type { ReplyPreview, ReplyQuote, ThreadMessage } from "@secondfire/contracts";
 import {
   formatTimeSeparator,
   isOwnMessage,
@@ -7,8 +7,8 @@ import {
   isPeerReceiptBlocks,
   replyLabel,
   replyLineLabel,
-} from "@rakazo/core";
-import { cn, SectionHeading } from "@rakazo/ui-web";
+} from "@secondfire/core";
+import { cn, SectionHeading } from "@secondfire/ui-web";
 import { ArrowUpLeft, ChevronDown, ChevronRight, Quote, Reply, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";

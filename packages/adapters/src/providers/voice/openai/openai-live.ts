@@ -2,10 +2,10 @@ import type {
   AdapterContext,
   RealtimeVoiceSession,
   RealtimeVoiceSessionRequest,
-} from "@rakazo/adapter-kit";
-import { VoiceAccountError } from "@rakazo/adapter-kit";
-import { ClientError, newClientId } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { VoiceAccountError } from "@secondfire/adapter-kit";
+import { ClientError, newClientId } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import {
   OPENAI_LIVE_1_1_VOICES,
   OPENAI_LIVE_VOICES,

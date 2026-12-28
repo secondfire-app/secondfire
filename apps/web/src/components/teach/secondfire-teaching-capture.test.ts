@@ -3,7 +3,7 @@
 import { expect, it, vi } from "vitest";
 
 const toastError = vi.hoisted(() => vi.fn());
-vi.mock("@rakazo/ui-web", () => ({ toast: { error: toastError } }));
+vi.mock("@secondfire/ui-web", () => ({ toast: { error: toastError } }));
 
 import { captureTeachGestures, showTeachInputFailure } from "./secondfire-teaching-capture";
 import { TeachInputQueueFullError } from "./secondfire-teaching-input-queue";

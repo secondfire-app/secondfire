@@ -1,6 +1,6 @@
-import { linkLabel } from "@rakazo/contracts";
-import type { ColorTokens } from "@rakazo/ui-tokens";
-import { typeScale } from "@rakazo/ui-tokens";
+import { linkLabel } from "@secondfire/contracts";
+import type { ColorTokens } from "@secondfire/ui-tokens";
+import { typeScale } from "@secondfire/ui-tokens";
 import { Fragment, memo } from "react";
 import type { TextStyle } from "react-native";
 import { Text, View } from "react-native";

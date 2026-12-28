@@ -1,5 +1,5 @@
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import type { McpOAuthDefaultClients } from "./oauth/mcp-oauth-default-clients.js";
 import { deploymentClient } from "./oauth/mcp-oauth-default-clients.js";
 import { McpOAuthRefusedError } from "./oauth/mcp-oauth-errors.js";
@@ -20,7 +20,7 @@ function googleScope(scope: string) {
 type Actor = { prisma: PrismaClient; userId: string };
 
 export async function messagesFor(actor?: Actor) {
-  const { default: catalog } = await import("@rakazo/i18n/secondfire-catalog", {
+  const { default: catalog } = await import("@secondfire/i18n/secondfire-catalog", {
     with: { type: "json" },
   });
   const user = await actor?.prisma.user.findUnique({

@@ -1,12 +1,12 @@
 import { ph, t } from "@lingui/core/macro";
-import type { SpaceBot, SpaceGroup } from "@rakazo/contracts";
+import type { SpaceBot, SpaceGroup } from "@secondfire/contracts";
 import {
   botAvatarActivity,
   chatSnoozed,
   groupBotsForSidebar,
   logoAvatarNeedsAttention,
   unifiedInboxGroups,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { captureApiRequestContext, rpc, selectedSpaceId } from "../api/api";
 import { adoptDeletedSpaceFallback, selectSpace } from "../api/api-server";
 import type { MobileBot, MobileGroup, MobileSpace } from "../api/mobile-types";

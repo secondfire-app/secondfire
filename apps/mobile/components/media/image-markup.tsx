@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ImageMarkupSource } from "@rakazo/chat-ui/image-markup";
-import { useImageMarkup } from "@rakazo/chat-ui/image-markup";
-import type { ImageMark, ImageMarkPoint } from "@rakazo/contracts";
+import type { ImageMarkupSource } from "@secondfire/chat-ui/image-markup";
+import { useImageMarkup } from "@secondfire/chat-ui/image-markup";
+import type { ImageMark, ImageMarkPoint } from "@secondfire/contracts";
 import {
   IMAGE_MARK_COLOR,
   IMAGE_MARK_EDGE_COLOR,
@@ -10,7 +10,7 @@ import {
   imageMarkAnchor,
   imageMarkBox,
   imageMarkPointAt,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { useState } from "react";
 import {
   Alert,

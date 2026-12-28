@@ -3,10 +3,10 @@ import type {
   AgentRunRequest,
   SecretStore,
   SemanticMemoryProvider,
-} from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { appliedModelRole, runAsSystem } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { appliedModelRole, runAsSystem } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { selectedOrganizationModelConnection } from "../../models/model-roles.js";
 import { parseModelSecret } from "../../models/model-secret.js";
 import type { ModelLocation } from "../../models/secondfire-model-location.js";

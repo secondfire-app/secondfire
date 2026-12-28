@@ -1,13 +1,13 @@
-import type { PinnedMessage } from "@rakazo/contracts";
-import { MessageBlock, MessageRole } from "@rakazo/contracts";
-import { ClientError, canPinMessage } from "@rakazo/core";
-import { messageReplyPreview } from "@rakazo/core/message-quote";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import type { PinnedMessage } from "@secondfire/contracts";
+import { MessageBlock, MessageRole } from "@secondfire/contracts";
+import { ClientError, canPinMessage } from "@secondfire/core";
+import { messageReplyPreview } from "@secondfire/core/message-quote";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
   readMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withoutPeerRunMessages,
-} from "@rakazo/db";
+} from "@secondfire/db";
 
 const maxPins = 20;
 const pinSelection = {

@@ -1,7 +1,7 @@
-import type { Actor } from "@rakazo/contracts";
-import { VOICE_NOT_SENT } from "@rakazo/core";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
-import { requestLogging } from "@rakazo/logging/hono";
+import type { Actor } from "@secondfire/contracts";
+import { VOICE_NOT_SENT } from "@secondfire/core";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
+import { requestLogging } from "@secondfire/logging/hono";
 import { Hono } from "hono";
 import { afterEach, expect, it, vi } from "vitest";
 import type { VoiceDeps } from "../calls/voice.js";

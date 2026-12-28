@@ -1,6 +1,6 @@
-import type { AgentRuntime } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
-import { currentDbContext } from "@rakazo/db";
+import type { AgentRuntime } from "@secondfire/adapter-kit";
+import type { MessageBlock } from "@secondfire/contracts";
+import { currentDbContext } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { compactHistory } from "./history-compaction.js";
 

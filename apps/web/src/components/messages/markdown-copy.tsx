@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { MarkdownCopy } from "@rakazo/chat-ui/web";
-import { MarkdownCopyProvider } from "@rakazo/chat-ui/web";
+import type { MarkdownCopy } from "@secondfire/chat-ui/web";
+import { MarkdownCopyProvider } from "@secondfire/chat-ui/web";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 

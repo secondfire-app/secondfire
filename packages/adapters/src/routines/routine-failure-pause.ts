@@ -1,6 +1,6 @@
-import { isServerRunError, normalizeRunError, PILOT_HELD_RUN_ERROR } from "@rakazo/core"; // SECONDFIRE: freefall-engine
-import type { Prisma, PrismaClient, Routine, ThreadEvents } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import { isServerRunError, normalizeRunError, PILOT_HELD_RUN_ERROR } from "@secondfire/core"; // SECONDFIRE: freefall-engine
+import type { Prisma, PrismaClient, Routine, ThreadEvents } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { RoutineRunRef } from "./routine-backoff.js";
 import { routineHomeThreadId } from "./routine-thread.js";
 import { postRoutineWatchMessage } from "./routine-watch.js";

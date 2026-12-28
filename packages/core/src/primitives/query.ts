@@ -1,4 +1,4 @@
-import type { NotificationResumeReason } from "@rakazo/contracts";
+import type { NotificationResumeReason } from "@secondfire/contracts";
 import type { DataTag, QueryClient, QueryFunction, QueryKey } from "@tanstack/query-core";
 import { hashKey, isCancelledError } from "@tanstack/query-core";
 

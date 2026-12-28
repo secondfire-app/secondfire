@@ -1,12 +1,12 @@
 import { useLingui } from "@lingui/react/macro";
-import { useImageModelPicker } from "@rakazo/chat-ui/settings";
+import { useImageModelPicker } from "@secondfire/chat-ui/settings";
 import type {
   MediaModelChoice,
   MediaModelRole,
   MediaModelsView,
   SettingsScope,
-} from "@rakazo/contracts";
-import { withConnectionName } from "@rakazo/contracts";
+} from "@secondfire/contracts";
+import { withConnectionName } from "@secondfire/contracts";
 import type { DataTag, QueryKey } from "@tanstack/react-query";
 import { Text, TextInput, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";

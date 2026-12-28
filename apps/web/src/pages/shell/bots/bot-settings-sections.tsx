@@ -1,13 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ComputerMode, ConversationMode, ThinkingLevel } from "@rakazo/contracts";
+import type { ComputerMode, ConversationMode, ThinkingLevel } from "@secondfire/contracts";
 import {
   BOT_COMPUTER_MODES,
   BOT_DESCRIPTION_MAX_LENGTH,
   BUILTIN_TOOL_NAMES,
-} from "@rakazo/contracts";
-import type { ChatModelChoice, ConnectableCliProvider } from "@rakazo/core";
-import { macReadName } from "@rakazo/i18n/secondfire-mac-reads"; // SECONDFIRE: mac-reads
-import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
+} from "@secondfire/contracts";
+import type { ChatModelChoice, ConnectableCliProvider } from "@secondfire/core";
+import { macReadName } from "@secondfire/i18n/secondfire-mac-reads"; // SECONDFIRE: mac-reads
+import { thinkingLevelLabel } from "@secondfire/i18n/thinking-level";
 import {
   Button,
   Field,
@@ -17,7 +17,7 @@ import {
   Switch,
   Textarea,
   Toggle,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { X } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { useState } from "react";

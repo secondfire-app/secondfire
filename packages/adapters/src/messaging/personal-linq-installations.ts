@@ -8,12 +8,12 @@ import type {
   MessagingSendResult,
   MessagingSurface,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { IsolationError, runAsSystem } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import type { Actor } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { IsolationError, runAsSystem } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { ZodError } from "zod";
 import { linqOutbound } from "../providers/messaging/linq/linq-helpers.js";
 import {

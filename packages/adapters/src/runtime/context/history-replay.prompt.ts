@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { productTextLines } from "@rakazo/core";
+import type { MessageBlock } from "@secondfire/contracts";
+import { productTextLines } from "@secondfire/core";
 import { neutralizeSpeakerLabels } from "./history-speakers.js";
 
 export const CODE_MODE_ACTIVITY = "[Code Mode ran tools. Source and intermediate results omitted.]";

@@ -1,10 +1,10 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { useComputerPreviewHint } from "@rakazo/chat-ui/computer-preview"; // SECONDFIRE: agent-desktop
-import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { ComputerMode, ComputerReleaseReason } from "@rakazo/contracts";
-import { isComputerAllowanceUsed } from "@rakazo/contracts";
-import type { ScreenPageState } from "@rakazo/core";
+import { useComputerPreviewHint } from "@secondfire/chat-ui/computer-preview"; // SECONDFIRE: agent-desktop
+import { useTimeout } from "@secondfire/chat-ui/hooks";
+import type { ComputerMode, ComputerReleaseReason } from "@secondfire/contracts";
+import { isComputerAllowanceUsed } from "@secondfire/contracts";
+import type { ScreenPageState } from "@secondfire/core";
 import {
   COMPUTER_CONTROL_HEARTBEAT_MS,
   COMPUTER_HEARTBEAT_MS,
@@ -13,9 +13,9 @@ import {
   isRetryableError,
   screenProbeUrl,
   waitForScreenPage,
-} from "@rakazo/core";
-import { backupLimitNotice, computerPreviewPlaceholder } from "@rakazo/i18n/computer-preview";
-import { computerLabel } from "@rakazo/i18n/computer-usage";
+} from "@secondfire/core";
+import { backupLimitNotice, computerPreviewPlaceholder } from "@secondfire/i18n/computer-preview";
+import { computerLabel } from "@secondfire/i18n/computer-usage";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

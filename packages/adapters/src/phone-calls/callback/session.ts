@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { HeldLease } from "@rakazo/db";
+import type { HeldLease } from "@secondfire/db";
 import type { Access, CalendarDeps } from "./calendar.js";
 import { calendarAccess, createAppointment, freeSlots } from "./calendar.js";
 import { callbackInstructions } from "./callback.prompt.js";

@@ -3,9 +3,9 @@ import type {
   ComputerDefaultScope,
   ComputerDefaultSetting,
   ComputerMode,
-} from "@rakazo/contracts";
-import { ComputerModeSchema, GUEST_COMPUTER_CHOICE_FORBIDDEN } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { ComputerModeSchema, GUEST_COMPUTER_CHOICE_FORBIDDEN } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
 import { GUEST_ROLE, isOwnerRole } from "../billing/billing.js";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";

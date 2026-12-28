@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { CalendarOperation, LocationOperation, NotesOperation } from "@rakazo/contracts";
-import { NATIVE_CALENDAR_WINDOW_MS } from "@rakazo/contracts";
-import { toolEffectIdempotencyKey } from "@rakazo/core/node/approval-effect-key";
+import type { CalendarOperation, LocationOperation, NotesOperation } from "@secondfire/contracts";
+import { NATIVE_CALENDAR_WINDOW_MS } from "@secondfire/contracts";
+import { toolEffectIdempotencyKey } from "@secondfire/core/node/approval-effect-key";
 import {
   asSystem,
   contentEncryptionStatus,
@@ -11,7 +11,7 @@ import {
   LocalKeyProvider,
   provisionMessagingIdentity,
   runAsTenant,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { InMemoryRealtimeFanout } from "../notifications/realtime.js";
 import {

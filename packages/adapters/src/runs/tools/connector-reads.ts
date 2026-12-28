@@ -1,11 +1,11 @@
-import type { ConnectorCall, ConnectorTool } from "@rakazo/adapter-kit";
-import type { batchActions } from "@rakazo/core";
+import type { ConnectorCall, ConnectorTool } from "@secondfire/adapter-kit";
+import type { batchActions } from "@secondfire/core";
 import {
   connectorKindFromToolName,
   connectorToolRequiresApproval,
   featuredConnectorProvidersMatch,
-} from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import { CATALOG_LOAD, CATALOG_SEARCH } from "../../tools/lazy-tool-catalog.js";
 import type { RunContext } from "../assembly/run-context.js";
 

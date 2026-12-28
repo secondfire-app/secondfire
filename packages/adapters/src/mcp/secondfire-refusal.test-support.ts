@@ -1,4 +1,4 @@
-import { getLogger } from "@rakazo/logging";
+import { getLogger } from "@secondfire/logging";
 import { expect, it, vi } from "vitest";
 import type { McpConnector } from "./mcp-connector.js";
 

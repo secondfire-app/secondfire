@@ -1,4 +1,4 @@
-import type { PointSourceBlock } from "@rakazo/contracts";
+import type { PointSourceBlock } from "@secondfire/contracts";
 
 export function pointSourceNote({
   kind: _kind,

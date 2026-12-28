@@ -1,5 +1,5 @@
-import type { MeetingCalendarAccount } from "@rakazo/contracts";
-import { cancelResponseBody } from "@rakazo/core";
+import type { MeetingCalendarAccount } from "@secondfire/contracts";
+import { cancelResponseBody } from "@secondfire/core";
 import { XMLParser } from "fast-xml-parser";
 import { readBoundedText } from "../../../integrations/connector-http.js";
 

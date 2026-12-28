@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { readSecondfireEnv } from "@rakazo/core";
+import { readSecondfireEnv } from "@secondfire/core";
 import type { Hono } from "hono";
 
 export const MOBILE_UPDATES_MANIFEST_PATH = "/api/mobile-updates/manifest";

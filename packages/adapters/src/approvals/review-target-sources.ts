@@ -2,8 +2,8 @@ import {
   BACKGROUND_HELPER_TRIGGER,
   containsMeetingTranscript,
   HELPER_RESULT_TRIGGER,
-} from "@rakazo/core";
-import { sitesInText, urlSite } from "@rakazo/core/egress";
+} from "@secondfire/core";
+import { sitesInText, urlSite } from "@secondfire/core/egress";
 
 /**
  * Where an action's targets came from, worked out by the server rather than asked of the reviewer.

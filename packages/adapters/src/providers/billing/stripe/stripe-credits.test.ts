@@ -1,4 +1,7 @@
-import { BillingNoMonthlyCreditsError, BillingPaymentNotCompletedError } from "@rakazo/adapter-kit";
+import {
+  BillingNoMonthlyCreditsError,
+  BillingPaymentNotCompletedError,
+} from "@secondfire/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
 import { byokTierOf, StripeBillingProvider } from "./stripe-billing.js";
 

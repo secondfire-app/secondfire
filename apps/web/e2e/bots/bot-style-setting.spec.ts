@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { avatarSetRequest } from "@rakazo/i18n/avatar-set-request";
+import { avatarSetRequest } from "@secondfire/i18n/avatar-set-request";
 import {
   captureScreenshot,
   completeOnboarding,
@@ -20,7 +20,7 @@ test("bot style stays available when bootstrap omits the saved preference", asyn
     delete body.json.me.botAvatarSet;
     await route.fulfill({ response, json: body });
   });
-  await signup(page, `bot-style-${Date.now()}@rakazo.test`, "password12", "Tester");
+  await signup(page, `bot-style-${Date.now()}@secondfire.test`, "password12", "Tester");
   await completeOnboarding(page);
   const settings = await openUserSettings(page);
   const picker = settings.getByTestId("bot-style-select");

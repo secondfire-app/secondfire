@@ -1,7 +1,7 @@
-import type { ArtifactStore } from "@rakazo/adapter-kit";
-import { readSecondfireEnv } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { recordAuditEvent } from "@rakazo/db";
+import type { ArtifactStore } from "@secondfire/adapter-kit";
+import { readSecondfireEnv } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { recordAuditEvent } from "@secondfire/db";
 import * as z from "zod";
 import type { DataLevel, PilotActor } from "./data-levels.js";
 import { PilotPermissionError, visibleArtifact } from "./data-levels.js";

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { ALLOW_ANY_SITE_ANSWER, ANY_SITE_RULE_VALUE } from "@rakazo/contracts";
-import { freefallRuleSite, pollUntil } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
+import { ALLOW_ANY_SITE_ANSWER, ANY_SITE_RULE_VALUE } from "@secondfire/contracts";
+import { freefallRuleSite, pollUntil } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   listApprovalRules,

@@ -1,5 +1,5 @@
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { PILOT_HELD_RUN_ERROR } from "@rakazo/core";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import { PILOT_HELD_RUN_ERROR } from "@secondfire/core";
 import { expect, it } from "vitest";
 import { nextBackup } from "./secondfire-freefall-acp.js";
 

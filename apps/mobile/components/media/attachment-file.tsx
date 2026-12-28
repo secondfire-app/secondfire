@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import type { MessageBlock } from "@rakazo/contracts";
-import { artifactPreviewKind } from "@rakazo/contracts";
-import { formatFileSize } from "@rakazo/core";
+import type { MessageBlock } from "@secondfire/contracts";
+import { artifactPreviewKind } from "@secondfire/contracts";
+import { formatFileSize } from "@secondfire/core";
 import type { ComponentProps } from "react";
 import { lazy, Suspense } from "react";
 import { Alert, Pressable, Text } from "react-native";

@@ -1,6 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { MAX_SIGNED_IN_ACCOUNTS } from "@rakazo/contracts";
+import { MAX_SIGNED_IN_ACCOUNTS } from "@secondfire/contracts";
 import { useNavigation } from "expo-router";
 import { useRef, useState } from "react";
 import { Alert } from "react-native";

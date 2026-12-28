@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { Button, CopyTextFallback, useCopyText } from "@rakazo/ui-web";
+import { Button, CopyTextFallback, useCopyText } from "@secondfire/ui-web";
 import { Check, Copy } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 

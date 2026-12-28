@@ -1,11 +1,11 @@
 import path from "node:path";
-import { wuyingScreenPolicy } from "@rakazo/adapters/wuying-screen-policy";
-import { DESKTOP_SSO_EVENT_PATH } from "@rakazo/contracts/client-build";
+import { wuyingScreenPolicy } from "@secondfire/adapters/wuying-screen-policy";
+import { DESKTOP_SSO_EVENT_PATH } from "@secondfire/contracts/client-build";
 import {
   COMPUTER_SCREEN_RUNTIME_PATH,
   CSP_REPORTING_ENDPOINTS,
   contentSecurityPolicyFor,
-} from "@rakazo/contracts/content-security-policy";
+} from "@secondfire/contracts/content-security-policy";
 
 const PASSTHROUGH_PATHS = ["/api", "/rpc", "/novnc"];
 

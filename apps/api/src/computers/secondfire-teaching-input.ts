@@ -1,15 +1,15 @@
-import type { ComputerAction, JobPublisher, SandboxProvider } from "@rakazo/adapter-kit";
-import { createAdapterContext } from "@rakazo/adapter-kit";
-import { scheduleComputerSleep, toComputerRef } from "@rakazo/adapters";
-import type { Actor, TeachGesture } from "@rakazo/contracts";
-import { teachInputBatchSchema } from "@rakazo/contracts";
+import type { ComputerAction, JobPublisher, SandboxProvider } from "@secondfire/adapter-kit";
+import { createAdapterContext } from "@secondfire/adapter-kit";
+import { scheduleComputerSleep, toComputerRef } from "@secondfire/adapters";
+import type { Actor, TeachGesture } from "@secondfire/contracts";
+import { teachInputBatchSchema } from "@secondfire/contracts";
 import {
   ClientError,
   computerInputForDomKey,
   modelPoint,
   sanitizeTeachRecordingEvent,
-} from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 import { holdsComputerControl } from "./computer-control.js";
 
 type Receipt = { sequence: number; applied: boolean };

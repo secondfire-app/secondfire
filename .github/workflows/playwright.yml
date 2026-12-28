@@ -72,7 +72,7 @@ jobs:
         timeout-minutes: 5
         # Skip --with-deps: GitHub ubuntu-latest already has Chromium's OS libraries,
         # and apt-get against azure.archive.ubuntu.com can stall until the job timeout.
-        run: pnpm --filter @rakazo/web exec playwright install chromium
+        run: pnpm --filter @secondfire/web exec playwright install chromium
       # Chinese, Japanese, and Korean pages render as boxes in screenshots without these fonts.
       # Only nightly runs CJK/locale specs; PR smoke pins English.
       - name: CJK fonts cache key
@@ -178,7 +178,7 @@ jobs:
       - name: Install Chromium
         if: steps.setup.outputs.playwright-cache-hit != 'true'
         timeout-minutes: 5
-        run: pnpm --filter @rakazo/web exec playwright install chromium
+        run: pnpm --filter @secondfire/web exec playwright install chromium
       - name: Install agent-browser
         if: matrix.agent_browser
         timeout-minutes: 2
@@ -220,10 +220,10 @@ jobs:
       - name: Install Chromium
         if: steps.setup.outputs.playwright-cache-hit != 'true'
         timeout-minutes: 5
-        run: pnpm --filter @rakazo/www exec playwright install chromium
+        run: pnpm --filter @secondfire/www exec playwright install chromium
       - name: Capture marketing homepage screenshots
         id: www_e2e
-        run: pnpm --filter @rakazo/www e2e
+        run: pnpm --filter @secondfire/www e2e
       - name: Upload homepage screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

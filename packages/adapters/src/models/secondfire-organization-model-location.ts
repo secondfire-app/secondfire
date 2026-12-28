@@ -1,4 +1,4 @@
-import { ClientError } from "@rakazo/core";
+import { ClientError } from "@secondfire/core";
 import { parseModelSecret, serializeModelSecret } from "./model-secret.js";
 import type { ModelLocation } from "./secondfire-model-location.js";
 

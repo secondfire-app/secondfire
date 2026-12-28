@@ -1,6 +1,6 @@
 import { createInterface } from "node:readline";
-import { abortableDelay, retry, retryDelayMs } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import { abortableDelay, retry, retryDelayMs } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import type Docker from "dockerode";
 import {
   ADDRESS_POOL_EXHAUSTED_MESSAGE,

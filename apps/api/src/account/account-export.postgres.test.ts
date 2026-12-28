@@ -2,15 +2,15 @@ import { randomBytes } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { JobPublisher, SandboxProvider } from "@rakazo/adapter-kit";
-import { LocalAgentHomeStore } from "@rakazo/adapters";
-import type { AccountExportRecord, Actor } from "@rakazo/contracts";
+import type { JobPublisher, SandboxProvider } from "@secondfire/adapter-kit";
+import { LocalAgentHomeStore } from "@secondfire/adapters";
+import type { AccountExportRecord, Actor } from "@secondfire/contracts";
 import {
   AccountExportManifestSchema,
   AccountExportRecordSchema,
   accountExportPaths,
-} from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   createDb,
   createThreadMessage,
@@ -18,7 +18,7 @@ import {
   masterKeysFromEnv,
   readAccountExport,
   runAsSystem,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { unzipSync, zipSync } from "fflate";
 import { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -57,7 +57,7 @@ describePostgres("account export (PostgreSQL)", () => {
         data: [exporter, other, importer].map((id) => ({
           id,
           name: id,
-          email: `${id}@rakazo.test`,
+          email: `${id}@secondfire.test`,
           emailVerified: false,
         })),
       });
@@ -583,7 +583,7 @@ describePostgres("account export (PostgreSQL)", () => {
     const actor: Actor = {
       userId: importer,
       spaceId: importerSpace,
-      email: `${importer}@rakazo.test`,
+      email: `${importer}@secondfire.test`,
       isDeploymentOwner: false,
     };
     try {
@@ -732,7 +732,7 @@ describePostgres("account export (PostgreSQL)", () => {
         data: [member, teammate].map((id) => ({
           id,
           name: id,
-          email: `${id}@rakazo.test`,
+          email: `${id}@secondfire.test`,
           emailVerified: false,
         })),
       });
@@ -856,7 +856,7 @@ describePostgres("account export (PostgreSQL)", () => {
         {
           userId: importer,
           spaceId: importerSpace,
-          email: `${importer}@rakazo.test`,
+          email: `${importer}@secondfire.test`,
           isDeploymentOwner: false,
         },
         (async function* () {

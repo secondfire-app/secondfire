@@ -1,6 +1,6 @@
-import type { LoginFieldInput } from "@rakazo/contracts";
-import { loginAnswerValue } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import type { LoginFieldInput } from "@secondfire/contracts";
+import { loginAnswerValue } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { hapticSuccess } from "../native/haptics";
 import type { ThreadAnswerContext } from "./thread-answer";

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { i18n } from "@lingui/core";
-import type { Artifact } from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { Artifact } from "@secondfire/contracts";
+import { deferred, flush } from "@secondfire/core/test-async";
 import type { ReactNode } from "react";
 import { act, createElement, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -105,7 +105,7 @@ vi.mock("react-native", () => {
     I18nManager: { isRTL: false },
   };
 });
-vi.mock("@rakazo/chat-ui/native", () => ({ ChatMarkdown: () => null }));
+vi.mock("@secondfire/chat-ui/native", () => ({ ChatMarkdown: () => null }));
 vi.mock("../../components/native/native-symbol", () => ({ NativeSymbol: () => null }));
 vi.mock("../../components/media/pdf-preview", () => ({ PdfPreview: () => null }));
 vi.mock("../../components/media/sandboxed-html-preview", () => ({

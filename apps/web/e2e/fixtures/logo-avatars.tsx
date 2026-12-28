@@ -1,6 +1,6 @@
-import type { ProductEvent } from "@rakazo/contracts";
-import { BOT_COLOR_LIST } from "@rakazo/contracts";
-import type { LogoAvatarActivity } from "@rakazo/core";
+import type { ProductEvent } from "@secondfire/contracts";
+import { BOT_COLOR_LIST } from "@secondfire/contracts";
+import type { LogoAvatarActivity } from "@secondfire/core";
 import {
   createLogoAvatarActivityStore,
   initialLogoAvatarSignals,
@@ -8,8 +8,8 @@ import {
   logoAvatarTraits,
   reduceLogoAvatarSignals,
   seededLogoAvatarColor,
-} from "@rakazo/core";
-import { BotAvatar, BotAvatarActivityProvider, Button, LogoAvatar } from "@rakazo/ui-web";
+} from "@secondfire/core";
+import { BotAvatar, BotAvatarActivityProvider, Button, LogoAvatar } from "@secondfire/ui-web";
 import { Fragment, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../../src/styles.css";
@@ -17,7 +17,7 @@ import "../../src/styles.css";
 const params = new URLSearchParams(location.search);
 const theme = params.get("theme") === "light" ? "light" : "dark";
 document.documentElement.dataset.theme = theme;
-const officialMark = new URL("../../../www/public/brand/rakazo-mark.png", import.meta.url).href;
+const officialMark = new URL("../../../www/public/brand/secondfire-mark.png", import.meta.url).href;
 const team = [
   { id: "inbox-01", name: "Inbox", color: "orange" },
   { id: "scout-02", name: "Scout", color: "green" },
@@ -117,7 +117,7 @@ function Study() {
     <main className="mx-auto max-w-[1260px] p-8 text-foreground" data-rerenders={rerenders}>
       <header className="mb-7 flex items-center justify-between gap-5 border-b border-border pb-6">
         <div className="flex items-center gap-4">
-          <img src={officialMark} alt="Official Rakazo logo" className="size-14 rounded-xl" />
+          <img src={officialMark} alt="Official Secondfire logo" className="size-14 rounded-xl" />
           <div>
             <p className="mb-1 text-label text-muted-foreground">RAKAZO · LOGO AVATAR STUDY</p>
             <h1 className="text-heading2 font-semibold">Different colours. Their own rhythm.</h1>
@@ -514,7 +514,7 @@ function SeededFleet() {
       <main className="mx-auto max-w-[1140px] p-6 text-foreground" data-renders={renders}>
         <header className="mb-6 flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-heading2 font-semibold">Seeded Rakazo colours</h1>
+            <h1 className="text-heading2 font-semibold">Seeded Secondfire colours</h1>
             <p className="mt-1 text-label text-muted-foreground">
               {compact
                 ? "Live status fallback · compact list"

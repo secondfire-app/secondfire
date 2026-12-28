@@ -1,15 +1,15 @@
 import { I18nProvider } from "@lingui/react";
 import { useLingui } from "@lingui/react/macro";
-import type { LinkFavicons } from "@rakazo/chat-ui/native";
+import type { LinkFavicons } from "@secondfire/chat-ui/native";
 import {
   CodeCopyButtonContext,
   LinkFaviconsContext,
   MarkdownLinkPromptProvider,
   MermaidDiagramContext,
   RemoteImagesContext,
-} from "@rakazo/chat-ui/native";
-import { analyticsScreen } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/chat-ui/native";
+import { analyticsScreen } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   DarkTheme,
@@ -629,11 +629,7 @@ function LayoutContent() {
                         // SECONDFIRE: brand
                         options={{
                           headerShown: false,
-                          title:
-                            (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT ||
-                              process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"
-                              ? "Secondfire"
-                              : "Rakazo",
+                          title: "Secondfire", // SECONDFIRE: original-name
                         }}
                       />
                       <Stack.Screen

@@ -1,8 +1,8 @@
 import { ORPCError } from "@orpc/server";
-import { createAdapterContext, MessagingInstallRefusedError } from "@rakazo/adapter-kit";
-import { deploymentMessagingDescriptor } from "@rakazo/adapters";
-import { ClientError, displayName, messagingProviderName } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import { createAdapterContext, MessagingInstallRefusedError } from "@secondfire/adapter-kit";
+import { deploymentMessagingDescriptor } from "@secondfire/adapters";
+import { ClientError, displayName, messagingProviderName } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   assertCanChangeBot,
   canViewBot,
@@ -16,7 +16,7 @@ import {
   runAsSystem,
   sharedBotMessagingIdentity,
   spaceIsShared,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { ZodError } from "zod";
 import { adminSelect, isVerifiedAdmin } from "../auth/admins.js";
 import type { RouterContext } from "./context.js";

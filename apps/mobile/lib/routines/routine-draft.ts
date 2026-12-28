@@ -1,11 +1,16 @@
-import type { Routine, RoutineEventWhere, RoutineSubscription, RpcInput } from "@rakazo/contracts";
+import type {
+  Routine,
+  RoutineEventWhere,
+  RoutineSubscription,
+  RpcInput,
+} from "@secondfire/contracts";
 import {
   filtersForActiveTriggers,
   routineEventTriggers,
   SpaceEventTopicSchema,
   subscriptionsFromLegacyRoutine,
-} from "@rakazo/contracts";
-import type { RoutineDraft } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { RoutineDraft } from "@secondfire/core";
 import {
   cronFromPreset,
   draftFromRoutine,
@@ -17,7 +22,7 @@ import {
   routineEventTriggered,
   routinePreferenceUpdate,
   routineSubscriptionUpdate,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import type { RoutineWebTrigger } from "./routine";
 import { routineWebTriggers } from "./routine";
 

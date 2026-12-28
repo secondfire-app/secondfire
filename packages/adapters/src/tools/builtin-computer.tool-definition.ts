@@ -1,5 +1,5 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
-import { PURCHASE_CARD_FIELDS } from "@rakazo/contracts";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
+import { PURCHASE_CARD_FIELDS } from "@secondfire/contracts";
 import { BROWSER_ACT_KINDS } from "../browser/browser-tools.js";
 
 export const connectRemoteApp: ConnectorTool = {

@@ -1,7 +1,7 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { SpaceBot, SpaceGroup } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { SpaceBot, SpaceGroup } from "@secondfire/contracts";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { useQueries } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { useEffect, useSyncExternalStore } from "react";

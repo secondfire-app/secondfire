@@ -1,12 +1,12 @@
-import type { Actor } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
+import type { Actor } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { Prisma } from "@secondfire/db";
 import {
   assertEditableBotInSpace,
   assertMcpConnectionAllowed,
   IsolationError,
   mcpServerIn,
-} from "@rakazo/db";
+} from "@secondfire/db";
 
 export async function assignMcpServer(
   tx: Prisma.TransactionClient,

@@ -1,4 +1,4 @@
-import type { WindowWatchProposal } from "@rakazo/contracts";
+import type { WindowWatchProposal } from "@secondfire/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { LiveWindowTarget } from "../this-computer/host-screen.js";
 import type { WindowWatchDeps } from "./window-watch.js";

@@ -10,7 +10,7 @@ import {
   joinTranscript,
   normalizedTranscript,
   supportedSpeechTag,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { Platform } from "react-native";
 import { stopCallDictation } from "../calls/microphone-handoff-secondfire"; // SECONDFIRE: call-interrupt
 import { reportMobileError } from "../platform/monitoring";

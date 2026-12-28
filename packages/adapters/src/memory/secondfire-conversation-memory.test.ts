@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { currentDbContext } from "@rakazo/db";
+import type { MessageBlock } from "@secondfire/contracts";
+import { currentDbContext } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { encodeRunCode } from "../secrets/bot-secrets.js";
 import { EncryptedSecretStore } from "../secrets/secrets.js";

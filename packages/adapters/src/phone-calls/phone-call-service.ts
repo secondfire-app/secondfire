@@ -5,7 +5,7 @@ import type {
   PhoneCallObservation,
   RealtimeFanout,
   TelephonyProvider,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   phoneCallHangupJob,
   phoneCallHangupJobKey,
@@ -13,15 +13,15 @@ import {
   phoneCallRecoverJobKey,
   phoneCallWakeJob,
   phoneCallWakeJobKey,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import type {
   MessageBlock,
   PhoneCallEndReason,
   PhoneCallLine,
   PhoneCallStatus,
   PhoneCallTranscript,
-} from "@rakazo/contracts";
-import { PhoneCallFact as PhoneCallFactSchema } from "@rakazo/contracts";
+} from "@secondfire/contracts";
+import { PhoneCallFact as PhoneCallFactSchema } from "@secondfire/contracts";
 import {
   abortableDelay,
   ClientError,
@@ -29,16 +29,16 @@ import {
   deadlineSignal,
   displayPhoneNumber,
   sliceWellFormed,
-} from "@rakazo/core";
-import type { HeldLease, PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/core";
+import type { HeldLease, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   appendEventInTransaction,
   assertLeaseHeld,
   createThreadMessageInTransaction,
   runAsSystem,
   THREAD_LOCK_TRANSACTION_OPTIONS,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { z } from "zod";
 import { advisoryLock } from "../locks/advisory-lock.js";
 import { runLeaseFor } from "../runs/assembly/run-messages.js";

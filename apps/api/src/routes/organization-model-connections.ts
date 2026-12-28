@@ -1,5 +1,5 @@
-import { validateModelAuthAvailability, withOrganizationModelLocation } from "@rakazo/adapters"; // SECONDFIRE: memory
-import { ClientError } from "@rakazo/core";
+import { validateModelAuthAvailability, withOrganizationModelLocation } from "@secondfire/adapters"; // SECONDFIRE: memory
+import { ClientError } from "@secondfire/core";
 import {
   accountPreferencesChangesScope,
   lockOrganizationMembers,
@@ -9,7 +9,7 @@ import {
   Prisma,
   runAsSystem,
   withTransactionRetry,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { createModelConnector } from "../models/model-credentials.js";
 import type { RouterContext } from "./context.js";
 

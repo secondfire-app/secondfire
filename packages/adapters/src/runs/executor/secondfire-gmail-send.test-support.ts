@@ -1,5 +1,5 @@
-import type { ConnectorCall, ConnectorTool } from "@rakazo/adapter-kit";
-import type { ActionApprovalRule } from "@rakazo/core";
+import type { ConnectorCall, ConnectorTool } from "@secondfire/adapter-kit";
+import type { ActionApprovalRule } from "@secondfire/core";
 import { describe, expect, it, vi } from "vitest";
 import { mcpToolFields } from "../../integrations/mcp-tool-metadata.js";
 import { mcpPermissionTools } from "../../mcp/mcp-tool-permissions.js";

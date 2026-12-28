@@ -1,5 +1,5 @@
-import type { PageImageSource, PageImages } from "@rakazo/contracts";
-import { PageImagesSchema } from "@rakazo/contracts";
+import type { PageImageSource, PageImages } from "@secondfire/contracts";
+import { PageImagesSchema } from "@secondfire/contracts";
 import { readJsonColumn } from "../database/json-column.js";
 import type { Prisma } from "../generated/prisma/client.js";
 

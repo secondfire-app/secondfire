@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { RakazoDesktopPointAsk } from "@rakazo/contracts";
+import type { SecondfireDesktopPointAsk } from "@secondfire/contracts";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
@@ -20,7 +20,7 @@ it.each(["composing", "panel"] as const)(
     );
     const navigate = vi.fn();
     const pointAsk = {
-      bridge: { layout: vi.fn(async () => {}) } as unknown as RakazoDesktopPointAsk,
+      bridge: { layout: vi.fn(async () => {}) } as unknown as SecondfireDesktopPointAsk,
       state: {
         session: 2,
         phase,
@@ -128,7 +128,7 @@ it("types what the user typed over the picker once the composer can take it", as
   Object.defineProperty(document, "execCommand", { value: insert, configurable: true });
   const pointAsk = (typed: string, session = 3) =>
     ({
-      bridge: { layout: vi.fn(async () => {}) } as unknown as RakazoDesktopPointAsk,
+      bridge: { layout: vi.fn(async () => {}) } as unknown as SecondfireDesktopPointAsk,
       state: { session, phase: "composing", botId: null, sources: [], typed },
       bots: [{ id: "bot-1", name: "Bot", color: "#123456" }],
       active: undefined,

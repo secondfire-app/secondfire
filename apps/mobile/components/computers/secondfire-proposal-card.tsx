@@ -1,13 +1,17 @@
 import { useLingui } from "@lingui/react/macro";
-import { computerIdFor, useBotProposal, useEngineCard } from "@rakazo/chat-ui/command-preview";
-import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
+import { computerIdFor, useBotProposal, useEngineCard } from "@secondfire/chat-ui/command-preview";
+import type {
+  ComputerProposal,
+  ComputerProposalAnswer,
+  ComputerStatus,
+} from "@secondfire/contracts";
 import {
   cardSummary,
   freefallAlwaysLabel,
   freefallMessages,
   freefallPreview,
   temporaryLabel,
-} from "@rakazo/i18n/secondfire-freefall-actions";
+} from "@secondfire/i18n/secondfire-freefall-actions";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";

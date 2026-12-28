@@ -9,7 +9,7 @@ import {
 } from "../helpers/helpers";
 
 test("the chat stays usable beside the fullscreen computer", async ({ page }, testInfo) => {
-  await signup(page, `computer-chat-${Date.now()}@rakazo.test`, "password12", "Computer Chat");
+  await signup(page, `computer-chat-${Date.now()}@secondfire.test`, "password12", "Computer Chat");
   await completeOnboarding(page);
   await page.route("https://screen.example/**", (route) =>
     route.fulfill({

@@ -1,4 +1,4 @@
-import type { NativeDeviceOperation } from "@rakazo/contracts";
+import type { NativeDeviceOperation } from "@secondfire/contracts";
 import { expect, it, vi } from "vitest";
 import { unaskedReadNotice } from "./secondfire-unasked-read.js";
 import { verifyMacClaim } from "./verify-claim.js";

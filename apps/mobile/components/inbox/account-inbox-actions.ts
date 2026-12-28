@@ -1,7 +1,7 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { SpaceBot, SpaceGroup } from "@rakazo/contracts";
-import { botRemovalWarning } from "@rakazo/i18n/bot-removal";
+import type { SpaceBot, SpaceGroup } from "@secondfire/contracts";
+import { botRemovalWarning } from "@secondfire/i18n/bot-removal";
 import { Alert } from "react-native";
 import { currentApiBase } from "../../lib/api/api";
 import type { MobileBot, MobileBotSection, MobileGroup } from "../../lib/api/mobile-types";
