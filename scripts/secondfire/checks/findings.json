@@ -59,6 +59,7 @@
     "apps/mobile/lib/voice/voice-secondfire.test.ts c403af1df41c1c2f"
   ],
   "no-raw-sleep": [
+    "infra/sandboxes/supervisor/src/freefall/pilot-computer.ts ebbbc67954687b06",
     "packages/adapters/src/phone-calls/callback/session.ts 23c2d9055eafd4a8",
     "packages/adapters/src/phone-calls/callback/session.ts 3ed78878f49e7fc5",
     "packages/adapters/src/phone-calls/callback/session.ts 51978ce52c56b47d",

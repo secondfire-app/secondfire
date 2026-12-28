@@ -1863,7 +1863,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
 
   it.each([
     ["apart from what was stopped", PILOT_KNOWS, ["slow"], PILOT_SLOW],
-    ["as a supervisor of before does", ["once"], ["opened"], PILOT_OPENED],
+    ["as a supervisor of before does", ["fresh"], ["opened"], PILOT_OPENED],
   ])("tells of a first page that was late %s", async (_name, knows, lists, ended) => {
     Object.assign(machine, { knows });
     page.late = true;
@@ -2078,15 +2078,19 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     },
   );
 
-  it("does not call a message sent that the site did not take", async () => {
+  it("does not know what a site did with a message it answered with an error", async () => {
     mail();
     const runId = await ask();
     await answer(runId, "allow");
     page.onAct = () => ({ ok: true, clock: page.clock, done: "done", refused: true });
     await answer(runId, "allow");
-    expect(JSON.stringify(last().done)).toContain("did not accept it");
-    expect(JSON.stringify(last().done)).not.toContain("Sent once");
-    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "skipped" });
+    expect(last()).toMatchObject({
+      ok: false,
+      uncertain: true,
+      unknown: expect.stringMatching(/answered with an error\. Nobody knows whether it acted/),
+    });
+    expect(JSON.stringify(last())).not.toMatch(/not sent|Sent once/);
+    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "uncertain" });
   });
 
   it("does not say that the site took a message it answered with an error of its own", async () => {
@@ -2319,7 +2323,9 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       const runId = await signedJob("allow");
       expect(page.logins).toHaveLength(1);
       const [step] = last().refused as string[];
-      expect(step).toBe("sent the saved login to shop.example once. The site refused it");
+      expect(step).toBe(
+        "sent the saved login to shop.example once. The site answered it with an error",
+      );
       expect(JSON.stringify(last().done)).not.toContain("saved login");
       expect(engine.tasks.slice(tasks).join("\n")).not.toContain("sent the saved login");
       expect(await historyOf(runId)).toContainEqual(
@@ -2862,17 +2868,22 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     shop();
     await signedJob();
     const refused: string[] = [];
+    const until: string[] = [];
     const change = async () => {
       await changeKeys().catch(({ message }: Error) => refused.push(message));
+      const [job] = await system.$queryRaw<Array<{ until: string }>>`
+        SELECT to_char((max(expires_at) + interval '11 minutes') AT TIME ZONE 'UTC', 'HH24:MI:SS') AS until
+        FROM pilot_work`;
+      until.push(`at ${job!.until} UTC`);
     };
     // While its browser is being given what is kept, and in the middle of a gesture.
     Object.assign(page, { starts: change, onAct: change, did: [] });
     const runId = await ask();
     await answer(runId, "allow");
     expect(refused).toHaveLength(2);
-    expect(refused[0]).toMatch(
-      /^Pilot is at work \(open jobs: 1\).*Stop these jobs.*\d\d:\d\d UTC/,
-    );
+    expect(refused[0]).toMatch(/^Pilot is at work \(open jobs: 1\).*Stop these jobs/);
+    // The very moment from which it does not count any more.
+    expect(refused[0]).toContain(until[0]);
     expect([page.got.at(-1), page.did]).toEqual([session(), [click(2)]]);
     expect(last()).toMatchObject({ ok: true });
     expect(await tablesWith(sealedAs(COOKIE))).not.toEqual([]);
@@ -3565,6 +3576,32 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       expect(await system.$queryRaw`SELECT doubted_by FROM pilot_logins`).toEqual([
         { doubted_by: doubt },
       ]);
+    });
+
+    it("lets no other job go by the yes until the one that found a doubt there is surely over", async () => {
+      const id = await save();
+      signInPage();
+      await first(asksOnceMore);
+      let other: Awaited<ReturnType<typeof beside>> | undefined;
+      let login: Awaited<ReturnType<typeof atWork>>["login"] | undefined;
+      const went: boolean[] = [];
+      // Its browser is closed here, and that is not written yet.
+      page.ended = async () => {
+        const at = await atWork(id);
+        ({ login } = at);
+        other = await beside(at);
+        went.push(await goes(other, login));
+        return {};
+      };
+      expect(await next(() => said({}))).toMatchObject({ alone: 1, asked: false });
+      page.ended = undefined;
+      went.push(await goes(other!, login!));
+      expect(went).toEqual([false, true]);
+      // With the doubt before that one gone, its own is the first.
+      const [yes] = await pilotLogins(system, actor());
+      const used = { ...login!, grant: yes!.grantId!, came: "unknown" as const };
+      expect(await settlePilotLogin(system, other!.run, other!.job, used)).toBe(false);
+      expect(await pilotLogins(system, actor())).toHaveLength(1);
     });
 
     /** Another job of the same person and bot, on another computer. Its run holds up none of the chat. */

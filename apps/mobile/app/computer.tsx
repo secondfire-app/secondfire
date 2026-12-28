@@ -76,6 +76,7 @@ import {
 } from "../lib/computers/computer-keyboard";
 import type { PilotChat } from "../lib/computers/secondfire-pilot-chat"; // SECONDFIRE: freefall-engine
 import { answerMobileComputerProposal } from "../lib/computers/secondfire-proposal-answer"; // SECONDFIRE: command-lab
+import { createScreenLoads, screenSource } from "../lib/computers/secondfire-screen-key"; // SECONDFIRE: freefall-engine
 import { createScreenRelink } from "../lib/computers/secondfire-screen-relink"; // SECONDFIRE: agent-desktop
 import { useComputerBoot } from "../lib/computers/use-computer-boot";
 import { tabletopLayout } from "../lib/layout/fold-layout";
@@ -944,6 +945,8 @@ function ScreenWebView({
   sourceUrl.current = retainScreenSource(sourceUrl.current, url);
   const loadedSource = sourceUrl.current;
   const loadedPageUrl = useRef<string | null>(null);
+  const [loads] = useState(createScreenLoads); // SECONDFIRE: freefall-engine
+  const windowKey = `${nativeKeyboard ? "keys" : "view"}:${loadedSource}`;
   const reportStarted = useRef(false);
   const reportCallback = useRef(onScreenState);
   reportCallback.current = onScreenState;
@@ -964,8 +967,8 @@ function ScreenWebView({
       ref={webViewRef}
       // Reload when control enables the native keyboard. The boot script only
       // runs on load, and a view-only page never attaches the key bridge.
-      key={`${nativeKeyboard ? "keys" : "view"}:${sourceUrl.current}`}
-      source={{ uri: sourceUrl.current }}
+      key={windowKey}
+      source={screenSource(loadedSource)} // SECONDFIRE: freefall-engine
       injectedJavaScriptBeforeContentLoaded={
         nativeKeyboard ? NATIVE_COMPUTER_KEYBOARD_BOOT : undefined
       }
@@ -990,6 +993,8 @@ function ScreenWebView({
       }}
       onLoadStart={(event) => {
         loadedPageUrl.current = event?.nativeEvent?.url ?? null;
+        // SECONDFIRE: freefall-engine
+        if (loads.again(windowKey, loadedSource)) return onScreenState?.("disconnected");
         onLoadStart?.();
       }}
       style={{ flex: 1, backgroundColor: tokens.background }}

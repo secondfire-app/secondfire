@@ -380,12 +380,14 @@ export async function leavePilotSite(tx: Tx, run: Whose, site: string): Promise<
       AND e.request #> '{pilot,signIn}' IS NOT NULL`;
 }
 
+/** When a job stops counting, whatever became of it. `pilotAtWork` says why eleven minutes. */
+const COUNTS_UNTIL = Prisma.sql`w.expires_at + interval '11 minutes'`;
 /**
  * A job that has a browser, or may still get one: `w` is its work and `r` its run, also while that waits for its turn
- * after the yes. `pilotAtWork` says why eleven minutes.
+ * after the yes.
  */
 export const PILOT_JOB_OPEN = Prisma.sql`r.status = ANY(${[...ACTIVE_RUN_STATUSES]}::text[])
-  AND w.expires_at + interval '11 minutes' > clock_timestamp()`;
+  AND ${COUNTS_UNTIL} > clock_timestamp()`;
 
 /** Held shared by whoever starts a job or writes what is kept, and alone by a change of the keys while it begins. */
 const USES = "pilot_key_changes";
@@ -443,7 +445,7 @@ async function closePilot(tx: Tx, command: string) {
   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${USES}))::text`;
   const [open] = await tx.$queryRaw<Array<{ jobs: number; until: string }>>`
     SELECT count(*)::int AS jobs,
-      to_char((max(w.expires_at) + interval '12 minutes') AT TIME ZONE 'UTC', 'HH24:MI') AS until
+      to_char(max(${COUNTS_UNTIL}) AT TIME ZONE 'UTC', 'HH24:MI:SS') AS until
     FROM pilot_work w JOIN runs r ON r.id = w.run_id WHERE ${PILOT_JOB_OPEN}`;
   if (open?.jobs)
     throw new Error(

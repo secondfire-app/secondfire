@@ -8,6 +8,7 @@ import { computerBootErrorDetail, errorText } from "../api/user-error";
 import type { ComputerStatus } from "./computer";
 import { COMPUTER_LIFECYCLE_TIMEOUT_MS, readScreenUrl, SCREEN_URL_OPEN_ATTEMPTS } from "./computer";
 import { createComputerRefresh } from "./computer-refresh";
+import { keepScreenKey } from "./secondfire-screen-key"; // SECONDFIRE: freefall-engine
 
 /** A bot's computer status and screen link, kept fresh, and the boot that starts it. */
 export function useComputerBoot(botId: string | undefined) {
@@ -31,9 +32,11 @@ export function useComputerBoot(botId: string | undefined) {
       createComputerRefresh({
         readStatus: () => rpc("computer/status", { botId: botId ?? "" }),
         readScreen: (attempts) =>
-          readScreenUrl(() => rpc("computer/screenUrl", { botId: botId ?? "" }), {
-            attempts,
-          }),
+          // SECONDFIRE: freefall-engine
+          readScreenUrl(
+            () => rpc("computer/screenUrl", { botId: botId ?? "" }).then(keepScreenKey),
+            { attempts },
+          ),
         onStatus: (status) => {
           setComputer(status);
           // Another client may have started it since this one failed.

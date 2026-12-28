@@ -357,10 +357,11 @@ export const PilotComputerCommandSchema = z.union([
   PilotComputerJob.extend({ start: z.uuid().optional(), off: z.literal(true) }),
 ]);
 /**
- * What a supervisor knows beside the pages of a job. It is only told, or asked for, what it said it knows. `once`: it
- * turns on no computer whose browser may send a request again by itself, and without that word no job starts.
+ * What a supervisor knows beside the pages of a job. It is only told, or asked for, what it said it knows. `fresh`:
+ * it turns on only a computer whose browser sends what got a yes over a new connection. Without that word no job starts.
+ * That makes it rare that the browser sends a request again by itself, not impossible: the guide says what is left.
  */
-export const PILOT_KNOWS = ["sign-ins", "files", "person", "slow", "wrong", "once"];
+export const PILOT_KNOWS = ["sign-ins", "files", "person", "slow", "wrong", "fresh"];
 /** Where a job's requests go. `botId`: the name this computer is known by, which is no bot's. */
 export const PilotComputerSchema = z.strictObject({
   id: z.string().min(1).max(64),

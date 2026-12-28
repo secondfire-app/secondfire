@@ -31,6 +31,7 @@
 			request>headers>X-Rakazo-Egress-Host delete
 			# SECONDFIRE: freefall-engine
 			request>headers>X-Secondfire-Screen-Visitor delete
+			request>headers>X-Secondfire-Screen-Key delete
 			resp_headers>Set-Cookie delete
 			# Native sign-in redirects carry the session cookie in the app callback URL.
 			resp_headers>Location delete

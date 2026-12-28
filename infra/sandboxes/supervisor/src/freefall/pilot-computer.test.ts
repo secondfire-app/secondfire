@@ -274,7 +274,7 @@ const reset = {
   lost: undefined,
   busy: 0,
   onStart: undefined,
-  image: { "secondfire.pilot.once": "1" },
+  image: { "secondfire.pilot.fresh": "1" },
 };
 beforeEach(() => {
   // Also for a module that a test loads again.
@@ -309,7 +309,7 @@ describe("the computer of Pilot alone", () => {
     expect(Labels["rakazo.botId"]).toBe("pilot-bot-1");
   });
 
-  it("starts none from an image that does not make sure that its browser sends only once", async () => {
+  it("starts none from an image whose browser would send over the connections it has", async () => {
     const before = host.created;
     host.image = {};
     expect(await bot("bot-1").begin()).toEqual({ ok: false, error: "off" });
@@ -550,20 +550,80 @@ describe("whose computer is turned off", () => {
     await dropped;
     expect(beside()).toEqual([]);
   });
+
+  it.each([
+    ["the computer", "creating"],
+    ["its network", "joining"],
+  ] as const)(
+    "lets Stop and the end finish although Docker never answers for %s",
+    async (_name, asked) => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      host[asked] = new Promise(() => {});
+      const one = bot("bot-1");
+      const begun = one.begin(asked);
+      await vi.advanceTimersByTimeAsync(46_000);
+      expect(await begun).toEqual({ ok: false, error: "off" });
+      host.machines.get("bot-1")!.running = false;
+      const look = () => stopPilotComputer("bot-1", "bot-1", "space", one.boot, true);
+      expect(await look()).toEqual({ ok: false });
+      // From here on it is what Docker says that counts, and it has to say it.
+      host.deaf = true;
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(await look()).toEqual({ ok: false });
+      host.deaf = false;
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(await look()).toEqual({ ok: true, stopped: true });
+      expect(await one.drop(asked)).toEqual({ ok: false, error: "off" });
+      expect(await stopPilotComputer("bot-1", "bot-1", "space", one.boot)).toEqual({
+        ok: true,
+        stopped: true,
+      });
+    },
+  );
 });
 
-it("starts and clears nothing where another supervisor of the installation has Pilot", async () => {
+it("does nothing of Pilot's where another supervisor of the installation has it, and says why", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  await bot("bot-1").begin();
+  const one = bot("bot-1");
+  await one.begin("job-1");
+  bot("bot-2");
   const [own] = beside();
   const second = await another();
-  const calls = [...host.calls];
+  const app = new Hono();
+  (await import("./engine.js")).registerFreefall(app as never);
+  host.calls = [];
   void second.sweepPilotBrowsers();
   await vi.advanceTimersByTimeAsync(120_000);
-  const begun = bot("bot-2").begin(undefined, { from: second });
-  expect(await begun).toEqual({ ok: false, error: "off" });
+  const ask = async (id: string, name: string, body: object, headers = {}) => {
+    const from = { id, boot: `${id}-start`, signal: new AbortController().signal };
+    const reply = await second.pilotRequest.run(from, () =>
+      app.request(`/computers/${id}/freefall`, {
+        method: "POST",
+        headers: { "x-rakazo-bot-id": name, "x-rakazo-space-id": "space", ...headers },
+        body: JSON.stringify(body),
+      }),
+    );
+    return [reply.status, await reply.json()];
+  };
+  const refused = [409, { ok: false, error: "pilot_elsewhere" }];
+  const start = { command: "freefall_computer", job: "job-1", start: startOf("job-1") };
+  const stop = { command: "freefall_stop", boot: "bot-1-start" };
+  const told = { "x-secondfire-pilot-beside": "1" };
+  expect(await ask("bot-2", "bot-2", { ...start, person: "ada" })).toEqual(refused);
+  expect(await ask("bot-1", "bot-1", { ...start, off: true })).toEqual(refused);
+  expect(await ask("bot-1", "bot-1", stop, told)).toEqual(refused);
+  expect(await ask("bot-1", "bot-1", { ...stop, check: true }, told)).toEqual(refused);
+  const end = { command: "freefall_pilot", op: "end", job: "job-1" };
+  expect(await ask(own!.id, "pilot-bot-1", end)).toEqual(refused);
   expect(beside()).toEqual([own]);
-  expect([host.calls, host.networks.size]).toEqual([calls, 1]);
+  expect([host.calls, host.networks.size]).toEqual([[], 1]);
+  expect(host.machines.get("bot-1")!.running).toBe(true);
+  // A bot without Pilot stops here as ever.
+  host.machines.get("bot-2")!.running = false;
+  expect(await ask("bot-2", "bot-2", { ...stop, boot: "bot-2-start" })).toEqual([
+    200,
+    { ok: true, stopped: true },
+  ]);
   expect(await bot("bot-2").begin()).toMatchObject({ ok: true });
 });
 
@@ -653,7 +713,7 @@ describe("a server and a supervisor of different versions", () => {
     expect(beside()).toEqual([]);
     const reply = await ask("bot-1", "bot-1", start);
     const { id } = beside()[0]!;
-    const knows = ["sign-ins", "files", "person", "slow", "wrong", "once"];
+    const knows = ["sign-ins", "files", "person", "slow", "wrong", "fresh"];
     expect(reply).toEqual({
       ok: true,
       computer: { id, botId: "pilot-bot-1", boot: `${id}-start`, knows },

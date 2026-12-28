@@ -86,8 +86,8 @@ export const PilotHistoryEntrySchema = z.object({
   /**
    * `allowed`: a yes nothing was done with yet. `started`: happening now. `done`: the page got
    * the gesture, and nothing more is known. `held`: stopped before it left the computer. `asked`: a
-   * person was asked before anything was pressed. `skipped`: nothing was pressed, or the site did not
-   * accept it. `uncertain`: nobody knows whether it left. `halfway`: the
+   * person was asked before anything was pressed. `skipped`: nothing was pressed, or the site
+   * answered a login with an error. `uncertain`: nobody knows whether it left. `halfway`: the
    * message left, and what the page wanted to send next was stopped, so nobody knows what the site made of it.
    * `sent`: the message of the card left once and the site took it. `answered`: the same for a request
    * that waited for its yes. `stopped`: the page got the gesture and wanted to send something more, which was stopped.

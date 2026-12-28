@@ -12,7 +12,7 @@ const scope = {
 };
 
 it("gives a link to Pilot's screen that a server from before it had one cannot open", () => {
-  const pilot = { viewer: "person", browser: "own", session: "session 1", link: "once" };
+  const pilot = { viewer: "person", browser: "own", session: "session 1", key: "hash" };
   const sealed = (more: object) =>
     new URL(
       sealScreenCapability(

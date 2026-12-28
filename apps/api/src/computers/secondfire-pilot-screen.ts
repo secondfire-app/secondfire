@@ -1,24 +1,17 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { ORPCError } from "@orpc/server";
 import type { ComputerRef } from "@secondfire/adapter-kit";
 import { pilotRef, wakeableComputerRef } from "@secondfire/adapters";
 import type { Actor } from "@secondfire/contracts";
 import { isFreefallEnabled } from "@secondfire/core";
 import type { ScreenCapabilityScope } from "@secondfire/core/node/screen-capability";
-import {
-  addScreenProxyCapability,
-  SCREEN_PROXY_TTL_MS,
-} from "@secondfire/core/node/screen-capability";
+import { addScreenProxyCapability } from "@secondfire/core/node/screen-capability";
 import type {
   PilotScreenAnswer,
   PilotScreenScope,
   PilotScreenUse,
 } from "@secondfire/core/node/secondfire-pilot-screen";
-import {
-  isScreenPage,
-  SCREEN_DEVICE_COOKIE,
-  SCREEN_TICKET_PARAM,
-} from "@secondfire/core/node/secondfire-pilot-screen";
+import { isScreenPage, SCREEN_TICKET_PARAM } from "@secondfire/core/node/secondfire-pilot-screen";
 import type { PrismaClient } from "@secondfire/db";
 import {
   IsolationError,
@@ -31,8 +24,6 @@ import { getLogger } from "@secondfire/logging";
 import type { RouterDeps } from "../router.js";
 import { computerScreenContext, getComputerBot, withViewOnly } from "./computer-control.js";
 
-/** How long a link waits for the phone it was given to. Then the app asks for another. */
-const LINK_WAITS_MS = 2 * 60_000;
 /** A page connects as soon as it is there. */
 const TICKET_WAITS_MS = 60_000;
 
@@ -99,7 +90,7 @@ export async function pilotScreenLink(
   bot: { id: string; screenGeneration: number },
   computer: Watched,
   interactive = false,
-): Promise<{ link?: { url: string | null }; scope?: PilotScreenScope } & Read> {
+): Promise<{ link?: { url: string | null; key?: string }; scope?: PilotScreenScope } & Read> {
   const place = { botId: bot.id, computerId: computer.id };
   const found = await browserOn(prisma, place, actor.userId);
   const { on, browser, turn, lease } = found;
@@ -134,9 +125,12 @@ export async function pilotScreenLink(
     }
     await notePilotPerson(prisma, { ...now.turn, id: `person:${turn!.id}` });
   }
-  if (session?.url)
+  if (session?.url) {
+    // The app of a phone has no cookie to show. Of its key only the hash is kept, and only in the link.
+    const key = browserSessionCookie ? undefined : randomBytes(32).toString("base64url");
     return {
       link: {
+        ...(key && { key }),
         url: addScreenProxyCapability(
           withViewOnly(session.url, !interactive),
           env.screenProxySecret,
@@ -150,7 +144,7 @@ export async function pilotScreenLink(
               viewer: actor.userId,
               browser: browser.id,
               session: signIn,
-              ...(browserSessionCookie ? { cookie: true } : { link: await newLink(prisma) }),
+              ...(key ? { key: hashed(key) } : { cookie: true }),
             },
           },
           undefined,
@@ -159,6 +153,7 @@ export async function pilotScreenLink(
         ),
       },
     };
+  }
   // That it does not answer says nothing of the bot's computer. Unless the job is over, nobody is shown another screen.
   const now = await browserOn(prisma, place, actor.userId);
   return now.browser ? { link: { url: null } } : { scope, lease: now.lease };
@@ -247,9 +242,8 @@ async function pilotLinkHolds(
 }
 
 const hashed = (value: string) => createHash("sha256").update(value).digest("base64url");
-const LINK = "pilot-screen-link:";
 const TICKET = "pilot-screen-ticket:";
-/** What works once is a row that is gone, or somebody's, afterwards. Whatever is left ends by itself. */
+/** What works once is a row that is gone afterwards. Whatever is left ends by itself. */
 const keep = (prisma: PrismaClient, identifier: string, value: string, lastsMs: number) =>
   runAsSystem("keep what opens a screen once", () =>
     prisma.verification.create({
@@ -261,34 +255,14 @@ const keep = (prisma: PrismaClient, identifier: string, value: string, lastsMs: 
       },
     }),
   );
-const FREE = "free";
-
-async function newLink(prisma: PrismaClient) {
-  const link = randomBytes(24).toString("base64url");
-  await keep(prisma, LINK + hashed(link), FREE, LINK_WAITS_MS);
-  return link;
-}
-
-/** The phone that opens this link first has it from then on. Nothing for every other one. */
-async function phoneOf(prisma: PrismaClient, link: string, cookies: string) {
-  const [, shown] =
-    new RegExp(`(?:^|;\\s*)${SCREEN_DEVICE_COOKIE}=([\\w-]{32})(?:;|$)`).exec(cookies) ?? [];
-  const device = shown ?? randomBytes(24).toString("base64url");
-  const row = { identifier: LINK + hashed(link), expiresAt: { gt: new Date() } };
-  const { count } = await prisma.verification.updateMany({
-    where: { ...row, value: FREE },
-    data: { value: hashed(device), expiresAt: new Date(Date.now() + SCREEN_PROXY_TTL_MS) },
-  });
-  if (count === 1) return device;
-  return shown && (await prisma.verification.count({ where: { ...row, value: hashed(shown) } }))
-    ? shown
-    : undefined;
-}
+/** Whether this is the key of the link. Both are hashes of the same length, so the time it takes tells nothing. */
+const opensWith = (key: string | undefined, kept: string) =>
+  timingSafeEqual(Buffer.from(hashed(key ?? "")), Buffer.from(kept));
 
 /**
  * One request of the web server on a screen link. Where the link shows Pilot's own computer, having it is not
- * enough: its page opens only in the browser of its sign-in, or on the phone that opened it first, and only that
- * page can connect, once. The sandbox of the page lets no cookie go with that connection, so a ticket does.
+ * enough: its page opens only in the browser of its sign-in, or for the app that shows the key it got with the link, and
+ * only that page can connect, once. Nothing is used up by opening it, so an answer that is lost costs nothing. The sandbox of the page lets no cookie go with that connection, so a ticket does.
  */
 export async function openPilotScreen(
   prisma: PrismaClient,
@@ -297,12 +271,13 @@ export async function openPilotScreen(
     path: string;
     use?: PilotScreenUse;
     cookies?: string;
+    key?: string;
     signedIn?: (cookies: string) => Promise<string | undefined>;
   },
   interactive: boolean,
 ): Promise<PilotScreenAnswer | undefined> {
   const { pilot } = scope;
-  const { path, use, cookies = "", signedIn } = visit;
+  const { path, use, cookies = "", key, signedIn } = visit;
   const holds = (visitor?: () => Promise<string | undefined>) =>
     pilotLinkHolds(prisma, scope, visitor, interactive);
   if (!pilot?.browser) return (await holds()) ? {} : undefined;
@@ -325,11 +300,9 @@ export async function openPilotScreen(
       return count === 1 ? {} : undefined;
     }
     if (use !== "page") return {};
-    if (!pilot.cookie && !pilot.link) return;
-    const device = pilot.link && (await phoneOf(prisma, pilot.link, cookies));
-    if (pilot.link && !device) return;
+    if (pilot.key ? !opensWith(key, pilot.key) : !pilot.cookie) return;
     const ticket = randomBytes(24).toString("base64url");
     await keep(prisma, TICKET + hashed(ticket), hashed(link), TICKET_WAITS_MS);
-    return { ticket, ...(device && { device }) };
+    return { ticket };
   });
 }
