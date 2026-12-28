@@ -21,10 +21,11 @@ import { openWebRtcAudio } from "./webrtc-audio.js";
 
 /** The saved choice on the OpenAI voice provider: GPT Live on the account's ChatGPT sign-in. */
 export const CHATGPT_LIVE_CHOICE = "gpt-live-chatgpt";
+const SAVED_CHATGPT_LIVE_MODEL = "gpt-live-1.1-codex"; // SECONDFIRE: continuous-voice
 const CHATGPT_LIVE_DEFAULT_MODEL = "gpt-live-1.2-codex";
 export const CHATGPT_LIVE_MODELS = [
   { id: CHATGPT_LIVE_DEFAULT_MODEL, label: "GPT Live 1.2" },
-  { id: "gpt-live-1.1-codex", label: "GPT Live 1.1" },
+  { id: SAVED_CHATGPT_LIVE_MODEL, label: "GPT Live 1.1" }, // SECONDFIRE: continuous-voice
 ];
 const CALL_URL =
   "https://chatgpt.com/backend-api/codex/realtime/calls?intent=quicksilver&architecture=avas";
@@ -209,10 +210,11 @@ async function openSession(
   };
 
   try {
+    // SECONDFIRE: continuous-voice
     const model =
-      !request.model || request.model === CHATGPT_LIVE_CHOICE
-        ? CHATGPT_LIVE_DEFAULT_MODEL
-        : request.model;
+      request.model === CHATGPT_LIVE_CHOICE
+        ? SAVED_CHATGPT_LIVE_MODEL
+        : request.model || CHATGPT_LIVE_DEFAULT_MODEL;
     const signal = deadlineSignal(CALL_TIMEOUT_MS, request.signal ?? context.signal);
     const response = await fetch(options.callUrl ?? CALL_URL, {
       method: "POST",

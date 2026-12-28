@@ -459,17 +459,18 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         );
       expect(await guestCollections()).toEqual([[], []]);
 
-      vi.stubEnv("KOALA_DISABLED_WORKSPACE_APPS", "mail, calendar, collections");
+      vi.stubEnv("KOALA_DISABLED_WORKSPACE_APPS", "mail, calendar, collections, dashboard");
       try {
         await db.user.update({
           where: { id: owner.user.id },
-          data: { labs: ["mail", "calendar", "collections"] },
+          data: { labs: ["mail", "calendar", "collections", "dashboard"] },
         });
         const labs = await rpc("me", owner.cookie, undefined);
         expect(await labs.json()).toMatchObject({
           json: { labs: [], labsAvailable: [], collectionsEnabled: false },
         });
         for (const [route, input] of [
+          ["dashboard/list", undefined],
           ["mail/mailboxes", undefined],
           ["calendar/range", { from: "2026-12-01T00:00:00.000Z", to: "2026-12-02T00:00:00.000Z" }],
           ["collections/list", {}],

@@ -37,6 +37,7 @@ import {
   withTransactionRetry,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
+import { pilotWorkspaceAppEnabled } from "@rakazo/secondfire/runtime"; // SECONDFIRE: install
 import { assertTeachingSendAllowed, teachingHoldsChat } from "../bots/taught-skills.js";
 import { createReplyPage } from "../content/reply-page.js";
 import {
@@ -876,9 +877,10 @@ export function threadsRoutes(ctx: RouterContext) {
       }),
     },
     dashboard: {
-      list: authed.dashboard.list.handler(({ context, input }) =>
-        listDashboardCards(deps.prisma, context.actor, input),
-      ),
+      list: authed.dashboard.list.handler(({ context, input }) => {
+        if (!pilotWorkspaceAppEnabled("dashboard")) throw new ORPCError("NOT_FOUND"); // SECONDFIRE: install
+        return listDashboardCards(deps.prisma, context.actor, input);
+      }),
     },
   };
 }

@@ -34,6 +34,10 @@ The v0.46.0 integration stops at `13f1b53a8489243accc96b2ad638c20457b0b483`, 70 
 
 Run instructions and the public task id now live on the run. The ownership check in `secondfire-freefall-rules.ts`, Johnny wakeups, single-turn sends, restricted replies and their fixtures follow that move. The run keeps its thread policy. Deploy with the deferred migration runner and leave the AI decision, routine trigger and task bridges in place through the rollback window. Rehearse Space transfer before retiring them. Run `pnpm test:integration --spec=secret-cleanup.postgres --spec=secondfire-freefall-rules.postgres --spec=secondfire-row-security.postgres --spec=secondfire-single-turn-send.postgres`.
 
+The server can also disable Dashboard through the workspace app list. The API checks the same setting for the list, preferences and the catalog. The update planner rejects images missing the deferred markers on legacy AI decisions, routine triggers or tasks. See [the return check](update-and-return.md) for the new callback constraint. Credit email fixtures read the configured trial and plan terms.
+
+The previous ChatGPT sign-in choice keeps GPT Live 1.1 in `chatgpt-live.ts`. New standalone connections default to 1.2. The regression test uses the local voice server. Desktop permission messages use `apps/secondfire/assets/it.lproj/InfoPlist.strings`. Downloads use the Secondfire name in the account archive and the first bot's name in chat and bot exports.
+
 The sidebar pin lock in `packages/db/src/pages/sidebar-pins.ts` limits list access for guests. Voice settings respect model grants. App-only voice connections cannot acquire a phone line. The starred avatar keeps its activity badges. The Mac app only prunes earlier release images in its managed runtime and leaves custom repositories alone. Blood uses the Secondfire server and pairing scheme. Exact names the paired device for Secondfire. The Italian overlay covers room permissions, approval cards, model testing and call settings. Check the first bot, voice selection, Mac runtime and standing rules with the matching Vitest suites.
 
 The v0.44.1 integration ends at `27a382632a5106e9ffc29ecc48de02120e6d4907`, 53 commits including v0.44.0 and v0.44.1. The experimental Mac client remains separate from the shipped apps. The server preset still controls optional services.
@@ -55,7 +59,7 @@ The v0.44 command gate uses the upstream command classifier, site rules and away
 
 ## `mcp-refusal` — MCP refusals
 
-The connector card and bot show the HTTP status instead of a rejected tool list. For a known Google Workspace MCP origin, a 403 explains what to check in the OAuth client project. Only a reported reason identifies a disabled service or missing scope. No diagnostic tool is called.
+The connector card and bot show the HTTP status instead of a rejected tool list. For a known Google Workspace MCP origin, a 403 explains what to check in the OAuth client project and links to the API library using the shared service map in `secondfire-refusal.ts`. Only a reported reason identifies a disabled service or missing scope. No diagnostic tool is called.
 
 **Activation and migrations.** Automatic on HTTP failure. No migration.
 

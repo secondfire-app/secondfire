@@ -33,6 +33,8 @@ The table holds when `update-check.mjs` prints `Way back: open`. When it prints 
 
 **The list of migrations.** A migration that removes something marks itself with `-- deferred` and waits for a later update, so that the version before it still works. Without `RAKAZO_DEPLOYED_MIGRATIONS` it waits only once, and every start of the api runs the migrations: the second start removes the data. In 0.42.0 it is `20270313000000_drop_trial_model_picker`, and 0.41.0 cannot sign anybody in without that column. So the list of the version in use goes in the new environment file, where every later start finds it. The scripts refuse an environment file without it.
 
+**Direct update from 0.44.1 to 0.46.0.** Leave the three deferred migrations for AI decisions, routine triggers and tasks out of the first upgrade. Use the actual migration list of the running image. Even while the legacy tables are present, the new foreign key from task callbacks to runs applies to fresh writes. Expect the return check to require a restore after opening. The initial copy can also discard conflicting consent records. Rehearse on a copy, verify a restore and obtain the owner's decision before opening. If the check reports another change, investigate it separately.
+
 **Direct update to 0.43.0.** Use the image that actually runs for the list in step 5. On a database current with 0.41.0, expect seven migrations to run and four to wait. Never substitute the uninstalled 0.42.0 list. The four delayed migrations are:
 
 - `20270313000000_drop_trial_model_picker` removes the column that sign-in reads.

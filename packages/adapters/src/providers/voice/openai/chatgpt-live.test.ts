@@ -180,6 +180,14 @@ it("starts the call as Rakazo on the ChatGPT account, over WebRTC and a socket b
   }
 });
 
+// SECONDFIRE: continuous-voice
+it("keeps the existing ChatGPT sign-in choice on its previous model and selected voice", async () => {
+  await open({ model: "gpt-live-chatgpt", voiceId: "maple" });
+  expect(call!.body).toMatchObject({
+    session: { model: "gpt-live-1.1-codex", audio: { output: { voice: "maple" } } },
+  });
+});
+
 it("forwards an explicit ChatGPT live model id when chosen", async () => {
   await open({ model: "gpt-live-1.3-codex", voiceId: "cove" });
   expect(call!.body).toMatchObject({ session: { model: "gpt-live-1.3-codex" } });

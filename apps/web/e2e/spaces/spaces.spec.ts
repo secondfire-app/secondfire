@@ -57,7 +57,7 @@ test("a new space starts empty, is renamed in its settings, and is deleted with 
   });
   const { json } = (await navigation.json()) as { json: SpaceNavigation };
   expect(json.current.id).toBe(typo.id);
-  expect(json.spaces.find((space) => space.isDefault)?.bots[0]?.isPrimary).toBe(true);
+  expect(json.spaces.find((space) => space.isDefault)?.bots[0]?.isPrimary).toBe(false); // SECONDFIRE: brand
   const scout = await page.request.post("/rpc/bots/create", {
     headers: { "x-rakazo-space-id": typo.id },
     data: { json: { name: "Scout", description: "", notifyOnFinish: true, computerMode: "team" } },

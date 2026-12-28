@@ -379,6 +379,10 @@ test("the primary bot starts quiet and changing it never transfers consent", asy
   await openBotSettings(page);
   const primary = page.getByRole("switch", { name: "Primary bot", exact: true });
   const suggestions = page.getByRole("switch", { name: "Proactive suggestions" });
+  // SECONDFIRE: brand
+  await expect(primary).not.toBeChecked();
+  await expect(suggestions).toHaveCount(0);
+  await primary.click();
   await expect(primary).toBeChecked();
   await expect(suggestions).not.toBeChecked();
   await suggestions.scrollIntoViewIfNeeded();

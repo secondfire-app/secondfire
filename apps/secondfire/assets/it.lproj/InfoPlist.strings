@@ -1,2 +1,10 @@
 "NSMicrophoneUsageDescription" = "Secondfire usa il microfono per la dettatura e le chiamate vocali con i tuoi bot.";
 "NSSpeechRecognitionUsageDescription" = "Secondfire trascrive la tua voce per la dettatura e le chiamate vocali con i tuoi bot.";
+"NSCalendarsFullAccessUsageDescription" = "Secondfire può leggere e aggiungere eventi nei calendari che scegli per i tuoi bot.";
+"NSCalendarsUsageDescription" = "Secondfire può leggere e aggiungere eventi nei calendari che scegli per i tuoi bot.";
+"NSRemindersFullAccessUsageDescription" = "Secondfire può leggere, aggiungere e completare promemoria negli elenchi che scegli per i tuoi bot.";
+"NSRemindersUsageDescription" = "Secondfire può leggere, aggiungere e completare promemoria negli elenchi che scegli per i tuoi bot.";
+"NSContactsUsageDescription" = "Secondfire può cercare persone nei tuoi contatti per i tuoi bot.";
+"NSAppleEventsUsageDescription" = "Secondfire può usare le app del Mac, come Mail, quando confermi la richiesta del bot.";
+"NSLocationUsageDescription" = "Secondfire condivide la posizione con i bot quando serve per un tuo messaggio, senza chiedertela ogni volta.";
+"NSLocationWhenInUseUsageDescription" = "Secondfire condivide la posizione con i bot quando serve per un tuo messaggio, senza chiedertela ogni volta.";

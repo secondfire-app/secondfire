@@ -50,6 +50,9 @@ export function planMigrations({ done, inUse, next, deferred }) {
     "20270316000000_drop_routine_items",
     "20270316000001_external_trigger_old_key_drop",
     "20270316010000_drop_legacy_boards",
+    "20270319000001_drop_ai_data_legacy",
+    "20270319010001_drop_routine_trigger_columns",
+    "20270320000003_retire_tasks",
   ]) {
     if (pending.includes(name) && !deferred.includes(name))
       throw new Error(

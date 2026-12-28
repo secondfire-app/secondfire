@@ -64,7 +64,7 @@ import {
 import type { McpSession } from "./mcp-transport.js";
 import type { McpOAuthBroker, OAuthMaterial } from "./oauth/mcp-oauth.js";
 import { isGmailSend } from "./secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
-import { safeMcpRefusal } from "./secondfire-refusal.js"; // SECONDFIRE: mcp-refusal
+import { googleApiEnableMessage, safeMcpRefusal } from "./secondfire-refusal.js"; // SECONDFIRE: mcp-refusal
 import {
   expectedFailure,
   isRejectedTokenError,
@@ -127,30 +127,7 @@ function isJsonRpcResultBody(message: string): boolean {
   }
 }
 
-const GOOGLE_MCP_SERVICE_APIS: Record<string, string> = {
-  "gmailmcp.googleapis.com": "gmail.googleapis.com",
-  "calendarmcp.googleapis.com": "calendar-json.googleapis.com",
-  "drivemcp.googleapis.com": "drive.googleapis.com",
-  "docsmcp.googleapis.com": "docs.googleapis.com",
-  "sheetsmcp.googleapis.com": "sheets.googleapis.com",
-  "slidesmcp.googleapis.com": "slides.googleapis.com",
-  "tasksmcp.googleapis.com": "tasks.googleapis.com",
-  "chatmcp.googleapis.com": "chat.googleapis.com",
-};
-
-function googleApiEnableMessage(endpoint: string | null | undefined): string {
-  const host = endpoint && URL.canParse(endpoint) ? new URL(endpoint).hostname : undefined;
-  const library = (api: string) => `https://console.cloud.google.com/apis/library/${api}`;
-  if (!host) {
-    return "HTTP 403: Google rejected access to this MCP server. Enable its APIs in Google Cloud Console: https://console.cloud.google.com/apis/library";
-  }
-  const serviceApi = GOOGLE_MCP_SERVICE_APIS[host];
-  if (serviceApi) {
-    return `HTTP 403: Google rejected access to this MCP server. Enable both APIs in your Google Cloud project: ${library(serviceApi)} and ${library(host)}`;
-  }
-  return `HTTP 403: Google rejected access to this MCP server. Enable the API in your Google Cloud project: ${library(host)}`;
-}
-
+// SECONDFIRE: mcp-refusal
 function discoveryErrorMessage(error: unknown, secrets: string[], endpoint?: string | null) {
   // The SDK includes the response body in the message but keeps the HTTP status separately.
   if (

@@ -6,6 +6,7 @@ import type {
   AgentRuntime,
   AgentRuntimeEvent,
 } from "@rakazo/adapter-kit";
+import { WORKSPACE_APPS } from "@rakazo/contracts";
 import {
   ClientError,
   isRecord,
@@ -58,8 +59,7 @@ export function pilotPublicMcpDirectoryAllowed(source: NodeJS.ProcessEnv = proce
 }
 
 export function pilotWorkspaceAppEnabled(app: string): boolean {
-  if (!pilotEnabled() || (app !== "mail" && app !== "calendar" && app !== "collections"))
-    return true;
+  if (!pilotEnabled() || !WORKSPACE_APPS.some(({ id }) => id === app)) return true;
   return !(readSecondfireEnvExact("DISABLED_WORKSPACE_APPS") ?? "")
     .split(",")
     .some((value) => value.trim() === app);
