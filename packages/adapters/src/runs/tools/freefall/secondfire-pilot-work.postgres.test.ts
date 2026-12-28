@@ -2868,17 +2868,22 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     shop();
     await signedJob();
     const refused: string[] = [];
+    const until: string[] = [];
     const change = async () => {
       await changeKeys().catch(({ message }: Error) => refused.push(message));
+      const [job] = await system.$queryRaw<Array<{ until: string }>>`
+        SELECT to_char((max(expires_at) + interval '11 minutes') AT TIME ZONE 'UTC', 'HH24:MI:SS') AS until
+        FROM pilot_work`;
+      until.push(`at ${job!.until} UTC`);
     };
     // While its browser is being given what is kept, and in the middle of a gesture.
     Object.assign(page, { starts: change, onAct: change, did: [] });
     const runId = await ask();
     await answer(runId, "allow");
     expect(refused).toHaveLength(2);
-    expect(refused[0]).toMatch(
-      /^Pilot is at work \(open jobs: 1\).*Stop these jobs.*\d\d:\d\d UTC/,
-    );
+    expect(refused[0]).toMatch(/^Pilot is at work \(open jobs: 1\).*Stop these jobs/);
+    // The very moment from which it does not count any more.
+    expect(refused[0]).toContain(until[0]);
     expect([page.got.at(-1), page.did]).toEqual([session(), [click(2)]]);
     expect(last()).toMatchObject({ ok: true });
     expect(await tablesWith(sealedAs(COOKIE))).not.toEqual([]);
