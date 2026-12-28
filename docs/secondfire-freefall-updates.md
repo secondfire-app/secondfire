@@ -189,7 +189,7 @@ Pilot signs in once on each site in a job. A refused login goes to the person. W
 
 | State   | When                                                                                      | What the bot may say                      |
 | ------- | ----------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Tried   | Pilot let it go once, the site answered, and nothing proves more                                  | That it was sent, and what the page shows |
+| Tried   | Pilot let it go once, the site answered, and nothing proves more                          | That it was sent, and what the page shows |
 | Refused | The answer to it had a number from 400 to 499, also when the rest of the step is in doubt | That the site refused it                  |
 | Unknown | It may have left, and no sure answer came                                                 | That nobody knows                         |
 

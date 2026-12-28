@@ -48,7 +48,7 @@
     "apps/web/src/pages/settings/VoiceSettingsOverlay.tsx:605 249df4a6fdf46208"
   ],
   "no-module-mocks-in-adapters-tests": [
-    "packages/adapters/src/runs/tools/freefall/secondfire-pilot-work.postgres.test.ts:112 f41b0aa5cf1a5c86"
+    "packages/adapters/src/runs/tools/freefall/secondfire-pilot-work.postgres.test.ts:113 f41b0aa5cf1a5c86"
   ],
   "no-native-module-mocks-in-mobile-tests": [
     "apps/mobile/components/secondfire/workspace.test.tsx:33 d1da503374256355",
