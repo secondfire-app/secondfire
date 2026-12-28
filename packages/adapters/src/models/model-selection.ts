@@ -903,7 +903,9 @@ export async function validateBotModelChange(
   if (
     provider &&
     model &&
-    (changing ? retiringOpenAIModel(provider, model) : retiredOpenAIModel(provider, model))
+    (changing
+      ? retiringOpenAIModel(provider, model)
+      : input.thinkingLevel !== undefined && retiredOpenAIModel(provider, model))
   )
     return { ok: false, error: SAVED_MODEL_UNAVAILABLE }; // SECONDFIRE: model-catalog
   if (changing || input.thinkingLevel !== undefined) {

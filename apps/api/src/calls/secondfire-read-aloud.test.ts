@@ -36,7 +36,14 @@ it("checks the compatible endpoint as well as the model", () => {
   expect(() => compatible("https://api.openai.com/v1")).toThrow(/Voice settings/);
 });
 
-it.each(["whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe"])(
+const legacyModels = [
+  "whisper-1",
+  "gpt-4o-transcribe",
+  "gpt-4o-mini-transcribe",
+  "gpt-4o-mini-transcribe-2025-03-20",
+];
+
+it.each(legacyModels)(
   "migrates %s and its rate together without changing the reservation",
   (model) => {
     const price = {

@@ -599,6 +599,7 @@ export async function persistVoiceCredential(
       Boolean(speechLink) || isModelConnectionVoiceSecret(plaintext),
       () =>
         provider.listVoices(apiKey, voiceContext(actor, input.signal), {
+          realtime: voiceCatalogEntry(input.provider)?.endingSpeech, // SECONDFIRE: local-voice
           model: requestedSpeechModel ?? undefined,
         }),
     );
