@@ -1,0 +1,235 @@
+"""The passage by itself, against sites that break a connection when a test says so. No browser."""
+import asyncio
+import contextlib
+import os
+import signal
+import socket
+import struct
+import subprocess
+import sys
+import time
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parents[1]))
+import pilot_passage  # noqa: E402
+from pilot_passage import CUT, FREE, HOLD, KNOWN, SEND, Passage, public  # noqa: E402
+
+HERE = Path(pilot_passage.__file__)
+
+
+class Site:
+    """Writes down what reaches it, by address."""
+
+    def __init__(self):
+        self.got, self.lines = [], []
+
+    async def open(self, *addresses, port=0):
+        for address in addresses:
+            server = await asyncio.start_server(self.serve, address, port)
+            port = port or server.sockets[0].getsockname()[1]
+        return port
+
+    async def serve(self, reader, writer):
+        self.lines.append(writer)
+        with contextlib.suppress(OSError):
+            while data := await reader.read(65536):
+                self.got.append(data.decode())
+
+    def breaks(self):
+        self.lines[0].transport.abort()
+
+
+class PassageTest(unittest.IsolatedAsyncioTestCase):
+    names = {"site.test": "127.0.0.1", "other.test": "127.0.0.1"}
+
+    async def asyncSetUp(self):
+        self.site, self.open = Site(), []
+        self.port = await self.site.open("127.0.0.1")
+        self.way = await self.passage(allows=lambda _address: True, finds=self.finds)
+
+    async def asyncTearDown(self):
+        for line in self.open:
+            line.close()
+
+    async def passage(self, **how):
+        way = Passage(socket.create_server(("127.0.0.1", 0)), **how)
+        task = asyncio.create_task(way.run())
+        self.addCleanup(task.cancel)
+        return way
+
+    async def finds(self, host, port):
+        return [(socket.AF_INET, (self.names[host], port))]
+
+    async def raw(self, way=None):
+        line = socket.create_connection((way or self.way).listener.getsockname())
+        line.setblocking(False)
+        self.open.append(line)
+        return line
+
+    async def hears(self, line, size):
+        with contextlib.suppress(TimeoutError, OSError):
+            async with asyncio.timeout(3):
+                return await asyncio.get_running_loop().sock_recv(line, size)
+        return None
+
+    async def ask(self, host="site.test", port=None, way=None):
+        """A connection as Chromium asks for it, or None when it is refused."""
+        line = await self.raw(way)
+        line.sendall(b"\5\1\0")
+        await self.hears(line, 2)
+        line.sendall(b"\5\1\0\3" + bytes([len(host)]) + host.encode() + struct.pack("!H", port or self.port))
+        said = await self.hears(line, 10)
+        return line if said and said[1] == 0 else None
+
+    async def hold(self):
+        self.holder = await self.raw()
+        await self.say(HOLD)
+
+    async def say(self, word):
+        self.holder.sendall(word)
+        self.assertEqual(await self.hears(self.holder, 1), word)
+
+    async def reached(self, *words):
+        await asyncio.sleep(0.1)
+        self.assertEqual(self.site.got, list(words))
+
+    async def message(self):
+        """A message with a yes is on its way, and another connection to the site is open."""
+        await self.hold()
+        line, kept = await self.ask(), await self.ask()
+        await self.say(SEND)
+        line.sendall(b"message")
+        await self.reached("message")
+        return line, kept
+
+    async def test_once_a_connection_broke_nothing_goes_to_that_site_not_even_where_one_was_open(self):
+        line, kept = await self.message()
+        self.site.breaks()
+        self.assertFalse(await self.hears(line, 1))
+        kept.sendall(b"copy")
+        self.assertIsNone(await self.ask())
+        await self.reached("message")
+
+    async def test_the_browser_that_ends_it_counts_as_well(self):
+        """Both are there to be read at the same moment, so the copy may be read first."""
+        line, kept = await self.message()
+        line.close()
+        kept.sendall(b"copy")
+        await self.reached("message")
+        self.assertIsNone(await self.ask())
+
+    async def test_another_address_of_the_same_site_is_the_same_site(self):
+        await self.message()
+        self.site.breaks()
+        await asyncio.sleep(0.05)
+        self.way.finds = lambda host, port: asyncio.sleep(0, [(socket.AF_INET, ("127.0.0.1", self.second))])
+        self.second = await self.site.open("127.0.0.1")
+        self.assertIsNone(await self.ask("SITE.test."))
+        self.assertIsNotNone(await self.ask("other.test"))
+
+    async def test_what_came_meanwhile_is_not_sent_once_it_is_over(self):
+        """On a connection that was open, on one that only began, and on one nobody took yet."""
+        _, kept = await self.message()
+        began = await self.raw()
+        await asyncio.sleep(0.05)
+        self.site.breaks()
+        await asyncio.sleep(0.05)
+        new = await self.raw()
+        for line in (began, new):
+            line.sendall(b"\5\1\0" + b"\5\1\0\3\x09site.test" + struct.pack("!H", self.port) + b"copy")
+        kept.sendall(b"copy")
+        # Heard before any of those, as when the passage is busy.
+        self.way.known()
+        await self.reached("message")
+        # What is asked for after it goes as ever.
+        (await self.ask()).sendall(b"next")
+        await self.reached("message", "next")
+
+    async def test_a_site_whose_connections_hold_goes_on(self):
+        line, kept = await self.message()
+        kept.sendall(b"chat")
+        await self.reached("message", "chat")
+        await self.say(KNOWN)
+        line.close()
+        kept.sendall(b"more")
+        await self.reached("message", "chat", "more")
+
+    async def test_one_that_is_given_up_ends_with_all_there_is(self):
+        line, kept = await self.message()
+        await self.say(CUT)
+        self.assertFalse(await self.hears(line, 1))
+        self.assertIsNone(await self.ask("other.test"))
+        await self.say(KNOWN)
+        self.assertIsNotNone(await self.ask())
+
+    async def test_nothing_passes_once_the_one_that_holds_it_is_gone(self):
+        _, kept = await self.message()
+        self.holder.close()
+        await asyncio.sleep(0.05)
+        with contextlib.suppress(OSError):
+            kept.sendall(b"copy")
+        self.assertIsNone(await self.ask())
+        again = await self.raw()
+        again.sendall(HOLD)
+        self.assertFalse(await self.hears(again, 1))
+        await self.reached("message")
+
+    async def test_it_is_free_again_when_the_job_ended_well(self):
+        await self.hold()
+        await self.say(FREE)
+        self.assertIsNotNone(await self.ask())
+        await self.hold()
+
+    async def test_only_public_addresses(self):
+        for address in """127.0.0.1 0.0.0.0 10.1.1.1 172.17.0.1 192.168.1.1 100.64.0.1 169.254.169.254 169.254.170.2
+                100.100.100.200 168.63.129.16 192.0.0.192 224.0.0.1 255.255.255.255 ::1 :: fe80::1 fe80::1%lo0 fc00::1
+                fd00:ec2::254 ff02::1 fec0::1 ::ffff:10.0.0.1 ::ffff:127.0.0.1 ::127.0.0.1 64:ff9b::10.0.0.1
+                64:ff9b:1::1 2002:7f00:1:: 2001:0:1::1""".split():
+            self.assertFalse(public(address), address)
+        for address in "93.184.215.14 2606:4700::1111 ::ffff:93.184.215.14 64:ff9b::93.184.215.14".split():
+            self.assertTrue(public(address), address)
+
+    async def test_no_name_leads_inside_however_it_is_written_and_whatever_it_says_later(self):
+        inside = await self.passage()
+        for host in ("127.0.0.1", "localhost", "127.1", "0x7f000001", "[::1]", "[::ffff:127.0.0.1]"):
+            self.assertIsNone(await self.ask(host, way=inside), host)
+        said = [[(socket.AF_INET, ("93.184.215.14", self.port))], [(socket.AF_INET, ("127.0.0.1", self.port))]]
+        asked, reached = [], []
+
+        async def finds(*_):
+            asked.append(1)
+            return said[min(len(asked), 2) - 1]
+
+        async def connects(_sock, place):
+            reached.append(place[0])
+        moving = await self.passage(finds=finds)
+        await asyncio.sleep(0.05)
+        moving.loop = type("Loop", (), dict(__getattr__=lambda _, name: getattr(asyncio.get_running_loop(), name),
+                                            sock_connect=staticmethod(connects)))()
+        await self.ask("moves.test", way=moving)
+        self.assertIsNone(await self.ask("moves.test", way=moving))
+        self.assertEqual(reached, ["93.184.215.14"])
+
+    async def test_started_again_it_is_another_one(self):
+        """The browser goes on asking at the port of the one that is gone."""
+        def start():
+            said = subprocess.run([sys.executable, "-I", "-S", "-B", str(HERE)], capture_output=True, check=True, timeout=10)
+            return int(said.stdout)
+        first = await asyncio.to_thread(start)
+        line = socket.create_connection(("127.0.0.1", first), timeout=3)
+        line.sendall(HOLD)
+        self.assertEqual(line.recv(1), HOLD)
+        for port in (first, await asyncio.to_thread(start)):
+            owner = subprocess.run(["lsof", "-t", "-sTCP:LISTEN", f"-iTCP:{port}"], capture_output=True, check=True)
+            os.kill(int(owner.stdout), signal.SIGKILL)
+            if port == first:
+                self.assertEqual(line.recv(1), b"")
+            with self.assertRaises(OSError):
+                time.sleep(0.05)
+                socket.create_connection(("127.0.0.1", first), timeout=3)
+        line.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
