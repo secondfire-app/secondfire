@@ -106,10 +106,12 @@ function Requests({
   const left = room
     ? room.height - reserved - (first ? (cardRoom?.height ?? 0) + CARD_GAP : 0)
     : null;
-  const shown = left === null ? 3 : Math.max(first ? 0 : 1, Math.floor(left / REQUEST_ROW));
+  const fitting = (height: number) => Math.max(first ? 0 : 1, Math.floor(height / REQUEST_ROW));
+  // Those left out are always counted below, even where that line takes the place of one more.
+  const shown =
+    left === null ? 3 : fitting(left) < rows.length ? fitting(left - MORE_LINE) : rows.length;
   const hidden = rows.slice(shown);
-  const roomForMore =
-    left === null || left - Math.min(shown, rows.length) * REQUEST_ROW >= MORE_LINE;
+  const roomForMore = left === null || left - shown * REQUEST_ROW >= MORE_LINE;
   const hiddenBots = [...new Set(hidden.map((item) => ("botId" in item ? item.botId : item.id)))];
   const amount = `${hidden.length}${more ? "+" : ""}`;
   return (

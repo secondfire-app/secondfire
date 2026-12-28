@@ -79,6 +79,20 @@ it("opens the very request the person chose", async () => {
   expect(chosen.getAttribute("aria-current")).toBe("true");
 }, 15_000);
 
+it("counts the requests that do not fit, even where that takes the place of one more", async () => {
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1200);
+  // Under the request to read first there is room for three others, and not for a line as well.
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    return this.tagName === "LI" ? 190 : 385;
+  });
+  const bots = [...company, bot("phone", "Phone")];
+  standInServer({ bots, cards: bots.map((from) => card(from, `${from.name} asks`)) });
+  await openApp("/app");
+  await shows("5 wait for you", "Quotes asks", "Agenda asks", "Site asks", "2 more");
+}, 15_000);
+
 it("reads the requests again when the server says that a job changed", async () => {
   const server = standInServer({ bots: company });
   await openApp("/app");
