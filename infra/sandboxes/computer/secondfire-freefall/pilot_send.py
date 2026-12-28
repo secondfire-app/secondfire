@@ -12,6 +12,7 @@ import time
 from urllib.parse import quote, quote_plus, unquote_plus, urlsplit
 
 import page_secrets
+from pilot_client import tabs
 from pilot_draft import body, header
 
 # A hidden tab of Chromium's own. Only from there can its connections be closed.
@@ -25,6 +26,8 @@ CLOSES = """new Promise((heard) => {
 })"""
 
 
+# Its own setting «Preload pages», which opens connections ahead, and what turns QUIC off as it starts.
+AHEAD, NO_QUIC = "net.network_prediction_options", "--disable-quic"
 
 
 class Repeats(Exception):
@@ -41,7 +44,7 @@ def in_time(end):
 
 class Hidden:
     """A page of Chromium's own, open for as long as it is asked something."""
-    url, ready = None, "true"
+    url, ready, hidden = None, "true", True
 
     def __init__(self, client):
         self.client, self.target = client, None
@@ -49,7 +52,7 @@ class Hidden:
     def __enter__(self):
         try:
             self.target = self.client.call("Target.createTarget", {
-                "url": self.url, "background": True, "hidden": True})["targetId"]
+                "url": self.url, "background": True, "hidden": self.hidden})["targetId"]
             self.session = self.client.call(
                 "Target.attachToTarget", {"targetId": self.target, "flatten": True})["sessionId"]
             end = time.monotonic() + 3
@@ -92,6 +95,32 @@ class FreshConnections(Hidden):
             raise Repeats() from error
         if done is not True:
             raise Repeats()
+
+
+class Settings(Hidden):
+    """The settings of this very browser, in the profile it really uses. Chromium has no hidden tab for them."""
+    url, ready, hidden = "chrome://settings/", "typeof chrome.settingsPrivate === 'object'", False
+
+    def __exit__(self, *_):
+        """Back once its tab is gone, and nothing takes that one for the page in front."""
+        super().__exit__()
+        end = time.monotonic() + 3
+        while self.target in tabs(self.client):
+            in_time(end)
+            time.sleep(0.01)
+
+
+def sure_of(client):
+    """Before the first page: the browser that is open, however it was started, sends nothing on a connection opened
+    ahead and nothing over QUIC. Asked back from it, since a policy or an earlier start may say otherwise."""
+    with Settings(client) as settings:
+        try:
+            said = settings.ask(f"chrome.settingsPrivate.setPref({AHEAD!r}, 2)"
+                                f".then(() => chrome.settingsPrivate.getPref({AHEAD!r})).then(({{ value }}) => value)")
+        except (RuntimeError, TimeoutError) as error:
+            raise Repeats() from error
+    if said != 2 or NO_QUIC not in client.call("SystemInfo.getInfo")["commandLine"].split():
+        raise Repeats()
 
 
 # ------------------------------------------------------------------------------------ a saved login

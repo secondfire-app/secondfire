@@ -233,6 +233,9 @@ COPY --chmod=755 control.py /usr/local/bin/rakazo-computer-control
 # Tells the supervisor this control service accepts scrolls aimed at a point and sideways
 # scrolls; it sends those to older images through its fallback instead.
 LABEL rakazo.control.aimedScroll="1"
+# SECONDFIRE: freefall-engine
+# Tells the supervisor that a job of Pilot here first makes sure that its browser sends nothing again by itself.
+LABEL secondfire.pilot.once="1"
 COPY --from=capture-builder /build/librakazo-xcapture.so /usr/local/lib/librakazo-xcapture.so
 COPY --chmod=755 rakazo-browser /usr/local/bin/rakazo-browser
 COPY --chmod=755 rakazo-browser-egress /usr/local/bin/rakazo-browser-egress
