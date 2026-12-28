@@ -99,6 +99,28 @@ def close_tabs(client, targets, within_s):
     return targets - left
 
 
+class Line:
+    """The connection to the browser. The time that is left is asked for here, as a word is written and before each part of
+    one is read: what comes before that takes time as well."""
+
+    def __init__(self, sock, client):
+        self.sock, self.client = sock, client
+
+    def sendall(self, data):
+        self.sock.settimeout(in_time(self.client.limit) if self.client.limit else 10)
+        self.client.broken = True
+        self.sock.sendall(data)
+        self.client.broken = False
+
+    def recv(self, size):
+        if self.client.end:
+            self.sock.settimeout(min(self.sock.gettimeout() or 10, in_time(self.client.end)))
+        return self.sock.recv(size)
+
+    def __getattr__(self, name):
+        return getattr(self.sock, name)
+
+
 class PilotClient(page_secrets.CdpClient):
     gate = None
 
@@ -108,9 +130,14 @@ class PilotClient(page_secrets.CdpClient):
         # `reads`: the tab whose page is asked something just now.
         self._then, self.beat, self.reads = {}, beat, None
         # `end`: past it nothing is written or read. `by`: the same for the next command alone, and not for its answer.
+        # `limit`: which of them holds for what is written now.
         # `broken`: one was not written whole, so the browser may have understood anything, and hears nothing more.
-        self.end = self.by = None
+        self.end = self.by = self.limit = None
         self.broken = False
+
+    def connect(self, *args):
+        super().connect(*args)
+        self._sock = Line(self._sock, self)
 
     def call(self, *args, by=None, **more):
         self.beat()
@@ -120,14 +147,10 @@ class PilotClient(page_secrets.CdpClient):
         return super().call(*args, **more)
 
     def _send(self, opcode, payload):
-        end, self.by = self.by or self.end, None
+        self.limit, self.by = self.by or self.end, None
         if self.broken:
             raise RuntimeError("Nothing more can be said to the browser")
-        if end:
-            self._sock.settimeout(in_time(end))
-        self.broken = True
         super()._send(opcode, payload)
-        self.broken = False
 
     def listen(self, seconds):
         """Hear what the browser says, without asking it anything. Waits for the first word at most this long."""
@@ -154,8 +177,6 @@ class PilotClient(page_secrets.CdpClient):
         return number
 
     def _read_frame(self):
-        if self.end:
-            self._sock.settimeout(in_time(self.end))
         frame = super()._read_frame()
         answer = self._then and re.match(rb'\{"id":\s*(\d+)', frame)
         then = answer and self._then.pop(int(answer.group(1)), None)

@@ -128,10 +128,14 @@ export async function pilotLoginTurn(
     SELECT trying FROM pilot_logins WHERE ${thisYes(run, yes.grant)} FOR UPDATE`;
   if (!row) return;
   if (row.trying) {
-    // Nothing of a job leaves its computer any more eleven minutes after its own ten.
+    // Nothing of a job leaves its computer any more eleven minutes after its own ten. One that was stopped is over once
+    // its computer is known to be off.
     const open = await tx.$queryRaw<unknown[]>`
-      SELECT 1 FROM pilot_work WHERE effect_id = ${row.trying}
-        AND expires_at + interval '11 minutes' > clock_timestamp()`;
+      SELECT 1 FROM external_effects e
+      LEFT JOIN pilot_work w ON w.effect_id = e.id
+      LEFT JOIN secondfire_pilot_runs p ON p.run_id = e."runId" AND p.browser->>'job' = e.id
+      WHERE e.id = ${row.trying} AND coalesce(
+        w.expires_at + interval '11 minutes' > clock_timestamp(), p.browser ? 'id')`;
     if (open.length) return;
     const cut = { ...login, grant: yes.grant, came: "unknown" } as const;
     if (await settlePilotLogin(tx, run, job, cut, row.trying)) return;

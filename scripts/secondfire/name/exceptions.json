@@ -868,7 +868,7 @@
   "apps/web/server/screen-proxy.test.ts": "6 77f795e4397f5f2f280e4ef6a9e2160d06ba95b61daada02b0b0147c5a1f87c6 existing client or data fixture",
   "apps/web/server/secondfire-brand.ts": "1 249338819cfb162d2cfd1cb8ab5738d04593da90f9ea2a636d57cad2ca36d0bd lookup key or build-time brand substitution",
   "apps/web/server/secondfire-pilot-screen.ts": "1 12bb46a065aa7e7ec88258446967270a93a111dc34b205cfa0e599ef1d5ce555 published page or preload API",
-  "apps/web/server/secondfire-screen-visitor.test.ts": "2 5ea59111aeece313ec65d22bd4502167058b03cd846f5b6118c8b2aefe85149b existing client or data fixture",
+  "apps/web/server/secondfire-screen-visitor.test.ts": "3 96bd7d2f163eddeda10913b5f25a7f9d24eebcebe85ee1afe72f1602a79c396b existing client or data fixture",
   "apps/web/server/standalone-server.test.ts": "3 b1cceac818c20a575d1e2835773447948512892fa61c0e4569884aaf4a009ad7 existing client or data fixture",
   "apps/web/server/standalone-server.ts": "1 69c49404a6babb8efb887140a7e1cfe58e00755630beb416ff5925ead3e14526 persisted identifier or shared protocol",
   "apps/web/server/vite-config.test.ts": "3 3925a9dd87f1087e5a49c4324940defd494b7314b19a2d8c9e535654a6a239f3 existing client or data fixture",

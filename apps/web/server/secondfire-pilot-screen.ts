@@ -79,7 +79,9 @@ export function askPilotScreen(
   visit: PilotVisit | undefined,
 ): { headers?: Record<string, string>; body?: Pick<PilotVisit, "use"> } {
   if (!visit || !isPilotScreen(url, secret)) return {};
-  const { use, cookies, key } = visit;
+  const { use, cookies } = visit;
+  // Only opening the page needs the key. Whatever is asked again later goes by the person and what they may see.
+  const key = use === "page" && visit.key;
   if (!isScreenPage(url)) return { body: { use } };
   return {
     body: { use },
@@ -100,7 +102,7 @@ export const pilotScreenHeaders = (url: string | undefined, secret: string): Out
 
 /** The computer sends whoever looks at Pilot's screen nowhere else: a phone may take what it shows along. */
 export function staysHere(headers: IncomingHttpHeaders, url: string | undefined, secret: string) {
-  if (isPilotScreen(url, secret)) delete headers.location;
+  if (isPilotScreen(url, secret)) for (const name of ["location", "refresh"]) delete headers[name];
   return headers;
 }
 
