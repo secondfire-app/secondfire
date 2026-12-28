@@ -13,7 +13,7 @@ function did({ action, control, byPerson, yesEnded }: PilotHistoryEntry) {
   if (yesEnded)
     return t({
       message:
-        "“Always allow” has ended for this site: it asked for the password again in two jobs in a row. You will be asked before the next sign-in.",
+        "“Always allow” has ended for this site: in two jobs in a row the sign-in could not be verified. You will be asked before the next sign-in.",
       context: "Pilot history",
     });
   const name =

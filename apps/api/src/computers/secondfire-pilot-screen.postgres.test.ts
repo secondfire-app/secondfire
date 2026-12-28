@@ -641,6 +641,33 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
       await expect(takeBack({ grantId }, colleague)).rejects.toMatchObject(none);
       await expect(takeBack({ site: "https://a.example" })).rejects.toMatchObject(none);
       expect(await left()).toEqual([{ grant_id: grantId }]);
+      // A page left open from before it was turned off still shows both kinds.
+      const site = "https://b.example";
+      await system.$executeRaw`
+        INSERT INTO secondfire_freefall_allow_rules (space_id, user_id, bot_id, action_kind, sites)
+        VALUES (${spaceId}, ${owner}, ${botId}, 'browser_act', ARRAY[${site}])`;
+      const link = await system.vaultCredentialBot.create({
+        data: { credentialId: id, userId: owner, spaceId, botId },
+      });
+      await system.$executeRaw`
+        INSERT INTO pilot_sign_ins (link_id, space_id, bot_id, user_id, saved_at, activation, job, yes_id, grant_id)
+        VALUES (${link.id}, ${spaceId}, ${botId}, ${owner}, ${login.updatedAt}, 'on', 'before', ${grantId}, ${grantId})`;
+      const all = async () => ({
+        yes: await left(),
+        kept: await system.$queryRaw`SELECT link_id, grant_id FROM pilot_sign_ins WHERE bot_id = ${botId}`,
+        rules: await system.$queryRaw`
+          SELECT action_kind, sites FROM secondfire_freefall_allow_rules WHERE bot_id = ${botId}`,
+      });
+      const before = await all();
+      expect(before).toMatchObject({ kept: [{ grant_id: grantId }], rules: [{ sites: [site] }] });
+      for (const flag of ["SECONDFIRE_PILOT", "SECONDFIRE_COMPUTER_LAB"]) {
+        vi.stubEnv(flag, "0");
+        for (const shown of [{ grantId }, { site }, {}])
+          await expect(takeBack(shown)).rejects.toMatchObject(none);
+        vi.stubEnv(flag, "1");
+      }
+      expect(await all()).toEqual(before);
+      expect(await takeBack({ site })).toEqual({ ok: true });
       expect(await takeBack({ grantId })).toEqual({ ok: true });
       expect(await left()).toEqual([]);
       await expect(takeBack({ grantId })).rejects.toMatchObject(none);

@@ -60,7 +60,7 @@ This is a test of a controlled document. An arbitrary application can run its ow
 - Pilot's computer can reach any address the server can, also on a private network.
 - One person can take all the places for the computers of Pilot.
 - On the web a link to Pilot's screen is tied to the browser that got it, but not yet the connection which that page opens.
-- Pilot knows that a login got in only on a site that sends the browser from the address of the job to a page that asks for the password, and then gives that very address. On any other site a second question for the password in the same job, for example before a payment, is a doubt: Pilot does not send the login again there, and the person goes on by themselves. «Always allow» stays the first time, and ends when that happens in [two jobs in a row](#a-saved-login).
+- Pilot knows that a login got in only on a site that sends the browser from the address of the job to a page that asks for the password, and then gives that very address. On any other site a second question for the password in the same job, for example before a payment, is a doubt: Pilot does not send the login again there, and the person goes on by themselves. «Always allow» stays the first time, and ends after a doubt in [two jobs in a row](#a-saved-login).
 - A site that says only in words that the login was wrong, with an answer that looks good, no field for the password and no field marked as wrong, is not understood. Pilot says that it sent the login, no more. «Always allow» stays, so **on such a site a wrong password goes out once in every job**, until somebody reads the page and takes the yes back. To end the yes there by itself would end it also on the sites where the login works and nothing proves it.
 - A value that a site gave just now and that looks like a word or a number of the page, such as `scuro` or `2027`, is not hidden in what the bot reads. The sign-in it belongs to is not kept.
 - A server that stops right as a site refuses a saved login never hears of the refusal. The next job takes that login for a doubt, so it may try once more.
@@ -162,7 +162,7 @@ Each yes for good has a name of its own (`grant_id`), new each time one is given
 | --- | --- |
 | The person takes it back in the settings | The name of the yes that the list showed. An old page takes back nothing that was given since |
 | The site refuses the login | The name of the yes the job went by |
-| In two jobs in a row nothing shows that the login got in, and the site asks for the password again | The name of the yes the job went by. The count is on that yes |
+| Two jobs in a row end with [a doubt](#a-saved-login) about the login | The name of the yes the job went by. The count is on that yes |
 | The person says «Always allow» again | The new one takes the place of the old one, with a new name |
 | The login is changed, removed, taken from the bot or set to ask each time | The login and its last change |
 | The organization allows no «Always allow» | All of them stop counting |
@@ -193,7 +193,7 @@ What it means for «Always allow» is decided in one place too (`settlePilotLogi
 
 - **A refusal** ends it at once, with what was kept.
 - **A doubt** does not. It is a doubt when the site asks for the password again in a job that used the login, or what was kept of it, and nothing confirmed it, when its page marks a field as wrong right after the login, or when the login is unknown or was cut off. In that job no login goes by itself any more, what was kept is deleted, and the person goes on.
-- **Two jobs in a row** with a doubt end it, because each try more can lock the account. The history of that job says «“Always allow” has ended for this site: it asked for the password again in two jobs in a row. You will be asked before the next sign-in.», and the bot says so as well.
+- **Two jobs in a row** with a doubt end it, because each try more can lock the account. The history of that job says «“Always allow” has ended for this site: in two jobs in a row the sign-in could not be verified. You will be asked before the next sign-in.», and the bot says so as well.
 - **A login that was only tried**, on a page that says nothing of the kind, is no doubt. How many of them may follow each other has no limit.
 - **A confirmed login** starts the count again, and so does a new yes. A job in between that proves nothing does not.
 - **A kept sign-in that a site forgets** after some days is no doubt when it had held: a later job got the page that had been turned away.

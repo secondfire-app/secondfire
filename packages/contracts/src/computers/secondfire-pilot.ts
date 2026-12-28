@@ -113,7 +113,7 @@ export const PilotHistoryEntrySchema = z.object({
   ]),
   /**
    * With `login` and `skipped`, which is what an older app shows: «Always allow» for it ended, because in two jobs in a
-   * row its site asked for the password again.
+   * row nobody could tell whether the login had got in.
    */
   yesEnded: z.literal(true).optional(),
   /** The yes it had: the one that started the work, one of its own, or a standing one. */

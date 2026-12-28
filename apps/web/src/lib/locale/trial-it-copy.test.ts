@@ -407,7 +407,7 @@ it("tells what Pilot did, how it ended and who said yes", () => {
   );
   expect(line({ action: "login", yesEnded: true, result: "skipped" })).toMatchObject({
     action:
-      "“Consenti sempre” non vale più per questo sito: ha chiesto di nuovo la password in due lavori di fila. La prossima volta te lo chiedo prima di entrare.",
+      "“Consenti sempre” non vale più per questo sito: in due lavori di fila non ho potuto verificare l'accesso. La prossima volta te lo chiedo prima di entrare.",
     result: "",
   });
   expect(line({ action: "open", byPerson: true, result: "done" })).toMatchObject({
