@@ -3573,6 +3573,32 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       ]);
     });
 
+    it("lets no other job go by the yes until the one that found a doubt there is surely over", async () => {
+      const id = await save();
+      signInPage();
+      await first(asksOnceMore);
+      let other: Awaited<ReturnType<typeof beside>> | undefined;
+      let login: Awaited<ReturnType<typeof atWork>>["login"] | undefined;
+      const went: boolean[] = [];
+      // Its browser is closed here, and that is not written yet.
+      page.ended = async () => {
+        const at = await atWork(id);
+        ({ login } = at);
+        other = await beside(at);
+        went.push(await goes(other, login));
+        return {};
+      };
+      expect(await next(() => said({}))).toMatchObject({ alone: 1, asked: false });
+      page.ended = undefined;
+      went.push(await goes(other!, login!));
+      expect(went).toEqual([false, true]);
+      // With the doubt before that one gone, its own is the first.
+      const [yes] = await pilotLogins(system, actor());
+      const used = { ...login!, grant: yes!.grantId!, came: "unknown" as const };
+      expect(await settlePilotLogin(system, other!.run, other!.job, used)).toBe(false);
+      expect(await pilotLogins(system, actor())).toHaveLength(1);
+    });
+
     /** Another job of the same person and bot, on another computer. Its run holds up none of the chat. */
     const beside = async ({ run, job }: Awaited<ReturnType<typeof atWork>>) => {
       const [id, effect] = [randomUUID(), randomUUID()];
