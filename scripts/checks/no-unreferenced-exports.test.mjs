@@ -26,15 +26,16 @@ test("flags an export only its own file mentions", () => {
 });
 
 test("the baseline matches today's unreferenced exports", () => {
-  const baseline = adjustedList("no-unreferenced-exports", readBaseline()); // SECONDFIRE: map
   const current = findUnreferenced();
+  const found = new Set(current);
+  const baseline = adjustedList("no-unreferenced-exports", readBaseline(), found); // SECONDFIRE: map
   const allowed = new Set(baseline);
   assert.deepEqual(
     current.filter((entry) => !allowed.has(entry)),
     [],
     "No other file mentions these exports. Delete the code if nothing uses it, or drop `export` if only its own file does.",
   );
-  const found = new Set(current);
+  // SECONDFIRE: map — use the same set for local and upstream entries.
   assert.deepEqual(
     baseline.filter((entry) => !found.has(entry)),
     [],

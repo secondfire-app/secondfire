@@ -5,10 +5,13 @@ import { count } from "./ratchets/max-file-lines.mjs";
 import { slack, violations } from "./ratchets.mjs";
 
 test("upstream additions survive and redundant local changes fail", () => {
+  const found = new Set(["a", "b", "c"]);
   const changes = { add: ["b"], remove: ["d"] };
-  assert.deepEqual(adjustedList("cycle", ["a", "c", "d"], changes), ["a", "b", "c"]);
-  assert.throws(() => adjustedList("cycle", ["b", "d"], changes), /redundant addition/);
-  assert.throws(() => adjustedList("cycle", ["c"], changes), /unused removal/);
+  assert.deepEqual(adjustedList("cycle", ["a", "c", "d"], found, changes), ["a", "b", "c"]);
+  assert.throws(() => adjustedList("cycle", ["b", "d"], found, changes), /redundant addition/);
+  assert.throws(() => adjustedList("cycle", ["c"], found, changes), /unused removal/);
+  assert.throws(() => adjustedList("cycle", ["d"], new Set(), changes), /unused addition/);
+  assert.throws(() => adjustedList("cycle", ["d"], new Set(["d"]), changes), /obsolete removal/);
 });
 
 test("an upstream limit change carries the same local offset", () => {

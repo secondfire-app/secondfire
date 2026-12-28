@@ -1,6 +1,5 @@
 // Freezes the package layering by walking the imports of every tracked source file. Violations
 // that predate a rule are frozen in import-boundaries.allowlist.json; anything new fails.
-
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -483,8 +482,8 @@ const violations = [
 const allowlist = JSON.parse(readFileSync(path.join(root, ALLOWLIST_FILE), "utf8"));
 
 for (const [rule, { title, fix }] of Object.entries(RULES)) {
-  const allowed = adjustedList(rule, allowlist[rule] ?? []); // SECONDFIRE: map
   const found = new Set(violations.filter((violation) => violation.rule === rule).map(entry));
+  const allowed = adjustedList(rule, allowlist[rule] ?? [], found); // SECONDFIRE: map
   const list = (lines) => lines.map((line) => `  ${line}`).join("\n");
   test(title, () => {
     const fresh = [...found].filter((line) => !allowed.includes(line)).sort();

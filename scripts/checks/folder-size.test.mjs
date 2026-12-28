@@ -8,10 +8,10 @@ import { folderCounts, LIMIT, oversized, readBaseline, trackedFiles } from "./fo
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 const counts = folderCounts(trackedFiles(root));
-const baseline = adjustedLimits("folder-size", readBaseline(), counts, LIMIT); // SECONDFIRE: map
+const folderLimits = adjustedLimits("folder-size", readBaseline(), counts, LIMIT); // SECONDFIRE: map
 
 test(`no folder holds more than ${LIMIT} code files, or its frozen count`, () => {
-  const over = oversized(counts, baseline);
+  const over = oversized(counts, folderLimits); // SECONDFIRE: map
   assert.deepEqual(
     over,
     [],
@@ -20,6 +20,7 @@ test(`no folder holds more than ${LIMIT} code files, or its frozen count`, () =>
 });
 
 test("the baseline only freezes folders past the limit, in order", () => {
+  const baseline = folderLimits; // SECONDFIRE: map
   const folders = Object.keys(baseline);
   assert.deepEqual(folders, [...folders].sort(), "Keep the baseline sorted");
   for (const [folder, allowed] of Object.entries(baseline)) {

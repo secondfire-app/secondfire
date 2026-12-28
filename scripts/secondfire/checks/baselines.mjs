@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const limits = JSON.parse(readFileSync(new URL("./limits.json", import.meta.url), "utf8"));
 // The export scanner treats identifiers in tracked JSON as references.
 const lists = JSON.parse(readFileSync(new URL("./lists.txt", import.meta.url), "utf8"));
 
-export function adjustedList(name, upstream, changes = lists[name]) {
+export function adjustedList(name, upstream, found, changes = lists[name]) {
   if (!changes) return upstream;
   assert.deepEqual(
     upstream,
@@ -14,6 +14,10 @@ export function adjustedList(name, upstream, changes = lists[name]) {
   );
   const entries = new Set(upstream);
   for (const entry of changes.remove) {
+    if (found.has(entry))
+      throw new Error(
+        `Delete obsolete removal from scripts/secondfire/checks/lists.txt (${name}): ${entry}`,
+      );
     if (!entries.delete(entry))
       throw new Error(
         `Delete unused removal from scripts/secondfire/checks/lists.txt (${name}): ${entry}`,
@@ -23,6 +27,10 @@ export function adjustedList(name, upstream, changes = lists[name]) {
     if (entries.has(entry))
       throw new Error(
         `Delete redundant addition from scripts/secondfire/checks/lists.txt (${name}): ${entry}`,
+      );
+    if (!found.has(entry))
+      throw new Error(
+        `Delete unused addition from scripts/secondfire/checks/lists.txt (${name}): ${entry}`,
       );
     entries.add(entry);
   }
@@ -34,7 +42,7 @@ export function adjustedLimits(name, upstream, found, fallback = 0) {
   const keys = Object.keys(upstream);
   assert.deepEqual(keys, [...keys].sort(), "Keep upstream limits sorted");
   const result = { ...upstream };
-  for (const [file, offset] of Object.entries(limits[name] ?? {})) {
+  for (const [file, offset] of Object.entries(limits[name])) {
     result[file] = (upstream[file] ?? fallback) + offset;
     if (result[file] < 0)
       throw new Error(`Review ${name} offset for ${file} in scripts/secondfire/checks/limits.json`);
@@ -45,7 +53,10 @@ export function adjustedLimits(name, upstream, found, fallback = 0) {
     for (const [file, offset] of Object.entries(limits["shared-file-lines"])) {
       const expected = (upstream[file] ?? 0) + offset;
       const actual = found.get(file)?.length ?? 0;
-      result[file] = Math.max(expected - 3, Math.min(expected + 3, actual));
+      result[file] =
+        actual === 0 && !existsSync(file)
+          ? expected
+          : Math.max(expected - 3, Math.min(expected + 3, actual));
     }
   }
   return Object.fromEntries(

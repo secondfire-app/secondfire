@@ -114,7 +114,7 @@ for (const rule of rules) {
 
   // A fixed violation left in the baseline would let a new one back in unnoticed.
   test(`${rule.name}: baseline allows no more than the code has`, () => {
-    const loose = slack(limits, found.get(rule.name));
+    const loose = slack(limits, found.get(rule.name)); // SECONDFIRE: map
     if (loose.length === 0) return;
     const failure = new Error(
       [
