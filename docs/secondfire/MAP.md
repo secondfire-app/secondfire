@@ -852,7 +852,7 @@ The map check and tests that run Git in disposable checkouts strip inherited `GI
 
 **Decision.** Request of 10 December 2026 to record the differences and keep the features separate. The project wiki, `wiki/decisioni.md`, records on 9 December 2026 the rule to follow upstream.
 
-The GitHub workflow runs `pnpm check`, `pnpm exec tsrs -p scripts/secondfire/checks/tsconfig.json`, `pnpm lint` and `pnpm checks` on every pull request and active branch push. Only pushes save the shared typecheck cache. The extra project includes tests and unimported files in the three Secondfire source trees without a Turbo check. It uses the web client’s asset declarations and the array APIs used by the runtime tests.
+The GitHub workflow runs `pnpm check`, `pnpm exec tsrs -p scripts/secondfire/checks/tsconfig.json`, `pnpm lint` and `pnpm checks` on every pull request and active branch push. Only pushes save the shared typecheck cache. The extra project includes tests and unimported files in the three Secondfire source trees without a Turbo check. It uses the web client’s asset declarations and the array APIs used by the runtime tests. Like the API project, it checks sources without generating declarations. These three workspaces export source files directly.
 
 Review existing shims on every release. Remove resolved entries from `compatibility.json` and `findings.json`. Findings match by rule, path, line number and source line fingerprint, including repeated hits. Check the source before updating a moved line. New findings fail even in a listed file.
 
