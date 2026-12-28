@@ -35,7 +35,7 @@ test("the baseline matches today's unreferenced exports", () => {
     [],
     "No other file mentions these exports. Delete the code if nothing uses it, or drop `export` if only its own file does.",
   );
-  // SECONDFIRE: map — use the same set for local and upstream entries.
+  // SECONDFIRE: map
   assert.deepEqual(
     baseline.filter((entry) => !found.has(entry)),
     [],

@@ -894,7 +894,7 @@ Run `node --test scripts/checks/secondfire-findings.test.mjs scripts/checks/comp
 - `scripts/checks/compat-shims.test.mjs` — Compares the exact list of outstanding upgrade paths.
 - `packages/auth/src/phone-pairing.ts` — Keeps the stored session prefix private after the compatibility test switched to a literal fixture.
 - `scripts/checks/import-boundaries.test.mjs` — Applies the local import exceptions.
-- `scripts/checks/no-unreferenced-exports.test.mjs` — Applies the local export exceptions.
+- `scripts/checks/no-unreferenced-exports.test.mjs` — Checks local and upstream export entries against the same set of unused exports.
 - `scripts/checks/folder-size.test.mjs` — Adds the local folder offsets.
 - `scripts/checks/ratchets.test.mjs` — Accepts only the recorded findings for each rule.
 - `AGENTS.md` — Makes the map the starting point for every model.
