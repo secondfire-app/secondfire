@@ -1269,11 +1269,21 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
       async (tx) => {
         await tx.$queryRaw`SELECT id FROM threads WHERE id = ${chat.threadId} FOR UPDATE`;
         locked.resolve();
-        await someoneWaitsOnALock();
+        // Only Resume waits on this send. Other sessions can read or write marks concurrently.
+        const resumePid = await vi.waitFor(
+          async () => {
+            const waiters = await tx.$queryRaw<{ pid: number }[]>`
+              SELECT pid FROM pg_locks
+              WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))`;
+            expect(waiters).toHaveLength(1);
+            return waiters[0]!.pid;
+          },
+          { timeout: 10_000 },
+        );
         // Resume waits for the chat before it writes its row: a cycle would need it the other way.
         const [row] = await tx.$queryRaw<{ held: bigint }[]>`
           SELECT count(*) AS held FROM pg_locks
-          WHERE relation = 'secondfire_chat_send_queue_marks'::regclass AND pid <> pg_backend_pid()`;
+          WHERE relation = 'secondfire_chat_send_queue_marks'::regclass AND pid = ${resumePid}`;
         resumeHeldItsRow = Number(row!.held);
         await tx.$executeRaw`
           INSERT INTO secondfire_chat_send_queue_marks (thread_id, user_id, space_id)

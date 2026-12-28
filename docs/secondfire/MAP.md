@@ -2661,7 +2661,7 @@ On mount, the composer removes obsolete per-tab queue entries as described in [c
 
 - `apps/api/src/threads/secondfire-chat-send-queue-routes.postgres.test.ts`
 - `apps/api/src/threads/secondfire-chat-send-queue-routes.ts`
-- `apps/api/src/threads/secondfire-chat-send-queue-service.postgres.test.ts`
+- `apps/api/src/threads/secondfire-chat-send-queue-service.postgres.test.ts` — The resume lock-order test checks only the session blocked by the concurrent send.
 - `apps/api/src/threads/secondfire-chat-send-queue-service.ts`
 - `apps/api/src/threads/secondfire-chat-send-queue.postgres.test.ts`
 - `apps/api/src/threads/secondfire-chat-send-queue.ts`
