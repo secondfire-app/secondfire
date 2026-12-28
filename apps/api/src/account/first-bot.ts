@@ -98,11 +98,14 @@ async function createFirstBot(deps: FirstBotDeps, actor: Actor): Promise<string 
     if (error instanceof BotCreationLockedError) return null;
     throw error;
   }
-  deps.analytics?.capture(
-    actor.userId,
-    { name: "primary_bot_created" },
-    { id: bot.id, at: new Date() },
-  );
+  if (bot.isPrimary) {
+    // SECONDFIRE: brand
+    deps.analytics?.capture(
+      actor.userId,
+      { name: "primary_bot_created" },
+      { id: bot.id, at: new Date() },
+    );
+  }
   // Each runs at most once per thread, and in this order: the focus card waits for an intro run
   // that is already committed, so a concurrent call cannot leave both openers. A bot that is
   // only found is left as it is, since whoever created it greets it.

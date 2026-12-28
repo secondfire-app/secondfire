@@ -681,6 +681,7 @@ describePostgres("direct run dispatch (PostgreSQL)", () => {
       error: expect.any(String),
     });
     expect(enqueue).toHaveBeenCalledOnce();
+    await system.run.update({ where: { id: run.id }, data: { status: "completed" } }); // SECONDFIRE: single-turn-chat
   });
 
   it("fences both stale writes after takeover (NoStaleFinalize, NoStaleRequeue)", async () => {
@@ -721,6 +722,7 @@ describePostgres("direct run dispatch (PostgreSQL)", () => {
         leaseOwner: String(expected.leaseOwner),
         leaseFence: expected.leaseFence,
       });
+      await system.run.update({ where: { id: run.id }, data: { status: "completed" } }); // SECONDFIRE: single-turn-chat
     }
   });
 

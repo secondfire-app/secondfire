@@ -67,11 +67,7 @@ describe("ensureFirstBot", () => {
         spawnKey: FIRST_BOT_SPAWN_KEY,
       }),
     );
-    expect(deps.analytics.capture).toHaveBeenCalledWith(
-      actor.userId,
-      { name: "primary_bot_created" },
-      { id: "chief-new", at: expect.any(Date) },
-    );
+    expect(deps.analytics.capture).not.toHaveBeenCalled(); // SECONDFIRE: brand
     expect(deps.introduce).toHaveBeenCalledWith(actor, { id: "chief-new" });
     expect(deps.promptFocus).toHaveBeenCalledWith(actor, "chief-new");
     // The card checks for the intro run, so the run is committed first.
