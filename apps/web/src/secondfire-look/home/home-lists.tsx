@@ -1,0 +1,170 @@
+import { i18n } from "@lingui/core";
+import { Trans, useLingui } from "@lingui/react/macro";
+import type { Routine, RunActivityRow } from "@secondfire/contracts";
+import { canRetryRun, normalizeRunError, runErrorOffersRetry } from "@secondfire/core";
+import { activityPreview } from "@secondfire/i18n/activity";
+import { cronLabels } from "@secondfire/i18n/cron";
+import { translateRunError } from "@secondfire/i18n/run-error";
+import { endedText } from "@secondfire/i18n/secondfire-home";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@secondfire/ui-web";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { useQueryUserId, useSave } from "../../lib/query/query";
+import { spaceChanged } from "../../lib/query/space-changes";
+import { routineTriggerSummary } from "../../pages/routines/RoutineList";
+import { useLookQueries, useWindowSpaceId } from "../look-reads";
+import { useOnline } from "../online";
+import { BotFace, ChatFace, chatName, chatPath, Dot, Row } from "./parts";
+import type { HomeModel } from "./use-home";
+import { FinishedRows, routinePath, StartRow } from "./work-tiles";
+
+export type HomeListName = "finished" | "automations" | "failed";
+
+/** The whole of a list that a tile shows only in part, from what Home has already read. */
+export function HomeListDialog({
+  list,
+  home,
+  now,
+  onClose,
+}: {
+  list: HomeListName;
+  home: HomeModel;
+  now: Date;
+  onClose: () => void;
+}) {
+  return (
+    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
+      <DialogContent className="look-list" data-testid={`home-list-${list}`}>
+        <DialogHeader>
+          <DialogTitle>
+            {list === "finished" ? (
+              <Trans>Last finished chats</Trans>
+            ) : list === "automations" ? (
+              <Trans>Automations</Trans>
+            ) : (
+              <Trans>Jobs that did not succeed today</Trans>
+            )}
+          </DialogTitle>
+        </DialogHeader>
+        {list === "finished" ? <FinishedRows home={home} now={now} /> : null}
+        {list === "automations" ? <AllAutomations home={home} now={now} /> : null}
+        {list === "failed" ? <FailedJobs home={home} now={now} /> : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AllAutomations({ home, now }: { home: HomeModel; now: Date }) {
+  const { late, today, tomorrow, later } = home.starts;
+  const timed = [...today, ...tomorrow, ...later];
+  const listed = new Set([...late, ...timed].map(({ routine }) => routine.id));
+  const labels = cronLabels(i18n.locale);
+  const when = (routine: Routine) => routineTriggerSummary(routine, labels, i18n.locale);
+  const line = (botId: string, routine: Routine) => (
+    <>
+      {home.botById.get(botId)?.name}
+      <Dot />
+      {when(routine)}
+    </>
+  );
+  // Those that wait for an event have no time to show, and the paused ones go last.
+  const untimed = home.routines
+    .flatMap(({ botId, routines }) => routines.map((routine) => ({ botId, routine })))
+    .filter(({ routine }) => !listed.has(routine.id))
+    .sort((a, b) => Number(b.routine.active) - Number(a.routine.active));
+  return (
+    <ul>
+      {late.map((start) => (
+        <StartRow key={start.routine.id} start={start} home={home} now={now} late />
+      ))}
+      {timed.map((start) => (
+        <StartRow
+          key={start.routine.id}
+          start={start}
+          home={home}
+          now={now}
+          detail={line(start.botId, start.routine)}
+        />
+      ))}
+      {untimed.map(({ botId, routine }) => (
+        <Row
+          key={routine.id}
+          to={routinePath({ botId, routine })}
+          face={<BotFace bot={home.botById.get(botId)} size={26} />}
+          title={routine.name}
+          detail={line(botId, routine)}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function FailedJobs({ home, now }: { home: HomeModel; now: Date }) {
+  const { failed } = home.jobs;
+  // One that runs again leaves the list, and the last one leaves this behind.
+  if (failed.length === 0)
+    return (
+      <p className="look-quiet">
+        <Trans>No job is left to retry.</Trans>
+      </p>
+    );
+  return (
+    <ul>
+      {failed.map((run) => (
+        <FailedJob key={run.runId} run={run} home={home} now={now} />
+      ))}
+    </ul>
+  );
+}
+
+/** Why a job stopped, read only once the person asks, and a retry where the chat offers one too. */
+function FailedJob({ run, home, now }: { run: RunActivityRow; home: HomeModel; now: Date }) {
+  const { t } = useLingui();
+  const queries = useLookQueries();
+  const spaceId = useWindowSpaceId();
+  const userId = useQueryUserId();
+  const online = useOnline();
+  const chat = run.groupId ? { groupId: run.groupId } : { botId: run.botId };
+  const thread = useQuery(queries.threads.get.queryOptions({ input: chat }));
+  const last = thread.data?.run?.id === run.runId ? thread.data.run : null;
+  const error = last?.error ? normalizeRunError(last.error, translateRunError, i18n.locale) : null;
+  const retry = useSave({
+    spaceId,
+    save: (_, rpc) => rpc.threads.retry({ ...chat, runId: run.runId }),
+    failed: t`Could not retry the job`,
+    onSaved: () => spaceChanged("runs"),
+  });
+  const canRetry = canRetryRun(last, userId) && (!error || runErrorOffersRetry(error));
+  const reading = thread.isPending && thread.fetchStatus === "fetching";
+  return (
+    <li className="look-failed-job">
+      <Link className="look-row" to={chatPath(run)}>
+        <ChatFace run={run} chats={home} size={28} />
+        <span className="look-row-text">
+          <b>{activityPreview(run)}</b>
+          <span>
+            {chatName(run, home)}
+            {reading ? null : (
+              <>
+                <Dot />
+                {error?.summary ?? <Trans>The reason is in the chat.</Trans>}
+              </>
+            )}
+          </span>
+        </span>
+        <time dateTime={run.updatedAt}>{endedText(run.updatedAt, now)}</time>
+      </Link>
+      {canRetry ? (
+        <button
+          type="button"
+          className="look-button"
+          data-tone="open"
+          disabled={retry.pending || !online}
+          onClick={() => retry.run()}
+        >
+          {retry.pending ? <Trans>Retrying…</Trans> : <Trans>Retry</Trans>}
+        </button>
+      ) : null}
+    </li>
+  );
+}

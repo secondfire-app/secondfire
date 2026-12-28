@@ -1,0 +1,120 @@
+import type { Bot, Group, RunActivityRow, Space } from "@secondfire/contracts";
+import { ROUTINE_MENTION_BATCH_MAX } from "@secondfire/contracts";
+import { homeJobs, homeStarts, needsYou } from "@secondfire/core/secondfire-home";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useLab } from "../../lib/use-lab";
+import { cardsQuery, rosterQuery, useLookQueries } from "../look-reads";
+
+/** Whether what a tile shows was read, and when. */
+export type Reading = {
+  /** Never read yet: the answer is on its way, or nothing will bring it without a new try. */
+  missing: "waiting" | "failed" | null;
+  /** The last try failed, so what shows is from `at`. */
+  old: boolean;
+  at: number;
+  retry: () => void;
+};
+
+// Without a network a read waits instead of failing, and with nothing read before it that is the same.
+const isStuck = (read: UseQueryResult<unknown>) =>
+  read.isError || (read.data === undefined && read.fetchStatus === "paused");
+
+function readingOf(...reads: UseQueryResult<unknown>[]): Reading {
+  const stuck = reads.some(isStuck);
+  const missing = reads.some((read) => read.data === undefined);
+  return {
+    missing: missing ? (stuck ? "failed" : "waiting") : null,
+    old: stuck && !missing,
+    at: Math.min(...reads.map((read) => read.dataUpdatedAt)),
+    retry: () => {
+      for (const read of reads) if (isStuck(read)) void read.refetch();
+    },
+  };
+}
+
+// The server says what changed while the page is open. These catch what it missed.
+const live = { refetchOnWindowFocus: "always", refetchOnReconnect: "always" } as const;
+// The frame keeps these up to date on every page, so opening Home reads them only when they are old.
+const inFrame = { ...live, refetchOnMount: true } as const;
+const NO_BOTS: Bot[] = [];
+const NO_GROUPS: Group[] = [];
+const NO_RUNS: RunActivityRow[] = [];
+const NO_SPACES: readonly Space[] = [];
+
+/** Everything Home shows, from the app's own lists: six reads, however many bots there are. */
+export function useHome(now: Date) {
+  const queries = useLookQueries();
+  const cardPage = useLab("dashboard");
+  const me = useQuery(queries.me.queryOptions());
+  const roster = useQuery({ ...rosterQuery(queries), ...inFrame });
+  const cards = useQuery({ ...cardsQuery(queries), ...inFrame, enabled: cardPage });
+  const active = useQuery({
+    ...queries.runs.list.queryOptions({ input: { filter: "active" } }),
+    ...live,
+  });
+  const recent = useQuery({
+    ...queries.runs.list.queryOptions({ input: { filter: "recent" } }),
+    ...live,
+  });
+  const bots = roster.data?.current.bots ?? NO_BOTS;
+  const groups = roster.data?.current.groups ?? NO_GROUPS;
+  // In one order, so moving a chat in the list does not read them again.
+  const botIds = bots.map((bot) => bot.id).sort();
+  const automations = useQuery({
+    ...queries.routines.listForMentions.queryOptions({ input: { botIds } }),
+    ...live,
+    enabled: botIds.length > 0,
+    placeholderData: keepPreviousData,
+    // One request takes a bounded number of bots, so a very large Space reads in parts.
+    queryFn: async () => {
+      const parts: string[][] = [];
+      for (let at = 0; at < botIds.length; at += ROUTINE_MENTION_BATCH_MAX)
+        parts.push(botIds.slice(at, at + ROUTINE_MENTION_BATCH_MAX));
+      const lists = await Promise.all(
+        parts.map((ids) => queries.routines.listForMentions.call({ botIds: ids })),
+      );
+      return lists.flat();
+    },
+  });
+  const botById = new Map(bots.map((bot) => [bot.id, bot]));
+  const lastRuns = recent.data?.runs ?? NO_RUNS;
+  const routines = (automations.data ?? []).filter((entry) => botById.has(entry.botId));
+  const jobs = homeJobs({
+    active: active.data?.runs ?? NO_RUNS,
+    recent: lastRuns,
+    bots,
+    groups,
+    routines,
+    now,
+  });
+  return {
+    me: me.data,
+    roster: roster.data,
+    spaces: roster.data?.spaces ?? NO_SPACES,
+    bots,
+    groups,
+    botById,
+    groupById: new Map(groups.map((group) => [group.id, group])),
+    routines,
+    /** Null where the install or the account has no card page, so nothing here may stand in for it. */
+    needs: cardPage && cards.data && roster.data ? needsYou(cards.data, bots) : null,
+    // Until the jobs under way are read, one that failed may already be running again.
+    jobs: active.data ? jobs : { ...jobs, failed: NO_RUNS },
+    starts: homeStarts(routines, now),
+    /** The bots that have ended a job at least once, whatever came of it. */
+    tried: new Set(lastRuns.map((run) => run.botId)),
+    cardPage,
+    readings: {
+      roster: readingOf(roster),
+      needs: readingOf(roster, cards),
+      working: readingOf(roster, active),
+      finished: readingOf(roster, recent),
+      /** All that the tile of one bot says. */
+      bot: readingOf(roster, active, recent, ...(cardPage ? [cards] : [])),
+      automations: botIds.length > 0 ? readingOf(roster, automations) : readingOf(roster),
+    },
+  };
+}
+
+export type HomeModel = ReturnType<typeof useHome>;

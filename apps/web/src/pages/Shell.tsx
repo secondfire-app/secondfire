@@ -24,6 +24,7 @@ import type { RpcClient } from "../lib/query/rpc";
 import { createSpaceRpc, rpcForSpace, selectedSpaceId } from "../lib/query/rpc";
 import { SpaceRpcProvider } from "../lib/query/space-rpc";
 import { InboundOriginProvider } from "../lib/routines/inbound-url";
+import { useShellInFrame } from "../secondfire-look/look-shell"; // SECONDFIRE: look
 import { useRailSpaceSwitch } from "./shell/app-rail";
 import type { CreateBotDialogInput } from "./shell/bots/create-bot-dialog";
 import { createBotInSpace } from "./shell/bots/create-bot-in-space";
@@ -431,6 +432,7 @@ function SpaceShell({
     openSpaceChatRef.current = openSpaceChat;
   }, [openSpaceChat]);
   useRailSpaceSwitch(openSpaceChat);
+  useShellInFrame({ dialogs, spaceId: openSpaceId, bots, groups, botSections, spaces }); // SECONDFIRE: look
   const { activeSnapshot, transcript, composerRunning } = view;
   const sideChats = useSideChats(rpc, userId, view, setPanel);
   // SECONDFIRE: freefall-engine

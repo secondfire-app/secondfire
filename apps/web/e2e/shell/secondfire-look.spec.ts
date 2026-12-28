@@ -1,0 +1,72 @@
+import { expect, test } from "@playwright/test";
+import { RENDERER_MARK } from "@secondfire/secondfire-brand/bot-colors";
+import {
+  activeBotId,
+  captureScreenshot,
+  completeOnboarding,
+  openUserSettings,
+  rpc,
+  signup,
+} from "../helpers/helpers";
+
+test("Home leads to the card that waits, and an unsent text outlives both changes of look", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signup(page, `new-look-${Date.now()}@secondfire.test`, "password12", "Robin Example");
+  await completeOnboarding(page);
+  const botId = activeBotId(page);
+  const composer = page.getByRole("combobox", { name: /^Message/ });
+  await composer.fill("write this to the destination crm as a note");
+  await composer.press("Enter");
+  await expect
+    .poll(
+      async () => {
+        const { run } = await rpc<{ run?: { status: string } | null }>(page, "threads/get", {
+          botId,
+        });
+        return run?.status ?? null;
+      },
+      { timeout: 30_000 },
+    )
+    .toBe("waiting_input");
+
+  // Only a Secondfire build has the two looks. It marks its page before the app starts.
+  await page.addInitScript((mark) => {
+    document.addEventListener(
+      "readystatechange",
+      () => {
+        document.documentElement.dataset[mark] = "true";
+      },
+      { once: true },
+    );
+  }, RENDERER_MARK);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  const unsent = "And tell me what is still missing";
+  await composer.fill(unsent);
+  const settings = await openUserSettings(page);
+  await settings.getByTestId("new-look-switch").click();
+  const bar = page.getByTestId("look-bar");
+  await expect(bar).toBeVisible();
+  await settings.getByRole("button", { name: "Close user settings" }).click();
+  await expect(composer).toHaveValue(unsent);
+
+  await bar.getByRole("link", { name: "Home", exact: true }).click();
+  const home = page.getByTestId("look-home");
+  await expect(home.getByText(/waits for you/)).toBeVisible();
+  await captureScreenshot(page, testInfo, "new-look-home-light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await captureScreenshot(page, testInfo, "new-look-home-dark");
+  await home.getByRole("link", { name: "Read and decide", exact: true }).click();
+  const cards = page.getByTestId("dashboard-page");
+  await cards.getByRole("button", { name: "Deny", exact: true }).click();
+  await expect(cards.getByText("All caught up").first()).toBeVisible();
+
+  await bar.getByRole("link", { name: "Chat", exact: true }).click();
+  await expect(composer).toHaveValue(unsent);
+  await bar.getByRole("button", { name: "Settings", exact: true }).click();
+  await settings.getByTestId("new-look-switch").click();
+  await expect(bar).toHaveCount(0);
+  await settings.getByRole("button", { name: "Close user settings" }).click();
+  await expect(composer).toHaveValue(unsent);
+});

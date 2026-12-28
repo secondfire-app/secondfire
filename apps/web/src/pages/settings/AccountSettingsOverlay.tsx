@@ -73,6 +73,7 @@ import { useQueryUserId, useSave, useSpaceQueries } from "../../lib/query/query"
 import type { RpcClient } from "../../lib/query/rpc";
 import { authErrorText } from "../../lib/query/user-error";
 import { useOrganizations } from "../../lib/spaces/organizations";
+import { LookSetting } from "../../secondfire-look/look-setting"; // SECONDFIRE: look
 import { AvatarPackPicker } from "../shell/bots/avatar-pack-picker";
 import { CustomAvatarsOption } from "../shell/bots/custom-avatars-option";
 import { AppearancePicker } from "./AppearancePicker";
@@ -332,6 +333,8 @@ export function GeneralSettingsPanels({
 
       <SettingsGroup title={<Trans>Preferences</Trans>}>
         <SettingsRow label={<Trans>Appearance</Trans>} control={<AppearancePicker />} />
+        {/* SECONDFIRE: look */}
+        <LookSetting />
         {/* SECONDFIRE: chat-send-queue */}
         <SecondfireChatSendSetting />
         {/* SECONDFIRE: flames */}

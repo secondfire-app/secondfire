@@ -13,6 +13,9 @@ import { desktopBridge, windowChromeKind } from "../../lib/platform/desktop";
 import { useQueryUserId } from "../../lib/query/query";
 import type { Organization } from "../../lib/spaces/organizations";
 import { switchOrganization, useOrganizations } from "../../lib/spaces/organizations";
+// SECONDFIRE: look
+import { LookFrameSlot, lookFrameProps } from "../../secondfire-look/frame/frame-slot";
+import { newLookShown } from "../../secondfire-look/look-shown";
 
 type OpenSpaceChat = (spaceId: string, path: string) => void;
 
@@ -43,17 +46,26 @@ export function useRailSpaceSwitch(openSpaceChat: OpenSpaceChat) {
  * The rail shows when at least one workspace app is enabled, or for someone in more than one
  * organization.
  */
-export function AppRailLayout({ apps }: { apps: readonly WorkspaceAppDescriptor[] }) {
+export function AppRailLayout({
+  apps,
+  children, // SECONDFIRE: look
+}: {
+  apps: readonly WorkspaceAppDescriptor[];
+  children?: ReactNode; // SECONDFIRE: look
+}) {
   const { organizations, activeOrganizationId } = useOrganizations();
   const showOrganizations = organizations.length > 1;
-  const shown = apps.length > 0 || showOrganizations;
+  const look = newLookShown(); // SECONDFIRE: look
+  const shown = look || apps.length > 0 || showOrganizations; // SECONDFIRE: look
   const openSpaceChat = useRef<OpenSpaceChat | undefined>(undefined);
   const context = useMemo(() => ({ shown, openSpaceChat }), [shown]);
   // The same tree either way, so the rail appearing never remounts the page beside it.
   return (
     <AppRailContext value={context}>
-      <div className="flex h-full min-w-0">
-        {shown ? (
+      {/* SECONDFIRE: look */}
+      <div className="flex h-full min-w-0" {...(look ? lookFrameProps() : null)}>
+        {look ? <LookFrameSlot /> : null}
+        {shown && !look ? (
           <AppRail
             apps={apps}
             organizations={showOrganizations ? organizations : []}
@@ -61,10 +73,12 @@ export function AppRailLayout({ apps }: { apps: readonly WorkspaceAppDescriptor[
             openSpaceChat={openSpaceChat}
           />
         ) : null}
-        <div className="h-full min-w-0 flex-1">
+        {/* SECONDFIRE: look */}
+        <div className={look ? "look-sheet" : "h-full min-w-0 flex-1"}>
           {/* A page still loading leaves the rail on screen instead of blanking the window. */}
           <Suspense fallback={shown ? null : <PageLoading />}>
-            <Outlet />
+            {/* SECONDFIRE: look */}
+            {children ?? <Outlet />}
           </Suspense>
         </div>
       </div>

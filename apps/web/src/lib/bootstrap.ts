@@ -2,6 +2,9 @@ import type { AppBootstrap, LabFeature, Me } from "@secondfire/contracts";
 import { ATTACHMENT_MAX_BYTES, attachmentMaxBytes, parseLabs } from "@secondfire/contracts";
 import { displayIdentityResult } from "@secondfire/core";
 import { identityLabels } from "@secondfire/i18n/identity-display";
+import { startsAtHome } from "../secondfire-look/look-address"; // SECONDFIRE: look
+import { withCardPage } from "../secondfire-look/look-labs"; // SECONDFIRE: look
+import { newLookShown } from "../secondfire-look/look-shown"; // SECONDFIRE: look
 import { initialBootstrapTarget } from "./bootstrap-target";
 import { markOnce } from "./platform/performance";
 import { rpc, selectedSpaceId } from "./query/rpc";
@@ -13,17 +16,20 @@ export function getCollectionsEnabled() {
   return collectionsEnabled;
 }
 let labs: readonly LabFeature[] = [];
+let lookLabs = labs; // SECONDFIRE: look
+let labsAvailable = labs; // SECONDFIRE: look
 let maxUploadSizeBytes = ATTACHMENT_MAX_BYTES;
 export function getMaxUploadSizeBytes() {
   return maxUploadSizeBytes;
 }
 const capabilityListeners = new Set<() => void>();
 export function getLabs() {
-  return labs;
+  return newLookShown() ? lookLabs : labs; // SECONDFIRE: look
 }
 /** Applies a saved Labs list at once, so routes and menus follow without a reload. */
 export function setLabs(next: readonly LabFeature[]) {
   labs = next;
+  lookLabs = withCardPage(next, labsAvailable); // SECONDFIRE: look
   for (const listener of capabilityListeners) listener();
 }
 export function subscribeLabs(listener: () => void) {
@@ -46,11 +52,12 @@ let primedBootstrap: {
 } | null = null;
 
 // Before the router reads the URL, so the first request already names the chat.
-reopenLastChat();
-const initialTarget = initialBootstrapTarget(
-  window.location.pathname,
-  Boolean(window.rakazoDesktop),
-);
+// SECONDFIRE: look
+const atHome = startsAtHome();
+if (!atHome) reopenLastChat();
+const initialTarget = atHome
+  ? null
+  : initialBootstrapTarget(window.location.pathname, Boolean(window.rakazoDesktop));
 if (initialTarget) {
   const { botId, groupId } = initialTarget;
   const promise = requestBootstrap(botId, undefined, groupId);
@@ -149,6 +156,9 @@ function applyCapabilities(bootstrap: AppBootstrap): AppBootstrap {
 export function applyAccountCapabilities(me: Me) {
   collectionsEnabled = me.collectionsEnabled !== false; // SECONDFIRE: guests
   labs = parseLabs(me.labs);
+  // SECONDFIRE: look
+  labsAvailable = parseLabs(me.labsAvailable);
+  lookLabs = withCardPage(labs, labsAvailable);
   maxUploadSizeBytes = attachmentMaxBytes(me);
   for (const listener of capabilityListeners) listener();
 }

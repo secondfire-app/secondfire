@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "./components/header-fade.css";
 @import "@secondfire/ui-web/styles.css";
+/* SECONDFIRE: look */
+@import "@secondfire/secondfire-brand/look.css";
 
 @source "../../packages/ui-web/src/**/*.{ts,tsx}";
 /* SECONDFIRE: pages */

@@ -10,7 +10,8 @@ export function rememberLastChat(spaceId: string, chat: ChatTarget): void {
   writeStoredString(LAST_CHAT_STORAGE_KEY, JSON.stringify({ spaceId, path }));
 }
 
-function lastChatPath(): string | null {
+// SECONDFIRE: look
+export function lastChatPath(): string | null {
   try {
     const saved = JSON.parse(readStoredString(LAST_CHAT_STORAGE_KEY) ?? "null");
     if (typeof saved?.path !== "string") return null;

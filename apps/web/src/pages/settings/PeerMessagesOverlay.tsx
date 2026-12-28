@@ -67,7 +67,7 @@ export function PeerMessagesOverlay({
   const botTint = botNameColor(resolvePersonaColorDef(botId, botColor).hex, tokens);
   const peerTint = botNameColor(resolvePersonaColorDef(peerBotId, peerBotColor).hex, tokens);
   const desktop = desktopBridge();
-  const chromeKind = windowChromeKind(desktop);
+  const chromeKind = windowChromeKind(desktop, false); // SECONDFIRE: look
   const hasWindowChrome = chromeKind !== "none";
   const queries = useSpaceQueries();
   const history = useQuery({
@@ -129,7 +129,8 @@ export function PeerMessagesOverlay({
               : "grid-cols-[1.75rem_minmax(0,1fr)_1.75rem]"
           }`}
         >
-          <div>{hasWindowChrome ? <WindowChrome /> : null}</div>
+          {/* SECONDFIRE: look */}
+          <div>{hasWindowChrome ? <WindowChrome framed={false} /> : null}</div>
           <DialogTitle
             className="flex min-w-0 max-w-full items-center justify-self-center gap-2 rounded-full bg-muted px-4 py-2 text-body-sm font-medium"
             dir="auto"

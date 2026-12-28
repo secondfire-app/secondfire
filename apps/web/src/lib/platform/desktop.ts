@@ -1,4 +1,5 @@
 import type { SecondfireDesktop, SecondfireDesktopOAuthCallback } from "@secondfire/contracts";
+import { newLookShown } from "../../secondfire-look/look-shown"; // SECONDFIRE: look
 
 export type { SecondfireDesktop, SecondfireDesktopOAuthCallback } from "@secondfire/contracts";
 
@@ -60,8 +61,11 @@ export function onDesktopOAuthCallback(
   });
 }
 
-export function windowChromeKind(desktop?: SecondfireDesktop): "none" | "darwin" | "controls" {
-  if (!desktop || desktop.nativeWindowFrame) return "none";
+export function windowChromeKind(
+  desktop?: SecondfireDesktop,
+  framed = newLookShown(), // SECONDFIRE: look
+): "none" | "darwin" | "controls" {
+  if (!desktop || desktop.nativeWindowFrame || framed) return "none";
   if (desktop.platform === "darwin") return "darwin";
   return "controls";
 }

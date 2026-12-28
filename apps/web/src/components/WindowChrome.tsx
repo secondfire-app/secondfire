@@ -14,6 +14,7 @@ export function WindowChrome({
   className,
   besideRail = false,
   inRail = false,
+  framed, // SECONDFIRE: look
 }: {
   className?: string;
   /**
@@ -27,10 +28,11 @@ export function WindowChrome({
    * lights without the 72px width so the spacer does not overflow the 52px rail.
    */
   inRail?: boolean;
+  framed?: boolean; // SECONDFIRE: look
 }) {
   const { t } = useLingui();
   const desktop = desktopBridge();
-  const kind = windowChromeKind(desktop);
+  const kind = windowChromeKind(desktop, framed); // SECONDFIRE: look
   if (kind === "none") return null;
   if (kind === "darwin") {
     if (inRail) {

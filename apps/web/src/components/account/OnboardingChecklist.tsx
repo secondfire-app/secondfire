@@ -225,3 +225,5 @@ export function OnboardingChecklist({
     </section>
   );
 }
+
+export { DISMISSED_PREFIX, readFlag, trackChecklist, writeFlag }; // SECONDFIRE: look

@@ -1,0 +1,203 @@
+import { Trans } from "@lingui/react/macro";
+import type { Bot, Group, RunActivityRow } from "@secondfire/contracts";
+import { clockText } from "@secondfire/i18n/secondfire-home";
+import { BotAvatar, cn, GroupAvatar } from "@secondfire/ui-web";
+import { CircleAlert, WifiOff } from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
+import { useId } from "react";
+import { Link } from "react-router-dom";
+import type { HomeModel, Reading } from "./use-home";
+import type { Room } from "./use-room";
+import { useRoom } from "./use-room";
+
+/** How much the page can hold side by side. */
+export type Layout = "wide" | "full" | "snug" | "medium" | "narrow";
+
+export function layoutOf(room: Room | null): Layout {
+  const width = room?.width ?? 1300;
+  if (width > 1600) return "wide";
+  if (width > 1200) return "full";
+  if (width > 1000) return "snug";
+  return width > 800 ? "medium" : "narrow";
+}
+
+/** Heights in the design's points, beside the ones in home.css. */
+const ROW = 46;
+const NEXT_DAY = 30;
+
+/** How many whole rows fit. Before the first measure, as many as the smallest tile holds. */
+export const rowsIn = (room: Room | null, taken = 0) =>
+  room ? Math.max(1, Math.floor((room.height - taken) / ROW)) : 3;
+
+export { NEXT_DAY, ROW };
+
+type Chats = Pick<HomeModel, "botById" | "groupById">;
+
+/** Where a job is read: its group, or its bot's chat. */
+export const chatPath = (run: Pick<RunActivityRow, "botId" | "groupId">) =>
+  run.groupId ? `/app/g/${run.groupId}` : `/app/${run.botId}`;
+
+export const chatName = (run: RunActivityRow, { botById, groupById }: Chats) =>
+  run.groupId
+    ? (groupById.get(run.groupId)?.name ?? run.groupName ?? run.botName)
+    : (botById.get(run.botId)?.name ?? run.botName);
+
+export function BotFace({
+  bot,
+  size,
+  activity,
+}: {
+  bot: Bot | undefined;
+  size: number;
+  activity?: "working" | "waiting";
+}) {
+  // A bot can leave the Space while its last job is still listed.
+  return bot ? (
+    <BotAvatar
+      identity={bot.id}
+      color={bot.color}
+      avatarSet={bot.avatarSet}
+      isPrimary={bot.isPrimary}
+      status={bot.status}
+      activity={activity}
+      size={size}
+    />
+  ) : (
+    <span className="look-no-face" style={{ width: size, height: size }} />
+  );
+}
+
+export function ChatFace({
+  run,
+  chats,
+  size,
+  activity,
+}: {
+  run: RunActivityRow;
+  chats: Chats;
+  size: number;
+  activity?: "working" | "waiting";
+}) {
+  const group: Group | undefined = run.groupId ? chats.groupById.get(run.groupId) : undefined;
+  return group ? (
+    <GroupAvatar members={group.members} size={size} />
+  ) : (
+    <BotFace bot={chats.botById.get(run.botId)} size={size} activity={activity} />
+  );
+}
+
+/**
+ * One tile. Its rows are drawn for the room it really has, so none is ever cut in half, and what
+ * could not be read says so with its time instead of showing a zero.
+ */
+export function Tile({
+  title,
+  count,
+  action,
+  reading,
+  className,
+  style,
+  children,
+}: {
+  title: ReactNode;
+  count?: ReactNode;
+  action?: ReactNode;
+  reading: Reading;
+  className?: string;
+  style?: CSSProperties;
+  children: (room: Room | null) => ReactNode;
+}) {
+  const id = useId();
+  const [body, room] = useRoom();
+  return (
+    <section className={cn("look-tile", className)} style={style} aria-labelledby={id}>
+      <header>
+        <h2 id={id}>{title}</h2>
+        {reading.missing ? null : (
+          <>
+            {count}
+            {action}
+          </>
+        )}
+      </header>
+      <div ref={body} className="look-tile-body" aria-busy={reading.missing === "waiting"}>
+        {reading.missing === "waiting" ? <Bones rows={rowsIn(room)} /> : null}
+        {reading.missing ? null : children(room)}
+      </div>
+      <NotFresh reading={reading} />
+    </section>
+  );
+}
+
+/** Where rows will be. It shows only when the wait is long enough to notice. */
+export function Bones({ rows }: { rows: number }) {
+  return (
+    <div className="look-bones" aria-hidden="true">
+      {Array.from({ length: Math.min(rows, 6) }, (_, index) => (
+        <p key={index}>
+          <i />
+          <span>
+            <i />
+            <i />
+          </span>
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** What could not be read says so, with the time of what is still on screen. */
+export function NotFresh({ reading }: { reading: Reading }) {
+  if (reading.missing !== "failed" && !reading.old) return null;
+  const time = clockText(new Date(reading.at));
+  return (
+    <p className="look-stale" role="status">
+      <WifiOff aria-hidden="true" />
+      <span>
+        {reading.missing ? (
+          <Trans>Not up to date</Trans>
+        ) : (
+          <Trans>Not up to date, data from {time}</Trans>
+        )}
+      </span>
+      <button type="button" className="look-button" data-tone="open" onClick={reading.retry}>
+        <Trans>Retry</Trans>
+      </button>
+    </p>
+  );
+}
+
+/** A small dot between two facts on one line. */
+export const Dot = () => <i className="look-sep" aria-hidden="true" />;
+
+export function Row({
+  to,
+  face,
+  title,
+  detail,
+  working = false,
+  end,
+}: {
+  to: string;
+  face: ReactNode;
+  title: ReactNode;
+  detail: ReactNode;
+  /** The second line shines while the work goes on. */
+  working?: boolean;
+  end?: ReactNode;
+}) {
+  return (
+    <li>
+      <Link className="look-row" to={to}>
+        {face}
+        <span className="look-row-text">
+          <b>{title}</b>
+          <span className={working ? "look-shine" : undefined}>{detail}</span>
+        </span>
+        {end}
+      </Link>
+    </li>
+  );
+}
+
+export const Warning = () => <CircleAlert className="look-warning" aria-hidden="true" />;

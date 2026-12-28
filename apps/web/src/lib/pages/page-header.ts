@@ -2,7 +2,7 @@ import { desktopBridge, windowChromeKind } from "../platform/desktop";
 
 /** The drag strip and the first line inside the scrolling frame clear the same controls. */
 export function pageHeader(compact: boolean) {
-  const macChrome = !compact && windowChromeKind(desktopBridge()) === "darwin";
+  const macChrome = !compact && windowChromeKind(desktopBridge(), false) === "darwin"; // SECONDFIRE: look
   return {
     macChrome,
     height: compact ? 50 : macChrome ? 78 : 48,

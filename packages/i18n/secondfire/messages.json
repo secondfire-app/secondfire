@@ -5683,6 +5683,518 @@
     "Nfb_S_": {
       "message": "Connect {provider} in Models settings first.",
       "translation": "Prima collega {provider} nelle impostazioni dei modelli."
+    },
+    "P8ENlh": {
+      "message": "{asks} waits for your yes.",
+      "translation": "{asks} aspetta un tuo sì."
+    },
+    "W3DvEH": {
+      "message": "Here is {name}.",
+      "context": "introduces a new bot",
+      "translation": "Ecco {name}."
+    },
+    "nbbO2k": {
+      "message": "To get started",
+      "translation": "Per cominciare"
+    },
+    "p7EnY5": {
+      "message": "{done} of {total}",
+      "context": "first steps done, out of how many",
+      "translation": "{done} di {total}"
+    },
+    "zlq66r": {
+      "message": "Do not show the first steps again",
+      "translation": "Non mostrare più i primi passi"
+    },
+    "WkUspJ": {
+      "message": "Do not show again",
+      "translation": "Non mostrare più"
+    },
+    "SjdOtk": {
+      "message": "Ask for a first job",
+      "translation": "Chiedi il primo lavoro"
+    },
+    "yGwFsC": {
+      "message": "Write",
+      "context": "starts a first step",
+      "translation": "Scrivi"
+    },
+    "b_0msc": {
+      "message": "Email, calendar, files and more",
+      "translation": "Posta, calendario, file e altro"
+    },
+    "VgldDq": {
+      "message": "Connect",
+      "context": "starts a first step",
+      "translation": "Collega"
+    },
+    "lK7tZv": {
+      "message": "Create an automation",
+      "translation": "Crea un’automazione"
+    },
+    "jlqzux": {
+      "message": "A job that starts by itself",
+      "translation": "Un lavoro che parte da solo"
+    },
+    "vOxWe7": {
+      "message": "Create",
+      "context": "starts a first step",
+      "translation": "Crea"
+    },
+    "LDVrop": {
+      "message": "Add a second bot",
+      "translation": "Aggiungi un secondo bot"
+    },
+    "CZVx-X": {
+      "message": "One for each trade",
+      "translation": "Uno per ogni mestiere"
+    },
+    "P932tC": {
+      "message": "Add",
+      "context": "starts a first step",
+      "translation": "Aggiungi"
+    },
+    "DxWQL8": {
+      "message": "done",
+      "context": "a first step",
+      "translation": "fatto"
+    },
+    "Huw2A3": {
+      "message": "The first job, in your own words",
+      "translation": "Il primo lavoro, con parole tue"
+    },
+    "o2y-hf": {
+      "message": "Starts by itself",
+      "context": "an automation in the day",
+      "translation": "Parte da sola"
+    },
+    "CeQogs": {
+      "message": "{0, plural, one {A job did not succeed today} other {# jobs did not succeed today}}",
+      "translation": "{0, plural, one {Un lavoro non riuscito oggi} other {# lavori non riusciti oggi}}"
+    },
+    "vM5pf2": {
+      "message": "{0, plural, one {request} other {requests}}",
+      "translation": "{0, plural, one {richiesta} other {richieste}}"
+    },
+    "5Puuch": {
+      "message": "{0}, your profile",
+      "translation": "{0}, il tuo profilo"
+    },
+    "MGjBUm": {
+      "message": "{amount} more",
+      "context": "requests not shown",
+      "translation": "Altre {amount}"
+    },
+    "FOKh96": {
+      "message": "One more",
+      "context": "requests not shown",
+      "translation": "Un’altra"
+    },
+    "abaUsj": {
+      "message": "{company} settings",
+      "translation": "Impostazioni di {company}"
+    },
+    "K_K1Zm": {
+      "message": "{count, plural, one {# bot, only you see it} other {# bots, only you see them}}",
+      "translation": "{count, plural, one {# bot, nessun altro lo vede} other {# bot, nessun altro li vede}}"
+    },
+    "HTEQhS": {
+      "message": "{count, plural, one {# bot, with guests} other {# bots, with guests}}",
+      "translation": "{count, plural, one {# bot, con ospiti} other {# bot, con ospiti}}"
+    },
+    "mDzC3o": {
+      "message": "{count, plural, one {# bot} other {# bots}}",
+      "translation": "{count, plural, one {# bot} other {# bot}}"
+    },
+    "SMKdLv": {
+      "message": "{count} d",
+      "translation": "{count} g"
+    },
+    "4hNt7G": {
+      "message": "{count} h",
+      "translation": "{count} h"
+    },
+    "X5fBgp": {
+      "message": "{count} min",
+      "translation": "{count} min"
+    },
+    "mkqDCT": {
+      "message": "{failed, plural, one {job did not succeed today} other {jobs did not succeed today}}",
+      "translation": "{failed, plural, one {non riuscito oggi} other {non riusciti oggi}}"
+    },
+    "pKChfa": {
+      "message": "{spaceName}, in your name",
+      "translation": "{spaceName}, a tuo nome"
+    },
+    "Mi3wSR": {
+      "message": "{waiting, plural, one {waits for you} other {wait for you}}",
+      "translation": "{waiting, plural, one {ti aspetta} other {ti aspettano}}"
+    },
+    "ATi65Y": {
+      "message": "{waiting} waits for you.",
+      "translation": "{waiting} ti aspetta."
+    },
+    "mSyLH_": {
+      "message": "{working} is at work.",
+      "translation": "{working} è al lavoro."
+    },
+    "iIBPKz": {
+      "message": "<0>{working}</0> at work",
+      "translation": "<0>{working}</0> al lavoro"
+    },
+    "HEZVrJ": {
+      "message": "A bot waits for you in another Space",
+      "translation": "Un bot ti aspetta in un altro Space"
+    },
+    "3gZJPZ": {
+      "message": "Adds a Home page and a bar with names. You can go back at any time.",
+      "translation": "Aggiunge la pagina Inizio e una barra con i nomi. Puoi tornare indietro quando vuoi."
+    },
+    "W8lL6T": {
+      "message": "All",
+      "context": "all the bots at work",
+      "translation": "Tutti"
+    },
+    "9IdBH7": {
+      "message": "All",
+      "context": "all the finished chats",
+      "translation": "Tutto"
+    },
+    "8MV4O_": {
+      "message": "All",
+      "context": "all the requests",
+      "translation": "Tutte"
+    },
+    "riIv8F": {
+      "message": "All automations",
+      "translation": "Tutte le automazioni"
+    },
+    "IylZ0L": {
+      "message": "All finished chats",
+      "translation": "Tutto l’elenco delle chat concluse"
+    },
+    "23Y_sH": {
+      "message": "All requests",
+      "translation": "Tutte le richieste"
+    },
+    "KGY7FY": {
+      "message": "All, in the chats",
+      "translation": "Tutti, nelle chat"
+    },
+    "bfiQ8E": {
+      "message": "At work",
+      "context": "a bot",
+      "translation": "Al lavoro"
+    },
+    "j3ufvk": {
+      "message": "At work for {minutes} min",
+      "context": "a bot",
+      "translation": "Al lavoro da {minutes} min"
+    },
+    "1r6YY8": {
+      "message": "At work now",
+      "translation": "Al lavoro adesso"
+    },
+    "EF-M0w": {
+      "message": "Automations",
+      "translation": "Automazioni"
+    },
+    "Tp7fxg": {
+      "message": "Back to the current look",
+      "translation": "Torna alla vista attuale"
+    },
+    "iighMC": {
+      "message": "Bots that work together",
+      "translation": "Bot che lavorano insieme"
+    },
+    "-zuAnm": {
+      "message": "Continue in the chat",
+      "translation": "Continua nella chat"
+    },
+    "sEgFCx": {
+      "message": "Chats about a project or with a team",
+      "translation": "Chat su un progetto o con una squadra"
+    },
+    "yRUr4f": {
+      "message": "Could not load the new look",
+      "translation": "Il nuovo aspetto non si è caricato"
+    },
+    "LEp4PS": {
+      "message": "Could not retry the job",
+      "translation": "Non è stato possibile riprovare il lavoro"
+    },
+    "uoZIkM": {
+      "message": "Could not stop the job",
+      "translation": "Non è stato possibile fermare il lavoro"
+    },
+    "GDpSbo": {
+      "message": "Data from {time}",
+      "translation": "Dati delle {time}"
+    },
+    "k0hJg0": {
+      "message": "did not succeed",
+      "context": "a job in the day",
+      "translation": "non riuscito"
+    },
+    "Oq-d4f": {
+      "message": "Did not succeed",
+      "context": "a job in the day",
+      "translation": "Non riuscito"
+    },
+    "sER-bs": {
+      "message": "Files",
+      "translation": "File"
+    },
+    "skSLOZ": {
+      "message": "Finished jobs",
+      "translation": "Lavori finiti"
+    },
+    "suHLNY": {
+      "message": "Free",
+      "context": "a bot with nothing to do",
+      "translation": "Libero"
+    },
+    "O5kyCs": {
+      "message": "From",
+      "context": "the Space an email or a message leaves from",
+      "translation": "Da"
+    },
+    "2HcxP9": {
+      "message": "From the <0>{spaceName}</0> Space",
+      "translation": "Dallo Space <0>{spaceName}</0>"
+    },
+    "BeMM1c": {
+      "message": "From the <0>{spaceName}</0> Space, in your name",
+      "translation": "Dallo Space <0>{spaceName}</0>, a tuo nome"
+    },
+    "d2RmYd": {
+      "message": "Good afternoon, {name}.",
+      "translation": "Buon pomeriggio, {name}."
+    },
+    "3S3Kvd": {
+      "message": "Good afternoon.",
+      "translation": "Buon pomeriggio."
+    },
+    "mBYR1A": {
+      "message": "Good evening, {name}.",
+      "translation": "Buonasera, {name}."
+    },
+    "r8k4eR": {
+      "message": "Good evening.",
+      "translation": "Buonasera."
+    },
+    "Sdjc9b": {
+      "message": "Good morning, {name}.",
+      "translation": "Buongiorno, {name}."
+    },
+    "mO1k4g": {
+      "message": "Good morning.",
+      "translation": "Buongiorno."
+    },
+    "DrE9BZ": {
+      "message": "Home",
+      "context": "app section",
+      "translation": "Inizio"
+    },
+    "RR8UR9": {
+      "message": "How Secondfire works",
+      "translation": "Come funziona Secondfire"
+    },
+    "f11zzX": {
+      "message": "In the next days",
+      "translation": "Nei prossimi giorni"
+    },
+    "j2-G7Z": {
+      "message": "It should have started at {time}",
+      "translation": "Doveva partire alle {time}"
+    },
+    "f7L1Q6": {
+      "message": "Jobs that did not succeed today",
+      "translation": "Lavori non riusciti oggi"
+    },
+    "Fd6hX4": {
+      "message": "Last finished chats",
+      "translation": "Ultime chat concluse"
+    },
+    "p9uaTd": {
+      "message": "Later today",
+      "translation": "Più tardi oggi"
+    },
+    "2q0UXQ": {
+      "message": "More",
+      "context": "more app sections",
+      "translation": "Altro"
+    },
+    "LXoc44": {
+      "message": "Needs you",
+      "context": "a Space where a bot waits for the person",
+      "translation": "Serve te"
+    },
+    "0CTOEU": {
+      "message": "Needs you",
+      "context": "cards waiting for the person",
+      "translation": "Serve te"
+    },
+    "5-xzDW": {
+      "message": "Needs you at its computer",
+      "translation": "Ha bisogno di te al computer"
+    },
+    "bNZcve": {
+      "message": "New look",
+      "translation": "Nuovo aspetto"
+    },
+    "plGilp": {
+      "message": "New Space",
+      "translation": "Nuovo Space"
+    },
+    "LIOHWS": {
+      "message": "No bots yet",
+      "translation": "Ancora nessun bot"
+    },
+    "X2Tp_G": {
+      "message": "No connection",
+      "translation": "Senza rete"
+    },
+    "69sflV": {
+      "message": "No job is left to retry.",
+      "translation": "Nessun lavoro da riprovare."
+    },
+    "UxJuUu": {
+      "message": "Not up to date",
+      "translation": "Non aggiornato"
+    },
+    "7V8uHw": {
+      "message": "Not up to date, data from {time}",
+      "translation": "Non aggiornato, dato delle {time}"
+    },
+    "zagdUe": {
+      "message": "Nothing else starts today.",
+      "translation": "Oggi non parte altro."
+    },
+    "jd_6Xr": {
+      "message": "Nothing to confirm",
+      "translation": "Niente da confermare"
+    },
+    "fBwzfZ": {
+      "message": "Nothing waits for you",
+      "translation": "Niente ti aspetta"
+    },
+    "xqiLcA": {
+      "message": "Nothing waits for you.",
+      "translation": "Niente ti aspetta."
+    },
+    "XMhseX": {
+      "message": "Now",
+      "context": "the time now",
+      "translation": "Adesso"
+    },
+    "621rYf": {
+      "message": "Payment",
+      "translation": "Pagamento"
+    },
+    "3KRY6c": {
+      "message": "Read and decide",
+      "translation": "Leggi e decidi"
+    },
+    "z0rFxy": {
+      "message": "Search or write to a bot",
+      "translation": "Cerca o scrivi a un bot"
+    },
+    "2v_GYb": {
+      "message": "Someone waits for you in",
+      "translation": "Ti aspettano in"
+    },
+    "gtmreO": {
+      "message": "Spaces",
+      "context": "the Spaces to choose from",
+      "translation": "Space"
+    },
+    "Hg4i-w": {
+      "message": "Stop",
+      "context": "stops the job of a bot",
+      "translation": "Ferma"
+    },
+    "LZvKpa": {
+      "message": "Switch company",
+      "translation": "Cambia azienda"
+    },
+    "4WAc74": {
+      "message": "The bots carry on by themselves.",
+      "translation": "I bot vanno avanti da soli."
+    },
+    "Oi826N": {
+      "message": "Clients and their documents",
+      "translation": "I clienti e i loro documenti"
+    },
+    "BNPLPA": {
+      "message": "Documents to approve",
+      "translation": "Documenti da approvare"
+    },
+    "W93OKw": {
+      "message": "What changed",
+      "translation": "Che cosa è cambiato"
+    },
+    "fBVws2": {
+      "message": "The reason is in the chat.",
+      "translation": "Il motivo è nella chat."
+    },
+    "VIZ_I1": {
+      "message": "The work goes on",
+      "translation": "Sta andando avanti"
+    },
+    "vivn3e": {
+      "message": "To",
+      "context": "who receives an email or a message",
+      "translation": "A"
+    },
+    "JkXg02": {
+      "message": "Today",
+      "context": "the day on Home",
+      "translation": "Oggi"
+    },
+    "pt9Dqc": {
+      "message": "Tomorrow",
+      "context": "automations of the next day",
+      "translation": "Domani"
+    },
+    "gHt8q9": {
+      "message": "tomorrow {time}",
+      "translation": "domani {time}"
+    },
+    "lF2Fec": {
+      "message": "waits for you",
+      "context": "a bot in the day",
+      "translation": "aspetta te"
+    },
+    "Jpc5up": {
+      "message": "Waits for you",
+      "context": "a bot",
+      "translation": "Aspetta te"
+    },
+    "AlfqgK": {
+      "message": "Watch",
+      "translation": "Guarda"
+    },
+    "hvTYFB": {
+      "message": "What the company's bots know",
+      "translation": "Che cosa sanno i bot dell’azienda"
+    },
+    "rQ6sKb": {
+      "message": "Without a network you can read, not decide",
+      "translation": "Senza rete puoi leggere, non decidere"
+    },
+    "Hx5rQ_": {
+      "message": "Write to {name}",
+      "translation": "Scrivi a {name}"
+    },
+    "-bhz7-": {
+      "message": "yesterday",
+      "context": "when a job ended",
+      "translation": "ieri"
+    },
+    "7_B7EX": {
+      "message": "Your own tables",
+      "translation": "Tabelle tue"
     }
   },
   "ja": {

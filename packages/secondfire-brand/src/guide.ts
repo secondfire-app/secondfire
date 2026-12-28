@@ -22,6 +22,34 @@ Per Acero, collega l’app solo se la pratica può usare quei dati. Un testo Ris
 Se gestisci l’organizzazione e hai uno spazio attivo, apri **Impostazioni → Organizzazione → Integrazioni**. Per ogni voce vedi quanti membri hanno un collegamento personale e quanti collegamenti sono condivisi. Il conteggio dei membri esclude gli ospiti.`,
   ],
   [
+    "nuovo-aspetto",
+    "Nuovo aspetto",
+    `Sul web e nell’app per computer puoi provare il nuovo aspetto di Secondfire. Aggiunge la pagina **Inizio** e, a sinistra, una barra con i nomi. Sul telefono non cambia niente.
+
+## Accendere e spegnere
+Apri **Impostazioni → Generale** e, sotto **Aspetto**, accendi **Nuovo aspetto**. Per tornare a prima, spegnilo nello stesso punto.
+
+Puoi farlo in qualsiasi momento. Il testo che stai scrivendo resta nella chat e una chiamata aperta continua. La scelta vale per il tuo account, in questa finestra e in quelle che apri dopo. Le finestre già aperte restano come sono.
+
+## Che cosa trovi in Inizio
+- **Serve te**: le richieste che aspettano una tua risposta. Premi **Leggi e decidi** per leggere tutto e scegliere. Da Inizio non parte nessun sì.
+- **Al lavoro adesso**: i bot che stanno lavorando e che cosa fanno.
+- **Ultime chat concluse**: i lavori finiti da poco.
+- **Più tardi oggi** e **Domani**: le automazioni che partono da sole.
+- **Oggi**: la giornata di ogni bot, ora per ora.
+
+Se un lavoro di oggi non è riuscito, Inizio lo dice in una riga. Premila per leggere il motivo. Se il lavoro si può ripetere, trovi **Riprova**.
+
+Aprire Inizio non segna nessuna chat come letta. Se leggi **Non aggiornato**, i dati non sono recenti: premi **Riprova**.
+
+Con uno o due bot, ogni bot ha un riquadro dove scrivere. Il testo passa nella sua chat, e da lì lo invii tu.
+
+## Muoversi
+In alto a sinistra leggi l’azienda e lo **Space**, cioè lo spazio di lavoro, in cui ti trovi. Premi il nome per passare a un altro. Un punto ambra dice che un bot ti aspetta in un altro Space.
+
+**Altro** apre **Progetti**, **Pratiche**, **Squadre** e **Guida**. Il menu dell’account resta in fondo alla lista delle chat.`,
+  ],
+  [
     "agenti",
     "Agenti",
     `Ogni agente ha un nome e un compito. Dalla scheda puoi cambiare nome, istruzioni e modello.

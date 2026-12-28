@@ -37,6 +37,7 @@ const prSmokeSpecs = [
   "settings/integration-setup.spec.ts",
   "settings/trusted-link-sites-settings.spec.ts",
   "shell/point-ask.spec.ts",
+  "shell/secondfire-look.spec.ts", // SECONDFIRE: look
   "shell/space-switch.spec.ts",
   "spaces/spaces.spec.ts",
 ];

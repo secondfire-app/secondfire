@@ -41,6 +41,7 @@ import { ToolQuestionCard } from "../../components/messages/ToolQuestionCard";
 import { WindowChrome } from "../../components/WindowChrome";
 import { useSpaceQueries } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
+import { useAskedCard } from "../../secondfire-look/look-address"; // SECONDFIRE: look
 import { useAppRail } from "../shell/app-rail";
 import { AppConnectCard, ChoiceCard, McpApprovalCard } from "../shell/chat/message-cards";
 
@@ -56,8 +57,9 @@ export function DashboardPage() {
 
   const [status, setStatus] = useState<DashboardCardStatus>("pending");
   const [botIdFilter, setBotIdFilter] = useState<string>("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+  const asked = useAskedCard(); // SECONDFIRE: look
+  const [selectedId, setSelectedId] = useState<string | null>(asked); // SECONDFIRE: look
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(asked !== null); // SECONDFIRE: look
 
   const listInput = useMemo(
     () => ({

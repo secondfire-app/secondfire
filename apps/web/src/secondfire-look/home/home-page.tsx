@@ -1,0 +1,161 @@
+import "./home.css";
+import type { DayLane } from "@secondfire/core/secondfire-home";
+import { homeDay } from "@secondfire/core/secondfire-home";
+import { activityPreview } from "@secondfire/i18n/activity";
+import { Suspense, useState } from "react";
+import { Navigate } from "react-router-dom";
+import { lazyComponent } from "../../lib/platform/preload-recovery";
+import { useMinute } from "../clock";
+import { ANY_CHAT_PATH } from "../look-address";
+import { useWindowSpaceId } from "../look-reads";
+import { DayBones, DayTile, lanesIn } from "./day-tile";
+import { FewBots, NoBots } from "./few-bots";
+import { useHomeAlerts } from "./home-alerts";
+import { HomeHead } from "./home-head";
+import type { HomeListName } from "./home-lists";
+import { NeedsYouTile } from "./needs-you-tile";
+import type { Layout } from "./parts";
+import { layoutOf, NotFresh } from "./parts";
+import type { HomeModel } from "./use-home";
+import { useHome } from "./use-home";
+import type { Room } from "./use-room";
+import { useRoom } from "./use-room";
+import { AutomationsTile, FinishedTile, WorkingTile } from "./work-tiles";
+
+const HomeListDialog = lazyComponent(() =>
+  import("./home-lists").then((module) => module.HomeListDialog),
+);
+
+/** The first page: who needs the person, who is at work, what has finished and what comes next. */
+export function HomePage() {
+  // Another Space is another page: nothing of the one just left may stay on screen.
+  return <Home key={useWindowSpaceId()} />;
+}
+
+/** Nothing was ever made here, so the chats decide where a newcomer starts. */
+const isNew = ({ roster }: HomeModel) =>
+  roster !== undefined &&
+  roster.firstBotDue !== false &&
+  roster.current.bots.length === 0 &&
+  roster.current.groups.length === 0 &&
+  roster.spaces.every((space) => !space.hasContent);
+
+export type HomeParts = {
+  home: HomeModel;
+  now: Date;
+  layout: Layout;
+  room: Room | null;
+  day: DayLane[];
+  onList: (list: HomeListName) => void;
+};
+
+function Home() {
+  const now = useMinute();
+  const home = useHome(now);
+  const [page, room] = useRoom();
+  const [list, setList] = useState<HomeListName | null>(null);
+  useHomeAlerts({ ...home, now });
+  if (isNew(home)) return <Navigate to={ANY_CHAT_PATH} replace />;
+  const layout = layoutOf(room);
+  const day = homeDay({
+    cards: home.needs?.cards ?? [],
+    working: home.jobs.working,
+    finished: home.jobs.finished,
+    failed: home.jobs.failed,
+    starts: home.starts.today,
+    routines: home.routines,
+    describe: activityPreview,
+    now,
+  });
+  const parts = { home, now, layout, room, day, onList: setList };
+  const count = home.roster ? home.bots.length : null;
+  return (
+    <main ref={page} className="look-home" data-layout={layout} data-testid="look-home">
+      {count === 0 ? (
+        <NoBots home={home} now={now} />
+      ) : count === 1 || count === 2 ? (
+        <FewBots {...parts} />
+      ) : home.readings.roster.missing === "failed" ? (
+        <Unread home={home} now={now} />
+      ) : (
+        <ManyBots {...parts} />
+      )}
+      {list ? (
+        <Suspense fallback={null}>
+          <HomeListDialog list={list} home={home} now={now} onClose={() => setList(null)} />
+        </Suspense>
+      ) : null}
+    </main>
+  );
+}
+
+/** Not even the list of the bots could be read, so the page says it once. */
+function Unread({ home, now }: Pick<HomeParts, "home" | "now">) {
+  return (
+    <>
+      <HomeHead home={home} now={now} onFailed={null} />
+      <section className="look-tile look-unread">
+        <NotFresh reading={home.readings.roster} />
+      </section>
+    </>
+  );
+}
+
+function ManyBots({ home, now, layout, day, onList }: HomeParts) {
+  const { needs, jobs, starts, readings, cardPage, spaces, roster, bots } = home;
+  const spaceName = spaces.length > 1 ? (roster?.current.name ?? null) : null;
+  // A tile stays while it is being read, so the page does not move twice, and goes when empty.
+  const has = (reading: { missing: unknown }, rows: number) => Boolean(reading.missing) || rows > 0;
+  const working = has(readings.working, jobs.working.length);
+  const finished = has(readings.finished, jobs.finished.length);
+  const automations = has(
+    readings.automations,
+    starts.late.length + starts.today.length + starts.tomorrow.length + starts.later.length,
+  );
+  const tiles = Number(working) + Number(finished) + Number(automations);
+  const sideBySide = layout === "wide" || layout === "full" || layout === "snug";
+  const dayKnown = [
+    ...(cardPage ? [readings.needs] : []),
+    readings.working,
+    readings.finished,
+    readings.automations,
+  ].every(({ missing }) => missing !== "waiting");
+  return (
+    <>
+      <HomeHead home={home} now={now} onFailed={cardPage ? null : () => onList("failed")} />
+      <div
+        className="look-grid"
+        data-tiles={tiles}
+        data-alone={cardPage ? undefined : ""}
+        // How many bots there are decides the page, so its frame waits for them a moment.
+        data-unknown={roster ? undefined : ""}
+      >
+        {cardPage ? (
+          <NeedsYouTile
+            home={home}
+            needs={needs}
+            spaceName={spaceName}
+            layout={layout}
+            now={now}
+            onFailed={() => onList("failed")}
+          />
+        ) : null}
+        {working ? <WorkingTile home={home} now={now} /> : null}
+        {finished ? <FinishedTile home={home} now={now} onAll={() => onList("finished")} /> : null}
+        {automations ? (
+          <AutomationsTile
+            home={home}
+            now={now}
+            wide={tiles === 3 && sideBySide}
+            onAll={() => onList("automations")}
+          />
+        ) : null}
+        {!dayKnown ? (
+          <DayBones lanes={Math.min(lanesIn(layout), bots.length || lanesIn(layout))} />
+        ) : day.length > 0 ? (
+          <DayTile day={day} home={home} layout={layout} now={now} />
+        ) : null}
+      </div>
+    </>
+  );
+}

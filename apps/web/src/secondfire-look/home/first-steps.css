@@ -1,0 +1,92 @@
+/* What a new account has still to do, as wide rows on the first day and as a short list after. */
+@media screen {
+  .look-steps {
+    flex: 1;
+    padding: 16px 12px 10px;
+  }
+
+  .look-steps > header {
+    padding: 0 6px;
+  }
+
+  .look-steps > header > button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin: 0 -6px 0 auto;
+    border-radius: 50%;
+    color: var(--look-text-soft);
+  }
+
+  .look-steps > header > button:hover {
+    background: var(--look-raised);
+    color: var(--look-text);
+  }
+
+  .look-steps > header svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 1.65;
+  }
+
+  .look-steps li {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 13px;
+    min-height: 4.625rem;
+    padding: 6px 4px 6px 6px;
+  }
+
+  .look-steps li > i {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--look-raised);
+    color: var(--look-text-soft);
+  }
+
+  .look-steps li > i > svg {
+    width: 17px;
+    height: 17px;
+    stroke-width: 1.65;
+  }
+
+  .look-steps li b {
+    display: block;
+    font: 550 0.90625rem / 1.25rem var(--font-sans);
+    letter-spacing: -0.01em;
+  }
+
+  .look-steps li > span > span {
+    display: block;
+    color: var(--look-text-soft);
+    font: 400 0.84375rem / 1.125rem var(--font-sans);
+    text-wrap: pretty;
+  }
+
+  .look-steps li[data-done] > i {
+    background: color-mix(in srgb, var(--look-done) 20%, transparent);
+    color: var(--look-done);
+  }
+
+  .look-steps li[data-done] b {
+    color: var(--look-text-soft);
+  }
+
+  .look-steps-brief {
+    flex: none;
+    padding: 13px 10px 6px;
+  }
+
+  .look-steps-brief li {
+    min-height: 3.375rem;
+  }
+
+  .look-steps li + li {
+    border-top: 1px solid var(--look-line-soft);
+  }
+}
