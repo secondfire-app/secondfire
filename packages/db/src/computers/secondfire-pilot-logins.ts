@@ -15,12 +15,13 @@ type Login = Pick<NonNullable<PilotStep["login"]>, "credentialId" | "savedAt">;
 /**
  * A saved login as a job used it on a site. `grant`: the yes for good that the person had given, if they had: only
  * that very one ends when the site refuses. `back`: only what was kept of an earlier job was given back.
- * `came`: what came of it, once it left.
+ * `doubt`: the job whose doubt was on that yes as this login left. `came`: what came of it, once it left.
  */
 export type PilotUsedLogin = Login & {
   site: string;
   grant?: string;
   back?: true;
+  doubt?: string;
   came?: PilotLoginEnd;
 };
 /**
@@ -108,7 +109,8 @@ export async function standingPilotLogin(tx: Tx, run: Run, login: Login & { site
  * and is a doubt.
  *
  * Undefined when the person must be asked: there is no such yes, another job is sending it, or that doubt ended it.
- * `sends`: the very yes to write this job on. The job comes first, as for whoever ends it.
+ * `sends`: the very yes to write this job on. The job comes first, as for whoever ends it. `doubt`: the job whose doubt
+ * is on the yes as this one is written there.
  */
 export async function pilotLoginTurn(
   tx: Tx,
@@ -116,7 +118,7 @@ export async function pilotLoginTurn(
   job: string,
   login: Login & { site: string },
   sends?: string,
-) {
+): Promise<{ since: Date; grant: string; doubt?: string } | undefined> {
   const [work] = await tx.$queryRaw<unknown[]>`
     SELECT 1 FROM pilot_work WHERE run_id = ${run.id} AND effect_id = ${job} FOR KEY SHARE`;
   if (!work) return;
@@ -134,9 +136,11 @@ export async function pilotLoginTurn(
     const cut = { ...login, grant: yes.grant, came: "unknown" } as const;
     if (await settlePilotLogin(tx, run, job, cut, row.trying)) return;
   }
-  if (sends)
-    await tx.$executeRaw`UPDATE pilot_logins SET trying = ${job} WHERE ${thisYes(run, sends)}`;
-  return yes;
+  if (!sends) return yes;
+  const [on] = await tx.$queryRaw<Array<{ doubt: string | null }>>`
+    UPDATE pilot_logins SET trying = ${job} WHERE ${thisYes(run, sends)}
+    RETURNING doubted_by AS doubt`;
+  return { ...yes, doubt: on?.doubt ?? undefined };
 }
 
 /**
@@ -230,13 +234,16 @@ export const overPilotLogin = (
 ) => db.$executeRaw`
   UPDATE pilot_logins SET trying = NULLIF(trying, ${job}) WHERE ${thisYes(scope, grant)}`;
 
-/** A job that sent the login is over for sure, and nothing in it spoke against that: two doubts are not in a row any more. */
+/**
+ * A job that sent the login is over for sure, and nothing in it spoke against that: the doubt it found on the yes is not
+ * in a row with one that comes. A doubt of any other job stays, because this end may come after a job that went later.
+ */
 export const clearPilotDoubt = (db: Pick<Tx, "$executeRaw">, runId: string, job: string) =>
   db.$executeRaw`
     UPDATE pilot_logins l SET doubted_by = NULL
     FROM pilot_work w, jsonb_array_elements(w.steps) s(step)
     WHERE w.run_id = ${runId} AND w.effect_id = ${job} AND s.step #>> '{login,came}' = 'tried'
-      AND l.grant_id = s.step #>> '{login,grant}' AND l.doubted_by <> ${job}`;
+      AND l.grant_id = s.step #>> '{login,grant}' AND l.doubted_by = s.step #>> '{login,doubt}'`;
 
 /** The site or the count ends it, not the person, so this job goes on. */
 async function endPilotLogin(

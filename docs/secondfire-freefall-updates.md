@@ -201,7 +201,7 @@ What it means for «Always allow» is decided in one place too (`settlePilotLogi
 - **A refusal** ends it at once, with what was kept.
 - **A doubt** does not. It is a doubt when the site asks for the password again in a job that sent the login, right after it or later, or when the login is unknown or was cut off. In that job no login goes by itself any more, what was kept is deleted, and the person goes on.
 - **Two jobs in a row** with a doubt end it, because each try more can lock the account. The history of that job says «“Always allow” has ended for this site: in two jobs in a row the sign-in could not be verified. You will be asked before the next sign-in.», and the bot says so as well.
-- **A job that sent the login and ended for sure without a doubt** starts the count again, and so does a new yes.
+- **A job that sent the login and ended for sure without a doubt** takes away the doubt it had found as it sent, so the count starts again. A doubt that a later job wrote meanwhile stays. A new yes starts the count again too.
 - **A kept sign-in that a site forgets** is never a doubt: many sites end one after some days. It is deleted, and that job asks the person.
 - **A login that went by a card** changes nothing here, whatever came of it: the yes on a card is for that card. Only «Always allow» on that very card is a yes that its own login goes by.
 

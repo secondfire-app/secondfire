@@ -3519,6 +3519,28 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       expect(await pilotLogins(system, actor())).toHaveLength(1);
     });
 
+    it("keeps the doubt of a job that went later when an earlier one ends late", async () => {
+      const id = await save();
+      signInPage();
+      await first(() => said({}));
+      let doubt: string | undefined;
+      page.ended = async () => {
+        const at = await atWork(id);
+        const { run, job } = await beside(at);
+        const [yes] = await pilotLogins(system, actor());
+        const used = { ...at.login, grant: yes!.grantId!, came: "unknown" as const };
+        if (await goes({ run, job }, at.login)) await settlePilotLogin(system, run, job, used);
+        doubt = job;
+        return {};
+      };
+      expect(await next(() => said({}))).toMatchObject({ alone: 1, asked: false });
+      page.ended = undefined;
+      expect(doubt).toBeDefined();
+      expect(await system.$queryRaw`SELECT doubted_by FROM pilot_logins`).toEqual([
+        { doubted_by: doubt },
+      ]);
+    });
+
     /** Another job of the same person and bot, on another computer. Its run holds up none of the chat. */
     const beside = async ({ run, job }: Awaited<ReturnType<typeof atWork>>) => {
       const [id, effect] = [randomUUID(), randomUUID()];
