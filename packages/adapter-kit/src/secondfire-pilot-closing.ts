@@ -7,7 +7,8 @@ import type { ComputerRef } from "./computers.js";
  * Turns off one computer of Pilot, and is there from before that is asked for until it is surely gone. It says all it
  * takes, since the run may be gone. `computer`, `boot`: the bot's, and the start Pilot's is beside. `start`: which start
  * of Pilot's, named before anybody asked for it. No `browser`: nobody heard which one that start got. `since`: when it
- * was asked first, epoch ms.
+ * was asked first, epoch ms. `card`: the person left that site during their turn, and this card of theirs is still to be
+ * answered.
  */
 export interface PilotClosing {
   runId: string;
@@ -21,6 +22,7 @@ export interface PilotClosing {
   browser?: PilotComputer;
   person: boolean;
   since: number;
+  card?: string;
 }
 
 export const PilotClosingSchema = z.object({
@@ -35,6 +37,7 @@ export const PilotClosingSchema = z.object({
   browser: PilotComputerSchema.optional(),
   person: z.boolean(),
   since: z.number().int().positive(),
+  card: z.string().min(1).optional(),
 });
 
 /** One for each start, heard of or not: the word of one never takes the place of another's of the same job. */

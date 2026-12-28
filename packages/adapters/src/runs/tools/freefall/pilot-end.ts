@@ -12,24 +12,37 @@ import {
   amendPilotAction,
   endPilotWork,
   finishPilotJob,
+  leavePilotSite,
   markPilotAction,
   notePilotEnd,
   pilotAtWork,
   pilotHistory,
   pilotJobOpen,
+  storedMessageBlocks,
 } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging";
 import { releaseComputerControlLease } from "../../../computers/screens/computer-control.js";
 import type { RunContext } from "../../assembly/run-context.js";
 import { publishOrReplaceRunBlock } from "../../assembly/run-messages.js";
 import type { ExecutorDeps } from "../../executor/executor-deps.js";
 import type { RunHold } from "../../lifecycle/run-attempt.js";
+import { wakeRun } from "../../wakeups/wake-run.js";
 import type { CloseDeps } from "./pilot-browser.js";
-import { closeAgainIn, closePilotBrowser, forget, pilotClosing, turnOff } from "./pilot-browser.js";
+import {
+  closeAgainIn,
+  closeLater,
+  closePilotBrowser,
+  forget,
+  pilotClosing,
+  turnOff,
+} from "./pilot-browser.js";
 import { heldSignIns, keepSignIns } from "./pilot-sign-ins.js";
 import { PILOT_ENDED } from "./pilot-work.prompt.js";
 
 const END_MS = 90_000;
+/** By then the server where they left a site did what there was to do, or never does. */
+const LEFT_MS = 10_000;
+type TurnDeps = Pick<ExecutorDeps, "prisma" | "sandbox" | "events" | "jobs">;
 type Run = Parameters<typeof publishOrReplaceRunBlock>[1] &
   Parameters<typeof keepSignIns>[0]["run"];
 type Asked = { id: string; expired?: boolean };
@@ -93,7 +106,7 @@ export async function endPilotJob(
 
 /** The person had the screen for Pilot's browser alone, so what they hold of it ends with their turn. */
 export async function freeScreen(
-  deps: ExecutorDeps,
+  deps: TurnDeps,
   computerId: string,
   userId: string,
   context: AdapterContext,
@@ -168,21 +181,115 @@ export async function closePersonBrowser(
   return { gone, theirs: ended?.theirs };
 }
 
-/** Tries once more to turn off a computer of Pilot, and says so on the card of who had it once it is gone. */
-export async function closePilotBrowserLater(deps: CloseDeps, one: PilotClosing) {
-  if (!(await turnOff(deps, one)).gone)
+/**
+ * What is left to do about one computer of Pilot: the card of who left the site while they had it, then to turn it off,
+ * then to say so on the card of who had it.
+ */
+export async function closePilotBrowserLater(deps: TurnDeps, one: PilotClosing) {
+  // Neither of the first two waits for the other, nor fails with it.
+  const [answered, off] = await Promise.allSettled([answerLeft(deps, one), turnOff(deps, one)]);
+  if (off.status === "rejected" || !off.value.gone)
     throw new RetryJobLaterError(closeAgainIn(one), { held: true });
-  const { runId, job, browser } = one;
-  const own = await browserOf(deps.prisma, runId, job);
-  // Of a job that went on in another one nothing is said.
-  if (!browser || own?.browser?.id !== browser.id) return;
-  const run = own.person && (await deps.prisma.run.findUnique({ where: { id: runId } }));
-  if (run && run.status !== "cancelled") await tellClosed(deps, run);
+  await tellGone(deps, one);
   await forget(deps, one);
+  if (answered.status === "rejected") throw answered.reason;
+}
+
+/** Of a job that went on in another one nothing is said. */
+async function tellGone(deps: CloseDeps, { runId, job, browser }: PilotClosing) {
+  const own = await browserOf(deps.prisma, runId, job);
+  if (!browser || !own?.person || own.browser?.id !== browser.id) return;
+  const run = await deps.prisma.run.findUnique({ where: { id: runId } });
+  if (run && run.status !== "cancelled") await tellClosed(deps, run);
+}
+
+/** The answer to the card that asked them to sign in, as if it was given in the chat. `before`: only if it counts. */
+export async function answerTurn(
+  { prisma, events, jobs }: TurnDeps,
+  {
+    spaceId,
+    userId,
+    runId,
+    card: id,
+  }: Pick<PilotClosing, "spaceId" | "userId" | "runId"> & {
+    card: string;
+  },
+  answer: "allow" | "deny",
+  before: () => Promise<unknown>,
+) {
+  const messages = await prisma.message.findMany({
+    where: { runId, role: "bot" },
+    orderBy: { seq: "desc" },
+    select: { id: true, threadId: true, blocks: true },
+  });
+  const card = messages.find((message) =>
+    storedMessageBlocks(message).some(
+      (block) => block.kind === "ask" && block.approvalEffectId === id,
+    ),
+  );
+  if (!card) return false;
+  await before();
+  const answered = await events.answerRunInput({
+    ...{ spaceId, threadId: card.threadId, runId, messageId: card.id, approvalEffectId: id },
+    ...{ answeredByUserId: userId, answer },
+  });
+  if (answered) await wakeRun(jobs, runId);
+  return answered;
+}
+
+/** Who left the site has the screen no longer, and their card is answered as when they skip it. */
+async function answerLeft(deps: TurnDeps, one: PilotClosing) {
+  const { card, userId, runId: id } = one;
+  if (!card) return;
+  const open = await deps.prisma.externalEffect.findFirst({
+    where: { id: card, status: "intended" },
+    select: { request: true },
+  });
+  if (!open) return;
+  const { computerId } = PilotPlanSchema.parse(isRecord(open.request) && open.request.pilot);
+  await answerTurn(deps, { ...one, card }, "deny", () =>
+    freeScreen(deps, computerId, userId, endContext({ ...one, id }), "skipped"),
+  );
+}
+
+/**
+ * The person takes away how a site knows them. When they are signing in there right now, that ends too: from the commit
+ * on no window leads to that browser, and whatever is left to do about it is written down with it. It is done at once,
+ * and by whoever finds it written when this server ends before.
+ */
+export async function leaveSite(
+  deps: TurnDeps,
+  whose: Pick<PilotClosing, "spaceId" | "userId" | "botId">,
+  site: string,
+) {
+  const all = await deps.prisma.$transaction(async (tx) => {
+    const left = await leavePilotSite(tx, whose, site);
+    const all = left.map(({ runId, job, card, start, ...own }) => ({
+      ...pilotClosing({ ...whose, id: runId }, job, {
+        ...{ ...own, start: start ?? undefined, person: true },
+      }),
+      ...(card && { card }),
+    }));
+    for (const one of all) await deps.jobs.enqueueIn(tx, closeLater(one, LEFT_MS));
+    return all;
+  });
+  for (const one of all) {
+    const answered = await bestEffort(
+      "end the turn of who left a site",
+      answerLeft(deps, one).then(() => true),
+    );
+    // Nobody waits for it: their window is closed already. What failed here is all done again from the queue.
+    void bestEffort<unknown>(
+      "close the browser of who left a site",
+      answered
+        ? closePilotBrowser(deps, one, {}, () => tellGone(deps, one))
+        : deps.jobs.enqueue(closeLater(one, 0)),
+    );
+  }
 }
 
 /** What an earlier version left in the queue, in either way it wrote that. Its older one named only the job. */
-export async function closePilotBrowserOfBefore(deps: CloseDeps, left: PilotClosingOfBefore) {
+export async function closePilotBrowserOfBefore(deps: TurnDeps, left: PilotClosingOfBefore) {
   if (!("until" in left)) return closePilotBrowserLater(deps, left);
   const { runId, job } = left;
   const run = await deps.prisma.run.findUnique({ where: { id: runId } });
