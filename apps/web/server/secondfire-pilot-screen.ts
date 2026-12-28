@@ -42,13 +42,17 @@ export const pilotVisit = (req: IncomingMessage, url: string, probe: boolean): P
 /**
  * An app from before links had a key opens the page without one, as anything else does that only has the link. It gets
  * a page that says what to do instead of the screen. The app takes that page for a screen that is there, since it shows
- * a page that says nothing of itself as a broken connection after a while.
+ * a page that says nothing of itself as a broken connection after a while. An app on Android never shows a key, however
+ * new it is, and is told so.
  */
 export function askedToUpdate(req: IncomingMessage, res: ServerResponse, secret: string) {
   const url = req.url ?? "";
   if (pilotUse(req.method, url, false) !== "page" || keyOf(req)) return false;
   if (!pilotOf(url, secret)?.key) return false;
-  const { lang, text } = screenUpdateText(req.headers["accept-language"]);
+  const { lang, text } = screenUpdateText(
+    req.headers["accept-language"],
+    req.headers["user-agent"],
+  );
   res.writeHead(200, {
     ...PRIVATE,
     "content-type": "text/html; charset=utf-8",

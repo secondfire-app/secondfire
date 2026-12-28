@@ -16,7 +16,7 @@ const keys = new Map<string, string>();
  * Secondfire's own address, as this app was told it: the one it signs in at, encrypted. A server that names any other one
  * for its screen gets no key shown there.
  */
-function isOurs(uri: string) {
+function mayShow(uri: string) {
   const { protocol, origin } = new URL(currentApiBase());
   return protocol === "https:" && new URL(uri).origin === origin;
 }
@@ -24,7 +24,7 @@ function isOurs(uri: string) {
 /** Takes the key out of what the server answered. What goes on knows only the address. */
 export function keepScreenKey({ url, key }: { url: string | null; key?: string }) {
   const opened = key ? embeddableScreenUrl(url, currentApiBase()) : null;
-  if (key && opened && isProxiedScreenPage(opened) && isOurs(opened)) {
+  if (key && opened && isProxiedScreenPage(opened) && mayShow(opened)) {
     keys.delete(opened);
     keys.set(opened, key);
     for (const old of [...keys.keys()].slice(0, -KEPT)) keys.delete(old);
@@ -32,31 +32,35 @@ export function keepScreenKey({ url, key }: { url: string | null; key?: string }
   return { url };
 }
 
-/** What the window opens. A window made anew shows the key again. */
-export function screenSource(uri: string) {
-  const key = keys.get(uri);
-  return key ? { uri, headers: { [KEY_HEADER]: key } } : { uri };
-}
-
 /**
- * Whether the window that shows `uri` may go to `to`. A phone may show the key again wherever it is sent on to, so a
- * window with a key goes nowhere but to its page.
+ * The window of a screen, one after the other. Each gets its key as it is made, and keeps it for as long as it is there,
+ * also when newer links pushed that key out of memory. `window`: which one it is.
+ * On Android it gets none: the system may send a window on before the app can say no, so there the page says that
+ * Pilot's screen is not available yet.
  */
-export const screenMayOpen = (uri: string, to: string) =>
-  !keys.has(uri) || new URL(to).href === new URL(uri).href;
-
-/**
- * One window's loads of its page. Only the first carries the key for sure: a window that loads its page again by itself
- * may leave it out, on iOS and on Android. So that one counts as a screen that dropped, and gets a new window.
- */
-export function createScreenLoads() {
+export function createScreenWindow(os: string) {
+  let made: { window: string; uri: string; key?: string } | undefined;
   let shown: string | undefined;
+  const at = (window: string, uri: string) => {
+    if (made?.window !== window || made.uri !== uri)
+      made = { window, uri, key: os === "ios" ? keys.get(uri) : undefined };
+    return made;
+  };
   return {
-    /** Whether the window that shows `uri` loads it again by itself. `window`: which window it is. */
+    source(window: string, uri: string) {
+      const { key } = at(window, uri);
+      return key ? { uri, headers: { [KEY_HEADER]: key } } : { uri };
+    },
+    /** A phone may show the key again wherever it is sent on to, so a window with a key goes nowhere but to its page. */
+    mayOpen: (to: string) => !made?.key || new URL(to).href === new URL(made.uri).href,
+    /**
+     * Whether this window loads its page again by itself. Only the first load carries the key for sure, so that one
+     * counts as a screen that dropped, and gets a new window.
+     */
     again(window: string, uri: string) {
       const same = shown === window;
       shown = window;
-      return same && keys.has(uri);
+      return same && Boolean(at(window, uri).key);
     },
   };
 }
