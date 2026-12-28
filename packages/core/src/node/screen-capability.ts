@@ -7,18 +7,12 @@ import {
 import { AES_GCM_NONCE_BYTES, openAesGcm, sealAesGcm } from "@secondfire/core/node/aes-gcm";
 import type { PilotScreenScope } from "./secondfire-pilot-screen.js"; // SECONDFIRE: freefall-engine
 
-export type { PilotScreenScope }; // SECONDFIRE: freefall-engine
-
 export const SCREEN_PROXY_TTL_MS = 60 * 60_000;
 export const SCREEN_TARGET_ENDPOINT = "/api/internal/screen-target";
-/** Who opens the page of a screen, told by the web server. What the page loads next has no cookie. */
+/** Who opens the page of Pilot's own screen, told by the web server. What the page loads next has no cookie. */
 export const SCREEN_VISITOR_HEADER = "x-secondfire-screen-visitor"; // SECONDFIRE: freefall-engine
-/**
- * Whether opening this path takes knowing which browser asks: the page of Pilot's own screen, on the web.
- * What that page loads next, and every other screen, does without.
- */
-export const needsScreenVisitor = (path: string, pilot: PilotScreenScope | undefined) =>
-  pilot?.cookie === true && /\.html(\?|$)/.test(path);
+/** A server from before Pilot had a screen of its own cannot open its links, which it would not check. */
+const sealedFor = (scope: ScreenCapabilityScope) => (scope.pilot ? "pilot:" : ""); // SECONDFIRE: freefall-engine
 export const SCREEN_RECHECK_MS = 1_000;
 /**
  * An open screen rides out an authority it can't reach (a timeout, a dropped connection, a
@@ -138,7 +132,7 @@ function seal(
     throw new Error("Invalid screen protocol");
   const policy = target.searchParams.get("view_only") === "false" ? "control" : "view";
   const key = createHash("sha256").update(secret).digest();
-  const aad = `${policy}:${expiresAt}`;
+  const aad = `${sealedFor(scope)}${policy}:${expiresAt}`; // SECONDFIRE: freefall-engine
   const plaintext = JSON.stringify({ url, scope, headers, tunnel });
   // A repeatable seal derives its nonce from what it seals, so equal inputs give the same
   // link on every server and different inputs never share a nonce.
@@ -222,11 +216,14 @@ export function openScreenCapability(
   const expiresAt = Number(match[2]);
   if (!Number.isSafeInteger(expiresAt) || expiresAt <= now) return null;
   try {
-    const plaintext = openAesGcm(
-      Buffer.from(match[3]!, "base64url"),
-      createHash("sha256").update(secret).digest(),
-      Buffer.from(`${match[1]}:${expiresAt}`),
-    );
+    // SECONDFIRE: freefall-engine
+    const open = (kind: string) =>
+      openAesGcm(
+        Buffer.from(match[3]!, "base64url"),
+        createHash("sha256").update(secret).digest(),
+        Buffer.from(`${kind}${match[1]}:${expiresAt}`),
+      );
+    const plaintext = open("") ?? open("pilot:");
     if (!plaintext) return null;
     const payload = JSON.parse(plaintext.toString("utf8"));
     if (!isScreenProxyHeaders(payload.headers)) return null;

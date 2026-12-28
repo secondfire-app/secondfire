@@ -16,7 +16,7 @@ import type {
 import { encodeLoginSecret, pilotCardTexts } from "@secondfire/contracts";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { startPostgres } from "../cli/postgres.js";
-import { openHand, screenTarget } from "../pilot/hand.js";
+import { openHand, screenHolds, screenTarget } from "../pilot/hand.js";
 import { FILL, KILL_ALL, KILL_HOLD, PORTS, REACHED, WITHOUT } from "../pilot/inside.js";
 import type { Job } from "../pilot/jobs.js";
 import { request, wrong } from "../pilot/jobs.js";
@@ -461,10 +461,9 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     const { runId } = await write("cut");
     await answer(runId, [pilotCardTexts.job], true);
     await answer(runId, signIn, true, async () => {
-      // On either of these the browser could send it again by itself.
-      expect(JSON.parse(docker("exec", pilot(), "python3", "-I", "-c", WITHOUT))).toEqual([
-        [true, true],
-      ]);
+      // On either of these the browser could send it again by itself. It writes its settings down when it likes.
+      const without = () => JSON.parse(docker("exec", pilot(), "python3", "-I", "-c", WITHOUT));
+      await expect.poll(without, { timeout: 30_000, interval: 1_000 }).toEqual([[true, true]]);
     });
     await answer(runId, draft, true);
     expect((await ended(runId)).status).toBe("completed");
@@ -766,7 +765,7 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
       "computer/screenUrl",
       { botId, controlLeaseId: leaseId },
     );
-    const target = (await screenTarget(server, url))!;
+    const target = (await screenTarget(server, url, headers.cookie))!;
     return { url, target, hand: await openHand(target) };
   }
   const shown = (job: string, title: string) =>
@@ -812,6 +811,7 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
       ).rejects.toThrow();
     expect(await screenTarget(server, url, stranger.headers.cookie)).toBeUndefined();
     expect(await screenTarget(server, url, headers.cookie)).toBeDefined();
+    expect(await screenHolds(server, url)).toBe(true);
 
     const used = () => [
       standIn.asked.length,
@@ -829,7 +829,8 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
 
     await giveBack(runId);
     await vi.waitFor(() => expect(hand.closed()).toBe(true), 10_000);
-    expect(await screenTarget(server, url)).toBeUndefined();
+    expect(await screenHolds(server, url)).toBe(false);
+    expect(await screenTarget(server, url, headers.cookie)).toBeUndefined();
     await expect(openHand(target)).rejects.toThrow();
     await answer(runId, draft, true);
     const { status, said } = await ended(runId);

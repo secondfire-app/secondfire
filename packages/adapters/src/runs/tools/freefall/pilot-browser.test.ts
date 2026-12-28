@@ -1,13 +1,21 @@
 import type { ComputerRef, PageBrowserCommand } from "@secondfire/adapter-kit";
+import { PILOT_KNOWS } from "@secondfire/contracts";
 import { expect, it } from "vitest";
 import type { RunContext } from "../../assembly/run-context.js";
 import { startPilotBrowser } from "./pilot-browser.js";
 
-it("still turns off a computer that came on as a Stop ended the run", async () => {
+it.each([
+  ["came on as a Stop ended the run", PILOT_KNOWS, true],
+  [
+    "a supervisor of before turned on, whose browser may send twice",
+    ["sign-ins", "files", "person", "slow", "wrong"],
+    false,
+  ],
+])("still turns off a computer that %s", async (_name, knows, stops) => {
   const stop = new AbortController();
   const asked: Array<{ command: string; on: string; live: boolean }> = [];
   const computer = { id: "computer", botId: "bot", kind: "docker", providerRef: "computer" };
-  const own = { id: "own", botId: "pilot-0123456789abcdef01234567", boot: "start" };
+  const own = { id: "own", botId: "pilot-0123456789abcdef01234567", boot: "start", knows };
   const pageBrowser = async (
     at: ComputerRef,
     { command }: PageBrowserCommand,
@@ -22,7 +30,7 @@ it("still turns off a computer that came on as a Stop ended the run", async () =
   let writes = 0;
   const $executeRaw = async () => {
     writes += 1;
-    if (writes === 1) return 1;
+    if (writes === 1 || !stops) return 1;
     stop.abort();
     return 0;
   };

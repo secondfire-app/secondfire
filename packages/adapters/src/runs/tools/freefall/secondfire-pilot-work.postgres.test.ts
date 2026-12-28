@@ -91,6 +91,7 @@ import {
   PILOT_MISSING,
   PILOT_NEEDS_URL,
   PILOT_OPENED,
+  PILOT_REPORT,
   PILOT_SLOW,
   PILOT_STOPPED,
   PILOT_TURN,
@@ -1862,7 +1863,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
 
   it.each([
     ["apart from what was stopped", PILOT_KNOWS, ["slow"], PILOT_SLOW],
-    ["as a supervisor of before does", [], ["opened"], PILOT_OPENED],
+    ["as a supervisor of before does", ["once"], ["opened"], PILOT_OPENED],
   ])("tells of a first page that was late %s", async (_name, knows, lists, ended) => {
     Object.assign(machine, { knows });
     page.late = true;
@@ -2038,20 +2039,44 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect((await cards(runId)).at(-1)!.card).toMatchObject({ answer: "allow", unsent: "moved" });
   });
 
-  it("does not repeat a request that waited and nobody knows the end of", async () => {
-    mail();
-    const runId = await ask();
-    await answer(runId, "allow");
-    page.onAct = stopped(pressed(), [{ name: "amount", value: "50000" }]);
-    await answer(runId, "allow");
-    page.onAct = () => {
-      throw new Error("the line broke");
-    };
-    await answer(runId, "allow");
-    expect(page.freed).toHaveLength(1);
-    expect(last()).toMatchObject({ ok: false, uncertain: true });
-    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "uncertain" });
-  });
+  it.each([
+    [
+      "nobody knows the end of",
+      () => {
+        throw new Error("the line broke");
+      },
+    ],
+    [
+      "came to no good answer",
+      () => ({ ok: true, clock: page.clock, done: "part", sent: true }) as const,
+    ],
+  ])(
+    "does not repeat a request that waited and %s, or say that it was sent",
+    async (_name, ends) => {
+      mail();
+      const runId = await ask();
+      await answer(runId, "allow");
+      page.onAct = stopped(pressed(), [{ name: "amount", value: "50000" }]);
+      await answer(runId, "allow");
+      page.onAct = ends;
+      await answer(runId, "allow");
+      expect(page.freed).toHaveLength(1);
+      expect(last()).toMatchObject({
+        ok: false,
+        uncertain: true,
+        unknown:
+          'pressed "Invia" on shop.example, and the person allowed what it was about to send',
+      });
+      // All that the bot reads of it, beside what it is told of every doubt.
+      const { ended, next, ...told } = last() as Record<string, unknown>;
+      expect([ended, next]).toEqual([PILOT_ENDINGS.uncertain, PILOT_REPORT]);
+      expect(JSON.stringify(told)).not.toMatch(/\bsent\b|left once/);
+      expect((await historyOf(runId)).at(-1)).toMatchObject({
+        action: "send",
+        result: "uncertain",
+      });
+    },
+  );
 
   it("does not call a message sent that the site did not take", async () => {
     mail();
@@ -3377,6 +3402,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       ...(refused !== undefined && { refused: count(refused) }),
       ...(unknown !== undefined && { unknown: 1 }),
     }).toEqual(told);
+    if (came === "unknown") expect(unknown).not.toMatch(/\bsent\b/);
     // Only a refusal is one.
     expect(await pilotLogins(system, actor())).toHaveLength(came === "refused" ? 0 : 1);
   });

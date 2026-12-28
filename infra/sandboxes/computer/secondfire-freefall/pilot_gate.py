@@ -22,7 +22,7 @@ from pilot_hand import Hand
 from pilot_lines import Lines
 from pilot_opened import Opened
 from pilot_own import Own
-from pilot_send import FreshConnections, Login, Repeats
+from pilot_send import FreshConnections, Login, Repeats, in_time
 
 READS = ("GET", "HEAD", "OPTIONS")
 # What a site asks the browser to do later, also with no page of it open. Nobody could hold that.
@@ -699,10 +699,10 @@ class Gate(Ends):
         try:
             while self.leaving and not self.out:
                 params, session = self.leaving[0]
-                self.clear_way(params.get("networkId"))
                 more = {}
                 if isinstance(self.wire, Login) and self.wire.sent and self.wire.request == params["requestId"]:
                     more = dict(postData=self.wire.filled(params), interceptResponse=True)
+                self.clear_way(params.get("networkId"))
                 self.leaving.pop(0)
                 self.sent = True
                 self.answers[params.get("networkId")] = None
@@ -715,22 +715,23 @@ class Gate(Ends):
             self.releasing = False
 
     def clear_way(self, number):
-        """This one leaves next, and alone. What was let go before it may still be about to open a connection."""
-        self.out, start = {number}, time.monotonic()
+        """This one leaves next, and alone. What was let go before it may still be about to open a connection. All of it
+        has one end: past that nothing leaves. The last look at the time comes last, so only what sends may follow."""
+        self.out, end = {number}, time.monotonic() + CUT_S
         try:
             self.clear()
             while any(session in self.sessions for session, _ in self.reading.values()):
-                waited = time.monotonic() - start
-                if waited >= CUT_S:
-                    raise Repeats()
-                if waited >= READS_S:
-                    self.fresh_connections.close()
-                self.client.call("Browser.getVersion")
+                if in_time(end) <= CUT_S - READS_S:
+                    self.fresh_connections.close(in_time(end))
+                self.client.call("Browser.getVersion", timeout_s=in_time(end))
                 time.sleep(0.02)
-            self.fresh_connections.close()
+            self.fresh_connections.close(in_time(end))
             self.clear()
-        except BaseException:
+            in_time(end)
+        except BaseException as error:
             self.out = set()
+            if isinstance(error, TimeoutError):
+                raise Repeats() from error
             raise
 
     @staticmethod
@@ -741,13 +742,13 @@ class Gate(Ends):
 
     def let_go(self, hand):
         """The request in hand, as the page made it, once. False when it is not there any more: then it did not leave."""
-        params, number = hand.params, hand.request
+        params, number, same, filled = hand.params, hand.request, self.what(hand.params), hand.filled()
         self.clear_way(number)
         self.hand = None
         if hand.over:
             self.void, self.out = hand.over, set()
             return False
-        self.once.add(self.what(params))
+        self.once.add(same)
         if hand.session is not None and number:
             self.cleared.add((number, params["request"]["method"], hand.url))
         self.passed.add(params["requestId"])
@@ -759,9 +760,10 @@ class Gate(Ends):
         self.until = max(self.until, time.monotonic() + ARRIVE_S)
         self.limit = max(self.limit, self.until + pilot_end.LEAVES_S)
         try:
-            self.client.call("Fetch.continueRequest", dict(requestId=params["requestId"], **hand.filled()), session_id=hand.session)
+            self.client.call("Fetch.continueRequest", dict(requestId=params["requestId"], **filled), session_id=hand.session)
         except RuntimeError as error:
-            if not str(error).startswith("Fetch.continueRequest failed"):
+            # Only this says that it was not on hold any more. After anything else it may have left.
+            if "Invalid InterceptionId" not in str(error):
                 raise
             self.void, self.out, hand.found, self.sent = "moved", set(), False, False
             self.answers.pop(number)

@@ -525,6 +525,9 @@ async function options(
   env: string[],
 ) {
   const image = await docker.getImage(COMPUTER_IMAGE).inspect();
+  // The image makes sure of its own browser, before the first page. One of an earlier version does not.
+  if (image.Config.Labels?.["secondfire.pilot.once"] !== "1")
+    throw new Error("This image of the computer is too old for Pilot");
   const usual = containerCreateOptions({
     name: `secondfire-${key}`,
     image: COMPUTER_IMAGE,

@@ -10,6 +10,8 @@ from unittest.mock import patch
 
 import pilot_lab
 from test_pilot import HEAD
+import pilot_gate
+from pilot_client import PilotClient
 from pilot_send import FreshConnections
 from test_pilot_send import Line, SendTest, Site
 
@@ -93,6 +95,38 @@ class OnceTest(SendTest):
         found, left = self.say_yes_to(hand)
         self.assertEqual((found.get("error"), found.get("uncertain"), left), ("freefall_repeats", False, []), found)
 
+    def test_nothing_leaves_once_the_time_to_get_ready_is_over(self):
+        """However late the browser says it: by then another connection may be there."""
+        ask, late = FreshConnections.ask, []
+
+        def closes(connections, expression, *within):
+            said = ask(connections, expression, *within)
+            if late:
+                time.sleep(late.pop())
+            return said
+        hand = self.card("/reads")
+        with patch.object(FreshConnections, "ask", closes), patch.object(pilot_gate, "CUT_S", 1.2):
+            late.append(1.3)
+            found, left = self.say_yes_to(hand)
+        self.assertEqual((found.get("error"), found.get("uncertain"), left, late), ("freefall_repeats", False, [], []), found)
+
+    def test_only_a_request_that_was_surely_taken_back_did_not_leave(self):
+        """When the browser loses the page as it is told to send, it may have sent: before that word, or after it."""
+        for leaves in (False, True):
+            with self.subTest(leaves):
+                hand, call = self.card("/reads"), PilotClient.call
+
+                def lost(client, method, *args, **more):
+                    if method != "Fetch.continueRequest":
+                        return call(client, method, *args, **more)
+                    if leaves:
+                        call(client, method, *args, **more)
+                    raise RuntimeError(f"{method} failed: {{'code': -32001, 'message': 'Session with given id not found.'}}")
+                with patch.object(PilotClient, "call", lost):
+                    found, _ = self.say_yes_to(hand)
+                self.assertEqual((found["ok"], found.get("uncertain")), (False, True), found)
+                self.lab.end()
+
 
 class BusyLineTest(SendTest):
     """The line breaks after the message, on a page that loads something all the time."""
@@ -114,8 +148,8 @@ class BusyLineTest(SendTest):
         self.assertTrue(self.line.busy.wait(10))
         self.line.way, ask = "after", FreshConnections.ask
 
-        def closes(connections, expression):
-            said = ask(connections, expression)
+        def closes(connections, expression, *within):
+            said = ask(connections, expression, *within)
             if "Socket" in expression:
                 self.line.free.set()
                 time.sleep(0.3)

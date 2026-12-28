@@ -59,6 +59,8 @@ const host = vi.hoisted(() => ({
   busy: 0,
   /** Runs as a computer starts, after its process began. */
   onStart: undefined as ((id: string) => void) | undefined,
+  /** What the image says of itself. */
+  image: {} as Record<string, string>,
 }));
 const missing = () => Object.assign(new Error("no such container"), { statusCode: 404 });
 
@@ -124,7 +126,9 @@ function wears(labels: Record<string, string>, wanted: string[]) {
 vi.mock("dockerode", () => ({
   default: class {
     getContainer = container;
-    getImage = () => ({ inspect: async () => ({ Config: { Cmd: ["/start"] } }) });
+    getImage = () => ({
+      inspect: async () => ({ Config: { Cmd: ["/start"], Labels: host.image } }),
+    });
     getNetwork = (named: string) => {
       const id = () =>
         [...host.networks].find(([Id, { Name }]) => Id === named || Name === named)?.[0];
@@ -270,6 +274,7 @@ const reset = {
   lost: undefined,
   busy: 0,
   onStart: undefined,
+  image: { "secondfire.pilot.once": "1" },
 };
 beforeEach(() => {
   // Also for a module that a test loads again.
@@ -302,6 +307,13 @@ describe("the computer of Pilot alone", () => {
     expect(Env).toContain("SECONDFIRE_PILOT_BROWSER=1");
     expect(Env.join()).not.toContain("of-the-bot");
     expect(Labels["rakazo.botId"]).toBe("pilot-bot-1");
+  });
+
+  it("starts none from an image that does not make sure that its browser sends only once", async () => {
+    const before = host.created;
+    host.image = {};
+    expect(await bot("bot-1").begin()).toEqual({ ok: false, error: "off" });
+    expect(host.created).toBe(before);
   });
 
   it("starts no more than the installation allows, and one again once another ended", async () => {
@@ -641,7 +653,7 @@ describe("a server and a supervisor of different versions", () => {
     expect(beside()).toEqual([]);
     const reply = await ask("bot-1", "bot-1", start);
     const { id } = beside()[0]!;
-    const knows = ["sign-ins", "files", "person", "slow", "wrong"];
+    const knows = ["sign-ins", "files", "person", "slow", "wrong", "once"];
     expect(reply).toEqual({
       ok: true,
       computer: { id, botId: "pilot-bot-1", boot: `${id}-start`, knows },

@@ -613,7 +613,9 @@ async function sendHand(
   expiresAt: number,
   signal: AbortSignal,
 ) {
-  const what = `${said(step.gesture, step.name, step.site)}, and sent what the person allowed`;
+  const pressed = said(step.gesture, step.name, step.site);
+  // Told of whatever came of it, so it says of nothing that it left. Only an answer of the site says so.
+  const what = `${pressed}, and the person allowed what it was about to send`;
   let reply: Reply | undefined;
   try {
     reply = await doubted(what, () =>
@@ -629,7 +631,9 @@ async function sendHand(
   }
   if (!reply || reply.done === "held") throw new PilotStopped("lost");
   await page.note({
-    what: `${what}${besides(reply)}${reply.refused ? REFUSED : ". It left once and the site answered"}`,
+    what: reply.refused
+      ? `${what}${besides(reply)}${REFUSED}`
+      : `${pressed}, and sent what the person allowed${besides(reply)}. It left once and the site answered`,
     ...(!reply.refused && { sent: true }),
   });
   return true;
@@ -677,7 +681,7 @@ async function signIn(
   const opened = await openLogin(ctx, "pilot_work", site, login);
   if (!opened) throw new PilotStopped("login");
   const { values, recordUse } = opened;
-  const what = `sent the saved login to ${pilotSite(site)} once`;
+  const what = `the saved login was about to go to ${pilotSite(site)}`;
   const { credentialId, savedAt } = login;
   const at = { ...login, site };
   const stands = grant
@@ -725,7 +729,7 @@ async function signIn(
     const { came } = end;
     if (came)
       await page.note({
-        what: `${what}${reply ? besides(reply) : ""}. ${PILOT_CAME[came]}`,
+        what: `${came === "unknown" ? what : `sent the saved login to ${pilotSite(site)} once`}${reply ? besides(reply) : ""}. ${PILOT_CAME[came]}`,
         ...(came === "refused" ? { refused: true } : reply && went(reply)),
         login: { ...used, came },
       });
