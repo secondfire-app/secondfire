@@ -13,6 +13,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qs
 
 import pilot_lab
+import pilot_gate
 import pilot_page
 from test_pilot import HEAD, PageTest
 
@@ -247,17 +248,16 @@ class LoginTest(PageTest):
         self.assertFalse(self.lab.step("login", **step, expiresAt=time.time() * 1000)["ok"])
         asked = self.found("/login")
         step.update(seal=asked["target"]["seal"], pin=asked["target"]["pin"])
-        looks, check = [], self.lab.check_input
+        said = []
 
-        def stop(age):
-            looks.append(age)
-            if len(looks) > 4:
+        def stop(_age):
+            if pilot_gate.SEND in said:
                 raise ValueError("Screen interrupted")
-        self.lab.check_input = stop
-        try:
+
+        # In the very last look, once all is ready for it to leave.
+        with patch.object(self.lab, "check_input", stop), patch.object(pilot_gate.Way, "say", lambda _, word: said.append(word)):
             found = self.lab.step("login", **step, expiresAt=time.time() * 1000 + 9000)
-        finally:
-            self.lab.check_input = check
+        self.assertIn(pilot_gate.SEND, said)
         time.sleep(0.5)
         self.assertEqual((found["ok"], self.lab.posts), (False, []), found)
         self.assertFalse(re.search(re.escape(PASSWORD), repr(found)))

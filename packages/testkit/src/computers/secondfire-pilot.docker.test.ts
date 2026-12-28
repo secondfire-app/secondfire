@@ -17,7 +17,7 @@ import { encodeLoginSecret, pilotCardTexts } from "@secondfire/contracts";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { startPostgres } from "../cli/postgres.js";
 import { openHand, screenHolds, screenTarget } from "../pilot/hand.js";
-import { FILL, KILL_ALL, KILL_HOLD, PORTS, REACHED, WITHOUT } from "../pilot/inside.js";
+import { FILL, KILL_ALL, KILL_HOLD, PORTS, REACHED } from "../pilot/inside.js";
 import type { Job } from "../pilot/jobs.js";
 import { request, wrong } from "../pilot/jobs.js";
 import { openSite } from "../pilot/measure.js";
@@ -461,9 +461,13 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     const { runId } = await write("cut");
     await answer(runId, [pilotCardTexts.job], true);
     await answer(runId, signIn, true, async () => {
-      // On either of these the browser could send it again by itself. It writes its settings down when it likes.
-      const without = () => JSON.parse(docker("exec", pilot(), "python3", "-I", "-c", WITHOUT));
-      await expect.poll(without, { timeout: 30_000, interval: 1_000 }).toEqual([[true, true]]);
+      // Its own ports answer in there, and no page gets to them.
+      const inside = within(pilot(), PORTS).split(" ");
+      const places = ["127.0.0.1", "localhost"].flatMap((host) =>
+        inside.map((port): [string, number] => [host, Number(port)]),
+      );
+      expect(within(pilot(), REACHED(places))).not.toBe("");
+      expect(within(pilot(), REACHED([...places, [ADDRESS, 8792]], true))).toBe(`${ADDRESS}:8792`);
     });
     await answer(runId, draft, true);
     expect((await ended(runId)).status).toBe("completed");

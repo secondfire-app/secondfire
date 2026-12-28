@@ -122,6 +122,7 @@ async function _pilotDraft(spec, page) {
   // What the page keeps to itself: [name, value]. `secrets` never go further than this computer.
   const hidden = [];
   const secrets = [];
+  let attached = 0;
   for (const field of mine) {
     if (field.matches(":disabled")) continue;
     const label = (naming(field)[0] ?? (editable(field) ? beside(field) : "")).slice(0, 200);
@@ -141,7 +142,9 @@ async function _pilotDraft(spec, page) {
       hidden.push([field.name, field.value]);
     } else if (is(field, "input") && field.type === "file") {
       for (const file of field.files) {
-        if (file.size > 8_000_000) return { long: true };
+        attached += file.size;
+        // Chromium tells what a request carries at up to seven times its size, and Pilot reads 32 MB of that.
+        if (attached > 4_000_000) return { long: true };
         const bytes = new Uint8Array(await file.arrayBuffer());
         let text = "";
         for (let i = 0; i < bytes.length; i += 8192)

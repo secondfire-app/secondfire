@@ -1,9 +1,4 @@
-"""One yes, one request at the site: not again by the browser, and not again by the page. On a real Chromium.
-
-Chromium sends a request again by itself when it went out on a connection that was there before, and that one breaks
-before the answer. Nobody is told, so nothing but a new connection keeps it from that.
-"""
-import json
+"""One yes, one request at the site: the page does not send it again. For the browser, see test_pilot_way."""
 import socket
 import threading
 import time
@@ -14,10 +9,8 @@ import pilot_lab
 from test_pilot import HEAD
 import page_secrets
 import pilot_client
-import pilot_gate
 from pilot_client import PilotClient, Repeats
-from pilot_send import FreshConnections
-from test_pilot_send import Line, SendTest, Site
+from test_pilot_send import SendTest, Site, late
 
 GO = HEAD + "<button id=go type=button>Invia</button><iframe id=near src=/quiet></iframe>"
 SEND = "const send = (at = self) => at.fetch('/send', { method: 'POST', body: 'invia' });"
@@ -86,54 +79,20 @@ class OnceTest(SendTest):
                 self.assertEqual((found.get("done"), found.get("halfway"), len(left)), ("part", None, 1), (found, left))
                 self.closes()
 
-    def test_nothing_else_leaves_before_the_site_answered(self):
-        """It would open a connection, and the message could end up on that one."""
-        found, left = self.say_yes_to(self.card("/reads"))
-        at = self.lab.gets.index("message")
-        self.assertEqual((found.get("done"), left, self.lab.gets[at:][1:3]), ("done", ["/send"], ["answer", "/news"]), found)
-
-    def test_a_browser_that_does_not_say_that_its_connections_are_closed_sends_nothing(self):
-        hand = self.card("/reads")
-        with self.lab.turns:
-            self.lab.hold.gate.fresh_connections.ask("self.cr = Object.freeze({}); 1")
-        found, left = self.say_yes_to(hand)
-        self.assertEqual((found.get("error"), found.get("uncertain"), left), ("freefall_repeats", False, []), found)
-
-    def test_nothing_leaves_once_the_time_to_get_ready_is_over(self):
-        """However late the browser says it: by then another connection may be there."""
-        ask, late = FreshConnections.ask, []
-
-        def closes(connections, expression, *within):
-            said = ask(connections, expression, *within)
-            if late:
-                time.sleep(late.pop())
-            return said
-        hand = self.card("/reads")
-        with patch.object(FreshConnections, "ask", closes), patch.object(pilot_gate, "CUT_S", 1.2):
-            late.append(1.3)
-            found, left = self.say_yes_to(hand)
-        self.assertEqual((found.get("error"), found.get("uncertain"), left, late), ("freefall_repeats", False, [], []), found)
-
     def test_the_word_that_sends_is_not_written_once_the_time_is_over(self):
-        """The time ends between the last look at it and that very word."""
-        hand, write = self.card("/fetch"), PilotClient._send
-
-        def late(client, opcode, payload):
-            if b"Fetch.continueRequest" in payload:
-                time.sleep(1.3)
-            write(client, opcode, payload)
-        with patch.object(PilotClient, "_send", late), patch.object(pilot_gate, "CUT_S", 1.2):
+        hand = self.card("/fetch")
+        with late():
             found, left = self.say_yes_to(hand)
         self.assertEqual((found.get("error"), found.get("uncertain"), left), ("freefall_repeats", False, []), found)
 
     def test_a_word_that_broke_off_leaves_a_doubt(self):
-        """Also one that only gets the browser ready: nobody knows any more what it does with the request on hold."""
-        hand, client = self.card("/reads"), self.lab.hold.client
+        """Nobody knows any more what the browser does with the request on hold."""
+        hand, client = self.card("/fetch"), self.lab.hold.client
         write, line, words = page_secrets.CdpClient._send, client._sock.sock, []
 
         class Half:
             def sendall(self, data):
-                if b"flushSocketPools" in words[-1]:
+                if b"Fetch.continueRequest" in words[-1]:
                     raise TimeoutError("timed out")
                 line.sendall(data)
 
@@ -222,55 +181,8 @@ class WordTest(unittest.TestCase):
                 self.assertEqual(client.broken, size > 1)
 
 
-class BusyLineTest(SendTest):
-    """The line breaks after the message, on a page that loads something all the time."""
-
-    def setUp(self):
-        super().setUp()
-        self.line = Line(0)
-        self.home, self.lab.site = self.lab.site, f"http://localhost:{self.line.port}"
-        self.sites, self.lab.sites = self.lab.sites, [self.lab.site]
-
-    def tearDown(self):
-        self.lab.site, self.lab.sites = self.home, self.sites
-        self.line.server.close()
-
-    def test_a_line_that_gets_free_right_before_it_is_not_used(self):
-        """A busy one has to go too: when its read ends after the closing, the message would find it there."""
-        target = self.asked()
-        self.lab.js("void fetch('/busy').catch(() => 0)")
-        self.assertTrue(self.line.busy.wait(10))
-        self.line.way, ask = "after", FreshConnections.ask
-
-        def closes(connections, expression, *within):
-            said = ask(connections, expression, *within)
-            if "Socket" in expression:
-                self.line.free.set()
-                time.sleep(0.3)
-            return said
-        with patch.object(FreshConnections, "ask", closes):
-            found, _ = self.say_yes(target)
-        time.sleep(1)
-        self.assertTrue(self.line.free.is_set())
-        self.assertEqual((found.get("done"), self.line.got), ("part", ["/send"]), json.dumps(found))
-
-    def test_a_page_that_never_rests_sends_it_once(self):
-        for load in ("setInterval(() => fetch('/keep'), 5)",
-                     "setInterval(() => document.head.append(Object.assign(document.createElement('link'), { rel: 'preconnect', href: location.origin })), 5)"):
-            with self.subTest(load):
-                self.line.way = "whole"
-                target = self.asked()
-                self.lab.js(f"void {load}")
-                self.line.way = "after"
-                self.line.got.clear()
-                found, _ = self.say_yes(target)
-                time.sleep(1)
-                self.assertEqual((found.get("done"), self.line.got), ("part", ["/send"]), json.dumps(found))
-
-
-for case in (OnceTest, BusyLineTest):
-    for name in [name for name in dir(SendTest) if name.startswith("test_") and name not in vars(case)]:
-        setattr(case, name, None)
+for name in [name for name in dir(SendTest) if name.startswith("test_") and name not in vars(OnceTest)]:
+    setattr(OnceTest, name, None)
 
 if __name__ == "__main__":
     unittest.main()

@@ -274,7 +274,7 @@ const reset = {
   lost: undefined,
   busy: 0,
   onStart: undefined,
-  image: { "secondfire.pilot.fresh": "1" },
+  image: { "secondfire.pilot.passage": "1" },
 };
 beforeEach(() => {
   // Also for a module that a test loads again.
@@ -309,9 +309,9 @@ describe("the computer of Pilot alone", () => {
     expect(Labels["rakazo.botId"]).toBe("pilot-bot-1");
   });
 
-  it("starts none from an image whose browser would send over the connections it has", async () => {
+  it("starts none from an earlier image, whose browser goes out by itself", async () => {
     const before = host.created;
-    host.image = {};
+    host.image = { "secondfire.pilot.fresh": "1" };
     expect(await bot("bot-1").begin()).toEqual({ ok: false, error: "off" });
     expect(host.created).toBe(before);
   });
@@ -713,7 +713,7 @@ describe("a server and a supervisor of different versions", () => {
     expect(beside()).toEqual([]);
     const reply = await ask("bot-1", "bot-1", start);
     const { id } = beside()[0]!;
-    const knows = ["sign-ins", "files", "person", "slow", "wrong", "fresh"];
+    const knows = ["sign-ins", "files", "person", "slow", "wrong", "passage"];
     expect(reply).toEqual({
       ok: true,
       computer: { id, botId: "pilot-bot-1", boot: `${id}-start`, knows },

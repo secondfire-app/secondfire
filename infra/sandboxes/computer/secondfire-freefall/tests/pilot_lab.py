@@ -1,4 +1,5 @@
 """A real Chromium and invented pages on this machine, for the tests and the measure. No network."""
+import asyncio
 import base64
 import contextlib
 import functools
@@ -35,6 +36,7 @@ import pilot_end  # noqa: E402
 import pilot_gate  # noqa: E402
 import pilot_hold  # noqa: E402
 import pilot_page  # noqa: E402
+import pilot_passage  # noqa: E402
 import pilot_send  # noqa: E402
 
 
@@ -183,6 +185,23 @@ def saying_why(watched):
 pilot_gate.Gate.all_watched = saying_why(pilot_gate.Gate.all_watched)
 
 
+class Way(pilot_passage.Passage):
+    """The passage of the lab, in this process. The invented sites are on this machine, so it may go there too."""
+
+    def __init__(self):
+        super().__init__(socket.create_server(("127.0.0.1", 0), backlog=512), allows=lambda _address: True)
+        self.port = self.listener.getsockname()[1]
+        threading.Thread(target=lambda: asyncio.run(self.run()), daemon=True).start()
+
+    def anew(self):
+        """As on another computer: it stays shut for good once the one that held it is gone."""
+        async def free():
+            while self.holder and pilot_passage.ALL not in self.shut:
+                await asyncio.sleep(0.005)
+            self.holder, self.sends, self.shut = None, False, set()
+        asyncio.run_coroutine_threadsafe(free(), self.loop).result(5)
+
+
 class Held:
     """What holds the browser from the first page of a job to its end. On the computer that is a process of its
     own. Here a thread listens between two steps."""
@@ -216,6 +235,9 @@ class Held:
             if hold:
                 self.ended = hold.end()
                 hold.client.close()
+                if hold.gate.passage:
+                    hold.gate.passage.line.close()
+                self.way.anew()
                 # Who looks after the server can always tell why, and never reads a word of a page.
                 assert self.ended["sure"] or self.ended["why"], self.ended
                 assert set(self.ended.get("why", ())) <= set(pilot_end.DOUBTS), self.ended
@@ -269,12 +291,13 @@ class Lab(Held):
 
     def starts(self, headless, flags):
         """Whether the browser that answers is this one: another test may have taken the same port a moment before."""
-        self.port, self.profile = free_port(), tempfile.mkdtemp(prefix="pilot-lab-")
+        self.port, self.profile, self.way = free_port(), tempfile.mkdtemp(prefix="pilot-lab-"), Way()
         self.process = subprocess.Popen(
             [sys.executable, "-B", str(Path(__file__).with_name("browser_guard.py")), self.profile,
              os.environ["SECONDFIRE_PILOT_CHROMIUM"], f"--remote-debugging-port={self.port}",
-             *["--headless"] * headless, "--no-sandbox", "--no-first-run",
-             "--window-size=1000,700", pilot_send.NO_QUIC, flags, "--force-device-scale-factor=1", "--lang=it", "about:blank"],
+             # Nobody signed the certificate of an invented site.
+             *["--headless"] * headless, "--no-sandbox", "--no-first-run", "--ignore-certificate-errors",
+             "--window-size=1000,700", *pilot_send.ONLY_WAY, f"{pilot_send.PASSAGE}{self.way.port}", flags, "--force-device-scale-factor=1", "--lang=it", "about:blank"],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True)
         self.browser_pid = int(self.process.stdout.readline())
         end = time.monotonic() + 20
@@ -291,7 +314,6 @@ class Lab(Held):
             time.sleep(0.05)
         self.client = page_secrets.connect(self.port)
         if self.profile in self.client.call("SystemInfo.getInfo")["commandLine"]:
-            pilot_send.sure_of(self.client)
             return True
         self.client.close()
         return False

@@ -15,14 +15,15 @@ import time
 
 import pilot_end
 import pilot_kept
-from pilot_client import Changed, Dialog, Repeats, Unwatched, approved, family, in_time, origin
+from pilot_client import Changed, Dialog, Repeats, Unwatched, approved, family, origin
 from pilot_draft import Draft, body, header
 from pilot_end import WATCHED_S, Ends
 from pilot_hand import Hand
 from pilot_lines import Lines
 from pilot_opened import Opened
 from pilot_own import Own
-from pilot_send import FreshConnections, Login
+from pilot_passage import NEXT, SEND
+from pilot_send import Hidden, Login, Way
 
 READS = ("GET", "HEAD", "OPTIONS")
 # What a site asks the browser to do later, also with no page of it open. Nobody could hold that.
@@ -35,10 +36,8 @@ WATCH = {"autoAttach": True, "waitForDebuggerOnStart": True, "flatten": True}
 PAGES, SHARED = ("page", "iframe"), ("service_worker", "shared_worker")
 # What a page says without waiting for an answer.
 PASSING = ("Ping", "CSPViolationReport")
-# What Chromium says of a request once it has a connection, or needs none any more.
-UNDERWAY = ("Network.requestWillBeSentExtraInfo", "Network.responseReceived", "Network.loadingFinished", "Network.loadingFailed")
-# How long what the page reads may take to get that far, before it is cut, and then before nothing leaves at all.
-READS_S, CUT_S = 1, 3
+# How long the last look before a send may take.
+CUT_S = 3
 PASSWORD = re.compile(r"""<input\b[^>]*\btype\s*=\s*["']?password""", re.I)
 HOLD = [("Fetch.enable", {"patterns": [{"urlPattern": "*"}]}), ("Network.enable", {"maxPostDataSize": 0})]
 HOLD_PAGE = [("Page.enable", {}), ("Network.setBypassServiceWorker", {"bypass": True}), *HOLD]
@@ -119,7 +118,9 @@ class Gate(Ends):
         self.secrets = set()
         # What happened between the gesture before and this one.
         self.earlier = {}
-        self.fresh_connections, self.releasing = None, False
+        # `quiet_tab`: one of its own, for what is asked of the browser and of no page.
+        self.passage = self.quiet_tab = None
+        self.releasing = False
         # The session that watches each page there is, the page each session is a part of, and its site. A second
         # session on a page is of whoever reads it: that one watches nothing.
         self.at, self.root, self.sites_of, self.readers = {}, {}, {}, set()
@@ -132,11 +133,8 @@ class Gate(Ends):
         # How each address of a frame inside a page was asked for.
         self.forms, self.plain = set(), set()
         self.waiting, self.passed = [], set()
-        # The request with a yes that is on its way and has no answer yet. Nothing else goes before that: it would
-        # open a connection that this one could end up on.
+        # The request with a yes that is on its way, until its last answer is all there. Without that nothing else ever leaves.
         self.out = set()
-        # What only reads and was let go, until it has a connection: the session and the frame that asked for it.
-        self.reading = {}
         # What a tab let go. The whole browser asks about it once more.
         self.cleared = set()
         # The pages and frames there are, those that said they are gone, and those that answered the last call.
@@ -173,6 +171,8 @@ class Gate(Ends):
         self.yes, self.submits, self.wire, self.clear = yes, submits, wire, clear or (lambda: None)
         # What a yes lets go waits here for its own turn. Then the site must answer to it.
         self.leaving, self.answers = [], {}
+        # Those whose last answer is not all there yet, and those where it never will be.
+        self.arriving, self.torn = set(), set()
         # All that had this yes already, and whether the page tried any of it once more.
         self.once, self.again = set(), False
         # Whether any site answered since, also only to send the browser on.
@@ -213,7 +213,7 @@ class Gate(Ends):
         if self.opened_once:
             return
         self.opened_once = True
-        self.fresh_connections = FreshConnections(self.client).__enter__()
+        self.passage, self.quiet_tab = Way(self.client), Hidden(self.client).__enter__()
         self.lines.open()
         self.client.gate = self
         # Chromium keeps what a site asks for later, and does it when it likes. It goes back to what it was by itself,
@@ -228,7 +228,7 @@ class Gate(Ends):
         self.all_watched()
         # A page the browser kept whole for the Back button would wake up as it was before it was
         # watched, and send. With the browser's cache those go too: Back loads the page again.
-        self.client.call("Network.clearBrowserCache", session_id=self.fresh_connections.session)
+        self.client.call("Network.clearBrowserCache", session_id=self.quiet_tab.session)
 
     def all_watched(self):
         # A page can make another tab, or a script that lives without one, send for it.
@@ -261,10 +261,7 @@ class Gate(Ends):
             self.earlier.pop("lateOpened", None)
         self.nothing_yet(page, **how)
         if self.out:
-            # Nobody waits any more for the answer to an earlier one.
-            self.fresh_connections.close()
-            self.out = set()
-            self.decide(all_of_them=True)
+            raise Repeats()
         if self.hand is not self.wire:
             self.drop("refused")
         if self.main not in self.sessions:
@@ -462,8 +459,6 @@ class Gate(Ends):
     def hear(self, method, params, session):
         if method == "Network.responseReceivedExtraInfo":
             self.secrets |= pilot_kept.given(params["headers"])
-        if method in UNDERWAY:
-            self.reading.pop(params["requestId"], None)
         if session in self.readers:
             if method == "Target.attachedToTarget":
                 self.readers.add(params["sessionId"])
@@ -534,8 +529,6 @@ class Gate(Ends):
             self.here.add((word, page))
         elif method == "Page.frameNavigated":
             frame, self.going = params["frame"], False
-            # What the page before it still wanted to read is given up, and Chromium does not always say so.
-            self.reading = {number: at for number, at in self.reading.items() if at[1] != frame["id"]}
             if session in self.at.values() and not frame.get("parentId"):
                 self.sites_of[self.root.get(session)] = self.site_of(frame["url"], origin(frame.get("securityOrigin", "")))
             if self.ends(frame["loaderId"]):
@@ -581,11 +574,21 @@ class Gate(Ends):
             if self.answers.get(params["requestId"]) == "failed":
                 self.answers[params["requestId"]] = None
             self.answer(params["requestId"], params["statusCode"])
+            if params["statusCode"] in (204, 205):
+                # There is no more to come, and the browser says that this one failed, at times before this.
+                self.torn.discard(params["requestId"])
+                self.whole(params["requestId"])
         elif method == "Network.webSocketFrameSent":
             # Chromium shows it once it left. A site could send a message, or anything, this way.
             self.frames += self.during
+        elif method == "Network.loadingFinished":
+            self.whole(params["requestId"])
         elif method == "Network.loadingFailed":
             self.answer(params["requestId"], None)
+            if params["requestId"] in self.arriving:
+                # Broken off, given up by the page or kept from it: nobody saw the end of it.
+                self.arriving.remove(params["requestId"])
+                self.torn.add(params["requestId"])
             if self.hand and self.hand.request == params["requestId"] and not self.hand.found:
                 # The page gave it up.
                 self.hand.over = "moved"
@@ -628,12 +631,14 @@ class Gate(Ends):
             if params.get("responseStatusCode") is not None or params.get("responseErrorReason"):
                 self.answered(params, session)
                 continue
+            if (self.during and self.out and not (self.torn or all_of_them or params.get("networkId") in self.out)
+                    and params["request"]["method"] != "OPTIONS"):
+                # All else waits for the answer: what the browser says to that site meanwhile could break its connection.
+                self.waiting.append((since, params, session))
+                continue
             late = all_of_them or time.monotonic() - since >= TELL_S
             form = self.form(params, late)
             if form is None or not (late or self.known(params, session)):
-                self.waiting.append((since, params, session))
-                continue
-            if self.out and not form and params["request"]["method"] in READS:
                 self.waiting.append((since, params, session))
                 continue
             asked = dict(requestId=params["requestId"])
@@ -654,11 +659,14 @@ class Gate(Ends):
                 if self.during and self.yes and (form or params["request"]["method"] not in READS):
                     self.leaving.append((params, session))
                 else:
-                    if session is not None and params.get("networkId"):
-                        self.reading[params["networkId"]] = session, params["frameId"]
+                    if params.get("networkId") in self.out:
+                        self.tell_way(NEXT)
                     self.client.post("Fetch.continueRequest", asked, session)
             else:
                 self.refuse(asked, session)
+                if params.get("networkId") in self.out:
+                    # The site answered, and where it leads to is not asked.
+                    self.stays(params["networkId"])
         self.release()
 
     def refuse(self, asked, session):
@@ -692,21 +700,29 @@ class Gate(Ends):
                 self.client.post("Fetch.failRequest", dict(asked, errorReason="Aborted"), session)
 
     def release(self):
-        """Let go what a person said yes to: one, and the next when the site answered, each on a connection of its own."""
+        """Let go what a person said yes to: one, and the next when the whole answer is there."""
         if self.releasing or self.closing:
             return
         self.releasing = True
         try:
-            while self.leaving and not self.out:
-                params, session = self.leaving[0]
-                more = {}
+            while ready := [one for one in self.leaving if self.torn or not self.out or one[0].get("networkId") in self.out]:
+                (params, session), more = ready[0], {}
+                if self.torn:
+                    self.refuse(dict(requestId=params["requestId"]), session)
+                    self.leaving.remove(ready[0])
+                    continue
                 if isinstance(self.wire, Login) and self.wire.sent and self.wire.request == params["requestId"]:
                     more = dict(postData=self.wire.filled(params), interceptResponse=True)
                 end = self.clear_way(params.get("networkId"))
-                self.client.post("Fetch.continueRequest", dict(requestId=params["requestId"], **more), session, by=end)
-                self.leaving.pop(0)
+                try:
+                    self.client.post("Fetch.continueRequest", dict(requestId=params["requestId"], **more), session, by=end)
+                except Repeats:
+                    self.stays(params.get("networkId"))
+                    raise
+                self.leaving.remove(ready[0])
                 self.sent = True
                 self.answers[params.get("networkId")] = None
+                self.arriving.add(params.get("networkId"))
                 if self.leads_on(params.get("networkId")):
                     self.went = origin(params["request"]["url"]), params["resourceType"] == "Document"
                 self.until = max(self.until, time.monotonic() + ARRIVE_S)
@@ -715,22 +731,16 @@ class Gate(Ends):
             self.releasing = False
 
     def clear_way(self, number):
-        """This one leaves next, and alone. What was let go before it may still be about to open a connection. All of it
-        has one end, for each word to the browser and from it. The word that sends has to be on its way by then too."""
+        """This one leaves next. If a connection to its site breaks before the answer, nothing more goes there. The last
+        look has one end, for each word to the browser and from it. The word that sends has to be on its way by then too."""
+        self.passage.say(SEND)
         self.out, end = {number}, time.monotonic() + CUT_S
         self.client.end = end
         try:
             self.clear()
-            while any(session in self.sessions for session, _ in self.reading.values()):
-                if in_time(end) <= CUT_S - READS_S:
-                    self.fresh_connections.close(in_time(end))
-                self.client.call("Browser.getVersion", timeout_s=in_time(end))
-                time.sleep(0.02)
-            self.fresh_connections.close(in_time(end))
-            self.clear()
             return end
         except BaseException as error:
-            self.out = set()
+            self.stays(number)
             if isinstance(error, TimeoutError):
                 raise Repeats() from error
             raise
@@ -746,17 +756,14 @@ class Gate(Ends):
     def let_go(self, hand):
         """The request in hand, as the page made it, once. False when it is not there any more: then it did not leave."""
         params, number, same, filled = hand.params, hand.request, self.what(hand.params), hand.filled()
-        end = self.clear_way(number)
-        self.hand = None
-        if hand.over:
-            self.void, self.out = hand.over, set()
-            return False
+        end, self.hand = self.clear_way(number), None
         self.once.add(same)
         if hand.session is not None and number:
             self.cleared.add((number, params["request"]["method"], hand.url))
         self.passed.add(params["requestId"])
         hand.found = self.sent = True
         self.answers[number] = None
+        self.arriving.add(number)
         self.went = origin(hand.url), params["resourceType"] == "Document"
         if self.went[1] and hand.session is not None:
             self.coming[params["frameId"]] = number, hand.session
@@ -768,7 +775,8 @@ class Gate(Ends):
             # Only these say that it did not leave: it was not on hold any more, or no word of it was written in time.
             if isinstance(error, RuntimeError) and "Invalid InterceptionId" not in str(error):
                 raise
-            self.out, hand.found, self.sent = set(), False, False
+            self.whole(number)
+            hand.found = self.sent = False
             self.answers.pop(number)
             self.coming.pop(params["frameId"], None)
             if isinstance(error, Repeats):
@@ -785,18 +793,6 @@ class Gate(Ends):
             self.void = hand.over = hand.over or why
             self.mark(hand.session, hand.params["frameId"])
             self.refuse(dict(requestId=hand.params["requestId"]), hand.session)
-
-    def answer(self, number, status):
-        """The site answered, or never will: None is a request that came to nothing."""
-        self.out.discard(number)
-        if number in self.answers and self.answers[number] is None:
-            self.answers[number] = status or "failed"
-        if status and status // 100 != 3 and self.leads_on(number):
-            self.final = status
-
-    def leads_on(self, number):
-        """Whether this is the message that the card showed."""
-        return isinstance(self.wire, (Draft, Hand)) and self.wire.found and number == self.wire.request
 
     def strayed(self):
         """The site took the message and sent the browser on. Only a good answer of that very site says that it went
@@ -832,10 +828,6 @@ class Gate(Ends):
                     self.client.call("DOM.getBoxModel", {"backendNodeId": node["backendNodeId"]}, session_id=session)
                     return True
         return False
-
-    def refused(self):
-        """Whether the site answered that it does not take the message."""
-        return self.answers.get(self.wire.request) in range(400, 500)
 
     def answered(self, params, session):
         """The answer to a login, before the page can read it: it must not say the password back."""
