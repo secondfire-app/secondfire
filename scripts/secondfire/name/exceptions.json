@@ -1266,7 +1266,7 @@
   "infra/sandboxes/computer/secondfire-freefall/pilot_guard.py": "1 792ceeff49e8fdeacde3d52dbbe4d652a7cf60479e1ae701ce6d1bae9d307617 installed service, image or host path",
   "infra/sandboxes/computer/secondfire-freefall/pilot_hold.py": "2 b7697d2ff3cd5ad8615e61a777090faf887e86c212d62e5ce5911828d204a5ca existing configuration or constant",
   "infra/sandboxes/computer/secondfire-freefall/tests/image.py": "3 92bedb158df28de20b882d955f7324f14c667054dd2f7b577ad46702338c137d existing client or data fixture",
-  "infra/sandboxes/computer/secondfire-freefall/tests/pilot_lab.py": "1 c119907d690e8ec3451bad19ba759f5a262d3635fed725533116c53dfc69963e existing client or data fixture",
+  "infra/sandboxes/computer/secondfire-freefall/tests/pilot_lab.py": "1 da29946da0a05f896a698b38446de9929825522c04c793cd08a14e847555c942 existing client or data fixture",
   "infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_hold.py": "1 46330812705ce94b146124e3f6b87313a7f6e54c839523a849d9fd7dda333418 existing client or data fixture",
   "infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_window.py": "1 29af095458fe17dadd541200513cc9591b1e079ea1f821cb850b89d8a2f0e0fc existing client or data fixture",
   "infra/sandboxes/computer/session_hydrate.py": "7 ea81b1e282555072d12a4c125593a43ef6f75c9675a29c9a2f99a7033a0c49fc installed service, image or host path",

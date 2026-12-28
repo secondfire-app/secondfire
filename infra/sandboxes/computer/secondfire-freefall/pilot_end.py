@@ -343,7 +343,7 @@ class Ends:
         # What a page says on a line it keeps open cannot be held: a message may have left that way.
         draft = self.message()
         aloud = draft and (self.astray or not draft.found and self.frames and not self.lines.talks)
-        return bool(self.lost or unanswered or aloud)
+        return bool(self.lost or self.again or unanswered or aloud)
 
     def refuse_unread(self, request):
         """Too large to read whose it is, so every tab is told to stop it."""
@@ -391,7 +391,7 @@ class Ends:
             now = time.monotonic()
             still = now >= min(self.last + QUIET_S, max(start, self.arrived) + MOST_S)
             until = max(until, self.until) if not self.lost else until
-            waits = self.coming or None in self.answers.values()
+            waits = self.coming or self.leaving or None in self.answers.values()
             still = self.lines.settled() and still or now >= until + LEAVES_S
             if still and (now >= until if waits else self.all_said(now)):
                 return

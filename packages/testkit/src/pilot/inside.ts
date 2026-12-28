@@ -20,6 +20,25 @@ for pid in hold:
 print(json.dumps(said))
 `;
 
+/** What each browser with a debugging port runs without, as [QUIC, connections opened ahead]. */
+export const WITHOUT = `
+import glob, json
+found = []
+for place in glob.glob("/proc/[0-9]*/cmdline"):
+    try:
+        # A running browser writes its own line again with spaces, and its pages repeat words of it.
+        words = open(place).read().replace(chr(0), " ").split()
+    except OSError:
+        continue
+    if any(word.startswith("--type=") for word in words):
+        continue
+    folder = [word.partition("=")[2] for word in words if word.startswith("--user-data-dir=")]
+    if folder and any(word.startswith("--remote-debugging-port=") for word in words):
+        kept = json.load(open(folder[-1] + "/Default/Preferences"))
+        found.append(["--disable-quic" in words, kept.get("net", {}).get("network_prediction_options") == 2])
+print(json.dumps(found))
+`;
+
 /** What a command of the bot can do to a browser: end every one it finds, and all that serves it. */
 export const KILL_ALL = `
 import glob, os, signal
