@@ -5592,10 +5592,6 @@
       "message": "Start a new call to use the updated voice settings.",
       "translation": "Avvia una nuova chiamata per usare le nuove impostazioni della voce."
     },
-    "khtWsS": {
-      "message": "The voice call failed. Try calling again.",
-      "translation": "Chiamata vocale non riuscita. Prova a richiamare."
-    },
     "noYXqM": {
       "message": "Microphone access is not available in this browser.",
       "translation": "Il microfono non è disponibile in questo browser."
@@ -5615,6 +5611,78 @@
     "9yXoLn": {
       "message": "Audio playback is unavailable.",
       "translation": "Riproduzione audio non disponibile."
+    },
+    "sg1OnJ": {
+      "message": "Could not confirm Stop. Check the chat and press Stop again.",
+      "translation": "Stop non confermato. Controlla la chat e premi di nuovo Stop."
+    },
+    "qsQuAK": {
+      "message": "This model connection keeps zero data retention, which voice can't enforce. Add a separate key.",
+      "translation": "Questa connessione richiede che i dati non vengano conservati. La voce non può garantirlo. Aggiungi una chiave separata."
+    },
+    "O3eDYc": {
+      "message": "The call ended while you were disconnected. Anything still being worked on will appear in the chat.",
+      "translation": "La chiamata è terminata mentre eri offline. I risultati delle attività ancora in corso appariranno nella chat."
+    },
+    "0Hhef8": {
+      "message": "Live voice is only available in one-to-one bot chats.",
+      "translation": "La voce in diretta è disponibile solo nelle chat individuali con un bot."
+    },
+    "FSt_h-": {
+      "message": "You no longer have access to this chat.",
+      "translation": "Non hai più accesso a questa chat."
+    },
+    "0mlu7U": {
+      "message": "Check the chat before continuing this call.",
+      "translation": "Controlla la chat prima di continuare la chiamata."
+    },
+    "ybBumm": {
+      "message": "Screen control is unavailable.",
+      "translation": "Il controllo dello schermo non è disponibile."
+    },
+    "q511U_": {
+      "message": "Live control is unavailable on this computer.",
+      "translation": "Il controllo in diretta non è disponibile su questo computer."
+    },
+    "dL_ta-": {
+      "message": "Stop teaching first",
+      "translation": "Prima termina l’insegnamento."
+    },
+    "7uA33B": {
+      "message": "Allow voice audio sharing before starting a live call.",
+      "translation": "Consenti la condivisione dell’audio prima di avviare una chiamata in diretta."
+    },
+    "n3IIxm": {
+      "message": "Your configured voice provider does not support live speech-to-speech.",
+      "translation": "Il servizio vocale configurato non supporta le conversazioni vocali in diretta."
+    },
+    "UQfJlN": {
+      "message": "{provider} rejected that key. Check the key and that it has speech permissions.",
+      "translation": "{provider} ha rifiutato la chiave. Controlla che sia corretta e che consenta di usare la voce."
+    },
+    "SUQhcw": {
+      "message": "{provider} didn't accept the Models connection for voice. Disconnect and paste an API key.",
+      "translation": "{provider} ha rifiutato la connessione dei modelli per la voce. Scollega la connessione e incolla una chiave API."
+    },
+    "e_PK_i": {
+      "message": "{provider} didn't accept the Models connection for voice. Paste an API key.",
+      "translation": "{provider} ha rifiutato la connessione dei modelli per la voce. Incolla una chiave API."
+    },
+    "KA_TK2": {
+      "message": "{provider} says this account is out of credit.",
+      "translation": "L’account {provider} ha esaurito il credito."
+    },
+    "Krcuj8": {
+      "message": "This OpenAI account has no access to {model}. Choose another call model in Voice settings, or use another key.",
+      "translation": "Questo account OpenAI non ha accesso a {model}. Scegli un altro modello nelle impostazioni della voce o usa un’altra chiave."
+    },
+    "H086xN": {
+      "message": "Connect a realtime voice provider ({providers}) in Voice settings.",
+      "translation": "Nelle impostazioni della voce collega un servizio vocale in tempo reale ({providers})."
+    },
+    "Nfb_S_": {
+      "message": "Connect {provider} in Models settings first.",
+      "translation": "Prima collega {provider} nelle impostazioni dei modelli."
     }
   },
   "ja": {

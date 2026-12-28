@@ -21,11 +21,8 @@ it.each(["it", "en"])("keeps live errors distinct from ordinary errors in %s", (
       code: "VOICE_KEY_REJECTED",
     }),
   ).toContain(italian ? "Accedi di nuovo" : "Sign in to ChatGPT");
-  expect(liveVoiceErrorText("Unexpected provider detail")).toBe(
-    italian
-      ? "Chiamata vocale non riuscita. Prova a richiamare."
-      : "The voice call failed. Try calling again.",
-  );
+  expect(liveVoiceErrorText("Unexpected provider detail")).toBe("Unexpected provider detail");
+  expect(liveVoiceErrorText("")).toBeUndefined();
   expect(liveVoiceErrorText()).toBeUndefined();
   expect(errorText("Unexpected provider detail")).toBe("Unexpected provider detail");
 });
@@ -48,6 +45,30 @@ it.each([
   ["The voice service ended the call.", "ha terminato"],
   ["The voice service is not responding. Try again in a moment.", "non risponde"],
   ["Connect OpenAI Codex in Models settings.", "Accedi di nuovo"],
+  ["Connect ChatGPT in Models settings first.", "Accedi di nuovo"],
+  ["Connect OpenAI Codex in Models settings first.", "Accedi di nuovo"],
+  [
+    "ChatGPT didn't accept the Models connection for voice. Disconnect and paste an API key.",
+    "Accedi di nuovo",
+  ],
+  ["ChatGPT says this account is out of credit.", "ChatGPT ha esaurito il credito"],
+  [
+    "xAI didn't accept the Models connection for voice. Disconnect and paste an API key.",
+    "Scollega",
+  ],
+  [
+    "This OpenAI account has no access to GPT Live 1.2. Choose another call model in Voice settings, or use another key.",
+    "accesso a GPT Live 1.2",
+  ],
+  [
+    "Connect a realtime voice provider (OpenAI, xAI) in Voice settings.",
+    "in tempo reale (OpenAI, xAI)",
+  ],
+  ["Live voice is unavailable. The call will continue in turns.", "continua a turni"],
+  [
+    "The call ended while you were disconnected. Anything still being worked on will appear in the chat.",
+    "nella chat",
+  ],
 ])("explains %s in Italian", (message, reason) => {
   i18n.loadAndActivate({
     locale: "it",

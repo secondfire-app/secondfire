@@ -2215,7 +2215,7 @@ Live control from the desktop menu asks for a bot chat first, so that chat's lev
 
 **Decision.** Wiki `decisioni.md`, both Voice entries of 8 December 2026. Local dictation in Reserved chats, browser voice available, and phone voice kept.
 
-ChatGPT voice errors use the app language for live calls and settings. Unknown live failures get a retry message at display time, leaving server diagnostics intact. Sign-in-only connections ask for a new sign-in on rejection. No migration or flag. Run `pnpm exec vitest run secondfire-voice-errors.test.ts voice-errors.test.ts apps/api/src/calls/voice-model-connection.test.ts`.
+ChatGPT voice errors use the app language for live calls and settings. Known live notices explain unconfirmed Stop, chat access, voice fallback and provider recovery. Unrecognized messages pass through unchanged, including already translated notices. Normal hang-ups stay silent. Sign-in-only connections ask for a new sign-in on rejection. No migration or flag. Run `pnpm exec vitest run secondfire-voice-errors.test.ts voice-errors.test.ts apps/api/src/calls/voice-model-connection.test.ts`.
 
 ### Secondfire files
 

@@ -8,10 +8,29 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const signIn = "ChatGPT didn't accept the sign-in. Sign in with ChatGPT again in Models settings.";
+const stop = "Could not confirm Stop. Check the chat and press Stop again.";
+const reserved = "Un documento riservato resta nell’azienda.";
+const turns = "La voce continua non è disponibile. La chiamata continua a turni.";
+const key = "OpenAI rejected that key. Check the key and that it has speech permissions.";
+const unknown = "A new reason from the server.";
+
 it.each([
-  ["it", "Accedi di nuovo a ChatGPT nelle impostazioni dei modelli."],
-  ["en", "Sign in to ChatGPT again in Models settings."],
-])("explains a refused live call in %s", async (locale, expected) => {
+  ["it", signIn, "Accedi di nuovo a ChatGPT nelle impostazioni dei modelli."],
+  ["en", signIn, "Sign in to ChatGPT again in Models settings."],
+  ["it", stop, "Stop non confermato. Controlla la chat e premi di nuovo Stop."],
+  ["en", stop, stop],
+  ["it", reserved, reserved],
+  ["it", turns, turns],
+  [
+    "it",
+    key,
+    "OpenAI ha rifiutato la chiave. Controlla che sia corretta e che consenta di usare la voce.",
+  ],
+  ["en", key, key],
+  ["it", unknown, unknown],
+  ["en", unknown, unknown],
+])("reports %s live call notice: %s", async (locale, error, expected) => {
   i18n.loadAndActivate({
     locale,
     messages:
@@ -22,7 +41,6 @@ it.each([
         : {},
   });
   const onFallback = vi.fn();
-  const error = "ChatGPT didn't accept the sign-in. Sign in with ChatGPT again in Models settings.";
   const socket = {
     readyState: WebSocket.OPEN,
     bufferedAmount: 0,
