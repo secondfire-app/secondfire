@@ -594,6 +594,15 @@ describe("persistVoiceCredential through a model connection", () => {
     expect(put).not.toHaveBeenCalled();
   });
 
+  // SECONDFIRE: local-voice
+  it("asks for another sign-in when ChatGPT refuses verification", async () => {
+    stubProvider().verify.mockResolvedValueOnce({ ok: false, code: "VOICE_KEY_REJECTED" });
+    const { deps } = linkedDeps([{ ...xaiModelCredential, provider: "openai-codex" }]);
+    await expect(
+      persistVoiceCredential(deps, actor, { provider: "openai-codex", plaintext: "" }),
+    ).rejects.toThrow("Sign in to ChatGPT again in Models settings.");
+  });
+
   it("asks for a key when xAI refuses the model connection, not to check a key never typed", async () => {
     const { verify } = stubProvider();
     verify.mockResolvedValueOnce({
@@ -659,6 +668,18 @@ describe("linked voice failures", () => {
     } finally {
       installLogger(createLogger({ service: "test", level: "off", sinks: [] }));
     }
+  });
+
+  // SECONDFIRE: local-voice
+  it("does not label a rejected ChatGPT sign-in as a rejected API key", async () => {
+    await expect(
+      withVoiceConnection("openai-codex", true, async () => {
+        throw new VoiceAccountError("VOICE_KEY_REJECTED", "rejected");
+      }),
+    ).rejects.toMatchObject({
+      code: undefined,
+      message: "Sign in to ChatGPT again in Models settings.",
+    });
   });
 
   it("offers disconnect and a key when a linked bearer is rejected", async () => {

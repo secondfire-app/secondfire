@@ -9,6 +9,7 @@ import {
   takeVoiceStop,
   voiceTiming,
 } from "@secondfire/core"; // SECONDFIRE: continuous-voice
+import { liveVoiceErrorText } from "@secondfire/i18n/user-error"; // SECONDFIRE: local-voice
 import { bestEffort } from "@secondfire/logging/best-effort";
 import { analyticsSurface } from "../platform/desktop.js";
 import { createSpaceRpc } from "../query/rpc.js";
@@ -401,9 +402,9 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
 
   const startCapture = async (): Promise<boolean> => {
     if (closed || !navigator.mediaDevices?.getUserMedia) {
-      options.onMicError("Microphone access is not available in this browser.");
+      options.onMicError(t`Microphone access is not available in this browser.`); // SECONDFIRE: local-voice
       if (!options.screen)
-        teardown({ error: "Microphone access is not available in this browser." });
+        teardown({ error: t`Microphone access is not available in this browser.` }); // SECONDFIRE: local-voice
       return false;
     }
     try {
@@ -417,8 +418,8 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       });
     } catch {
       if (!closed) {
-        options.onMicError("Allow microphone access to talk.");
-        if (!options.screen) teardown({ error: "Allow microphone access to talk." });
+        options.onMicError(t`Allow microphone access to talk.`); // SECONDFIRE: local-voice
+        if (!options.screen) teardown({ error: t`Allow microphone access to talk.` }); // SECONDFIRE: local-voice
       }
       return false;
     }
@@ -468,8 +469,8 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
     } catch {
       if (options.screen) {
         stopCapture();
-        options.onMicError("Could not initialize audio.");
-      } else teardown({ error: "Could not initialize browser audio for live voice." });
+        options.onMicError(t`Could not initialize audio.`); // SECONDFIRE: local-voice
+      } else teardown({ error: t`Could not initialize browser audio for live voice.` }); // SECONDFIRE: local-voice
       return false;
     }
   };
@@ -534,7 +535,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
           try {
             audioCtx = new AudioContext({ sampleRate: VOICE_LIVE_SAMPLE_RATE });
           } catch {
-            options.onMicError("Audio playback is unavailable.");
+            options.onMicError(t`Audio playback is unavailable.`); // SECONDFIRE: local-voice
           }
           ready = true;
           options.onReady();
@@ -578,7 +579,8 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       case "phase":
         options.onPhase(msg.phase);
         return;
-      case "closed":
+      case "closed": {
+        // SECONDFIRE: local-voice
         // Let queued farewell audio finish playing before tearing down the AudioContext.
         if (!msg.error && playingSources.size > 0) {
           stopCapture();
@@ -586,8 +588,10 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
           drainTimer = setTimeout(() => teardown(drainingReason ?? {}), FAREWELL_DRAIN_MS);
           return;
         }
-        teardown({ error: msg.error, refusal: msg.error, farewell: msg.farewell });
+        const error = liveVoiceErrorText(msg.error);
+        teardown({ error, refusal: error, farewell: msg.farewell }); // SECONDFIRE: local-voice
         return;
+      }
     }
   };
 

@@ -26,6 +26,10 @@ import { speechRetirementError } from "./secondfire/openai-retirement.js"; // SE
 import { passwordErrorText } from "./secondfire/password-error.js"; // SECONDFIRE: translations
 import { pilotErrorText } from "./secondfire/pilot-error.js"; // SECONDFIRE: freefall-engine
 
+import { voiceServiceErrorText } from "./secondfire/voice-errors.js"; // SECONDFIRE: local-voice
+
+export { liveVoiceErrorText } from "./secondfire/voice-errors.js"; // SECONDFIRE: local-voice
+
 /** Text for a failure: human messages pass through; network and implementation detail become copy. */
 export function errorText(error: unknown, fallback = t`Something went wrong. Try again.`): string {
   const message =
@@ -56,6 +60,7 @@ export function errorText(error: unknown, fallback = t`Something went wrong. Try
     modelSignInErrorText(message) ?? // SECONDFIRE: chatgpt-app-access
     pilotErrorText(error) ?? // SECONDFIRE: freefall-engine
     speechRetirementError(message) ?? // SECONDFIRE: local-voice
+    voiceServiceErrorText(message) ?? // SECONDFIRE: local-voice
     voiceAccountErrorText(error) ??
     userErrorMessage(error, { fallback, offline: t`Could not reach the server` })
   );

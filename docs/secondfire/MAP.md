@@ -2215,8 +2215,15 @@ Live control from the desktop menu asks for a bot chat first, so that chat's lev
 
 **Decision.** Wiki `decisioni.md`, both Voice entries of 8 December 2026. Local dictation in Reserved chats, browser voice available, and phone voice kept.
 
+ChatGPT voice errors use the app language for live calls and settings. Unknown live failures get a retry message at display time, leaving server diagnostics intact. Sign-in-only connections ask for a new sign-in on rejection. No migration or flag. Run `pnpm exec vitest run secondfire-voice-errors.test.ts voice-errors.test.ts apps/api/src/calls/voice-model-connection.test.ts`.
+
 ### Secondfire files
 
+- `apps/api/src/calls/secondfire-voice-rejection.ts`
+- `apps/web/src/lib/calls/secondfire-voice-errors.test.ts`
+- `apps/mobile/lib/calls/secondfire-voice-errors.test.ts`
+- `packages/i18n/src/secondfire/voice-errors.ts`
+- `packages/i18n/src/secondfire/voice-errors.test.ts`
 - `apps/api/src/calls/secondfire-read-aloud.ts`
 - `apps/api/src/calls/secondfire-read-aloud.test.ts`
 - `packages/adapters/src/voice/secondfire-read-aloud.ts`
@@ -2256,6 +2263,10 @@ Live control from the desktop menu asks for a bot chat first, so that chat's lev
 - `patches/expo-speech-recognition@58.0.1.patch`
 
 ### Upstream hooks
+
+- `apps/api/src/calls/voice.ts` and `apps/api/src/calls/voice-model-connection.test.ts` — Handle and test linked voice rejections during verification and use.
+- `packages/i18n/src/user-error.ts` — Translate voice errors before generic key advice.
+- `apps/web/src/lib/calls/live-voice-client.ts` and `apps/mobile/lib/calls/live-voice-client.ts` — Localize live call failures before fallback or hang-up.
 
 The upstream live voice bridge now calls the same thread resolver before delivering delayed replies. The separate post-delegation hook is retired.
 

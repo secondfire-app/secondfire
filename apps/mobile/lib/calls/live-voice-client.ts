@@ -10,6 +10,7 @@ import {
   takeVoiceStop,
   voiceTiming,
 } from "@secondfire/core"; // SECONDFIRE: continuous-voice
+import { liveVoiceErrorText } from "@secondfire/i18n/user-error"; // SECONDFIRE: local-voice
 import { bestEffort } from "@secondfire/logging/best-effort";
 import type { ApiRequestContext } from "../api/api";
 import { serverHeaders } from "../api/server-headers";
@@ -476,7 +477,8 @@ export function startMobileLiveVoiceSession(
             drainTimer = setTimeout(() => teardown(drainingReason ?? {}), FAREWELL_DRAIN_MS);
             return;
           }
-          teardown({ error: msg.error, farewell: msg.farewell });
+          // SECONDFIRE: local-voice
+          teardown({ error: liveVoiceErrorText(msg.error), farewell: msg.farewell });
           return;
       }
     };

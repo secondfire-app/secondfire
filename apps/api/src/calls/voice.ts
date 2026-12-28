@@ -73,6 +73,7 @@ import {
   endingSpeech,
   savedSpeechModel,
 } from "./secondfire-read-aloud.js"; // SECONDFIRE: local-voice
+import { rejectedVoiceConnection } from "./secondfire-voice-rejection.js"; // SECONDFIRE: local-voice
 import type { SpeechSummarizer } from "./speech-summary.js";
 import { voiceLinkOf } from "./voice-model-connection.js";
 import * as secondfireVoice from "./voice-secondfire.js"; // SECONDFIRE: local-voice
@@ -382,8 +383,9 @@ export async function withVoiceConnection<T>(
     const name = voiceConnectionName(provider);
     if (error instanceof VoiceAccountError) {
       if (error.code === "VOICE_KEY_REJECTED") {
-        throw new VoiceAccountError(
-          error.code,
+        throw rejectedVoiceConnection(
+          // SECONDFIRE: local-voice
+          provider,
           provider === OPENAI_COMPATIBLE_VOICE_PROVIDER_ID
             ? SPEECH_CONNECTION_REJECTED
             : `${name} didn't accept the Models connection for voice. Disconnect and paste an API key.`,
@@ -587,7 +589,7 @@ export async function persistVoiceCredential(
       isModelConnectionVoiceSecret(plaintext) && verified.code === "VOICE_KEY_REJECTED";
     throw new ORPCError("BAD_REQUEST", {
       message: refusedLink
-        ? `${voiceCatalogEntry(input.provider)?.name ?? input.provider} didn't accept the Models connection for voice. Paste an API key.`
+        ? rejectedVoiceConnection(input.provider).message // SECONDFIRE: local-voice
         : (verified.message ?? "That key was rejected."),
     });
   }
