@@ -75,7 +75,7 @@ class Tunnel:
         self.drop()
         self.task.cancel()
 
-    def close(self, *_):
+    def close(self):
         for sock in filter(None, (self.client, self.server)):
             sock.close()
 
@@ -133,13 +133,16 @@ class Passage:
             self.breaks(tunnel)
 
     def closes(self, tunnel):
-        self.tunnels.discard(tunnel)
+        """It counts until both its ends are closed."""
+        def close(_=None):
+            tunnel.close()
+            self.tunnels.discard(tunnel)
         if tunnel.down:
             # Not before the loop let go of them: another connection could get the same number.
-            tunnel.down.add_done_callback(tunnel.close)
+            tunnel.down.add_done_callback(close)
             tunnel.down.cancel()
         else:
-            tunnel.close()
+            close()
 
     async def read(self, sock, size):
         data = b""

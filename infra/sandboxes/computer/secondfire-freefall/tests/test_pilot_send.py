@@ -424,7 +424,7 @@ class Line:
                         return self.drop(sock)
                     file.read(size)
                     self.got.append(line.split()[1].decode())
-                    if onward := {b"/onward": "303 See /last", b"/away": f"303 See {self.away}/last", b"/again": "307 Same /last"}.get(line.split()[1]):
+                    if onward := {b"/onward": "303 See /last", b"/away": f"303 See {self.away}/last", b"/again": "307 Same /last", b"/twice": "303 See /round"}.get(line.split()[1]):
                         self.leads()
                         status, _, to = onward.rpartition(" ")
                         sock.sendall(f"HTTP/1.1 {status}\r\nLocation: {to}\r\nContent-Length: 0\r\n\r\n".encode())
@@ -458,6 +458,11 @@ class Line:
                     if self.way == "broken":
                         sock.sendall(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 4\r\n\r\nrotto"[:-1])
                         continue
+                if line.split()[1] == b"/round" and self.got[-1] != "/round":
+                    # To itself, as a site does that gives a cookie first.
+                    self.got.append("/round")
+                    sock.sendall(b"HTTP/1.1 302 Found\r\nLocation: /round\r\nContent-Length: 0\r\n\r\n")
+                    continue
                 if line.split()[1] == b"/last":
                     self.got.append("/last")
                     if self.way == "after":

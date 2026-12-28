@@ -608,7 +608,7 @@ class Gate(Ends):
                 return
             # Only that very request, and once: where a site then passes it on to is asked about again.
             same = params.get("networkId"), request["method"], request["url"]
-            if session is None and same in self.cleared and "redirectedRequestId" not in params:
+            if session is None and same in self.cleared and "redirectedRequestId" not in params and same[0] not in self.torn:
                 self.cleared.remove(same)
                 self.passed.add(params["requestId"])
                 self.client.post("Fetch.continueRequest", dict(requestId=params["requestId"]), None)
@@ -636,12 +636,16 @@ class Gate(Ends):
                 # All else waits for the answer: what the browser says to that site meanwhile could break its connection.
                 self.waiting.append((since, params, session))
                 continue
+            asked = dict(requestId=params["requestId"])
+            if params.get("networkId") in self.torn:
+                # It broke off already: it never goes on, however late the browser asks.
+                self.refuse(asked, session)
+                continue
             late = all_of_them or time.monotonic() - since >= TELL_S
             form = self.form(params, late)
             if form is None or not (late or self.known(params, session)):
                 self.waiting.append((since, params, session))
                 continue
-            asked = dict(requestId=params["requestId"])
             # Nobody would tell when a page that no tab asked about arrives.
             page = params["resourceType"] == "Document" and session is not None
             if page:
@@ -652,14 +656,17 @@ class Gate(Ends):
                 continue
             if allowed:
                 self.passed.add(params["requestId"])
-                if session is not None and params.get("networkId"):
-                    self.cleared.add((params["networkId"], params["request"]["method"], params["request"]["url"]))
+                step = params.get("networkId"), params["request"]["method"], params["request"]["url"]
+                # The tab let this very step go already, and the passage was told then.
+                again = session is None and step in self.cleared
+                if session is not None and step[0]:
+                    self.cleared.add(step)
                 if page:
                     self.coming[params["frameId"]] = params["networkId"], session
                 if self.during and self.yes and (form or params["request"]["method"] not in READS):
                     self.leaving.append((params, session))
                 else:
-                    if params.get("networkId") in self.out:
+                    if step[0] in self.out and not again:
                         self.tell_way(NEXT)
                     self.client.post("Fetch.continueRequest", asked, session)
             else:

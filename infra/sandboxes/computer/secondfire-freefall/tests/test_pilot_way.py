@@ -7,11 +7,13 @@ import struct
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 import pilot_lab  # noqa: F401  It finds the modules of the computer.
 from test_pilot import HEAD, PageTest
 from test_pilot_send import Line
 
+import pilot_gate
 import pilot_passage
 
 FETCH = "void fetch('{}', {{ method: 'POST', body: 'b', {} }}).catch(() => 0)"
@@ -157,6 +159,51 @@ class WayTest(PageTest):
                 self.lab.end()
                 self.line.closes = False
                 self.assertEqual((found.get("done"), self.arrived()), (done, 1))
+
+    def test_each_step_opens_the_site_once(self):
+        """Both the tab and the whole browser ask about it."""
+        say, said = pilot_passage.Holder.say, []
+        with patch.object(pilot_passage.Holder, "say", lambda holder, word: (said.append(word), say(holder, word))):
+            for how, steps in (("/onward", 1), ("/away", 1), ("/twice", 2)):
+                for sends in (FORM, FETCH):
+                    if (how, sends) == ("/away", FETCH):
+                        continue
+                    with self.subTest(how=how, form=sends is FORM):
+                        self.ready(sends.format(how, ""))
+                        found = self.press("#go")
+                        said.clear()
+                        self.say_yes_to(found["hand"])
+                        self.assertEqual(b"".join(said), b"S" + b"N" * steps + b"K")
+                        self.lab.end()
+
+    def gives_up(self, path, tab):
+        """The page gives a request up, and only then the browser asks whether it may go. Whether it was let go."""
+        hear, late, went = pilot_gate.Gate.hear, [], []
+
+        def order(gate, method, params, session):
+            if method == "Fetch.requestPaused" and params["request"]["url"].endswith(path) and bool(session) == tab and gate.out and not late:
+                late.append((method, params, session))
+                gate.client.post("Runtime.evaluate", {"expression": "stop.abort()"}, gate.main)
+                return
+            hear(gate, method, params, session)
+            if late and method == "Network.loadingFailed" and params["requestId"] == late[0][1]["networkId"]:
+                post = gate.client.post
+                with patch.object(gate.client, "post", lambda word, *more, **how: (went.append(word), post(word, *more, **how))[1]):
+                    hear(gate, *late[0])
+        self.addCleanup(patch.stopall)
+        patch.object(pilot_gate.Gate, "hear", order).start()
+        return "self.stop = new AbortController(); " + FETCH.format("/onward", "signal: stop.signal"), went
+
+    def test_a_step_that_broke_off_never_goes_on(self):
+        how, went = self.gives_up("/last", tab=True)
+        self.assertEqual(self.led_on(how), ("part", 0, {("localhost", self.line.port)}))
+        self.assertEqual(went, ["Fetch.failRequest"])
+
+    def test_a_request_that_broke_off_before_it_left_never_goes_on(self):
+        how, went = self.gives_up("/onward", tab=False)
+        self.ready(how)
+        found, _ = self.say_yes_to(self.press("#go")["hand"])
+        self.assertEqual((found.get("done"), self.line.got, went), ("part", [], ["Fetch.failRequest"]))
 
     def test_a_step_that_pilot_refuses_opens_nothing(self):
         """Asked to send the same message to another address, the browser does not get there."""

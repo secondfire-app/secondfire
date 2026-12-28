@@ -241,6 +241,48 @@ class PassageTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotEqual(await self.hears(self.holder, 1), KNOWN)
         self.assertIsNone(await self.ask("other.test"))
 
+    async def test_one_that_is_closing_already_is_waited_for(self):
+        """The answer is there right when a connection from before ended, and only its ends are still open."""
+        line, kept = await self.message()
+        kept.close()
+        await asyncio.sleep(0.05)
+        closes, found = self.way.closes, []
+
+        async def opens(tunnel):
+            await self.way.opens()
+            found.extend((tunnel.client.fileno(), tunnel.server.fileno()))
+
+        def closing(tunnel):
+            self.way.closes = closes
+            closes(tunnel)
+            # In the next turn of the loop, before the one in which they close.
+            self.answer = asyncio.create_task(opens(tunnel))
+        self.way.closes = closing
+        line.close()
+        await asyncio.sleep(0.1)
+        self.assertEqual((found, self.way.shut, self.way.tunnels), ([-1, -1], set(), set()))
+
+    async def test_one_that_never_ends_closing_counts_too(self):
+        carry, ends = self.way.carry, asyncio.Event()
+
+        async def stays(source, sink, up=None):
+            if up:
+                return await carry(source, sink, up)
+            while not ends.is_set():
+                with contextlib.suppress(asyncio.CancelledError):
+                    await ends.wait()
+        self.way.carry = stays
+        line, kept = await self.message()
+        kept.close()
+        line.close()
+        await asyncio.sleep(0.05)
+        self.holder.sendall(KNOWN)
+        await asyncio.sleep(pilot_passage.CLOSES_S + 0.2)
+        said = await self.hears(self.holder, 1)
+        ends.set()
+        self.assertNotEqual(said, KNOWN)
+        self.assertIsNone(await self.ask("other.test"))
+
     async def test_nothing_passes_any_more_when_what_waits_cannot_be_taken(self):
         await self.message()
         self.site.breaks()
