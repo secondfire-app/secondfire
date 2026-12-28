@@ -1,4 +1,9 @@
-import type { AdapterContext, ComputerRef, PilotClosing } from "@rakazo/adapter-kit";
+import type {
+  AdapterContext,
+  ComputerRef,
+  PilotClosing,
+  PilotClosingOfBefore,
+} from "@rakazo/adapter-kit";
 import { RetryJobLaterError } from "@rakazo/adapter-kit";
 import type { MessageBlock, PilotComputer, PilotEnded, PilotTheirs } from "@rakazo/contracts";
 import { PilotPlanSchema, pilotSite } from "@rakazo/contracts";
@@ -125,16 +130,19 @@ const endContext = (run: Pick<Run, "id" | "spaceId" | "userId" | "botId">) => ({
 type Own = {
   computer: ComputerRef;
   boot: string;
+  start?: string;
   browser?: PilotComputer;
   person: boolean;
 };
 /** The bot's computer and its start, and Pilot's beside it once anybody heard of one. */
 async function browserOf(prisma: ExecutorDeps["prisma"], runId: string, job: string) {
-  const [own] = await prisma.$queryRaw<Array<Own & { browser: PilotComputer | null }>>`
-    SELECT computer, boot, CASE WHEN browser ? 'id' THEN browser - 'job' - 'person' END AS browser,
-      browser ? 'person' AS person
+  const [own] = await prisma.$queryRaw<
+    Array<Own & { start: string | null; browser: PilotComputer | null }>
+  >`
+    SELECT computer, boot, browser->>'start' AS start, browser ? 'person' AS person,
+      CASE WHEN browser ? 'id' THEN browser - 'job' - 'person' - 'start' END AS browser
     FROM secondfire_pilot_runs WHERE run_id = ${runId} AND browser->>'job' = ${job}`;
-  return own && { ...own, browser: own.browser ?? undefined };
+  return own && { ...own, start: own.start ?? undefined, browser: own.browser ?? undefined };
 }
 
 /**
@@ -171,6 +179,20 @@ export async function closePilotBrowserLater(deps: CloseDeps, one: PilotClosing)
   const run = own.person && (await deps.prisma.run.findUnique({ where: { id: runId } }));
   if (run && run.status !== "cancelled") await tellClosed(deps, run);
   await forget(deps, one);
+}
+
+/** What an earlier version left in the queue, in either way it wrote that. Its older one named only the job. */
+export async function closePilotBrowserOfBefore(deps: CloseDeps, left: PilotClosingOfBefore) {
+  if (!("until" in left)) return closePilotBrowserLater(deps, left);
+  const { runId, job } = left;
+  const run = await deps.prisma.run.findUnique({ where: { id: runId } });
+  const own = run?.userId ? await browserOf(deps.prisma, runId, job) : undefined;
+  // One that is not the person's is of the job, which went on.
+  if (!run?.userId || !own?.person || !own.browser) return;
+  await closePilotBrowserLater(
+    deps,
+    pilotClosing({ ...run, userId: run.userId }, job, { ...own, person: true }),
+  );
 }
 
 /**

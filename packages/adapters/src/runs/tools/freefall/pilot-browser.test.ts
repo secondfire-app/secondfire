@@ -48,5 +48,5 @@ it("still turns off a computer that came on as a Stop ended the run", async () =
     { command: "freefall_pilot", on: "own", live: true },
   ]);
   // Were this server to end meanwhile, another one would do it.
-  expect(queued).toEqual(["queued", "cancelled"]);
+  expect(queued).toEqual(["queued at birth", "queued", "cancelled"]);
 });

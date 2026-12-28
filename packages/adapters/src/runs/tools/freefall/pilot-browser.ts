@@ -1,7 +1,8 @@
+import { randomUUID } from "node:crypto";
 import type { ComputerRef, PilotClosing } from "@rakazo/adapter-kit";
 import {
-  pilotCloseBrowserJob,
-  pilotCloseBrowserJobKey,
+  pilotTurnOffJob,
+  pilotTurnOffJobKey,
   SandboxRequestRejectedError,
 } from "@rakazo/adapter-kit";
 import type { PilotComputer, PilotPageCommand } from "@rakazo/contracts";
@@ -22,6 +23,8 @@ const END_MS = 90_000;
 const LOOK_MS = 20_000;
 /** How long before one that did not answer is asked again: more and more, as it has gone off by itself meanwhile. */
 const AGAIN_MS = { least: 5_000, most: 10 * 60_000 };
+/** By then a start was answered, or never is: more than the supervisor gives it. */
+const HEARD_MS = 2 * 60_000;
 /** By then each one is over, also when nobody was left to end it: the turn of a person, and any other job. */
 const OVER_MS = { person: PILOT_TURN_MS + 2 * 60_000, job: 36 * 60_000 };
 
@@ -31,14 +34,14 @@ type Wanted = Pick<Extract<PilotPageCommand, { op: "end" }>, "keep" | "files" | 
 export const pilotClosing = (
   { id, spaceId, userId, botId }: { id: string; spaceId: string; userId: string; botId: string },
   job: string,
-  own: Pick<PilotClosing, "computer" | "boot" | "browser" | "person">,
+  own: Pick<PilotClosing, "computer" | "boot" | "start" | "browser" | "person">,
 ): PilotClosing => ({
   ...{ runId: id, job, spaceId, userId, botId, ...own, since: Date.now() },
 });
 
 /** Word of it for whoever is there by then, also when this server ends. */
 export const closeLater = (one: PilotClosing, ms: number) =>
-  pilotCloseBrowserJob(one, new Date(Date.now() + ms));
+  pilotTurnOffJob(one, new Date(Date.now() + ms));
 export const closeAgainIn = ({ since }: PilotClosing) =>
   Math.min(Math.max((Date.now() - since) / 4, AGAIN_MS.least), AGAIN_MS.most);
 
@@ -52,7 +55,8 @@ export const pilotRef = (computer: ComputerRef, { id, botId }: PilotComputer): C
 
 /**
  * Turns on a computer for this job alone, with an empty browser. There is no other way for a job to
- * get a browser: when this one does not start, the job ends, and the bot's is never used instead.
+ * get a browser: when this one does not start, the job ends, and the bot's is never used instead. Each start has a
+ * name of its own, and somebody is to turn it off from before it is asked for, also when this server ends in between.
  * `person`: it is for the person to have to themselves.
  */
 export async function startPilotBrowser(
@@ -62,40 +66,33 @@ export async function startPilotBrowser(
   person?: true,
 ): Promise<"full" | "off" | undefined> {
   const { sandbox, prisma, jobs } = ctx.deps;
-  // Before it is asked for: when this server ends in between, the end of the job still finds it.
-  if (!(await keepPilotBrowser(prisma, ctx.runId, job))) return "off";
-  const start = (says?: true) =>
-    sandbox.pageBrowser!(
-      computer,
-      { command: "freefall_computer", job, ...(says && { says }) },
-      ctx.context,
-    );
+  const start = randomUUID();
+  const unheard = pilotClosing({ ...ctx.run, id: ctx.runId }, job, {
+    ...{ computer, boot: ctx.context.pilotBoot!, start, person: false },
+  });
+  const keep = (one: PilotClosing, ms: number) =>
+    prisma.$transaction(async (tx) => {
+      const { browser } = one;
+      if (!(await keepPilotBrowser(tx, ctx.runId, job, start, browser, browser && person)))
+        return false;
+      await jobs.enqueueIn(tx, closeLater(one, ms));
+      return true;
+    });
+  if (!(await keep(unheard, HEARD_MS))) return "off";
+  const command = { command: "freefall_computer", job, start, says: true } as const;
   const { data: reply } = PilotComputerReplySchema.safeParse(
-    await start(true)
-      // A supervisor of an earlier version does not know the question, and did nothing. It is asked as before.
-      .catch((error: unknown) => {
-        if (error instanceof SandboxRequestRejectedError) return start();
-        throw error;
-      })
-      .catch((error: unknown) => {
-        ctx.context.signal.throwIfAborted();
-        return { ok: false, error: "off", cause: error };
-      }),
+    // A supervisor of an earlier version refuses the question, and did nothing: it could not tell two starts apart.
+    await sandbox.pageBrowser!(computer, command, ctx.context).catch((error: unknown) => {
+      ctx.context.signal.throwIfAborted();
+      return { ok: false, error: "off", cause: error };
+    }),
   );
-  if (!reply?.ok) return reply?.error ?? "off";
-  const one = pilotClosing({ ...ctx.run, id: ctx.runId }, job, {
-    computer,
-    boot: ctx.context.pilotBoot!,
-    browser: reply.computer,
-    person: person === true,
-  });
-  // From when anybody knows of it, somebody is to turn it off.
-  const kept = await prisma.$transaction(async (tx) => {
-    if (!(await keepPilotBrowser(tx, ctx.runId, job, reply.computer, person))) return false;
-    await jobs.enqueueIn(tx, closeLater(one, person ? OVER_MS.person : OVER_MS.job));
-    return true;
-  });
-  if (kept) return;
+  if (!reply?.ok) {
+    await closePilotBrowser(ctx.deps, unheard);
+    return reply?.error ?? "off";
+  }
+  const one = { ...unheard, browser: reply.computer, person: person === true };
+  if (await keep(one, person ? OVER_MS.person : OVER_MS.job)) return;
   // A no or a Stop came first, and nobody else knows of this computer.
   await closePilotBrowser(ctx.deps, one);
   return "off";
@@ -120,7 +117,7 @@ export async function closePilotBrowser(
   }
   await onGone?.();
   await forget(deps, one);
-  await deps.jobs.cancel(pilotCloseBrowserJobKey(one));
+  await deps.jobs.cancel(pilotTurnOffJobKey(one));
   return { gone, ended };
 }
 
@@ -136,12 +133,12 @@ const contextOf = ({ runId, spaceId, userId, botId }: PilotClosing, ms: number) 
 
 /** One attempt. `gone` only on the word of who runs the computers. */
 export async function turnOff({ sandbox }: CloseDeps, one: PilotClosing, wanted: Wanted = {}) {
-  const { computer, boot, browser, job, runId } = one;
-  const stopped = async (at: ComputerRef, start: string, beside?: true) =>
+  const { computer, boot, start, browser, job, runId } = one;
+  const stopped = async (at: ComputerRef, boot: string, beside?: true) =>
     FreefallStopReplySchema.safeParse(
       await sandbox.pageBrowser!(
         at,
-        { command: "freefall_stop", boot: start, check: true },
+        { command: "freefall_stop", boot, check: true },
         { ...contextOf(one, LOOK_MS), ...(beside && { pilotBeside: true }) },
       ),
     ).success;
@@ -157,8 +154,8 @@ export async function turnOff({ sandbox }: CloseDeps, one: PilotClosing, wanted:
         ended,
       };
     }
-    // Whichever it got, and it never gets another one. The job is over.
-    const off = { command: "freefall_computer", job, off: true } as const;
+    // Whichever it got, and it never gets another one.
+    const off = { command: "freefall_computer", job, start, off: true } as const;
     const dropped = await sandbox.pageBrowser!(computer, off, {
       ...contextOf(one, END_MS),
       pilotBoot: boot,

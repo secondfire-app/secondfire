@@ -14,6 +14,7 @@ import {
   CHECK_ANSWER_MS,
   endPilotRequests,
   inspect,
+  PILOT_COMPUTER_LABEL,
   PILOT_COMPUTER_STOPPED,
   pilotRequest,
   pilotRequestSignal,
@@ -124,7 +125,8 @@ export async function pilotBoot(id: string, bot: string, space: string) {
  * `force`, Docker turns it off from outside, which needs no process in the computer; its
  * network stays connected. Pilot's own computer beside that start goes first, also when the bot's is
  * gone: without the proof that it is off nothing is called stopped. A start that never had one asks
- * Docker nothing more for it. `beside`: the server knows of a job of Pilot on this start.
+ * Docker nothing more for it. `beside`: the server knows of a job of Pilot on this start. A computer of
+ * Pilot's own never starts again, so it ended only once Docker does not know it any more.
  */
 export async function stopPilotComputer(
   id: string,
@@ -138,7 +140,7 @@ export async function stopPilotComputer(
   const container = docker.getContainer(id);
   let turnedOff = false;
   const ended = (info: Docker.ContainerInspectInfo | undefined) =>
-    info ? !runs(info, boot) : FULL_ID.test(id);
+    info ? !runs(info, boot) && !info.Config.Labels?.[PILOT_COMPUTER_LABEL] : FULL_ID.test(id);
   const turnOff = async (signal: AbortSignal) => {
     const before = await inspect(container, signal);
     if (before && !isRakazoContainer(before, bot, space)) return false;

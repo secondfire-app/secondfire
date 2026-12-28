@@ -43,6 +43,8 @@ import {
 } from "./pilot-work.js";
 
 const JOB_LABEL = "secondfire.pilotJob";
+/** One start of a job's computer, apart from another for the same job, as the server named it before it asked. */
+const START_LABEL = "secondfire.pilotStart";
 /**
  * No job lasts this long: ten minutes for its person to sign in, ten for the job, what waits for an answer
  * after them, and the end. The computer turns itself off then, even when nobody is left to do it.
@@ -71,7 +73,9 @@ export function resolvePilotComputerLimit(value = process.env.SECONDFIRE_PILOT_C
 
 /** A start of the bot's computer, and the job of Pilot beside it. */
 type Beside = { id: string; boot: string; bot: string; space: string };
-type Job = Beside & { job: string };
+/** What a computer is for. A server of an earlier version names no start. */
+type For = { job: string; start?: string };
+type Job = Beside & For;
 type Labels = Record<string, string>;
 
 /** The name Pilot's computer of a bot goes by. No request about the bot itself ever reaches it. */
@@ -92,10 +96,18 @@ const labelsOf = (owner: string, { id, boot, bot, space }: Beside): Labels => ({
   "rakazo.botId": nameFor(bot),
   "rakazo.spaceId": space,
 });
-/** One job's own computer and network are named by this, so what a job leaves is never another's. */
+const forOf = ({ job, start }: For): Labels => ({
+  [JOB_LABEL]: job,
+  ...(start && { [START_LABEL]: start }),
+});
+/** One start's own computer and network are named by this, so what it leaves is never another's. */
 const keyOf = (labels: Labels) =>
   `pilot-${createHash("sha256")
-    .update([OWNER_LABEL, "rakazo.botId", JOB_LABEL].map((name) => labels[name]).join("\0"))
+    .update(
+      [OWNER_LABEL, "rakazo.botId", JOB_LABEL, START_LABEL]
+        .flatMap((name) => labels[name] ?? [])
+        .join("\0"),
+    )
     .digest("hex")
     .slice(0, 24)}`;
 
@@ -107,9 +119,11 @@ const startOf = ({ id, boot }: Pick<Beside, "id" | "boot">) => `${id} ${boot}`;
  * said that nothing of it is left, so a Stop of any other start has nothing to ask Docker.
  */
 const begun = new Map<string, string>();
+/** By key, what a start that gave up asked of Docker: a computer that it creates late is on until this is over. */
+const late = new Map<string, Promise<unknown>>();
 /** Whether what was left from before this process is gone. */
 let swept = false;
-/** The jobs that were over before their computer was asked for, by when that was. None of them gets one any more. */
+/** The starts, or whole jobs, that were over before their computer was asked for, by when. None gets one any more. */
 const over = new Map<string, number>();
 /** Each one's tie to this process, by container. When it breaks, the computer turns itself off. */
 const ties = new Map<
@@ -191,7 +205,7 @@ async function turnOff(labels: Labels) {
  * process, or by a job that is over, also when Docker had removed its computer already.
  */
 async function tidyOnce() {
-  const asked = [...begun.keys()].filter((key) => !jobs.has(key));
+  const asked = [...begun.keys()].filter((key) => !jobs.has(key) && !late.has(key));
   const owner = await ownerNow();
   const left = (await labelled({ [OWNER_LABEL]: owner })).filter(({ Id, Labels }) => {
     const has = jobs.get(keyOf(Labels));
@@ -210,7 +224,7 @@ async function tidyOnce() {
   );
   for (const one of [...removed, ...cleared]) if (one.status === "rejected") throw one.reason;
   swept = true;
-  for (const key of asked) if (!jobs.has(key)) begun.delete(key);
+  for (const key of asked) if (!jobs.has(key) && !late.has(key)) begun.delete(key);
 }
 
 /** By Docker's own id, which never becomes another network's, and only one that still says it is ours. */
@@ -274,13 +288,21 @@ export async function isPilotComputer(id: string, name: string, space: string, j
 export const pilotMayBeBeside = (beside: Pick<Beside, "id" | "boot">, told: boolean) =>
   (told && !swept) || [...begun.values()].includes(startOf(beside));
 
-/** Whether Pilot still has a computer beside this start of the bot's. Turns nothing off. */
+/** What Docker may still create for these. */
+const comes = (which: (key: string) => boolean) =>
+  [...late].flatMap(([key, asks]) => (which(key) ? asks : []));
+const besideOf = (beside: Beside) => (key: string) => begun.get(key) === startOf(beside);
+
+/** Whether Pilot still has a computer beside this start of the bot's, or may get one. Turns nothing off. */
 export const pilotBrowserBeside = async (beside: Beside) =>
+  comes(besideOf(beside)).length > 0 ||
   (await labelled(labelsOf(await ownerNow(), beside))).length > 0;
 
 /** Stop, for a start of the bot's computer: what Pilot had beside it is gone once this returns. */
-export const stopPilotBrowser = async (beside: Beside) =>
-  turnOff(labelsOf(await ownerNow(), beside));
+export async function stopPilotBrowser(beside: Beside) {
+  await withAbort(Promise.all(comes(besideOf(beside))), answered());
+  await turnOff(labelsOf(await ownerNow(), beside));
+}
 
 function goesOffIn(id: string, ms: number, asked: boolean) {
   clearTimeout(limits.get(id)?.timer);
@@ -309,36 +331,46 @@ export async function endPilotBrowser(id: string) {
   }
 }
 
-/** Turns off the computer of a job whose start nobody heard the end of. A start that comes after this is refused. */
+/**
+ * Turns off the computer of a start that nobody heard the end of. One that comes after this is refused. It answers only
+ * once Docker knows of none, and is waiting to create none.
+ */
 export async function dropPilotBrowser(
   id: string,
   bot: string,
   space: string,
-  job: string,
+  of: For,
 ): Promise<PilotComputerReply> {
   const boot = pilotRequest.getStore()?.boot;
   const now = Date.now();
   for (const [old, at] of over) if (now - at > MOST_S * 1_000) over.delete(old);
-  over.set(job, now);
-  if (boot)
-    // After a start that is still going on.
-    await withBotLifecycleLock(bot, async () =>
-      turnOff({ ...labelsOf(await ownerNow(), { id, boot, bot, space }), [JOB_LABEL]: job }),
-    );
+  over.set(of.start ?? of.job, now);
+  if (!boot) return OFF;
+  const labels = { ...labelsOf(await ownerNow(), { id, boot, bot, space }), ...forOf(of) };
+  const own = keyOf(labels);
+  // After a start that is still going on.
+  const off = () => withBotLifecycleLock(bot, () => turnOff(labels));
+  await off();
+  const asks = comes((key) => !of.start || key === own);
+  if (asks.length) {
+    // Without keeping the bot waiting.
+    await withAbort(Promise.all(asks), answered());
+    await off();
+  }
   return OFF;
 }
 
 /**
  * A computer for one job of Pilot, beside the one of its bot: the same image and limits, a network
  * and a home of its own, and nothing of the bot's or of the server's in it. It ends with the job,
- * with the bot's computer and with this process, and is never started again. The same job asking again
+ * with the bot's computer and with this process, and is never started again. The same start asking again
  * gets the computer it has.
  */
 export async function startPilotBrowser(
   id: string,
   bot: string,
   space: string,
-  job: string,
+  of: For,
   signal: AbortSignal,
 ): Promise<PilotComputerReply> {
   const boot = pilotRequest.getStore()?.boot;
@@ -346,7 +378,7 @@ export async function startPilotBrowser(
   if (!boot || screenNetworkMode === "internal") return OFF;
   const beside = { id, boot, bot, space };
   try {
-    return await withBotLifecycleLock(bot, () => start({ ...beside, job }, signal));
+    return await withBotLifecycleLock(bot, () => start({ ...beside, ...of }, signal));
   } catch (error) {
     getLogger().error("Pilot's computer did not start", error);
     return OFF;
@@ -354,16 +386,17 @@ export async function startPilotBrowser(
 }
 
 async function start(asked: Job, signal: AbortSignal): Promise<PilotComputerReply> {
-  const { id, boot, bot, space, job } = asked;
+  const { id, boot, bot, space } = asked;
   const owns = async () => {
     const info = await inspect(docker.getContainer(id), answered());
     return Boolean(info && runs(info, boot) && isRakazoContainer(info, bot, space)) && info;
   };
   const beside = await owns();
-  const ended = () => signal.aborted || over.has(job);
+  const ended = () =>
+    signal.aborted || over.has(asked.job) || (asked.start !== undefined && over.has(asked.start));
   if (!beside || ended()) return OFF;
   const owner = await ownerNow();
-  const labels = { ...labelsOf(owner, asked), [JOB_LABEL]: job };
+  const labels = { ...labelsOf(owner, asked), ...forOf(asked) };
   const key = keyOf(labels);
   const name = nameFor(bot);
   const has = jobs.get(key)?.id;
@@ -416,10 +449,14 @@ async function start(asked: Job, signal: AbortSignal): Promise<PilotComputerRepl
   } catch (error) {
     getLogger().error("Pilot's computer did not start", error);
     if (jobs.get(key) === mine) jobs.delete(key);
+    // What Docker does late is nobody's, and goes as well.
+    const settled = Promise.allSettled(asks).then(() => {
+      late.delete(key);
+      done();
+    });
+    late.set(key, settled);
     await bestEffort("turn off Pilot's computer", turnOff(labels));
     done();
-    // What Docker does late is nobody's, and goes as well.
-    void Promise.allSettled(asks).then(done);
     return OFF;
   } finally {
     deadline.dispose();

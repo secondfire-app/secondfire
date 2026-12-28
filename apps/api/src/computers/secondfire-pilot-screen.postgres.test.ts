@@ -550,7 +550,7 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
       expect((await look(owner)).asked).toEqual([shared]);
       expect(later).toEqual([
         expect.objectContaining({
-          name: "pilot.close-browser",
+          name: "pilot.turn-off",
           payload: expect.objectContaining({ runId, browser: ON, person: true }),
         }),
       ]);

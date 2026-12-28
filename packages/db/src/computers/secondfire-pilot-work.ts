@@ -247,22 +247,25 @@ export async function pilotAtWork(db: Tx, computerId: string, runId: string | nu
 }
 
 /**
- * The computer Pilot has for this job. Without one: it is about to be turned on, so the end of the job
- * looks for it even when nobody heard which it was; one that is known already stays. False when the job is over.
- * `person`: it is for the person to have to themselves.
+ * The computer Pilot has for this job, by the `start` that got it. Without one: it is about to be turned on, so the end
+ * of the job looks for it even when nobody heard which it was. False when the job is over, when it still has another
+ * one, and for the answer to another start. `person`: it is for the person to have to themselves.
  */
 export async function keepPilotBrowser(
   db: Tx,
   runId: string,
   job: string,
+  start: string,
   browser?: PilotComputer,
   person?: true,
 ) {
   const kept = await db.$executeRaw`
     UPDATE secondfire_pilot_runs p
-    SET browser = CASE WHEN ${browser === undefined} AND p.browser->>'job' = ${job} THEN p.browser
-      ELSE ${JSON.stringify({ ...browser, job, person })}::jsonb END
+    SET browser = ${JSON.stringify({ ...browser, job, start, person })}::jsonb
     WHERE p.run_id = ${runId}
+      AND CASE WHEN ${browser === undefined}
+        THEN (p.browser->>'job' = ${job} AND p.browser ? 'id') IS NOT TRUE
+        ELSE p.browser->>'job' = ${job} AND p.browser->>'start' = ${start} END
       AND EXISTS (SELECT 1 FROM pilot_work w WHERE w.run_id = p.run_id AND w.effect_id = ${job})`;
   return kept === 1;
 }
@@ -280,7 +283,7 @@ export async function leavePilotBrowser(db: Tx, runId: string, job: string, id: 
 /** Also once the job has no permission any more: its end has to find it. */
 export async function pilotBrowser(db: Tx, runId: string, job: string) {
   const [row] = await db.$queryRaw<Array<{ browser: PilotComputer }>>`
-    SELECT browser - 'job' - 'person' AS browser FROM secondfire_pilot_runs
+    SELECT browser - 'job' - 'person' - 'start' AS browser FROM secondfire_pilot_runs
     WHERE run_id = ${runId} AND browser->>'job' = ${job} AND browser ? 'id'`;
   return row?.browser;
 }
@@ -326,7 +329,7 @@ export async function pilotBrowserOn(
       ON l."computerId" = ${computerId} AND l."botId" = ${botId}
     LEFT JOIN secondfire_pilot_bots b ON b.bot_id = ${botId}
     LEFT JOIN LATERAL (
-      SELECT p.browser - 'job' - 'person' AS browser, p.browser ? 'person' AS theirs, w.activation, w.run_id,
+      SELECT p.browser - 'job' - 'person' - 'start' AS browser, p.browser ? 'person' AS theirs, w.activation, w.run_id,
         w.effect_id, w.handed
       FROM pilot_work w JOIN secondfire_pilot_runs p ON p.run_id = w.run_id
       JOIN runs r ON r.id = w.run_id

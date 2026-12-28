@@ -69,8 +69,8 @@ export async function leaveSite(deps: RouterDeps, actor: Actor, botId: string, s
   const whose = { spaceId: actor.spaceId, userId: actor.userId, botId };
   const left = await deps.prisma.$transaction(async (tx) => {
     const left = await leavePilotSite(tx, whose, site);
-    for (const { runId, job, computer, boot, browser } of left) {
-      const own = { computer, boot, browser, person: true };
+    for (const { runId, job, computer, boot, browser, start } of left) {
+      const own = { computer, boot, browser, start: start ?? undefined, person: true };
       await deps.jobs.enqueueIn(tx, closeLater(pilotClosing({ ...whose, id: runId }, job, own), 0));
     }
     return left;

@@ -327,6 +327,7 @@ type PilotLeft = {
   computer: ComputerRef;
   boot: string;
   browser: PilotComputer;
+  start: string | null;
   card: string | null;
 };
 
@@ -344,7 +345,7 @@ export async function leavePilotSite(tx: Tx, run: Whose, site: string): Promise<
   await tx.$executeRaw`DELETE FROM pilot_person_sign_ins s WHERE ${theirs(run, site)}`;
   return tx.$queryRaw<PilotLeft[]>`
     SELECT w.run_id AS "runId", w.effect_id AS job, p.computer, p.boot,
-      p.browser - 'job' - 'person' AS browser, e.id AS card
+      p.browser - 'job' - 'person' - 'start' AS browser, p.browser->>'start' AS start, e.id AS card
     FROM pilot_work w JOIN secondfire_pilot_runs p ON p.run_id = w.run_id
       AND p.browser->>'job' = w.effect_id AND p.browser ? 'person' AND p.browser ? 'id'
     LEFT JOIN external_effects e ON e."runId" = w.run_id AND e.kind = 'pilot_work'

@@ -91,7 +91,7 @@ import {
 } from "../assembly/run-computer.js";
 import type { createRunExecutor } from "../executor/executor.js";
 import { releaseDuePendingSteering } from "../lifecycle/secondfire-pending-steering.js"; // SECONDFIRE: single-turn-chat
-import { closePilotBrowserLater } from "../tools/freefall/pilot-end.js"; // SECONDFIRE: freefall-engine
+import { closePilotBrowserLater, closePilotBrowserOfBefore } from "../tools/freefall/pilot-end.js"; // SECONDFIRE: freefall-engine
 
 type Tenant = { spaceId: string; userId: string };
 
@@ -498,9 +498,14 @@ export function createBackgroundJobHandlers(deps: {
       await expireApprovalCard(deps, payload);
     }),
     // SECONDFIRE: freefall-engine
-    "pilot.close-browser": asOwner(
-      async (payload: BackgroundJobPayloads["pilot.close-browser"]) => payload,
+    "pilot.turn-off": asOwner(
+      async (payload: BackgroundJobPayloads["pilot.turn-off"]) => payload,
       (payload) => closePilotBrowserLater(deps, payload),
+    ),
+    "pilot.close-browser": asOwner(
+      async (payload: BackgroundJobPayloads["pilot.close-browser"]) =>
+        "spaceId" in payload ? payload : run(payload),
+      (payload) => closePilotBrowserOfBefore(deps, payload),
     ),
     // A settlement, never new work, so a paused Space does not hold it.
     "device.invocation-expire": asOwner(
