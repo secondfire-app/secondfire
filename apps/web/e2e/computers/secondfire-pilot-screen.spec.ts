@@ -11,7 +11,7 @@ import {
   sealScreenCapability,
 } from "@secondfire/core/node/screen-capability";
 import {
-  SCREEN_DEVICE_COOKIE,
+  SCREEN_KEY_HEADER,
   SCREEN_TICKET_PARAM,
 } from "@secondfire/core/node/secondfire-pilot-screen";
 import { WebSocketServer } from "ws";
@@ -47,14 +47,8 @@ let shown: [ticket: string | null, opened: boolean][];
 
 // The API's part, as `openPilotScreen` answers it: that one is tried on PostgreSQL.
 const tickets = new Set<string>();
-const phones = new Map<string, string>();
-function answer(path: string, use: string, cookies = "") {
+function answer(path: string, use: string, cookies = "", key?: string) {
   const { pilot } = openScreenCapability(path, SECRET)!.scope;
-  const cookie = (name: string) =>
-    cookies
-      .split("; ")
-      .find((one) => one.startsWith(`${name}=`))
-      ?.slice(name.length + 1);
   if (use === "socket") {
     const ticket = new URL(path, origin).searchParams.get(SCREEN_TICKET_PARAM);
     const opened = tickets.delete(ticket ?? "");
@@ -62,17 +56,10 @@ function answer(path: string, use: string, cookies = "") {
     return opened ? {} : undefined;
   }
   if (use !== "page") return {};
-  let device: string | undefined;
-  if (pilot!.cookie) {
-    if (cookie("signed") !== "in") return;
-  } else {
-    device = cookie(SCREEN_DEVICE_COOKIE) ?? randomBytes(24).toString("base64url");
-    if ((phones.get(pilot!.link!) ?? device) !== device) return;
-    phones.set(pilot!.link!, device);
-  }
+  if (pilot!.key ? key !== pilot!.key : !cookies.split("; ").includes("signed=in")) return;
   const ticket = randomBytes(24).toString("base64url");
   tickets.add(ticket);
-  return { ticket, device };
+  return { ticket };
 }
 
 test.beforeAll(async () => {
@@ -86,7 +73,8 @@ test.beforeAll(async () => {
   const api = await listen(
     createServer(async (req, res) => {
       const { path, use } = JSON.parse(Buffer.concat(await req.toArray()).toString());
-      const reply = answer(path, use, req.headers[SCREEN_VISITOR_HEADER] as string | undefined);
+      const { [SCREEN_VISITOR_HEADER]: cookies, [SCREEN_KEY_HEADER]: key } = req.headers;
+      const reply = answer(path, use, cookies as string | undefined, key as string | undefined);
       if (!reply) return void res.writeHead(403).end();
       const at = `/${path.split("?")[0].split("/").slice(5).join("/")}`;
       res.setHeader("content-type", "application/json");
@@ -122,7 +110,7 @@ test.afterAll(() => {
   }
 });
 
-const linkFor = (whose: { cookie: true } | { link: string }) =>
+const linkFor = (whose: { cookie: true } | { key: string }) =>
   sealScreenCapability(`http://127.0.0.1:${screenPort}/embed.html`, SECRET, origin, {
     botId: "bot",
     computerId: "computer",
@@ -191,11 +179,22 @@ test("the app's window connects, and after a drop the same link connects with a 
   }
 });
 
-test("a phone, which has no sign-in cookie, opens its link again and nobody else does", async ({
+test("the app of a phone, which has no sign-in cookie, opens its link again with its key", async ({
   page,
-  browser,
 }) => {
-  const link = linkFor({ link: randomBytes(8).toString("hex") });
+  const link = linkFor({ key: "the-key" });
+  // A preview, or an app from before the key, comes first. It is told what to do and takes nothing.
+  await page.addInitScript(() => {
+    Object.assign(window, {
+      ReactNativeWebView: { postMessage: (said: string) => (document.title = said) },
+    });
+  });
+  await page.goto(link);
+  await expect(page.locator("p")).toHaveText("Update the app to see the screen");
+  await expect(page).toHaveTitle('{"rakazoScreen":"connected"}');
+  expect(shown).toEqual([]);
+
+  await page.setExtraHTTPHeaders({ [SCREEN_KEY_HEADER]: "the-key" });
   await page.goto(link);
   await expect(page.locator("body")).toHaveText("connected");
   drop();
@@ -204,11 +203,4 @@ test("a phone, which has no sign-in cookie, opens its link again and nobody else
   await expect(page.locator("body")).toHaveText("connected");
   expect(shown.map(([, opened]) => opened)).toEqual([true, true]);
   expect(shown[0]![0]).not.toBe(shown[1]![0]);
-
-  const other = await browser.newContext();
-  try {
-    expect((await (await other.newPage()).goto(link))?.status()).toBe(403);
-  } finally {
-    await other.close();
-  }
 });

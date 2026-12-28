@@ -31,6 +31,7 @@ const screens = vi.hoisted(() => ({
     | ((event: { nativeEvent: { data: string; url?: string } }) => void)
     | undefined,
   source: "",
+  headers: undefined as Record<string, string> | undefined, // SECONDFIRE: freefall-engine
   onLoadStart: undefined as ((event?: { nativeEvent: { url: string } }) => void) | undefined,
 }));
 const picker = vi.hoisted(() => ({
@@ -140,7 +141,7 @@ vi.mock("react-native-webview", () => {
       onError?: () => void;
       // SECONDFIRE: agent-desktop
       onHttpError?: (event: { nativeEvent: { statusCode: number } }) => void;
-      source?: { uri: string };
+      source?: { uri: string; headers?: Record<string, string> };
       onLoadStart?: (event?: { nativeEvent: { url: string } }) => void;
     }) => {
       useImperativeHandle(props.ref, () => ({ injectJavaScript }), []); // SECONDFIRE: agent-desktop
@@ -148,6 +149,7 @@ vi.mock("react-native-webview", () => {
       screens.error = props.onError;
       screens.httpError = props.onHttpError; // SECONDFIRE: agent-desktop
       screens.source = props.source?.uri ?? "";
+      screens.headers = props.source?.headers; // SECONDFIRE: freefall-engine
       screens.onLoadStart = props.onLoadStart;
       useEffect(() => {
         screens.mounts += 1;
@@ -1284,6 +1286,49 @@ describe("computer screen", () => {
       await settle();
       expect(screens.mounts).toBe(opened + 1);
       expect(fetchStub).not.toHaveBeenCalled();
+    });
+
+    // SECONDFIRE: freefall-engine
+    it("shows the key of a screen in every window, also after one that loads its page by itself", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => ({ status: 204 }) as Response),
+      );
+      // A link that is not about to end, so nothing but a drop asks for the next one.
+      const ends = Date.now() + 60 * 60_000;
+      const link = (count: number) =>
+        `https://api.example.test/novnc/session/view/${ends}.link-${count}/embed.html`;
+      const view = await openScreen(link(1));
+      expect(screens.headers).toBeUndefined();
+      const answered = rpc.getMockImplementation()!;
+      let count = 1;
+      rpc.mockImplementation(async (method: string, ...rest: unknown[]) => {
+        if (method !== "computer/screenUrl") return answered(method, ...rest);
+        count += 1;
+        return { url: link(count), key: `key-${count}` };
+      });
+      const shows = () => {
+        const [, one] = /link-(\d+)/.exec(screens.source)!;
+        expect(screens.headers).toEqual({ "x-secondfire-screen-key": `key-${one}` });
+        expect(screens.source).not.toContain("key-");
+        expect(view.innerHTML).not.toContain("key-");
+      };
+      await load();
+      await post('{"rakazoScreen":"connected"}');
+      await post('{"rakazoScreen":"disconnected"}');
+      await wait(1100);
+      await settle();
+      shows();
+      const opened = screens.mounts;
+      await load();
+      await post('{"rakazoScreen":"connected"}');
+      expect(screens.mounts).toBe(opened);
+      // The window loads it again, and the header may be gone.
+      await load();
+      await wait(2100);
+      await settle();
+      expect(screens.mounts).toBe(opened + 1);
+      shows();
     });
 
     it("only hears states from the screen's own page", async () => {

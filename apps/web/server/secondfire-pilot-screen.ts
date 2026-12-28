@@ -1,8 +1,12 @@
-import type { OutgoingHttpHeaders } from "node:http";
+import type {
+  IncomingHttpHeaders,
+  IncomingMessage,
+  OutgoingHttpHeaders,
+  ServerResponse,
+} from "node:http";
 import type { ScreenProxyTarget } from "@secondfire/core/node/screen-capability";
 import {
   openScreenCapability,
-  SCREEN_PROXY_TTL_MS,
   SCREEN_VISITOR_HEADER,
 } from "@secondfire/core/node/screen-capability";
 import type {
@@ -11,22 +15,62 @@ import type {
 } from "@secondfire/core/node/secondfire-pilot-screen";
 import {
   isScreenPage,
-  SCREEN_DEVICE_COOKIE,
+  SCREEN_KEY_HEADER,
   SCREEN_TICKET_PARAM,
 } from "@secondfire/core/node/secondfire-pilot-screen";
+import { screenUpdateText } from "@secondfire/i18n/secondfire-screen-update";
 
 /** One request on a screen link, as only this server can tell it. */
-export type PilotVisit = { use: PilotScreenUse; cookies?: string };
+export type PilotVisit = { use: PilotScreenUse; cookies?: string; key?: string };
 
+const pilotOf = (url: string | undefined, secret: string) =>
+  openScreenCapability(url, secret)?.scope.pilot;
 const isPilotScreen = (url: string | undefined, secret: string) =>
-  openScreenCapability(url, secret)?.scope.pilot?.browser !== undefined;
+  pilotOf(url, secret)?.browser !== undefined;
+const keyOf = ({ headers }: Pick<IncomingMessage, "headers">) => {
+  const key = headers[SCREEN_KEY_HEADER];
+  return typeof key === "string" && key ? key : undefined;
+};
+
+/** Who asks for this, and what for. */
+export const pilotVisit = (req: IncomingMessage, url: string, probe: boolean): PilotVisit => ({
+  use: pilotUse(req.method, url, probe),
+  cookies: req.headers.cookie,
+  key: keyOf(req),
+});
+
+/**
+ * An app from before links had a key opens the page without one, as anything else does that only has the link. It gets
+ * a page that says what to do instead of the screen. The app takes that page for a screen that is there, since it shows
+ * a page that says nothing of itself as a broken connection after a while.
+ */
+export function askedToUpdate(req: IncomingMessage, res: ServerResponse, secret: string) {
+  const url = req.url ?? "";
+  if (pilotUse(req.method, url, false) !== "page" || keyOf(req)) return false;
+  if (!pilotOf(url, secret)?.key) return false;
+  const { lang, text } = screenUpdateText(req.headers["accept-language"]);
+  res.writeHead(200, {
+    ...PRIVATE,
+    "content-type": "text/html; charset=utf-8",
+    "content-security-policy":
+      "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'",
+  });
+  res.end(`<!doctype html>
+<html lang="${lang}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 0 24px; box-sizing: border-box;
+    font: 17px system-ui, sans-serif; text-align: center; color-scheme: light dark; }
+</style>
+<p>${text}</p>
+<script>window.ReactNativeWebView?.postMessage('{"rakazoScreen":"connected"}');</script>
+</html>`);
+  return true;
+}
 
 /** What a request through HTTP is for. Only one that reads the page opens it. */
-export const pilotUse = (
-  method: string | undefined,
-  url: string,
-  probe: boolean,
-): PilotScreenUse => (probe ? "probe" : method === "GET" && isScreenPage(url) ? "page" : "asset");
+const pilotUse = (method: string | undefined, url: string, probe: boolean): PilotScreenUse =>
+  probe ? "probe" : method === "GET" && isScreenPage(url) ? "page" : "asset";
 
 /** What the API is told besides about Pilot's own screen. About any other one, nothing. */
 export function askPilotScreen(
@@ -35,28 +79,29 @@ export function askPilotScreen(
   visit: PilotVisit | undefined,
 ): { headers?: Record<string, string>; body?: Pick<PilotVisit, "use"> } {
   if (!visit || !isPilotScreen(url, secret)) return {};
-  const { use, cookies } = visit;
+  const { use, cookies, key } = visit;
+  if (!isScreenPage(url)) return { body: { use } };
   return {
     body: { use },
-    ...(cookies && isScreenPage(url) && { headers: { [SCREEN_VISITOR_HEADER]: cookies } }),
+    headers: {
+      ...(cookies && { [SCREEN_VISITOR_HEADER]: cookies }),
+      ...(key && { [SCREEN_KEY_HEADER]: key }),
+    },
   };
 }
 
 /** Nothing of Pilot's own screen is kept by a browser, or told to another site. */
-export function pilotScreenHeaders(
-  url: string | undefined,
-  secret: string,
-  target: (ScreenProxyTarget & PilotScreenAnswer) | null,
-): OutgoingHttpHeaders {
-  if (!isPilotScreen(url, secret)) return {};
-  const device = target?.device;
-  return {
-    "cache-control": "no-store, no-transform",
-    "referrer-policy": "no-referrer",
-    ...(device && {
-      "set-cookie": `${SCREEN_DEVICE_COOKIE}=${device}; Path=/novnc/; HttpOnly; SameSite=Strict; Max-Age=${SCREEN_PROXY_TTL_MS / 1_000}`,
-    }),
-  };
+const PRIVATE = {
+  "cache-control": "no-store, no-transform",
+  "referrer-policy": "no-referrer",
+};
+export const pilotScreenHeaders = (url: string | undefined, secret: string): OutgoingHttpHeaders =>
+  isPilotScreen(url, secret) ? PRIVATE : {};
+
+/** The computer sends whoever looks at Pilot's screen nowhere else: a phone may take what it shows along. */
+export function staysHere(headers: IncomingHttpHeaders, url: string | undefined, secret: string) {
+  if (isPilotScreen(url, secret)) delete headers.location;
+  return headers;
 }
 
 /** The page of the screen shows its ticket as it connects. It is not in the link, and opens nothing twice. */

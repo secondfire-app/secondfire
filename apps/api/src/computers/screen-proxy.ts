@@ -5,6 +5,7 @@ import {
   SCREEN_TARGET_ENDPOINT,
   SCREEN_VISITOR_HEADER, // SECONDFIRE: freefall-engine
 } from "@secondfire/core/node/screen-capability";
+import { SCREEN_KEY_HEADER } from "@secondfire/core/node/secondfire-pilot-screen"; // SECONDFIRE: freefall-engine
 import type { PrismaClient } from "@secondfire/db";
 import { computerServesBot, runAsSystem } from "@secondfire/db";
 import type { Hono } from "hono";
@@ -75,7 +76,8 @@ export function mountScreenTarget(
     )
       return c.body(null, 403);
     // SECONDFIRE: freefall-engine
-    const visit = { ...body, cookies: c.req.header(SCREEN_VISITOR_HEADER), signedIn };
+    const cookies = c.req.header(SCREEN_VISITOR_HEADER);
+    const visit = { ...body, cookies, key: c.req.header(SCREEN_KEY_HEADER), signedIn };
     const opened = await openPilotScreen(prisma, scope, visit, target.interactive);
     return opened ? c.json({ ...target, ...opened }) : c.body(null, 403);
   });

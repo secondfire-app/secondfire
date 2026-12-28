@@ -156,6 +156,8 @@ export const COMPUTER_CONTROL_ALREADY_HELD = "COMPUTER_CONTROL_ALREADY_HELD";
 /** A computer screen to load, and how its URL signs the viewer in. */
 export const ComputerScreenSchema = z.object({
   url: z.string().nullable(),
+  /** SECONDFIRE: freefall-engine. Shown in a header as the app opens the page of `url`, and nowhere else. */
+  key: z.string().optional(), // SECONDFIRE: freefall-engine
   /** A top-level web viewer for a read-only screen that requires its own origin. */
   externalUrl: z.string().optional(),
   /**

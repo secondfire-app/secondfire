@@ -8,6 +8,7 @@ import {
   sealScreenCapability,
 } from "@secondfire/core/node/screen-capability";
 import type { PilotScreenScope } from "@secondfire/core/node/secondfire-pilot-screen";
+import { SCREEN_KEY_HEADER } from "@secondfire/core/node/secondfire-pilot-screen";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { WebSocketServer } from "ws";
 import type { Middleware, WebServerHost, WebServerSettings } from "./preview-middleware.js";
@@ -26,32 +27,39 @@ async function listen(server: Server) {
   return (server.address() as AddressInfo).port;
 }
 
-/** What the API was told, with the cookies it was given. */
-let asked: { path: string; use?: string; cookies?: string }[];
+/** What the API was told, with the cookies and the key it was given. */
+let asked: { path: string; use?: string; cookies?: string; key?: string }[];
 /** What reached the computer. */
 let served: { url: string; told: unknown[] }[];
+/** What the web server wrote in its log. */
+let logged: unknown[];
+/** Where the computer sends whoever opens its page. */
+let elsewhere: string | undefined;
 let port: number;
 beforeEach(async () => {
-  [asked, served] = [[], []];
+  [asked, served, logged, elsewhere] = [[], [], [], undefined];
   const screenServer = createServer((req, res) => {
-    served.push({ url: req.url!, told: [req.headers.cookie, req.headers[SCREEN_VISITOR_HEADER]] });
+    const { cookie, [SCREEN_VISITOR_HEADER]: visitor, [SCREEN_KEY_HEADER]: key } = req.headers;
+    served.push({ url: req.url!, told: [cookie, visitor, key].filter(Boolean) });
+    if (elsewhere) return void res.writeHead(302, { location: elsewhere }).end();
     const page = req.url!.includes(".html");
     res.setHeader("content-type", page ? "text/html" : "text/javascript");
     res.setHeader("cache-control", "max-age=600");
     res.end(page ? "<html><head><title>Screen</title></head></html>" : "screen");
   });
   new WebSocketServer({ server: screenServer }).on("connection", (_, req) => {
-    served.push({ url: req.url!, told: [req.headers.cookie, req.headers[SCREEN_VISITOR_HEADER]] });
+    served.push({ url: req.url!, told: [req.headers.cookie].filter(Boolean) });
   });
   const screen = await listen(screenServer);
   const api = await listen(
     createServer(async (req, res) => {
       const body = JSON.parse(Buffer.concat(await req.toArray()).toString());
-      asked.push({ ...body, cookies: req.headers[SCREEN_VISITOR_HEADER] });
+      const { [SCREEN_VISITOR_HEADER]: cookies, [SCREEN_KEY_HEADER]: key } = req.headers;
+      asked.push({ ...body, cookies, key });
       res.setHeader("content-type", "application/json");
       const path = `/${body.path.split("?")[0].split("/").slice(5).join("/")}`;
       const at = { protocol: "http:", hostname: "127.0.0.1", port: screen, path };
-      const opened = body.use === "page" && { ticket: "the-ticket", device: "the-phone" };
+      const opened = body.use === "page" && { ticket: "the-ticket" };
       res.end(JSON.stringify({ ...at, interactive: false, ...opened }));
     }),
   );
@@ -62,7 +70,10 @@ beforeEach(async () => {
     {
       api: `http://127.0.0.1:${api}`,
       screenProxySecret: () => "fake-secret",
-      log: { info: () => {}, warn: () => {} },
+      log: {
+        info: (...said: unknown[]) => logged.push(said),
+        warn: (...said: unknown[]) => logged.push(said),
+      },
     } as unknown as WebServerSettings,
   );
   port = await listen(web);
@@ -75,11 +86,11 @@ const link = (pilot?: PilotScreenScope) => {
   const sealed = { ...scope, controlLeaseId: null, pilot };
   return new URL(sealScreenCapability(screenAt, "fake-secret", origin, sealed)).pathname;
 };
-const open = async (path: string) => {
-  const sent = request({ port, path, headers: { cookie: "signed=in" } }).end();
+const open = async (path: string, more = {}) => {
+  const sent = request({ port, path, headers: { cookie: "signed=in", ...more } }).end();
   const [answer] = await once(sent, "response");
   const body = Buffer.concat(await answer.toArray()).toString();
-  return { headers: answer.headers, body };
+  return { status: answer.statusCode, headers: answer.headers, body };
 };
 const own = { viewer: "person", browser: "own", session: "session 1" };
 
@@ -98,17 +109,14 @@ it("tells the API which browser opens Pilot's screen and no other, and tells the
     ["asset", undefined],
     ...Array(3).fill([undefined, undefined]),
   ]);
-  expect(served.flatMap(({ told }) => told)).toEqual(Array(10).fill(undefined));
+  expect(served.map(({ told }) => told)).toEqual(Array(5).fill([]));
 });
 
 it("gives the page of Pilot's screen a ticket for its connection, and lets no browser keep or tell the link", async () => {
-  const pilots = link({ ...own, link: "once" });
+  const pilots = link({ ...own, cookie: true });
   const { headers, body } = await open(pilots);
   const kept = { "cache-control": "no-store, no-transform", "referrer-policy": "no-referrer" };
   expect(headers).toMatchObject(kept);
-  expect(headers["set-cookie"]).toEqual([
-    "secondfire_screen=the-phone; Path=/novnc/; HttpOnly; SameSite=Strict; Max-Age=3600",
-  ]);
   expect((await open(pilots.replace("embed.html", "core/rfb.js"))).headers).toMatchObject(kept);
 
   // The page runs this before anything of its own.
@@ -130,4 +138,44 @@ it("gives the page of Pilot's screen a ticket for its connection, and lets no br
   expect((await open(link().replace("embed.html", "core/rfb.js"))).headers["cache-control"]).toBe(
     "max-age=600, no-transform",
   );
+});
+
+it("tells the key of an app to the API alone, for the page and nothing else", async () => {
+  const phone = link({ ...own, key: "hash" });
+  const shown = { [SCREEN_KEY_HEADER]: "the-key" };
+  const { headers, body } = await open(phone, shown);
+  await open(phone.replace("embed.html", "core/rfb.js"), shown);
+  await open(link({ viewer: "person" }), shown);
+  expect(asked.map(({ use, key }) => [use, key])).toEqual([
+    ["page", "the-key"],
+    ["asset", undefined],
+    [undefined, undefined],
+  ]);
+  expect(served.map(({ told }) => told)).toEqual([[], [], []]);
+  // Nor does the phone take it along to wherever the computer would send it.
+  elsewhere = "https://elsewhere.example/";
+  const sent = await open(phone, shown);
+  expect(sent.headers.location).toBeUndefined();
+  expect((await open(link(), shown)).headers.location).toBe(elsewhere);
+  expect(JSON.stringify([headers, body, sent, logged])).not.toContain("the-key");
+});
+
+it("asks to update an app that opens the page without a key, and lets nobody in by that", async () => {
+  const phone = link({ ...own, key: "hash" });
+  const italian = await open(phone, { "accept-language": "it-IT,it;q=0.9,en;q=0.8" });
+  expect(italian).toMatchObject({ status: 200, headers: { "cache-control": /no-store/ } });
+  expect(italian.body).toContain("Aggiorna l’app per vedere lo schermo");
+  const { body } = await open(phone, { "accept-language": "de-DE" });
+  expect(body).toContain("Update the app to see the screen");
+  // The app is told that the page is there, or it would call it a broken connection.
+  const said: string[] = [];
+  const [, script] = /<script>([\s\S]*?)<\/script>/.exec(body)!;
+  runInNewContext(script!, {
+    window: { ReactNativeWebView: { postMessage: (one: string) => said.push(one) } },
+  });
+  expect(said).toEqual(['{"rakazoScreen":"connected"}']);
+  expect([asked, served]).toEqual([[], []]);
+  // A browser that is not signed in is no app: the API refuses it.
+  await open(link({ ...own, cookie: true }));
+  expect(asked).toHaveLength(1);
 });

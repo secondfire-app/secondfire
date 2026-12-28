@@ -4,6 +4,7 @@ import type { BackgroundJob, ComputerRef } from "@secondfire/adapter-kit";
 import { FakeSandboxProvider } from "@secondfire/adapters";
 import type { Actor } from "@secondfire/contracts";
 import {
+  openScreenCapability,
   SCREEN_TARGET_ENDPOINT,
   SCREEN_VISITOR_HEADER,
 } from "@secondfire/core/node/screen-capability";
@@ -11,6 +12,7 @@ import type {
   PilotScreenAnswer,
   PilotScreenUse,
 } from "@secondfire/core/node/secondfire-pilot-screen";
+import { SCREEN_KEY_HEADER } from "@secondfire/core/node/secondfire-pilot-screen";
 import { deferred } from "@secondfire/core/test-async";
 import type { PrismaClient } from "@secondfire/db";
 import {
@@ -104,13 +106,14 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
       const { url } = await client(userId).computer.screenUrl({ botId: bot, viewOnly: true });
       return { url, asked };
     };
-    const told = async (path: string, use?: PilotScreenUse, cookie?: string) => {
+    const told = async (path: string, use?: PilotScreenUse, cookie?: string, key?: string) => {
       const reply = await screens.request(SCREEN_TARGET_ENDPOINT, {
         method: "POST",
         headers: {
           authorization: `Bearer ${secret}`,
           "content-type": "application/json",
           ...(cookie && { [SCREEN_VISITOR_HEADER]: cookie }),
+          ...(key && { [SCREEN_KEY_HEADER]: key }),
         },
         body: JSON.stringify({ path, use }),
       });
@@ -282,6 +285,7 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
       mountScreenTarget(screens, app.prisma, secret, async (cookie) => cookie || undefined);
     });
     beforeEach(async () => {
+      asked = [];
       await signedIn(owner);
       await signedIn(colleague);
       vi.stubEnv("SECONDFIRE_PILOT", "1");
@@ -362,8 +366,8 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
     it("connects only a page that was opened, and each one once", async () => {
       const over = await working(owner);
       const { url } = await look(owner);
-      const { ticket, device } = await page(url, signIn(owner));
-      expect([ticket, device]).toEqual([expect.any(String), undefined]);
+      const { ticket } = await page(url, signIn(owner));
+      expect(ticket).toEqual(expect.any(String));
       // Somebody who has the link, and a page of another link of the same person.
       expect(await connects(url)).toBe(403);
       expect(await connects((await look(owner)).url, ticket)).toBe(403);
@@ -386,30 +390,35 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
       await over();
     });
 
-    it("gives a phone's link to the first one that opens it, for a short while", async () => {
+    it("opens a phone's link for the app that has its key, and uses nothing up", async () => {
       const over = await working(owner);
-      const link = async () =>
-        (await client(owner, true).computer.screenUrl({ botId, viewOnly: true })).url;
-      const url = await link();
-      expect((await told(new URL(url!).pathname, "probe")).status).toBe(200);
-      const { ticket, device } = await page(url);
+      const link = () => client(owner, true).computer.screenUrl({ botId, viewOnly: true });
+      const { url, key } = await link();
+      const other = await link();
+      // Only the app has it. Whoever reads the link finds its hash at most.
+      expect(key).toMatch(/^[\w-]{43}$/);
+      expect(JSON.stringify(openScreenCapability(new URL(url!).pathname, secret))).not.toContain(
+        key,
+      );
+      expect(url).not.toContain(key);
+      const opened = (shown?: string, at = url) =>
+        told(new URL(at!).pathname, "page", signIn(owner), shown);
+      // A preview that comes first, a wrong key, and that of another link of the same person.
+      for (const shown of [undefined, "", "x".repeat(43), other.key])
+        expect(await opened(shown)).toEqual({ status: 403 });
+      // The first answer may be lost on its way.
+      await opened(key);
+      const { ticket } = await opened(key);
       expect(await connects(url, ticket)).toBe(200);
-      // A copy of it, also in a browser where the person is signed in.
-      for (const cookie of [undefined, signIn(owner), `secondfire_screen=${"x".repeat(32)}`])
-        expect(await page(url, cookie)).toEqual({ status: 403 });
-      const shown = `other=1; secondfire_screen=${device}`;
-      const again = await page(url, shown);
-      expect(again).toMatchObject({ status: 200, device });
-      expect(await connects(url, again.ticket)).toBe(200);
-      // The same phone keeps its name on the next link, and one that waited too long opens nowhere.
-      expect(await page(await link(), shown)).toMatchObject({ status: 200, device });
-      const old = await link();
-      await system.verification.updateMany({
-        where: { identifier: { startsWith: "pilot-screen-link:" }, value: "free" },
-        data: { expiresAt: new Date(Date.now() - 1) },
-      });
-      expect((await page(old, shown)).status).toBe(403);
+      expect(await connects(url, ticket)).toBe(403);
+      expect((await opened(other.key, other.url)).status).toBe(200);
+      // A browser shows its cookie, and is given no key.
+      expect(Object.keys(await client(owner).computer.screenUrl({ botId }))).toEqual(["url"]);
+      await system.session.delete({ where: { id: signIn(owner) } });
+      expect((await opened(key)).status).toBe(403);
+      await signedIn(owner);
       await over();
+      expect((await opened(key)).status).toBe(403);
     });
 
     it("closes it once its person signed out or moved to another account", async () => {
