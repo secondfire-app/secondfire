@@ -8,7 +8,7 @@ it.each([
   ["came on as a Stop ended the run", PILOT_KNOWS, true],
   [
     "a supervisor of before turned on, whose browser may send twice",
-    ["sign-ins", "files", "person", "slow", "wrong"],
+    ["sign-ins", "files", "person", "slow", "wrong", "fresh"],
     false,
   ],
 ])("still turns off a computer that %s", async (_name, knows, stops) => {

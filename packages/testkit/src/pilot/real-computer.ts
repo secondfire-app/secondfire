@@ -5,7 +5,6 @@ import { once } from "node:events";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import { connect, createServer } from "node:net";
-import { networkInterfaces } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, vi } from "vitest";
@@ -14,17 +13,9 @@ import { startThere, stateThere } from "./measure.js";
 export const docker = (...args: string[]) =>
   execFileSync("docker", args, { encoding: "utf8" }).trim();
 
-/** Where a computer finds this machine: the invented sites are here, and no computer is part of them. */
-export const ADDRESS = process.env.RUN_PILOT_COMPUTER_DOCKER === "1" ? gateway() : "";
-/** Another address of this machine, where the invented company is. */
-const COMPANY = Object.values(networkInterfaces())
-  .flatMap((all) => all ?? [])
-  .find(
-    ({ family, internal, address }) => family === "IPv4" && !internal && address !== ADDRESS,
-  )?.address;
-function gateway() {
-  return docker("network", "inspect", "bridge", "--format", "{{(index .IPAM.Config 0).Gateway}}");
-}
+/** Two addresses of this machine that look like the internet, since Pilot goes nowhere else: the invented sites are at
+ *  the first one, and another company at the second. */
+export const [ADDRESS = "", COMPANY = ""] = (process.env.SECONDFIRE_PILOT_SITES ?? "").split(" ");
 export const PLACE = { run: [], address: ADDRESS };
 export const MAIL = `https://${ADDRESS}:8792`;
 /** The same mail, for people only: no saved login is for it. */
@@ -82,7 +73,7 @@ export async function openMail(dataDir: string) {
   await startThere(
     [],
     "./mail.py",
-    [ADDRESS, 8792, key, PASSWORD, file("mail.pem"), COMPANY!, CODE],
+    [ADDRESS, 8792, key, PASSWORD, file("mail.pem"), COMPANY, CODE],
     {
       url: `${MAIL}/ready/state`,
       key,

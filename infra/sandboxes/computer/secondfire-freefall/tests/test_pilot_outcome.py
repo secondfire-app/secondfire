@@ -12,6 +12,7 @@ import pilot_end
 from pilot_draft import Draft
 from pilot_gate import Gate
 from pilot_hand import Hand
+from pilot_passage import KNOWN
 from pilot_send import Login
 
 
@@ -27,15 +28,17 @@ def login(refused=False):
     return wire
 
 
-def ended(done, sure, answer, wire, held, *, lost=False, astray=False, slips=False, spoke=False, sent=False,
+def ended(done, sure, answer, wire, held, *, lost=False, rest=None, astray=False, slips=False, spoke=False, sent=False,
           hand=None, stopped=False, late=None, opens=False, after=False, again=False):
     """A gate at the end of a step, as each of its parts left it. `late`: what comes as somebody listens for the
-    last time. `hand`: a request waits for a yes, or its page gave it up. `opens`: only the page of a link was stopped.
+    last time. `rest`: what is still missing of an answer that began. `hand`: a request waits for a yes, or its page gave it up. `opens`: only the page of a link was stopped.
     The gate, and what it said."""
     gate = object.__new__(Gate)
     lines = SimpleNamespace(slipped=lambda: bool(late and late(gate)) or slips, spoke={1} if spoke else set(), talks=False)
     gate.__dict__.update(yes=True, after=after, again=again, stopped=stopped, wire=wire, lines=lines, held=held[:], aside=[], sent=sent, lost=lost, astray=astray,
-                         answers={} if answer == "nothing" else {"1": answer}, seen={}, paused=set(), frames=0, main="page", marked=[],
+                         answers={} if answer == "nothing" else {"1": answer}, seen={},
+                         secrets=set(), readers=set(), root={}, at={}, workers=set(), next=SimpleNamespace(),
+                         arriving={"1"} if rest == "arriving" else set(), torn={"1"} if rest == "torn" else set(), paused=set(), frames=0, main="page", marked=[],
                          hand=SimpleNamespace(over="moved" if hand == "over" else None, site="https://a.example") if hand else None)
     gate.only_opened = lambda: opens
     gate.mark = lambda session, frame=None: gate.marked.append(session)
@@ -76,6 +79,21 @@ class OutcomeTest(unittest.TestCase):
                 kept = now["stopped"] and done == "done" and not stays
                 self.assertEqual(("kept" in told, "opened" in told), (kept, kept and now["opens"]), at)
         self.assertGreater(mixes, 40_000)
+
+    def test_an_answer_that_began_well_and_is_not_all_there_is_a_doubt(self):
+        for rest, done in ((None, "done"), ("arriving", "part"), ("torn", "part")):
+            self.assertEqual(ended("done", True, 200, message(Hand, True), [], rest=rest)[1]["done"], done)
+
+    def test_an_empty_answer_is_all_there_whatever_the_browser_says_first(self):
+        failed, said = ("Network.loadingFailed", dict(requestId="1")), ("Network.responseReceivedExtraInfo", dict(requestId="1", statusCode=204, headers={}))
+        for order, done in (((failed, said), "done"), ((said, failed), "done"), ((failed,), "part")):
+            gate, _ = ended("done", True, None, message(Hand, True), [], rest="arriving")
+            told = []
+            gate.lines.hear = gate.next.hear = lambda *_: None
+            gate.__dict__.update(out={"1"}, coming={}, passage=SimpleNamespace(say=told.append))
+            for method, params in order:
+                gate.hear(method, params, "page")
+            self.assertEqual((gate.outcome("done")["done"], told), (done, [KNOWN] * (done == "done")))
 
     def test_what_comes_while_somebody_listens_for_the_last_time_counts(self):
         """Found by a review: one part of the outcome was read before it came, and the other one after."""

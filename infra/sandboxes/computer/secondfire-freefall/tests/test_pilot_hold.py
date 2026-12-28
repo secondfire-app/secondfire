@@ -69,6 +69,8 @@ class HoldTest(PageTest):
         return pilot_hold.ask(self.lab.browser, dict(op=op, job=self.job, **args), stops)
 
     def press(self, way, stops=lambda stop: None):
+        # Its way out stays shut once a job ends in doubt. The next one would have another computer.
+        self.lab.way.anew()
         self.look(f"/?way={way}")
         self.assertEqual(self.lab.js("ready"), 1)
         self.lab.posts.clear()
@@ -100,6 +102,8 @@ class HoldTest(PageTest):
         for _ in range(2):
             self.assertEqual(self.ask("end")["ended"]["sure"], True)
         self.assertEqual(running(self.place), [])
+        # It ended well, so the browser still gets out, for a person who takes it over.
+        self.lab.show("/two")
         # A job that is over does not begin again by itself.
         self.assertEqual(self.press("nothing").get("error"), "freefall_stopped")
         self.job = "job-2"
@@ -151,7 +155,7 @@ class HoldTest(PageTest):
                 os.kill(running(self.place)[0], signal.SIGKILL)
                 self.gone()
                 self.assertEqual(self.ask("end")["ended"], GONE)
-                # The browser still works, for this job no more and for the next one.
+                # The browser still works. For this job it does no more.
                 self.assertEqual(self.press("nothing").get("error"), "freefall_stopped")
 
     def test_nothing_leaves_when_it_says_nothing_any_more(self):

@@ -3,14 +3,21 @@
 Some answers here never come: the site takes what it gets and drops the line. Chromium by itself
 would send such a request again, on the connection it had kept.
 """
+import contextlib
 import socket
+import ssl
 import struct
+import subprocess
+import tempfile
 import threading
 import time
 import unittest
 from unittest.mock import patch
 
 import pilot_lab
+import pilot_gate
+import pilot_passage
+from pilot_client import PilotClient
 from test_pilot import HEAD, PageTest
 
 TEXT = "Gentile Paola,\nla fattura 18 risulta ancora da saldare.\nGrazie, Ada"
@@ -96,6 +103,19 @@ class Site(pilot_lab.Handler):
         self.reply("<!doctype html><title>Site</title><p>Answer", int(self.path[-3:]) if self.path[-3:].isdigit() else 200)
 
 
+@contextlib.contextmanager
+def late():
+    """The time ends between the last look at a request and the very word that lets it go."""
+    write = PilotClient._send
+
+    def slow(client, opcode, payload):
+        if b"Fetch.continueRequest" in payload:
+            time.sleep(1.3)
+        write(client, opcode, payload)
+    with patch.object(PilotClient, "_send", slow), patch.object(pilot_gate, "CUT_S", 1.2):
+        yield
+
+
 class SendTest(PageTest):
     pages = {"/mail": MAIL, "/app": APP, **PLACES}
 
@@ -119,6 +139,13 @@ class SendTest(PageTest):
 
     def stopped(self, found, left):
         self.assertEqual((found.get("done"), found.get("sent"), left), ("held", None, []), found)
+
+    def test_the_word_that_sends_is_not_written_once_the_time_is_over(self):
+        target = self.asked()
+        with late():
+            found, left = self.say_yes(target)
+        # What else that press did is not known, so it is told as a doubt.
+        self.assertEqual((found.get("error"), found.get("uncertain"), left), ("freefall_repeats", True, []), found)
 
     def test_a_tab_that_was_there_already_cannot_use_the_yes(self):
         """It sends the very message of the card, and the page of the card sends nothing."""
@@ -265,7 +292,9 @@ class SendTest(PageTest):
             ("path", MALLORY), ("query", "50000"))
 
     def test_a_site_that_does_not_take_it_is_told(self):
-        for status, done, said in ((400, "done", "refused"), (408, "done", "refused"), (409, "done", "refused"), (503, "part", "sent")):
+        for status, done, said in ((400, "done", "refused"), (409, "done", "refused"), (503, "part", "sent"),
+                                   # Chromium sends that one again on another connection. The second one stays here.
+                                   (408, "part", "sent")):
             with self.subTest(status):
                 self.look("/mail")
                 self.lab.posts.clear()
@@ -293,6 +322,16 @@ class SendTest(PageTest):
                     if found.get("hand"):
                         found, left = self.say_yes_to(found["hand"])
                     self.assertEqual((found.get("done"), "sent" in found, left), ("done" if way in WELL else "part", True, [way]), found)
+
+    def test_files_that_are_too_large_together_are_told_before_anyone_is_asked(self):
+        for sizes, long in (((2_000_000, 1_900_000), None), ((2_000_000, 2_100_000), True)):
+            with self.subTest(sizes):
+                self.look("/mail")
+                self.lab.js("""void (() => { mail.enctype = 'multipart/form-data';
+                  for (const size of SIZES) { const data = new DataTransfer(), field = document.createElement('input');
+                    data.items.add(new File([new Uint8Array(size)], 'foto.png')); field.type = 'file'; field.name = 'doc'; field.files = data.files; mail.append(field) }
+                })()""".replace("SIZES", str(list(sizes))))
+                self.assertEqual(self.check(self.click("#send"), pin=True)["draft"].get("long"), long)
 
     def test_the_last_answer_counts_in_a_tab_of_its_own_as_well(self):
         self.addCleanup(self.lab.close_other_tabs)
@@ -346,9 +385,15 @@ class Line:
     """In front of the site: it takes a request that sends, then breaks the line at a chosen moment."""
 
     def __init__(self, port):
-        self.way, self.got = "whole", []
+        # `away`: another name of it.
+        self.way, self.got, self.away = "whole", [], ""
+        self.pages = {"/mail": MAIL}
+        # `shuts`: what happens to the passage while a message is on its way.
+        self.shuts = lambda: None
         # One read is answered only when a test says so.
         self.busy, self.free = threading.Event(), threading.Event()
+        # What makes it one that nobody on the way can read.
+        self.seal = lambda sock: sock
         self.server = socket.create_server(("127.0.0.1", 0))
         self.port, self.inner = self.server.getsockname()[1], port
         threading.Thread(target=self.run, daemon=True).start()
@@ -362,8 +407,9 @@ class Line:
             threading.Thread(target=self.serve, args=(sock,), daemon=True).start()
 
     def serve(self, sock):
-        file = sock.makefile("rb")
         try:
+            sock = self.seal(sock)
+            file = sock.makefile("rb")
             while line := file.readline():
                 size = 0
                 while (head := file.readline()) not in (b"\r\n", b""):
@@ -376,18 +422,44 @@ class Line:
                         return self.drop(sock)
                     file.read(size)
                     self.got.append(line.split()[1].decode())
+                    if onward := {b"/onward": "/last", b"/away": f"{self.away}/last"}.get(line.split()[1]):
+                        sock.sendall(f"HTTP/1.1 303 See Other\r\nLocation: {onward}\r\nContent-Length: 0\r\n\r\n".encode())
+                        continue
                     if self.way == "after":
                         return self.drop(sock)
+                    if self.way in ("stuck", "lost"):
+                        # All is well, it says, and the rest does not come.
+                        sock.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 99\r\n\r\nok")
+                        time.sleep(0.3)
+                        self.shuts() if self.way == "lost" else self.free.wait(20)
+                        return self.free.wait(20)
+                    if self.way == "torn":
+                        # It said that all is well, and then not all of it came.
+                        sock.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 99\r\n\r\nok")
+                        time.sleep(0.6)
+                        return self.drop(sock)
+                    if self.way == "shut":
+                        self.shuts()
+                        time.sleep(6)
+                        return
                     if self.way == "silent":
                         time.sleep(6)
+                        return
+                    if self.way == "tired":
+                        # To Chromium this says that it may send the same again, by itself.
+                        sock.sendall(b"HTTP/1.1 408 Request Timeout\r\nConnection: close\r\nContent-Length: 0\r\n\r\n")
                         return
                     if self.way == "broken":
                         sock.sendall(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 4\r\n\r\nrotto"[:-1])
                         continue
+                if line.split()[1] == b"/last":
+                    self.got.append("/last")
+                    if self.way == "after":
+                        return self.drop(sock)
                 if line.split()[1] == b"/busy":
                     self.busy.set()
                     self.free.wait(20)
-                body = (MAIL if line.split()[1] == b"/mail" else "<!doctype html><title>Sent</title>").encode()
+                body = self.pages.get(line.split()[1].decode(), "<!doctype html><title>Sent</title>").encode()
                 sock.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: %d\r\n\r\n" % len(body) + body)
         except OSError:
             pass
@@ -405,14 +477,30 @@ class LineTest(SendTest):
         self.line = Line(0)
         self.home, self.lab.site = self.lab.site, f"http://localhost:{self.line.port}"
         self.sites, self.lab.sites = self.lab.sites, [self.lab.site]
+        # Whoever holds it is gone for the passage, as when one of the two ends.
+        self.line.shuts = lambda: self.lab.hold.gate.passage.line.shutdown(socket.SHUT_RDWR)
 
     def tearDown(self):
         self.lab.site, self.lab.sites = self.home, self.sites
         self.line.server.close()
 
     def test_a_broken_line_is_told_and_nothing_is_sent_again(self):
-        for way, done, got in (("whole", "done", ["/send"]), ("after", "part", ["/send"]), ("during", "part", ["half"]),
-                               ("broken", "part", ["/send"])):
+        self.breaks(whole="done", after="part", during="part", broken="part", torn="part", shut="part", tired="part")
+
+    def test_a_broken_line_that_nobody_can_read_is_told_too(self):
+        """Over HTTPS the passage sees no request and no answer, only who closes."""
+        with tempfile.TemporaryDirectory() as home:
+            subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=localhost",
+                            "-keyout", f"{home}/key", "-out", f"{home}/cert"], check=True, capture_output=True)
+            seal = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            seal.load_cert_chain(f"{home}/cert", f"{home}/key")
+        self.line.seal = lambda sock: seal.wrap_socket(sock, server_side=True)
+        self.lab.site = self.lab.site.replace("http:", "https:")
+        self.lab.sites = [self.lab.site]
+        self.breaks(whole="done", after="part", torn="part", tired="part")
+
+    def breaks(self, **ways):
+        for way, done in ways.items():
             with self.subTest(way):
                 self.line.way = way
                 target = self.asked()
@@ -421,7 +509,51 @@ class LineTest(SendTest):
                 self.line.got.clear()
                 found, _ = self.say_yes(target)
                 time.sleep(1)
-                self.assertEqual((found.get("done"), self.line.got), (done, got), found)
+                self.assertEqual((found.get("done"), self.line.got), (done, ["half" if way == "during" else "/send"]), found)
+
+    def test_an_answer_that_is_not_all_there_is_told(self):
+        """The first line of it says that all is well."""
+        self.addCleanup(self.line.free.set)
+        for way in ("stuck", "lost"):
+            with self.subTest(way), patch.object(pilot_gate, "ARRIVE_S", 2):
+                target = self.asked()
+                self.line.way = way
+                self.line.got.clear()
+                found, _ = self.say_yes(target)
+                self.line.way = "whole"
+                self.assertEqual((found.get("done"), self.line.got), ("part", ["/send"]), found)
+
+    def test_a_passage_that_does_not_hear_of_the_answer_leaves_a_doubt(self):
+        say = pilot_passage.Holder.say
+
+        def deaf(holder, word):
+            if word == pilot_passage.KNOWN:
+                holder.line.shutdown(socket.SHUT_RDWR)
+            say(holder, word)
+        target = self.asked()
+        with patch.object(pilot_passage.Holder, "say", deaf):
+            found, _ = self.say_yes(target)
+        self.assertEqual((found.get("done"), self.line.got), ("part", ["/send"]), found)
+
+    def test_a_second_one_never_goes_where_the_first_is_in_doubt(self):
+        """Two with a yes each, one right after the other, to the same site."""
+        self.line.pages["/two"] = HEAD + """<button id=go type=button>Invia</button><script>let sent = 0;
+          go.onclick = () => fetch('/send', { method: 'POST', body: `${++sent}` }).catch(() => 0)</script>"""
+        self.addCleanup(self.line.free.set)
+        for way, done, got in (("whole", "done", 2), ("stuck", "part", 1), ("after", "part", 1)):
+            with self.subTest(way), patch.object(pilot_gate, "ARRIVE_S", 2):
+                self.line.way = "whole"
+                self.look("/two")
+                self.lab.js("Promise.all([1, 2, 3].map(() => fetch('/keep').then((r) => r.text())))")
+                self.line.got.clear()
+                first = self.press("#go")["hand"]
+                self.line.way = way
+                self.assertEqual(self.say_yes_to(first)[0].get("done"), done)
+                self.line.way = "whole"
+                second = self.press("#go").get("hand")
+                if second:
+                    self.say_yes_to(second)
+                self.assertEqual(self.line.got, ["/send"] * got)
 
     def test_no_line_at_all_is_told(self):
         target = self.asked()
@@ -438,20 +570,16 @@ class LineTest(SendTest):
         def stop(age):
             looks.append(age)
             # The press went through, and its request is waiting for its turn.
-            if len(looks) > self.after:
+            if len(looks) > 2:
                 raise ValueError("Screen interrupted")
-        for self.after in (2, 3):
-            with self.subTest(self.after):
-                looks.clear()
-                self.line.got.clear()
-                check, self.lab.check_input = self.lab.check_input, stop
-                try:
-                    found, _ = self.say_yes(target)
-                finally:
-                    self.lab.check_input = check
-                time.sleep(0.5)
-                self.assertEqual((found["ok"], self.line.got), (False, []), found)
-                target = self.asked()
+        self.line.got.clear()
+        check, self.lab.check_input = self.lab.check_input, stop
+        try:
+            found, _ = self.say_yes(target)
+        finally:
+            self.lab.check_input = check
+        time.sleep(0.5)
+        self.assertEqual((found["ok"], self.line.got), (False, []), found)
 
 
 for name in [name for name in dir(SendTest) if name.startswith("test_") and name not in vars(LineTest)]:

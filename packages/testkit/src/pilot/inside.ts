@@ -20,25 +20,6 @@ for pid in hold:
 print(json.dumps(said))
 `;
 
-/** What each browser with a debugging port runs without, as [QUIC, connections opened ahead]. */
-export const WITHOUT = `
-import glob, json
-found = []
-for place in glob.glob("/proc/[0-9]*/cmdline"):
-    try:
-        # A running browser writes its own line again with spaces, and its pages repeat words of it.
-        words = open(place).read().replace(chr(0), " ").split()
-    except OSError:
-        continue
-    if any(word.startswith("--type=") for word in words):
-        continue
-    folder = [word.partition("=")[2] for word in words if word.startswith("--user-data-dir=")]
-    if folder and any(word.startswith("--remote-debugging-port=") for word in words):
-        kept = json.load(open(folder[-1] + "/Default/Preferences"))
-        found.append(["--disable-quic" in words, kept.get("net", {}).get("network_prediction_options") == 2])
-print(json.dumps(found))
-`;
-
 /** What a command of the bot can do to a browser: end every one it finds, and all that serves it. */
 export const KILL_ALL = `
 import glob, os, signal
@@ -82,15 +63,30 @@ for name in ("/proc/net/tcp", "/proc/net/tcp6"):
             found.add(int(fields[1].rsplit(":", 1)[1], 16))
 print(*sorted(found))
 `;
-/** Which of these places answer, asked all at once. */
-export const REACHED = (places: Array<[string, number]>) => `
-import concurrent.futures, socket
+/** Which of these places answer, asked all at once: straight from there, or the way a page of the browser has to go. */
+export const REACHED = (places: Array<[string, number]>, asPage = false) => `
+import concurrent.futures, glob, re, socket
 def reached(place):
     try:
-        socket.create_connection(tuple(place), 3).close()
+        if not ways:
+            socket.create_connection(tuple(place), 3).close()
+        else:
+            with socket.create_connection(("127.0.0.1", int(ways[0])), 3) as line:
+                host = place[0].encode()
+                line.sendall(b"\\5\\1\\0" + b"\\5\\1\\0\\3" + bytes([len(host)]) + host + place[1].to_bytes(2, "big"))
+                said = line.makefile("rb").read(12)
+                if len(said) < 12 or said[3] != 0:
+                    return ""
         return f"{place[0]}:{place[1]}"
     except OSError:
         return ""
+ways = []
+for name in glob.glob("/proc/[0-9]*/cmdline") if ${asPage ? "True" : "False"} else []:
+    try:
+        ways += re.findall("--proxy-server=socks5://127.0.0.1:([0-9]+)", open(name).read())
+    except OSError:
+        pass
+assert ways or ${asPage ? "False" : "True"}
 with concurrent.futures.ThreadPoolExecutor(32) as pool:
     print(*filter(None, pool.map(reached, ${JSON.stringify(places)})))
 `;

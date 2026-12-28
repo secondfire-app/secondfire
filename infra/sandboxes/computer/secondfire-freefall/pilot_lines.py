@@ -46,7 +46,7 @@ ALIVE = """async function() {
 class Calls(Hidden):
     """Chromium's own list of WebRTC connections, with how many messages each one sent. No page can hide one."""
     url = "chrome://webrtc-internals"
-    ready = "typeof peerConnectionDataStore === 'object'"
+    ready = "typeof chrome?.send === 'function' && typeof peerConnectionDataStore === 'object'"
 
     def __enter__(self):
         super().__enter__()

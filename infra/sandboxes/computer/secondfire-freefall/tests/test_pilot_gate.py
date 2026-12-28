@@ -159,7 +159,8 @@ class GateTest(PageTest):
         self.expect(("abroad", "popupAway"), lambda _: ("done", None, [other], []), yes=True, submits=True)
         # The card of a button cannot tell what it sends: that is stopped, and shown on a second one.
         for way, site, more, done, sent in (
-                ("abroad", other, dict(leads=other), "done", ["/yes"]),
+                # That site does not let the page read its answer, so nobody sees the end of it.
+                ("abroad", other, dict(leads=other), "part", ["/yes"]),
                 # What the site itself passes on to another one was sent, and did not arrive.
                 ("redirected", self.lab.site, dict(leads=other), "part", ["/abroad"]),
                 ("redirectedForm", self.lab.site, {}, "part", ["/abroad"]),

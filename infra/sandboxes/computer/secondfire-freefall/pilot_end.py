@@ -7,9 +7,10 @@ import time
 
 import page_secrets
 import pilot_guard
-from pilot_client import EMPTY, close_tabs, origin, tabs
+from pilot_client import EMPTY, Repeats, close_tabs, origin, tabs
 from pilot_draft import Draft
 from pilot_hand import Hand
+from pilot_passage import FREE, KNOWN
 from pilot_send import Login
 
 # How long the browser may take to say what a site still wants to send later.
@@ -88,7 +89,7 @@ class Ends:
         again once nobody looks. Then everything else. Only a browser where no site is at work any more is let go.
         What was closed because of what it tried, and what else that took along."""
         self.closing, self.over, told = True, True, dict(closed=set(), dropped=set())
-        if not self.fresh_connections:
+        if not self.quiet_tab:
             return dict(sure=True)
         self.lost = self.sent = False
         self.doubts = {}
@@ -126,7 +127,10 @@ class Ends:
             self.untell()
             self.tell("stop()")
             self.lines.close()
-            self.fresh_connections.__exit__()
+            self.quiet_tab.__exit__()
+            # Whoever has the browser next, such as a person, needs no one that holds it.
+            with contextlib.suppress(Repeats):
+                self.passage.say(FREE)
             self.client.call("Browser.getVersion")
         told = {name: sorted(site for site in sites if site != "null")[:5] for name, sites in told.items()}
         return dict({name: sites for name, sites in told.items() if sites}, sure=sure and not self.lost)
@@ -147,7 +151,7 @@ class Ends:
     def alone(self):
         """Whether nothing but the tab that stays is there. A service worker that the browser forgot lives on for as long as it is
         watched, so it is stopped first."""
-        session, end = self.fresh_connections.session, time.monotonic() + ASKED_S
+        session, end = self.quiet_tab.session, time.monotonic() + ASKED_S
         for word in ("enable", "stopAllWorkers", "disable"):
             self.client.call(f"ServiceWorker.{word}", session_id=session)
         while there := pilot_guard.there(self.client).keys() - {self.own}:
@@ -211,7 +215,7 @@ class Ends:
             # What each part of it sends as it goes away is held, and waited for: that runs with the scripts
             # turned off just the same.
             self.settle()
-            self.client.call("Network.clearBrowserCache", session_id=self.fresh_connections.session)
+            self.client.call("Network.clearBrowserCache", session_id=self.quiet_tab.session)
             # What a page sends while its tab is closed can not be held, so first each one must be seen to be empty.
             there = tabs(self.client)
             full = {target for target in stuck.keys() & there.keys() if there[target]["url"] != EMPTY}
@@ -260,7 +264,7 @@ class Ends:
 
     def served(self):
         """The sites that have a service worker, also one that sleeps."""
-        self.serves, session = None, self.fresh_connections.session
+        self.serves, session = None, self.quiet_tab.session
         for word in ("enable", "disable"):
             self.client.call(f"ServiceWorker.{word}", session_id=session)
             self.client.call("Browser.getVersion")
@@ -269,7 +273,7 @@ class Ends:
     def unregister(self, sites, most_s):
         """The browser itself wakes a service worker, with no page open, to send what did not leave. The sites that
         surely have none any more."""
-        session, end = self.fresh_connections.session, time.monotonic() + most_s
+        session, end = self.quiet_tab.session, time.monotonic() + most_s
 
         def left():
             return sites if self.serves is None else {origin(scope) for scope, there in self.serves.items() if there} & sites
@@ -330,6 +334,39 @@ class Ends:
         self.told_end = True
         return dict(told, ok=True, done="part" if doubt else done)
 
+    def answer(self, number, status):
+        """The site answered, or never will: None is a request that came to nothing."""
+        if number in self.answers and self.answers[number] is None:
+            self.answers[number] = status or "failed"
+        if status and status // 100 != 3 and self.leads_on(number):
+            self.final = status
+
+    def whole(self, number):
+        """All of its last answer is there, or it never left."""
+        if number in self.torn:
+            # The browser's own page about the failure arrives under the same number.
+            return
+        self.arriving.discard(number)
+        if number in self.out:
+            self.out = set()
+            self.tell_way(KNOWN)
+
+    def tell_way(self, *words):
+        try:
+            for word in words:
+                self.passage.say(word)
+        except Repeats:
+            # Gone while something was on its way, so nobody knows what came of that.
+            self.lose()
+
+    def leads_on(self, number):
+        """Whether this is the message that the card showed."""
+        return isinstance(self.wire, (Draft, Hand)) and self.wire.found and number == self.wire.request
+
+    def refused(self):
+        """Whether the site answered that it does not take the message."""
+        return self.answers.get(self.wire.request) in range(400, 500)
+
     def message(self):
         return self.wire if isinstance(self.wire, (Draft, Hand)) else None
 
@@ -338,8 +375,9 @@ class Ends:
         return bool(self.message() and self.after)
 
     def unclear(self):
-        """Whether nobody knows what came of it: a page never arrived, or something left on a line that is kept open."""
-        unanswered = any(one is None or one == "failed" or one >= 500 for one in self.answers.values())
+        """Whether nobody knows what came of it: an answer or a page is not all there, or something left on a line that is
+        kept open."""
+        unanswered = self.arriving or self.torn or any(one is None or one == "failed" or one >= 500 for one in self.answers.values())
         # What a page says on a line it keeps open cannot be held: a message may have left that way.
         draft = self.message()
         aloud = draft and (self.astray or not draft.found and self.frames and not self.lines.talks)
@@ -391,7 +429,7 @@ class Ends:
             now = time.monotonic()
             still = now >= min(self.last + QUIET_S, max(start, self.arrived) + MOST_S)
             until = max(until, self.until) if not self.lost else until
-            waits = self.coming or self.leaving or None in self.answers.values()
+            waits = self.coming or self.leaving or self.arriving
             still = self.lines.settled() and still or now >= until + LEAVES_S
             if still and (now >= until if waits else self.all_said(now)):
                 return
