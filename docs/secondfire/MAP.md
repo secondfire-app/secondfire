@@ -778,8 +778,6 @@ On phones, Take control uses its intrinsic width beside the status. The primary 
 
 ## `original-name` — One product name across imports
 
-This validation commit runs the full suites on the rename branch only. Restore the regular checks workflow before integration.
-
 The private workspace packages, imports, internal symbols, native module directories, resource names, avatar classes, example data and product copy use Secondfire. The original source and its license remain traceable. The transformation never generates a `SECONDFIRE:` hook.
 
 **Activation.** Run `node scripts/secondfire/name/normalize.mjs --apply` on a clean branch to stage a one-time conversion. Review the staged diff and commit. Run again to check that nothing changes. Use `--tree REV` to prepare an upstream tree without touching a branch. Rebuild workspace links from the matching lockfile before using the renamed packages. Keep production configuration and data in place.
