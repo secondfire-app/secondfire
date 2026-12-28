@@ -9,7 +9,13 @@ import {
   SECONDFIRE_FREEFALL_EXPIRY_MS,
 } from "@rakazo/core";
 import type { PilotWorkStep, PrismaClient } from "@rakazo/db";
-import { endPilotWork, freefallAccess, inOwnBrowser, pilotWorkSteps } from "@rakazo/db";
+import {
+  endPilotWork,
+  freefallAccess,
+  inOwnBrowser,
+  pilotKeysStay,
+  pilotWorkSteps,
+} from "@rakazo/db";
 import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
 import type { ToolCall } from "../run-tool-gate.js";
@@ -42,6 +48,7 @@ import {
   PILOT_ARGUMENTS,
   PILOT_ENDINGS,
   PILOT_FILES,
+  PILOT_KEYS,
   PILOT_LOGINS,
   PILOT_MISSING,
   PILOT_NEEDS_URL,
@@ -132,6 +139,8 @@ async function propose(ctx: RunContext, request: ToolRequest, ask: Ask) {
   // The yes is for one site, and the card shows it. Pilot's own browser is empty until it opens that.
   const { url } = work.data;
   if (!url) return refusal("pilot_work_site", PILOT_NEEDS_URL);
+  if (!(await ctx.deps.prisma.$transaction(pilotKeysStay)))
+    return refusal("pilot_work_keys", PILOT_KEYS);
   if (await pilotHasScreen(ctx, ctx.runId)) return refusal("pilot_work_busy", PILOT_WORKING);
   const computer = await ctx.computer.get("tool", request.name);
   const boot = ctx.context.pilotBoot;

@@ -110,6 +110,9 @@ export const PILOT_WORKING =
 /** After a yes to a page that talks on a connection it keeps open. */
 export const PILOT_UNSEEN =
   "The press reached the page. Nobody can tell what it then sent, or whether it was delivered: look at the page";
+/** Nobody asks for a yes that could start nothing. */
+export const PILOT_KEYS =
+  "The keys that protect the saved logins of this installation are being changed, or that change was left halfway. No job of Pilot starts until it is finished. Nothing was opened. Do not do it with another tool. Tell the person to ask again later, and that whoever runs the installation has to finish the change.";
 export const PILOT_WAITS = "Waiting for the person to allow one action or one more site.";
 export const PILOT_NEEDS_URL =
   "Send `url`, the page where the work starts. Pilot has a browser of its own, which shows nothing until then.";

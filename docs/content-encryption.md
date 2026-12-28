@@ -259,11 +259,11 @@ Rotate the master key:
 
 <!-- SECONDFIRE: freefall-engine -->
 Before the first key changes, `migrate`, `rotate`, `reencrypt` and `decrypt`
-delete the sign-ins that Pilot kept, so each site asks once more. They first wait
-for whatever Pilot is doing with one, a gesture included, and only one of these
-commands runs at a time: a second one is refused. One that broke off closes
-nothing: run it again. While you change version, run them only from the version
-in service. [More](secondfire-freefall-updates.md#when-the-keys-of-the-installation-change).
+delete the sign-ins that Pilot kept, so each site asks once more. They are
+refused while a job of Pilot is open, and only one of these commands runs at a
+time. Pilot starts no job until the change is finished: one that broke off has to
+be run again, and `status` says so. While you change version, run them only from
+the version in service. [More](secondfire-freefall-updates.md#when-the-keys-of-the-installation-change).
 
 Rotate data keys too (for example after suspected key exposure):
 `content-encryption rotate --reencrypt` adds a new key version to every space

@@ -6,7 +6,7 @@ import { pilotActivation } from "./secondfire-freefall-access.js";
 import type { PilotAnswer } from "./secondfire-pilot-history.js";
 import { recordPilotAnswer } from "./secondfire-pilot-history.js";
 import type { PilotUsedLogin } from "./secondfire-pilot-logins.js";
-import { PILOT_HANDED } from "./secondfire-pilot-sign-ins.js";
+import { PILOT_HANDED, PILOT_JOB_OPEN, pilotKeysStay } from "./secondfire-pilot-sign-ins.js";
 
 type Tx = Pick<Prisma.TransactionClient, "$queryRaw" | "$executeRaw">;
 type Run = { id: string; spaceId: string; userId: string; botId: string };
@@ -32,16 +32,12 @@ export type PilotWorkStep = {
   person?: true;
   login?: PilotUsedLogin;
 };
-/**
- * A job's permission as it is now. `left` is zero or less once its ten minutes are over. `kept`: its browser was given
- * a kept sign-in.
- */
+/** A job's permission as it is now. `left` is zero or less once its ten minutes are over. */
 type PilotWorkGrant = {
   left: number;
   calls: number;
   sites: string[];
   steps: PilotWorkStep[];
-  kept: boolean;
 };
 
 /** Whether a card is still worth a yes. One answered after its ten minutes allows nothing. */
@@ -85,6 +81,8 @@ export async function answerPilotWork(
           AND cardinality(sites) < ${PILOT_SITES_MAX}`;
     return;
   }
+  // No job begins while the keys of the vault change, or were left halfway.
+  const stay = await pilotKeysStay(tx);
   const saved = await tx.$executeRaw`
     INSERT INTO pilot_work
       (run_id, effect_id, space_id, user_id, bot_id, computer_id, boot, activation, sites,
@@ -97,7 +95,7 @@ export async function answerPilotWork(
       AND p.activation = c.activation
     WHERE r.run_id = ${run.id} AND r.space_id = ${run.spaceId} AND r.user_id = ${run.userId}
       AND r.bot_id = ${run.botId} AND r.computer_id = ${plan.computerId} AND ${inOwnBrowser("")} || r.boot = ${plan.boot}
-      AND NOT r.computer ? 'listed'
+      AND NOT r.computer ? 'listed' AND ${stay}
     ON CONFLICT (run_id) DO UPDATE SET effect_id = EXCLUDED.effect_id,
       computer_id = EXCLUDED.computer_id, boot = EXCLUDED.boot, activation = EXCLUDED.activation,
       sites = EXCLUDED.sites, calls = 0, steps = '[]', expires_at = EXCLUDED.expires_at,
@@ -119,7 +117,7 @@ export async function pilotWorkGrant(
   boot: string | undefined,
 ): Promise<PilotWorkGrant | undefined> {
   const [row] = await db.$queryRaw<Array<PilotWorkGrant & { activation: string }>>`
-    SELECT w.activation, w.calls, w.sites, w.steps, w.handed IS NOT NULL AS kept,
+    SELECT w.activation, w.calls, w.sites, w.steps,
       (EXTRACT(EPOCH FROM w.expires_at - clock_timestamp()) * 1000)::float8 AS left
     FROM pilot_work w
     JOIN runs r ON r.id = w.run_id AND r."spaceId" = w.space_id AND r."userId" = w.user_id
@@ -139,8 +137,8 @@ export async function pilotWorkGrant(
         JOIN organization o ON o.id = p."organizationId" AND o."allowPermanentApprovals"
         WHERE l.grant_id = w.handed))`;
   if (!row || (await pilotActivation(db, run))?.id !== row.activation) return;
-  const { left, calls, sites, steps, kept } = row;
-  return { left: Math.floor(left), calls, sites, steps, kept };
+  const { left, calls, sites, steps } = row;
+  return { left: Math.floor(left), calls, sites, steps };
 }
 
 /**
@@ -238,8 +236,7 @@ export async function pilotUsedLogin(db: Tx, runId: string, job: string, site: s
 export async function pilotAtWork(db: Tx, computerId: string, runId: string | null = null) {
   const [row] = await db.$queryRaw<unknown[]>`
     SELECT 1 FROM pilot_work w JOIN runs r ON r.id = w.run_id
-    WHERE w.computer_id = ${computerId} AND r.status IN ('running', 'waiting_input')
-      AND w.expires_at + interval '11 minutes' > clock_timestamp()
+    WHERE w.computer_id = ${computerId} AND ${PILOT_JOB_OPEN}
       AND w.run_id IS DISTINCT FROM ${runId}
       AND NOT EXISTS (SELECT 1 FROM pilot_work own WHERE own.run_id = ${runId}
         AND (own.expires_at, own.run_id) < (w.expires_at, w.run_id))`;

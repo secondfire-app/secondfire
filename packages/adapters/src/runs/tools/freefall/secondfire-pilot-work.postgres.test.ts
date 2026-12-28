@@ -87,6 +87,7 @@ import {
   PILOT_ENDED,
   PILOT_ENDINGS,
   PILOT_FILES,
+  PILOT_KEYS,
   PILOT_MISSING,
   PILOT_NEEDS_URL,
   PILOT_OPENED,
@@ -2703,39 +2704,23 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(page.got).toEqual([undefined, session(), session()]);
   });
 
-  const changeKeys = () =>
-    beginPilotKeyChange(system, db.pool, (error) => {
+  /** A change of the keys that is still going on when the test looks at what the job did. */
+  let changing: Awaited<ReturnType<typeof beginPilotKeyChange>> | undefined;
+  const changeKeys = async (command = "rotate") => {
+    changing = await beginPilotKeyChange(system, db.pool, command, (error) => {
       throw error;
     });
-  /** A change of the keys that is still going on when the test looks at what the job did. */
-  let changing: Awaited<ReturnType<typeof changeKeys>> | undefined;
-  afterEach(() => {
+    return changing;
+  };
+  const changed = async () => {
+    await changing?.end();
     changing?.leave();
     changing = undefined;
-  });
-  /** Begins a change of the keys in the middle of a use of what is kept, and says what was over first. */
-  const changesDuring = () => {
-    const order: string[] = [];
-    let change: Promise<unknown> | undefined;
-    const waits = async () =>
-      (
-        await system.$queryRaw<unknown[]>`
-          SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted
-            AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`
-      ).length || undefined;
-    return {
-      order,
-      done: async () => void (await change),
-      use: async () => {
-        change ??= changeKeys().then((begun) => {
-          changing = begun;
-          order.push("keys");
-        });
-        await pollUntil(waits, { intervalMs: 20, timeoutMs: 3000, onTimeout: () => undefined });
-        order.push("use");
-      },
-    };
   };
+  afterEach(changed);
+  /** The job is one that lasted too long: whoever changes the keys takes it for dead. */
+  const forgotten = () =>
+    system.$executeRaw`UPDATE pilot_work SET expires_at = clock_timestamp() - interval '12 minutes'`;
 
   /** What happens while the computer of a job is still closing its browser. */
   const meanwhile: Array<[string, (id: string) => Promise<unknown>]> = [
@@ -2754,15 +2739,16 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     [
       "the keys of the vault changed",
       async () => {
-        const change = await changeKeys();
-        await change.end();
-        change.leave();
+        await forgotten();
+        await changeKeys();
+        await changed();
       },
     ],
     [
       "the keys of the vault are changing",
       async () => {
-        changing = await changeKeys();
+        await forgotten();
+        await changeKeys();
       },
     ],
     [
@@ -2782,9 +2768,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
   });
 
-  // A change of the keys waits until it is open, see `changesDuring`.
-  const whileOpened = meanwhile.filter(([name]) => !name.startsWith("the keys"));
-  it.each(whileOpened)("hands nothing over when %s while it is opened", async (_name, change) => {
+  it.each(meanwhile)("hands nothing over when %s while it is opened", async (_name, change) => {
     const id = await save();
     shop();
     await signedJob();
@@ -2834,61 +2818,66 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
   });
 
-  it("changes no key before a browser that is being given a sign-in has it, and lets no job go on with it", async () => {
+  it("changes no key while a job is open, and leaves the job alone", async () => {
     await save();
     shop();
     await signedJob();
-    const during = changesDuring();
-    page.starts = during.use;
-    engine.session = async (say) => {
-      await during.done();
-      await say(act(click(0)));
+    const refused: string[] = [];
+    const change = async () => {
+      await changeKeys().catch(({ message }: Error) => refused.push(message));
     };
-    await signedJob("allow");
-    expect(page.got.at(-1)).toEqual(session());
-    expect(during.order).toEqual(["use", "keys"]);
-    expect([page.did, page.logins]).toEqual([[], []]);
-    expect(last()).toMatchObject({ ended: PILOT_ENDINGS.closed });
-    expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
+    // While its browser is being given what is kept, while a card waits, and in the middle of a gesture.
+    page.starts = change;
+    page.onAct = change;
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(refused).toHaveLength(2);
+    expect(refused[0]).toMatch(
+      /^Pilot is at work \(open jobs: 1\).*Stop these jobs.*\d\d:\d\d UTC/,
+    );
+    expect([page.got.at(-1), page.did]).toEqual([session(), [click(2)]]);
+    expect(last()).toMatchObject({ ok: true });
+    expect(await tablesWith(sealedAs(COOKIE))).not.toEqual([]);
+    page.starts = page.onAct = undefined;
+    const waiting = await upToSend();
+    await change();
+    expect(refused).toHaveLength(3);
+    await answer(waiting, "deny");
+    expect((await changeKeys()).gone).toBe(1);
   });
 
-  it("changes no key before a gesture that has begun is over, and lets no other one begin", async () => {
-    await save();
-    shop();
-    await signedJob();
-    const during = changesDuring();
-    page.onAct = during.use;
-    engine.session = async (say) => {
-      await say(act(click(2)));
-      await during.done();
-      await say(act(click(2)));
-    };
-    await signedJob("allow");
-    expect(page.got.at(-1)).toEqual(session());
-    expect(during.order).toEqual(["use", "keys"]);
-    expect(page.did).toEqual([click(2)]);
-    expect(last()).toMatchObject({ ended: PILOT_ENDINGS.closed });
+  it.each<[string, () => Promise<unknown>]>([
+    ["whose server died long ago", forgotten],
+    ["whose run is over", () => system.run.updateMany({ data: { status: "failed" } })],
+  ])("changes the keys also with what is left of a job %s", async (_name, dies) => {
+    const runId = await upToSend();
+    await expect(changeKeys()).rejects.toThrow("Pilot is at work");
+    await dies();
+    await changeKeys();
+    expect(await permits()).toMatchObject([{ run_id: runId }]);
   });
 
-  it.each(["load", "put"] as const)(
-    "changes no key before the store is done with a sign-in it was asked to %s",
-    async (what) => {
-      await save();
-      shop();
-      await signedJob();
-      const during = changesDuring();
-      const before = secretStore[what] as (...args: unknown[]) => Promise<never>;
-      const store = vi.spyOn(secretStore, what).mockImplementation(async (...args: unknown[]) => {
-        if (JSON.stringify(args).includes("sign-in:")) await during.use();
-        return before(...args);
-      });
-      await signedJob();
-      await during.done();
-      store.mockRestore();
-      expect(during.order).toEqual(["use", "keys"]);
-      expect(await tablesWith(sealedAs(COOKIE))).toEqual([]);
-    },
-  );
+  it("begins no job from before the first key changes until the change is finished", async () => {
+    const runId = await ask();
+    const refuses = async () => {
+      await expect(answer(runId, "allow")).rejects.toThrow("no longer available");
+      const other = await ask();
+      expect([await cards(other), last()]).toMatchObject([[], { error: PILOT_KEYS }]);
+    };
+    (await changeKeys("reencrypt")).leave();
+    await refuses();
+    // Another change of the keys does not finish that one.
+    await changeKeys("migrate");
+    await refuses();
+    await changed();
+    await refuses();
+    await changeKeys("rotate --reencrypt");
+    await refuses();
+    await changed();
+    expect([await permits(), page.opened]).toEqual([[], []]);
+    await answer(runId, "allow");
+    expect(page.opened).toHaveLength(1);
+  });
 
   it("tells nothing of a job as done whose person left the site before its last word", async () => {
     await save();

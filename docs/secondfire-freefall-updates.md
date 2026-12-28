@@ -273,26 +273,17 @@ When a site does not take the kept sign-in any more and asks for the password, t
 
 The commands that change keys are `content-encryption migrate`, `rotate`, `rotate --reencrypt`, `reencrypt` and `decrypt`. A trial run (`--dry-run`) changes nothing here.
 
-This is all that a key change waits for, and nothing else. Each holds the same lock of the database until it is over:
+Keys change only while Pilot does nothing, and Pilot does nothing until the change is finished:
 
-| Use | Held from | Until |
-| --- | --- | --- |
-| A job ties a sign-in to its login, or to what the person did | The first look at the job | The row is written |
-| A job takes a kept one | It is taken | It is unsealed |
-| Its browser gets it | The last look at the yes | The first page has opened |
-| A gesture in a browser that was given one: a press, a text, a login, a send that got its yes | The last look at the job | The computer said how it ended |
-| A job keeps a new one at its end | It is sealed | The row is written |
-
-A look at the page, the time between two gestures and the end of a job hold nothing: they send nothing for Pilot. A page can still ask its site for something by itself in that time, as in any browser, until the job is over. What was sealed for other parts of Secondfire has rules of its own, which this does not change.
-
-A key change takes the lock for itself alone, so:
-
-- It first waits for the uses already under way, five minutes at most for each. A use that comes later does not wait: a job that has no kept sign-in yet goes on without one and signs in again, and one whose browser was given one ends.
-- Then, before the first key changes, it deletes all of them, and every job whose browser was already given one does nothing more.
-- One command at a time. A second one is refused and changes nothing.
-- The lock belongs to the connection of the command, and no row says «closed». When the command ends or breaks off, also by force, the lock is gone with it: Pilot works again, and the same command can run again and finish the keys. When only that connection is lost, the command stops.
-- After a command that broke off or failed the kept sign-ins are gone as well, and each site asks once more.
-- A command of a version from before does not know this lock, and so waits for nothing and stops nobody. While you update or go back, run one of these commands at a time, from the version that is in service, with no Pilot job open.
+- **A job is open: the command is refused.** No key has changed. It says how many jobs are open. Stop them in their chats or wait until they are over, then run the same command again.
+- **A job that died does not stand in the way for long.** One that a server left behind stops counting eleven minutes after the end of its ten, and the command says at what time. A computer of Pilot that is still to be turned off never counts: its job is over, and nothing is written for it any more.
+- **Then Pilot closes.** In one step, before the first key changes, the command writes down that it began and deletes every kept sign-in, so nothing is ever left under an old key. From then on no job begins: the bot says so instead of asking for a yes, and a yes to a card from before is refused.
+- **Pilot opens again only when the change is finished.** The command writes that at its end, when nothing failed. If it breaks off, is stopped or could not change something, Pilot stays closed, also after a restart. The command says what to run, and `content-encryption status` says it again later.
+- **To resume it,** run the same command again. `rotate --reencrypt` also finishes a `rotate` or a `reencrypt`. Another command does its own work and leaves the first one unfinished. When one item can never be changed, its line in the output names it: whoever owns it removes it or saves it again, then run the command once more.
+- **To take it back,** run `decrypt` after a `migrate`, or `migrate` after a `decrypt`. For a `rotate`, make the key from before the active one and run `rotate` again. A `reencrypt` can only be resumed.
+- **One command at a time.** A second one is refused and changes nothing. When the connection that says so is lost, the command stops, and has to be run again.
+- After every key change each site asks to sign in once more.
+- A version from before does not know this. While you update or go back, change no keys, or do it from the version that is in service, with no Pilot job open.
 
 ### A draft, one yes, one send
 

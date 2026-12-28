@@ -116,6 +116,8 @@ export const SECONDFIRE_TABLE_PLANS: Readonly<Record<string, SkippedTable>> = {
   },
   pilot_web_push_deliveries: { skip: ENDED, leaves: SPACE },
   // A yes of ten minutes, for a computer that does not move with the Space.
+  // It is about the keys of this installation, not about a Space.
+  pilot_key_change: { skip: ENDED },
   pilot_work: { skip: ENDED, leaves: SPACE },
   pilot_history: { skip: HISTORY, leaves: SPACE },
   pilot_logins: { skip: AGAIN, ...leftWith(SPACE) },

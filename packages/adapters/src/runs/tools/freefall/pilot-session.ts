@@ -57,7 +57,6 @@ import {
   claimSignIn,
   knownThere,
   loginTried,
-  whileKeysStay,
 } from "./pilot-sign-ins.js";
 import type { PilotEnding } from "./pilot-work.prompt.js";
 import { PILOT_CAME, PILOT_UNSEEN, pilotPersonStep, pilotTask } from "./pilot-work.prompt.js";
@@ -284,27 +283,10 @@ export async function pilotPage(job: Job) {
   /**
    * One request to the page. Undefined when the page is not the one that was looked at. `stands`: a yes that this one
    * request needs beside the job's own, asked for last. Without it nothing leaves, and the answer is the same.
-   * A gesture in a browser that was given what is kept holds the keys of the vault still until it is over.
    */
   const send = async (request: Request, signal: AbortSignal, stands?: () => Promise<boolean>) => {
     // What waited for a yes has a time of its own.
-    const looks = () => live(request.op === "report" || request.op === "send");
-    const grant = await looks();
-    const holds = HOLDS.includes(request.op);
-    // The first page gets what is kept from `takeSignIn`, which holds them already.
-    if (!holds || !grant.kept || request.op === "start") return ask(request, signal, grant, stands);
-    const held = await whileKeysStay(prisma, async () =>
-      ask(request, signal, await looks(), stands),
-    );
-    if (!held) throw new PilotStopped("closed");
-    return held.given;
-  };
-  const ask = async (
-    request: Request,
-    signal: AbortSignal,
-    { sites, steps }: Awaited<ReturnType<typeof live>>,
-    stands?: () => Promise<boolean>,
-  ) => {
+    const { sites, steps } = await live(request.op === "report" || request.op === "send");
     if (stands && !(await stands())) return;
     signal.throwIfAborted();
     const holds = HOLDS.includes(request.op);
