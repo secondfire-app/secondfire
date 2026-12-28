@@ -1863,7 +1863,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
 
   it.each([
     ["apart from what was stopped", PILOT_KNOWS, ["slow"], PILOT_SLOW],
-    ["as a supervisor of before does", ["once"], ["opened"], PILOT_OPENED],
+    ["as a supervisor of before does", ["fresh"], ["opened"], PILOT_OPENED],
   ])("tells of a first page that was late %s", async (_name, knows, lists, ended) => {
     Object.assign(machine, { knows });
     page.late = true;

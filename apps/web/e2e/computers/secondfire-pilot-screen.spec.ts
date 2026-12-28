@@ -194,7 +194,10 @@ test("the app of a phone, which has no sign-in cookie, opens its link again with
   await expect(page).toHaveTitle('{"rakazoScreen":"connected"}');
   expect(shown).toEqual([]);
 
-  await page.setExtraHTTPHeaders({ [SCREEN_KEY_HEADER]: "the-key" });
+  // As the app does: with the page, and with nothing that the page loads.
+  await page.route(link, (route) =>
+    route.continue({ headers: { ...route.request().headers(), [SCREEN_KEY_HEADER]: "the-key" } }),
+  );
   await page.goto(link);
   await expect(page.locator("body")).toHaveText("connected");
   drop();

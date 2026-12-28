@@ -14,7 +14,7 @@ const keys = new Map<string, string>();
 
 /** Takes the key out of what the server answered. What goes on knows only the address. */
 export function keepScreenKey({ url, key }: { url: string | null; key?: string }) {
-  const opened = embeddableScreenUrl(url, currentApiBase());
+  const opened = key ? embeddableScreenUrl(url, currentApiBase()) : null;
   if (key && opened && isProxiedScreenPage(opened)) {
     keys.delete(opened);
     keys.set(opened, key);
