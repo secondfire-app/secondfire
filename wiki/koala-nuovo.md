@@ -32,7 +32,7 @@ Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. 
 | `koala-nuovo/pilota` | Prima copia e gruppi del 7/12 | `40fdaef597` (8/12) |
 | `koala-nuovo/unione-1` | Unioni e giri fino ai pacchetti telefono | `78c3365f72` (8/12) |
 | `koala-nuovo/unione-2` | Unioni fino alla v0.33.0 e Guida; fermo dal 18/12 | `96a771ef35` (18/12, solo sul Mac) |
-| `secondfire/linea-attiva` | Active development branch | Includes v0.43.0 and Pilot connection controls (PR 104). |
+| `secondfire/linea-attiva` | Active development branch | Includes v0.46.0 (PR 140). |
 
 I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I documenti stanno sul ramo, in inglese, nella cartella `docs/secondfire/`:
 
@@ -77,6 +77,11 @@ Dal 19/12 le unioni entrano con le PR sulla linea attiva:
 - In v0.43.0, Account on iPhone and Android shows the Secondfire release separately from the native build number. An over-the-air update can change the release while the build number stays the same (PR 111).
 
 ### Changes after v0.43.0 on the development branch
+
+- In v0.46.0, choosing a primary bot and allowing unsolicited suggestions are separate options. Both start off (PR 140).
+- Space settings let you manage blocked phone numbers. Booking calls can handle a confirmation spoken in parts and read the outcome aloud (PRs 133 and 134).
+- Bot avatars use brighter colors and objects that identify their roles (PR 135).
+- With Pilot enabled for testing, a person can take over the browser to sign in. A site may refuse this browser. Passkeys are unavailable (PR 125).
 
 - Web notifications for questions, approvals and completed tasks require server configuration and opt-in on each device. Opening an alert takes you to the chat without exposing message text in the alert (PR 114).
 - On supported iPhones, speaking interrupts a saved reply or spoken wait message. Outbound calls use the selected live voice model. Installations can opt into ordinary Italian landline and mobile numbers with `TELEPHONY_ALLOWED_COUNTRIES` (PRs 113, 116, 118 and 121).

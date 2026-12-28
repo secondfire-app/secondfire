@@ -7,6 +7,8 @@ updated_at: 2026-12-19T03:05:00Z
 ---
 # Lezioni
 
+- 2026-12-28 — Keeping an old table is insufficient for rollback. A new foreign key or unique index can still prevent the previous release from writing callbacks.
+
 Una riga per lezione: che cosa è successo, la regola da seguire, la data. Il Koala nuovo è in [Koala nuovo](./koala-nuovo.md).
 
 - 26/12/2026 — A running browser can remove and recreate a directory during an upgrade. Recheck the replacement before reopening the site. Stop if it is a symbolic link. Compare browser versions before reusing a profile because an older browser can erase newer profile data (PRs 108 and 110).

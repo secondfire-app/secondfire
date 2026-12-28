@@ -12,6 +12,10 @@ Tre prove: sul Mac, sul server di prova, sui telefoni. I clic e i comandi interi
 
 ## Testing changes after v0.43.0
 
+- Rehearse the upgrade with synthetic data and the migration list from the running image. Before retiring tasks, check for “Way back: open” and verify that the previous version can still write a callback before its run. Stop if either check fails.
+- In a test space, block a fictional number and reopen settings to verify the entry. Remove it and check again.
+- Test Pilot on a mock sign-in page. Cancel the manual step and verify that the bot cannot continue with a saved login without the required approval.
+
 - On a configured test installation, add the site to the iPhone Home Screen and enable notifications in Settings. Close the app. Trigger a question, approval and completion with synthetic data. Check that each alert hides the message and opens the correct chat. Sign out and verify that alerts stop.
 - On iOS 26 or later, use the built-in speaker or wired headphones with echo cancellation, voice consent and microphone and speech permissions. Speak during a saved reply. Check that playback stops and the bot listens.
 - In a test browser, grant standing permission for a saved login. Trigger an explicit Freefall login question. Verify that the login waits for a new approval.

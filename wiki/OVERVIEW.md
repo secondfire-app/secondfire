@@ -21,7 +21,7 @@ Il nucleo è previsto in un repository separato, koala-gateway. Da questa wiki q
 
 ## Stato attuale
 
-Secondfire is developed on `secondfire/linea-attiva`. The branch includes changes through v0.43.0. Pilot is disabled by default. See the [project index](./indice.md), [implementation notes](./koala-nuovo.md), [testing instructions](./come-si-prova.md) and [change log](./log.md).
+Secondfire is developed on `secondfire/linea-attiva`. The branch includes changes through v0.46.0. Pilot is disabled by default. See the [project index](./indice.md), [implementation notes](./koala-nuovo.md), [testing instructions](./come-si-prova.md) and [change log](./log.md).
 For more context, see [decisions](./decisioni.md), [lessons](./lezioni.md) and [research](./ricerche.md). Secondfire is licensed under Apache-2.0.
 
 Come si prova il Koala nuovo: [Come si prova](./come-si-prova.md), sul server di prova, con dati inventati. I clic stanno in `docs/secondfire/PRODUCT-CHECK.md` del ramo `secondfire/linea-attiva`; la mappa delle funzioni nostre in `docs/secondfire/MAP.md`. Il vecchio avvio dal ramo `matteoeusebi/koala-manager-fork` (Node 24, `corepack pnpm`, `README.md` sezione «Local development») vale solo per quel riferimento fermo.
@@ -30,14 +30,10 @@ Storia: al 2026-11-05 l'impianto del repository è su `main` (PR #1, merge `78d7
 
 ## Design
 
-I materiali dell'esplorazione del 2026-11-04 sono conservati in [designs/](../designs/): sorgenti FigCraft, `build-ids.json`, script Python di disegno, galleria, rapporti, decisioni ed evidenze. Sono materiali di esplorazione, non un design approvato né una scelta di stack.
+The [design archive](https://github.com/secondfire-app/secondfire/tree/main/designs) contains early concepts. These are exploratory designs.
 
-| Raccolta | Versioni | Contesto |
-| --- | --- | --- |
-| [ai-manager-app](../designs/ai-manager-app/) | [V1-claude](../designs/ai-manager-app/V1-claude/), [V1-chat](../designs/ai-manager-app/V1-chat/), [V2-agenti](../designs/ai-manager-app/V2-agenti/), [V3-delega](../designs/ai-manager-app/V3-delega/) | V1-claude è l'ultima esplorazione; V1-chat, V2-agenti e V3-delega sono lo storico. |
-| [ai-manager-dashboard](../designs/ai-manager-dashboard/) | [A-torre](../designs/ai-manager-dashboard/A-torre/), [B-manager](../designs/ai-manager-dashboard/B-manager/), [C-catena](../designs/ai-manager-dashboard/C-catena/) | Lavoro storico sul cruscotto. |
-
-I PNG esportati restano fuori da git, nell'archivio locale sul Mac (fuori dal repository, `design-20261104/`), nelle cartelle `ai-manager-app/exports/` e `ai-manager-dashboard/exports/`. Per consultare la galleria con i PNG, aprire `ai-manager-app/gallery.html` nell'archivio completo; la copia nel repository conserva i riferimenti relativi agli export esclusi.
+- [App concepts](https://github.com/secondfire-app/secondfire/tree/main/designs/ai-manager-app)
+- [Dashboard concepts](https://github.com/secondfire-app/secondfire/tree/main/designs/ai-manager-dashboard)
 
 ## Decisioni
 
@@ -51,9 +47,8 @@ I PNG esportati restano fuori da git, nell'archivio locale sul Mac (fuori dal re
 
 ## Mappa
 
-- [README.md](../README.md): presentazione e punto di ingresso.
-- [AGENTS.md](../AGENTS.md): istruzioni per gli agenti e processo di lavoro.
-- [CLAUDE.md](../CLAUDE.md): importazione di `AGENTS.md`.
+- [Project introduction](https://github.com/secondfire-app/secondfire/blob/main/README.md)
+- [Contributor instructions](https://github.com/secondfire-app/secondfire/blob/main/AGENTS.md) and [Claude instructions](https://github.com/secondfire-app/secondfire/blob/main/CLAUDE.md)
 - [wiki/OVERVIEW.md](OVERVIEW.md): prodotto, stato, design e decisioni.
 - [Decisioni](decisioni.md): le parole e le decisioni dell'owner, con la fonte, e le regole in vigore.
 - [Scheda dell'impianto](compiti/2026-11-05-impianto.md): merge, revisione e residui del 2026-11-05.
@@ -61,8 +56,5 @@ I PNG esportati restano fuori da git, nell'archivio locale sul Mac (fuori dal re
 - [Come si prova](come-si-prova.md): Mac, server di prova e telefoni.
 - Stato: che cosa è installato e che cosa manca. La pagina aggiornata sta nella wiki locale (Open Knowledge) e non è in git.
 - [Koala nuovo](koala-nuovo.md): come è fatta la copia pulita.
-- [designs/ai-manager-app/](../designs/ai-manager-app/): esplorazioni dell'app, rapporti, decisioni, evidenze, galleria e script di disegno.
-- [designs/ai-manager-dashboard/](../designs/ai-manager-dashboard/): sorgenti e script del cruscotto storico.
-- [.gitignore](../.gitignore): esclusioni per stato locale, ambiente, dipendenze, PNG esportati e metadati locali.
-- [.okignore](../.okignore): inclusione di `wiki/STATO.md` nel contesto Orca.
+- [Git exclusions](https://github.com/secondfire-app/secondfire/blob/main/.gitignore) and [indexing rules](https://github.com/secondfire-app/secondfire/blob/main/.okignore)
 - Configurazione Codex del workspace: il file `.codex/config.toml` è già su `main`. Si legge dal repository.

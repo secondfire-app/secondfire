@@ -8,6 +8,10 @@ updated_at: 2026-12-19T03:05:00Z
 ---
 # Decisioni
 
+## 2026-12-28 — Returning to v0.44.1
+
+Keep the previous callback write order valid during the first v0.46.0 rollout. Restore the new constraints after backfilling runs and before retiring tasks. After retirement, a rollback requires restoring a backup (PR 140).
+
 ## 26/12/2026 — Personal computer permissions
 
 Choosing **Always allow** for a tool also lets routines use that tool while you are away. Revoke the permission to require another prompt. Actions that require fresh approval keep that requirement.
