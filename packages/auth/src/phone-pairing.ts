@@ -8,7 +8,7 @@ import { setSessionCookie } from "better-auth/cookies";
 
 /** Stored hashed (see `verification.storeIdentifier`), so the table never holds a usable code. */
 export const PHONE_PAIRING_CODE_PREFIX = "phone-pairing-";
-export const PAIRED_PHONE_USER_AGENT_PREFIX = "Rakazo Paired Phone: ";
+const PAIRED_PHONE_USER_AGENT_PREFIX = "Rakazo Paired Phone: "; // SECONDFIRE: original-name
 const REVOKED_AT_PREFIX = "phone-pairing-revoked-at:";
 
 /** Short-lived: enough to scan a QR code or paste the link, short enough to limit exposure. */

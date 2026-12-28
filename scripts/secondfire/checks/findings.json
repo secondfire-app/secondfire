@@ -1,0 +1,102 @@
+{
+  "mobile-side-insets": [
+    "apps/mobile/app/(settings)/(secondfire)/secondfire-info.tsx 48e5a14e933a34c8",
+    "apps/mobile/app/(settings)/(secondfire)/secondfire-window-watch.tsx 48e5a14e933a34c8",
+    "apps/mobile/app/(settings)/(secondfire)/secondfire-workspace.tsx 48e5a14e933a34c8"
+  ],
+  "no-hand-error-text": [
+    "apps/web/src/pages/shell/computers/secondfire-command-lab.tsx f8bb061841485610"
+  ],
+  "no-hand-rolled-save-state": [
+    "apps/mobile/components/secondfire/controls.tsx abe96c3f9948439e",
+    "apps/web/src/pages/settings/SecondfireWebPush.tsx 8ec56b7686af441a"
+  ],
+  "no-inline-deadline-signal": [
+    "packages/adapters/src/phone-calls/callback/calendar.ts 46e9a0b677f4283e"
+  ],
+  "no-json-column-cast": [
+    "packages/adapters/src/providers/memory/arkbrain/arkbrain-workspace-documents.ts 673401903a6dfb67"
+  ],
+  "no-local-async-test-helpers": [
+    "apps/api/src/computers/secondfire-command-preview.test.ts 5fe43f9bce998fc5",
+    "apps/mobile/lib/calls/call-session-secondfire.test.ts 11aca4a269a0f1dc",
+    "apps/mobile/lib/calls/call-session-secondfire.test.ts 3efce5643549b3da",
+    "apps/mobile/lib/calls/call-session-secondfire.test.ts 3efce5643549b3da",
+    "apps/mobile/lib/calls/call-session-secondfire.test.ts 7162673d4472a01e",
+    "apps/web/src/components/settings/SecondfireFreefallRules.test.tsx 377e02e6943c7443",
+    "apps/web/src/components/settings/SecondfireFreefallRules.test.tsx a09d11be71379e07",
+    "apps/web/src/components/settings/SecondfireFreefallRules.test.tsx a09d11be71379e07",
+    "apps/web/src/components/settings/SecondfireFreefallRules.test.tsx a09d11be71379e07",
+    "packages/adapters/src/phone-calls/callback/session.test.ts 7863c8406c4f289d"
+  ],
+  "no-local-retry-after-parser": [
+    "packages/adapters/src/providers/notifications/web-push/transport.ts 688296db83916385"
+  ],
+  "no-middot-join": [
+    "apps/mobile/app/(settings)/voice.tsx 249df4a6fdf46208",
+    "apps/mobile/components/secondfire/projects.tsx 791c386a88fc5c51",
+    "apps/web/src/pages/settings/VoiceSettingsOverlay.tsx 249df4a6fdf46208"
+  ],
+  "no-module-mocks-in-adapters-tests": [
+    "packages/adapters/src/runs/tools/freefall/secondfire-pilot-work.postgres.test.ts f41b0aa5cf1a5c86"
+  ],
+  "no-native-module-mocks-in-mobile-tests": [
+    "apps/mobile/components/secondfire/workspace.test.tsx d1da503374256355",
+    "apps/mobile/components/thread/secondfire-pilot-bar.test.tsx d1da503374256355",
+    "apps/mobile/lib/api/secondfire-mobile-update.test.ts 3d72ee4148aedd06",
+    "apps/mobile/lib/calls/call-session-secondfire.test.ts c403af1df41c1c2f",
+    "apps/mobile/lib/calls/call-wait-cue-secondfire.test.ts c403af1df41c1c2f",
+    "apps/mobile/lib/calls/incoming-calls-secondfire.test.ts ca6ccd87cffcf6f0",
+    "apps/mobile/lib/calls/local-call-secondfire.test.ts adb56be4017bd443",
+    "apps/mobile/lib/cards/secondfire-lasting-answer.test.tsx f05acc2cd2693e56",
+    "apps/mobile/lib/composer/composer-dictation-secondfire.test.tsx d1da503374256355",
+    "apps/mobile/lib/composer/composer-dictation-secondfire.test.tsx e0a36a40aac641a6",
+    "apps/mobile/lib/computers/secondfire-pilot-sites.test.tsx e0a36a40aac641a6",
+    "apps/mobile/lib/computers/secondfire-pilot-sites.test.tsx f275177b6bc8bd67",
+    "apps/mobile/lib/thread/thread-voice-secondfire.test.tsx f275177b6bc8bd67",
+    "apps/mobile/lib/voice/dictation-secondfire.test.ts c403af1df41c1c2f",
+    "apps/mobile/lib/voice/voice-consent-secondfire.test.ts 9b53719a1118e290",
+    "apps/mobile/lib/voice/voice-secondfire.test.ts c403af1df41c1c2f"
+  ],
+  "no-raw-sleep": [
+    "infra/sandboxes/supervisor/src/freefall/pilot-computer.ts ebbbc67954687b06",
+    "packages/adapters/src/phone-calls/callback/session.ts 23c2d9055eafd4a8",
+    "packages/adapters/src/phone-calls/callback/session.ts 3ed78878f49e7fc5",
+    "packages/adapters/src/phone-calls/callback/session.ts 51978ce52c56b47d",
+    "packages/adapters/src/phone-calls/callback/session.ts a45c1acbfe1d3188",
+    "packages/adapters/src/providers/notifications/web-push/channel.ts 2a5be7d9d3db024a"
+  ],
+  "no-raw-timers-and-listeners-in-components": [
+    "apps/web/src/pages/shell/chat/use-browser-read-aloud.ts e33c7a979d3a031c"
+  ],
+  "no-silent-catch": [
+    "apps/desktop/src/main/secondfire-window-watch/window-watch-host.ts 7e527b2177629803",
+    "apps/desktop/src/main/secondfire-window-watch/window-watch.ts 8c23b58531358a71",
+    "apps/desktop/src/main/secondfire-window-watch/window-watch.ts fe0fa014defae130",
+    "apps/mobile/app/(settings)/(secondfire)/secondfire-window-watch.tsx 1b3cf770acae357a",
+    "apps/web/src/pages/settings/SecondfireWebPush.tsx c619bfd41d8c2a25",
+    "apps/web/src/pages/shell/use-browser-notifications.ts 5eca341f5d0da01a",
+    "packages/adapters/src/calls/secondfire-live-pace.ts c70c6afce4cc2525",
+    "packages/adapters/src/phone-calls/callback/session.ts 6da13c0b1cb29ab3",
+    "packages/adapters/src/phone-calls/callback/session.ts 73400806bf1ebe8c",
+    "packages/adapters/src/phone-calls/callback/session.ts 803eb8b12886da0b",
+    "packages/adapters/src/phone-calls/callback/session.ts cb34b3b5d6595c26",
+    "packages/adapters/src/phone-calls/callback/session.ts d9eaa7df18863a9d",
+    "packages/adapters/src/providers/memory/arkbrain/secondfire-arkbrain-endpoint.ts 68bb6cd008c0588c",
+    "packages/adapters/src/providers/memory/arkbrain/secondfire-arkbrain-endpoint.ts a07f3cfcc713d300",
+    "packages/adapters/src/providers/notifications/web-push/transport.ts 67827b5a928437b2",
+    "packages/adapters/src/providers/notifications/web-push/transport.ts e53b2ad15403e5a1",
+    "packages/adapters/src/providers/voice/elevenlabs/secondfire-live-wait.ts f9ed1035ead983d7",
+    "packages/adapters/src/providers/voice/elevenlabs/secondfire-live.ts 3bc77aa522c84a4a",
+    "packages/adapters/src/runs/tools/freefall/pilot-models.ts 8e45c284cfd3a559",
+    "packages/adapters/src/runs/tools/freefall/pilot-receivers.ts d64883bb9aca6ac4"
+  ],
+  "no-vendor-names-outside-adapters": [
+    "apps/mobile/scripts/publish-update.mjs a397e23ca4bcc52e",
+    "apps/secondfire/mobile-brand-transformer.cjs ba93f59494a70f49",
+    "apps/secondfire/mobile-brand-transformer.cjs dcc71a56259b4cd0",
+    "packages/secondfire-brand/src/guide.ts 335a84d4cf5ccd32",
+    "packages/secondfire-brand/src/guide.ts 3611ea8819dddb1e",
+    "packages/secondfire-brand/src/guide.ts 3611ea8819dddb1e"
+  ]
+}

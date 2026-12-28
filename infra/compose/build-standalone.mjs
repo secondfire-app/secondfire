@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { standaloneMarkers } from "../../scripts/secondfire/checks/compose-markers.mjs"; // SECONDFIRE: map
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
@@ -69,15 +70,15 @@ export function buildStandalone() {
   merged.networks = networks;
   merged.volumes = { ...base.volumes, ...overlay.volumes };
 
-  return (
+  const yaml = // SECONDFIRE: map
     header +
     stringify(merged, {
       aliasDuplicateObjects: false,
       compat: "yaml-1.1",
       lineWidth: 0,
       nullStr: "",
-    })
-  );
+    });
+  return standaloneMarkers(yaml); // SECONDFIRE: map
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

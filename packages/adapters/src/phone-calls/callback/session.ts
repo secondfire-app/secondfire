@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { HeldLease } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import type { Access, CalendarDeps } from "./calendar.js";
 import { calendarAccess, createAppointment, freeSlots } from "./calendar.js";
 import { callbackInstructions } from "./callback.prompt.js";
@@ -114,7 +115,9 @@ export class CallbackSession {
           while (this.pendingLines.length)
             await this.checkChange(this.pendingLines.splice(0).join("\n"));
         })
-        .catch(() => {})
+        .catch(() => {
+          getLogger().warn("Callback change review failed");
+        })
         .finally(() => {
           this.lateReview = undefined;
           if (this.pendingLines.length) this.reviewChanges();

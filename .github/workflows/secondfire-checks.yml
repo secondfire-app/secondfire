@@ -14,6 +14,46 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  typecheck:
+    name: Workspace typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          turbo: check
+      - run: pnpm db:generate
+        env:
+          DATABASE_URL: postgres://test:test@127.0.0.1:5433/test
+      - name: Load chat HTTP first in a fresh module graph
+        run: node --import tsx --input-type=module -e 'await import("./packages/secondfire/src/chat/http.ts")'
+      - run: pnpm check --continue=always --concurrency=2
+      - if: ${{ !cancelled() }}
+        run: pnpm exec tsrs -p scripts/secondfire/checks/tsconfig.json
+      - name: Save typecheck cache
+        if: github.event_name == 'push'
+        uses: actions/cache/save@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: .turbo/cache
+          key: turbo-check-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+
+  code-rules:
+    name: Code rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-workspace
+      - run: pnpm lint
+      - if: ${{ !cancelled() }}
+        run: pnpm checks
+
   checks:
     name: Compose env and database
     runs-on: ubuntu-latest

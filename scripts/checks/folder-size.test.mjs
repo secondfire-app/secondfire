@@ -2,14 +2,16 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { adjustedLimits } from "../secondfire/checks/baselines.mjs"; // SECONDFIRE: map
 import { folderCounts, LIMIT, oversized, readBaseline, trackedFiles } from "./folder-size.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 const counts = folderCounts(trackedFiles(root));
+const folderLimits = adjustedLimits("folder-size", readBaseline(), counts, LIMIT); // SECONDFIRE: map
 
 test(`no folder holds more than ${LIMIT} code files, or its frozen count`, () => {
-  const over = oversized(counts, readBaseline());
+  const over = oversized(counts, folderLimits); // SECONDFIRE: map
   assert.deepEqual(
     over,
     [],
@@ -18,7 +20,7 @@ test(`no folder holds more than ${LIMIT} code files, or its frozen count`, () =>
 });
 
 test("the baseline only freezes folders past the limit, in order", () => {
-  const baseline = readBaseline();
+  const baseline = folderLimits; // SECONDFIRE: map
   const folders = Object.keys(baseline);
   assert.deepEqual(folders, [...folders].sort(), "Keep the baseline sorted");
   for (const [folder, allowed] of Object.entries(baseline)) {

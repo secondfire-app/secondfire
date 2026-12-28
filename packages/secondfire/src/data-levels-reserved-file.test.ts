@@ -19,11 +19,13 @@ function flatten(value: unknown): string {
 
 it("refuses a chat file when the thread is Reserved by a document or a run artifact", async () => {
   vi.stubEnv("KOALA_PILOT", "1");
-  const query = vi.fn(async () => [{ hit: true }]);
+  const query = vi.fn(async (_strings: TemplateStringsArray, ..._values: unknown[]) => [
+    { hit: true },
+  ]);
   await expect(
     reservedChatFileError({ $queryRaw: query } as never, "space-1", "art-1"),
   ).resolves.toBe("Un documento riservato resta nell’azienda.");
-  const [strings, ...values] = query.mock.calls[0] as [readonly string[], ...unknown[]];
+  const [strings, ...values] = query.mock.calls[0]!;
   const text = queryText(strings, values);
   expect(text).toContain("secondfire_document_levels");
   expect(text).toContain("replyQuotes");

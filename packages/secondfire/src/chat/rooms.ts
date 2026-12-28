@@ -1,7 +1,7 @@
 import type { DataLevel } from "../data-levels.js";
+import { found } from "../permission-error.js";
 import { chatContent } from "./content.js";
 import type { ChatActor, ChatDependencies } from "./http.js";
-import { found } from "./http.js";
 
 type Room = {
   id: string;

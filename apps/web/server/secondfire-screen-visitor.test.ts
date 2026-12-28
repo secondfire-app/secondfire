@@ -9,6 +9,7 @@ import {
 } from "@secondfire/core/node/screen-capability";
 import type { PilotScreenScope } from "@secondfire/core/node/secondfire-pilot-screen";
 import { SCREEN_KEY_HEADER } from "@secondfire/core/node/secondfire-pilot-screen";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { WebSocket as WebSocketClient, WebSocketServer } from "ws";
 import type { Middleware, WebServerHost, WebServerSettings } from "./preview-middleware.js";
@@ -171,10 +172,8 @@ it("tells the key of an app to the API alone, for the page and nothing else", as
 it("asks again without the key, while the page, a file or the connection is open", async () => {
   const phone = link({ ...own, key: "hash" });
   const shown = { [SCREEN_KEY_HEADER]: "the-key" };
-  let goesOn = () => {};
-  slow = new Promise<void>((done) => {
-    goesOn = done;
-  });
+  const response = deferred();
+  slow = response.promise;
   const page = open(phone, shown);
   const file = open(phone.replace("embed.html", "core/rfb.js"), shown);
   const at = `ws://127.0.0.1:${port}/${phone.replace("embed.html", "websockify")}?ticket=one`;
@@ -184,7 +183,7 @@ it("asks again without the key, while the page, a file or the connection is open
     () => expect(asked.filter(({ use }) => use === "recheck")).toHaveLength(3),
     5_000,
   );
-  goesOn();
+  response.resolve();
   expect([(await page).status, (await file).status]).toEqual([200, 200]);
   socket.close();
   const opening = asked.filter(({ use }) => use === "page");

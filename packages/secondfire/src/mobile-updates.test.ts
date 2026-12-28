@@ -147,7 +147,7 @@ describe("mountPilotMobileUpdates", () => {
     const match = res.headers.get("expo-signature")?.match(/sig="([^"]+)"/);
     expect(match?.[1]).toBe(sigBase64);
     expect(
-      createVerify("RSA-SHA256").update(body, "utf8").verify(publicKey, match![1], "base64"),
+      createVerify("RSA-SHA256").update(body, "utf8").verify(publicKey, sigBase64, "base64"),
     ).toBe(true);
   });
 

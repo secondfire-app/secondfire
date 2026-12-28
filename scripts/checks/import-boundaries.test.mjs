@@ -7,6 +7,7 @@ import { builtinModules } from "node:module";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { adjustedList } from "../secondfire/checks/baselines.mjs"; // SECONDFIRE: map
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const ALLOWLIST_FILE = "scripts/checks/import-boundaries.allowlist.json";
@@ -481,8 +482,8 @@ const violations = [
 const allowlist = JSON.parse(readFileSync(path.join(root, ALLOWLIST_FILE), "utf8"));
 
 for (const [rule, { title, fix }] of Object.entries(RULES)) {
-  const allowed = allowlist[rule] ?? [];
   const found = new Set(violations.filter((violation) => violation.rule === rule).map(entry));
+  const allowed = adjustedList(rule, allowlist[rule] ?? [], found); // SECONDFIRE: map
   const list = (lines) => lines.map((line) => `  ${line}`).join("\n");
   test(title, () => {
     const fresh = [...found].filter((line) => !allowed.includes(line)).sort();

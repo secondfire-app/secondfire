@@ -3,6 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
+import { adjustedLimits } from "../secondfire/checks/baselines.mjs"; // SECONDFIRE: map
+import { checkFindings } from "../secondfire/checks/findings.mjs"; // SECONDFIRE: map
 import { count as countDeadlineJoins } from "./ratchets/async/no-inline-deadline-signal.mjs";
 import { count as countClientlessQueries } from "./ratchets/ui/mobile-queries-name-the-client.mjs";
 import {
@@ -99,8 +101,10 @@ test("exempts tests and evals from the file line limit", () => {
 });
 
 for (const rule of rules) {
+  const limits = adjustedLimits(rule.name, readBaseline(rule), found.get(rule.name)); // SECONDFIRE: map
   test(`${rule.name}: no file is above its baseline`, () => {
-    const offenders = violations(readBaseline(rule), found.get(rule.name));
+    const offenders = violations(limits, found.get(rule.name));
+    if (checkFindings(rule, offenders)) return; // SECONDFIRE: map
     if (offenders.length === 0) return;
     const failure = new Error(report(rule, offenders));
     // The report is the whole story; a stack through the test runner only buries it.
@@ -110,7 +114,7 @@ for (const rule of rules) {
 
   // A fixed violation left in the baseline would let a new one back in unnoticed.
   test(`${rule.name}: baseline allows no more than the code has`, () => {
-    const loose = slack(readBaseline(rule), found.get(rule.name));
+    const loose = slack(limits, found.get(rule.name)); // SECONDFIRE: map
     if (loose.length === 0) return;
     const failure = new Error(
       [

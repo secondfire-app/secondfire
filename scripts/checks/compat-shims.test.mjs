@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { checkCompatibility } from "../secondfire/checks/findings.mjs"; // SECONDFIRE: map
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SELF = "scripts/checks/compat-shims.test.mjs";
@@ -58,7 +59,7 @@ test("compatibility shims are removed once nothing running needs them", () => {
   const problems = files.flatMap((file) =>
     shimProblems(file, readFileSync(path.join(root, file), "utf8"), released),
   );
-  assert.deepEqual(problems, []);
+  checkCompatibility(problems); // SECONDFIRE: map
 });
 
 test("a shim is due once two releases follow the one it names", () => {

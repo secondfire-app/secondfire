@@ -534,7 +534,7 @@ describe("default-deny HTTP and explicit RPC allowlist on the alias", () => {
     expect((await secondfire.json()).restrictedWebAlias).toBe(true);
 
     userId = "user_owner_test";
-    const empty = { ...canonical };
+    const empty: WebAliasAccessConfig = { ...canonical };
     delete empty.fullAccessUserIds;
     const closed = await read(empty);
     expect((await closed.json()).restrictedWebAlias).toBe(true);
@@ -551,7 +551,10 @@ describe("default-deny HTTP and explicit RPC allowlist on the alias", () => {
   it("strips non-password auth capabilities with contract-valid nativePasskeys and routes reserved invitation URLs", () => {
     const restricted = webAliasAuthCapabilities({
       sso: { name: "Corp", availability: "available" },
-      providers: ["google", "apple"],
+      providers: [
+        { id: "google", name: "Google" },
+        { id: "apple", name: "Apple" },
+      ],
       passwordAuth: true,
       passwordReset: true,
       resetUrl: "https://canonical.example.test/reset-password",

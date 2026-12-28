@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { redactSecrets } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
 import { storedMessageBlocks, tryRecordAuditEvent } from "@secondfire/db";
-import { found } from "../chat/http.js";
 import { roomMessages } from "../chat/rooms.js";
 import type { PilotActor } from "../data-levels.js";
+import { found } from "../permission-error.js";
 import type { JohnnyChat } from "./cases.js";
 import { johnnyReviewer } from "./protocol.js";
 

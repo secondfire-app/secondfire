@@ -356,7 +356,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `apps/api/src/computers/secondfire-pilot-screen.ts` — Who sees Pilot's browser, and for how long.
 - `apps/api/src/computers/secondfire-pilot-screen.postgres.test.ts`
 - `apps/web/server/secondfire-pilot-screen.ts` — What the web server adds for Pilot's own screen: who asks, for what, and the ticket of the page.
-- `apps/web/server/secondfire-screen-visitor.test.ts`
+- `apps/web/server/secondfire-screen-visitor.test.ts` — Uses the shared deferred promise to hold responses until access is checked again.
 - `apps/mobile/lib/computers/secondfire-screen-key.ts` — The key that the app shows with a link to a screen.
 - `apps/mobile/lib/computers/secondfire-screen-key.test.ts`
 - `packages/i18n/src/secondfire/screen-update.ts` — What a page of the web server says to an app that is too old. Plain words, since that server loads no catalog.
@@ -857,11 +857,25 @@ The map check and tests that run Git in disposable checkouts strip inherited `GI
 
 **Decision.** Request of 10 December 2026 to record the differences and keep the features separate. The project wiki, `wiki/decisioni.md`, records on 9 December 2026 the rule to follow upstream.
 
+The GitHub workflow runs `pnpm check`, `pnpm exec tsrs -p scripts/secondfire/checks/tsconfig.json`, `pnpm lint` and `pnpm checks` on every pull request and active branch push. Only pushes save the shared typecheck cache. The extra project includes tests and unimported files in the three Secondfire source trees without a Turbo check. It uses the web client’s asset declarations and the array APIs used by the runtime tests. Like the API project, it checks sources without generating declarations. These three workspaces export source files directly.
+
+Run `node --test scripts/checks/secondfire-findings.test.mjs scripts/checks/compat-shims.test.mjs` to check the allowances. Review existing shims on every release. Entries in `scripts/secondfire/checks/findings.json` and `compatibility.json` match by rule, file and source line fingerprint. Line numbers only locate errors. Each occurrence consumes one entry, even on a repeated line. Fix new findings in the code and remove each unused entry from the indicated list. Keep the six upstream JSON files unchanged after name normalization. Edit only the offsets in `scripts/secondfire/checks/limits.json` and additions or removals in `scripts/secondfire/checks/lists.txt`. The latter contains JSON in a text file so exported names do not count as uses of themselves. For shared files with no upstream line count, allow three lines either side of the recorded excess to absorb small upstream edits without fetching another tree. The margin never accumulates. The mobile computer offset includes the screen navigation check and its imports. Local files and existing upstream limits stay exact. If a local list entry becomes redundant, remove it from `lists.txt` as directed by the check.
+
 ### Secondfire files
 
 - `.github/workflows/secondfire-checks.yml`
+- `scripts/secondfire/checks/compatibility.json`
+- `scripts/secondfire/checks/findings.json`
+- `scripts/secondfire/checks/findings.mjs`
+- `scripts/secondfire/checks/baselines.mjs`
+- `scripts/secondfire/checks/limits.json`
+- `scripts/secondfire/checks/lists.txt`
+- `scripts/checks/secondfire-baselines.test.mjs`
+- `scripts/secondfire/checks/compose-markers.mjs`
+- `scripts/secondfire/checks/tsconfig.json`
 - `docs/secondfire/`
 - `packages/testkit/src/git-test-env.ts`
+- `scripts/checks/secondfire-findings.test.mjs`
 - `scripts/checks/secondfire-map.test.mjs`
 - `scripts/checks/secondfire-rename-code.test.mjs`
 - `scripts/checks/secondfire-rename-markers.test.mjs`
@@ -876,6 +890,13 @@ The map check and tests that run Git in disposable checkouts strip inherited `GI
 
 ### Upstream hooks
 
+- `infra/compose/build-standalone.mjs` — Restores the feature markers lost during YAML serialization.
+- `scripts/checks/compat-shims.test.mjs` — Compares the exact list of outstanding upgrade paths.
+- `packages/auth/src/phone-pairing.ts` — Keeps the stored session prefix private after the compatibility test switched to a literal fixture.
+- `scripts/checks/import-boundaries.test.mjs` — Applies the local import exceptions.
+- `scripts/checks/no-unreferenced-exports.test.mjs` — Checks local and upstream export entries against the same set of unused exports.
+- `scripts/checks/folder-size.test.mjs` — Adds the local folder offsets.
+- `scripts/checks/ratchets.test.mjs` — Accepts only the recorded findings for each rule.
 - `AGENTS.md` — Makes the map the starting point for every model.
 - `apps/exact/AGENTS.md` — Points at the Secondfire rules outside the block Exact regenerates.
 - `packages/testkit/src/evals/cli.test.ts` — Isolates Git in the evaluation fingerprint fixture.
@@ -1548,6 +1569,7 @@ A member opens a project's conversation and invites a consultant only to the all
 - `apps/mobile/components/secondfire/practices.tsx`
 - `packages/secondfire/migrations/20270130050000_koala_chat_projects_teams/migration.sql`
 - `packages/secondfire/migrations/20270130150000_koala_workspace_collections/migration.sql`
+- `packages/secondfire/src/permission-error.ts` — Shared lookup errors keep memory and chat independent of HTTP initialization.
 - `packages/secondfire/src/chat/`
 
 ### Upstream hooks
@@ -2983,7 +3005,6 @@ The list includes only upstream files that change. Brand images are new Secondfi
 | `pnpm-lock.yaml`                                                                     | `install`               | Lockfile regenerated by pnpm for the shared dependencies.                                                                                             |
 | `packages/chat-ui/package.json`                                                      | `agent-desktop`         | JSON has no comments. Exports the shared computer preview hint and the Reserved chat image rule.                                                      |
 | `packages/core/package.json`                                                         | `distribution`          | Exports the desktop scheme and `./published-copy` for the site, auth emails and offline evaluation fixtures.                                          |
-| `scripts/checks/no-unreferenced-exports.baseline.json`                               | `guests`                | The generated JSON baseline drops the tool-name type used by the guest restrictions.                                                                  |
 | `scripts/checks/ratchets/ui/no-raw-timers-and-listeners-in-components.baseline.json` | `teach-fast-input`      | Removes the listener exception for the overlay after capture moved to a plain module.                                                                 |
 | `vitest.processes.json`                                                              | `tests`                 | JSON has no comments. It registers the product tests that start processes.                                                                            |
 
