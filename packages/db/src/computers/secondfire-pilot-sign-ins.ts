@@ -1,5 +1,6 @@
 import type { ComputerRef } from "@secondfire/adapter-kit";
 import type { PilotComputer } from "@secondfire/contracts";
+import { ACTIVE_RUN_STATUSES } from "@secondfire/core";
 import type { Pool } from "pg";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
@@ -368,8 +369,11 @@ export async function leavePilotSite(tx: Tx, run: Whose, site: string): Promise<
       AND ${site} = ANY(w.sites)`;
 }
 
-/** A job that still has a browser, or may have: `w` is its work and `r` its run. `pilotAtWork` says why eleven minutes. */
-export const PILOT_JOB_OPEN = Prisma.sql`r.status IN ('running', 'waiting_input')
+/**
+ * A job that has a browser, or may still get one: `w` is its work and `r` its run, also while that waits for its turn
+ * after the yes. `pilotAtWork` says why eleven minutes.
+ */
+export const PILOT_JOB_OPEN = Prisma.sql`r.status = ANY(${[...ACTIVE_RUN_STATUSES]}::text[])
   AND w.expires_at + interval '11 minutes' > clock_timestamp()`;
 
 /** Held shared by whoever starts a job or writes what is kept, and alone by a change of the keys while it begins. */

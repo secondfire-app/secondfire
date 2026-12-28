@@ -2865,6 +2865,36 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await permits()).toMatchObject([{ run_id: runId }]);
   });
 
+  it("changes no key between a yes and the browser of its job, while the job waits for its turn", async () => {
+    const runId = await ask();
+    const before = () => expect(changeKeys()).rejects.toThrow("Pilot is at work");
+    await answer(runId, "allow", identity.userId, { before });
+    expect(page.opened).toHaveLength(1);
+  });
+
+  it.each<[string, () => Promise<unknown>]>([
+    ["over", changed],
+    [
+      // Its time says that the yes still holds.
+      "going on",
+      () =>
+        system.$executeRaw`UPDATE pilot_work SET expires_at = clock_timestamp() + interval '5 minutes'`,
+    ],
+  ])(
+    "opens no browser with a yes left waiting from before a change of the keys that is %s",
+    async (_name, then) => {
+      const runId = await ask();
+      const before = async () => {
+        await forgotten();
+        await changeKeys();
+        await then();
+      };
+      await answer(runId, "allow", identity.userId, { before });
+      expect([page.opened, machine.on, await permits()]).toEqual([[], [], []]);
+      expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.closed });
+    },
+  );
+
   it("begins no job from before the first key changes until the change is finished", async () => {
     const runId = await ask();
     const refuses = async () => {

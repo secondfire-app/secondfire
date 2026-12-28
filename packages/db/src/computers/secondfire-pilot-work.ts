@@ -261,8 +261,9 @@ export async function pilotAtWork(db: Tx, computerId: string, runId: string | nu
 
 /**
  * The computer Pilot has for this job, by the `start` that got it. Without one: it is about to be turned on, so the end
- * of the job looks for it even when nobody heard which it was. False when the job is over, when it still has another
- * one, and for the answer to another start. `person`: it is for the person to have to themselves.
+ * of the job looks for it even when nobody heard which it was. That is asked only within its ten minutes and while no key
+ * changes, and from then on no change of the keys begins. False when the job is over, when it still has another one, and
+ * for the answer to another start. `person`: it is for the person to have to themselves.
  */
 export async function keepPilotBrowser(
   db: Tx,
@@ -272,14 +273,17 @@ export async function keepPilotBrowser(
   browser?: PilotComputer,
   person?: true,
 ) {
+  const first = browser === undefined;
+  if (first && !(await pilotKeysStay(db))) return false;
   const kept = await db.$executeRaw`
     UPDATE secondfire_pilot_runs p
     SET browser = ${JSON.stringify({ ...browser, job, start, person })}::jsonb
     WHERE p.run_id = ${runId}
-      AND CASE WHEN ${browser === undefined}
+      AND CASE WHEN ${first}
         THEN (p.browser->>'job' = ${job} AND p.browser ? 'id') IS NOT TRUE
         ELSE p.browser->>'job' = ${job} AND p.browser->>'start' = ${start} END
-      AND EXISTS (SELECT 1 FROM pilot_work w WHERE w.run_id = p.run_id AND w.effect_id = ${job})`;
+      AND EXISTS (SELECT 1 FROM pilot_work w WHERE w.run_id = p.run_id AND w.effect_id = ${job}
+        AND (NOT ${first} OR w.expires_at > clock_timestamp()))`;
   return kept === 1;
 }
 
