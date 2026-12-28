@@ -71,7 +71,9 @@ class FreshConnections(Hidden):
     """Chromium itself sends a request again when its connection breaks before the answer, whatever the request does.
 
     The site gets it twice or more, and nobody is told: not the page, and not who holds its requests. It does so on
-    every connection that was there before: one it kept, one that was busy, one it opened ahead. On a new one it does not.
+    every connection that was there before: one it kept, one that was busy, one it opened ahead. On a new one it does
+    not, over HTTP/1.1. So this makes a second copy rare, not impossible: HTTP/2 has reasons of its own to send again,
+    and a read that starts right after this can open a connection that the request ends up on.
     """
     url = SOCKETS
 

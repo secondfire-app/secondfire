@@ -98,9 +98,9 @@ export async function startPilotBrowser(
     return reply?.error ?? "off";
   }
   const one = { ...unheard, browser: reply.computer, person: person === true };
-  // A browser that may send a request again by itself is used for nothing.
-  const once = reply.computer.knows?.includes("once");
-  if (once && (await keep(one, person ? OVER_MS.person : OVER_MS.job))) return;
+  // A browser that would send over the connections it already has is used for nothing.
+  const fresh = reply.computer.knows?.includes("fresh");
+  if (fresh && (await keep(one, person ? OVER_MS.person : OVER_MS.job))) return;
   // Or a no or a Stop came first, and nobody else knows of this computer.
   await closePilotBrowser(ctx.deps, one);
   return "off";
