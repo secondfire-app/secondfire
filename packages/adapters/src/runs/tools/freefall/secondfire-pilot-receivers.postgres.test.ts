@@ -104,11 +104,8 @@ describePostgres("Who receives a Pilot bot's screen, on PostgreSQL", () => {
   ) => {
     const { spaceId, botId } = identity;
     const scope = { spaceId, userId, botId, threadId };
-    const task = await system.task.create({
-      data: { ...scope, prompt: "Apri il sito", status: "queued" },
-    });
     const run = await system.run.create({
-      data: { ...scope, taskId: task.id, trigger: "user", status: "queued", ...fields },
+      data: { ...scope, prompt: "Apri il sito", trigger: "user", status: "queued", ...fields },
     });
     const executor = createRunExecutor({
       ...deps(),

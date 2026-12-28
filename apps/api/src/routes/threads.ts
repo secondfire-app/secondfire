@@ -37,6 +37,7 @@ import {
   withTransactionRetry,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
+import { pilotWorkspaceAppEnabled } from "@rakazo/secondfire/runtime"; // SECONDFIRE: install
 import { assertTeachingSendAllowed, teachingHoldsChat } from "../bots/taught-skills.js";
 import { createReplyPage } from "../content/reply-page.js";
 import {
@@ -47,6 +48,7 @@ import {
 } from "../routines/routines.js";
 import { exportChat } from "../threads/chat-export.js";
 import { assertShownThread } from "../threads/chat-moved.js";
+import { listDashboardCards } from "../threads/dashboard.js";
 import { secondfireThreadNoticeEvent } from "../threads/secondfire-thread-notice-event.js"; // SECONDFIRE: data-levels
 import {
   addThreadCartItem,
@@ -60,6 +62,7 @@ import {
   canReadThreadBlocks,
   createThreadRunClassifier,
   loadMessagePage,
+  loadReplyChain,
   loadWaitingAskMessages,
   shouldForwardBackgroundThreadEvent,
   shouldForwardPeerThreadEvent,
@@ -292,6 +295,12 @@ export function threadsRoutes(ctx: RouterContext) {
         return report && revision && /^[0-9a-f]{7,40}$/.test(revision)
           ? `${report}\nRevision: ${revision.slice(0, 12)}`
           : report;
+      }),
+      replies: authed.threads.replies.handler(async ({ context, input }) => {
+        const { threadId } = await resolveThreadTarget(deps.prisma, context.actor, input, {
+          includeArchived: true,
+        });
+        return loadReplyChain(deps.prisma, threadId, input.messageId, input.before);
       }),
       pins: authed.threads.pins.handler(async ({ context, input }) => {
         const { threadId } = await resolveThreadTarget(deps.prisma, context.actor, input, {
@@ -654,22 +663,12 @@ export function threadsRoutes(ctx: RouterContext) {
           // accounts, rather than joining the one under way.
           const ownRunId = active?.userId === context.actor.userId ? active.id : null;
           if (!active) {
-            const task = await tx.task.create({
-              data: {
-                spaceId: context.actor.spaceId,
-                botId,
-                threadId: target.threadId,
-                userId: context.actor.userId,
-                prompt: input.text,
-                status: "queued",
-              },
-            });
             run = await tx.run.create({
               data: {
                 spaceId: context.actor.spaceId,
                 botId,
                 threadId: target.threadId,
-                taskId: task.id,
+                prompt: input.text,
                 userId: context.actor.userId,
                 status: "queued",
                 trigger: "follow_up",
@@ -875,6 +874,12 @@ export function threadsRoutes(ctx: RouterContext) {
           input.externalConversationId,
         );
         return answerCard(context.actor, threadId, input);
+      }),
+    },
+    dashboard: {
+      list: authed.dashboard.list.handler(({ context, input }) => {
+        if (!pilotWorkspaceAppEnabled("dashboard")) throw new ORPCError("NOT_FOUND"); // SECONDFIRE: install
+        return listDashboardCards(deps.prisma, context.actor, input);
       }),
     },
   };

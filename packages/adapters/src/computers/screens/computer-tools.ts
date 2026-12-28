@@ -11,7 +11,12 @@ import { modelObservation } from "./secondfire-model-screen.js"; // SECONDFIRE: 
 /** Identical visual actions that leave the frame unchanged before computer_act stops repeating them. */
 export const MAX_CONSECUTIVE_UNCHANGED_VISUAL_ACTIONS = 3;
 
-const VISUAL_COMPUTER_ACTIONS = new Set<ComputerAction["kind"]>(["scroll", "pointer", "key"]);
+const VISUAL_COMPUTER_ACTIONS = new Set<ComputerAction["kind"]>([
+  "scroll",
+  "pointer",
+  "key",
+  "focus",
+]);
 
 const PREVIOUS_SCREENSHOT_VALID =
   "The previous screenshot remains valid; this identical frame was omitted.";
@@ -150,7 +155,7 @@ export async function observationToolResult(
   });
 }
 
-/** Stable identity for scroll, pointer, and key actions. Typing and waiting are not visual loops. */
+/** Stable identity for scroll, pointer, key, and focus actions. Typing and waiting are not visual loops. */
 export function computerVisualActionKey(actions: readonly ComputerAction[]): string | undefined {
   const visual = actions.filter((action) => VISUAL_COMPUTER_ACTIONS.has(action.kind));
   if (visual.length === 0) return undefined;

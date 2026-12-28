@@ -87,23 +87,13 @@ describe.skipIf(!enabled)("single-turn private chat user sends (PostgreSQL)", ()
     ({ kind: "bot", botId, threadId, bot: { computer: null } }) as ThreadTarget;
 
   async function waitingAsk(card: MessageBlock = question, trigger = "bot_message") {
-    const task = await system.task.create({
-      data: {
-        spaceId: actor.spaceId,
-        userId: actor.userId,
-        botId,
-        threadId,
-        prompt: "Task in progress",
-        status: "waiting_input",
-      },
-    });
     const run = await system.run.create({
       data: {
         spaceId: actor.spaceId,
         userId: actor.userId,
         botId,
         threadId,
-        taskId: task.id,
+        prompt: "Task in progress",
         status: "waiting_input",
         trigger,
         startedAt: new Date(Date.now() - 5_000),
@@ -119,29 +109,19 @@ describe.skipIf(!enabled)("single-turn private chat user sends (PostgreSQL)", ()
       role: "bot",
       blocks: [card],
     });
-    return { run, task, message };
+    return { run, message };
   }
 
   it("routes a normal user message to the open question even after a queued bot_message arrived", async () => {
     const open = await waitingAsk(question, "bot_message");
     // Another bot sends a message while the question is open: queued run + bot_message_received.
-    const peerTask = await system.task.create({
-      data: {
-        spaceId: actor.spaceId,
-        userId: actor.userId,
-        botId,
-        threadId,
-        prompt: "Update from peer",
-        status: "queued",
-      },
-    });
     const peerRun = await system.run.create({
       data: {
         spaceId: actor.spaceId,
         userId: actor.userId,
         botId,
         threadId,
-        taskId: peerTask.id,
+        prompt: "Update from peer",
         status: "queued",
         trigger: "bot_message",
       },
@@ -315,7 +295,7 @@ describe.skipIf(!enabled)("single-turn private chat user sends (PostgreSQL)", ()
       clientNonce: `direct-${randomUUID()}`,
     });
     expect(directResult.runId).toBe(openDirect.run.id);
-    expect(directResult.taskId).toBe(openDirect.task.id);
+    expect(directResult.taskId).toBe(openDirect.run.taskId);
     expect(await system.run.findUniqueOrThrow({ where: { id: openDirect.run.id } })).toMatchObject({
       status: "queued",
     });
@@ -387,7 +367,7 @@ describe.skipIf(!enabled)("single-turn private chat user sends (PostgreSQL)", ()
       clientNonce: callClientNonce("call-voice-1", { live: true }),
     });
     expect(voiceResult.runId).toBe(openVoice.run.id);
-    expect(voiceResult.taskId).toBe(openVoice.task.id);
+    expect(voiceResult.taskId).toBe(openVoice.run.taskId);
     expect(await system.message.count({ where: { threadId } })).toBe(messagesBeforeVoice + 1);
     await system.run.update({ where: { id: openVoice.run.id }, data: { status: "completed" } });
 

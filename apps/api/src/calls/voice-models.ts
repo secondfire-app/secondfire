@@ -1,6 +1,8 @@
 import { ORPCError } from "@orpc/server";
 import { VoiceAccountError } from "@rakazo/adapter-kit";
 import {
+  isSpeechModelId,
+  knownVoiceProvider, // SECONDFIRE: continuous-voice
   voiceCatalogEntry,
   voiceConnectionName,
   voiceProviderHasModelScopedVoices,
@@ -53,12 +55,18 @@ export async function updateVoiceRealtimeModel(
   actor: Actor,
   input: VoiceModelInput & { realtimeModel: string },
 ): Promise<VoiceCredential> {
-  const models = voiceCatalogEntry(input.provider)?.realtimeModels ?? [];
-  const index = models.findIndex((model) => model.id === input.realtimeModel);
-  if (index < 0) {
-    throw new ORPCError("BAD_REQUEST", { message: "This voice provider has no such call model." });
+  const entry = voiceCatalogEntry(input.provider);
+  if (!entry?.realtime || knownVoiceProvider(input.provider)?.personalLiveOnly) {
+    // SECONDFIRE: continuous-voice
+    throw new ORPCError("BAD_REQUEST", { message: "This voice provider has no call model." });
   }
-  const modelProvider = models[index]?.modelProvider;
+  const trimmed = input.realtimeModel.trim();
+  if (!trimmed || !isSpeechModelId(trimmed)) {
+    throw new ORPCError("BAD_REQUEST", { message: "That call model id is not valid." });
+  }
+  const models = entry.realtimeModels ?? [];
+  const index = models.findIndex((model) => model.id === trimmed);
+  const modelProvider = index >= 0 ? models[index]?.modelProvider : undefined;
   if (modelProvider) await assertPersonalConnectionAllowed(deps.prisma, actor); // SECONDFIRE: model-grants
   if (modelProvider && !(await findModelCredential(deps.prisma, actor, modelProvider))) {
     throw new VoiceAccountError(
@@ -66,13 +74,7 @@ export async function updateVoiceRealtimeModel(
       `Connect ${voiceConnectionName(modelProvider)} in Models settings first.`,
     );
   }
-  return saveVoiceModel(
-    deps,
-    actor,
-    input,
-    { realtimeModel: index === 0 ? null : input.realtimeModel },
-    true,
-  );
+  return saveVoiceModel(deps, actor, input, { realtimeModel: index === 0 ? null : trimmed }, true);
 }
 
 interface VoiceModelInput {

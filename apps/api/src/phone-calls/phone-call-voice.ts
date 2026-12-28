@@ -1,6 +1,6 @@
 import type { RealtimeVoiceSession, RealtimeVoiceSessionRequest } from "@rakazo/adapter-kit";
 import type { PhoneCallOwner } from "@rakazo/adapters";
-import { phoneModelError } from "@rakazo/adapters"; // SECONDFIRE: phone-model
+import { phoneModelError, voiceCatalogEntry } from "@rakazo/adapters"; // SECONDFIRE: phone-model
 import { runAsTenant } from "@rakazo/db";
 // SECONDFIRE: local-voice
 import { assertPilotThreadExportAllowed } from "@rakazo/secondfire/data-levels";
@@ -32,6 +32,9 @@ export async function openPhoneCallRealtime(
     if (error) throw error;
     if (!loaded || loaded.deployment) throw new Error("No voice connection of the user's own");
     const { provider: providerId } = loaded.cred;
+    if (voiceCatalogEntry(providerId)?.realtimeOnly) {
+      throw new Error("The voice provider only supports calls in the app");
+    }
     const provider = await voiceProviderFor(deps, providerId);
     if (!provider.openRealtimeSession) throw new Error("The voice provider has no live sessions");
     return withVoiceConnection(providerId, loaded.linked, () =>

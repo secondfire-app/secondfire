@@ -8,10 +8,9 @@ import type { RunContext } from "../assembly/run-context.js";
 import { openForRun } from "./freefall/pilot-choice.js";
 
 export async function isBotRoutineShell({ run, bot, computer, deps, trust }: RunContext) {
+  if (run.trigger !== "routine" || !run.routineId) return false;
   const { kind, mode, stored } = computer;
   if (
-    run.trigger !== "routine" ||
-    !run.routineId ||
     !computer.available ||
     computer.hostEnvironment ||
     !isKnownSandboxKind(kind) ||

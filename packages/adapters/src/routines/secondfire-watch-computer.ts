@@ -22,8 +22,8 @@ export async function allowedMode(
 }
 
 /** The watched paths as they may be once the computer's renamed home is known. */
-export function possiblePaths(watch: Pick<RoutineWatch, "paths">, workspace: string): string[] {
-  return (watch.paths ?? []).map((path) => possibleHomePath(path, workspace));
+export function possiblePaths(watch: { paths: readonly string[] }, workspace: string): string[] {
+  return watch.paths.map((path) => possibleHomePath(path, workspace));
 }
 
 /**
@@ -31,11 +31,11 @@ export function possiblePaths(watch: Pick<RoutineWatch, "paths">, workspace: str
  * computer, where the real home is known.
  */
 export function watchedPaths(
-  watch: Pick<RoutineWatch, "kind" | "paths">,
+  watch: RoutineWatch,
   workspace: string,
   toPath: (path: string) => string,
 ) {
-  const paths = watch.kind === "files" ? (watch.paths ?? []) : [];
+  const paths = watch.kind === "files" ? watch.paths : [];
   for (const path of possiblePaths({ paths }, workspace)) toPath(path);
   return (
     sandbox: Pick<SandboxProvider, "execute">,

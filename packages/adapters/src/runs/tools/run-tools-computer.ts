@@ -12,9 +12,10 @@ import type { ComputerCommand } from "@rakazo/contracts";
 import { COMPUTER_COMMAND_OUTPUT_MAX_CHARS } from "@rakazo/contracts";
 import {
   classifyShellCommand,
-  modelScreenScale,
+  modelScreenScale, // SECONDFIRE: agent-desktop
   READ_ONLY_GIT_ENVIRONMENT,
   redactSecrets,
+  shellCommandArg,
 } from "@rakazo/core"; // SECONDFIRE: agent-desktop
 import { sandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { RunHistoryWriteError, releasePayment } from "@rakazo/db";
@@ -646,7 +647,7 @@ export const computerTools: ToolHandlers = {
   async shell(ctx, call) {
     const { deps, run, runId, bot, context } = ctx;
     const { name, args, executionId, observer } = call;
-    const command = String(args.command ?? args.cmd ?? "");
+    const command = shellCommandArg(args) ?? "";
     const refusal = protectedComputerLifecycleRefusal(command);
     if (desktopGuardApplies(ctx.computer) && refusal) {
       return call.finish({ error: desktopGuardRefusalMessage() });

@@ -97,7 +97,6 @@ function deps(
             },
       ),
     },
-    task: { create: vi.fn().mockResolvedValue({ id: "task-1" }) },
     message: {
       findUnique: messageFindUnique,
       findMany: messageFindMany,
@@ -251,7 +250,7 @@ describe("messaging another bot", () => {
 
     expect(sent).toMatchObject({ ok: false });
     expect(harness.tx.message.create).not.toHaveBeenCalled();
-    expect(harness.tx.task.create).not.toHaveBeenCalled();
+    expect(harness.tx.run.create).not.toHaveBeenCalled();
     expect(harness.tx.run.create).not.toHaveBeenCalled();
     expect(harness.enqueue).not.toHaveBeenCalled();
     expect(harness.notify).not.toHaveBeenCalled();
@@ -265,7 +264,7 @@ describe("messaging another bot", () => {
     });
 
     expect(sent).toMatchObject({ ok: true, botId: "bot-target", name: "Analyst" });
-    expect(harness.tx.task.create).toHaveBeenCalledWith(
+    expect(harness.tx.run.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           botId: "bot-target",
@@ -609,7 +608,7 @@ describe("messaging another bot", () => {
       returnToMessageId: "message-request",
     };
     const prompt = (harness: ReturnType<typeof deps>) =>
-      (harness.tx.task.create.mock.calls.at(-1)![0] as { data: { prompt: string } }).data.prompt;
+      (harness.tx.run.create.mock.calls.at(-1)![0] as { data: { prompt: string } }).data.prompt;
     const answered = deps({ hopBlocks: [source] });
     await messageBot(answered.deps, { ...run, sourceMessageId: "message-source" }, sender, {
       bot_id: "bot-target",
@@ -646,7 +645,7 @@ describe("messaging another bot", () => {
 
   it("has the requester relay a result a later run sends for its open request", async () => {
     const prompt = (harness: ReturnType<typeof deps>) =>
-      (harness.tx.task.create.mock.calls.at(-1)![0] as { data: { prompt: string } }).data.prompt;
+      (harness.tx.run.create.mock.calls.at(-1)![0] as { data: { prompt: string } }).data.prompt;
     const openRequest = {
       id: "message-request",
       blocks: [
@@ -732,7 +731,7 @@ describe("messaging another bot", () => {
         intent: "result",
       },
     );
-    const created = harness.tx.task.create.mock.calls.at(-1)?.[0] as {
+    const created = harness.tx.run.create.mock.calls.at(-1)?.[0] as {
       data: { prompt: string };
     };
     expect(created.data.prompt).toContain("Use this result to continue the open work");
@@ -790,7 +789,7 @@ describe("messaging another bot", () => {
     expect(sent).toMatchObject({ ok: true });
     expect(harness.tx.message.create).toHaveBeenCalledTimes(2);
     expect(harness.notify).toHaveBeenCalledTimes(2);
-    expect(harness.tx.task.create).not.toHaveBeenCalled();
+    expect(harness.tx.run.create).not.toHaveBeenCalled();
     expect(harness.tx.run.create).not.toHaveBeenCalled();
     expect(harness.enqueue).not.toHaveBeenCalled();
   });
@@ -1046,7 +1045,7 @@ describe("messaging another bot", () => {
         data: expect.objectContaining({ replyToMessageId: "original-request" }),
       }),
     );
-    expect(harness.tx.task.create).toHaveBeenCalledWith(
+    expect(harness.tx.run.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           // SECONDFIRE: work-continuity
@@ -1189,11 +1188,13 @@ describe("messaging another bot", () => {
       intent: "fyi",
     });
 
-    expect(harness.tx.task.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        prompt: expect.stringContaining("The user has not seen it."),
+    expect(harness.tx.run.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          prompt: expect.stringContaining("The user has not seen it."),
+        }),
       }),
-    });
+    );
   });
 
   it.each([
@@ -1320,7 +1321,7 @@ describe("messaging another bot", () => {
       message: "The report is ready.",
       intent: "result",
     });
-    expect(harness.tx.task.create).toHaveBeenCalledWith(
+    expect(harness.tx.run.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           prompt: expect.stringContaining("The user has not seen it."),
@@ -1404,7 +1405,7 @@ describe("messaging another bot", () => {
 
   it("answers a follow-up request to the target's result quietly, as a fresh one", async () => {
     const prompt = (harness: ReturnType<typeof deps>) =>
-      (harness.tx.task.create.mock.calls.at(-1)![0] as { data: { prompt: string } }).data.prompt;
+      (harness.tx.run.create.mock.calls.at(-1)![0] as { data: { prompt: string } }).data.prompt;
     const harness = deps({
       hopBlocks: [
         {
@@ -1594,11 +1595,13 @@ describe("messaging another bot", () => {
     expect(answer.tx.message.create).toHaveBeenLastCalledWith({
       data: expect.objectContaining({ replyToMessageId: originalRequest.id }),
     });
-    expect(answer.tx.task.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        prompt: expect.stringContaining("The user has not seen it."),
+    expect(answer.tx.run.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          prompt: expect.stringContaining("The user has not seen it."),
+        }),
       }),
-    });
+    );
   });
 
   it("relays a delegated answer after an unlinked FYI and a file handoff", async () => {
@@ -1666,11 +1669,13 @@ describe("messaging another bot", () => {
       intent: "fyi",
     });
 
-    expect(answer.tx.task.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        prompt: expect.stringContaining("The user has not seen it."),
+    expect(answer.tx.run.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          prompt: expect.stringContaining("The user has not seen it."),
+        }),
       }),
-    });
+    );
   });
 
   it("does not exempt a terminal reply to another terminal reply", async () => {

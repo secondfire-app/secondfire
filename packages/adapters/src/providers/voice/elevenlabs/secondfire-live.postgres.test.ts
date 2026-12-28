@@ -214,16 +214,13 @@ describe.skipIf(!postgresOnly)("continuous bot chat", () => {
       const { botId, threadId, spaceId, userId } = call.run;
       const other = (await db.seed()).userId;
       const otherRun = await fixture(async () => {
-        const task = await prisma.task.create({
-          data: { botId, threadId, spaceId, userId: other, prompt: "Other", status: "running" },
-        });
         const run = await prisma.run.create({
           data: {
             botId,
             threadId,
             spaceId,
             userId: other,
-            taskId: task.id,
+            prompt: "Other",
             status: "queued",
             trigger: "user_message",
           },

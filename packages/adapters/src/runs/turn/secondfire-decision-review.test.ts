@@ -30,7 +30,7 @@ it.each(["opencode-go", "opencode"])(
     } as unknown as Parameters<typeof installAuditEventStore>[0]);
     const charge = {
       usageRecord: { createMany: vi.fn() },
-      modelCreditEntry: { findUnique: async () => null },
+      billingEntry: { findUnique: async () => null },
     };
     const deps = {
       billingEnabled: false,

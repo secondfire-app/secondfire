@@ -123,22 +123,12 @@ describePostgres("single-turn private chat serialization (PostgreSQL)", () => {
     const botId = data.botId ?? identity.botId;
     const threadId = data.threadId ?? identity.threadId;
     const userId = data.userId ?? identity.userId;
-    const task = await system.task.create({
-      data: {
-        spaceId: identity.spaceId,
-        botId,
-        threadId,
-        userId,
-        prompt: data.prompt ?? "work",
-        status: data.status === "running" ? "running" : "queued",
-      },
-    });
     return system.run.create({
       data: {
         spaceId: identity.spaceId,
         botId,
         threadId,
-        taskId: task.id,
+        prompt: data.prompt ?? "work",
         userId,
         trigger: data.trigger,
         status: data.status,

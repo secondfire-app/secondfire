@@ -1,6 +1,6 @@
 import type { Prisma } from "@rakazo/db";
 import { expect, it, vi } from "vitest";
-import { readPublicTaskWithLatestRun } from "./public-task.js";
+import { readPublicTaskWithRun } from "./public-task.js";
 
 it("keeps the latest run for callbacks while hiding replies from Reserved tasks", async () => {
   vi.stubEnv("KOALA_PILOT", "1");
@@ -10,14 +10,15 @@ it("keeps the latest run for callbacks while hiding replies from Reserved tasks"
   const reply = "Example task reply";
   let restricted = false;
   const prisma = {
-    task: {
+    run: {
       findFirst: async () => ({
-        id: owner.taskId,
+        id: "run-1",
+        taskId: owner.taskId,
         threadId,
         botId: "bot-1",
         createdAt,
         updatedAt: createdAt,
-        runs: [{ id: "run-1", status: "completed", createdAt, updatedAt: createdAt }],
+        status: "completed",
       }),
     },
     message: {
@@ -26,12 +27,12 @@ it("keeps the latest run for callbacks while hiding replies from Reserved tasks"
     $queryRaw: async () => (restricted ? [{ id: threadId }] : []),
   } as unknown as Prisma.TransactionClient;
 
-  await expect(readPublicTaskWithLatestRun(prisma, owner)).resolves.toMatchObject({
+  await expect(readPublicTaskWithRun(prisma, owner)).resolves.toMatchObject({
     task: { status: "completed", output: reply },
   });
   restricted = true;
-  await expect(readPublicTaskWithLatestRun(prisma, owner)).resolves.toMatchObject({
+  await expect(readPublicTaskWithRun(prisma, owner)).resolves.toMatchObject({
     task: { status: "completed", output: "", question: null },
-    latestRun: { id: "run-1", createdAt },
+    run: { id: "run-1", createdAt },
   });
 });

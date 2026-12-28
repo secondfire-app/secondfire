@@ -220,7 +220,7 @@ describePostgres("caller and tenant scoping (PostgreSQL)", () => {
           prompt,
           crons: [],
           active: true,
-          webhookEnabled: true,
+          subscriptions: [{ kind: "webhook" }],
         },
       });
     await routine(target.id, shared, userA, "routine-of-target");

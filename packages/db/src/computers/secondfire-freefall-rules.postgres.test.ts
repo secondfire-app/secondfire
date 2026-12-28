@@ -205,12 +205,11 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       await turnOn(space1, scope.botId);
       const thread = await db.prisma.thread.create({ data: { ...scope, nextMessageSeq: 2 } });
       const data = { ...scope, threadId: thread.id, status: "waiting_input" };
-      const task = await db.prisma.task.create({ data: { ...data, prompt: "Prova D14" } });
       const source = await db.prisma.message.create({
         data: { threadId: thread.id, seq: 0, role: "user", authorUserId: userA, blocks: [] },
       });
       const run = await db.prisma.run.create({
-        data: { ...data, taskId: task.id, trigger: "user", sourceMessageId: source.id },
+        data: { ...data, prompt: "Prova D14", trigger: "user", sourceMessageId: source.id },
       });
       await markPilotRuns(db.prisma, Prisma.sql`r.id = ${run.id}`);
       const expiresAt = Date.now() + 60_000;
@@ -665,15 +664,15 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     selectBot(scope);
     await runAsSystem("prepare scheduled proposal", async () => {
       const dbRun = await db.prisma.run.findUniqueOrThrow({
+        select: { taskId: true, prompt: true },
         where: { id: card.runId },
-        include: { task: true },
       });
       const routine = await db.prisma.routine.create({
-        data: { ...scope, name: "Test", prompt: dbRun.task.prompt, crons: [] },
+        data: { ...scope, name: "Test", prompt: dbRun.prompt, crons: [] },
       });
-      await db.prisma.task.update({
-        where: { id: dbRun.taskId },
-        data: { routinePromptLength: dbRun.task.prompt.length },
+      await db.prisma.run.update({
+        where: { taskId: dbRun.taskId },
+        data: { routinePromptLength: dbRun.prompt.length },
       });
       const run = await db.prisma.run.update({
         where: { id: card.runId },
@@ -693,19 +692,13 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         data: { spaceId: space1, userId: userA, memberBotId: scope.botId, memberUserId: userA },
       });
       const privateScope = { ...scope, threadId: privateChat.id, status: "running" };
-      const privateTask = await db.prisma.task.create({
-        data: {
-          ...privateScope,
-          prompt: routine.prompt,
-          routinePromptLength: routine.prompt.length,
-        },
-      });
       const privateRun = await db.prisma.run.create({
         data: {
           ...privateScope,
           trigger: "routine",
           routineId: routine.id,
-          taskId: privateTask.id,
+          prompt: routine.prompt,
+          routinePromptLength: routine.prompt.length,
         },
         include: { thread: true, sourceMessage: true },
       });
@@ -739,18 +732,18 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       } finally {
         await db.prisma.member.update({ where: { id: userA }, data: { role: "member" } });
       }
-      await db.prisma.task.update({
-        where: { id: dbRun.taskId },
-        data: { prompt: `${dbRun.task.prompt} external` },
+      await db.prisma.run.update({
+        where: { taskId: dbRun.taskId },
+        data: { prompt: `${dbRun.prompt} external` },
       });
       expect(await check()).toBeNull();
-      await db.prisma.task.update({
-        where: { id: dbRun.taskId },
-        data: { prompt: dbRun.task.prompt, routinePromptLength: null },
+      await db.prisma.run.update({
+        where: { taskId: dbRun.taskId },
+        data: { prompt: dbRun.prompt, routinePromptLength: null },
       });
       expect(await check()).toBeNull();
-      await db.prisma.task.update({
-        where: { id: dbRun.taskId },
+      await db.prisma.run.update({
+        where: { taskId: dbRun.taskId },
         data: { routinePromptSnapshot: true },
       });
       expect(await check()).toBe("shell");
@@ -772,12 +765,11 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         const scope = { spaceId: space1, botId: bot1, userId: userA };
         selectBot(scope);
         const data = { ...scope, threadId: thread.id, status: "waiting_input" };
-        const task = await tx.task.create({ data: { ...data, prompt: "test" } });
         const sourceMessage = await tx.message.create({
           data: { threadId: thread.id, seq: 0, role: "user", authorUserId: userA, blocks: [] },
         });
         const row = await tx.run.create({
-          data: { ...data, trigger: "user", taskId: task.id, sourceMessageId: sourceMessage.id },
+          data: { ...data, trigger: "user", prompt: "test", sourceMessageId: sourceMessage.id },
         });
         await markPilotRuns(tx, Prisma.sql`r.id = ${row.id}`);
         const run = { ...row, sourceMessage, thread };

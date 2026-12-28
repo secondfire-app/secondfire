@@ -14,7 +14,9 @@ export * from "./artifacts/collections.js";
 export * from "./artifacts/migrate-boards-to-collections.js";
 export * from "./artifacts/page-shares.js";
 export * from "./billing/billing.js";
+export * from "./billing/billing-configuration.js";
 export * from "./billing/media-charges.js";
+export * from "./billing/media-holds.js";
 export * from "./billing/model-credit-cap.js";
 export * from "./billing/model-credit-grant.js";
 export * from "./billing/model-credits.js";
@@ -85,6 +87,7 @@ export * from "./models/voice-credentials.js";
 export * from "./pages/page-collaboration.js";
 export * from "./pages/page-images.js";
 export * from "./pages/page-reader-state.js";
+export * from "./pages/sidebar-pins.js";
 export * from "./runs/cancel-runs.js";
 export * from "./runs/chat-holding-runs.js";
 export * from "./runs/expire-stuck-run.js";
@@ -133,6 +136,11 @@ export * from "./threads/events.js";
 export * from "./threads/message-blocks.js";
 export * from "./threads/messages.js";
 export * from "./threads/queue-chat.js";
+export {
+  isPersonalCheckIn,
+  PROACTIVE_PREFIX,
+  STRATEGIC_INITIATIVE_NONCE_PREFIX,
+} from "./threads/run-analytics.js";
 export { callAnswerText, ringingCallForThread } from "./threads/secondfire-call-text.js"; // SECONDFIRE: data-levels
 export { settlePrivateWaitingQuestionsInTransaction } from "./threads/secondfire-single-turn-send.js"; // SECONDFIRE: single-turn-chat
 export {

@@ -94,6 +94,7 @@ async function runLoop(
     botId: "bot-1",
     threadId: "thread-1",
     taskId: "task-1",
+    prompt: "Finish the invoice",
     spaceId: "space-1",
     userId: "user-1",
     status: "queued" as string,
@@ -240,9 +241,6 @@ async function runLoop(
       })),
       findFirst: vi.fn(async () => null),
       count: vi.fn(async () => 0),
-    },
-    task: {
-      findUniqueOrThrow: vi.fn(async () => ({ id: run.taskId, prompt: "Finish the invoice" })),
     },
     computer: {
       updateMany: vi.fn(async () => ({ count: 1 })),

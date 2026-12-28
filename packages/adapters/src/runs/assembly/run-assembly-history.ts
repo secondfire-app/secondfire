@@ -27,7 +27,7 @@ import {
   selectCompactedHistory,
 } from "../../runtime/context/history-compaction.js";
 import { MAX_RECALLED_MEMORIES } from "../../runtime/context/history-compaction.prompt.js";
-import { sentImageNote } from "../../runtime/context/history-replay.prompt.js";
+import { sentCardsNote } from "../../runtime/context/history-replay.prompt.js";
 import {
   historySpeaker,
   loadSpacePeople,
@@ -64,23 +64,14 @@ function historyTurn(
   if (!runId) return {};
   if (transcript) return { turn: { runId, kind: "reply" } };
   const { blocks, intact } = readMessageBlocks(message);
-  if (!intact || blocks.length !== 1) return {};
-  const block = blocks[0]!;
+  if (!intact) return {};
   const outbound = { runId, kind: "outbound" } as const;
-  // Tools publish these alongside their result. Keep the visible description
-  // with the final reply without splitting the tool call from its result.
-  switch (block.kind) {
-    case "image":
-      // Keep attachment metadata out of the examples of what the bot wrote.
-      return { turn: outbound, notice: sentImageNote(block.name) };
-    case "bot_message_sent":
-    case "page":
-    case "file":
-    case "chart":
-    case "products":
-    case "app":
-      return { turn: outbound };
-  }
+  // Keep card metadata out of the examples of what the bot wrote.
+  const notice = sentCardsNote(blocks);
+  if (notice) return { turn: outbound, notice };
+  if (blocks.length !== 1) return {};
+  const block = blocks[0]!;
+  if (block.kind === "bot_message_sent") return { turn: outbound };
   // A display-only card contributes no message to the model. Steps can still
   // carry structured calls even without text.
   if (block.kind !== "steps" && !content.trim()) return { turn: outbound };
@@ -342,10 +333,11 @@ export async function loadTurnContext(
     peerMessage,
     routineInstructions,
     task,
+    teamChatAccess,
     thread,
   } = parts.records;
-  // Memory, the scratchpad and tickets hold text other members wrote, which a guest's turn never reads.
-  const savedContextHidden = nonOwnerChatRun || parts.records.spaceInsider === false; // SECONDFIRE: data-levels
+  const savedContextHidden =
+    (nonOwnerChatRun && teamChatAccess === "channel") || parts.records.spaceInsider === false; // SECONDFIRE: data-levels
   // Expand only the saved instructions. A watch's event data cannot select skills.
   const routinePrompt = task.routinePromptSnapshot
     ? task.prompt

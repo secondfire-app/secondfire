@@ -556,9 +556,8 @@ esac
           botId: bot.id,
           status: "failed",
         };
-        const task = await db.task.create({ data: { ...scope, prompt: "Errore finto." } });
         return db.run.create({
-          data: { ...scope, taskId: task.id, trigger: "user", error: "Errore di prova." },
+          data: { ...scope, prompt: "Errore finto.", trigger: "user", error: "Errore di prova." },
         });
       }
       const visibleFailure = await failedRun(groupThread.threadId);

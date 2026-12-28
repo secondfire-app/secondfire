@@ -64,7 +64,7 @@ import {
 import type { McpSession } from "./mcp-transport.js";
 import type { McpOAuthBroker, OAuthMaterial } from "./oauth/mcp-oauth.js";
 import { isGmailSend } from "./secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
-import { safeMcpRefusal } from "./secondfire-refusal.js"; // SECONDFIRE: mcp-refusal
+import { googleApiEnableMessage, safeMcpRefusal } from "./secondfire-refusal.js"; // SECONDFIRE: mcp-refusal
 import {
   expectedFailure,
   isRejectedTokenError,
@@ -114,7 +114,21 @@ const DISCOVERY_BACKOFF_MAX_MS = 5 * 60_000;
  * helps, but a failure that was only brief still gets another try. */
 const RECONNECT_BACKOFF_MS = 60 * 60_000;
 
-function discoveryErrorMessage(error: unknown, secrets: string[]) {
+function isJsonRpcResultBody(message: string): boolean {
+  const start = message.indexOf("{");
+  if (start === -1) return false;
+  try {
+    const parsed: unknown = JSON.parse(message.slice(start));
+    return (
+      isRecord(parsed) && parsed.jsonrpc === "2.0" && "result" in parsed && !("error" in parsed)
+    );
+  } catch {
+    return false;
+  }
+}
+
+// SECONDFIRE: mcp-refusal
+function discoveryErrorMessage(error: unknown, secrets: string[], endpoint?: string | null) {
   // The SDK includes the response body in the message but keeps the HTTP status separately.
   if (
     error instanceof StreamableHTTPError &&
@@ -122,6 +136,13 @@ function discoveryErrorMessage(error: unknown, secrets: string[]) {
     error.code >= 400 &&
     error.code < 600
   ) {
+    // Google's MCP gateway returns HTTP 403 with the public tools/list JSON-RPC result body
+    // when the backing Google Cloud API is disabled on the caller's project.
+    if (error.code === 403 && isJsonRpcResultBody(error.message)) {
+      return mcpApprovalProvider(endpoint) === "Google"
+        ? googleApiEnableMessage(endpoint)
+        : "HTTP 403: The server rejected access to this MCP endpoint.";
+    }
     return sanitizeConnectorError(`HTTP ${error.code}: ${error.message}`, secrets);
   }
   return sanitizeConnectorError(error, secrets);
@@ -463,7 +484,7 @@ export class McpConnector implements ConnectorProvider {
           ];
           const reason = this.sessions.isInstalling(key)
             ? "it is still installing its package; its tools will be available on a later turn"
-            : discoveryErrorMessage(error, secrets);
+            : discoveryErrorMessage(error, secrets, assignment.server.endpoint);
           // A single unavailable server must not hide tools from other connectors.
           // A cancelled run says nothing about the server.
           const expected = context.signal.aborted ? "unreachable" : expectedFailure(error);
@@ -906,7 +927,11 @@ export class McpConnector implements ConnectorProvider {
       // Discovery can reconnect while the failed session is still closing.
       const observedAt = new Date();
       if (shared) await this.sessions.evictOnFailure(key, error, context.signal);
-      return { status: "error", message: discoveryErrorMessage(error, secrets), observedAt };
+      return {
+        status: "error",
+        message: discoveryErrorMessage(error, secrets, server.endpoint),
+        observedAt,
+      };
     } finally {
       if (standalone) await closeEntry(standalone);
     }

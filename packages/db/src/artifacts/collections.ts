@@ -26,6 +26,7 @@ import { readJsonColumn } from "../database/json-column.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
+import { removeArchivedCollectionPins } from "../pages/sidebar-pins.js";
 import type { ThreadEvents } from "../threads/events.js";
 import { BOARD_COPY_KEY } from "./secondfire-board-copy.js"; // SECONDFIRE: install
 
@@ -411,11 +412,7 @@ export async function archiveCollection(
         },
       },
     });
-    if (archived) {
-      await tx.sidebarPin.deleteMany({
-        where: { spaceId: actor.spaceId, collectionId },
-      });
-    }
+    if (archived) await removeArchivedCollectionPins(tx, actor.spaceId, collectionId);
     return updated;
   });
   await events?.publishSpaceChange?.(actor.spaceId, "collections");

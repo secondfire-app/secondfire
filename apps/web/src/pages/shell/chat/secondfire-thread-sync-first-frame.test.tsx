@@ -15,7 +15,8 @@ vi.mock("@rakazo/core", async (original) => ({
   ...(await original<typeof import("@rakazo/core")>()),
   runThreadSubscription: vi.fn(async () => {}),
 }));
-vi.mock("../../../lib/query/query", () => ({
+vi.mock("../../../lib/query/query", async (original) => ({
+  ...(await original<typeof import("../../../lib/query/query")>()),
   queryClient: {
     getQueryData: vi.fn(() => undefined),
     setQueryData: vi.fn(),

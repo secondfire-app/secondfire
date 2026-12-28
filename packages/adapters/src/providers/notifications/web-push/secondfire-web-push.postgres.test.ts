@@ -110,11 +110,8 @@ it.skipIf(!process.env.VERIFY_DATABASE || !process.env.DATABASE_URL)(
       });
       const threadId = bot.thread!.id;
       const owner = { userId: b, spaceId: b, threadId, botId: bot.id };
-      const task = await system.task.create({
-        data: { ...owner, prompt: "Fixture", status: "running" },
-      });
       const run = await system.run.create({
-        data: { ...owner, taskId: task.id, status: "running", trigger: "user" },
+        data: { ...owner, prompt: "Fixture", status: "running", trigger: "user" },
       });
       const row = await system.message.create({
         data: {
