@@ -26,14 +26,27 @@ it("still turns off a computer that came on as a Stop ended the run", async () =
     stop.abort();
     return 0;
   };
+  const queued: string[] = [];
+  const prisma = {
+    $executeRaw,
+    $transaction: (act: (tx: unknown) => unknown) => act(prisma),
+  };
+  const jobs = {
+    enqueue: async () => void queued.push("queued"),
+    enqueueIn: async () => void queued.push("queued at birth"),
+    cancel: async () => void queued.push("cancelled"),
+  };
   const ctx = {
     runId: "run",
-    deps: { sandbox: { pageBrowser }, prisma: { $executeRaw } },
-    context: { signal: stop.signal },
+    run: { spaceId: "space", userId: "person", botId: "bot" },
+    deps: { sandbox: { pageBrowser }, prisma, jobs },
+    context: { signal: stop.signal, pilotBoot: "start" },
   } as unknown as RunContext;
   expect(await startPilotBrowser(ctx, computer as ComputerRef, "job")).toBe("off");
   expect(asked).toEqual([
     { command: "freefall_computer", on: "computer", live: true },
     { command: "freefall_pilot", on: "own", live: true },
   ]);
+  // Were this server to end meanwhile, another one would do it.
+  expect(queued).toEqual(["queued", "cancelled"]);
 });

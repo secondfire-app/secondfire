@@ -219,15 +219,64 @@ async function _pilot(operation, spec) {
     }
     return text;
   };
-  // What no picture may show: secret fields, and anything the helper cannot read into.
-  const covers = () => {
-    const boxes = [];
+  const inView = ([x, y, w, h]) =>
+    w > 0 && h > 0 && x < innerWidth && y < innerHeight && x + w > 0 && y + h > 0;
+  /** All that is written on the page, piece by piece where it stands, and what its fields and lists show. */
+  const written = () => {
+    const parts = [];
+    const shows = [];
+    for (const { node, at } of everything()) {
+      const roots = [node.ownerDocument.documentElement === node && node, node.shadowRoot];
+      for (const root of roots.filter(Boolean)) {
+        const pieces = [];
+        const walk = node.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        while (walk.nextNode())
+          if (!is(up.call(walk.currentNode), "script", "style")) pieces.push(walk.currentNode);
+        parts.push({ at, pieces, text: pieces.map(({ data }) => data).join("") });
+      }
+      const said = is(node, "select")
+        ? [node.selectedOptions[0]?.label]
+        : is(node, "input", "textarea", "img")
+          ? [node.value, node.placeholder, node.alt]
+          : [];
+      if (said.some(Boolean)) shows.push({ node, at, text: said.filter(Boolean).join("\n") });
+    }
+    return { parts, shows };
+  };
+  /** Where the page shows any of these words of its own. */
+  const showing = (words) => {
+    if (!words.length) return [];
+    const { parts, shows } = written();
+    const boxes = shows
+      .filter(({ text }) => words.some((word) => text.includes(word)))
+      .map(({ node, at }) => box(node, at));
+    for (const { at, pieces, text } of parts) {
+      let start = 0;
+      const starts = pieces.map(({ data }) => (start += data.length) - data.length);
+      const place = (offset) => {
+        const piece = starts.findLastIndex((from) => from <= offset);
+        return [pieces[piece], offset - starts[piece]];
+      };
+      for (const word of words)
+        for (let from = text.indexOf(word); from >= 0; from = text.indexOf(word, from + 1)) {
+          const range = pieces[0].ownerDocument.createRange();
+          range.setStart(...place(from));
+          const [last, offset] = place(from + word.length - 1);
+          range.setEnd(last, offset + 1);
+          for (const r of range.getClientRects())
+            boxes.push([r.left + at.x, r.top + at.y, r.width, r.height].map((n) => Math.round(n)));
+        }
+    }
+    return boxes;
+  };
+  // What no picture may show: secret fields, anything the helper cannot read into, and the words in `hide`.
+  const covers = (hide = []) => {
+    const boxes = showing(hide).filter(inView);
     const fields = [];
     for (const { node, at } of everything()) {
       if (!secret(node) && !closed(node)) continue;
-      const [x, y, w, h] = box(node, at);
-      if (w > 0 && h > 0 && x < innerWidth && y < innerHeight && x + w > 0 && y + h > 0)
-        (closed(node) ? boxes : fields).push([x, y, w, h]);
+      const area = box(node, at);
+      if (inView(area)) (closed(node) ? boxes : fields).push(area);
     }
     return {
       boxes: [...fields, ...boxes],
@@ -590,11 +639,15 @@ async function _pilot(operation, spec) {
 
   // ------------------------------------------------------------------------------ operations
   if (operation === "closed") return void state.closed.add(spec);
-  if (operation === "covers") return covers();
+  if (operation === "covers") return covers(spec.hide);
+  if (operation === "words") {
+    const { parts, shows } = written();
+    return [...parts, ...shows].map(({ text }) => text).join("\n");
+  }
 
   // A picture is used only if nothing it must hide moved while it was taken.
   if (operation === "view" || operation === "crop") {
-    const now = covers();
+    const now = covers(spec.hide);
     if (JSON.stringify(now) !== JSON.stringify(spec.covers)) return null;
     if (operation === "crop") {
       // The bot's own caret blinks: what the fields hold is compared as text instead. What the
@@ -655,7 +708,7 @@ async function _pilot(operation, spec) {
     if (gesture.kind === "scroll") return true;
     const { box: area } = read(gesture);
     if (!area) return false;
-    const now = covers();
+    const now = covers(spec.hide);
     const [before, after] = await Promise.all([
       picture(view),
       picture({ data: spec.data, boxes: now.boxes }),

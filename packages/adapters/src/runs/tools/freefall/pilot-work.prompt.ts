@@ -25,6 +25,7 @@ export const PILOT_ENDINGS = {
     "The site asks to sign in, and only the person can. The browser where they would have done it did not open, so this job is over. Do not do it with another tool. Tell the person to ask again in a few minutes.",
   after:
     "The person used Pilot's browser to sign in, and gave it back. Pilot goes on only in a new browser of its own, and could not get there, so this job is over. Pilot did nothing on the site after the person. Do not do it with another tool. Tell the person to ask again in a few minutes.",
+  led: "The person used Pilot's browser to sign in, and gave it back. Then the page of this job led to another site, so this job is over. Pilot read nothing there, and did nothing after the person. Tell the person. Starting over needs a new pilot_work call, with the address of the page where the work really starts.",
   long: "The message is too long, or too large, to be shown whole before a yes. Nothing was sent, and the page is closed. Give the person the text, and let them send it.",
   repeats:
     "Pilot could not make sure that the browser would send the message only once, so nothing was sent, and the page is closed. Give the person the text, and let them send it.",

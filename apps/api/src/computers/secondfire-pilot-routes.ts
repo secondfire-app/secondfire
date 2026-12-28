@@ -1,8 +1,9 @@
 import { findPilotStop, readPilotChat, readPilotSetting, switchPilot } from "@rakazo/adapters";
-import { createRepos, leavePilotSite, pilotHistory, pilotSignedInSites } from "@rakazo/db";
+import { createRepos, pilotHistory, pilotSignedInSites } from "@rakazo/db";
 import type { RouterContext } from "../routes/context.js";
 import { resolveThreadTarget } from "../threads/thread-target.js";
 import { secondfireFreefallRuleRoutes } from "./secondfire-freefall-rules.js";
+import { leaveSite } from "./secondfire-pilot-turn.js";
 
 export function secondfireComputerRoutes(ctx: RouterContext) {
   const { authed, deps } = ctx;
@@ -41,9 +42,7 @@ export function secondfireComputerRoutes(ctx: RouterContext) {
       }),
       leave: authed.pilot.leave.handler(async ({ context, input }) => {
         const { id: botId } = await createRepos(deps.prisma).getBot(context.actor, input.botId);
-        await deps.prisma.$transaction((tx) =>
-          leavePilotSite(tx, { ...context.actor, botId }, input.site),
-        );
+        await leaveSite(deps, context.actor, botId, input.site);
         return { ok: true as const };
       }),
       set: authed.pilot.set.handler(({ context, input }) =>

@@ -33,7 +33,7 @@ jobs:
     name: Docker computer replay
     runs-on: ubuntu-latest
     # SECONDFIRE: freefall-engine
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:

@@ -258,11 +258,14 @@ export async function keepPilotBrowser(
   return kept === 1;
 }
 
-/** The computer of this job is surely off. The job is over, or goes on in another one, not known yet. */
-export async function leavePilotBrowser(db: Tx, runId: string, job: string) {
+/**
+ * This computer of the job is surely off. The job is over, or goes on in another one, not known yet, and one that is
+ * known by now stays.
+ */
+export async function leavePilotBrowser(db: Tx, runId: string, job: string, id: string) {
   await db.$executeRaw`
     UPDATE secondfire_pilot_runs SET browser = jsonb_build_object('job', browser->'job')
-    WHERE run_id = ${runId} AND browser->>'job' = ${job}`;
+    WHERE run_id = ${runId} AND browser->>'job' = ${job} AND browser->>'id' = ${id}`;
 }
 
 /** Also once the job has no permission any more: its end has to find it. */
@@ -315,7 +318,7 @@ export async function pilotBrowserOn(
     LEFT JOIN secondfire_pilot_bots b ON b.bot_id = ${botId}
     LEFT JOIN LATERAL (
       SELECT p.browser - 'job' - 'person' AS browser, p.browser ? 'person' AS theirs, w.activation, w.run_id,
-        w.effect_id
+        w.effect_id, w.handed
       FROM pilot_work w JOIN secondfire_pilot_runs p ON p.run_id = w.run_id
       JOIN runs r ON r.id = w.run_id
       WHERE w.computer_id = ${computerId} AND w.user_id = ${userId} AND w.bot_id = b.bot_id
@@ -331,6 +334,7 @@ export async function pilotBrowserOn(
       WHERE e."runId" = j.run_id AND e.kind = 'pilot_work' AND e.status = 'intended'
         AND r.status = 'waiting_input' AND e.request #>> '{pilot,job}' = j.effect_id
         AND e.request #> '{pilot,signIn}' IS NOT NULL
+        AND j.handed IS DISTINCT FROM ${PILOT_HANDED.left}
         AND (e.request #>> '{pilot,expiresAt}')::float8 > EXTRACT(EPOCH FROM clock_timestamp()) * 1000
       LIMIT 1) t ON true`;
   const { spaceId, browser, activation, turn, theirs, runId, fence, expiresAt } = row!;

@@ -97,8 +97,9 @@ def front_site(browser, port):
 class PilotPage:
     """`gate`: this look is part of a gesture, on the connection that holds what the browser sends."""
 
-    def __init__(self, browser, port, sites, gate=None):
+    def __init__(self, browser, port, sites, gate=None, known=()):
         self.browser, self.port, self.sites, self.armed, self.gate = browser, port, sites, False, gate
+        self.known = gate.secrets if gate else set(known)
         self.target, self.url, self.site = front_site(browser, port)
         if not approved(self.site, sites):
             raise Elsewhere(self.site)
@@ -197,14 +198,20 @@ class PilotPage:
     def shot(self):
         return self.cdp("Page.captureScreenshot", {"format": "jpeg", "quality": 85})["data"]
 
+    def hide(self):
+        """What this page writes of how a site knows the browser. No picture shows it, as no text tells it."""
+        self.known |= pilot_kept.now(self.client)
+        return pilot_kept.said(self.ask("words"), self.known)
+
     def picture(self, operation, **spec):
         """A picture is good only if everything it must hide stayed where it was."""
         for _ in range(4):
-            covers = self.ask("covers")
+            hide = self.hide()
+            covers = self.ask("covers", hide=hide)
             if covers["zoom"] != 1:
                 raise NoPage()
-            found = self.ask(operation, covers=covers, data=self.shot(), **spec)
-            if found:
+            found = self.ask(operation, covers=covers, data=self.shot(), hide=hide, **spec)
+            if found and self.hide() == hide:
                 return found
             time.sleep(0.1)
         raise Changed()
@@ -421,7 +428,7 @@ def capture(page, args, check_input):
 def check(page, args, check_input):
     gesture = args["gesture"]
     if args.get("revision") is not None and not page.ask(
-            "same", gesture=gesture, revision=args["revision"], data=page.shot()):
+            "same", gesture=gesture, revision=args["revision"], hide=page.hide(), data=page.shot()):
         raise Changed()
     facts, found, seal = page.read(gesture)
     login = None
@@ -453,7 +460,7 @@ def act(page, args, check_input):
     if args.get("pin"):
         if not args.get("reopen") and page.pin(facts, found) != args["pin"]:
             raise Changed()
-    elif not page.ask("same", gesture=gesture, revision=args["revision"], data=page.shot()):
+    elif not page.ask("same", gesture=gesture, revision=args["revision"], hide=page.hide(), data=page.shot()):
         raise Changed()
     yes, talks = bool(args.get("pin")), bool(args.get("line"))
     draft, wire = page.draft(gesture, facts)
@@ -844,6 +851,7 @@ def step(browser, port, args, check_input, gate=None, known=set):
     since = args.get("since")
     try:
         check_input(0 if since is None else max(0, int(time.time() * 1000) - since))
+        told = () if gate else known()
         if gate:
             gate.open()
         if args.get("reopen"):
@@ -853,10 +861,10 @@ def step(browser, port, args, check_input, gate=None, known=set):
         elif args["op"] == "open":
             result = open_page(browser, port, args, check_input)
         else:
-            with contextlib.closing(PilotPage(browser, port, args["sites"], gate)) as page:
+            with contextlib.closing(PilotPage(browser, port, args["sites"], gate, () if gate else told)) as page:
                 result = (GESTURES if gate else LOOKS)[args["op"]](page, args, check_input)
         with contextlib.nullcontext(gate.client) if gate else contextlib.closing(page_secrets.connect(port)) as client:
-            result = pilot_kept.hidden(client, result, gate.secrets if gate else known())
+            result = pilot_kept.hidden(client, result, gate.secrets if gate else {*told, *known()})
         check_input(0)
         return dict(result, clock=int(time.time() * 1000))
     except (Changed, NoPage) as error:

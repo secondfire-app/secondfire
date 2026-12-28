@@ -47,6 +47,7 @@ import {
   endPilotWork,
   keepPilotBrowser,
   keepPilotSignIn,
+  leavePilotBrowser,
   leavePilotSite,
   pilotBrowser,
   pilotHistory,
@@ -363,8 +364,9 @@ describePostgres("A Pilot job on PostgreSQL", () => {
 
   const machine = {
     boot: "start-1",
-    /** Every computer that was turned on for a job, and why one is not. */
+    /** Every computer that was turned on for a job, and why one is not. No two have the same id. */
     on: [] as string[],
+    count: 0,
     refuses: undefined as "full" | "off" | undefined,
     onStart: undefined as (() => Promise<unknown>) | undefined,
     /** A supervisor of the version before, which refuses whatever it does not know. */
@@ -406,11 +408,11 @@ describePostgres("A Pilot job on PostgreSQL", () => {
           if (machine.old && command.says) throw new SandboxRequestRejectedError();
           if (pilotBoot !== machine.boot) throw new Error("Not the start of the bot's computer");
           if (command.off) {
-            machine.on = machine.on.filter((one) => one !== `pilot-${command.job}`);
+            machine.on = machine.on.filter((one) => !one.startsWith(`pilot-${command.job}-`));
             return { ok: false, error: "off" };
           }
           if (machine.refuses) return { ok: false, error: machine.refuses };
-          const id = `pilot-${command.job}`;
+          const id = `pilot-${command.job}-${++machine.count}`;
           machine.on.push(id);
           await machine.onStart?.();
           return {
@@ -426,7 +428,9 @@ describePostgres("A Pilot job on PostgreSQL", () => {
         case "freefall_boot":
           return { ok: true, boot: machine.boot };
         case "freefall_stop":
-          return { ok: true, stopped: true };
+          return command.check && machine.on.includes(computer.id)
+            ? { ok: false }
+            : { ok: true, stopped: true };
         case "freefall_pilot": {
           // Only the computer of this very job: never the bot's, never one that is off.
           const own = machine.on.at(-1);
@@ -439,7 +443,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
           // The supervisor answers no other.
           PilotPageCommandSchema.parse(command);
           const reply = await pilotPage(command);
-          if (command.op === "end") machine.on.pop();
+          if (command.op === "end") machine.on = machine.on.filter((one) => one !== own);
           return reply;
         }
         default:
@@ -513,11 +517,13 @@ describePostgres("A Pilot job on PostgreSQL", () => {
   const later = new Map<string, BackgroundJob>();
   const jobs = {
     enqueue: async (one: BackgroundJob) => void later.set(one.replaceKey!, one),
-    enqueueIn: job,
+    enqueueIn: async (_tx: unknown, one: BackgroundJob) => void later.set(one.replaceKey!, one),
     cancel: async (key: string) => void later.delete(key),
     cancelIn: job,
   };
-  const closing = () => [...later.values()].find(({ name }) => name === "pilot.close-browser");
+  type Closing = Extract<BackgroundJob, { name: "pilot.close-browser" }>;
+  const closing = () =>
+    [...later.values()].find((one): one is Closing => one.name === "pilot.close-browser");
   const work = async (runId: string) => {
     const executor = createRunExecutor({
       ...deps(),
@@ -1007,12 +1013,39 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect([machine.on, page.opened, await permits()]).toEqual([[], [], []]);
   });
 
+  it("asks again, also after this server, for every computer that nobody could turn off", async () => {
+    const again = (one: Closing) =>
+      runAsSystem("again", () => closePilotBrowserLater(deps(), one.payload));
+    engine.session = async (say) => {
+      // From when it is on, somebody is to turn it off. It is not in a hurry while the job goes on.
+      expect(closing()!.payload.browser?.id).toBe(machine.on[0]);
+      expect(closing()!.availableAt!.getTime()).toBeGreaterThan(Date.now() + 30 * 60_000);
+      machine.stuck = true;
+      await say(finished);
+    };
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(last()).toMatchObject({ ok: false, uncertain: true });
+    const left = closing()!;
+    expect(left.availableAt!.getTime()).toBeLessThan(Date.now() + 10_000);
+    await expect(again(left)).rejects.toMatchObject({ name: "RetryJobLaterError", held: true });
+    expect(machine.on).toHaveLength(1);
+    // It says all that it takes: the chat may be gone by then.
+    await system.$executeRaw`DELETE FROM secondfire_pilot_runs WHERE run_id = ${runId}`;
+    machine.stuck = false;
+    await again(left);
+    expect(machine.on).toEqual([]);
+  });
+
   it("keeps which computer a job has when that job asks for it once more", async () => {
     const runId = await upToSend();
     const job = (await permits())[0]!.effect_id;
     const own = await pilotBrowser(system, runId, job);
     expect(own).toBeDefined();
     expect(await keepPilotBrowser(system, runId, job)).toBe(true);
+    expect(await pilotBrowser(system, runId, job)).toEqual(own);
+    // Another one of it is gone, and says so late.
+    await leavePilotBrowser(system, runId, job, "another");
     expect(await pilotBrowser(system, runId, job)).toEqual(own);
   });
 
@@ -1027,7 +1060,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     await system.externalEffect.update({ where: { id: job }, data: { status: "executing" } });
     expect(await keepPilotBrowser(system, runId, job)).toBe(true);
     expect(await pilotBrowser(system, runId, job)).toBeUndefined();
-    machine.on = [`pilot-${job}`];
+    machine.on = [`pilot-${job}-1`];
     calls = [];
     await work(runId);
     expect([machine.on, page.opened, await permits()]).toEqual([[], [], []]);
@@ -3454,13 +3487,14 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       expect(page.opened).toEqual(["https://shop.example/orders", "https://shop.example/orders"]);
       const { calls: before } = engine;
       const pictures = page.clock;
+      const [theirs] = machine.on;
       expect(page.backs).toEqual([]);
       signsIn();
       await answer(runId, "allow");
       expect(engine.calls).toBe(before);
       expect(page.clock).toBeGreaterThan(pictures);
       // Their keyboard was off it before anything of Pilot came near.
-      expect(taken).toEqual([{ id: `pilot-${page.ends[0]}`, backs: 0 }]);
+      expect(taken).toEqual([{ id: theirs, backs: 0 }]);
       expect(page.backs).toEqual(["https://shop.example/orders"]);
       expect(page.did).toEqual([click(1)]);
       expect(last()).toMatchObject({ ok: true });
@@ -3470,6 +3504,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     });
 
     it("goes on in a new browser, which gets what this one site knows them by and nothing else", async () => {
+      // What a browser makes of it is where they are known.
+      calls = [{ task: "Prepara l'ordine 12", url: "https://shop.example/account/../orders" }];
       asksToSignIn();
       signsIn();
       const theirs = [{ name: "sid", value: "x", path: "/", secure: true, httpOnly: true }];
@@ -3488,7 +3524,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       await answer(runId, "allow");
       expect(noted).toBeDefined();
       // Theirs was gone before the next one was turned on.
-      expect(on).toEqual([[first]]);
+      expect(on).toEqual([[expect.any(String)]]);
+      expect(on[0]).not.toContain(first);
       expect(page.handed).toEqual([theirs]);
       expect(page.backs).toEqual(["https://shop.example/orders"]);
       expect(last()).toMatchObject({ ok: true });
@@ -3607,6 +3644,110 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       expect(await pilotSignedInSites(system, identity)).toEqual([]);
     });
 
+    it("asks again for a new one that nobody heard of and nobody could turn off", async () => {
+      asksToSignIn();
+      signsIn();
+      const runId = await asked();
+      machine.onStart = async () => {
+        machine.stuck = true;
+        throw new Error("The answer was lost");
+      };
+      await answer(runId, "allow");
+      expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.after });
+      expect(machine.on).toHaveLength(1);
+      const { payload } = closing()!;
+      expect(payload.browser).toBeUndefined();
+      machine.stuck = false;
+      await runAsSystem("again", () => closePilotBrowserLater(deps(), payload));
+      expect(machine.on).toEqual([]);
+    });
+
+    it("ends the job when the page leads to another site after them, and asks nothing more", async () => {
+      asksToSignIn();
+      signsIn();
+      const runId = await asked();
+      const before = page.did.length;
+      page.lands = OTHER;
+      await answer(runId, "allow");
+      expect(page.handed).toHaveLength(1);
+      expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.led });
+      expect(await pending(runId)).toBeUndefined();
+      expect([page.did.length, page.read.has(OTHER), machine.on]).toEqual([before, false, []]);
+      expect(await permits()).toEqual([]);
+    });
+
+    const together = [
+      "they are done",
+      "they skip it",
+      "their time is over",
+      "Stop",
+      "they leave the site",
+    ];
+    it.each(
+      together.flatMap((one, at) => together.slice(at + 1).map((other) => [one, other] as const)),
+    )("has one outcome when %s and %s come together", async (...both) => {
+      asksToSignIn();
+      signsIn();
+      const runId = await asked();
+      const { messageId, card } = await pending(runId);
+      const { spaceId, threadId, userId } = identity;
+      const says = (value: string, expired?: true) =>
+        answerRunInput(system, {
+          ...{ spaceId, threadId, runId, messageId, approvalEffectId: card.approvalEffectId },
+          ...{ answeredByUserId: userId, answer: value, expired },
+        });
+      const ways: Record<string, () => Promise<unknown>> = {
+        "they are done": () => says("allow"),
+        "they skip it": () => says("deny"),
+        "their time is over": () => says("deny", true),
+        Stop: () => stopThreadRuns(deps(), actor() as never, { kind: "bot", ...identity }),
+        "they leave the site": async () => {
+          const left = await leave();
+          expect(left.map(({ browser }) => browser.id)).toEqual(machine.on);
+          if (left[0]?.card) await says("deny");
+        },
+      };
+      const told = results.length;
+      await Promise.allSettled(both.map((one) => ways[one]!()));
+      const { status } = await work(runId);
+      // Whoever else had it to do comes after all of it.
+      for (const one of later.values())
+        if (one.name === "pilot.close-browser")
+          await runAsSystem("late", () => closePilotBrowserLater(deps(), one.payload));
+      expect(machine.on).toEqual([]);
+      expect(await permits()).toEqual([]);
+      const stopped = status === "cancelled";
+      if (!both.includes("Stop")) expect(stopped).toBe(false);
+      // The card of a task that was stopped takes no answer any more, as every other.
+      if (stopped) await says("allow");
+      else expect(await pending(runId)).toBeUndefined();
+      expect((await system.run.findUniqueOrThrow({ where: { id: runId } })).status).toBe(status);
+      expect(results.length - told).toBe(stopped ? 0 : 1);
+      // Pilot goes on only on their word that they are done, and not once they left.
+      const { status: said } = await system.externalEffect.findUniqueOrThrow({
+        where: { id: card.approvalEffectId! },
+      });
+      if (stopped || said === "denied" || both.includes("they leave the site"))
+        expect([page.handed, page.did, await tablesWith(sealedAs(COOKIE))]).toEqual([[], [], []]);
+      else expect(page.handed).toHaveLength(1);
+    });
+
+    it("tells the windows to look again once their browser is gone, and not before", async () => {
+      asksToSignIn();
+      signsIn();
+      await system.computer.update({ where: { id: computerId }, data: { state: "running" } });
+      const runId = await asked();
+      const told = () =>
+        system.event.count({ where: { botId: identity.botId, type: "computer.status" } });
+      const before = await told();
+      page.onBack = async () => {
+        expect(await told()).toBe(before);
+        page.asks = false;
+      };
+      await answer(runId, "allow");
+      expect(await told()).toBe(before + 1);
+    });
+
     it("tries no saved login after them, not even one that is there by now", async () => {
       asksToSignIn();
       const runId = await asked();
@@ -3632,10 +3773,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
         expect(await card()).toEqual({ site: SHOP });
         expect(last()).toMatchObject({ also: [PILOT_ENDED.open] });
         expect(JSON.stringify(last().error)).not.toMatch(/closed/);
-        const { payload, availableAt } = closing() as Extract<
-          BackgroundJob,
-          { name: "pilot.close-browser" }
-        >;
+        const { payload, availableAt } = closing()!;
         expect(availableAt!.getTime()).toBeLessThan(Date.now() + 10_000);
         const again = () => runAsSystem("again", () => closePilotBrowserLater(deps(), payload));
         await expect(again()).rejects.toMatchObject({ name: "RetryJobLaterError", held: true });
@@ -3651,15 +3789,15 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       signsIn();
       const runId = await asked();
       let on: string[] = [];
+      const { payload } = closing()!;
       page.starts = async () => {
-        const { effect_id: job } = (await permits())[0]!;
-        const until = Date.now() + 60_000;
-        await runAsSystem("late", () => closePilotBrowserLater(deps(), { runId, job, until }));
+        await runAsSystem("late", () => closePilotBrowserLater(deps(), payload));
         on = [...machine.on];
       };
       await answer(runId, "allow");
       expect(on).toHaveLength(1);
       expect(last()).toMatchObject({ ok: true });
+      expect((await cards(runId)).at(-1)!.card.pilotSignIn).toEqual({ site: SHOP });
     });
 
     it("keeps nothing when they leave the site during their turn, and goes no further", async () => {
@@ -3855,12 +3993,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       page.lands = OTHER;
       page.holds = [session("biscotto-dopo-1")];
       await answer(runId, "allow");
-      // The other site asks for a yes of its own, and the job goes on there.
-      page.asks = false;
-      engine.session = async (say) => {
-        await say(finished);
-      };
-      await answer(runId, "allow");
+      expect(await pending(runId)).toBeUndefined();
       vi.mocked(secretStore.load).mockRestore();
       expect(page.backs).toHaveLength(2);
       expect(machine.on).toEqual([]);

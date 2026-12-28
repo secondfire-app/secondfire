@@ -50,6 +50,8 @@ const JOB_LABEL = "secondfire.pilotJob";
 const MOST_S = 35 * 60;
 /** How much longer than the person's ten minutes their browser is there: what they gave back at the last moment counts. */
 const LATE_MS = 20_000;
+/** How long a computer has from when its end is asked for: to close every page, pass the files and go off. */
+const END_MS = 100_000;
 const GONE_MS = 10_000;
 /** A start that Docker does not finish by then failed, and nobody waits for it any more. */
 const START_MS = 45_000;
@@ -115,8 +117,11 @@ const ties = new Map<
   { key: string; boot?: string; stream: NodeJS.ReadWriteStream & { destroy(): void } }
 >();
 
-/** When a browser that the person has to themselves goes off, by container, whoever is left to ask for it. */
-const turns = new Map<string, NodeJS.Timeout>();
+/**
+ * When a computer goes off, by container, whoever is left to ask for it. Only Docker's word that this very one is gone
+ * takes it away. `asked`: its end is on the way, and a second word of it gives no more time.
+ */
+const limits = new Map<string, { timer: NodeJS.Timeout; asked: boolean }>();
 
 const answered = () => AbortSignal.timeout(CHECK_ANSWER_MS);
 const labelled = (labels: Labels) =>
@@ -157,11 +162,12 @@ async function remove(named: string) {
       },
     });
   }
+  clearTimeout(limits.get(id)?.timer);
+  limits.delete(id);
   forget(id);
 }
 
 function forget(id: string) {
-  endPilotTurn(id);
   const tie = ties.get(id);
   ties.delete(id);
   tie?.stream.destroy();
@@ -187,9 +193,11 @@ async function turnOff(labels: Labels) {
 async function tidyOnce() {
   const asked = [...begun.keys()].filter((key) => !jobs.has(key));
   const owner = await ownerNow();
-  const left = (await labelled({ [OWNER_LABEL]: owner })).filter(
-    ({ Labels }) => !jobs.has(keyOf(Labels)),
-  );
+  const left = (await labelled({ [OWNER_LABEL]: owner })).filter(({ Id, Labels }) => {
+    const has = jobs.get(keyOf(Labels));
+    // Until Docker says which one it created, any of this job may be it.
+    return !has || (has.id !== undefined && has.id !== Id);
+  });
   for (const [id, { key }] of ties) if (jobs.get(key)?.id !== id) forget(id);
   const removed = await Promise.allSettled(left.map(({ Id }) => remove(Id)));
   const networks = await dockerRead(
@@ -274,33 +282,32 @@ export const pilotBrowserBeside = async (beside: Beside) =>
 export const stopPilotBrowser = async (beside: Beside) =>
   turnOff(labelsOf(await ownerNow(), beside));
 
+function goesOffIn(id: string, ms: number, asked: boolean) {
+  clearTimeout(limits.get(id)?.timer);
+  const over = () => void bestEffort("turn off Pilot's computer in time", endPilotBrowser(id));
+  limits.set(id, { timer: setTimeout(over, ms).unref(), asked });
+}
+
 /** From here on the person has this browser to themselves, for no longer than that. */
-export function beginPilotTurn(id: string, left: number) {
-  endPilotTurn(id);
-  const over = () => {
-    const key = ties.get(id)?.key;
-    if (key) jobs.delete(key);
-    void tidy();
-  };
-  turns.set(id, setTimeout(over, left + LATE_MS).unref());
+export const beginPilotTurn = (id: string, left: number) => goesOffIn(id, left + LATE_MS, false);
+
+/** Somebody asks for its end. What was asked for in time may finish, and it goes off also when that never does. */
+export function pilotEndAsked(id: string) {
+  if (!limits.get(id)?.asked) goesOffIn(id, END_MS, true);
 }
 
-/** Somebody asks for its end by now, or it is gone. */
-export function endPilotTurn(id: string) {
-  clearTimeout(turns.get(id));
-  turns.delete(id);
-}
-
-/** The end of a job, once `isPilotComputer` said that this is its computer. */
-export const endPilotBrowser = async (id: string) => {
-  const info = await inspect(docker.getContainer(id), answered());
-  if (info) jobs.delete(keyOf(info.Config.Labels));
+/**
+ * The end of one computer, once `isPilotComputer` said that it is Pilot's: this very one, never another of the same
+ * job. When Docker does not do it now, it is asked again until it did.
+ */
+export async function endPilotBrowser(id: string) {
+  for (const [key, one] of jobs) if (one.id === id) jobs.delete(key);
   try {
     await remove(id);
   } finally {
     void tidy();
   }
-};
+}
 
 /** Turns off the computer of a job whose start nobody heard the end of. A start that comes after this is refused. */
 export async function dropPilotBrowser(

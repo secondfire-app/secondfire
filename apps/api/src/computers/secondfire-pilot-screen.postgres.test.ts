@@ -1,12 +1,19 @@
 import { randomBytes } from "node:crypto";
 import { createRouterClient } from "@orpc/server";
-import type { ComputerRef } from "@rakazo/adapter-kit";
+import type { BackgroundJob, ComputerRef } from "@rakazo/adapter-kit";
 import { FakeSandboxProvider } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { SCREEN_TARGET_ENDPOINT, SCREEN_VISITOR_HEADER } from "@rakazo/core/node/screen-capability";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, createThreadEvents, pilotHistory, setBotAccess } from "@rakazo/db";
+import {
+  asSystem,
+  createDb,
+  createThreadEvents,
+  leavePilotSite,
+  pilotHistory,
+  setBotAccess,
+} from "@rakazo/db";
 import { Hono } from "hono";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
@@ -37,6 +44,8 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
     let system: PrismaClient;
     /** Every statement the server ran on the database. */
     let statements = 0;
+    /** What was left to do together with a change. */
+    let later: BackgroundJob[] = [];
     /** Each computer a screen or a picture was asked of. */
     let asked: string[];
     const sandbox = new FakeSandboxProvider();
@@ -67,7 +76,11 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
           prisma: app.prisma,
           env: { screenProxySecret: secret, webOrigin: "https://app.example" },
           events: createThreadEvents(app.prisma),
-          jobs: { enqueue: async () => {}, cancel: async () => {} },
+          jobs: {
+            enqueue: async () => {},
+            enqueueIn: async (_tx: unknown, job: BackgroundJob) => void later.push(job),
+            cancel: async () => {},
+          },
           sandbox,
         } as unknown as RouterDeps),
         { context: { actor, sessionId: signIn(userId), browserSessionCookie: signIn(userId) } },
@@ -483,6 +496,7 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
         expect((await api.computer.preview({ botId })).image).toBeNull();
         expect(asked).toEqual([]);
         await expect(records()).rejects.toMatchObject({ code: "CONFLICT" });
+        expect(await look(owner)).toEqual({ url: null, asked: [] });
         await system.$executeRaw`
         UPDATE secondfire_pilot_runs SET browser = browser - 'person' WHERE run_id = ${runId}`;
         expect((await api.computer.preview({ botId })).image).toContain("base64");
@@ -491,6 +505,56 @@ describe.skipIf(!process.env.VERIFY_DATABASE || !runtimeUrl || !migrationUrl)(
         await over();
       },
     );
+
+    it("lets nobody watch it from the first moment, not even on a link that is open already", async () => {
+      const over = await working(owner);
+      const { url } = await look(owner);
+      expect(await opens(url)).toBe(200);
+      await over();
+      const theirs = await theirTurn(owner);
+      expect(await opens(url)).toBe(403);
+      expect(await look(owner)).toEqual({ url: null, asked: [] });
+      // With their hands on it, it is theirs all the same.
+      await client(owner).computer.takeover({ botId });
+      expect((await drive(owner)).asked).toEqual([PILOT]);
+      expect(await look(owner)).toEqual({ url: null, asked: [] });
+      expect((await look(colleague)).asked).toEqual([shared]);
+      await client(owner).computer.release({ botId, reason: "skipped" });
+      await theirs.over();
+    });
+
+    it("ends their turn at once when they leave the site they are signing in to", async () => {
+      const { over, runId, answered } = await theirTurn(owner);
+      const site = "https://posta.example";
+      await system.$executeRaw`UPDATE pilot_work SET sites = ARRAY[${site}] WHERE run_id = ${runId}`;
+      await client(owner).computer.takeover({ botId });
+      const { url } = await drive(owner);
+      expect(await opens(url)).toBe(200);
+      later = [];
+      // Another site changes nothing, nor does a colleague who leaves the same one.
+      await client(owner).pilot.leave({ botId, site: "https://shop.example" });
+      await client(colleague).pilot.leave({ botId, site });
+      expect([await opens(url), later, await answered()]).toEqual([200, [], "intended"]);
+      // From that very moment, also before anybody answers their card or closes it.
+      await system.$transaction((tx) =>
+        leavePilotSite(tx, { spaceId, userId: owner, botId }, site),
+      );
+      expect([await opens(url), await answered()]).toEqual([403, "intended"]);
+      await client(owner).pilot.leave({ botId, site });
+      expect(await opens(url)).toBe(403);
+      expect(await answered()).toBe("denied");
+      // The job is over with that answer: from here on there is only the bot's screen.
+      expect((await look(owner)).asked).toEqual([shared]);
+      expect(later).toEqual([
+        expect.objectContaining({
+          name: "pilot.close-browser",
+          payload: expect.objectContaining({ runId, browser: ON, person: true }),
+        }),
+      ]);
+      expect(later[0]!.availableAt!.getTime()).toBeLessThanOrEqual(Date.now());
+      await client(owner).computer.release({ botId });
+      await over();
+    });
 
     it("skips it from the window, and answers nothing for anybody else", async () => {
       const { over, runId, answered } = await theirTurn(owner);

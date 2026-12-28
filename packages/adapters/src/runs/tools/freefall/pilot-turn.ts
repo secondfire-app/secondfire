@@ -1,16 +1,10 @@
 import type { ComputerRef } from "@rakazo/adapter-kit";
 import type { PilotEnded, PilotTheirs, PilotWork } from "@rakazo/contracts";
 import { PILOT_TURN_MS } from "@rakazo/contracts";
-import {
-  leavePilotBrowser,
-  pausePilotWork,
-  pilotBrowser,
-  pilotTurnTaken,
-  pilotWorkGrant,
-} from "@rakazo/db";
+import { pausePilotWork, pilotBrowser, pilotTurnTaken, pilotWorkGrant } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import type { RunContext } from "../../assembly/run-context.js";
-import { dropPilotBrowser, pilotRef, startPilotBrowser } from "./pilot-browser.js";
+import { closePilotBrowser, pilotClosing, pilotRef, startPilotBrowser } from "./pilot-browser.js";
 import { closePersonBrowser, closePilotJob, endPilotJob, freeScreen } from "./pilot-end.js";
 import type { Page, PilotOutcome, Seen } from "./pilot-session.js";
 import { openForPerson, pilotPage } from "./pilot-session.js";
@@ -18,10 +12,13 @@ import type { PilotEnding } from "./pilot-work.prompt.js";
 
 type Work = { ctx: RunContext; computer: ComputerRef; id: string; work: PilotWork };
 
+/** The job is over, and its next computer did not start as far as anybody heard. */
 const dropUnheard = (ctx: RunContext, computer: ComputerRef, job: string) =>
-  bestEffort(
-    "turn off a computer of Pilot that never answered",
-    dropPilotBrowser(ctx.deps, computer, job, ctx.context),
+  closePilotBrowser(
+    ctx.deps,
+    pilotClosing({ ...ctx.run, id: ctx.runId }, job, {
+      ...{ computer, boot: ctx.context.pilotBoot!, person: false },
+    }),
   );
 
 /** Whether the job stopped because a site asks to sign in. */
@@ -52,7 +49,6 @@ export async function personTurn(
   const run = { ...ctx.run, id: ctx.runId };
   const ended = await endPilotJob(ctx.deps, run, job, { files: true, pause: true });
   if (!ended.sure || ended.leaked) return { outcome: { ending }, ended };
-  await leavePilotBrowser(prisma, ctx.runId, job);
   if (await startPilotBrowser(ctx, computer, job, true)) {
     await dropUnheard(ctx, computer, job);
     await closePilotJob(prisma, ctx.runId, job);
