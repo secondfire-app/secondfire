@@ -5,18 +5,36 @@ import {
   SCREEN_TARGET_ENDPOINT,
   SCREEN_VISITOR_HEADER,
 } from "@secondfire/core/node/screen-capability";
+import type {
+  PilotScreenAnswer,
+  PilotScreenUse,
+} from "@secondfire/core/node/secondfire-pilot-screen";
+import { SCREEN_TICKET_PARAM } from "@secondfire/core/node/secondfire-pilot-screen";
 
 const KEYS = { Tab: 0xff09, Enter: 0xff0d, F9: 0xffc6 };
 /** Between two keys, as fast as a person writes. */
 const KEY_MS = 30;
 
 /**
- * Where a screen link leads now, asked as the web server asks. Nothing when it is refused. `cookie`: of the browser
- * that opens the page of the screen. Without it this is about the connection that page then opens.
+ * Where a screen link leads, asked as the web server asks: for its page, opened with the cookie of a browser, and
+ * then for the connection of that page. Nothing when either is refused.
  */
-export async function screenTarget(server: string, link: string, cookie?: string) {
+export async function screenTarget(server: string, link: string, cookie: string) {
   const url = new URL(link);
-  const at = cookie === undefined ? new URL(url.searchParams.get("path")!, url) : url;
+  const page = await asked(server, url, "page", cookie);
+  if (!page?.ticket) return;
+  const socket = new URL(url.searchParams.get("path")!, url);
+  socket.searchParams.set(SCREEN_TICKET_PARAM, page.ticket);
+  return asked(server, socket, "socket");
+}
+
+/** Whether a connection that is open on this link may stay so. */
+export const screenHolds = async (server: string, link: string) => {
+  const url = new URL(link);
+  return Boolean(await asked(server, new URL(url.searchParams.get("path")!, url), "recheck"));
+};
+
+async function asked(server: string, at: URL, use: PilotScreenUse, cookie?: string) {
   const reply = await fetch(`${server}${SCREEN_TARGET_ENDPOINT}`, {
     method: "POST",
     headers: {
@@ -24,9 +42,9 @@ export async function screenTarget(server: string, link: string, cookie?: string
       "content-type": "application/json",
       ...(cookie && { [SCREEN_VISITOR_HEADER]: cookie }),
     },
-    body: JSON.stringify({ path: at.pathname + at.search }),
+    body: JSON.stringify({ path: at.pathname + at.search, use }),
   });
-  return reply.ok ? ((await reply.json()) as ScreenProxyTarget) : undefined;
+  return reply.ok ? ((await reply.json()) as ScreenProxyTarget & PilotScreenAnswer) : undefined;
 }
 
 /**
