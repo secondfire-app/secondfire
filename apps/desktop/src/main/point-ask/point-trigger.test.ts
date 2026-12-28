@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { swayMessage, swayReader } from "./linux.js";
 import { lineReader, startPointTrigger } from "./point-trigger.js";

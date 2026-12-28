@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { googlePlaySubscriptionsUrl } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import { googlePlaySubscriptionsUrl } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { notifyManager } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act, useEffect } from "react";

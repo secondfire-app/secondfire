@@ -2595,7 +2595,7 @@ model Computer {
   homeBackupPendingAt     DateTime?
   /// Last oversized portable export. Only opportunistic run saves respect the retry deadline.
   homeSaveLimit           Json?
-  /// When a damaged system last made Rakazo stop and start the computer by itself. Tried once
+  /// When a damaged system last made Secondfire stop and start the computer by itself. Tried once
   /// until a later save shows the computer works again.
   autoRecoveredAt         DateTime?
   /// The machine at `providerRef` came from a start whose restore never finished, so it holds no

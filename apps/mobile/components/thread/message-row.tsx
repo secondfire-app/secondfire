@@ -1,16 +1,16 @@
 import { useLingui } from "@lingui/react/macro";
-import { markdownCodeBlocks } from "@rakazo/chat-ui/native";
-import { canSwipeToReply } from "@rakazo/chat-ui/reply-swipe";
-import { UserMarkdownContext, useUserMarkdown } from "@rakazo/chat-ui/user-markdown";
+import { markdownCodeBlocks } from "@secondfire/chat-ui/native";
+import { canSwipeToReply } from "@secondfire/chat-ui/reply-swipe";
+import { UserMarkdownContext, useUserMarkdown } from "@secondfire/chat-ui/user-markdown";
 import type {
   BotAvatarSet,
   CardAnswer,
   LoginFieldInput,
   MessageBlock,
   MessageReaction,
-} from "@rakazo/contracts";
-import { canReactToThreadMessage, MESSAGE_REACTIONS } from "@rakazo/contracts";
-import type { ChildBotBlock, PeerExchange } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { canReactToThreadMessage, MESSAGE_REACTIONS } from "@secondfire/contracts";
+import type { ChildBotBlock, PeerExchange } from "@secondfire/core";
 import {
   blocksWithoutQuoteComments,
   canMarkMessageUnread,
@@ -23,10 +23,10 @@ import {
   selectableMessageText,
   skippableMessageImages,
   speechFromBlocks,
-} from "@rakazo/core";
-import { imageSkipActionLabel, skippedImageLabel } from "@rakazo/i18n/image-skip";
-import { bestEffort } from "@rakazo/logging/best-effort";
-import { typeScale } from "@rakazo/ui-tokens";
+} from "@secondfire/core";
+import { imageSkipActionLabel, skippedImageLabel } from "@secondfire/i18n/image-skip";
+import { bestEffort } from "@secondfire/logging/best-effort";
+import { typeScale } from "@secondfire/ui-tokens";
 import * as Clipboard from "expo-clipboard";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GestureResponderEvent, LayoutChangeEvent } from "react-native";

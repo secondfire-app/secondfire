@@ -6,16 +6,16 @@ import type {
   MessagingInboundMessage,
   MessagingSurface,
   TeamChatInboundMessage,
-} from "@rakazo/adapter-kit";
-import { teamChatEngageJobKey } from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
+import { teamChatEngageJobKey } from "@secondfire/adapter-kit";
 import {
   GraphileJobPublisher,
   MessagingDelivery,
   TeamChat,
   teamChatMirrorLeaseKey,
-} from "@rakazo/adapters";
-import { deferred as held } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapters";
+import { deferred as held } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   contentEncryptionOf,
@@ -27,7 +27,7 @@ import {
   provisionMessagingIdentity,
   runAsSystem,
   sendUserMessage as sendUserMessageTo,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { storeInboundAttachment } from "../content/artifacts.js";

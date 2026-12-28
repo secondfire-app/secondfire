@@ -1,6 +1,6 @@
-import { secondfireMobileReturns } from "@rakazo/contracts";
-import { isSecondfirePilot } from "@rakazo/core";
-import { DESKTOP_SCHEME, LEGACY_DESKTOP_SCHEME } from "@rakazo/core/desktop-scheme";
+import { secondfireMobileReturns } from "@secondfire/contracts";
+import { isSecondfirePilot } from "@secondfire/core";
+import { DESKTOP_SCHEME, LEGACY_DESKTOP_SCHEME } from "@secondfire/core/desktop-scheme";
 
 export function secondfireSsoReturns(): URL[] {
   if (!isSecondfirePilot()) return [];

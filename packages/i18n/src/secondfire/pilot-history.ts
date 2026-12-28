@@ -1,7 +1,7 @@
 import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
-import type { MessageBlock, PilotHistoryEntry } from "@rakazo/contracts";
-import { pilotSite } from "@rakazo/contracts";
+import type { MessageBlock, PilotHistoryEntry } from "@secondfire/contracts";
+import { pilotSite } from "@secondfire/contracts";
 
 export function pilotHistoryTitle(count: number) {
   return plural(count, { one: "# Pilot action", other: "# Pilot actions" });

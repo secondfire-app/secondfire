@@ -21,12 +21,12 @@ import type {
   JobPublisher,
   SandboxProvider,
   SemanticMemoryProvider,
-} from "@rakazo/adapter-kit";
-import { SandboxDamagedError } from "@rakazo/adapter-kit";
-import { browserProfilePathForScreen } from "@rakazo/core/node/desktop-runtime";
-import { deferred } from "@rakazo/core/test-async";
-import type { createRepos, PrismaClient } from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { SandboxDamagedError } from "@secondfire/adapter-kit";
+import { browserProfilePathForScreen } from "@secondfire/core/node/desktop-runtime";
+import { deferred } from "@secondfire/core/test-async";
+import type { createRepos, PrismaClient } from "@secondfire/db";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { describe, expect, it, vi } from "vitest";
 import { BrowserStoppedReleaseError } from "../computers/screens/computer-screens.js";
 import { LocalAgentHomeStore } from "../storage/home.js";
@@ -153,7 +153,7 @@ describe("spawned bot creation", () => {
         threadId: "thread-2",
       };
     });
-    const createReposSpy = vi.spyOn(await import("@rakazo/db"), "createRepos").mockReturnValue({
+    const createReposSpy = vi.spyOn(await import("@secondfire/db"), "createRepos").mockReturnValue({
       createBot,
     } as unknown as ReturnType<typeof createRepos>);
 

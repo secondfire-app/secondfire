@@ -4,11 +4,11 @@ import type {
   SandboxProvider,
   UnreferencedMachine,
   UnreferencedMachineRecords,
-} from "@rakazo/adapter-kit";
-import { machineCleanupJob, machineCleanupJobKey } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { machineCleanupJob, machineCleanupJobKey } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 
 /** One try's provider budget; the queue's backoff spaces the tries. */
 const ATTEMPT_MS = 30_000;

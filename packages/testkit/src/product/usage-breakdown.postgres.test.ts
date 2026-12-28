@@ -1,8 +1,8 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { UsageBreakdown, UsageBreakdownInput, UsageSummary } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { UsageBreakdown, UsageBreakdownInput, UsageSummary } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionCookieHeader } from "../index.js";
 import { asSystem } from "../system-db.js";
@@ -27,7 +27,7 @@ describeBreakdown("usage.breakdown", () => {
 
   beforeAll(async () => {
     dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-usage-breakdown-"));
-    const { createApp } = await import("@rakazo/api/app");
+    const { createApp } = await import("@secondfire/api/app");
     const handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
       dataDir,
@@ -53,7 +53,7 @@ describeBreakdown("usage.breakdown", () => {
   afterEach(() => vi.useRealTimers());
 
   it("attributes usage to bots, counts a run once across its subagents and honours every filter", async () => {
-    const cookie = await signup(app, `usage-breakdown-${stamp}@rakazo.test`, "Breakdown");
+    const cookie = await signup(app, `usage-breakdown-${stamp}@secondfire.test`, "Breakdown");
     const create = (name: string) =>
       rpc<{ id: string }>(app, cookie, "bots/create", {
         name,
@@ -118,7 +118,7 @@ describeBreakdown("usage.breakdown", () => {
     });
     await rpc(app, cookie, "bots/remove", { botId: gone.id, deleteMemories: false });
 
-    const other = await signup(app, `usage-breakdown-other-${stamp}@rakazo.test`, "Other");
+    const other = await signup(app, `usage-breakdown-other-${stamp}@secondfire.test`, "Other");
     const otherBot = await rpc<{ id: string }>(app, other, "bots/create", {
       name: "Elsewhere",
       title: "",
@@ -343,7 +343,11 @@ describeBreakdown("usage.breakdown", () => {
   }, 150000);
 
   it("splits usage by the routine that started each run", async () => {
-    const cookie = await signup(app, `usage-breakdown-routine-${stamp}@rakazo.test`, "Routines");
+    const cookie = await signup(
+      app,
+      `usage-breakdown-routine-${stamp}@secondfire.test`,
+      "Routines",
+    );
     const bot = await rpc<{ id: string }>(app, cookie, "bots/create", {
       name: "Brief",
       title: "",
@@ -434,7 +438,7 @@ describeBreakdown("usage.breakdown", () => {
   });
 
   it("adds up every Space the member belongs to, and narrows to one on request", async () => {
-    const cookie = await signup(app, `usage-spaces-${stamp}@rakazo.test`, "Spaces");
+    const cookie = await signup(app, `usage-spaces-${stamp}@secondfire.test`, "Spaces");
     const bot = await rpc<{ id: string }>(app, cookie, "bots/create", {
       name: "Home bot",
       title: "",
@@ -444,7 +448,7 @@ describeBreakdown("usage.breakdown", () => {
     });
     const home = await prisma.thread.findFirstOrThrow({ where: { botId: bot.id } });
     const work = await rpc<{ id: string }>(app, cookie, "spaces/create", { name: "Work" });
-    const stranger = await signup(app, `usage-spaces-other-${stamp}@rakazo.test`, "Stranger");
+    const stranger = await signup(app, `usage-spaces-other-${stamp}@secondfire.test`, "Stranger");
     const elsewhere = await rpc<{ id: string }>(app, stranger, "spaces/create", { name: "Theirs" });
     const call = (spaceId: string, userId: string, tokens: number) => ({
       spaceId,
@@ -473,7 +477,7 @@ describeBreakdown("usage.breakdown", () => {
   });
 
   it("counts own-key media in cost and models without making token or cost totals unknown", async () => {
-    const cookie = await signup(app, `usage-media-${stamp}@rakazo.test`, "Media");
+    const cookie = await signup(app, `usage-media-${stamp}@secondfire.test`, "Media");
     const bot = await rpc<{ id: string }>(app, cookie, "bots/create", {
       name: "Painter",
       title: "",
@@ -537,7 +541,7 @@ describeBreakdown("usage.breakdown", () => {
 
   it("keeps a month's known totals when one of its days had only unpriced media or failed calls", async () => {
     vi.setSystemTime(new Date("2026-05-15T12:00:00.000Z"));
-    const cookie = await signup(app, `usage-media-month-${stamp}@rakazo.test`, "Monthly");
+    const cookie = await signup(app, `usage-media-month-${stamp}@secondfire.test`, "Monthly");
     const bot = await rpc<{ id: string }>(app, cookie, "bots/create", {
       name: "Monthly",
       title: "",
@@ -598,7 +602,11 @@ describeBreakdown("usage.breakdown", () => {
   ])("cuts today and day buckets at midnight in %s", async (timezone, hours) => {
     vi.setSystemTime(new Date("2026-01-31T09:59:30.000Z"));
     const offset = hours * 60 * 60 * 1000;
-    const cookie = await signup(app, `usage-breakdown-tz-${stamp}-${hours}@rakazo.test`, "Zoned");
+    const cookie = await signup(
+      app,
+      `usage-breakdown-tz-${stamp}-${hours}@secondfire.test`,
+      "Zoned",
+    );
     const bot = await rpc<{ id: string }>(app, cookie, "bots/create", {
       name: "Zoned",
       title: "",

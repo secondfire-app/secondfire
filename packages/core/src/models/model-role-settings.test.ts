@@ -1,4 +1,4 @@
-import type { ModelRoleSettings, ModelRoleView } from "@rakazo/contracts";
+import type { ModelRoleSettings, ModelRoleView } from "@secondfire/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { deferred } from "../primitives/async.test-support.js";
 import {

@@ -1,4 +1,4 @@
-import type { RunStatus, RunTrigger, ThreadMessage } from "@rakazo/contracts";
+import type { RunStatus, RunTrigger, ThreadMessage } from "@secondfire/contracts";
 
 /** Only persisted running cards identify independent background helpers. */
 export function isRunningHelperCard(

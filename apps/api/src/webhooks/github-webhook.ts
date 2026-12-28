@@ -1,14 +1,14 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
+import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
 import {
   githubPayloadEvent,
   githubWorkflowValues,
   isForkCiRun,
   storedRoutinesStartedBy,
-} from "@rakazo/adapters";
-import type { EventFieldValue, RoutineEvent } from "@rakazo/core";
-import { INBOUND_ROUTINE_MAX } from "@rakazo/core";
-import { spacePaused } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { EventFieldValue, RoutineEvent } from "@secondfire/core";
+import { INBOUND_ROUTINE_MAX } from "@secondfire/core";
+import { spacePaused } from "@secondfire/db";
 import type { Hono } from "hono";
 import { readBoundedBytes } from "../http/http-body.js";
 import { githubEventMetadataPrompt } from "../messaging/inbound-delivery.prompt.js";

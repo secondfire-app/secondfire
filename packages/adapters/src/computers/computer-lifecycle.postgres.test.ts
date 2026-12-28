@@ -2,11 +2,17 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { AdapterContext, JobPublisher } from "@rakazo/adapter-kit";
-import { WorkspaceTooLargeError } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { asSystem, createDb, Prisma, provisionMessagingIdentity, runAsSystem } from "@rakazo/db";
+import type { AdapterContext, JobPublisher } from "@secondfire/adapter-kit";
+import { WorkspaceTooLargeError } from "@secondfire/adapter-kit";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
+import {
+  asSystem,
+  createDb,
+  Prisma,
+  provisionMessagingIdentity,
+  runAsSystem,
+} from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { FakeSandboxProvider } from "../providers/computer/fake/fake-sandbox.js";
 import { takeoverContinuePlan } from "../runs/turn/takeover-resume.js";

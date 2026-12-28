@@ -4,12 +4,12 @@ import type {
   MediaGenerationProvider,
   MediaSourceImage,
   MediaVideoJob,
-} from "@rakazo/adapter-kit";
-import { MediaGenerationError } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
-import { messageBlockForArtifact } from "@rakazo/core";
-import type { ExternalEffect, Prisma, PrismaClient } from "@rakazo/db";
-import { isUniqueViolation, readJsonColumn } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { MediaGenerationError } from "@secondfire/adapter-kit";
+import type { MessageBlock } from "@secondfire/contracts";
+import { messageBlockForArtifact } from "@secondfire/core";
+import type { ExternalEffect, Prisma, PrismaClient } from "@secondfire/db";
+import { isUniqueViolation, readJsonColumn } from "@secondfire/db";
 import { z } from "zod";
 import {
   mediaPromptSchema,

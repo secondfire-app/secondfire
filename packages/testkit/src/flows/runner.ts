@@ -10,12 +10,12 @@ import type {
   ComputerRef,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import type { MessageBlock, ThinkingLevel } from "@rakazo/contracts";
-import { RoutineWatchSchema, StoredRoutineWatchStateSchema } from "@rakazo/contracts";
-import { abortableDelay, pollUntil, WORKING_RUN_STATUSES } from "@rakazo/core";
-import type { createDb } from "@rakazo/db";
-import { readJsonColumn } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import type { MessageBlock, ThinkingLevel } from "@secondfire/contracts";
+import { RoutineWatchSchema, StoredRoutineWatchStateSchema } from "@secondfire/contracts";
+import { abortableDelay, pollUntil, WORKING_RUN_STATUSES } from "@secondfire/core";
+import type { createDb } from "@secondfire/db";
+import { readJsonColumn } from "@secondfire/db";
 import type { EvalJudge, JudgeInput, Judgment } from "../evals/judge.js";
 import { createEvalJudge } from "../evals/judge.js";
 import { sessionCookieHeader } from "../index.js";

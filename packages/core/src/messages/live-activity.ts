@@ -1,4 +1,4 @@
-import type { MessageBlock } from "@rakazo/contracts";
+import type { MessageBlock } from "@secondfire/contracts";
 
 /** Remove the quota wait overlay without changing the unfinished reply. */
 export function clearQuotaWaitActivity(blocks: MessageBlock[]): MessageBlock[] {

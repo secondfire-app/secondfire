@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/server";
-import { routineJobKey, routineWakeupJob } from "@rakazo/adapter-kit";
+import { routineJobKey, routineWakeupJob } from "@secondfire/adapter-kit";
 import {
   captureRoutineCreated,
   eventFiltersAfterUpdate,
@@ -28,13 +28,13 @@ import {
   validateRoutineWatch,
   wakeRun,
   watchBinding,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import type {
   Actor,
   PageRoutineAction,
   RoutineSubscription,
   RoutineWatch,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   botAllowsUserComputer,
   canonicalPiProviderId,
@@ -48,14 +48,14 @@ import {
   RoutineSubscriptionsSchema,
   routineEventFiltersIssue,
   routineWatchNarrowable,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   ACTIVE_RUN_STATUSES,
   ClientError,
   hasMixedOneShotSchedule,
   isOneShotRoutineCrons,
-} from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   assertCanChangeBot,
   IsolationError,
@@ -68,8 +68,8 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
   visibleBotWhere,
   withTransactionRetry,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { assertRoutineModel } from "../bots/model-pins.js";
 import {
   lockPageRoutineAction,

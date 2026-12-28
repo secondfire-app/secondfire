@@ -1,11 +1,11 @@
 import { t } from "@lingui/core/macro";
-import type { MessageBlock } from "@rakazo/contracts";
-import { pilotSite } from "@rakazo/contracts";
+import type { MessageBlock } from "@secondfire/contracts";
+import { pilotSite } from "@secondfire/contracts";
 import {
   TAKEOVER_COMPUTER_DONE_STATE,
   TAKEOVER_COMPUTER_PENDING_STATE,
   TAKEOVER_COMPUTER_SKIPPED_STATE,
-} from "@rakazo/core";
+} from "@secondfire/core";
 
 type Ask = Extract<MessageBlock, { kind: "ask" }>;
 export type PilotTurnBlock = Ask & { pilotSignIn: NonNullable<Ask["pilotSignIn"]> };

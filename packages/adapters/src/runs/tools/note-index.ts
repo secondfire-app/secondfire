@@ -5,9 +5,9 @@ import {
   redactSecrets,
   resolveActionApprovalDetail,
   unescapePromptData,
-} from "@rakazo/core";
-import { looksLikeCredential } from "@rakazo/core/credentials";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/core";
+import { looksLikeCredential } from "@secondfire/core/credentials";
+import { getLogger } from "@secondfire/logging";
 import { withoutStamp } from "../../memory/memory-expiry.js";
 import type { RunContext } from "../assembly/run-context.js";
 

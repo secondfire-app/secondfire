@@ -1,4 +1,4 @@
-import type { AnalyticsBotSetting, UpdateBotInput } from "@rakazo/contracts";
+import type { AnalyticsBotSetting, UpdateBotInput } from "@secondfire/contracts";
 
 type Field = Exclude<keyof UpdateBotInput, "botId">;
 

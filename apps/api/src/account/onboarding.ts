@@ -1,7 +1,7 @@
-import type { JobPublisher } from "@rakazo/adapter-kit";
-import type { ConnectorRegistry } from "@rakazo/adapters";
-import { isMcpPresetConnected, mcpToolName, wakeRun } from "@rakazo/adapters";
-import type { Actor, ConnectionCatalogItem, MessageBlock } from "@rakazo/contracts";
+import type { JobPublisher } from "@secondfire/adapter-kit";
+import type { ConnectorRegistry } from "@secondfire/adapters";
+import { isMcpPresetConnected, mcpToolName, wakeRun } from "@secondfire/adapters";
+import type { Actor, ConnectionCatalogItem, MessageBlock } from "@secondfire/contracts";
 import {
   APP_CONNECTION_FOLLOW_UP_NONCE_PREFIX,
   appConnectCard,
@@ -10,8 +10,8 @@ import {
   matchAppCatalog,
   mcpPresetForBlock,
   normalizeMcpEndpoint,
-} from "@rakazo/core";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/core";
+import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   allowSignedInMcpServer,
   appendEventInTransaction,
@@ -21,10 +21,10 @@ import {
   organizationItemIn,
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 // SECONDFIRE: install
-import { pilotWorkspaceAppEnabled } from "@rakazo/secondfire/runtime";
+import { pilotWorkspaceAppEnabled } from "@secondfire/secondfire/runtime";
 import { requireBotThread } from "../bots/bot-thread.js";
 import { appConnectedPrompt } from "../bots/hidden-turns.prompt.js";
 import { AppCardChangedError, ensureAppServerAccess } from "../integrations/assign-mcp-server.js";

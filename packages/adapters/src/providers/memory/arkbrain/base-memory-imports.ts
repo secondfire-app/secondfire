@@ -1,4 +1,4 @@
-import { ClientError } from "@rakazo/core";
+import { ClientError } from "@secondfire/core";
 import type { MemoryDatabase } from "./organization-memory.js";
 import { spaceMemoryConnection } from "./organization-memory.js";
 

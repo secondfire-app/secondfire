@@ -1,6 +1,11 @@
-import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { recordAuditEvent, recordUsage, runAsSystemInTransaction, runAsTenant } from "@rakazo/db";
+import type { AgentRunRequest, AgentRuntime } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import {
+  recordAuditEvent,
+  recordUsage,
+  runAsSystemInTransaction,
+  runAsTenant,
+} from "@secondfire/db";
 import type { Hono } from "hono";
 import * as z from "zod";
 import {

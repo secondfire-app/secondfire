@@ -1,12 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { AppIcon } from "@rakazo/contracts";
-import { APP_ICONS, isAppIcon } from "@rakazo/contracts";
-import { appIconLabel } from "@rakazo/i18n/app-icon";
-import { ToggleGroup, ToggleGroupItem, toast } from "@rakazo/ui-web";
+import type { AppIcon } from "@secondfire/contracts";
+import { APP_ICONS, isAppIcon } from "@secondfire/contracts";
+import { appIconLabel } from "@secondfire/i18n/app-icon";
+import { ToggleGroup, ToggleGroupItem, toast } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import { SettingsRow } from "../../components/settings/SettingsRows";
-import type { RakazoDesktop } from "../../lib/platform/desktop";
+import type { SecondfireDesktop } from "../../lib/platform/desktop";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { useSave } from "../../lib/query/query";
 
@@ -20,7 +20,7 @@ export function AppIconPicker() {
   return bridge ? <DesktopAppIconPicker bridge={bridge} /> : null;
 }
 
-function DesktopAppIconPicker({ bridge }: { bridge: NonNullable<RakazoDesktop["appIcon"]> }) {
+function DesktopAppIconPicker({ bridge }: { bridge: NonNullable<SecondfireDesktop["appIcon"]> }) {
   const { t } = useLingui();
   const labelId = useId();
   const { data: saved } = useQuery({ queryKey: APP_ICON_KEY, queryFn: () => bridge.get() });

@@ -1,9 +1,9 @@
-import type { ComputerRef } from "@rakazo/adapter-kit";
-import type { ComputerState } from "@rakazo/contracts";
-import { COMPUTER_RECOVERY_REQUIRED_ERROR } from "@rakazo/contracts";
-import { RELEASED_CONTROL, stoppedComputer } from "@rakazo/core";
-import type { PrismaClient, runsOnComputer, ThreadEvents } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import type { ComputerRef } from "@secondfire/adapter-kit";
+import type { ComputerState } from "@secondfire/contracts";
+import { COMPUTER_RECOVERY_REQUIRED_ERROR } from "@secondfire/contracts";
+import { RELEASED_CONTROL, stoppedComputer } from "@secondfire/core";
+import type { PrismaClient, runsOnComputer, ThreadEvents } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { mayHaveRefusedSaveOnDisk } from "./computer-disk.js";
 import { hasLiveForeignRunLease, isAbandonedLifecycleClaim } from "./computer-execution-lease.js";
 import { announceComputerStatus } from "./computer-status-events.js";

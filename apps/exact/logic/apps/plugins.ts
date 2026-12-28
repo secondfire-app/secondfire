@@ -1,5 +1,10 @@
-import type { CapabilityInstall, McpServer, PluginPart, PluginPreview } from "@rakazo/contracts";
-import { PluginPartSchema } from "@rakazo/contracts";
+import type {
+  CapabilityInstall,
+  McpServer,
+  PluginPart,
+  PluginPreview,
+} from "@secondfire/contracts";
+import { PluginPartSchema } from "@secondfire/contracts";
 import {
   browsablePlugins,
   catalogItemKey,
@@ -13,10 +18,10 @@ import {
   pluginInstallIsReadOnly,
   pluginSearchText,
   selectPluginInstall,
-} from "@rakazo/core/app-catalog";
-import { canShareWithOrganization, organizationOfSpace } from "@rakazo/core/organizations";
-import { pluginCategoryName } from "@rakazo/i18n/plugin-category-messages";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/core/app-catalog";
+import { canShareWithOrganization, organizationOfSpace } from "@secondfire/core/organizations";
+import { pluginCategoryName } from "@secondfire/i18n/plugin-category-messages";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { Result, Sources, Store } from "../../app.contract.d.ts";
 import { reply, rethrowBake, rpc } from "../api/client.ts";
 import { initial } from "../common/initial.ts";

@@ -4,9 +4,13 @@ import {
   hasEngineCard, // SECONDFIRE: freefall-engine
   useBotProposal,
   useCommandPreview,
-} from "@rakazo/chat-ui/command-preview";
-import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
-import { freefallAlwaysLabel, temporaryLabel } from "@rakazo/i18n/secondfire-freefall-actions";
+} from "@secondfire/chat-ui/command-preview";
+import type {
+  ComputerProposal,
+  ComputerProposalAnswer,
+  ComputerStatus,
+} from "@secondfire/contracts";
+import { freefallAlwaysLabel, temporaryLabel } from "@secondfire/i18n/secondfire-freefall-actions";
 import { Text, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
 import { useMobileTokens } from "../../lib/native/native";

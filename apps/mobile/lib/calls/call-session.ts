@@ -17,13 +17,13 @@ import {
   spokenMemory,
   WAITING_ON_USER_RUN_STATUSES,
   withBotSpeech,
-} from "@rakazo/core";
-import { callFailureSpeech } from "@rakazo/i18n/voice";
+} from "@secondfire/core";
+import { callFailureSpeech } from "@secondfire/i18n/voice";
 // SECONDFIRE: local-voice
 import {
   localDictationPermissionDenied,
   localDictationUnavailable,
-} from "@rakazo/secondfire-brand/voice";
+} from "@secondfire/secondfire-brand/voice";
 import { useSyncExternalStore } from "react";
 import { configureSessionEndHangUp } from "../api/api-server";
 import type { MobileMessage, MobileSnapshot } from "../api/mobile-types";

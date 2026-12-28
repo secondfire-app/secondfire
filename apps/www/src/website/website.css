@@ -1,5 +1,5 @@
 @import "tailwindcss" source(none);
-@import "@rakazo/ui-tokens/css";
+@import "@secondfire/ui-tokens/css";
 @source "./demo";
 @source "../../../web/src/components/messages/ChatCard.tsx";
 @source "../../../web/src/components/messages/OptionRow.tsx";

@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { AdapterContext, JobPublisher } from "@rakazo/adapter-kit";
-import { SandboxUnresponsiveError } from "@rakazo/adapter-kit";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { AdapterContext, JobPublisher } from "@secondfire/adapter-kit";
+import { SandboxUnresponsiveError } from "@secondfire/adapter-kit";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   asSystem,
   createDb,
@@ -13,7 +13,7 @@ import {
   recordComputerRunStart,
   runAsSystem,
   runAsTenant,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { FakeSandboxProvider } from "../providers/computer/fake/fake-sandbox.js";
 import { LocalAgentHomeStore } from "../storage/home.js";

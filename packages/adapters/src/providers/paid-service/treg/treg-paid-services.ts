@@ -6,8 +6,8 @@ import type {
   PaidServiceInput,
   PaidServiceParam,
   PaidServiceProvider,
-} from "@rakazo/adapter-kit";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { getLogger } from "@secondfire/logging";
 import { z } from "zod";
 import { asRecord, readBoundedText } from "../../../integrations/connector-http.js";
 

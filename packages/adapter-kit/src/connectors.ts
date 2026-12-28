@@ -1,4 +1,4 @@
-import type { ConnectionCatalogItem } from "@rakazo/contracts";
+import type { ConnectionCatalogItem } from "@secondfire/contracts";
 import type { AdapterContext, AdapterDescriptor } from "./types.js";
 
 export interface ConnectorTool {

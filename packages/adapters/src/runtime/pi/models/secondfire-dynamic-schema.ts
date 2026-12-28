@@ -6,7 +6,7 @@ import type {
   ModelPromptCache,
   ThinkingLevelMap,
 } from "@earendil-works/pi-ai";
-import { trimEndChars, usableModelId } from "@rakazo/contracts";
+import { trimEndChars, usableModelId } from "@secondfire/contracts";
 import { z } from "zod";
 
 export const DYNAMIC_CATALOG_PROVIDERS = ["anthropic", "xai"] as const;

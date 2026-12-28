@@ -3,5 +3,5 @@
 export {
   assertCanChooseBotComputer as checkBotComputer,
   computerModeForDuplicate as duplicateComputerMode,
-} from "@rakazo/db";
-export { requireBotEditor } from "@rakazo/secondfire/data-levels";
+} from "@secondfire/db";
+export { requireBotEditor } from "@secondfire/secondfire/data-levels";

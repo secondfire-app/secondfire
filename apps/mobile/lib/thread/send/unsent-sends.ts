@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import { isModelRequiredSendError } from "@rakazo/core";
+import { isModelRequiredSendError } from "@secondfire/core";
 import { Alert, AppState } from "react-native";
 import type { RpcArgs } from "../../api/api";
 import {

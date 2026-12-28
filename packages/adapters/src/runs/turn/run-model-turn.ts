@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { isModelImageBlock, modelRoleConnectionId } from "@rakazo/contracts";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import { isModelImageBlock, modelRoleConnectionId } from "@secondfire/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   containsMeetingTranscript,
   isAppConnectionFollowUp,
   isOwnerStartedRun,
   redactSecrets,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   codeModeRecorder,
   freefallAccess, // SECONDFIRE: command-lab
@@ -15,8 +15,8 @@ import {
   loadRunTurnCheckpoint,
   recordUsage,
   saveRunTurnCheckpoint,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { CallTurnMessage } from "../../calls/secondfire-call-turns.js"; // SECONDFIRE: call-answer
 import { logCallTurn } from "../../calls/secondfire-call-turns.js"; // SECONDFIRE: call-answer
 import { buildAgentMemoryPrompt } from "../../memory/memory-context.prompt.js";

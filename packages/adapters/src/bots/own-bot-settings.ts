@@ -1,8 +1,8 @@
-import type { AdapterContext, SecretStore } from "@rakazo/adapter-kit";
-import { VoiceAccountError } from "@rakazo/adapter-kit";
-import type { Actor, BotSettingsValues, VoiceInfo } from "@rakazo/contracts";
-import { ThinkingLevelSchema } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { AdapterContext, SecretStore } from "@secondfire/adapter-kit";
+import { VoiceAccountError } from "@secondfire/adapter-kit";
+import type { Actor, BotSettingsValues, VoiceInfo } from "@secondfire/contracts";
+import { ThinkingLevelSchema } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   botChatMutedFor,
   commitBotUpdate,
@@ -12,8 +12,8 @@ import {
   readSpacePolicy,
   setBotNotifyFor,
   storedMessageBlocks,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import {
   connectedModelChoices,
   echoedQuery,

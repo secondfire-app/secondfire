@@ -1,6 +1,9 @@
-import type { SecondfireFreefallActionKind, SecondfireFreefallAllowRule } from "@rakazo/contracts";
-import { SecondfireFreefallActionKindSchema } from "@rakazo/contracts";
-import type { ActionApprovalRule } from "@rakazo/core";
+import type {
+  SecondfireFreefallActionKind,
+  SecondfireFreefallAllowRule,
+} from "@secondfire/contracts";
+import { SecondfireFreefallActionKindSchema } from "@secondfire/contracts";
+import type { ActionApprovalRule } from "@secondfire/core";
 import {
   ClientError,
   freefallBrowserAction,
@@ -11,7 +14,7 @@ import {
   freefallUserRun,
   isRecord,
   isSecondfirePilot,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { GUEST_ROLE } from "../billing/billing.js";
 import { OrganizationApprovalError } from "../bots/approval-settings.js";
 import type { Prisma, PrismaClient } from "../database/client.js";

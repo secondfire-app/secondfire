@@ -1,9 +1,9 @@
-import type { MacReadAction, MessageBlock } from "@rakazo/contracts";
-import { isMacRead, MAC_READ_ACTIONS } from "@rakazo/contracts";
-import type { ActionApprovalResolved } from "@rakazo/core";
-import { isRecord, redactSecrets } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { MAC_READ_ANSWER, macReadAllowed, macReadConsent } from "@rakazo/db";
+import type { MacReadAction, MessageBlock } from "@secondfire/contracts";
+import { isMacRead, MAC_READ_ACTIONS } from "@secondfire/contracts";
+import type { ActionApprovalResolved } from "@secondfire/core";
+import { isRecord, redactSecrets } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { MAC_READ_ANSWER, macReadAllowed, macReadConsent } from "@secondfire/db";
 import { truncate } from "../approvals/approval-ask.js";
 import { messagesFor } from "../mcp/secondfire-gmail.js";
 import type { RunContext } from "../runs/assembly/run-context.js";

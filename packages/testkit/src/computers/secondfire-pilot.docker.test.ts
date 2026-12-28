@@ -12,8 +12,8 @@ import type {
   SecondfireFreefallAllowRule,
   SecondfirePilot,
   ThreadSnapshot,
-} from "@rakazo/contracts";
-import { encodeLoginSecret, pilotCardTexts } from "@rakazo/contracts";
+} from "@secondfire/contracts";
+import { encodeLoginSecret, pilotCardTexts } from "@secondfire/contracts";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { startPostgres } from "../cli/postgres.js";
 import { openHand, screenTarget } from "../pilot/hand.js";

@@ -5,9 +5,9 @@ import type {
   ModelApiProtocol,
   ModelCatalogEntry,
   ModelRoleView,
-} from "@rakazo/contracts";
-import { organizationModelProviders, providerDisplayName } from "@rakazo/contracts";
-import { moreModelsSectionState, popularModelProvidersFirst } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { organizationModelProviders, providerDisplayName } from "@secondfire/contracts";
+import { moreModelsSectionState, popularModelProvidersFirst } from "@secondfire/core";
 
 export function localizeModelEntry<
   T extends Pick<ModelCatalogEntry, "provider" | "subscriptionName" | "subscriptionNameId">,

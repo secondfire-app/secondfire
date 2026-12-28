@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { NavLink } from "@rakazo/contracts";
-import { pickWorkStatus } from "@rakazo/secondfire-brand/work-continuity";
+import type { NavLink } from "@secondfire/contracts";
+import { pickWorkStatus } from "@secondfire/secondfire-brand/work-continuity";
 import { useEffect } from "react";
 import { captureApiRequestContext, fetchMobileJson } from "../../lib/api/api";
 import type { MobileMe } from "../../lib/api/mobile-types";

@@ -1,4 +1,4 @@
-import { nextRoutineRunDateAcross } from "@rakazo/core";
+import { nextRoutineRunDateAcross } from "@secondfire/core";
 import { routineTimerScheduledFor } from "./routine-coalescing.js";
 
 /**

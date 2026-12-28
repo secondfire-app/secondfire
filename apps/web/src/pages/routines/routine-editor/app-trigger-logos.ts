@@ -1,4 +1,4 @@
-import { mcpAppLogo, mcpPresetLogo, POPULAR_TRIGGER_APPS } from "@rakazo/core";
+import { mcpAppLogo, mcpPresetLogo, POPULAR_TRIGGER_APPS } from "@secondfire/core";
 
 const encodeSvg = (svg: string) => `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 

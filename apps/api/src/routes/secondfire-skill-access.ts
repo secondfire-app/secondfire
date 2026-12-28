@@ -1,7 +1,7 @@
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels";
-import { pilotEnabled, pilotWorkspaceAppEnabled } from "@rakazo/secondfire/runtime";
+import type { Actor } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { pilotWorkspaceInsider } from "@secondfire/secondfire/data-levels";
+import { pilotEnabled, pilotWorkspaceAppEnabled } from "@secondfire/secondfire/runtime";
 
 export async function secondfireSkillAccess(prisma: PrismaClient, actor: Actor) {
   if (!pilotEnabled()) return {};

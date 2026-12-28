@@ -4,16 +4,16 @@ import {
   SandboxDiskTooLargeError,
   SandboxUnavailableError,
   SandboxUnresponsiveError,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   COMPUTER_DAMAGED_ERROR,
   COMPUTER_RECOVERY_REQUIRED_ERROR,
   COMPUTER_START_FAILED_ERROR,
-} from "@rakazo/contracts";
-import { MODEL_SIGN_IN_EXPIRED_ERROR, normalizeRunError } from "@rakazo/core";
-import { databaseOutage } from "@rakazo/db";
-import type { TestSink } from "@rakazo/logging";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { MODEL_SIGN_IN_EXPIRED_ERROR, normalizeRunError } from "@secondfire/core";
+import { databaseOutage } from "@secondfire/db";
+import type { TestSink } from "@secondfire/logging";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ComputerBusyError,

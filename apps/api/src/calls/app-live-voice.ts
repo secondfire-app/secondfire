@@ -5,9 +5,9 @@ import type {
   RealtimeFanout,
   RealtimeVoiceSession,
   RealtimeVoiceSessionRequest,
-} from "@rakazo/adapter-kit";
-import { VoiceAccountError } from "@rakazo/adapter-kit";
-import type { OpenedLiveVoice, UserDeviceGateway } from "@rakazo/adapters";
+} from "@secondfire/adapter-kit";
+import { VoiceAccountError } from "@secondfire/adapter-kit";
+import type { OpenedLiveVoice, UserDeviceGateway } from "@secondfire/adapters";
 import {
   defaultLiveRate,
   LiveVoiceBridge,
@@ -16,12 +16,12 @@ import {
   VoiceProviderRefusedError,
   VoiceProviderUnavailableError,
   voiceCallModelProvider,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { admitSpeech, runAsTenant, settleSpeech } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
+import { admitSpeech, runAsTenant, settleSpeech } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { assertTeachingSendAllowed } from "../bots/taught-skills.js";
 import { resolveThreadTarget } from "../threads/thread-target.js";
 import {

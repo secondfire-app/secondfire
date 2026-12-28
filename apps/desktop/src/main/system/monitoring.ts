@@ -1,11 +1,11 @@
-import { bestEffort } from "@rakazo/logging";
-import type { ClientOperation, MonitoringConfig } from "@rakazo/logging/monitoring";
+import { bestEffort } from "@secondfire/logging";
+import type { ClientOperation, MonitoringConfig } from "@secondfire/logging/monitoring";
 import {
   createClientErrorReporter,
   isMonitoringUserId,
   nativeMonitoringDsn,
   sanitizeMonitoringEvent,
-} from "@rakazo/logging/monitoring";
+} from "@secondfire/logging/monitoring";
 import type * as ElectronSentry from "@sentry/electron/main";
 import { dialog } from "electron";
 import { configureNativeCrashReporting, disableNativeCrashReporting } from "./native-crashes.js";

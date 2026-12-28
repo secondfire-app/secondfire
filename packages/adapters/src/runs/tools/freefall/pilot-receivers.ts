@@ -1,12 +1,12 @@
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { PilotReceiver, SecondfireChatPilot, SecondfirePilot } from "@rakazo/contracts";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import type { PilotReceiver, SecondfireChatPilot, SecondfirePilot } from "@secondfire/contracts";
 import {
   creditOfferingFromConnectionId,
   modelRoleConnectionId,
   providerDisplayName,
-} from "@rakazo/contracts";
-import { PILOT_HELD_RUN_ERROR } from "@rakazo/core";
-import type { FoundReceiver, PrismaClient } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { PILOT_HELD_RUN_ERROR } from "@secondfire/core";
+import type { FoundReceiver, PrismaClient } from "@secondfire/db";
 import {
   appliedModelRole,
   chatPilotBots,
@@ -19,9 +19,9 @@ import {
   readPilot,
   readSpacePolicy,
   runAsSystem,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
-import { pilotRunChoiceForTurn } from "@rakazo/secondfire/turn-choice";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
+import { pilotRunChoiceForTurn } from "@secondfire/secondfire/turn-choice";
 import { approvedModelCreditOffering } from "../../../model-credits/offerings.js";
 import { loadCreditConnection } from "../../../model-credits/routing.js";
 import { aiRecipient } from "../../../models/ai-consent.js";

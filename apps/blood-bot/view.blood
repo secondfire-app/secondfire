@@ -54,7 +54,7 @@ priv fn login(mut v: ui.View<Msg>, s: State, t: Theme) {
     let root = v.open_col("login", ui.Box { h: .Fill, align: .Center, justify: .Center, gap: 16.0 })
     avatar(mut v, s, 1, 66.0)
     text(mut v, "title", "Blood Bot", 28.0, 2, t.ink)
-    text(mut v, "sub", if s.cloud {"Sign in to Rakazo Cloud · app.rakazo.com"} else {"Sign in to your local Rakazo server"}, 14.0, 0, t.muted)
+    text(mut v, "sub", if s.cloud {"Sign in to Secondfire Cloud · app.rakazo.com"} else {"Sign in to your local Secondfire server"}, 14.0, 0, t.muted)
     let form = v.open_col("form", ui.Box { w: .Fixed(320.0), gap: 12.0 })
     if s.code || s.signing {text(mut v,"account",elide(mut v,s.email,310.0,14.0),14.0,0,t.ink)}
     else {v.field("email", "Email", s.email, spec(mut v, t), |move x: str| { Msg { key: "email", label: move x } })}

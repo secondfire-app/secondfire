@@ -4,8 +4,8 @@ import type {
   MessagingPlatformDescriptor,
   MessagingSendRequest,
   MessagingSurface,
-} from "@rakazo/adapter-kit";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { bestEffort } from "@secondfire/logging";
 import {
   ChatSdkMessagingSurface,
   MessagingSendError,

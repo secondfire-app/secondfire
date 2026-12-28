@@ -1,5 +1,5 @@
 {
-  "name": "@rakazo/page-kit",
+  "name": "@secondfire/page-kit",
   "version": "0.1.0",
   "license": "Apache-2.0",
   "type": "module",
@@ -18,9 +18,9 @@
   },
   "dependencies": {
     "@observablehq/plot": "0.6.19",
-    "@rakazo/contracts": "workspace:*",
-    "@rakazo/core": "workspace:*",
-    "@rakazo/ui-tokens": "workspace:*",
+    "@secondfire/contracts": "workspace:*",
+    "@secondfire/core": "workspace:*",
+    "@secondfire/ui-tokens": "workspace:*",
     "esbuild": "0.28.2",
     "lucide-react": "1.70.0",
     "react": "19.3.1",

@@ -1,4 +1,4 @@
-import type { Prisma } from "@rakazo/db";
+import type { Prisma } from "@secondfire/db";
 import { expect, it, vi } from "vitest";
 import { readPublicTaskWithLatestRun } from "./public-task.js";
 

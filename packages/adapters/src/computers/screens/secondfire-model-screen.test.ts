@@ -1,4 +1,4 @@
-import type { ComputerRef } from "@rakazo/adapter-kit";
+import type { ComputerRef } from "@secondfire/adapter-kit";
 import { describe, expect, it } from "vitest";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import { computerObservation } from "./computer-support.js";

@@ -1,4 +1,4 @@
-import { CodeModeActivity } from "@rakazo/contracts";
+import { CodeModeActivity } from "@secondfire/contracts";
 import { z } from "zod";
 import type { PrismaClient } from "../database/client.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";

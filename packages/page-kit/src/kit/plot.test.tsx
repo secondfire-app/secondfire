@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { CHART_CATALOG } from "@rakazo/core/plot-catalog";
+import { CHART_CATALOG } from "@secondfire/core/plot-catalog";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";

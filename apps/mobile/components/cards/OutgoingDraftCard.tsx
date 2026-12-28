@@ -1,11 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
-import type { MessageBlock } from "@rakazo/contracts";
+import type { MessageBlock } from "@secondfire/contracts";
 import {
   OutgoingDraftValues,
   outgoingDraftAnswer,
   outgoingDraftPresentation,
-} from "@rakazo/contracts";
-import { typeScale } from "@rakazo/ui-tokens";
+} from "@secondfire/contracts";
+import { typeScale } from "@secondfire/ui-tokens";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";

@@ -1,4 +1,4 @@
-import type { ActionApprovalRule } from "@rakazo/core";
+import type { ActionApprovalRule } from "@secondfire/core";
 import { describe, expect, it, vi } from "vitest";
 
 type MacMessageFixture = (options: {

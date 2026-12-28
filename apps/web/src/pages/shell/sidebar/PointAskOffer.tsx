@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { RakazoDesktop } from "@rakazo/contracts";
+import type { SecondfireDesktop } from "@secondfire/contracts";
 import {
   Button,
   Dialog,
@@ -8,7 +8,7 @@ import {
   DialogTitle,
   FieldError,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, MousePointer2, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -18,7 +18,7 @@ import { useEventListener } from "../../../lib/use-event-listener";
 import { keyLabels, POINT_SETTINGS_KEY, PointShortcut } from "../../settings/PointShortcut";
 import "./point-ask-demo.css";
 
-type Bridge = NonNullable<RakazoDesktop["pointAskSettings"]>;
+type Bridge = NonNullable<SecondfireDesktop["pointAskSettings"]>;
 type Action = Parameters<NonNullable<Bridge["setup"]>>[0];
 
 function Demo({ compact = false }: { compact?: boolean }) {

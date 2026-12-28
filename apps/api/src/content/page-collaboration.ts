@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { ArtifactStore } from "@rakazo/adapter-kit";
+import type { ArtifactStore } from "@secondfire/adapter-kit";
 import type {
   Actor,
   PageAccessLevel,
@@ -7,10 +7,10 @@ import type {
   PageImageSource,
   PageReview,
   PageState,
-} from "@rakazo/contracts";
-import { PageRevisionStatus } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { PageRevisionStatus } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   activePageAccount,
   cancelPageGrantRequests,
@@ -29,7 +29,7 @@ import {
   signalPage,
   signalPageUsers,
   verifiedPageAccount,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { requireOutsideSharing, signalPageAccess } from "./page-collection-sharing.js";
 import { readPageImage } from "./pages.js";
 import { internalSpaceMember } from "./secondfire-page-guests.js"; // SECONDFIRE: guests

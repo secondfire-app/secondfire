@@ -4,7 +4,7 @@ import {
   nextCronDate,
   ONCE_ROUTINE_CRON,
   zonedDateTime,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { localDateTime } from "../runs/assembly/current-time.prompt.js";
 import type { ScheduleUnit } from "./schedule-intervals.js";
 import { intervalRangeError } from "./schedule-intervals.js";

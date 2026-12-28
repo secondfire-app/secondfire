@@ -1,10 +1,10 @@
 // SECONDFIRE: model-grants
-import type { AgentRunRequest } from "@rakazo/adapter-kit"; // SECONDFIRE: memory
-import type { ModelRoleChoice } from "@rakazo/contracts";
-import { modelRoleConnectionId } from "@rakazo/contracts";
-import { hasReadCache, loadUsableBotMcpServers, usableMcpServerIn } from "@rakazo/db";
+import type { AgentRunRequest } from "@secondfire/adapter-kit"; // SECONDFIRE: memory
+import type { ModelRoleChoice } from "@secondfire/contracts";
+import { modelRoleConnectionId } from "@secondfire/contracts";
+import { hasReadCache, loadUsableBotMcpServers, usableMcpServerIn } from "@secondfire/db";
 // SECONDFIRE: model-grants
-import { pilotBackupModel, pilotEnabled } from "@rakazo/secondfire/runtime";
+import { pilotBackupModel, pilotEnabled } from "@secondfire/secondfire/runtime";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import type { RunHold } from "../lifecycle/run-attempt.js";
 import { toldBackups } from "../tools/freefall/pilot-receivers.js"; // SECONDFIRE: freefall-engine

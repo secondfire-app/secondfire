@@ -1,11 +1,11 @@
 import { normalizeContext } from "@earendil-works/pi-ai";
-import { routineWakeupJob, WorkspaceTooLargeError } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
-import { FLEET_TOOL_NAMES } from "@rakazo/contracts";
-import { BACKGROUND_HELPER_TRIGGER, isOwnerStartedRun, ONCE_ROUTINE_CRON } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { RunHistoryWriteError } from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+import { routineWakeupJob, WorkspaceTooLargeError } from "@secondfire/adapter-kit";
+import type { MessageBlock } from "@secondfire/contracts";
+import { FLEET_TOOL_NAMES } from "@secondfire/contracts";
+import { BACKGROUND_HELPER_TRIGGER, isOwnerStartedRun, ONCE_ROUTINE_CRON } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { RunHistoryWriteError } from "@secondfire/db";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { describe, expect, it, vi } from "vitest";
 import { parseUpdateBotPatch } from "../../bots/update-bot-patch.js";
 import {

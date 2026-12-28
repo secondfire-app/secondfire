@@ -1,4 +1,4 @@
-import type { PhoneCallFact, PhoneCallLine } from "@rakazo/contracts";
+import type { PhoneCallFact, PhoneCallLine } from "@secondfire/contracts";
 
 export interface CallBriefing {
   /** Whose behalf the call is on: the user's display name. */

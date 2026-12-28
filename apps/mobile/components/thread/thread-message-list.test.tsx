@@ -40,7 +40,7 @@ vi.mock("react-native", async () => {
   };
 });
 
-vi.mock("@rakazo/core", () => ({
+vi.mock("@secondfire/core", () => ({
   threadWindowMessages: (messages: unknown[]) => messages,
 }));
 

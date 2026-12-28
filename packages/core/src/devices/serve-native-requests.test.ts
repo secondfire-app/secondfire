@@ -1,4 +1,4 @@
-import type { NativeCalendarRequest } from "@rakazo/contracts";
+import type { NativeCalendarRequest } from "@secondfire/contracts";
 import { expect, it, vi } from "vitest";
 import { serveNativeRequests } from "./serve-native-requests.js";
 

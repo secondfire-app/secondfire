@@ -1,15 +1,15 @@
 import { useLingui } from "@lingui/react/macro";
-import { useTimeout } from "@rakazo/chat-ui/hooks";
-import { useExternalLinkOpener } from "@rakazo/chat-ui/web";
-import type { MessageBlock } from "@rakazo/contracts";
-import { MCP_APP_VIEWER_PATH } from "@rakazo/contracts/content-security-policy";
+import { useTimeout } from "@secondfire/chat-ui/hooks";
+import { useExternalLinkOpener } from "@secondfire/chat-ui/web";
+import type { MessageBlock } from "@secondfire/contracts";
+import { MCP_APP_VIEWER_PATH } from "@secondfire/contracts/content-security-policy";
 import {
   composerDraftKey,
   createMcpAppHost,
   mcpAppCardHeight,
   mcpAppCsp,
   mcpAppDocument,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { offerComposerText } from "../../lib/composer/composer-draft";

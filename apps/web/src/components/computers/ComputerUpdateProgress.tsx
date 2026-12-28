@@ -1,11 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ComputerUpdate } from "@rakazo/contracts";
-import { computerUpdateNeedsAttention, computerUpdateStages } from "@rakazo/core";
+import type { ComputerUpdate } from "@secondfire/contracts";
+import { computerUpdateNeedsAttention, computerUpdateStages } from "@secondfire/core";
 import {
   computerRecoveryMessage,
   computerUpdateLabels,
   computerUpdateTitle,
-} from "@rakazo/i18n/computer-usage";
+} from "@secondfire/i18n/computer-usage";
 import {
   Button,
   cn,
@@ -14,7 +14,7 @@ import {
   DialogFooter,
   DialogTitle,
   Spinner,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { CheckCircle2, Circle, CircleAlert } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { computerUpdates } from "../../lib/computers/computer-updates";

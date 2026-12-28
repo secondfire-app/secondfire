@@ -5,7 +5,7 @@ import type {
   AgentRunRequest,
   AgentRuntime,
   AgentRuntimeEvent,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   ClientError,
   isRecord,
@@ -13,7 +13,7 @@ import {
   looksLikeCredential,
   readSecondfireEnv,
   readSecondfireEnvExact,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { johnnyEnabled, johnnyReviewer } from "./johnny/protocol.js";
 
 import { gatewayModel, loopbackEndpoint, pilotModelConfigured } from "./models/config.js";

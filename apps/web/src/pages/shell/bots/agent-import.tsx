@@ -1,19 +1,19 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Bot } from "@rakazo/contracts";
+import type { Bot } from "@secondfire/contracts";
 import {
   BOT_COLOR_LIST,
   BOT_DESCRIPTION_MAX_LENGTH,
   GROK_BOT_EXPORT_PATH,
   RAKAZO_BOT_EXPORT_PATH,
-} from "@rakazo/contracts";
-import type { AgentImportAssistant } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { AgentImportAssistant } from "@secondfire/core";
 import {
   AGENT_IMPORT_ASSISTANTS,
   AGENT_IMPORT_PROMPT,
   agentImportSelection,
   GROK_BOT_EXPORT_PROMPT,
   grokBotExportJson,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   Button,
   CopyTextFallback,
@@ -21,7 +21,7 @@ import {
   Spinner,
   Textarea,
   useCopyText,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { ArrowLeft, Check, Copy, MessagesSquare, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCallback, useId, useMemo, useState } from "react";
@@ -33,7 +33,7 @@ import { hasRemainingImports } from "./remaining-imports";
 import { useAgentImportSource } from "./use-agent-import-source";
 
 /**
- * What the import comes from: a named assistant, a bot's Export from another Rakazo server or
+ * What the import comes from: a named assistant, a bot's Export from another Secondfire server or
  * account, or any other assistant that can answer a prompt.
  */
 type Origin = AgentImportAssistant["id"] | "rakazo" | "another";
@@ -250,7 +250,7 @@ export function AgentImportForm({
     previewExport,
     pickGrokFiles,
     rakazoBots,
-    pickRakazoFiles,
+    pickSecondfireFiles,
     exportBatch,
     setExportBatch,
     exportKeys,
@@ -260,7 +260,7 @@ export function AgentImportForm({
     ready,
   } = source;
   const [archiveInput, setArchiveInput] = useState<HTMLInputElement | null>(null);
-  const [rakazoInput, setRakazoInput] = useState<HTMLInputElement | null>(null);
+  const [rakazoInput, setSecondfireInput] = useState<HTMLInputElement | null>(null);
   useEventListener(folderInput, "cancel", stopReading);
   useEventListener(archiveInput, "cancel", stopReading);
   const grokRows = useMemo(
@@ -284,7 +284,7 @@ export function AgentImportForm({
   const [reply, setReply] = useState("");
   const [grokReply, setGrokReply] = useState("");
   const [creating, setCreatingState] = useState(false);
-  // The Rakazo export row a review was opened from.
+  // The Secondfire export row a review was opened from.
   const [reviewed, setReviewed] = useState<string | null>(null);
   function setCreating(next: boolean) {
     if (next) setError(null);
@@ -418,14 +418,14 @@ export function AgentImportForm({
       return (
         <section data-testid="agent-import-rakazo">
           <input
-            ref={setRakazoInput}
+            ref={setSecondfireInput}
             type="file"
             multiple
             accept=".json,.zip,application/json,application/zip"
             data-testid="agent-import-rakazo-file"
             className="hidden"
             onChange={(event) => {
-              void pickRakazoFiles(event.target.files);
+              void pickSecondfireFiles(event.target.files);
               event.target.value = "";
             }}
           />

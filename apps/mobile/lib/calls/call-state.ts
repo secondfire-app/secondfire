@@ -1,5 +1,5 @@
-import type { BotAvatarSet } from "@rakazo/contracts";
-import type { CallExchange } from "@rakazo/core";
+import type { BotAvatarSet } from "@secondfire/contracts";
+import type { CallExchange } from "@secondfire/core";
 import type { ApiRequestContext } from "../api/api";
 import type { MobileLiveVoiceHost } from "./live-voice-client";
 

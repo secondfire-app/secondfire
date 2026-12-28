@@ -1,7 +1,7 @@
-import type { PurchaseStatus } from "@rakazo/adapter-kit";
-import { formatMinorAmount, parsePageAmount } from "@rakazo/core";
-import type { PaymentInput, PaymentRefusal, PrismaClient } from "@rakazo/db";
-import { checkPayment, recordPayment, releasePayment } from "@rakazo/db";
+import type { PurchaseStatus } from "@secondfire/adapter-kit";
+import { formatMinorAmount, parsePageAmount } from "@secondfire/core";
+import type { PaymentInput, PaymentRefusal, PrismaClient } from "@secondfire/db";
+import { checkPayment, recordPayment, releasePayment } from "@secondfire/db";
 import type { PurchaseApproval } from "../payments/purchase-gate.js";
 
 const PERIOD_TEXT = { day: "a day", week: "a week", month: "a month", none: "in total" } as const;

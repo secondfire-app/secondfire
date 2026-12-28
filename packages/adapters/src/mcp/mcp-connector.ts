@@ -10,12 +10,12 @@ import type {
   ConnectorProvider,
   ConnectorTool,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import { isRecord, mcpApprovalProvider } from "@rakazo/core";
-import type { McpServer, PrismaClient } from "@rakazo/db";
-import { loadUsableBotMcpServers } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
-import { sanitizedError } from "@rakazo/logging/monitoring";
+} from "@secondfire/adapter-kit";
+import { isRecord, mcpApprovalProvider } from "@secondfire/core";
+import type { McpServer, PrismaClient } from "@secondfire/db";
+import { loadUsableBotMcpServers } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
+import { sanitizedError } from "@secondfire/logging/monitoring";
 import { catalogToolPrefix } from "../approvals/approval-effect.js";
 import {
   combineSignals,

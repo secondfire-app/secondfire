@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import {
   MOBILE_MCP_OAUTH_CALLBACK_URL,
   MOBILE_MEETING_CALENDAR_CALLBACK_URL,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { redirectSystemPath } from "../../app/+native-intent";
 import { receiveIncomingShare } from "../composer/incoming-share";

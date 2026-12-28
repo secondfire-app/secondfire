@@ -7,9 +7,9 @@ import type {
   SecondfirePilot,
   ThreadSnapshot,
   UsageRecord,
-} from "@rakazo/contracts";
-import { pilotCardTexts } from "@rakazo/contracts";
-import { pollUntil } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { pilotCardTexts } from "@secondfire/contracts";
+import { pollUntil } from "@secondfire/core";
 import { rpc } from "../screenshots/ios-screenshot-seed.js";
 import type { Job, JobState } from "./jobs.js";
 import { plan, request, wrong } from "./jobs.js";

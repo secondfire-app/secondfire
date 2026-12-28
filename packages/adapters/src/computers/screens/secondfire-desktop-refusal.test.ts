@@ -2,8 +2,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { AdapterContext, ComputerAction, ComputerRef } from "@rakazo/adapter-kit";
-import { DEFAULT_DESKTOP_ENV, locateDesktopCommand } from "@rakazo/core/node/desktop-runtime";
+import type { AdapterContext, ComputerAction, ComputerRef } from "@secondfire/adapter-kit";
+import { DEFAULT_DESKTOP_ENV, locateDesktopCommand } from "@secondfire/core/node/desktop-runtime";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LinuxDesktop } from "./linux-desktop.js";
 

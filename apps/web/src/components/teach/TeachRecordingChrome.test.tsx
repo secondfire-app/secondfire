@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import type { TaughtSkill } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import type { TaughtSkill } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import type { ComponentProps } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -13,7 +13,7 @@ vi.mock("../../lib/query/rpc", () => ({
   rpc: { computer: { input: computerInput } },
 }));
 const toastError = vi.hoisted(() => vi.fn()); // SECONDFIRE: teach-fast-input
-vi.mock("@rakazo/ui-web", () => ({
+vi.mock("@secondfire/ui-web", () => ({
   toast: { error: toastError }, // SECONDFIRE: teach-fast-input
   Button: ({
     variant: _variant,

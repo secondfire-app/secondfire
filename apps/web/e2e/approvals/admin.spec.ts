@@ -13,7 +13,7 @@ test.afterEach(async ({ page }) => {
 });
 
 test("server admins can open the admin tools from one page", async ({ page }, testInfo) => {
-  await signup(page, `admin-tools-${Date.now()}@rakazo.test`, "password12", "Demo Admin");
+  await signup(page, `admin-tools-${Date.now()}@secondfire.test`, "password12", "Demo Admin");
   await completeOnboarding(page);
   await page.route("**/rpc/me", (route) => makeAdmin(route, "me"));
   await page.route("**/rpc/bootstrap", (route) => makeAdmin(route, "bootstrap"));
@@ -46,7 +46,7 @@ test("server admins can open the admin tools from one page", async ({ page }, te
 });
 
 test("admins see why the updater cannot update the server", async ({ page }, testInfo) => {
-  await signup(page, `admin-updater-${Date.now()}@rakazo.test`, "password12", "Demo Admin");
+  await signup(page, `admin-updater-${Date.now()}@secondfire.test`, "password12", "Demo Admin");
   await completeOnboarding(page);
   await page.route("**/rpc/me", (route) => makeAdmin(route, "me"));
   await page.route("**/rpc/bootstrap", (route) => makeAdmin(route, "bootstrap"));
@@ -73,7 +73,7 @@ test("admins see why the updater cannot update the server", async ({ page }, tes
 });
 
 test("an admin can retry a failed access check", async ({ page }) => {
-  await signup(page, `admin-retry-${Date.now()}@rakazo.test`, "password12", "Demo Admin");
+  await signup(page, `admin-retry-${Date.now()}@secondfire.test`, "password12", "Demo Admin");
   await completeOnboarding(page);
   let online = false;
   await page.route("**/rpc/me", (route) => (online ? makeAdmin(route, "me") : route.abort()));
@@ -87,7 +87,12 @@ test("an admin can retry a failed access check", async ({ page }) => {
 });
 
 test("an admin can retry a failed access check on server defaults", async ({ page }) => {
-  await signup(page, `admin-defaults-retry-${Date.now()}@rakazo.test`, "password12", "Demo Admin");
+  await signup(
+    page,
+    `admin-defaults-retry-${Date.now()}@secondfire.test`,
+    "password12",
+    "Demo Admin",
+  );
   await completeOnboarding(page);
   let online = false;
   await page.route("**/rpc/me", (route) => (online ? makeAdmin(route, "me") : route.abort()));
@@ -104,7 +109,7 @@ test("an admin can retry a failed access check on server defaults", async ({ pag
 test("an admin can trigger a server update when the updater sidecar is enabled", async ({
   page,
 }, testInfo) => {
-  await signup(page, `admin-update-${Date.now()}@rakazo.test`, "password12", "Demo Admin");
+  await signup(page, `admin-update-${Date.now()}@secondfire.test`, "password12", "Demo Admin");
   await completeOnboarding(page);
   await page.route("**/rpc/me", (route) => makeAdmin(route, "me"));
   await page.route("**/rpc/bootstrap", (route) => makeAdmin(route, "bootstrap"));

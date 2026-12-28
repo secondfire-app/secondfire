@@ -6,9 +6,9 @@ import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { JsonValue } from "@earendil-works/pi-ai";
-import { anySignal, deadlineSignal, isRecord, redactSecrets } from "@rakazo/core";
-import { looksLikeCredential } from "@rakazo/core/credentials";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import { anySignal, deadlineSignal, isRecord, redactSecrets } from "@secondfire/core";
+import { looksLikeCredential } from "@secondfire/core/credentials";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { z } from "zod";
 import { terminatingToolResult } from "../../../../approvals/approval-effect.js";
 import { isRunningShellCommand } from "../../../../computers/sandbox/shell-command-stream.js";
@@ -39,7 +39,7 @@ export function codeModeRuntime(botId: string) {
     accessSync(path, constants.X_OK);
     if (!statSync(path).isFile()) return;
     // API and worker bundles live outside the adapter package.
-    const runner = createRequire(import.meta.url).resolve("@rakazo/adapters/code-mode-runner");
+    const runner = createRequire(import.meta.url).resolve("@secondfire/adapters/code-mode-runner");
     const wasm = createRequire(runner).resolve("quickjs-wasi/quickjs.wasm");
     for (const file of [runner, wasm]) {
       accessSync(file, constants.R_OK);

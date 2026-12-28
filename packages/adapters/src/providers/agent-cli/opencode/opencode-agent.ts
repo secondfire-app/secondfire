@@ -16,7 +16,7 @@ function permissions(toolServer: string) {
 }
 
 /**
- * The whole OpenCode config for one turn. Rakazo's instructions replace OpenCode's own system
+ * The whole OpenCode config for one turn. Secondfire's instructions replace OpenCode's own system
  * prompt, and nothing is shared or saved for undo. The legacy keys are read by every OpenCode
  * release that has ACP.
  */
@@ -41,7 +41,7 @@ export function openCodeConfig(instructions: string, toolServer: string) {
 }
 
 /**
- * OpenCode runs `opencode acp`, as installed. Rakazo never signs it in or reads its sign-in: the
+ * OpenCode runs `opencode acp`, as installed. Secondfire never signs it in or reads its sign-in: the
  * operator signs in once with `opencode auth login` (its free models need none), and OpenCode
  * keeps that in its own data folder, which stays where it is.
  */

@@ -3,14 +3,14 @@ import type {
   AgentImportInstruction,
   AgentImportPlan,
   AgentImportSource,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   AGENT_IMPORT_MAX_FILE_LENGTH,
   AGENT_IMPORT_MAX_FILES,
   AGENT_IMPORT_MAX_TOTAL_LENGTH,
   GROK_BOT_EXPORT_PATH,
   RAKAZO_BOT_EXPORT_PATH,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { AgentImportArchiveError } from "./archive.js";
 import {
   AGENT_IMPORT_CONFIG_FILES,
@@ -35,7 +35,7 @@ import {
   OPENCLAW_RUNTIME_FILES,
   parseOpenClaw,
 } from "./openclaw.js";
-import { parseRakazoBot, readRakazoBotImportJson } from "./rakazo-bot.js";
+import { parseSecondfireBot, readSecondfireBotImportJson } from "./secondfire-bot.js";
 import type { AgentImportParse, SkillFiles } from "./types.js";
 import { freeName, isPrivatePath, isSkillPath, renameSkillMd } from "./types.js";
 
@@ -94,17 +94,17 @@ export {
   resolveGrokBotGroups,
 } from "./grok-bot-archive.js";
 export { bundledSkillNames, replaceHermesSilentToken } from "./hermes.js";
-export type { RakazoBotArchiveEntry } from "./rakazo-bot.js";
+export type { SecondfireBotArchiveEntry } from "./secondfire-bot.js";
 export {
   RAKAZO_BOTS_EXPORT_MAX,
-  rakazoBotExportPaths,
-  rakazoRoutineName,
-  rakazoRoutineSchedulable,
-  readRakazoBotArchive,
-  readRakazoBotExport,
-  readRakazoBotImportJson,
-  spendRakazoReadBudget,
-} from "./rakazo-bot.js";
+  readSecondfireBotArchive,
+  readSecondfireBotExport,
+  readSecondfireBotImportJson,
+  secondfireBotExportPaths,
+  secondfireRoutineName,
+  secondfireRoutineSchedulable,
+  spendSecondfireReadBudget,
+} from "./secondfire-bot.js";
 export { agentImportSelection, agentImportUncheckedByDefault } from "./selection.js";
 export type { AgentImportReader, SkillFiles } from "./types.js";
 export { agentImportLeftoverMessages, renameSkillMd } from "./types.js";
@@ -378,8 +378,10 @@ export function parseAgentImport(
     return plan("grok_bot", parsed);
   }
   if (only?.path === RAKAZO_BOT_EXPORT_PATH) {
-    const exported = readRakazoBotImportJson(only.content);
-    return exported ? plan("rakazo", parseRakazoBot(exported)) : { error: AGENT_IMPORT_NOT_FOUND };
+    const exported = readSecondfireBotImportJson(only.content);
+    return exported
+      ? plan("rakazo", parseSecondfireBot(exported))
+      : { error: AGENT_IMPORT_NOT_FOUND };
   }
   // A known agent file (SOUL.md, MEMORY.md, memories/…) is read as one even when its text
   // has the document's headings; only another file or the pasted reply is a document.
@@ -448,7 +450,7 @@ function detectSource(
   return [...paths].some((path) => path.endsWith(".md")) ? "openclaw" : null;
 }
 
-/** A Rakazo bot's instructions are one text, kept byte for byte; others are combined. */
+/** A Secondfire bot's instructions are one text, kept byte for byte; others are combined. */
 export function importedInstructions(
   source: AgentImportSource,
   items: readonly Pick<AgentImportInstruction, "title" | "content" | "role">[],

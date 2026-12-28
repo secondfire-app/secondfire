@@ -1,8 +1,8 @@
 import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Artifact, Bot } from "@rakazo/contracts";
-import { artifactTypeLabel } from "@rakazo/core";
-import { BotAvatar, Button, Checkbox, cn, Label, Spinner } from "@rakazo/ui-web";
+import type { Artifact, Bot } from "@secondfire/contracts";
+import { artifactTypeLabel } from "@secondfire/core";
+import { BotAvatar, Button, Checkbox, cn, Label, Spinner } from "@secondfire/ui-web";
 import { Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";

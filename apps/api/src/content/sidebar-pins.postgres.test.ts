@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
-import type { Actor } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { Actor } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   createDb,
   provisionMessagingIdentity,
   runAsSystem,
   runAsTenant,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPageSummary, listChatPagePins, pinPage } from "./pages.js";
 import {
@@ -92,7 +92,7 @@ describe.skipIf(!enabled)("sidebar pins (PostgreSQL)", () => {
   }
 
   it("keeps a page in either destination when the other is toggled", async () => {
-    const actor = actorFor(owner, "owner@rakazo.test");
+    const actor = actorFor(owner, "owner@secondfire.test");
     const page = await createPage(owner, "Roadmap");
     const bot = await system.bot.create({
       data: { spaceId: owner.spaceId, userId: owner.userId, name: "Planner", color: "blue" },
@@ -119,7 +119,7 @@ describe.skipIf(!enabled)("sidebar pins (PostgreSQL)", () => {
   });
 
   it("pins, reorders, unpins, keeps the page summary in step, and signals pins changes", async () => {
-    const actor = actorFor(owner, "owner@rakazo.test");
+    const actor = actorFor(owner, "owner@secondfire.test");
     const pageA = await createPage(owner, "Roadmap");
     const pageB = await createPage(owner, "Metrics");
     const publishSpaceChange = vi.fn(async () => {});
@@ -160,8 +160,8 @@ describe.skipIf(!enabled)("sidebar pins (PostgreSQL)", () => {
   });
 
   it("enforces space and user isolation via RLS and access checks", async () => {
-    const ownerActor = actorFor(owner, "owner@rakazo.test");
-    const outsiderActor = actorFor(outsider, "outsider@rakazo.test");
+    const ownerActor = actorFor(owner, "owner@secondfire.test");
+    const outsiderActor = actorFor(outsider, "outsider@secondfire.test");
     const ownerPage = await createPage(owner, "Private plan");
 
     const pin = await runAsTenant({ spaceId: owner.spaceId, userId: owner.userId }, () =>

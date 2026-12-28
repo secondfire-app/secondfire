@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { Button } from "@rakazo/ui-web";
+import { Button } from "@secondfire/ui-web";
 import { ScrollText } from "lucide-react";
 
 export function SkillsMenuItem({ onClick }: { onClick?: () => void }) {

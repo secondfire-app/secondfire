@@ -1,6 +1,6 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { BOT_MESSAGE_MAX_LENGTH, BOT_MESSAGE_TOO_LONG } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { MessageBlock } from "@secondfire/contracts";
+import { BOT_MESSAGE_MAX_LENGTH, BOT_MESSAGE_TOO_LONG } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   appendEventInTransaction,
   assertRunCanWriteHistory,
@@ -10,7 +10,7 @@ import {
   lockSpaceGroup,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   touchGroupUpdatedAt,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { runLeaseFor } from "../runs/assembly/run-messages.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
 

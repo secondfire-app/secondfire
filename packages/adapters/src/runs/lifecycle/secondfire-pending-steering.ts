@@ -1,13 +1,13 @@
-import type { JobPublisher, JobTransaction } from "@rakazo/adapter-kit";
-import { pendingSteeringReleaseJob } from "@rakazo/adapter-kit";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { JobPublisher, JobTransaction } from "@secondfire/adapter-kit";
+import { pendingSteeringReleaseJob } from "@secondfire/adapter-kit";
+import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   createPendingSteeringRun,
   privateBotThreadFor,
   privateWaitingInputBlocker,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { wakeRun } from "../wakeups/wake-run.js";
 import { CHAT_WAIT_MS } from "./chat-wait.js";
 

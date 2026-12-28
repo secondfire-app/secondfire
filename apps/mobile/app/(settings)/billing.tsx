@@ -1,7 +1,7 @@
 import { MenuView } from "@expo/ui/community/menu";
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { BillingStatus, HeldCreditAmount } from "@rakazo/contracts";
+import type { BillingStatus, HeldCreditAmount } from "@secondfire/contracts";
 import {
   ByokIntervalSchema,
   byokTierChangeOffered,
@@ -13,21 +13,21 @@ import {
   isCancelledTrial,
   ModelCreditAmountSchema,
   offeredCreditAmounts,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   formatComputerHoursLeft,
   ownKeySubscriptionCents,
   subscribedTier,
   tierPriceCents,
-} from "@rakazo/core";
-import { writeSaved } from "@rakazo/core/query";
+} from "@secondfire/core";
+import { writeSaved } from "@secondfire/core/query";
 import {
   formatBillingAmount,
   formatBillingDate,
   formatMonthlyPrice,
   planUsageLabel,
-} from "@rakazo/i18n/billing";
-import { computerUsageDetails, tierComputerDescription } from "@rakazo/i18n/computer-usage";
+} from "@secondfire/i18n/billing";
+import { computerUsageDetails, tierComputerDescription } from "@secondfire/i18n/computer-usage";
 import { useIsFocused, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Platform, ScrollView, Share, StyleSheet } from "react-native";

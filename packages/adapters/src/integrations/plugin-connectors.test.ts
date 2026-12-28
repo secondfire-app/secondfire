@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CURATED_SKILL_PACKS } from "@rakazo/core";
+import { CURATED_SKILL_PACKS } from "@secondfire/core";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { BUILTIN_AGENT_SKILLS } from "../tools/builtin-skills.prompt.js";

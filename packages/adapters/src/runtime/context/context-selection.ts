@@ -1,4 +1,4 @@
-import type { AgentContextStrategy } from "@rakazo/adapter-kit";
+import type { AgentContextStrategy } from "@secondfire/adapter-kit";
 import {
   MODEL_CONTEXT_TOO_SMALL_ERROR,
   MODEL_REQUIRED_CONTEXT_ERROR,
@@ -7,7 +7,7 @@ import {
   textBoundary,
   truncatePlainText,
   VERBATIM_TOOL_RESULT_TOO_LARGE_ERROR,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import type { VerbatimMcpServers } from "../../mcp/verbatim-mcp-result.js";
 import { isVerbatimMcpResult, toolCallIdentity } from "../../mcp/verbatim-mcp-result.js";
 import { omittedResult } from "../../runs/tools/secondfire-freefall-source.js"; // SECONDFIRE: command-lab

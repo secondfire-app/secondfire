@@ -1,5 +1,5 @@
-import type { BackgroundJobPayloads } from "@rakazo/adapter-kit";
-import { connectionCleanupJob } from "@rakazo/adapter-kit";
+import type { BackgroundJobPayloads } from "@secondfire/adapter-kit";
+import { connectionCleanupJob } from "@secondfire/adapter-kit";
 import {
   connectionCleanupRetryAt,
   connectionOwnerWhere,
@@ -11,18 +11,18 @@ import {
   providerScopeKey,
   readHostedSignIn,
   tryLockProviderConnectionScope,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { spaceToolKey } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { spaceToolKey } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
 import {
   allowConnectedTool,
   IsolationError,
   ProviderTransactionBusyError,
   recordSecurityEvent,
   ToolNotAllowedError,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { connectionCreatedEvent } from "../auth/security-audit.js";
 import type { RouterDeps } from "../router.js";
 import {

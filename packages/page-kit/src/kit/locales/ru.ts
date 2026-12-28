@@ -84,7 +84,7 @@ export const ru: Messages = {
   loading: "Загрузка…",
   listFailed: "Не удалось загрузить этот список.",
   tryAgain: "Повторить",
-  listElsewhere: "Откройте эту страницу в Rakazo, чтобы увидеть список.",
+  listElsewhere: "Откройте эту страницу в Secondfire, чтобы увидеть список.",
   notSaved: "Не удалось сохранить. Попробуйте ещё раз.",
   save: "Сохранить",
   add: "Добавить",

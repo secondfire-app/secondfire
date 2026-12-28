@@ -1,9 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 import { createRouterClient } from "@orpc/server";
-import { readPublicTask } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { BOT_AVATAR_FILE_PATH } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import { readPublicTask } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { BOT_AVATAR_FILE_PATH } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   createDb,
@@ -17,8 +17,8 @@ import {
   removeSpaceMember,
   runAsTenant,
   setBotAccess,
-} from "@rakazo/db";
-import { MarkdownMemoryStore } from "@rakazo/memory";
+} from "@secondfire/db";
+import { MarkdownMemoryStore } from "@secondfire/memory";
 import { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
@@ -71,7 +71,7 @@ describe.skipIf(!enabled)("per-bot access control & edit roles (PostgreSQL)", ()
   const actor = (userId: string, spaceId = spaceA): Actor => ({
     spaceId,
     userId,
-    email: `${userId}@rakazo.test`,
+    email: `${userId}@secondfire.test`,
     isDeploymentOwner: false,
   });
 
@@ -94,7 +94,7 @@ describe.skipIf(!enabled)("per-bot access control & edit roles (PostgreSQL)", ()
       data: {
         id,
         name: id,
-        email: `${id}@rakazo.test`,
+        email: `${id}@secondfire.test`,
         emailVerified: true,
         createdAt: new Date(),
         updatedAt: new Date(),

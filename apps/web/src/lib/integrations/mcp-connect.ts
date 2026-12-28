@@ -1,5 +1,5 @@
-import type { RpcInput, RpcOutput } from "@rakazo/contracts";
-import { MCP_SIGNIN_WINDOW_PREFIX } from "@rakazo/contracts";
+import type { RpcInput, RpcOutput } from "@secondfire/contracts";
+import { MCP_SIGNIN_WINDOW_PREFIX } from "@secondfire/contracts";
 import { MCP_OAUTH_CALLBACK_PATH } from "../auth/sign-in-next";
 import { desktopBridge } from "../platform/desktop";
 import type { RpcClient } from "../query/rpc";

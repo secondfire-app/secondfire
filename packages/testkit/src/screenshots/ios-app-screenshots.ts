@@ -7,7 +7,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { bestEffort } from "@rakazo/logging";
+import { bestEffort } from "@secondfire/logging";
 import { runProcess } from "../cli/process.js";
 import { startIosScreenshotBackend } from "./ios-screenshot-backend.js";
 import { loadIosScreenshotCatalog } from "./ios-screenshot-catalog.js";
@@ -260,7 +260,7 @@ async function simulatorUdid() {
   if (booted.length === 1 && booted[0]) return booted[0].udid;
   throw new Error(
     booted.length === 0
-      ? "Boot an iPhone simulator with the Rakazo app installed, or set SIM_UDID."
+      ? "Boot an iPhone simulator with the Secondfire app installed, or set SIM_UDID."
       : `Several simulators are booted; set SIM_UDID to one of: ${booted.map((device) => `${device.name} ${device.udid}`).join(", ")}`,
   );
 }
@@ -274,7 +274,7 @@ function startMetro(apiUrl: string, outDir: string, port: number) {
     name: "Metro",
     args: [
       "--filter",
-      "@rakazo/mobile",
+      "@secondfire/mobile",
       "exec",
       "expo",
       "start",
@@ -394,7 +394,7 @@ function restoreAppMetro(udid: string) {
 function startScreenRelay(apiUrl: string, outDir: string, port: number) {
   return startServer({
     name: "The screen relay",
-    args: ["--filter", "@rakazo/web", "exec", "vite"],
+    args: ["--filter", "@secondfire/web", "exec", "vite"],
     port,
     log: path.join(outDir, "screen-relay.log"),
     // These win over any values in the repository's .env.

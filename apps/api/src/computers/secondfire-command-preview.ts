@@ -5,8 +5,8 @@ import type {
   ComputerRef,
   SandboxKindCapabilities,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import type { Actor, ComputerState } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import type { Actor, ComputerState } from "@secondfire/contracts";
 import {
   ClientError,
   CONFIRMED_COMMAND_LEASE_PREFIX,
@@ -14,8 +14,8 @@ import {
   isSecondfirePilot,
   readSecondfireEnv,
   withAbort,
-} from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 
 export { CONFIRMED_COMMAND_LEASE_PREFIX };
 export const CONFIRMED_COMPUTER_COMMANDS = ["scroll_down"] as const;

@@ -1,4 +1,4 @@
-import { isSecondfirePilot, readSecondfireEnv } from "@rakazo/core";
+import { isSecondfirePilot, readSecondfireEnv } from "@secondfire/core";
 
 export function commandLabEnabled(env = process.env) {
   return (

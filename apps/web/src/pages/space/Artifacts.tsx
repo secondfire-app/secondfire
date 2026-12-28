@@ -1,16 +1,16 @@
 import { t } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { ChatMarkdown } from "@rakazo/chat-ui/web";
-import type { Artifact, Bot } from "@rakazo/contracts";
-import { ARTIFACT_REMOVE_MANY_MAX, artifactPreviewKind } from "@rakazo/contracts";
-import type { ArtifactDateFilter } from "@rakazo/core";
+import { ChatMarkdown } from "@secondfire/chat-ui/web";
+import type { Artifact, Bot } from "@secondfire/contracts";
+import { ARTIFACT_REMOVE_MANY_MAX, artifactPreviewKind } from "@secondfire/contracts";
+import type { ArtifactDateFilter } from "@secondfire/core";
 import {
   firstDayOfWeek,
   localCalendarDay,
   matchesArtifactDateFilter,
   matchesArtifactQuery,
-} from "@rakazo/core";
-import { writeSaved } from "@rakazo/core/query";
+} from "@secondfire/core";
+import { writeSaved } from "@secondfire/core/query";
 import {
   BotAvatar,
   Button,
@@ -34,7 +34,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { skipToken, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Check,

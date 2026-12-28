@@ -5,7 +5,7 @@ import type {
   LoginFieldInput,
   VaultKind,
   VaultPolicy,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   BotSecretName,
   CardSecretValue as CardSecretValueSchema,
@@ -17,8 +17,8 @@ import {
   encodeContactSecret,
   parseCardExpiry,
   VAULT_ALSO_ON_LIMIT,
-} from "@rakazo/contracts";
-import { vaultLoginSave } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { vaultLoginSave } from "@secondfire/core";
 import {
   Button,
   cn,
@@ -33,7 +33,7 @@ import {
   Label,
   OptionSelect,
   Switch,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import type { ComponentProps, ReactNode } from "react";
 import { useId, useRef, useState } from "react";
 import type { AgentAccess } from "../integrations/agent-access";

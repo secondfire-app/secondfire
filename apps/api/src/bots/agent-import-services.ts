@@ -1,19 +1,19 @@
-import type { CodexLiveCatalog } from "@rakazo/adapters";
+import type { CodexLiveCatalog } from "@secondfire/adapters";
 import {
   mcpStdioRefusal,
   providerCatalogCache,
   teamBotWorkspaceDirectory,
   validateBotModelChange,
   wakeableComputerRef,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { canonicalPiProviderId, ModelConnectInputSchema } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { canonicalPiProviderId, ModelConnectInputSchema } from "@secondfire/contracts";
 import {
   isCredentialWorkspacePath,
   isSafeWorkspaceImportPath,
   looksLikeCredential,
-} from "@rakazo/core";
-import type { createGroupRepos, createRepos } from "@rakazo/db";
+} from "@secondfire/core";
+import type { createGroupRepos, createRepos } from "@secondfire/db";
 import {
   findModelCredential,
   IsolationError,
@@ -22,8 +22,8 @@ import {
   personalModelIn,
   serverSecretIn,
   withTransactionRetry,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { managedAppCatalog } from "../account/onboarding.js";
 import { isAdmin } from "../auth/admins.js";
 import type { createMcpServers } from "../integrations/mcp-servers.js";

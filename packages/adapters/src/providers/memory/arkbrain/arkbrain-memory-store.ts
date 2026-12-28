@@ -10,15 +10,15 @@ import type {
   MemoryStore,
   PortableFile,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import { MemoryRevisionConflictError } from "@rakazo/adapter-kit";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { assertCanChangeLockedBot, lockOwner } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { MemoryRevisionConflictError } from "@secondfire/adapter-kit";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { assertCanChangeLockedBot, lockOwner } from "@secondfire/db";
 import {
   markRestrictedMemory,
   markRestrictedMemoryWrite,
-} from "@rakazo/secondfire/memory/restricted-memory";
+} from "@secondfire/secondfire/memory/restricted-memory";
 import * as z from "zod";
 import { withArkbrainAccess } from "./arkbrain-access.js";
 import {

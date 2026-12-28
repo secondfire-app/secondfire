@@ -1,6 +1,6 @@
-import type { AdapterContext, ConnectorTool } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { allowedCapabilityInstallWhere, availableInSpace } from "@rakazo/db";
+import type { AdapterContext, ConnectorTool } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { allowedCapabilityInstallWhere, availableInSpace } from "@secondfire/db";
 import {
   catalogEntries,
   DIRECT_TOOL_LIMIT,

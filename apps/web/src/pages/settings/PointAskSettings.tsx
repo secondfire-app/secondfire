@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { RakazoDesktopPointAskPrefs } from "@rakazo/contracts";
-import { POINT_ASK_EVENT, POINT_ASK_PID, pointAskChord } from "@rakazo/contracts";
-import { Button, OptionSelect, toast } from "@rakazo/ui-web";
+import type { SecondfireDesktopPointAskPrefs } from "@secondfire/contracts";
+import { POINT_ASK_EVENT, POINT_ASK_PID, pointAskChord } from "@secondfire/contracts";
+import { Button, OptionSelect, toast } from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { CopyButton } from "../../components/CopyButton";
@@ -14,7 +14,7 @@ import {
   SettingsRow,
   SettingsSwitchRow,
 } from "../../components/settings/SettingsRows";
-import type { RakazoDesktop } from "../../lib/platform/desktop";
+import type { SecondfireDesktop } from "../../lib/platform/desktop";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { chatPreferencesQuery } from "../../lib/preferences/chat-preferences";
 import { useQueryUserId, useSave, useSpaceQueries } from "../../lib/query/query";
@@ -89,7 +89,7 @@ function DesktopPointAskSettings({
   apple,
 }: {
   children: React.ReactNode;
-  bridge: NonNullable<RakazoDesktop["pointAskSettings"]>;
+  bridge: NonNullable<SecondfireDesktop["pointAskSettings"]>;
   apple: boolean;
 }) {
   const { t } = useLingui();
@@ -118,7 +118,7 @@ function DesktopPointAskSettings({
     onFailed: () => toast.error(t`Couldn’t forget Live approval.`),
   });
   const change = useSave({
-    save: async (prefs: RakazoDesktopPointAskPrefs) => {
+    save: async (prefs: SecondfireDesktopPointAskPrefs) => {
       const next = await bridge.set(prefs);
       if (!next) throw new Error("The desktop app kept its shortcut.");
       return next;
@@ -128,7 +128,7 @@ function DesktopPointAskSettings({
   });
   if (!saved) return null;
   const shown = change.pending && change.input ? { ...saved, ...change.input } : saved;
-  const save = (patch: Partial<RakazoDesktopPointAskPrefs>) => {
+  const save = (patch: Partial<SecondfireDesktopPointAskPrefs>) => {
     const { shortcut, accelerator, tray, liveShortcut, localSpeech } = { ...shown, ...patch };
     change.run({ shortcut, accelerator, tray, liveShortcut, localSpeech });
   };

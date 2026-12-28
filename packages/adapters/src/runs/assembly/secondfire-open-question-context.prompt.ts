@@ -1,5 +1,5 @@
-import { escapePromptData } from "@rakazo/contracts";
-import { sliceWellFormed } from "@rakazo/core";
+import { escapePromptData } from "@secondfire/contracts";
+import { sliceWellFormed } from "@secondfire/core";
 
 export interface OpenWaitingQuestion {
   kind: "question" | "approval" | "secret";

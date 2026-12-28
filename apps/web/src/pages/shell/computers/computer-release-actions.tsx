@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
-import type { ComputerReleaseReason } from "@rakazo/contracts";
-import { Button } from "@rakazo/ui-web";
+import type { ComputerReleaseReason } from "@secondfire/contracts";
+import { Button } from "@secondfire/ui-web";
 import { useState } from "react";
 
 export function ComputerReleaseActions({

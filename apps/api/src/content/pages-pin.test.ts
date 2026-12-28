@@ -1,12 +1,12 @@
-import type { Actor } from "@rakazo/contracts";
-import { pageChangesScope } from "@rakazo/db";
+import type { Actor } from "@secondfire/contracts";
+import { pageChangesScope } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { pinPage } from "./pages.js";
 
 const actor: Actor = {
   userId: "user-1",
   spaceId: "space-1",
-  email: "user@rakazo.test",
+  email: "user@secondfire.test",
   isDeploymentOwner: true,
 };
 

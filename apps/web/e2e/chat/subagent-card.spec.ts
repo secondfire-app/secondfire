@@ -8,7 +8,7 @@ import {
 } from "../helpers/helpers";
 
 test("a completed helper opens read-only details beside the chat", async ({ page }, testInfo) => {
-  await signup(page, `subagent-card-${Date.now()}@rakazo.test`, "password12", "Subagent Card");
+  await signup(page, `subagent-card-${Date.now()}@secondfire.test`, "password12", "Subagent Card");
   await completeOnboarding(page);
 
   const composer = page.getByPlaceholder(/Message/);
@@ -51,7 +51,12 @@ test("a completed helper opens read-only details beside the chat", async ({ page
 test("a background helper's card can be stopped while the chat stays free", async ({
   page,
 }, testInfo) => {
-  await signup(page, `background-card-${Date.now()}@rakazo.test`, "password12", "Background Card");
+  await signup(
+    page,
+    `background-card-${Date.now()}@secondfire.test`,
+    "password12",
+    "Background Card",
+  );
   await completeOnboarding(page);
 
   const composer = page.getByPlaceholder(/Message/);
@@ -82,7 +87,7 @@ test("a subagent approval survives refresh while the parent keeps answering", as
 }, testInfo) => {
   await signup(
     page,
-    `subagent-approval-${Date.now()}@rakazo.test`,
+    `subagent-approval-${Date.now()}@secondfire.test`,
     "password12",
     "Subagent Approval",
   );
@@ -94,7 +99,7 @@ test("a subagent approval survives refresh while the parent keeps answering", as
     matchValue: "web_fetch",
   });
   const composer = page.getByPlaceholder(/Message/);
-  await composer.fill("delegate to a helper: fetch https://helper-approval.rakazo.test/notes");
+  await composer.fill("delegate to a helper: fetch https://helper-approval.secondfire.test/notes");
   await page.keyboard.press("Enter");
   const allow = page.getByRole("button", { name: "Allow once", exact: true });
   await expect(allow).toBeVisible({ timeout: 30_000 });

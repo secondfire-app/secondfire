@@ -9,8 +9,8 @@ import {
   SectionHeading,
   Textarea,
   toast,
-} from "@rakazo/ui-web";
-import { Disclosure } from "@rakazo/ui-web/components/ui/disclosure";
+} from "@secondfire/ui-web";
+import { Disclosure } from "@secondfire/ui-web/components/ui/disclosure";
 import { useQuery } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";

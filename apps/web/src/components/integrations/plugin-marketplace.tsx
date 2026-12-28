@@ -5,8 +5,8 @@ import type {
   PluginMarketplaceEntry,
   PluginPart,
   PluginPreview,
-} from "@rakazo/contracts";
-import { MCP_OAUTH_CLIENT_REQUIRED } from "@rakazo/contracts";
+} from "@secondfire/contracts";
+import { MCP_OAUTH_CLIENT_REQUIRED } from "@secondfire/contracts";
 import {
   activeOrganizationForSpace,
   canShareWithOrganization,
@@ -18,8 +18,8 @@ import {
   pluginServerSetup,
   pluginSite,
   selectPluginInstall,
-} from "@rakazo/core";
-import { Button, Checkbox, Field, FieldLabel, SectionHeading, Spinner } from "@rakazo/ui-web";
+} from "@secondfire/core";
+import { Button, Checkbox, Field, FieldLabel, SectionHeading, Spinner } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,

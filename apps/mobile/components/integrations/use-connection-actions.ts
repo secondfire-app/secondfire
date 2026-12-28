@@ -1,15 +1,15 @@
 import { useLingui } from "@lingui/react/macro";
-import type { Connection, ConnectionCatalogItem } from "@rakazo/contracts";
-import { MCP_OAUTH_CLIENT_REQUIRED } from "@rakazo/contracts";
-import type { CatalogConnectionTarget } from "@rakazo/core";
+import type { Connection, ConnectionCatalogItem } from "@secondfire/contracts";
+import { MCP_OAUTH_CLIENT_REQUIRED } from "@secondfire/contracts";
+import type { CatalogConnectionTarget } from "@secondfire/core";
 import {
   catalogConnectionBegin,
   catalogItemAccounts,
   catalogItemKey,
   connectCatalogItem,
   errorCode,
-} from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { DataTag, QueryKey } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import type { Dispatch, SetStateAction } from "react";

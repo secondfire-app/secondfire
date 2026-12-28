@@ -1,4 +1,4 @@
-import type { AuthMode } from "@rakazo/core";
+import type { AuthMode } from "@secondfire/core";
 
 const english = {
   signIn: "Sign in to Secondfire",

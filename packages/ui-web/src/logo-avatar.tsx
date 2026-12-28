@@ -1,15 +1,15 @@
-import { parseBotAvatarValue } from "@rakazo/contracts";
-import type { LogoAvatarActivity } from "@rakazo/core";
+import { parseBotAvatarValue } from "@secondfire/contracts";
+import type { LogoAvatarActivity } from "@secondfire/core";
 import {
   LOGO_AVATAR_BODY_Y,
   LOGO_AVATAR_EYES,
   LOGO_AVATAR_VIEWBOX,
   logoAvatarEyeInk,
   logoAvatarTraits,
-} from "@rakazo/core";
+} from "@secondfire/core";
 // SECONDFIRE: brand
-import { isSecondfireRenderer, SecondfireLogo } from "@rakazo/secondfire-brand/web";
-import { botEyeColor, tokens } from "@rakazo/ui-tokens";
+import { isSecondfireRenderer, SecondfireLogo } from "@secondfire/secondfire-brand/web";
+import { botEyeColor, tokens } from "@secondfire/ui-tokens";
 import type { CSSProperties } from "react";
 import { memo, useId, useMemo } from "react";
 import { useAvatarGaze } from "./hooks/use-avatar-gaze.js";
@@ -83,7 +83,7 @@ export const LogoAvatar = memo(function LogoAvatar({
       viewBox={LOGO_AVATAR_VIEWBOX}
       width={size}
       height={size}
-      className={cn("rakazo-logo-avatar shrink-0", className)}
+      className={cn("secondfire-logo-avatar shrink-0", className)}
       data-activity={activity}
       data-working={activity !== "idle" && activity !== "error"}
       data-vector-body="true"

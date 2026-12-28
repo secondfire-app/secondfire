@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { BlockChange } from "@rakazo/i18n/blocked-numbers";
-import { blockCopy, visibleBlocks } from "@rakazo/i18n/blocked-numbers";
+import type { BlockChange } from "@secondfire/i18n/blocked-numbers";
+import { blockCopy, visibleBlocks } from "@secondfire/i18n/blocked-numbers";
 import { useQuery } from "@tanstack/react-query";
 import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";

@@ -4,12 +4,12 @@ import {
   changeOrganizationMemory,
   organizationMemorySettings,
   organizationMemoryVisible,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import { LeaseHeldError } from "@rakazo/db";
-import { markExpectedFailure } from "@rakazo/logging/hono";
-import { pilotEnabled } from "@rakazo/secondfire/runtime";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import { LeaseHeldError } from "@secondfire/db";
+import { markExpectedFailure } from "@secondfire/logging/hono";
+import { pilotEnabled } from "@secondfire/secondfire/runtime";
 import type { Context, Hono } from "hono";
 import * as z from "zod";
 import { downloadSecondfireMemoryArchive } from "../account/secondfire-memory-archive.js";

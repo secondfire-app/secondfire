@@ -1,4 +1,4 @@
-import { ringingCall } from "@rakazo/core";
+import { ringingCall } from "@secondfire/core";
 import type { PrismaClient } from "../database/client.js";
 import { restrictedMemoryThreadIds } from "./secondfire-thread-previews.js";
 

@@ -1,5 +1,5 @@
-import type { ThreadMessage } from "@rakazo/contracts";
-import { isPendingSendMessage } from "@rakazo/core";
+import type { ThreadMessage } from "@secondfire/contracts";
+import { isPendingSendMessage } from "@secondfire/core";
 import { describe, expect, it } from "vitest";
 import type { PendingSend } from "./pending-send";
 import { sendBaseline, withoutDeliveredSends, withPendingSends } from "./pending-send";

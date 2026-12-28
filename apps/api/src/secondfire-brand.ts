@@ -1,4 +1,4 @@
-import { isSecondfirePilot } from "@rakazo/core";
+import { isSecondfirePilot } from "@secondfire/core";
 
 export const productName = "Secondfire";
 

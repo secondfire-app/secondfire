@@ -1,13 +1,13 @@
 import { randomBytes } from "node:crypto";
 import type * as ExeSdk from "@exedev/sdk";
 import type { ExedevClient as Sdk, VM } from "@exedev/sdk";
-import { deadlineSignal } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import { deadlineSignal } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 
-/** Lifetime of the API tokens Rakazo signs with an SSH key; a fresh one is signed before it ends. */
+/** Lifetime of the API tokens Secondfire signs with an SSH key; a fresh one is signed before it ends. */
 const SIGNED_TOKEN_MS = 60 * 60_000;
 const SIGNED_TOKEN_RENEW_MS = 5 * 60_000;
-/** The commands Rakazo runs: the ones a key for it needs. */
+/** The commands Secondfire runs: the ones a key for it needs. */
 const COMMANDS = ["new", "ls", "ssh", "rm"];
 /**
  * With an API token, exe.dev issues each VM's token, adding a key to the account each time: one

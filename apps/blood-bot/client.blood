@@ -233,7 +233,7 @@ priv fn update(mut s: State, e: Event) -> bool {
     }
     if action=="probe" && s.cloud {
         s.checking=false
-        if e.status!=200 {s.error="Couldn’t reach Rakazo Cloud."}
+        if e.status!=200 {s.error="Couldn’t reach Secondfire Cloud."}
         return true
     }
     if action=="code-sent" && s.cloud {

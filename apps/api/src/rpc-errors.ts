@@ -10,13 +10,13 @@ import {
   SandboxUnavailableError,
   SandboxUnresponsiveError,
   VoiceAccountError,
-} from "@rakazo/adapter-kit";
-import { ComputerRecoveryRequiredError } from "@rakazo/adapters";
-import { ConnectionSetupError } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import { databaseOutage, IsolationError, ProviderTransactionBusyError } from "@rakazo/db";
-import { enrichLogContext, getLogContext, getLogger, wasReportedError } from "@rakazo/logging";
-import { markExpectedFailure } from "@rakazo/logging/hono";
+} from "@secondfire/adapter-kit";
+import { ComputerRecoveryRequiredError } from "@secondfire/adapters";
+import { ConnectionSetupError } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import { databaseOutage, IsolationError, ProviderTransactionBusyError } from "@secondfire/db";
+import { enrichLogContext, getLogContext, getLogger, wasReportedError } from "@secondfire/logging";
+import { markExpectedFailure } from "@secondfire/logging/hono";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { clientErrorStatus } from "./client-error-status.js";

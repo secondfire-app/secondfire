@@ -9,7 +9,7 @@ import {
 
 test("pinned bots and sidebar sections persist", async ({ page }, testInfo) => {
   const stamp = Date.now();
-  await signup(page, `bot-organize-${stamp}@rakazo.test`, "password12", "Test User");
+  await signup(page, `bot-organize-${stamp}@secondfire.test`, "password12", "Test User");
   await completeOnboarding(page);
   await page.goto("/app");
   await page.waitForURL(/\/app\/[^/]+$/);
@@ -68,7 +68,12 @@ test("pinned bots and sidebar sections persist", async ({ page }, testInfo) => {
 });
 
 test("deleting a section keeps its bots and groups", async ({ page }, testInfo) => {
-  await signup(page, `section-delete-${Date.now()}@rakazo.test`, "password12", "Section Delete");
+  await signup(
+    page,
+    `section-delete-${Date.now()}@secondfire.test`,
+    "password12",
+    "Section Delete",
+  );
   await completeOnboarding(page);
   const chiefId = activeBotId(page);
   const alpha = await rpc<{ id: string }>(page, "bots/create", {
@@ -110,7 +115,7 @@ test("deleting a section keeps its bots and groups", async ({ page }, testInfo) 
 });
 test("bots can be reordered by drag or keyboard and keep that order", async ({ page }) => {
   const stamp = Date.now();
-  await signup(page, `bot-reorder-${stamp}@rakazo.test`, "password12", "Bot Order");
+  await signup(page, `bot-reorder-${stamp}@secondfire.test`, "password12", "Bot Order");
   await completeOnboarding(page);
   await page.goto("/app");
   await page.waitForURL(/\/app\/[^/]+$/);
@@ -224,7 +229,7 @@ test("bots can be reordered by drag or keyboard and keep that order", async ({ p
 
 test("dragging a bot near the sidebar edge scrolls to an off-screen section", async ({ page }) => {
   const stamp = Date.now();
-  await signup(page, `bot-edge-scroll-${stamp}@rakazo.test`, "password12", "Edge Scroll");
+  await signup(page, `bot-edge-scroll-${stamp}@secondfire.test`, "password12", "Edge Scroll");
   await completeOnboarding(page);
   await page.setViewportSize({ width: 1280, height: 640 });
   await page.goto("/app");
@@ -310,7 +315,7 @@ test("dragging a bot near the sidebar edge scrolls to an off-screen section", as
 
 test("chat composer controls are vertically centered", async ({ page }, testInfo) => {
   const stamp = Date.now();
-  await signup(page, `composer-layout-${stamp}@rakazo.test`, "password12", "Composer Layout");
+  await signup(page, `composer-layout-${stamp}@secondfire.test`, "password12", "Composer Layout");
   await completeOnboarding(page);
 
   const bar = page.getByTestId("composer-bar");
@@ -383,7 +388,7 @@ test("chat composer controls are vertically centered", async ({ page }, testInfo
 
 test("group chats share every context-menu action", async ({ page }, testInfo) => {
   const stamp = Date.now();
-  await signup(page, `group-organize-${stamp}@rakazo.test`, "password12", "Group Menu");
+  await signup(page, `group-organize-${stamp}@secondfire.test`, "password12", "Group Menu");
   await completeOnboarding(page);
   await page.goto("/app");
   await page.waitForURL(/\/app\/[^/]+$/);
@@ -491,7 +496,7 @@ test("group chats share every context-menu action", async ({ page }, testInfo) =
 
 test("a snoozed bot leaves the list until it is unsnoozed", async ({ page }, testInfo) => {
   const stamp = Date.now();
-  await signup(page, `bot-snooze-${stamp}@rakazo.test`, "password12", "Test User");
+  await signup(page, `bot-snooze-${stamp}@secondfire.test`, "password12", "Test User");
   await completeOnboarding(page);
   await page.goto("/app");
   await page.waitForURL(/\/app\/[^/]+$/);

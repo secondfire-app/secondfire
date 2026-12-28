@@ -7,11 +7,11 @@ import type {
   AgentHomeStore,
   ObjectStorage,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
-import { WorkspaceTooLargeError } from "@rakazo/adapter-kit";
-import { retry, settleWithTimeout } from "@rakazo/core";
-import { LeaseLostError } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { WorkspaceTooLargeError } from "@secondfire/adapter-kit";
+import { retry, settleWithTimeout } from "@secondfire/core";
+import { LeaseLostError } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { sandboxKindCapabilities } from "../computers/sandbox/sandbox-kind-capabilities.js";
 import { LocalAgentHomeStore, newRevision } from "./home.js";
 import type { HomeArchiveLimits } from "./home-archive.js";

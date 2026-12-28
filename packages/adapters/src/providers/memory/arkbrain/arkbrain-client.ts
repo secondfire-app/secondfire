@@ -1,4 +1,4 @@
-import { retry } from "@rakazo/core";
+import { retry } from "@secondfire/core";
 import { Agent } from "undici";
 import * as z from "zod";
 import { memoryHttpRequest } from "../../../memory/memory-http.js";

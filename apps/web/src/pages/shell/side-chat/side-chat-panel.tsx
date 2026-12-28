@@ -1,13 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Bot } from "@rakazo/contracts";
+import type { Bot } from "@secondfire/contracts";
 import {
   isThreadSnapshotEvent,
   needsThreadSnapshotAfterEvent,
   reconcileRefreshedThread,
   reduceThreadSnapshot,
   runThreadSubscription,
-} from "@rakazo/core";
-import { Spinner, toast } from "@rakazo/ui-web";
+} from "@secondfire/core";
+import { Spinner, toast } from "@secondfire/ui-web";
 import type { ComponentProps } from "react";
 import { useEffect, useRef, useState } from "react";
 import { prependThreadMessagePage } from "../../../lib/query/thread-events";

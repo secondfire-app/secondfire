@@ -1,9 +1,9 @@
-import type { RealtimeFanout } from "@rakazo/adapter-kit";
-import { ObjectStorageUnavailableError } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { publishRosterChange } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
-import { markExpectedFailure } from "@rakazo/logging/hono";
+import type { RealtimeFanout } from "@secondfire/adapter-kit";
+import { ObjectStorageUnavailableError } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { publishRosterChange } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
+import { markExpectedFailure } from "@secondfire/logging/hono";
 import type { Hono } from "hono";
 import { cancelBody } from "../http/http-body.js";
 import type { AccountImportDeps } from "./account-import.js";

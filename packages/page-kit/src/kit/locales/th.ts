@@ -71,7 +71,7 @@ export const th: Messages = {
   loading: "กำลังโหลด…",
   listFailed: "โหลดรายการนี้ไม่ได้",
   tryAgain: "ลองอีกครั้ง",
-  listElsewhere: "เปิดหน้านี้ใน Rakazo เพื่อดูรายการนี้",
+  listElsewhere: "เปิดหน้านี้ใน Secondfire เพื่อดูรายการนี้",
   notSaved: "บันทึกไม่ได้ ลองอีกครั้ง",
   save: "บันทึก",
   add: "เพิ่ม",

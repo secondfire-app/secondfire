@@ -1,5 +1,5 @@
-import { findPilotStop, readPilotChat, readPilotSetting, switchPilot } from "@rakazo/adapters";
-import { createRepos, pilotHistory, pilotSignedInSites } from "@rakazo/db";
+import { findPilotStop, readPilotChat, readPilotSetting, switchPilot } from "@secondfire/adapters";
+import { createRepos, pilotHistory, pilotSignedInSites } from "@secondfire/db";
 import type { RouterContext } from "../routes/context.js";
 import { resolveThreadTarget } from "../threads/thread-target.js";
 import { secondfireFreefallRuleRoutes } from "./secondfire-freefall-rules.js";

@@ -1,11 +1,11 @@
-import type { ThreadMessage } from "@rakazo/contracts";
-import type { ThreadScrollState } from "@rakazo/core";
+import type { ThreadMessage } from "@secondfire/contracts";
+import type { ThreadScrollState } from "@secondfire/core";
 import {
   expandPeerReplies,
   foldPeerReplies,
   peerExchangeLines,
   reconcileThreadScrollState,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { describe, expect, it } from "vitest";
 import {
   isOwnThreadMessage,

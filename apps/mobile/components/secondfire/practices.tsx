@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { newClientId } from "@rakazo/core";
+import { newClientId } from "@secondfire/core";
 import { useState } from "react";
 import { Alert, Share } from "react-native";
 import { currentApiBase } from "../../lib/api/api";

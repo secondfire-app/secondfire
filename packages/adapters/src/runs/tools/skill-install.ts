@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
-import { mapConcurrent } from "@rakazo/core";
+import { mapConcurrent } from "@secondfire/core";
 import { resolveBotWorkspacePath } from "../../computers/screens/computer-support.js";
 import type { SkillOnComputer } from "../../tools/skill-tools.js";
 import type { RunContext } from "../assembly/run-context.js";

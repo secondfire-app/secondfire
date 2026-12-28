@@ -1,4 +1,4 @@
-import type { RealtimeVoiceTool } from "@rakazo/adapter-kit";
+import type { RealtimeVoiceTool } from "@secondfire/adapter-kit";
 import type { Plan } from "./plan.js";
 
 export function callbackProperties(enabled: boolean) {

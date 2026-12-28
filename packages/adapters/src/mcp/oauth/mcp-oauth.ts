@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { InvalidGrantError } from "@modelcontextprotocol/sdk/server/auth/errors.js";
-import type { SecretStore } from "@rakazo/adapter-kit";
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import type { RpcInput, RpcOutput } from "@rakazo/contracts";
-import { mcpOAuthStatePrefix } from "@rakazo/contracts";
-import { GOOGLE_MCP_ENDPOINTS, normalizeMcpEndpoint } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { mcpServerIn, runAsSystem, serverSecretIn } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
+import type { RpcInput, RpcOutput } from "@secondfire/contracts";
+import { mcpOAuthStatePrefix } from "@secondfire/contracts";
+import { GOOGLE_MCP_ENDPOINTS, normalizeMcpEndpoint } from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import { mcpServerIn, runAsSystem, serverSecretIn } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { ExcessGoogleScopeError } from "../secondfire-gmail.js"; // SECONDFIRE: gmail-scopes
 import type { PersonalServer } from "./mcp-oauth-reuse.js";
 import { reusableClient } from "./mcp-oauth-reuse.js";

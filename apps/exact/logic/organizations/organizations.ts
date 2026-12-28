@@ -4,8 +4,8 @@ import {
   canManageOrganizationMembers,
   organizationLandingSpaceId,
   organizationOfSpace,
-} from "@rakazo/core/organizations";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/core/organizations";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import * as z from "zod";
 import type { Result, Sources, Store } from "../../app.contract.d.ts";
 import { invited, KEPT, reply, rpc, serverBase } from "../api/client.ts";

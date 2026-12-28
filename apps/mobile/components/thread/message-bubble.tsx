@@ -1,8 +1,12 @@
 import { useLingui } from "@lingui/react/macro";
-import { ChatMarkdown, MarkdownLongPressContext, withBlockMentions } from "@rakazo/chat-ui/native";
-import type { CardAnswer, LoginFieldInput, MessageBlock } from "@rakazo/contracts";
-import { isAttachmentAudioMimeType } from "@rakazo/contracts";
-import type { ChildBotBlock, PeerExchange } from "@rakazo/core";
+import {
+  ChatMarkdown,
+  MarkdownLongPressContext,
+  withBlockMentions,
+} from "@secondfire/chat-ui/native";
+import type { CardAnswer, LoginFieldInput, MessageBlock } from "@secondfire/contracts";
+import { isAttachmentAudioMimeType } from "@secondfire/contracts";
+import type { ChildBotBlock, PeerExchange } from "@secondfire/core";
 import {
   askDetailIsMarkdown,
   isApprovalAskBlock,
@@ -11,14 +15,14 @@ import {
   personColors,
   productOffset,
   userMentionTargets,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   cardSummary,
   freefallPreview,
   temporaryActions,
-} from "@rakazo/i18n/secondfire-freefall-actions"; // SECONDFIRE: freefall-engine
-import { isPilotTurn } from "@rakazo/i18n/secondfire-pilot-turn"; // SECONDFIRE: freefall-engine
-import { fontWeight, typeScale } from "@rakazo/ui-tokens";
+} from "@secondfire/i18n/secondfire-freefall-actions"; // SECONDFIRE: freefall-engine
+import { isPilotTurn } from "@secondfire/i18n/secondfire-pilot-turn"; // SECONDFIRE: freefall-engine
+import { fontWeight, typeScale } from "@secondfire/ui-tokens";
 import type { ComponentProps, ReactNode } from "react";
 import { memo, useMemo, useState } from "react";
 import type { PressableProps, TextProps } from "react-native";

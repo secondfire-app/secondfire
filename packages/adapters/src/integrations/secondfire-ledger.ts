@@ -4,11 +4,11 @@ import type {
   ConnectorCall,
   ConnectorEvent,
   ConnectorTool,
-} from "@rakazo/adapter-kit";
-import { ConnectionSetupError } from "@rakazo/contracts";
-import { cancelResponseBody, freefallUserRun, isRecord } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { freefallAccess, freefallChannelThread, organizationPolicyForSpace } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { ConnectionSetupError } from "@secondfire/contracts";
+import { cancelResponseBody, freefallUserRun, isRecord } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { freefallAccess, freefallChannelThread, organizationPolicyForSpace } from "@secondfire/db";
 import { z } from "zod";
 import type { RemoteTransportDependencies, RemoteUrlPolicy } from "../mcp/remote-mcp.js";
 import { createSafeRemoteFetch } from "../mcp/remote-mcp.js";

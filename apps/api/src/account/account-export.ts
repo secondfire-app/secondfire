@@ -1,27 +1,27 @@
-import type { AdapterContext, AgentHomeStore, ArtifactStore } from "@rakazo/adapter-kit";
-import { ObjectStorageUnavailableError, resolveBotWorkspacePath } from "@rakazo/adapters";
-import type { Auth } from "@rakazo/auth";
+import type { AdapterContext, AgentHomeStore, ArtifactStore } from "@secondfire/adapter-kit";
+import { ObjectStorageUnavailableError, resolveBotWorkspacePath } from "@secondfire/adapters";
+import type { Auth } from "@secondfire/auth";
 import type {
   AccountExportExecutables,
   AccountExportManifest,
   AccountExportRecord,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   ACCOUNT_EXPORT_FORMAT,
   ACCOUNT_EXPORT_MANIFEST_PATH,
   ACCOUNT_EXPORT_MAX_HOME_FILE_BYTES,
   ACCOUNT_EXPORT_VERSION,
   accountExportPaths,
-} from "@rakazo/contracts";
-import type { AccountExportSource, PrismaClient } from "@rakazo/db";
+} from "@secondfire/contracts";
+import type { AccountExportSource, PrismaClient } from "@secondfire/db";
 import {
   accountDeactivated,
   parseComputerMode,
   readAccountExport,
   runAsTenant,
   runGeneratorAsTenant,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import type { ZipInputFile } from "fflate";
 import { Zip, ZipDeflate, ZipPassThrough } from "fflate";
 import type { Hono } from "hono";

@@ -1,4 +1,4 @@
-import type { Bot, VoiceStatus } from "@rakazo/contracts";
+import type { Bot, VoiceStatus } from "@secondfire/contracts";
 import { useCallback, useLayoutEffect, useRef } from "react";
 import { setCallMinimized, startCall, useCallSession } from "../../lib/calls/call-session";
 import { useCallVoice } from "../../lib/calls/device-voice";

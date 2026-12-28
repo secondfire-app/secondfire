@@ -1,4 +1,4 @@
-import { supportedSpeechTag } from "@rakazo/core";
+import { supportedSpeechTag } from "@secondfire/core";
 import { Platform } from "react-native";
 import type { DictationGiveUp, SpeechRecognizer } from "./dictation";
 

@@ -1,14 +1,14 @@
-import type { AdapterContext, ManagedConnectorProvider } from "@rakazo/adapter-kit";
-import type { ConnectionCatalogItem, McpSourcePreset, MessageBlock } from "@rakazo/contracts";
-import { MCP_PRESET_CONNECTOR_ID, mcpSourcePresetsFor } from "@rakazo/core";
-import type * as db from "@rakazo/db";
+import type { AdapterContext, ManagedConnectorProvider } from "@secondfire/adapter-kit";
+import type { ConnectionCatalogItem, McpSourcePreset, MessageBlock } from "@secondfire/contracts";
+import { MCP_PRESET_CONNECTOR_ID, mcpSourcePresetsFor } from "@secondfire/core";
+import type * as db from "@secondfire/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { connectApp } from "./connect-app.js";
 
 const stored = vi.hoisted(
   () => [] as { blocks: MessageBlock[]; clientNonce: string; runId: string }[],
 );
-vi.mock("@rakazo/db", async (original) => ({
+vi.mock("@secondfire/db", async (original) => ({
   ...(await original<typeof db>()),
   createThreadMessageInTransaction: vi.fn(async (_tx, input) => {
     stored.push(input);

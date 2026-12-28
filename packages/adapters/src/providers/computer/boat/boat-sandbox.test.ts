@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type * as TimersPromises from "node:timers/promises";
 import type { FileUrlResponse, SandboxStateEnum, StopOperation } from "@boatdev/sdk";
 import { FetchError, ResponseError } from "@boatdev/sdk";
-import type { ComputerRef, PortableFile, StreamedPortableFile } from "@rakazo/adapter-kit";
+import type { ComputerRef, PortableFile, StreamedPortableFile } from "@secondfire/adapter-kit";
 import {
   DEV_SANDBOX_IDLE_TTL_SECONDS,
   SandboxDamagedError,
@@ -13,14 +13,14 @@ import {
   SandboxUnavailableError,
   SandboxUnresponsiveError,
   WorkspaceSaveFailedError,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   desktopWorkCommand,
   screenDisplayArgv,
   shellQuote,
-} from "@rakazo/core/node/desktop-runtime";
-import { deferred } from "@rakazo/core/test-async";
-import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
+} from "@secondfire/core/node/desktop-runtime";
+import { deferred } from "@secondfire/core/test-async";
+import { createLogger, createTestSink, getLogger, installLogger } from "@secondfire/logging";
 import { parse } from "shell-quote";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installPageBrowserCommand } from "../../../browser/page-browser-install.js";
@@ -174,7 +174,7 @@ describe("stopped workspace files", () => {
     expect(download).toHaveBeenCalledOnce();
   });
 
-  it("ignores earlier snapshots after a forced stop or a newer Rakazo checkpoint", async () => {
+  it("ignores earlier snapshots after a forced stop or a newer Secondfire checkpoint", async () => {
     const download = vi.spyOn(FakeBoatApi.prototype, "getSnapshotFileRaw");
     const { api, computer, provider } = await boat();
     const bytes = new TextEncoder().encode("last saved content");

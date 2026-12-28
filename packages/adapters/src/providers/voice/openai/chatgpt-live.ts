@@ -3,10 +3,10 @@ import type {
   AdapterContext,
   RealtimeVoiceSession,
   RealtimeVoiceSessionRequest,
-} from "@rakazo/adapter-kit";
-import { VoiceAccountError } from "@rakazo/adapter-kit";
-import { ClientError, deadlineSignal, retry } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { VoiceAccountError } from "@secondfire/adapter-kit";
+import { ClientError, deadlineSignal, retry } from "@secondfire/core";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import {
   CODEX_RESIDENCY_HEADER,
   codexComputeResidency,

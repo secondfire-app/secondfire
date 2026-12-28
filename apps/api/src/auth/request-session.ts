@@ -1,18 +1,23 @@
 // SECONDFIRE: guests
 
 import { createRouterClient } from "@orpc/server";
-import type { AgentRuntime } from "@rakazo/adapter-kit";
-import { organizationDocuments, wakeRun } from "@rakazo/adapters";
-import type { Auth } from "@rakazo/auth";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { IsolationError, requireMembershipStatus, SpacePausedError, spacePaused } from "@rakazo/db";
-import { enrichLogContext, warnExpectedFailure } from "@rakazo/logging";
+import type { AgentRuntime } from "@secondfire/adapter-kit";
+import { organizationDocuments, wakeRun } from "@secondfire/adapters";
+import type { Auth } from "@secondfire/auth";
+import type { Actor } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import {
+  IsolationError,
+  requireMembershipStatus,
+  SpacePausedError,
+  spacePaused,
+} from "@secondfire/db";
+import { enrichLogContext, warnExpectedFailure } from "@secondfire/logging";
 // SECONDFIRE: guests
-import { PilotPermissionError, pilotCanEnterSpace } from "@rakazo/secondfire/data-levels";
-import { mountPilotPermissions } from "@rakazo/secondfire/permissions-routes";
-import { isJohnnyAccount } from "@rakazo/secondfire/runtime";
-import { currentWebAliasAccess } from "@rakazo/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
+import { PilotPermissionError, pilotCanEnterSpace } from "@secondfire/secondfire/data-levels";
+import { mountPilotPermissions } from "@secondfire/secondfire/permissions-routes";
+import { isJohnnyAccount } from "@secondfire/secondfire/runtime";
+import { currentWebAliasAccess } from "@secondfire/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
 import type { Hono, MiddlewareHandler } from "hono";
 import { mountVoiceStop } from "../calls/secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
 import { noStore } from "../http/no-store.js";

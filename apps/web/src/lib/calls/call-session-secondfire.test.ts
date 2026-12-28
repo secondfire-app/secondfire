@@ -1,11 +1,11 @@
-import { flush } from "@rakazo/core/test-async";
+import { flush } from "@secondfire/core/test-async";
 import { afterEach, expect, it, vi } from "vitest";
 import { rpc } from "../query/rpc.js";
 import { endCall, getSnapshot, startCall } from "./call-session";
 import { dictation } from "./dictation.js";
 
-vi.mock("@rakazo/core", async (load) => ({
-  ...(await load<typeof import("@rakazo/core")>()),
+vi.mock("@secondfire/core", async (load) => ({
+  ...(await load<typeof import("@secondfire/core")>()),
   runThreadSubscription: vi.fn(),
 }));
 vi.mock("./call-pickup.js", () => ({ pickUp: async () => undefined }));

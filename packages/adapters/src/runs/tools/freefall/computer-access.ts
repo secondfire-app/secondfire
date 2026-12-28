@@ -4,8 +4,8 @@ import {
   isFreefallProposedAction,
   isRecord,
   SECONDFIRE_FREEFALL_READ_ONLY_TOOLS,
-} from "@rakazo/core";
-import { freefallAccess } from "@rakazo/db";
+} from "@secondfire/core";
+import { freefallAccess } from "@secondfire/db";
 import { DEV_SANDBOX_TOOL } from "../../../computers/dev-sandboxes/dev-sandbox.tool-definition.js";
 import { sandboxKindCapabilities } from "../../../computers/sandbox/sandbox-kind-capabilities.js";
 import type { RunContext } from "../../assembly/run-context.js";

@@ -9,7 +9,7 @@ import {
   SimpleSpanProcessor,
   TracerProvider,
 } from "@opentelemetry/sdk-trace";
-import { runWithLogContext } from "@rakazo/logging";
+import { runWithLogContext } from "@secondfire/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { internalAgentToolResult } from "../../../approvals/approval-effect.js";
 import { MISSING_TOOL_FINAL_RESPONSE_ERROR, PiAgentRuntime } from "../pi-runtime.js";

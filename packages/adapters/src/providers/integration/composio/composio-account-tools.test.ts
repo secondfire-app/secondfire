@@ -1,4 +1,4 @@
-import type { AdapterContext, ConnectorEvent } from "@rakazo/adapter-kit";
+import type { AdapterContext, ConnectorEvent } from "@secondfire/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
 import { composioAccountTools } from "./composio-account-tools.js";
 import { ComposioConnector } from "./composio-connector.js";

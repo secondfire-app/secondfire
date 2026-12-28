@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Bot, Group } from "@rakazo/contracts";
+import type { Bot, Group } from "@secondfire/contracts";
 import {
   BotAvatar,
   Button,
@@ -9,7 +9,7 @@ import {
   ContextMenuTrigger,
   GroupAvatar,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { ArchiveRestore, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRef } from "react";

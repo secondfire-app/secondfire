@@ -74,7 +74,7 @@ export const ptBR: Messages = {
   loading: "Carregando…",
   listFailed: "Não foi possível carregar esta lista.",
   tryAgain: "Tentar novamente",
-  listElsewhere: "Abra esta página no Rakazo para ver esta lista.",
+  listElsewhere: "Abra esta página no Secondfire para ver esta lista.",
   notSaved: "Não foi possível salvar. Tente novamente.",
   save: "Salvar",
   add: "Adicionar",

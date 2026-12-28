@@ -2,10 +2,10 @@ import { createHmac, randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
-import { FakeSandboxProvider } from "@rakazo/adapters";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
+import type { TransactionalEmailProvider } from "@secondfire/adapter-kit";
+import { FakeSandboxProvider } from "@secondfire/adapters";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   bootstrapUserSpace,
@@ -18,8 +18,8 @@ import {
   personalOrganizationSlug,
   reserveBotEmailSend,
   SharedOrganizationError,
-} from "@rakazo/db";
-import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { createLogger, createTestSink, getLogger, installLogger } from "@secondfire/logging";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AppHandles } from "../app.js";
 import { createApp } from "../app.js";

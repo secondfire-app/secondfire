@@ -1,7 +1,7 @@
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { isQuestionAskBlock, resolveAskChoice } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { readMessageBlocks, storedMessageBlocks } from "@rakazo/db";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import { isQuestionAskBlock, resolveAskChoice } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { readMessageBlocks, storedMessageBlocks } from "@secondfire/db";
 import { neutralizeSpeakerLabels } from "../../runtime/context/history-speakers.js";
 import { messageToAgentHistoryText } from "./reply-context.js";
 

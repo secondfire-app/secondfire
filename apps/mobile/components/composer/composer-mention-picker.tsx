@@ -1,7 +1,7 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { ComposerMention } from "@rakazo/core";
-import { mentionChipKey } from "@rakazo/core";
+import type { ComposerMention } from "@secondfire/core";
+import { mentionChipKey } from "@secondfire/core";
 import type { Ref } from "react";
 import type { ScrollViewInstance } from "react-native";
 import { Pressable, ScrollView, Text, View } from "react-native";

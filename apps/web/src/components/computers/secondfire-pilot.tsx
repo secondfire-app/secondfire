@@ -1,16 +1,16 @@
 import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { PilotStop } from "@rakazo/contracts";
-import { sendStop, withLostStops } from "@rakazo/core";
-import type { PilotMessage } from "@rakazo/i18n/secondfire-pilot";
+import type { PilotStop } from "@secondfire/contracts";
+import { sendStop, withLostStops } from "@secondfire/core";
+import type { PilotMessage } from "@secondfire/i18n/secondfire-pilot";
 import {
   computerRestartedText,
   pilotStartedText,
   pilotStopText,
   pilotUnconfirmedText,
   pilotUntoldText,
-} from "@rakazo/i18n/secondfire-pilot";
-import { Button, toast } from "@rakazo/ui-web";
+} from "@secondfire/i18n/secondfire-pilot";
+import { Button, toast } from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useEffect, useEffectEvent } from "react";

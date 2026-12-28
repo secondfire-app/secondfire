@@ -42,7 +42,7 @@ Only distribute a build or submit feedback to Exact when the user asks.
 
 Read `README.md` for the layout and its rules, and follow them: screens in `src/<feature>/`, their
 shapes beside them, their data in `logic/<feature>/`, shared controls in `src/ui/`, and
-`app.contract` as the navigation shell. Reuse `@rakazo/contracts` types and the `@rakazo/core`
+`app.contract` as the navigation shell. Reuse `@secondfire/contracts` types and the `@secondfire/core`
 entries rather than restating server shapes or shared behaviour, and run `bun run shared` after
 changing either package. Tests use fixture answers only, so they pass with no server running.
 

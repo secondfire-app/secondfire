@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
-import type { RakazoDesktopMcpOAuthCallback, RakazoDesktopOAuthCallback } from "@rakazo/contracts";
+import type {
+  SecondfireDesktopMcpOAuthCallback,
+  SecondfireDesktopOAuthCallback,
+} from "@secondfire/contracts";
 import { beforeEach, expect, it, vi } from "vitest";
 import { connectMcpEndpoint, connectMcpOauth, MCP_OAUTH_CHANNEL } from "./mcp-connect";
 
@@ -36,13 +39,13 @@ beforeEach(() => {
 });
 
 it("gives the desktop shell a per-server sign-in window and completes its captured code once", async () => {
-  let captured: ((callback: RakazoDesktopMcpOAuthCallback) => void) | undefined;
+  let captured: ((callback: SecondfireDesktopMcpOAuthCallback) => void) | undefined;
   const unsubscribe = vi.fn();
   window.rakazoDesktop = {
     platform: "darwin",
     mcpBrowser: {
       clear: vi.fn(),
-      onOAuthCallback: (listener: (callback: RakazoDesktopMcpOAuthCallback) => void) => {
+      onOAuthCallback: (listener: (callback: SecondfireDesktopMcpOAuthCallback) => void) => {
         captured = listener;
         return unsubscribe;
       },
@@ -100,12 +103,12 @@ it("keeps the browser flow's session-named window and callback page", async () =
 });
 
 it("treats a refusal of this attempt as a cancel and ignores a stale one", async () => {
-  let captured: ((callback: RakazoDesktopMcpOAuthCallback) => void) | undefined;
+  let captured: ((callback: SecondfireDesktopMcpOAuthCallback) => void) | undefined;
   window.rakazoDesktop = {
     platform: "linux",
     mcpBrowser: {
       clear: vi.fn(),
-      onOAuthCallback: (listener: (callback: RakazoDesktopMcpOAuthCallback) => void) => {
+      onOAuthCallback: (listener: (callback: SecondfireDesktopMcpOAuthCallback) => void) => {
         captured = listener;
         return () => undefined;
       },
@@ -127,12 +130,12 @@ it("treats a refusal of this attempt as a cancel and ignores a stale one", async
 });
 
 it("opens a catalog server's desktop sign-in window once the server exists", async () => {
-  let captured: ((callback: RakazoDesktopMcpOAuthCallback) => void) | undefined;
+  let captured: ((callback: SecondfireDesktopMcpOAuthCallback) => void) | undefined;
   window.rakazoDesktop = {
     platform: "darwin",
     mcpBrowser: {
       clear: vi.fn(),
-      onOAuthCallback: (listener: (callback: RakazoDesktopMcpOAuthCallback) => void) => {
+      onOAuthCallback: (listener: (callback: SecondfireDesktopMcpOAuthCallback) => void) => {
         captured = listener;
         return () => undefined;
       },
@@ -180,14 +183,14 @@ it("returns a catalog server that needs no sign-in without opening a window", as
 });
 
 it("lets the desktop shell finish a sign-in the provider sent to a loopback address", async () => {
-  let loopback: ((callback: RakazoDesktopOAuthCallback) => void) | undefined;
+  let loopback: ((callback: SecondfireDesktopOAuthCallback) => void) | undefined;
   const releaseLoopback = vi.fn();
   const releaseCallback = vi.fn();
   window.rakazoDesktop = {
     platform: "win32",
     mcpBrowser: { clear: vi.fn(), onOAuthCallback: () => releaseCallback },
     oauth: {
-      onCallback: (listener: (callback: RakazoDesktopOAuthCallback) => void) => {
+      onCallback: (listener: (callback: SecondfireDesktopOAuthCallback) => void) => {
         loopback = listener;
         return releaseLoopback;
       },
@@ -245,7 +248,7 @@ it("does not offer a loopback redirect from a browser or an older desktop app", 
 });
 
 it("opens MCP OAuth in the regular system browser on desktop when mcpBrowser.open is available", async () => {
-  let captured: ((callback: RakazoDesktopMcpOAuthCallback) => void) | undefined;
+  let captured: ((callback: SecondfireDesktopMcpOAuthCallback) => void) | undefined;
   const open = vi.fn(async () => undefined);
   const cancel = vi.fn(async () => undefined);
   const unsubscribe = vi.fn();
@@ -262,7 +265,7 @@ it("opens MCP OAuth in the regular system browser on desktop when mcpBrowser.ope
       clear: vi.fn(),
       open,
       cancel,
-      onOAuthCallback: (listener: (callback: RakazoDesktopMcpOAuthCallback) => void) => {
+      onOAuthCallback: (listener: (callback: SecondfireDesktopMcpOAuthCallback) => void) => {
         captured = listener;
         return unsubscribe;
       },

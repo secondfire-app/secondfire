@@ -4,13 +4,13 @@ import type {
   NotificationProvider,
   ProductAnalytics,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   cancelThreadRuns,
   finishThreadStop,
   isStopMessage,
   notifyMemberMessage,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import type {
   Actor,
   MentionTargetInput,
@@ -18,12 +18,12 @@ import type {
   PointSourceInput,
   ReplyPreview,
   ReplyQuoteInput,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   FIRST_BOT_SPAWN_KEY,
   MessageBlock as MessageBlockSchema,
   messageTextFits,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   ACTIVE_RUN_STATUSES,
   BACKGROUND_HELPER_TRIGGER,
@@ -39,9 +39,9 @@ import {
   pointSourceNote,
   QUEUE_HOLDING_RUN_STATUSES,
   runReadsThreadHistory,
-} from "@rakazo/core";
-import { messageReplyPreview } from "@rakazo/core/message-quote";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/core";
+import { messageReplyPreview } from "@secondfire/core/message-quote";
+import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   answerWaitingRunWithTextInTransaction,
   appendEventInTransaction,
@@ -60,8 +60,8 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
   touchGroupUpdatedAt,
   withTransactionRetry,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import {
   buildSendPrompt,
   buildUserMessageBlocks,

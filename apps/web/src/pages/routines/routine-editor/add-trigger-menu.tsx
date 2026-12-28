@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { CronFreq, CronPreset } from "@rakazo/core";
-import { CRON_FREQS, cronFromPreset, defaultCronPreset } from "@rakazo/core";
-import { routineMessageTriggerLabel } from "@rakazo/i18n/routine-event";
+import type { CronFreq, CronPreset } from "@secondfire/core";
+import { CRON_FREQS, cronFromPreset, defaultCronPreset } from "@secondfire/core";
+import { routineMessageTriggerLabel } from "@secondfire/i18n/routine-event";
 import {
   Button,
   DropdownMenu,
@@ -11,7 +11,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { Clock, Eye, GitBranch, Globe, Mail, MessageSquare, Plug, Plus, Radio } from "lucide-react";
 import { cronFreqLabel } from "../../../lib/routines/cron";
 import type { RoutineDraftState } from "../../../lib/routines/routine-draft";

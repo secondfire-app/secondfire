@@ -1,5 +1,5 @@
 import { Duplex, Readable } from "node:stream";
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import type Docker from "dockerode";
 import { expect, it } from "vitest";
 import { runContainerCommand, runFileHelper, writeContainerFile } from "./exec.js";

@@ -8,16 +8,16 @@ import type {
   ComputerRef,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   BillingEmulator,
   ObjectAgentHomeStore,
   PrismaAgentHomeRecords,
   PrismaPushTokenStore,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient, SpaceKeyRecord, SpaceKeyStore } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient, SpaceKeyRecord, SpaceKeyStore } from "@secondfire/db";
 import {
   asSystem,
   billingAccountForOrganization,
@@ -40,7 +40,7 @@ import {
   runAsSystem,
   SpaceDeletionInProgressError,
   setOrganizationDeletionLease,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryObjectStorage } from "../../../../packages/adapters/src/storage/object-storage.test-support.js";
 import {
@@ -88,7 +88,7 @@ describePostgres("organizations (PostgreSQL)", () => {
   async function signup(): Promise<Actor> {
     const userId = `orgs-${++sequence}-${suffix}`;
     users.push(userId);
-    const email = `${userId}@rakazo.test`;
+    const email = `${userId}@secondfire.test`;
     await system.user.create({ data: { id: userId, name: userId, email, emailVerified: false } });
     const { spaceId } = await bootstrapUserSpace(system, { id: userId });
     return { userId, spaceId, email, isDeploymentOwner: false };

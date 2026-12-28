@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useProviderLoginDraft } from "@rakazo/chat-ui/settings";
-import type { BotSecretMetadata, ProviderLogin, SettingsScope } from "@rakazo/contracts";
-import { neverAnswered, providerLoginSources } from "@rakazo/contracts";
-import { siteHost } from "@rakazo/core";
+import { useProviderLoginDraft } from "@secondfire/chat-ui/settings";
+import type { BotSecretMetadata, ProviderLogin, SettingsScope } from "@secondfire/contracts";
+import { neverAnswered, providerLoginSources } from "@secondfire/contracts";
+import { siteHost } from "@secondfire/core";
 import {
   Button,
   DropdownMenuItem,
@@ -12,7 +12,7 @@ import {
   FormActions,
   Input,
   OptionSelect,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";

@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { Button, Collapsible, CollapsibleContent, CollapsibleTrigger } from "@rakazo/ui-web";
+import { Button, Collapsible, CollapsibleContent, CollapsibleTrigger } from "@secondfire/ui-web";
 import { ChevronDown, Globe, Lock, Settings, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { IconTooltip } from "../../../components/IconTooltip";

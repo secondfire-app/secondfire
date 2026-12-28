@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { formatSpeechRate, nextSpeechRate } from "@rakazo/core";
-import { Button } from "@rakazo/ui-web";
+import { formatSpeechRate, nextSpeechRate } from "@secondfire/core";
+import { Button } from "@secondfire/ui-web";
 import { speechRate } from "../../lib/calls/speech-rate-preference";
 
 export function SpeechRateButton() {

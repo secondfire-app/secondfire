@@ -3,9 +3,9 @@ import type {
   CommandRequest,
   ComputerRef,
   UnreferencedMachineRecords,
-} from "@rakazo/adapter-kit";
-import { trimEndChars } from "@rakazo/contracts";
-import { deadlineSignal } from "@rakazo/core";
+} from "@secondfire/adapter-kit";
+import { trimEndChars } from "@secondfire/contracts";
+import { deadlineSignal } from "@secondfire/core";
 import { sandboxCommandArgv } from "../../../computers/sandbox/sandbox-command-environment.js";
 import {
   isSandboxNotFoundError,

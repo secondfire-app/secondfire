@@ -10,7 +10,12 @@ import {
 
 test("captures artifact selection and bulk delete confirmation", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await signup(page, `artifacts-bulk-select-${Date.now()}@rakazo.test`, "password12", "Artifacts");
+  await signup(
+    page,
+    `artifacts-bulk-select-${Date.now()}@secondfire.test`,
+    "password12",
+    "Artifacts",
+  );
   await completeOnboarding(page);
   await page.goto("/app");
   await page.waitForURL(/\/app\/(?!artifacts(?:\/|$))[^/]+$/);

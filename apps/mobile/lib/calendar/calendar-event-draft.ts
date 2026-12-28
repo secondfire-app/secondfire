@@ -1,4 +1,4 @@
-import { localDateKey, localDateOfDay } from "@rakazo/core";
+import { localDateKey, localDateOfDay } from "@secondfire/core";
 
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const CLOCK_TIME = /^(\d{2}):(\d{2})$/;

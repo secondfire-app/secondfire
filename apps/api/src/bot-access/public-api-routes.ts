@@ -1,17 +1,17 @@
-import { taskCallbackRootKey } from "@rakazo/adapters";
-import type { Auth } from "@rakazo/auth";
-import { mcpOAuthConfig } from "@rakazo/auth/mcp-oauth-config";
-import type { PublicTask } from "@rakazo/contracts";
+import { taskCallbackRootKey } from "@secondfire/adapters";
+import type { Auth } from "@secondfire/auth";
+import { mcpOAuthConfig } from "@secondfire/auth/mcp-oauth-config";
+import type { PublicTask } from "@secondfire/contracts";
 import {
   BOT_AVATAR_FILE_PATH,
   BOT_MCP_PATH,
   CreateTaskInputSchema,
   TaskMessageInputSchema,
   taskSettled,
-} from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import type { Context, Hono } from "hono";
 import type * as z from "zod";
 import { noStore } from "../http/no-store.js";
@@ -299,7 +299,7 @@ export async function prepareMcpAuthorization(
 ) {
   const config = mcpOAuthConfig(webOrigin, authUrl);
   if (!config) return undefined;
-  const { mcpOAuthAccess, mcpOAuthPlugins } = await import("@rakazo/auth/mcp-oauth");
+  const { mcpOAuthAccess, mcpOAuthPlugins } = await import("@secondfire/auth/mcp-oauth");
   return {
     plugins: mcpOAuthPlugins(config, prisma),
     access: (auth: Auth) => mcpOAuthAccess(auth, prisma, config, apiKeyRequestsPerMinute),

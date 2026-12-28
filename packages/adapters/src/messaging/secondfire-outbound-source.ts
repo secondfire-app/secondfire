@@ -1,6 +1,6 @@
-import type { PrismaClient } from "@rakazo/db";
-import { Prisma, reservedThreadSql } from "@rakazo/db";
-import { pilotEnabled } from "@rakazo/secondfire/runtime";
+import type { PrismaClient } from "@secondfire/db";
+import { Prisma, reservedThreadSql } from "@secondfire/db";
+import { pilotEnabled } from "@secondfire/secondfire/runtime";
 
 /** Whether a queued reply comes from a Reserved chat, by the same rule as export and Pages. */
 export async function protectedOutboundSource(prisma: PrismaClient, messageId: string | null) {

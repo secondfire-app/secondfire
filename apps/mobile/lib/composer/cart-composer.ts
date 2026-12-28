@@ -1,6 +1,6 @@
 import type { ThreadComposerHandle } from "../../components/composer/thread-composer";
 
-export { handOffCart } from "@rakazo/i18n/cart-checkout";
+export { handOffCart } from "@secondfire/i18n/cart-checkout";
 
 export function cartComposer(
   composer: Pick<ThreadComposerHandle, "addReply" | "snapshot">,

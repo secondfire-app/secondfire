@@ -1,14 +1,14 @@
-import { useTimeout } from "@rakazo/chat-ui/hooks";
-import { useNativeLinkConfirm } from "@rakazo/chat-ui/native";
-import type { MessageBlock } from "@rakazo/contracts";
-import { MCP_APP_MIME_TYPE } from "@rakazo/contracts";
+import { useTimeout } from "@secondfire/chat-ui/hooks";
+import { useNativeLinkConfirm } from "@secondfire/chat-ui/native";
+import type { MessageBlock } from "@secondfire/contracts";
+import { MCP_APP_MIME_TYPE } from "@secondfire/contracts";
 import {
   createMcpAppHost,
   mcpAppCardHeight,
   mcpAppCsp,
   mcpAppDocument,
   mcpAppShellDocument,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { currentApiBase } from "../../lib/api/api";

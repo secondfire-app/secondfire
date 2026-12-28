@@ -1,10 +1,10 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { AppIcon } from "@rakazo/contracts";
-import { DEFAULT_APP_ICON } from "@rakazo/contracts";
-import { requestDeadline, withAbort } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import type { AppIcon } from "@secondfire/contracts";
+import { DEFAULT_APP_ICON } from "@secondfire/contracts";
+import { requestDeadline, withAbort } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import type { Session } from "electron";
 import { app, BrowserWindow, Menu, nativeTheme, screen, session, shell } from "electron";
 import {

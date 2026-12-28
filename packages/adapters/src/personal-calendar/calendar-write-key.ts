@@ -1,5 +1,5 @@
-import type { NativeDeviceOperation } from "@rakazo/contracts";
-import { approvalEffectKey } from "@rakazo/core/node/approval-effect-key";
+import type { NativeDeviceOperation } from "@secondfire/contracts";
+import { approvalEffectKey } from "@secondfire/core/node/approval-effect-key";
 
 /** Same target, run and draft retain their identity across retries and equivalent ISO offsets. */
 export function calendarWriteKey(runId: string, operation: NativeDeviceOperation) {

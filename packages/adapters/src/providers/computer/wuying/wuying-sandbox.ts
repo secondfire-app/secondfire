@@ -20,15 +20,15 @@ import type {
   ScreenSession,
   WorkspaceDirectoryRequest,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   SandboxFileTooLargeError,
   SandboxUnavailableError,
   SandboxUnresponsiveError,
   WorkspaceTooLargeError,
-} from "@rakazo/adapter-kit";
-import { abortableDelay, isRetryableError, withAbort } from "@rakazo/core";
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
+} from "@secondfire/adapter-kit";
+import { abortableDelay, isRetryableError, withAbort } from "@secondfire/core";
+import { boundedSandboxCommandTimeoutMs } from "@secondfire/core/node/sandbox-command";
 import {
   isSandboxNotFoundError,
   SandboxConnectionRequiredError,

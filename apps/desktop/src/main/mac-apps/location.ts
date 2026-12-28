@@ -1,4 +1,4 @@
-import { LocationFix, LocationOperation } from "@rakazo/contracts";
+import { LocationFix, LocationOperation } from "@secondfire/contracts";
 import type { MacAppHandler } from "./mac-apps.js";
 import { helperFailure, UNAVAILABLE } from "./mac-apps.js";
 

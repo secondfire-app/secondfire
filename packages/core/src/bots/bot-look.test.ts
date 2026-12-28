@@ -1,4 +1,4 @@
-import { BOT_COLOR_LIST, BOT_COLORS } from "@rakazo/contracts";
+import { BOT_COLOR_LIST, BOT_COLORS } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import { ORGANIC_AVATAR_HEART_FAMILY, organicAvatarFamily } from "../avatars/avatar-shape.js";
 import { DEFAULT_BOT_AVATAR_COLOR } from "../avatars/bot-avatar-colors.js";

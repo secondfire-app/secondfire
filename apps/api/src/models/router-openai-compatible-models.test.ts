@@ -1,14 +1,14 @@
 import { createRouterClient } from "@orpc/server";
-import * as adapters from "@rakazo/adapters";
+import * as adapters from "@secondfire/adapters";
 import {
   findConnectedModelCredential,
   listPiCatalog,
   modelCredentialDto,
   parseModelSecret,
   serializeModelSecret,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import {
@@ -23,7 +23,7 @@ describe("OpenAI-compatible model probes", () => {
   const actor = {
     spaceId: "workspace-1",
     userId: "user-1",
-    email: "user@rakazo.test",
+    email: "user@secondfire.test",
     isDeploymentOwner: true,
   } satisfies Actor;
   const baseUrl = "https://127.0.0.1:8000/v1";
@@ -521,7 +521,7 @@ describe("openai-compatible enabled models", () => {
   const actor = {
     spaceId: "space-1",
     userId: "user-1",
-    email: "user@rakazo.test",
+    email: "user@secondfire.test",
     isDeploymentOwner: true,
   } satisfies Actor;
   const compatible = "openai-compatible";

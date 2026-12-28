@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import { readSecondfireEnv } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { restrictedMemoryThreadIds, storedMessageBlocks } from "@rakazo/db";
+import type { AdapterContext } from "@secondfire/adapter-kit";
+import { readSecondfireEnv } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { restrictedMemoryThreadIds, storedMessageBlocks } from "@secondfire/db";
 import { chatContent } from "../chat/content.js";
 import type { DataLevel, PilotActor } from "../data-levels.js";
 import type { OrganizationMemoryResolver } from "./arkbrain-secondfire-memory.js";

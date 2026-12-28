@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { UserDeviceSummary } from "@rakazo/contracts";
+import type { UserDeviceSummary } from "@secondfire/contracts";
 import { useRouter } from "expo-router";
 import { SettingsGroup, SettingsRow } from "../settings/settings-group";
 

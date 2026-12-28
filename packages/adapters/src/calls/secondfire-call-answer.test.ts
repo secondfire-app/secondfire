@@ -1,6 +1,6 @@
-import type { RealtimeVoiceEvent, RealtimeVoiceSession } from "@rakazo/adapter-kit";
-import { callLines, createCallReplySpeech, reduceLiveMessageBlocks } from "@rakazo/core";
-import type { AppendEventInput } from "@rakazo/db";
+import type { RealtimeVoiceEvent, RealtimeVoiceSession } from "@secondfire/adapter-kit";
+import { callLines, createCallReplySpeech, reduceLiveMessageBlocks } from "@secondfire/core";
+import type { AppendEventInput } from "@secondfire/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LiveConversation } from "../providers/voice/openai/live-conversation.js";
 import type { RunContext } from "../runs/assembly/run-context.js";

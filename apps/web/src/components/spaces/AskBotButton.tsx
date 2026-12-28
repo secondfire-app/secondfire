@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
-import type { Bot } from "@rakazo/contracts";
-import { chatThreadKey, composerDraftKey } from "@rakazo/core";
+import type { Bot } from "@secondfire/contracts";
+import { chatThreadKey, composerDraftKey } from "@secondfire/core";
 import {
   BotAvatar,
   Button,
@@ -8,7 +8,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { ChevronDown, MessageCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";

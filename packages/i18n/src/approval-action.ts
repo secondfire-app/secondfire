@@ -1,19 +1,19 @@
 import { t } from "@lingui/core/macro";
-import type { ActionApprovalRule, ToolApprovalValue } from "@rakazo/contracts";
+import type { ActionApprovalRule, ToolApprovalValue } from "@secondfire/contracts";
 import {
   ALWAYS_ALLOW_BATCH_LABEL,
   ALWAYS_ALLOW_COMMANDS_LABEL,
   ANY_SITE_RULE_VALUE,
   isMacReadRule, // SECONDFIRE: mac-reads
-} from "@rakazo/contracts";
-import type { AppPermissionTool } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { AppPermissionTool } from "@secondfire/core";
 import {
   approvalRuleLabel,
   appToolLabel,
   appToolPermissionActions,
   appToolPermissionChoices,
   groupAppPermissionTools,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { macReadName } from "./secondfire/mac-reads"; // SECONDFIRE: mac-reads
 
 export function alwaysAllowActionLabel(label: string, site?: string): string {

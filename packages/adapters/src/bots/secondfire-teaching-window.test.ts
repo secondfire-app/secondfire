@@ -1,7 +1,7 @@
-import type { SandboxProvider } from "@rakazo/adapter-kit";
-import { createAdapterContext } from "@rakazo/adapter-kit";
-import { abortableDelay } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
+import type { SandboxProvider } from "@secondfire/adapter-kit";
+import { createAdapterContext } from "@secondfire/adapter-kit";
+import { abortableDelay } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
 import { expect, it, vi } from "vitest";
 import { teachingWindowTitle } from "./secondfire-teaching-window.js";
 

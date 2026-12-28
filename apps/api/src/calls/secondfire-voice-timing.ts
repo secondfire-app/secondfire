@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { callTurnKey } from "@rakazo/adapters";
-import type { AnalyticsSurface, VoiceTiming } from "@rakazo/contracts";
-import { isCallClientNonce } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { getLogger, withoutLogContext } from "@rakazo/logging";
+import { callTurnKey } from "@secondfire/adapters";
+import type { AnalyticsSurface, VoiceTiming } from "@secondfire/contracts";
+import { isCallClientNonce } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { getLogger, withoutLogContext } from "@secondfire/logging";
 import { windowCounter } from "../http/window-counter.js";
 
 /** Far more turns than a person can take in a minute. */

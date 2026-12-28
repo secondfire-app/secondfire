@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
-import { secureHttpOrigin } from "@rakazo/contracts/network-host";
-import { bestEffort } from "@rakazo/logging";
+import { secureHttpOrigin } from "@secondfire/contracts/network-host";
+import { bestEffort } from "@secondfire/logging";
 import { app, dialog } from "electron";
 import { desktop } from "../desktop-state.js";
 import { t } from "../i18n.js";

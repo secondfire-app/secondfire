@@ -1,5 +1,5 @@
-import type { CartItem } from "@rakazo/contracts";
-import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "@rakazo/contracts";
+import type { CartItem } from "@secondfire/contracts";
+import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "@secondfire/contracts";
 import { expect, it, vi } from "vitest";
 import type { CartComposer } from "../../../lib/composer/cart-composer";
 import { handOffCart } from "./cart-handoff";

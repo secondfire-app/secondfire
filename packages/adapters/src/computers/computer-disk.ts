@@ -4,12 +4,12 @@ import type {
   ComputerRef,
   SandboxProvider,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
-import { BackupGroupSchema } from "@rakazo/contracts";
-import { deadlineSignal } from "@rakazo/core";
-import type { Computer, Prisma, PrismaClient } from "@rakazo/db";
-import { readJsonColumn } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { BackupGroupSchema } from "@secondfire/contracts";
+import { deadlineSignal } from "@secondfire/core";
+import type { Computer, Prisma, PrismaClient } from "@secondfire/db";
+import { readJsonColumn } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { z } from "zod";
 import { DISK_NOTE_INSTRUCTION } from "./computer-disk.prompt.js";
 import { sandboxKindCapabilities } from "./sandbox/sandbox-kind-capabilities.js";

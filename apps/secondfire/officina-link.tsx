@@ -1,4 +1,4 @@
-import { Button } from "@rakazo/ui-web";
+import { Button } from "@secondfire/ui-web";
 import johnny from "./assets/secondfire-senza-colore-20.svg";
 import head from "./assets/secondfire-senza-colore-32.svg";
 

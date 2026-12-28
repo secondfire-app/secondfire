@@ -1,4 +1,4 @@
-import type { PageComment, PageImages, PageReview, PageSectionAnchor } from "@rakazo/contracts";
+import type { PageComment, PageImages, PageReview, PageSectionAnchor } from "@secondfire/contracts";
 import { pageLink, quotePageContent } from "../messages/page-links.js";
 import { newClientId } from "../primitives/client-id.js";
 import { sliceWellFormed } from "../primitives/slice-well-formed.js";

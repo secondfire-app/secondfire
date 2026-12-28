@@ -1,4 +1,4 @@
-import type { AnalyticsScreen } from "@rakazo/contracts";
+import type { AnalyticsScreen } from "@secondfire/contracts";
 import { carryPlanSelection } from "../../lib/billing/plan-selection";
 
 const SETTINGS_SECTIONS = [

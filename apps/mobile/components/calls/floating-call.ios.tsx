@@ -8,9 +8,9 @@ import {
   tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { useLingui } from "@lingui/react/macro";
-import { useNow } from "@rakazo/chat-ui/hooks";
-import { hangUpAndStop, resolvePersonaColorDef } from "@rakazo/core"; // SECONDFIRE: continuous-voice
-import { typeScale } from "@rakazo/ui-tokens";
+import { useNow } from "@secondfire/chat-ui/hooks";
+import { hangUpAndStop, resolvePersonaColorDef } from "@secondfire/core"; // SECONDFIRE: continuous-voice
+import { typeScale } from "@secondfire/ui-tokens";
 import { useKeepAwake } from "expo-keep-awake";
 import { useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";

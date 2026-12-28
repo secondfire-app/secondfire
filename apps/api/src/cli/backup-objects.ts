@@ -6,8 +6,8 @@ import {
   createObjectStorage,
   restoreObjects,
   unwrapEnvFromKeyManager,
-} from "@rakazo/adapters";
-import { createDb } from "@rakazo/db";
+} from "@secondfire/adapters";
+import { createDb } from "@secondfire/db";
 
 await unwrapEnvFromKeyManager();
 const storage = createObjectStorage();

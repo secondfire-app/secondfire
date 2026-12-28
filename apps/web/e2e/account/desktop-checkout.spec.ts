@@ -33,7 +33,7 @@ test("desktop can reopen checkout and return from a signed-out browser", async (
       },
     });
   });
-  await signup(page, `handoff-${Date.now()}@rakazo.test`, "password12", "Demo Customer");
+  await signup(page, `handoff-${Date.now()}@secondfire.test`, "password12", "Demo Customer");
   await page.getByRole("button", { name: "Start 7-day free trial", exact: true }).click();
   await expect(page.getByText("Couldn’t open your browser")).toBeVisible();
   await page.getByRole("button", { name: "Open checkout" }).click();

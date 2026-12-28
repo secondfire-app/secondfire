@@ -83,7 +83,7 @@ async function runLoop(
   if (!address || typeof address === "string") throw new Error("Fixture endpoint unavailable");
   vi.stubEnv("RAKAZO_LOCAL_MODELS_URL", `http://127.0.0.1:${address.port}/v1`);
   vi.resetModules();
-  const { createLogger, createTestSink, installLogger } = await import("@rakazo/logging");
+  const { createLogger, createTestSink, installLogger } = await import("@secondfire/logging");
   const logSink = createTestSink();
   installLogger(createLogger({ service: "test", sinks: [logSink] }));
   const { PiAgentRuntime } = await import("../../runtime/pi/pi-runtime.js");

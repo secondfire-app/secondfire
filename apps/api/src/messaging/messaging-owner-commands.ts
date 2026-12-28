@@ -1,14 +1,14 @@
-import type { MessagingInboundMessage } from "@rakazo/adapter-kit";
+import type { MessagingInboundMessage } from "@secondfire/adapter-kit";
 import {
   cancelThreadRuns,
   finishThreadStop,
   linkedChatThread,
   ownerStopKey,
   STOPPED_BY_MESSAGE_NOTE,
-} from "@rakazo/adapters";
-import type { MessagingCommand } from "@rakazo/core";
-import { parseMessagingCommand } from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { MessagingCommand } from "@secondfire/core";
+import { parseMessagingCommand } from "@secondfire/core";
+import type { Prisma } from "@secondfire/db";
 import {
   accountPreferencesChangesScope,
   crossSpaceCommunicationAllowed,
@@ -17,7 +17,7 @@ import {
   redeemMessagingLinkCode,
   sharedBotMessagingIdentity,
   THREAD_LOCK_TRANSACTION_OPTIONS,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 import type { IdentityRow, MessagingInboundDeps } from "./messaging-inbound.js";
 import { senderName } from "./messaging-routine-wakes.js";

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { BackgroundJob, RealtimeFanout } from "@rakazo/adapter-kit";
-import { createDb, createThreadEvents, runAsSystem, storedMessageBlocks } from "@rakazo/db";
+import type { BackgroundJob, RealtimeFanout } from "@secondfire/adapter-kit";
+import { createDb, createThreadEvents, runAsSystem, storedMessageBlocks } from "@secondfire/db";
 import { vi } from "vitest";
 import { TelephonyEmulator } from "../providers/telephony/emulator/telephony-emulator.js";
 import { phoneCallBlock, phoneCallCardNonce } from "./phone-call-cards.js";
@@ -57,7 +57,7 @@ export function phoneCallFixture() {
     organizationIds.push(organizationId);
     return fixture(async () => {
       await prismaOf().user.create({
-        data: { id: userId, name: CALLER_NAME, email: `${id}@rakazo.test` },
+        data: { id: userId, name: CALLER_NAME, email: `${id}@secondfire.test` },
       });
       // SECONDFIRE: phone-model
       await prismaOf().userVoiceCredential.create({

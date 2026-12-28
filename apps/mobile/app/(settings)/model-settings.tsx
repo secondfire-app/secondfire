@@ -1,13 +1,13 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { ModelApiProtocol, ModelSettings, ThinkingLevel } from "@rakazo/contracts";
+import type { ModelApiProtocol, ModelSettings, ThinkingLevel } from "@secondfire/contracts";
 import {
   connectedModelLabel,
   MAX_MODEL_CONTEXT_WINDOW,
   MAX_MODEL_MAX_TOKENS,
   OPENAI_COMPATIBLE_PROVIDER_ID,
-} from "@rakazo/contracts";
-import type { ModelSettingsFields } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { ModelSettingsFields } from "@secondfire/core";
 import {
   catalogEntryFor,
   connectionServesModel,
@@ -15,9 +15,9 @@ import {
   modelHasOwnSettings,
   modelSettingsDefaults,
   modelSettingsForm,
-} from "@rakazo/core";
-import { modelProtocolOverrides } from "@rakazo/i18n/model-provider";
-import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
+} from "@secondfire/core";
+import { modelProtocolOverrides } from "@secondfire/i18n/model-provider";
+import { thinkingLevelLabel } from "@secondfire/i18n/thinking-level";
 import type { QueryFunction } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";

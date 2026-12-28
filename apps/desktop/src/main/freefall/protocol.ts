@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import path from "node:path";
 import { createInterface } from "node:readline";
-import type { FreefallProposal } from "@rakazo/contracts";
+import type { FreefallProposal } from "@secondfire/contracts";
 
 type Decision = FreefallProposal["verdict"];
 type Session =

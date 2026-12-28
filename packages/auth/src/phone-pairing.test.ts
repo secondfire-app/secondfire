@@ -1,5 +1,5 @@
 import http from "node:http";
-import { buildPhonePairingUrl, parsePhonePairingUrl } from "@rakazo/contracts";
+import { buildPhonePairingUrl, parsePhonePairingUrl } from "@secondfire/contracts";
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { parseSetCookieHeader } from "better-auth/cookies";

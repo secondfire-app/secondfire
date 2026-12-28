@@ -1,4 +1,4 @@
-import type { VoiceAccountErrorCode } from "@rakazo/contracts";
+import type { VoiceAccountErrorCode } from "@secondfire/contracts";
 
 export interface VoiceListOptions {
   language?: string;

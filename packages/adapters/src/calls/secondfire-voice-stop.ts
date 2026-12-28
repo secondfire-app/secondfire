@@ -1,7 +1,7 @@
-import type { RealtimeVoiceSession } from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
-import { runAsTenant } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { RealtimeVoiceSession } from "@secondfire/adapter-kit";
+import type { Actor } from "@secondfire/contracts";
+import { runAsTenant } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { isStopMessage } from "../runs/lifecycle/thread-stop.js";
 
 export type StopVoiceWork = (actor: Actor, botId: string) => Promise<void>;

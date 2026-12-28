@@ -1,6 +1,6 @@
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
 import { advisoryLock } from "../../locks/advisory-lock.js";
 import { REFRESH_REQUEST_TIMEOUT_MS, withRefreshLock } from "../../locks/refresh-lock.js";
 import { holdSecretNotifications } from "../../secrets/secret-store-factory.js";

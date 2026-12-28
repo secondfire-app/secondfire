@@ -10,21 +10,21 @@ The spoken conversation uses the user's own voice connection, which must support
 
 Set the same telephony configuration on the API and worker.
 
-| Setting                      | Value                                                                  |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| `TELEPHONY_PROVIDER`         | Use `twilio` for Twilio. Leave empty to turn phone calls off.          |
-| `TELEPHONY_ACCOUNT_ID`       | Twilio Account SID (`AC...`).                                          |
-| `TELEPHONY_API_KEY`          | Twilio API Key SID (`SK...`).                                          |
-| `TELEPHONY_API_SECRET`       | That API key's secret.                                                 |
-| `TELEPHONY_WEBHOOK_SECRET`   | The account's Auth Token. Rakazo uses it to check Twilio's signatures. |
-| `TELEPHONY_SPACE_IDS`        | Use `*` for every Space or list Space IDs. Leave empty for no access.  |
-| `TELEPHONY_MAX_NUMBERS`      | Most numbers the deployment may own at once. Defaults to `50`.         |
-| `TELEPHONY_DAILY_CALLS`      | Calls each user may place in any 24 hours. Defaults to `10`.           |
-| `TELEPHONY_MAX_CALL_MINUTES` | Longest a call may last. Defaults to `60`.                             |
+| Setting                      | Value                                                                      |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| `TELEPHONY_PROVIDER`         | Use `twilio` for Twilio. Leave empty to turn phone calls off.              |
+| `TELEPHONY_ACCOUNT_ID`       | Twilio Account SID (`AC...`).                                              |
+| `TELEPHONY_API_KEY`          | Twilio API Key SID (`SK...`).                                              |
+| `TELEPHONY_API_SECRET`       | That API key's secret.                                                     |
+| `TELEPHONY_WEBHOOK_SECRET`   | The account's Auth Token. Secondfire uses it to check Twilio's signatures. |
+| `TELEPHONY_SPACE_IDS`        | Use `*` for every Space or list Space IDs. Leave empty for no access.      |
+| `TELEPHONY_MAX_NUMBERS`      | Most numbers the deployment may own at once. Defaults to `50`.             |
+| `TELEPHONY_DAILY_CALLS`      | Calls each user may place in any 24 hours. Defaults to `10`.               |
+| `TELEPHONY_MAX_CALL_MINUTES` | Longest a call may last. Defaults to `60`.                                 |
 
 Separate Space IDs with commas. App-wide access includes Spaces created after deployment.
 
-Twilio must reach the API at a public HTTPS and WSS origin: the API's public address, or the public ingress address when one is set (see [Webhooks on a private network](./self-host-webhooks.md)). Rakazo gives Twilio these routes itself, so there is nothing to configure in the Twilio Console for them:
+Twilio must reach the API at a public HTTPS and WSS origin: the API's public address, or the public ingress address when one is set (see [Webhooks on a private network](./self-host-webhooks.md)). Secondfire gives Twilio these routes itself, so there is nothing to configure in the Twilio Console for them:
 
 | Route                           | Used for                                                            |
 | ------------------------------- | ------------------------------------------------------------------- |
@@ -40,13 +40,13 @@ Twilio must reach the API at a public HTTPS and WSS origin: the API's public add
 <!-- SECONDFIRE: phone-destinations -->
 4. Under Voice geographic permissions, allow only the destinations needed and leave high-risk ranges off. By default the server retains US and Canadian dialing. Set `TELEPHONY_ALLOWED_COUNTRIES` on all servers to a comma-separated subset of `US,CA,IT` and restart. For Italy alone use `IT`. Italian numbers require `+39` and the initial zero for a landline. This does not change the originating number.
 
-Rakazo buys each user a US number of their own when their first call is approved, and the operator's account pays for it: about $1.15 a month per number, plus Twilio's per-minute call charges. Release numbers you no longer need from the Twilio Console.
+Secondfire buys each user a US number of their own when their first call is approved, and the operator's account pays for it: about $1.15 a month per number, plus Twilio's per-minute call charges. Release numbers you no longer need from the Twilio Console.
 
 ## Limits
 
 - The deployment owns at most `TELEPHONY_MAX_NUMBERS` numbers. Once it reaches that, users without a number cannot place calls.
 - Each user can place `TELEPHONY_DAILY_CALLS` calls in any 24 hours.
-- Twilio hangs up any call after `TELEPHONY_MAX_CALL_MINUTES`, even if Rakazo has stopped.
+- Twilio hangs up any call after `TELEPHONY_MAX_CALL_MINUTES`, even if Secondfire has stopped.
 
 Calls move to another API process when one restarts. With a single API process, a restart ends any live call.
 
@@ -54,7 +54,7 @@ These guard against a runaway bot, not against a determined user: deleting a cha
 
 ## Privacy
 
-Rakazo does not record call audio. Audio passes through the API to the user's voice connection while the call runs. The transcript is kept with the call and shown in its thread; the bot reads it when the call ends.
+Secondfire does not record call audio. Audio passes through the API to the user's voice connection while the call runs. The transcript is kept with the call and shown in its thread; the bot reads it when the call ends.
 
 ## Test without placing a real call
 

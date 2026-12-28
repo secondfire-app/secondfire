@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import type { AppIcon } from "@rakazo/contracts";
-import { APP_ICONS } from "@rakazo/contracts";
-import { appIconLabel } from "@rakazo/i18n/app-icon";
+import type { AppIcon } from "@secondfire/contracts";
+import { APP_ICONS } from "@secondfire/contracts";
+import { appIconLabel } from "@secondfire/i18n/app-icon";
 import { Redirect } from "expo-router"; // SECONDFIRE: brand
 import { Image, ScrollView, StyleSheet, Text } from "react-native";
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";

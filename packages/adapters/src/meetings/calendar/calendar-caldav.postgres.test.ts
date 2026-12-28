@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { JobPublisher } from "@rakazo/adapter-kit";
-import { createDb, runAsSystem, runAsTenant } from "@rakazo/db";
+import type { JobPublisher } from "@secondfire/adapter-kit";
+import { createDb, runAsSystem, runAsTenant } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import type { ScheduledMeetingBots } from "../../providers/meeting/caldav/caldav-calendar-provider.js";
 import { CalDavCalendarProvider } from "../../providers/meeting/caldav/caldav-calendar-provider.js";
@@ -113,7 +113,7 @@ postgres("CalDAV meeting calendars (PostgreSQL)", () => {
       provider,
       jobs,
       accounts,
-      webOrigin: "https://rakazo.example.test",
+      webOrigin: "https://secondfire.example.test",
       oauthStateKey: "offline-fixture-key",
       enabled: (space) => enabled && space === spaceId,
       buildJoin: (input) => input,
@@ -130,7 +130,7 @@ postgres("CalDAV meeting calendars (PostgreSQL)", () => {
         });
         for (const { userId } of [first, second]) {
           await prisma.user.create({
-            data: { id: userId, name: "CalDAV fixture", email: `${userId}@rakazo.test` },
+            data: { id: userId, name: "CalDAV fixture", email: `${userId}@secondfire.test` },
           });
           await prisma.member.create({
             data: { id: randomUUID(), organizationId: org, userId, role: "member", createdAt: now },

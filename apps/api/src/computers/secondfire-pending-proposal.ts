@@ -1,7 +1,7 @@
-import type { ComputerProposal, MessageBlock } from "@rakazo/contracts";
-import { isFreefallEnabled } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { storedMessageBlocks } from "@rakazo/db";
+import type { ComputerProposal, MessageBlock } from "@secondfire/contracts";
+import { isFreefallEnabled } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { storedMessageBlocks } from "@secondfire/db";
 
 /** `pilotSignIn`: nothing to allow, but a browser that the person has to themselves until they give it back. */
 export type PendingProposal = ComputerProposal & { pilotSignIn?: true };

@@ -1,20 +1,20 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ModelCredential, ModelSettings } from "@rakazo/contracts";
+import type { ModelCredential, ModelSettings } from "@secondfire/contracts";
 import {
   MAX_MODEL_CONTEXT_WINDOW,
   MAX_MODEL_MAX_TOKENS,
   OPENAI_COMPATIBLE_PROVIDER_ID,
-} from "@rakazo/contracts";
-import type { ModelSettingsFields as Fields } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { ModelSettingsFields as Fields } from "@secondfire/core";
 import {
   modelCapabilitiesConfigurable,
   modelHasOwnSettings,
   modelSettingsDefaults,
   modelSettingsForm,
-} from "@rakazo/core";
-import { writeSaved } from "@rakazo/core/query";
-import { modelProtocolOverrides } from "@rakazo/i18n/model-provider";
-import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
+} from "@secondfire/core";
+import { writeSaved } from "@secondfire/core/query";
+import { modelProtocolOverrides } from "@secondfire/i18n/model-provider";
+import { thinkingLevelLabel } from "@secondfire/i18n/thinking-level";
 import {
   Button,
   Field,
@@ -23,7 +23,7 @@ import {
   ModelSettingsFields,
   OptionSelect,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Notice } from "../../components/Notice";

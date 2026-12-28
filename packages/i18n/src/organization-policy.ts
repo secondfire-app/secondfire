@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import type { OrganizationPolicy } from "@rakazo/contracts";
+import type { OrganizationPolicy } from "@secondfire/contracts";
 
 export function organizationPolicyRows(policy: OrganizationPolicy) {
   const labels: Record<keyof OrganizationPolicy, string> = {

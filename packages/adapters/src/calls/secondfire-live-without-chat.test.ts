@@ -1,6 +1,6 @@
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
-import { VOICE_LIVE_WS_PATH } from "@rakazo/contracts/voice-live";
+import { VOICE_LIVE_WS_PATH } from "@secondfire/contracts/voice-live";
 import { afterEach, expect, it, vi } from "vitest";
 import { LiveVoiceBridge } from "./live-voice-bridge.js";
 

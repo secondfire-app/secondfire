@@ -1,5 +1,5 @@
-import type { SecondfirePreferences } from "@rakazo/secondfire-brand/appearance";
-import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences";
+import type { SecondfirePreferences } from "@secondfire/secondfire-brand/appearance";
+import { SecondfirePreferencesContext } from "@secondfire/secondfire-brand/preferences";
 import type { ReactNode } from "react";
 import { useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { useRosterSignals, useSpaceChanges } from "../../lib/api/roster-signals";

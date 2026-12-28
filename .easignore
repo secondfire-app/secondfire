@@ -1,4 +1,4 @@
-# Keeps EAS build uploads small and remote caches focused on @rakazo/mobile and its workspace deps.
+# Keeps EAS build uploads small and remote caches focused on @secondfire/mobile and its workspace deps.
 # Standard gitignored outputs and secrets stay excluded alongside non-mobile apps/packages.
 .git
 .github

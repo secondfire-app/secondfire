@@ -1,18 +1,22 @@
-import type { ConnectorRoute, ConnectorTool, DevSandboxProviderMethods } from "@rakazo/adapter-kit";
-import type { BotMessageIntent } from "@rakazo/contracts";
+import type {
+  ConnectorRoute,
+  ConnectorTool,
+  DevSandboxProviderMethods,
+} from "@secondfire/adapter-kit";
+import type { BotMessageIntent } from "@secondfire/contracts";
 import {
   disabledBuiltinToolSet,
   FLEET_TOOL_NAMES,
   FLEET_WRITE_TOOL_NAMES,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   approvalCardExpires,
   BACKGROUND_HELPER_TRIGGER,
   isBackgroundRunTrigger,
   isOwnerStartedRun,
   PERSON_RUN_TRIGGERS,
-} from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import { READ_USAGE } from "../../billing/read-usage.tool-definition.js";
 import { selectCloudAgentTools } from "../../cloud-agents/cloud-agent-tools-select.js";
 import { isKnownSandboxKind } from "../../computers/computer-providers.js";

@@ -1,4 +1,4 @@
-import { chatHistoryRetentionDays } from "@rakazo/db";
+import { chatHistoryRetentionDays } from "@secondfire/db";
 import * as z from "zod";
 import type { ArkbrainClient } from "./arkbrain-client.js";
 import { ArkbrainRequestError } from "./arkbrain-client.js";

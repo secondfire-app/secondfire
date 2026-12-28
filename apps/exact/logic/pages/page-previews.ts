@@ -1,5 +1,5 @@
-import type { PageDetail } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { PageDetail } from "@secondfire/contracts";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { Result, Sources, Storage, Store } from "../../app.contract.d.ts";
 import { KEPT, rethrowBake, rpc } from "../api/client.ts";
 import { drawPage } from "./page-view.ts";

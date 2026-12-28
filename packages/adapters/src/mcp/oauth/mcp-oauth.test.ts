@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { auth } from "@modelcontextprotocol/sdk/client/auth.js";
-import { MCP_OAUTH_CLIENT_REQUIRED, MOBILE_MCP_OAUTH_STATE_PREFIX } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
-import { getLogger } from "@rakazo/logging";
+import { MCP_OAUTH_CLIENT_REQUIRED, MOBILE_MCP_OAUTH_STATE_PREFIX } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { Deferred } from "@secondfire/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
+import { getLogger } from "@secondfire/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { needsMcpOAuthClient, recordMcpServerHealth } from "../mcp-server-health.js";
 import { MAX_AUTHORIZATION_URL_LENGTH, McpSession } from "../mcp-transport.js";

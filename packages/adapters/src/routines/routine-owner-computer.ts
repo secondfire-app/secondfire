@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
-import { botAllowsUserComputer } from "@rakazo/contracts";
+import { botAllowsUserComputer } from "@secondfire/contracts";
 import {
   expandSkillReferencesInPrompt,
   formatSkillRunPrompt,
   promptInvokesSkill,
-} from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { parsePlaybook } from "../bots/teaching-session.js";
 import { advisoryLock } from "../locks/advisory-lock.js";
 import { listAgentSkillRecords } from "../tools/skill-tools.js";

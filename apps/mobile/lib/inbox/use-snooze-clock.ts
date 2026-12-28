@@ -1,4 +1,4 @@
-import { useChatWakeTimer } from "@rakazo/chat-ui/hooks";
+import { useChatWakeTimer } from "@secondfire/chat-ui/hooks";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Frame, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { captureScreenshot } from "../helpers/helpers";
 
 const fixture = "/e2e/fixtures/mcp-app.html";

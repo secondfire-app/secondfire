@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
-import type { RoutineUpdateApproval } from "@rakazo/contracts";
-import { routineApprovalRows } from "@rakazo/i18n/routine-approval";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@rakazo/ui-web";
+import type { RoutineUpdateApproval } from "@secondfire/contracts";
+import { routineApprovalRows } from "@secondfire/i18n/routine-approval";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@secondfire/ui-web";
 import { ChevronRight } from "lucide-react";
 
 export function RoutineApprovalDetail({ review }: { review: RoutineUpdateApproval }) {

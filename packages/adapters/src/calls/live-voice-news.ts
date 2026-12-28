@@ -1,4 +1,4 @@
-import { modelBillingFailure, splitSentences } from "@rakazo/core";
+import { modelBillingFailure, splitSentences } from "@secondfire/core";
 import { LIVE_VOICE_DELEGATION_REPLIES, LIVE_VOICE_TOOL_REPLIES } from "./live-voice.prompt.js";
 
 /** One result has to fit the 500 tokens the model takes at once, in any language. */

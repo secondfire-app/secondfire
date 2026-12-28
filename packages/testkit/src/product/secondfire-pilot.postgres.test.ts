@@ -5,14 +5,14 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
-import type { AgentRuntime, AgentRuntimeEvent } from "@rakazo/adapter-kit";
-import { routineWakeupJob } from "@rakazo/adapter-kit";
-import { asSystem, runAsTenant } from "@rakazo/db";
-import { pilotRuntimeWithPermissions } from "@rakazo/secondfire/data-levels";
-import { createSecondfireGateway } from "@rakazo/secondfire/gateway";
-import { createEntry, currentEntries, openEntries } from "@rakazo/secondfire/memory/entries";
-import { canUsePilotModel, personalModelSettings } from "@rakazo/secondfire/model-grants";
-import { guardedPilotRuntime, pilotModelFetch } from "@rakazo/secondfire/runtime";
+import type { AgentRuntime, AgentRuntimeEvent } from "@secondfire/adapter-kit";
+import { routineWakeupJob } from "@secondfire/adapter-kit";
+import { asSystem, runAsTenant } from "@secondfire/db";
+import { pilotRuntimeWithPermissions } from "@secondfire/secondfire/data-levels";
+import { createSecondfireGateway } from "@secondfire/secondfire/gateway";
+import { createEntry, currentEntries, openEntries } from "@secondfire/secondfire/memory/entries";
+import { canUsePilotModel, personalModelSettings } from "@secondfire/secondfire/model-grants";
+import { guardedPilotRuntime, pilotModelFetch } from "@secondfire/secondfire/runtime";
 import { describe, expect, it, vi } from "vitest";
 import { sessionCookieHeader } from "../index.js";
 import type { ModelEmulatorRequest } from "../model-emulator.js";
@@ -269,7 +269,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       vi.stubEnv("PI_DEFAULT_PROVIDER", "local");
       vi.stubEnv("PI_DEFAULT_MODEL", "cedro");
       vi.stubEnv("PI_DEFAULT_CREDENTIALS", "host");
-      const { createApp } = await import("@rakazo/api/app");
+      const { createApp } = await import("@secondfire/api/app");
       const app = await createApp({
         databaseUrl: process.env.DATABASE_URL!,
         realtimeDatabaseUrl: process.env.DATABASE_URL!,
@@ -1947,7 +1947,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       vi.stubEnv("PI_DEFAULT_MODEL", "cedro");
       vi.stubEnv("PI_DEFAULT_CREDENTIALS", "host");
 
-      const { createApp } = await import("@rakazo/api/app");
+      const { createApp } = await import("@secondfire/api/app");
       const app = await createApp({
         databaseUrl: process.env.DATABASE_URL!,
         realtimeDatabaseUrl: process.env.DATABASE_URL!,

@@ -1,5 +1,5 @@
-import type { BillingStatus } from "@rakazo/contracts";
-import { paymentOverdue } from "@rakazo/contracts";
+import type { BillingStatus } from "@secondfire/contracts";
+import { paymentOverdue } from "@secondfire/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { Platform } from "react-native";
 import { queryClient } from "../query/query";

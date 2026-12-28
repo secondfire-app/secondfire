@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { i18n } from "@lingui/core";
 import { ORPCError } from "@orpc/client";
-import { agentImportErrorText } from "@rakazo/i18n/agent-import-errors";
+import { agentImportErrorText } from "@secondfire/i18n/agent-import-errors";
 import { beforeEach, describe, expect, it } from "vitest";
 import { UI_LOCALES } from "../locale/ui-locale";
 

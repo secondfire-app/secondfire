@@ -1,7 +1,7 @@
 import {
   MOBILE_MCP_OAUTH_CALLBACK_URL,
   MOBILE_MEETING_CALENDAR_CALLBACK_URL,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { receiveIncomingShare } from "../lib/composer/incoming-share";
 import { isPendingSystemAuthCallback } from "../lib/platform/browser-auth";
 import { renamedScreenLink } from "../lib/settings/secondfire-old-screens"; // SECONDFIRE: route-alias

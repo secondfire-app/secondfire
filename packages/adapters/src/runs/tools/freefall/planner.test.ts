@@ -8,9 +8,9 @@ import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import type { AgentRunModel } from "@rakazo/adapter-kit";
-import { createStreamingRedactor } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
+import type { AgentRunModel } from "@secondfire/adapter-kit";
+import { createStreamingRedactor } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RunContext } from "../../assembly/run-context.js";
 
@@ -106,7 +106,7 @@ async function local(
     vi.stubEnv(name, value);
   // The model catalog reads the environment once.
   vi.resetModules();
-  const { guardedPilotRuntime } = await import("@rakazo/secondfire/runtime");
+  const { guardedPilotRuntime } = await import("@secondfire/secondfire/runtime");
   const { freefallModel } = await import("./planner.js");
   const { aiRecipient } = await import("../../../models/ai-consent.js");
   const accepted = aiRecipient({ provider: LOCAL.provider, use: "model" })?.key;

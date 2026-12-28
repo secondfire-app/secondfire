@@ -1,4 +1,4 @@
-import { createThreadEvents, finishQueryTiming, withQueryTiming } from "@rakazo/db";
+import { createThreadEvents, finishQueryTiming, withQueryTiming } from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"; // SECONDFIRE: command-lab
 import {
   fakeJobs,

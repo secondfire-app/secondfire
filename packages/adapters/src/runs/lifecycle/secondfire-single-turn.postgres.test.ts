@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import type { BackgroundJob } from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
-import { callClientNonce } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { BackgroundJob } from "@secondfire/adapter-kit";
+import type { Actor } from "@secondfire/contracts";
+import { callClientNonce } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   answerRunInput,
   asSystem,
@@ -13,7 +13,7 @@ import {
   provisionMessagingIdentity,
   runAsSystem,
   sendUserMessage,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { LiveVoiceNews } from "../../calls/live-voice-news.js";
 import { LiveVoiceRuns } from "../../calls/live-voice-run.js";
@@ -39,7 +39,7 @@ describePostgres("single-turn private chat serialization (PostgreSQL)", () => {
   let groupChat: { id: string; threadId: string };
   let jobs: BackgroundJob[];
   let deps: ExecutorDeps;
-  const address = `single-turn-${randomUUID()}@rakazo.test`;
+  const address = `single-turn-${randomUUID()}@secondfire.test`;
 
   beforeAll(async () => {
     db = createDb(url!);

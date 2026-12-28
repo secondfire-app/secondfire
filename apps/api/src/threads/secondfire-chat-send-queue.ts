@@ -1,10 +1,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { isStopMessage } from "@rakazo/adapters";
-import { CHAT_QUEUE_GONE_ERROR_CODE, QUESTION_WAITING_ERROR_CODE } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { PENDING_ASK_SCAN, pendingAskIn } from "@rakazo/db";
-import { programWorkNoncePrefix } from "@rakazo/secondfire/program-keys";
+import { isStopMessage } from "@secondfire/adapters";
+import { CHAT_QUEUE_GONE_ERROR_CODE, QUESTION_WAITING_ERROR_CODE } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import { PENDING_ASK_SCAN, pendingAskIn } from "@secondfire/db";
+import { programWorkNoncePrefix } from "@secondfire/secondfire/program-keys";
 
 export class QuestionWaitingError extends ClientError {
   constructor() {

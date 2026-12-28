@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { BUILTIN_AGENT_SKILLS, VISIBLE_SKILL_ORDER } from "@rakazo/adapters";
+import { BUILTIN_AGENT_SKILLS, VISIBLE_SKILL_ORDER } from "@secondfire/adapters";
 import type {
   Actor,
   BotTemplate,
@@ -8,12 +8,12 @@ import type {
   BotTemplateShareStatus,
   BotTemplateSharing,
   ReviewBotTemplateShare,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   BotTemplateContentSchema,
   BotTemplateSchema,
   SHARED_BOT_TEMPLATE_PREFIX,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   ClientError,
   containsRandomToken,
@@ -24,16 +24,16 @@ import {
   nextCronDate,
   parseSkillMd,
   stripDirectionalControls,
-} from "@rakazo/core";
-import type { BotTemplateShare as BotTemplateShareRow, PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import type { BotTemplateShare as BotTemplateShareRow, PrismaClient } from "@secondfire/db";
 import {
   availableSkillsIn,
   JsonColumnMismatchError,
   readJsonColumn,
   reportJsonColumnOnce,
   runAsSystem,
-} from "@rakazo/db";
-import { redactSensitiveText } from "@rakazo/logging";
+} from "@secondfire/db";
+import { redactSensitiveText } from "@secondfire/logging";
 import { hasServerAdmin } from "../auth/admins.js";
 
 /** A bot can have no name or instructions yet; sharing it is refused until it has both. */

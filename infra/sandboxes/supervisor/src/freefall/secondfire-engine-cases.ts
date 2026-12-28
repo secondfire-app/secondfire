@@ -1,5 +1,5 @@
-import { PILOT_TURN_MS } from "@rakazo/core";
-import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
+import { PILOT_TURN_MS } from "@secondfire/core";
+import { resolveSupervisorToken } from "@secondfire/core/node/secrets-guard";
 import type { Mock } from "vitest";
 import { expect, vi } from "vitest";
 import { computerNetworkOwnerFor } from "../computer-spec.js";

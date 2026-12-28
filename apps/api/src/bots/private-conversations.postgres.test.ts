@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { createRouterClient } from "@orpc/server";
-import { routineJobKey } from "@rakazo/adapter-kit";
+import { routineJobKey } from "@secondfire/adapter-kit";
 import {
   cancelScheduleFromTool,
   loadUserIncomingCalls,
@@ -8,14 +8,14 @@ import {
   scheduleCreateError,
   scheduleCreateFields,
   updateScheduleFromTool,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
 import {
   callRequestClientNonce,
   messageBlockForArtifact,
   routineSkillSnapshot,
-} from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   assertCanChangeBot,
@@ -28,8 +28,8 @@ import {
   IsolationError,
   removeSpaceMember,
   runAsTenant,
-} from "@rakazo/db";
-import { MarkdownMemoryStore } from "@rakazo/memory";
+} from "@secondfire/db";
+import { MarkdownMemoryStore } from "@secondfire/memory";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   createOwnedArtifact,
@@ -82,7 +82,7 @@ describe.skipIf(!enabled)("private chats per member (API, PostgreSQL)", () => {
   const actor = (userId: string): Actor => ({
     spaceId,
     userId,
-    email: `${userId}@rakazo.test`,
+    email: `${userId}@secondfire.test`,
     isDeploymentOwner: false,
   });
   const as = (userId: string) =>
@@ -156,7 +156,7 @@ describe.skipIf(!enabled)("private chats per member (API, PostgreSQL)", () => {
       [carol, "member"],
     ] as const) {
       await system.user.create({
-        data: { id: userId, name: userId, email: `${userId}@rakazo.test`, emailVerified: true },
+        data: { id: userId, name: userId, email: `${userId}@secondfire.test`, emailVerified: true },
       });
       await system.member.create({
         data: { id: `${userId}-member`, organizationId, userId, role, createdAt },

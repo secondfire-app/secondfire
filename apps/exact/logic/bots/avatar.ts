@@ -3,7 +3,7 @@ import {
   canCreateAvatarDesigner,
   isBotAvatarValue,
   resolveBotAvatarSet,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   avatarEyeRects,
   avatarIdentitySeed,
@@ -31,10 +31,10 @@ import {
   seededLogoAvatarColor,
   shippedBotAvatarShapePath,
   wardrobeChoices,
-} from "@rakazo/core/avatar-art";
-import { newClientId } from "@rakazo/core/call-client";
-import { avatarMessage } from "@rakazo/i18n/avatar-messages";
-import { avatarSetRequest } from "@rakazo/i18n/avatar-set-request";
+} from "@secondfire/core/avatar-art";
+import { newClientId } from "@secondfire/core/call-client";
+import { avatarMessage } from "@secondfire/i18n/avatar-messages";
+import { avatarSetRequest } from "@secondfire/i18n/avatar-set-request";
 import type { Result, Sources } from "../../app.contract.d.ts";
 import { KEPT, reply, rpc, serverBase } from "../api/client.ts";
 import { keepNewBotDraft } from "../thread/drafts.ts";

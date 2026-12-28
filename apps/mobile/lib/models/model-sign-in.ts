@@ -1,9 +1,9 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { useExpiredModelSignIn, useExpiringModelSignIn } from "@rakazo/chat-ui/hooks";
-import { modelConnectionNames } from "@rakazo/contracts";
-import { daysUntilSignInExpiry } from "@rakazo/core";
-import { localizeModelEntry } from "@rakazo/i18n/model-provider";
+import { useExpiredModelSignIn, useExpiringModelSignIn } from "@secondfire/chat-ui/hooks";
+import { modelConnectionNames } from "@secondfire/contracts";
+import { daysUntilSignInExpiry } from "@secondfire/core";
+import { localizeModelEntry } from "@secondfire/i18n/model-provider";
 import { useRouter } from "expo-router";
 import { rpcQuery } from "../query/query";
 import { useScreenQuery } from "../query/screen-query";

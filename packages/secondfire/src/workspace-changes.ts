@@ -1,4 +1,4 @@
-import type { ThreadEvents } from "@rakazo/db";
+import type { ThreadEvents } from "@secondfire/db";
 
 export type WorkspaceChanges = Pick<ThreadEvents, "publishSpaceChange">;
 

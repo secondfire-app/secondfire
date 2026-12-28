@@ -9,16 +9,16 @@ import {
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
   resolveMemberMainModel,
   selectConfiguredModel,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import type {
   Actor,
   AiConsentQuery,
   AiConsentStatus,
   AiRecipient,
   SettingsScope,
-} from "@rakazo/contracts";
-import { AI_DISCLOSURE_VERSION, AI_PRIVACY_URL } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { AI_DISCLOSURE_VERSION, AI_PRIVACY_URL } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
 import {
   findDefaultVoiceCredential,
   findModelCredential,
@@ -27,7 +27,7 @@ import {
   listVoicePreferences,
   modelRoleTarget,
   voicePreferenceTarget,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { includedVoice, voiceCredentialServer } from "../calls/voice.js";
 import { getPageRevisionRecipient } from "../content/page-revisions.js";
 import type { RouterDeps } from "../router.js";

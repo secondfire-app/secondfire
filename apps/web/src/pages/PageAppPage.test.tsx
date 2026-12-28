@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { spaceAvailabilityGeneration } from "@rakazo/core";
+import { spaceAvailabilityGeneration } from "@secondfire/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement } from "react";
 import type { Root } from "react-dom/client";

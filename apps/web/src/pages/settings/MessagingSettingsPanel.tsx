@@ -1,6 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useMessagingLink } from "@rakazo/chat-ui/settings";
+import { useMessagingLink } from "@secondfire/chat-ui/settings";
 import type {
   ExternalConversation,
   MessagingAgentConnection,
@@ -10,7 +10,7 @@ import type {
   MessagingStatus,
   PersonalLinqConnection,
   PersonalLinqProvider,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   abortableDelay,
   isRetryableError,
@@ -19,8 +19,8 @@ import {
   messagingLinkUrl,
   messagingRequests,
   messagingSettingsApps,
-} from "@rakazo/core";
-import { fetchFresh, writeSaved } from "@rakazo/core/query";
+} from "@secondfire/core";
+import { fetchFresh, writeSaved } from "@secondfire/core/query";
 import {
   Button,
   buttonVariants,
@@ -36,7 +36,7 @@ import {
   DropdownMenuTrigger,
   SectionHeading,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, EllipsisIcon, PlusIcon } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";

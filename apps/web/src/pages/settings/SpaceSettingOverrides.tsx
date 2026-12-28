@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import type { SpaceSetting } from "@rakazo/contracts";
-import { writeSaved } from "@rakazo/core/query";
-import { Button } from "@rakazo/ui-web";
+import type { SpaceSetting } from "@secondfire/contracts";
+import { writeSaved } from "@secondfire/core/query";
+import { Button } from "@secondfire/ui-web";
 import type { QueryKey } from "@tanstack/react-query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";

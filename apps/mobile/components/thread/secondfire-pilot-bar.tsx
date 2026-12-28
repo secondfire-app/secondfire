@@ -1,11 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
-import type { PilotMessage } from "@rakazo/i18n/secondfire-pilot";
+import type { PilotMessage } from "@secondfire/i18n/secondfire-pilot";
 import {
   pilotStartedText,
   pilotUnconfirmedText,
   pilotUntoldText,
-} from "@rakazo/i18n/secondfire-pilot";
-import { typeScale } from "@rakazo/ui-tokens";
+} from "@secondfire/i18n/secondfire-pilot";
+import { typeScale } from "@secondfire/ui-tokens";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, Alert, Platform, Pressable, Text, View } from "react-native";
 import type { PilotChat } from "../../lib/computers/secondfire-pilot-chat";

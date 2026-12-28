@@ -1,5 +1,5 @@
-import { ClientError } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import { ClientError } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { t } from "../i18n.js";
 
 export type PairingReason = "storage" | "session" | "network" | "refused" | "local";

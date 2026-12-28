@@ -1,6 +1,6 @@
-import { isBackgroundRunTrigger } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { findDefaultVoiceCredential } from "@rakazo/db";
+import { isBackgroundRunTrigger } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { findDefaultVoiceCredential } from "@secondfire/db";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
 import { createVoiceProvider, isVoiceProviderId } from "../voice/voice-factory.js";
 import { knownVoiceProvider } from "../voice/voice-providers.js"; // SECONDFIRE: continuous-voice

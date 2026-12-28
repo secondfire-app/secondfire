@@ -12,16 +12,16 @@ import type {
   SandboxProvider,
   TransactionalEmailProvider,
   WebProvider,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import type {
   CloudAgentConnection,
   PluginRepoFetcher,
   PluginTextReader,
   RemoteConnectorDependencies,
   UserDeviceGateway,
-} from "@rakazo/adapters";
-import type { PrismaClient } from "@rakazo/db";
-import type { Logger } from "@rakazo/logging";
+} from "@secondfire/adapters";
+import type { PrismaClient } from "@secondfire/db";
+import type { Logger } from "@secondfire/logging";
 
 type UpgradeListener = (request: IncomingMessage, socket: Duplex, head: Buffer) => void;
 

@@ -1,19 +1,22 @@
 import { ORPCError } from "@orpc/server";
-import type { ComputerRef } from "@rakazo/adapter-kit";
-import { pilotRef, wakeableComputerRef } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { isFreefallEnabled } from "@rakazo/core";
-import type { PilotScreenScope, ScreenCapabilityScope } from "@rakazo/core/node/screen-capability";
-import { addScreenProxyCapability } from "@rakazo/core/node/screen-capability";
-import type { PrismaClient } from "@rakazo/db";
+import type { ComputerRef } from "@secondfire/adapter-kit";
+import { pilotRef, wakeableComputerRef } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { isFreefallEnabled } from "@secondfire/core";
+import type {
+  PilotScreenScope,
+  ScreenCapabilityScope,
+} from "@secondfire/core/node/screen-capability";
+import { addScreenProxyCapability } from "@secondfire/core/node/screen-capability";
+import type { PrismaClient } from "@secondfire/db";
 import {
   IsolationError,
   notePilotPerson,
   PrivateChatComputerOffError,
   pilotBrowserOn,
   runAsSystem,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import type { RouterDeps } from "../router.js";
 import { computerScreenContext, getComputerBot, withViewOnly } from "./computer-control.js";
 

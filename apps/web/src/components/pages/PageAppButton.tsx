@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { PageAbility, PageIconColor } from "@rakazo/contracts";
-import { pageWebAppUrl } from "@rakazo/contracts";
+import type { PageAbility, PageIconColor } from "@secondfire/contracts";
+import { pageWebAppUrl } from "@secondfire/contracts";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -11,7 +11,7 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
   Button,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { AppWindow, AppWindowMac } from "lucide-react";
 import { useState } from "react";
@@ -35,7 +35,7 @@ type InstallablePage = {
 
 /**
  * Installs the page as its own app where the desktop can, or opens the app already installed. A
- * browser installs it from the page opened on its own, which this opens in a new window. Rakazo
+ * browser installs it from the page opened on its own, which this opens in a new window. Secondfire
  * installed as an app keeps that window as one of its own, where the browser offers no install.
  */
 export function PageAppButton({ page, className }: { page: InstallablePage; className?: string }) {

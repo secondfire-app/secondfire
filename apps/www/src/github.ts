@@ -1,4 +1,4 @@
-// Relative source path: Vercel functions cannot resolve the TypeScript exports of @rakazo/core.
+// Relative source path: Vercel functions cannot resolve the TypeScript exports of @secondfire/core.
 import { readBoundedJsonResponse } from "../../../packages/core/src/primitives/http-response.js";
 import { GITHUB_API_REPO, SITE_NAME } from "./site"; // SECONDFIRE: brand
 

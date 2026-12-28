@@ -1,12 +1,12 @@
-import type { BillingSubscriptionSnapshot, ProductAnalytics } from "@rakazo/adapter-kit";
-import type { BillingAccount, PrismaClient } from "@rakazo/db";
+import type { BillingSubscriptionSnapshot, ProductAnalytics } from "@secondfire/adapter-kit";
+import type { BillingAccount, PrismaClient } from "@secondfire/db";
 import {
   ensureUnifiedPlanAllowance,
   grantModelCredit,
   modelCreditGrantId,
   organizationOwnerId,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { subscriptionStarted } from "./byok-terms.js";
 
 export async function activateByokPlan(

@@ -1,27 +1,34 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { Bot, GROK_BOT_EXPORT_PATH } from "@rakazo/contracts";
+import type { Bot, GROK_BOT_EXPORT_PATH } from "@secondfire/contracts";
 import {
   AGENT_IMPORT_MAX_BATCH,
   AGENT_IMPORT_MAX_TOTAL_LENGTH,
   GROK_BOT_EXPORT_MAX_LENGTH,
   RAKAZO_BOT_EXPORT_PATH,
-} from "@rakazo/contracts";
-import type { GrokBotGroup, ResolvedGrokBotGroup } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { GrokBotGroup, ResolvedGrokBotGroup } from "@secondfire/core";
 import {
   AGENT_IMPORT_NOT_FOUND,
   importBotBatch,
   newClientId,
   resolveGrokBotGroups,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   agentImportErrorText,
   grokBotErrorText,
-  rakazoExportErrorText,
   rakazoImportErrorText,
-} from "@rakazo/i18n/agent-import-errors";
+  secondfireExportErrorText,
+} from "@secondfire/i18n/agent-import-errors";
 // SECONDFIRE: bot-computer-defaults
-import { computerChoiceErrorText } from "@rakazo/i18n/secondfire-computer-defaults";
-import { Button, Checkbox, DialogFooter, FieldError, Label, SectionHeading } from "@rakazo/ui-web";
+import { computerChoiceErrorText } from "@secondfire/i18n/secondfire-computer-defaults";
+import {
+  Button,
+  Checkbox,
+  DialogFooter,
+  FieldError,
+  Label,
+  SectionHeading,
+} from "@secondfire/ui-web";
 import { Check, ChevronRight } from "lucide-react";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useMemo } from "react";
@@ -95,7 +102,7 @@ export function BotExportPicker({
   }
   function refusalText(result: { error: string; data?: Record<string, unknown> }): string {
     if (result.error === AGENT_IMPORT_NOT_FOUND) {
-      return (rakazo ? rakazoExportErrorText : grokBotErrorText)("not_export");
+      return (rakazo ? secondfireExportErrorText : grokBotErrorText)("not_export");
     }
     // SECONDFIRE: bot-computer-defaults
     return (

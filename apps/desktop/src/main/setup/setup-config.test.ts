@@ -3,7 +3,7 @@ import {
   DEFAULT_LOCAL_WEB_URL,
   desktopStackImageTag,
   isLoopbackAliasOfManagedStack,
-  isRakazoHealth,
+  isSecondfireHealth,
   managedLocalOpenUrl,
   maySendDesktopStackToken,
   normalizeServerUrl,
@@ -62,7 +62,7 @@ describe("server address normalization", () => {
     expect(normalizeServerUrl("http://[fd00:ec2::254]")).toBeNull();
     // fd::1 is 00fd::1, not unique-local.
     expect(normalizeServerUrl("http://[fd::1]:3100")).toBeNull();
-    // HTTPS to link-local still normalizes; the health probe must match Rakazo.
+    // HTTPS to link-local still normalizes; the health probe must match Secondfire.
     expect(normalizeServerUrl("https://169.254.169.254")).toBe("https://169.254.169.254");
   });
 
@@ -344,9 +344,9 @@ describe("remote-content isolation", () => {
 
 describe("Rakazo health response", () => {
   it("requires the public RPC health contract", () => {
-    expect(isRakazoHealth({ json: { ok: true, version: "0.1.0" } })).toBe(true);
-    expect(isRakazoHealth({ json: { ok: true } })).toBe(false);
-    expect(isRakazoHealth({ ok: true, version: "0.1.0" })).toBe(false);
+    expect(isSecondfireHealth({ json: { ok: true, version: "0.1.0" } })).toBe(true);
+    expect(isSecondfireHealth({ json: { ok: true } })).toBe(false);
+    expect(isSecondfireHealth({ ok: true, version: "0.1.0" })).toBe(false);
   });
 });
 

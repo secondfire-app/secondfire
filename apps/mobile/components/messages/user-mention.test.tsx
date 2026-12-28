@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { userMentionTargets } from "@rakazo/core";
+import { userMentionTargets } from "@secondfire/core";
 import type { ReactNode } from "react";
 import { act, createElement, Fragment } from "react";
 import type { Root } from "react-dom/client";
@@ -34,7 +34,7 @@ vi.mock("react-native", () => ({
     createElement("i", { "data-style": JSON.stringify(style) }, children),
   useWindowDimensions: () => ({ fontScale: 1 }),
 }));
-vi.mock("@rakazo/chat-ui/native", () => {
+vi.mock("@secondfire/chat-ui/native", () => {
   // Stands in for the real link finder, which has its own tests: explicit URLs and emails.
   const plainTextLinkParts = (text: string) =>
     text

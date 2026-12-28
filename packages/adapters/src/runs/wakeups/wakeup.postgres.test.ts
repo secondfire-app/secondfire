@@ -2,7 +2,7 @@ import type {
   BackgroundJob,
   BackgroundJobHandlers,
   ManagedConnectorProvider,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   CONNECTION_CLEANUP_MAX_ATTEMPTS,
   computerSleepJob,
@@ -14,11 +14,11 @@ import {
   messagingSendJobKey,
   RetryJobLaterError,
   routineWakeupJob,
-} from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, createPool, currentDbContext, runAsTenant } from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
+import { asSystem, createDb, createPool, currentDbContext, runAsTenant } from "@secondfire/db";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { Pool } from "pg";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { dropLeftoverAuthorization } from "../../integrations/connection-cleanup.js";

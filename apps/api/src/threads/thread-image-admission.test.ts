@@ -1,7 +1,7 @@
-import type { Actor, MessageBlock } from "@rakazo/contracts";
-import { MODEL_IMAGE_INPUT_UNKNOWN } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
+import type { Actor, MessageBlock } from "@secondfire/contracts";
+import { MODEL_IMAGE_INPUT_UNKNOWN } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { sendThreadMessage } from "./thread-dispatch.js";
 import { assertThreadImageInput } from "./thread-image-admission.js";

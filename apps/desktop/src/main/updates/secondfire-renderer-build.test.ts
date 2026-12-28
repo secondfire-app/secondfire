@@ -22,6 +22,6 @@ it("builds the desktop renderer through Node, which every Windows shell can star
     expect(scripts[name]).toMatch(/^pnpm build:web && /);
   }
   expect(read(".github/workflows/release-desktop.yml")).toContain(
-    `run: node apps/${preset}/renderer-build.mjs && pnpm --filter @rakazo/desktop build`,
+    `run: node apps/${preset}/renderer-build.mjs && pnpm --filter @secondfire/desktop build`,
   );
 });

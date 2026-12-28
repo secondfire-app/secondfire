@@ -1,7 +1,7 @@
-import type { Actor, UpdateBotInput } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { assertCanChangeBot, conversationModeOf } from "@rakazo/db";
-import { requireBotEditor } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: guests
+import type { Actor, UpdateBotInput } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { assertCanChangeBot, conversationModeOf } from "@secondfire/db";
+import { requireBotEditor } from "@secondfire/secondfire/data-levels"; // SECONDFIRE: guests
 
 /**
  * Refuses a shared edit on a bot the caller only uses. A save that names only the caller's own

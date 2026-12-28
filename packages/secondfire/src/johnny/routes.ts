@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { PrismaClient } from "@rakazo/db";
-import { recordAuditEvent } from "@rakazo/db";
+import type { PrismaClient } from "@secondfire/db";
+import { recordAuditEvent } from "@secondfire/db";
 import type { Hono } from "hono";
 import * as z from "zod";
 import type { ChatDependencies } from "../chat/http.js";

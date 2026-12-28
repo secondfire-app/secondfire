@@ -1,6 +1,6 @@
-import type { AgentRunModel } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { modelCredentialProviderFilter } from "@rakazo/db";
+import type { AgentRunModel } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { modelCredentialProviderFilter } from "@secondfire/db";
 import { canUsePilotModel, companyModelIds, personalConnectionsEnabled } from "../model-grants.js";
 import { pilotEnabled } from "../runtime.js";
 import {

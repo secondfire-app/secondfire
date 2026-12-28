@@ -1,5 +1,5 @@
-import { meetingTranscriptMessage } from "@rakazo/contracts";
-import { expectLinearTime } from "@rakazo/contracts/test-timing";
+import { meetingTranscriptMessage } from "@secondfire/contracts";
+import { expectLinearTime } from "@secondfire/contracts/test-timing";
 import { describe, expect, it } from "vitest";
 import {
   buildSkillMd,

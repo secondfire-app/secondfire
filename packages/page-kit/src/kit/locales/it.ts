@@ -74,7 +74,7 @@ export const it: Messages = {
   loading: "Caricamento…",
   listFailed: "Impossibile caricare questo elenco.",
   tryAgain: "Riprova",
-  listElsewhere: "Apri questa pagina in Rakazo per vedere questo elenco.",
+  listElsewhere: "Apri questa pagina in Secondfire per vedere questo elenco.",
   notSaved: "Impossibile salvare. Riprova.",
   save: "Salva",
   add: "Aggiungi",

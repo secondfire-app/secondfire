@@ -1,5 +1,5 @@
-import type { AgentUsage, ModelUsageLookup, ProductAnalytics } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { AgentUsage, ModelUsageLookup, ProductAnalytics } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
 import {
   expireModelCredits,
   hasFinalModelCost,
@@ -12,8 +12,8 @@ import {
   recordUsage,
   runAsSystem,
   trackStarterCreditRecovery,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { z } from "zod";
 import type { ModelCreditOffering } from "../../model-credits/offerings.js";
 import { offeringUsage } from "../../model-credits/offerings.js";

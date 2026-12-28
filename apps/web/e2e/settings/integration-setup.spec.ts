@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import {
   captureScreenshot,
   completeOnboarding,
@@ -12,7 +12,7 @@ import { searchConsoleServer } from "./mcp-server-fixture";
 test("a self-hosted member can find the server admin command without receiving access", async ({
   page,
 }, testInfo) => {
-  const email = `setup-${Date.now()}@rakazo.test`;
+  const email = `setup-${Date.now()}@secondfire.test`;
   await signup(page, email, "password12", "Server setup");
   await completeOnboarding(page);
   const settings = await openUserSettings(page);
@@ -32,7 +32,7 @@ test("a self-hosted member can find the server admin command without receiving a
 test("ordinary accounts can add personal MCP connections without server setup", async ({
   page,
 }, testInfo) => {
-  await signup(page, `personal-mcp-${Date.now()}@rakazo.test`, "password12", "Personal MCP");
+  await signup(page, `personal-mcp-${Date.now()}@secondfire.test`, "password12", "Personal MCP");
   await completeOnboarding(page);
   await page.goto("/integrations/setup");
   await expect(page.getByRole("heading", { name: "Add MCP server" })).toBeVisible();
@@ -110,7 +110,7 @@ test("ordinary accounts can add personal MCP connections without server setup", 
 });
 
 test("GitHub is discoverable without a managed app catalog", async ({ page }, testInfo) => {
-  await signup(page, `direct-mcp-${Date.now()}@rakazo.test`, "password12", "Direct MCP");
+  await signup(page, `direct-mcp-${Date.now()}@secondfire.test`, "password12", "Direct MCP");
   await completeOnboarding(page);
   await page.route("**/rpc/connections/catalog", (route) => route.fulfill({ json: { json: [] } }));
   await page.getByRole("button", { name: "Connect apps", exact: true }).click();
@@ -127,7 +127,7 @@ test("GitHub is discoverable without a managed app catalog", async ({ page }, te
 });
 
 test("MCP deletion stays pending until the server is removed", async ({ page }, testInfo) => {
-  await signup(page, `mcp-delete-${Date.now()}@rakazo.test`, "password12", "MCP removal");
+  await signup(page, `mcp-delete-${Date.now()}@secondfire.test`, "password12", "MCP removal");
   await completeOnboarding(page);
   const servers = [searchConsoleServer];
   await page

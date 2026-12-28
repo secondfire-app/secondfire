@@ -89,7 +89,7 @@ const rows = [
 const markdown = [
   "# Switching chats on macOS",
   "",
-  `${result.cpu}, macOS ${result.macOS}, Rakazo ${electron.version}. Synthetic data only.`,
+  `${result.cpu}, macOS ${result.macOS}, Secondfire ${electron.version}. Synthetic data only.`,
   "",
   exact
     ? "| Measure | Blood Bot | Electron | Exact alpha |"
@@ -122,7 +122,7 @@ const markdown = [
   "| --- | ---: | ---: | ---: | ---: |",
   ...[blood.reopenMs!, electron.reopenMs!].map(
     (r, i) =>
-      `| ${i === 0 ? "Blood Bot" : "Rakazo"} | ${r.count} | ${r.median} ms | ${r.p95} ms | ${r.max} ms |`,
+      `| ${i === 0 ? "Blood Bot" : "Secondfire"} | ${r.count} | ${r.median} ms | ${r.p95} ms | ${r.max} ms |`,
   ),
   "",
   "## Method",

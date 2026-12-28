@@ -1,4 +1,4 @@
-import type { ComputerBrowser } from "@rakazo/contracts";
+import type { ComputerBrowser } from "@secondfire/contracts";
 
 export const linuxComputerBrowsers = [
   { id: "camouwolf", name: "Camouwolf", experimental: true },

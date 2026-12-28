@@ -11,7 +11,7 @@ import type {
   StreamedPortableFile,
   WorkspaceDirectoryRequest,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   SandboxRateLimitError,
   SandboxSnapshotPendingError,
@@ -19,13 +19,13 @@ import {
   SandboxUnresponsiveError,
   WorkspaceSaveFailedError,
   WorkspaceTooLargeError,
-} from "@rakazo/adapter-kit";
-import type { ComputerMode } from "@rakazo/contracts";
-import { browserProfilePathForScreen } from "@rakazo/core/node/desktop-runtime";
-import { parseScreenLeaseId } from "@rakazo/core/node/screen-lease";
-import type { PrismaClient } from "@rakazo/db";
-import { assertLeaseHeld, LeaseHeldError, withLease } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import type { ComputerMode } from "@secondfire/contracts";
+import { browserProfilePathForScreen } from "@secondfire/core/node/desktop-runtime";
+import { parseScreenLeaseId } from "@secondfire/core/node/screen-lease";
+import type { PrismaClient } from "@secondfire/db";
+import { assertLeaseHeld, LeaseHeldError, withLease } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { createStagingDirectory, LocalAgentHomeStore } from "../storage/home.js";
 import { DEFAULT_HOME_ARCHIVE_LIMITS, packHome } from "../storage/home-archive.js";
 import type { StoredParts } from "../storage/home-incremental.js";

@@ -4,20 +4,20 @@ import type {
   ConnectorCall,
   ConnectorProvider,
   ConnectorTool,
-} from "@rakazo/adapter-kit";
-import { connectedContextFor, declaredRead } from "@rakazo/adapters";
+} from "@secondfire/adapter-kit";
+import { connectedContextFor, declaredRead } from "@secondfire/adapters";
 import type {
   PageLiveBinding,
   PageSourceError,
   PageSourceRead,
   PageSourceReadInput,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   PAGE_LIVE_RESULT_MAX_BYTES,
   PAGE_SOURCE_ERROR_CODES,
   pageLiveRefreshSeconds,
-} from "@rakazo/contracts";
-import type { ActionApprovalRule, ClientErrorKind } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { ActionApprovalRule, ClientErrorKind } from "@secondfire/core";
 import {
   abortableDelay,
   ClientError,
@@ -26,11 +26,11 @@ import {
   deadlineSignal,
   watchToolRefusal,
   withAbort,
-} from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { IsolationError, listApprovalRules } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
-import { pageLiveBindings } from "@rakazo/page-kit/compile";
+} from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { IsolationError, listApprovalRules } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
+import { pageLiveBindings } from "@secondfire/page-kit/compile";
 import { windowCounter } from "../http/window-counter.js";
 import { readPageReview } from "./page-collaboration.js";
 

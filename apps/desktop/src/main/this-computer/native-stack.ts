@@ -8,9 +8,9 @@ import type {
   DesktopLocalStackPhase,
   DesktopLocalStackState,
   DesktopUpdateState,
-} from "@rakazo/contracts";
-import { STOP_WITH_COMPUTERS_SIGNAL } from "@rakazo/core/node/shutdown-signals";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { STOP_WITH_COMPUTERS_SIGNAL } from "@secondfire/core/node/shutdown-signals";
+import { bestEffort } from "@secondfire/logging";
 import { t } from "../i18n.js";
 import { readPrivateFile, writePrivateFile } from "../setup/setup-store.js";
 import type { RunDocker } from "./docker-cli.js";

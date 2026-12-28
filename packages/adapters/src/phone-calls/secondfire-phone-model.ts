@@ -1,6 +1,6 @@
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { findDefaultVoiceCredential } from "@rakazo/db";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { findDefaultVoiceCredential } from "@secondfire/db";
 import { isVoiceProviderId } from "../voice/voice-factory.js";
 import { knownVoiceProvider } from "../voice/voice-providers.js";
 

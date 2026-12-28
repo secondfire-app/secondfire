@@ -7,8 +7,8 @@ import {
   isLocalhostOrLoopbackIp,
   isNonPublicAddress,
   normalizeHost,
-} from "@rakazo/contracts";
-import { withAbort } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { withAbort } from "@secondfire/core";
 import type { SafeRemoteFetch } from "../mcp/remote-mcp.js";
 import {
   createPrivateNetworkFetch,

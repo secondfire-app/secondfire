@@ -5,8 +5,8 @@ import type {
   AgentHomeStore,
   ComputerRef,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import { computerControlExpireJobKey, SandboxFileTooLargeError } from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
+import { computerControlExpireJobKey, SandboxFileTooLargeError } from "@secondfire/adapter-kit";
 import {
   applyTeachingDesktopInput,
   ComputerBusyError,
@@ -40,15 +40,15 @@ import {
   unwrapObjectAgentHomeStore,
   WorkspacePathError,
   wakeableComputerRef,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
 import {
   attachmentMaxBytes,
   attachmentSizeLabel,
   ComputerCommandSchema,
   foldComputerCommands,
-} from "@rakazo/contracts";
-import { COMPUTER_SCREEN_PATH } from "@rakazo/contracts/content-security-policy";
+} from "@secondfire/contracts";
+import { COMPUTER_SCREEN_PATH } from "@secondfire/contracts/content-security-policy";
 import {
   ClientError,
   controlAfterPause,
@@ -57,9 +57,9 @@ import {
   scrollDirection,
   stoppedComputer,
   withAbort,
-} from "@rakazo/core";
-import { addScreenProxyCapability } from "@rakazo/core/node/screen-capability";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import { addScreenProxyCapability } from "@secondfire/core/node/screen-capability";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
   botEventsVisibleWhere,
   expireComputerExecutionLeases,
@@ -69,8 +69,8 @@ import {
   parseComputerMode,
   recordComputerRunEnd,
   visibleBotWhere,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import {
   acquireBootLease,
   answerComputerRequest,

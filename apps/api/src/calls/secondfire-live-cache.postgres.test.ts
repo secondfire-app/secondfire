@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { deferred } from "@rakazo/core/test-async";
-import { asSystem, createDb, runAsTenant } from "@rakazo/db";
+import { deferred } from "@secondfire/core/test-async";
+import { asSystem, createDb, runAsTenant } from "@secondfire/db";
 import { expect, it, vi } from "vitest";
 import { waitCache } from "./secondfire-live-cache.js";
 

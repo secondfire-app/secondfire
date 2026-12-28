@@ -1,4 +1,4 @@
-import type { BotMessageIntent, MessageBlock } from "@rakazo/contracts";
+import type { BotMessageIntent, MessageBlock } from "@secondfire/contracts";
 import {
   BOT_MESSAGE_MAX_LENGTH,
   BOT_MESSAGE_TOO_LONG,
@@ -17,8 +17,8 @@ import {
   resolveBotAddress,
   retry,
   sanitizeMessagingLabel,
-} from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
@@ -32,8 +32,8 @@ import {
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { runLeaseFor } from "../runs/assembly/run-messages.js";
 import { continueOwnRequestWake } from "../runs/assembly/secondfire-turn-continuity.prompt.js"; // SECONDFIRE: work-continuity
 import { signalScratchpadChange } from "../runs/assembly/secondfire-work-signal.js"; // SECONDFIRE: work-continuity

@@ -1,4 +1,4 @@
-import { useTimeout } from "@rakazo/chat-ui/hooks";
+import { useTimeout } from "@secondfire/chat-ui/hooks";
 import { useEffect, useRef, useState } from "react";
 import type { Language } from "../copy";
 import { people } from "../copy";

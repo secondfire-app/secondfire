@@ -1,5 +1,5 @@
-import type { PilotStop } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { PilotStop } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 
 /** What Pilot itself writes in a chat, by catalog id, so the reader gets their own language. */
 const texts = {
@@ -28,7 +28,7 @@ export async function pilotStopNote(
   const { id, message } = texts[state === "stopped" && commandStarted ? "started" : state];
   const [user, { default: catalog }] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { locale: true } }),
-    import("@rakazo/i18n/secondfire-catalog", { with: { type: "json" } }),
+    import("@secondfire/i18n/secondfire-catalog", { with: { type: "json" } }),
   ]);
   const locale = user?.locale ?? "en";
   const languages: Record<string, Record<string, { translation: string }>> = catalog;

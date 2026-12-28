@@ -1,5 +1,5 @@
-import type { PilotTurnBlock } from "@rakazo/i18n/secondfire-pilot-turn";
-import { pilotTurnCard } from "@rakazo/i18n/secondfire-pilot-turn";
+import type { PilotTurnBlock } from "@secondfire/i18n/secondfire-pilot-turn";
+import { pilotTurnCard } from "@secondfire/i18n/secondfire-pilot-turn";
 import type { ComponentProps } from "react";
 import { ComputerCard } from "./ComputerCard";
 

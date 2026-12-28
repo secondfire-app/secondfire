@@ -1,7 +1,7 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { retryDelayMs } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import { retryDelayMs } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import type { BrowserWindow, IpcMainInvokeEvent, WebContents } from "electron";
 import { desktopDirection, desktopLocale, desktopMessages, errorDetail } from "../i18n.js";
 import { probeFailureMessage, RAKAZO_CLOUD_URL } from "../setup/setup-config.js";

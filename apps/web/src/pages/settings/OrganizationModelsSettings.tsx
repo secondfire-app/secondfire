@@ -1,12 +1,12 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ModelApiProtocol, OrganizationModelConnectInput } from "@rakazo/contracts";
+import type { ModelApiProtocol, OrganizationModelConnectInput } from "@secondfire/contracts";
 import {
   MODEL_API_PROTOCOLS,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   ORGANIZATION_MODEL_API_KEY_MIN_LENGTH,
-} from "@rakazo/contracts";
-import { compatibleServerUrlInput } from "@rakazo/core";
-import { organizationProviderChoices } from "@rakazo/i18n/model-provider";
+} from "@secondfire/contracts";
+import { compatibleServerUrlInput } from "@secondfire/core";
+import { organizationProviderChoices } from "@secondfire/i18n/model-provider";
 import {
   Button,
   DropdownMenu,
@@ -19,7 +19,7 @@ import {
   FormActions,
   Input,
   OptionSelect,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { MoreHorizontal, Plus } from "lucide-react";
 import { useId, useState } from "react";

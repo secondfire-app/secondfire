@@ -1,18 +1,22 @@
 import { ORPCError } from "@orpc/server";
-import type { CodexLiveCatalog } from "@rakazo/adapters";
-import { isStopMessage, nativeCalendarDeviceDigest } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { AttachmentValidationError, ClientError, MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { finishQueryTiming, loadMessageAuthor } from "@rakazo/db"; // SECONDFIRE: auto-models
-import { getLogger } from "@rakazo/logging";
+import type { CodexLiveCatalog } from "@secondfire/adapters";
+import { isStopMessage, nativeCalendarDeviceDigest } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import {
+  AttachmentValidationError,
+  ClientError,
+  MODEL_REQUIRED_SEND_ERROR,
+} from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import { finishQueryTiming, loadMessageAuthor } from "@secondfire/db"; // SECONDFIRE: auto-models
+import { getLogger } from "@secondfire/logging";
 // SECONDFIRE: johnny
 import {
   johnnyMessageKind,
   keepNativeJohnnyMessage,
   changed as notifyJohnny,
   prepareNativeCase,
-} from "@rakazo/secondfire/johnny";
+} from "@secondfire/secondfire/johnny";
 import { teachingHoldsChat } from "../bots/taught-skills.js";
 import type { RouterDeps } from "../router.js";
 import { botsRunOwnModels, sendModelAccess } from "../routes/shared.js";

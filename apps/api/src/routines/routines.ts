@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/server";
-import { routineWakeupJob } from "@rakazo/adapter-kit";
-import type { OwnerComputerRefusal } from "@rakazo/adapters";
+import { routineWakeupJob } from "@secondfire/adapter-kit";
+import type { OwnerComputerRefusal } from "@secondfire/adapters";
 import {
   advisoryLock,
   firstWatchCheck,
@@ -11,8 +11,8 @@ import {
   routineComputerFingerprint,
   routineGroupThreadId,
   routineRunModelPin,
-} from "@rakazo/adapters";
-import type { Actor, CreateRoutineInput, Routine } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import type { Actor, CreateRoutineInput, Routine } from "@secondfire/contracts";
 import {
   botAllowsUserComputer,
   canonicalPiProviderId,
@@ -22,8 +22,8 @@ import {
   RoutineEventFiltersSchema,
   RoutineSubscriptionsSchema,
   subscriptionsFromLegacyRoutine,
-} from "@rakazo/contracts";
-import type { SkillRecord } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { SkillRecord } from "@secondfire/core";
 import {
   ClientError,
   displayName,
@@ -35,15 +35,15 @@ import {
   routineScheduleDelayed,
   routineSkillSnapshot,
   WORKING_RUN_STATUSES,
-} from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
   assertBotChatOpen,
   IsolationError,
   isPrivateBot,
   readJsonColumn,
   routineActorVisibleWhere,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import type { RouterDeps } from "../router.js";
 import type { RouterContext } from "../routes/context.js";
 

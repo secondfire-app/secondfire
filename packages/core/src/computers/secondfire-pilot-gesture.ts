@@ -1,5 +1,5 @@
-import type { PilotFacts, PilotGesture } from "@rakazo/contracts";
-import { luhnValid, PILOT_NAME_MAX } from "@rakazo/contracts";
+import type { PilotFacts, PilotGesture } from "@secondfire/contracts";
+import { luhnValid, PILOT_NAME_MAX } from "@secondfire/contracts";
 import { isDelicateName } from "./secondfire-delicate-names.js";
 
 /**

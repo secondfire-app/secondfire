@@ -1,4 +1,4 @@
-import { LOCAL_SIGNUP_COOKIE, localSignupKey } from "@rakazo/core/node/local-signup";
+import { LOCAL_SIGNUP_COOKIE, localSignupKey } from "@secondfire/core/node/local-signup";
 import type { Session } from "electron";
 import { expect, it, vi } from "vitest";
 import { installServerHeaders } from "../setup/server-request-headers.js";

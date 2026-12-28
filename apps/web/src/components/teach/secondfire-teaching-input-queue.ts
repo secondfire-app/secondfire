@@ -1,6 +1,6 @@
-import type { TeachGesture, TeachInputBatch } from "@rakazo/contracts";
-import { TEACH_INPUT_BATCH_SIZE } from "@rakazo/contracts";
-import { requestDeadline, withAbort } from "@rakazo/core";
+import type { TeachGesture, TeachInputBatch } from "@secondfire/contracts";
+import { TEACH_INPUT_BATCH_SIZE } from "@secondfire/contracts";
+import { requestDeadline, withAbort } from "@secondfire/core";
 import { enqueueTeachComputerInput, settleTeachComputerInput } from "./teach-computer-input-chain";
 
 const BATCH_WINDOW_MS = 12;

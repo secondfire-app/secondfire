@@ -1,6 +1,6 @@
-import { ClientError, freefallOnceOnly, isFreefallProposedAction } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { freefallAccess } from "@rakazo/db";
+import { ClientError, freefallOnceOnly, isFreefallProposedAction } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { freefallAccess } from "@secondfire/db";
 import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
 import {

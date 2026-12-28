@@ -1,5 +1,5 @@
-import { RAKAZO_BOTS_EXPORT_MAX } from "@rakazo/core/agent-import";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import { RAKAZO_BOTS_EXPORT_MAX } from "@secondfire/core/agent-import";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { z } from "zod";
 import type { Sources } from "../../app.contract.d.ts";
 import { Refusal, reply, rpc, serverRequest } from "../api/client.ts";

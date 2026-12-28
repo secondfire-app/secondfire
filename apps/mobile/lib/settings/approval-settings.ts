@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ActionAutoReviewSettings, ApprovalMode } from "@rakazo/contracts";
-import { effectiveAwayMode, nextAwayModeForModeChange } from "@rakazo/core";
+import type { ActionAutoReviewSettings, ApprovalMode } from "@secondfire/contracts";
+import { effectiveAwayMode, nextAwayModeForModeChange } from "@secondfire/core";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";

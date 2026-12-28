@@ -1,7 +1,7 @@
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
-import { APP_CONNECTION_FOLLOW_UP_NONCE_PREFIX } from "@rakazo/core";
-import { personalOrManagedOrganizationItemIn } from "@rakazo/db";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import type { MessageBlock } from "@secondfire/contracts";
+import { APP_CONNECTION_FOLLOW_UP_NONCE_PREFIX } from "@secondfire/core";
+import { personalOrManagedOrganizationItemIn } from "@secondfire/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toHistory } from "../../runtime/pi/pi-runtime-history.js";
 import { createRunExecutor } from "./executor.js";

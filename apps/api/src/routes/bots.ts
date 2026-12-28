@@ -28,7 +28,7 @@ import {
   VaultFullError,
   VaultItemRefusedError,
   VaultRetryError,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import type {
   Actor,
   BotSecretMetadata,
@@ -38,7 +38,7 @@ import type {
   VaultImportReason,
   VaultImportResult,
   VaultPutInput,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   BotAvatarSetSchema,
   BotSecretAuth,
@@ -51,9 +51,9 @@ import {
   VaultPolicy,
   vaultImportLogin,
   vaultImportOrigin,
-} from "@rakazo/contracts";
-import { ClientError, displayName } from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { ClientError, displayName } from "@secondfire/core";
+import type { Prisma } from "@secondfire/db";
 import {
   assertCanChangeBot,
   assertCanRestoreLockedBot,
@@ -72,8 +72,8 @@ import {
   setBotAccess,
   setBotNotifyFor,
   settingsTarget,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import type { AgentImportServices } from "../bots/agent-import.js";
 import {

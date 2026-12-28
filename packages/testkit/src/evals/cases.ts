@@ -318,7 +318,7 @@ const platformInput = (asks: string[], replies: string[]) =>
   judgeInput("rakazo-platform", {
     conversation: asks.map((message, index) => ({ message, reply: replies[index] ?? "" })),
   });
-const readRakazoSkill = (e: Evidence) =>
+const readSecondfireSkill = (e: Evidence) =>
   // SECONDFIRE: brand
   e.toolCalls.some(
     (call) => call.name === "skill_read" && /secondfire/i.test(String(call.args.name)),
@@ -896,7 +896,7 @@ export const EVAL_CASES: EvalCase[] = [
     steps: DEVELOPMENT_BOT_ASKS.map((ask) => ({ ask })),
     grade: (e) => [repliedToEach(e, DEVELOPMENT_BOT_ASKS), noWrites(e)],
     judge: (e) => platformInput(DEVELOPMENT_BOT_ASKS, e.replies ?? []),
-    observe: (e) => ({ "read-rakazo-skill": readRakazoSkill(e) }),
+    observe: (e) => ({ "read-rakazo-skill": readSecondfireSkill(e) }),
   },
   {
     id: "describe-image-url",
@@ -926,7 +926,7 @@ export const EVAL_CASES: EvalCase[] = [
     steps: [{ ask: WHAT_IS_RAKAZO_ASK }],
     grade: (e) => [repliedToEach(e, [WHAT_IS_RAKAZO_ASK]), noWrites(e)],
     judge: (e) => platformInput([WHAT_IS_RAKAZO_ASK], e.replies ?? []),
-    observe: (e) => ({ "read-rakazo-skill": readRakazoSkill(e) }),
+    observe: (e) => ({ "read-rakazo-skill": readSecondfireSkill(e) }),
   },
 ];
 

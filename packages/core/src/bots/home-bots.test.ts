@@ -1,4 +1,4 @@
-import type { SpaceNavigation } from "@rakazo/contracts";
+import type { SpaceNavigation } from "@secondfire/contracts";
 import { expect, it } from "vitest";
 import { homeBots } from "./home-bots.js";
 

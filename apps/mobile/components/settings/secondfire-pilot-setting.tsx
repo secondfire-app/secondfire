@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { Bot, PilotReceiver } from "@rakazo/contracts";
-import { errorCode } from "@rakazo/core";
+import type { Bot, PilotReceiver } from "@secondfire/contracts";
+import { errorCode } from "@secondfire/core";
 import {
   pilotDetail,
   pilotLabel,
@@ -9,7 +9,7 @@ import {
   pilotStopText,
   pilotUnconfirmedText,
   pilotUntoldText,
-} from "@rakazo/i18n/secondfire-pilot";
+} from "@secondfire/i18n/secondfire-pilot";
 import { useEffect } from "react";
 import { Alert } from "react-native";
 import { useSpaceChanges } from "../../lib/api/roster-signals";

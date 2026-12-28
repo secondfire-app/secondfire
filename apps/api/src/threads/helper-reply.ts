@@ -1,16 +1,16 @@
-import type { Actor, MessageAuthor, ReplyPreview } from "@rakazo/contracts";
+import type { Actor, MessageAuthor, ReplyPreview } from "@secondfire/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   ClientError,
   MODEL_REQUIRED_SEND_ERROR,
   WORKING_RUN_STATUSES,
-} from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
+} from "@secondfire/core";
+import type { Prisma } from "@secondfire/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
   touchGroupUpdatedAt,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { buildUserMessageBlocks } from "../content/artifacts.js";
 import type { sendThreadMessage } from "./thread-dispatch.js";
 import type { ThreadTarget } from "./thread-target.js";

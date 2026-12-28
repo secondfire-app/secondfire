@@ -1,14 +1,14 @@
-import type { AdapterContext, JobPublisher, SandboxProvider } from "@rakazo/adapter-kit";
-import { computerControlExpireJob, computerControlExpireJobKey } from "@rakazo/adapter-kit";
+import type { AdapterContext, JobPublisher, SandboxProvider } from "@secondfire/adapter-kit";
+import { computerControlExpireJob, computerControlExpireJobKey } from "@secondfire/adapter-kit";
 import {
   COMPUTER_CONTROL_LEASE_MS,
   isConfirmedCommandLease, // SECONDFIRE: command-lab
   RELEASED_CONTROL,
   stoppedComputer,
-} from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { recordComputerRunEnd } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/core";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
+import { recordComputerRunEnd } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { wakeRun } from "../../runs/wakeups/wake-run.js";
 import { isAbandonedLifecycleClaim } from "../computer-execution-lease.js";
 import { loadComputer } from "../computer-idle-policy.js";
@@ -22,7 +22,7 @@ export {
   hasActiveComputerControl,
   holdsUserControl,
   userControlHeldBy,
-} from "@rakazo/db";
+} from "@secondfire/db";
 
 export const CONTROL_LEASE_MS = COMPUTER_CONTROL_LEASE_MS;
 

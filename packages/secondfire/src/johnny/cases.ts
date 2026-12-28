@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { redactSecrets } from "@rakazo/core";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+import { redactSecrets } from "@secondfire/core";
+import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
@@ -9,7 +9,7 @@ import {
   runAsTenant,
   spaceTakesWork,
   withTransactionRetry,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { chatContent } from "../chat/content.js";
 import type { ChatActor } from "../chat/http.js";
 import { found } from "../chat/http.js";

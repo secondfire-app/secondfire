@@ -1,8 +1,8 @@
-import type { Actor, SidebarPin, SidebarPinTarget } from "@rakazo/contracts";
-import { PageIconColorSchema } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
-import { isUniqueViolation, signalPage, signalPageUsers } from "@rakazo/db";
+import type { Actor, SidebarPin, SidebarPinTarget } from "@secondfire/contracts";
+import { PageIconColorSchema } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
+import { isUniqueViolation, signalPage, signalPageUsers } from "@secondfire/db";
 import { collectionsAllowed } from "../routes/secondfire-skill-access.js"; // SECONDFIRE: guests
 import { requireSpaceMembership } from "./space-membership.js";
 

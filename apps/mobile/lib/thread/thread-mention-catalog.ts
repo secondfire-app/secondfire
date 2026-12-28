@@ -1,6 +1,6 @@
-import type { Connection, ConnectionCatalogItem, Routine } from "@rakazo/contracts";
-import type { MentionPickerConnector } from "@rakazo/core";
-import { createRoutineMentionBatcher, mentionConnectorsFrom } from "@rakazo/core";
+import type { Connection, ConnectionCatalogItem, Routine } from "@secondfire/contracts";
+import type { MentionPickerConnector } from "@secondfire/core";
+import { createRoutineMentionBatcher, mentionConnectorsFrom } from "@secondfire/core";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { captureApiRequestContext, currentApiBase, rpc, selectedSpaceId } from "../api/api";
 import { currentSessionGeneration, subscribeSessionGeneration } from "../api/session";

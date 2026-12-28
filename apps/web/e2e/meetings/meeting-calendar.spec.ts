@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { AppBootstrap, MeetingCalendarUpcoming } from "@rakazo/contracts";
+import type { AppBootstrap, MeetingCalendarUpcoming } from "@secondfire/contracts";
 import { captureScreenshot, completeOnboarding, signup } from "../helpers/helpers";
 
 test("a CalDAV calendar can be configured with an app password", async ({ page }, testInfo) => {
@@ -29,7 +29,7 @@ test("a CalDAV calendar can be configured with an app password", async ({ page }
   await page.route("**/rpc/meetingCalendar/upcoming", (route) =>
     route.fulfill({ json: { json: upcoming } }),
   );
-  await signup(page, `caldav-${Date.now()}@rakazo.test`, "password12", "Calendar Tester");
+  await signup(page, `caldav-${Date.now()}@secondfire.test`, "password12", "Calendar Tester");
   await completeOnboarding(page);
   await page.getByRole("button", { name: "Meetings", exact: true }).click();
   await page.getByRole("button", { name: "Auto-join" }).click();
@@ -52,7 +52,7 @@ test("a CalDAV calendar can be configured with an app password", async ({ page }
 test("a recurring meeting is scheduled and one occurrence can be skipped", async ({
   page,
 }, testInfo) => {
-  await signup(page, `calendar-${Date.now()}@rakazo.test`, "password12", "Calendar Tester");
+  await signup(page, `calendar-${Date.now()}@secondfire.test`, "password12", "Calendar Tester");
   await completeOnboarding(page);
 
   const upcomingRequests: string[] = [];

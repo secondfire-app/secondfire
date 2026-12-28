@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import type { LiveThreadMessage } from "@rakazo/core/live-thread";
+import type { MessageBlock } from "@secondfire/contracts";
+import type { LiveThreadMessage } from "@secondfire/core/live-thread";
 import {
   appConnectedInput,
   appConnectRequest,
@@ -9,7 +9,7 @@ import {
   OutgoingDraftValues,
   outgoingDraftAnswer,
   takeoverComputerSettledState,
-} from "@rakazo/core/thread-cards";
+} from "@secondfire/core/thread-cards";
 import type { Store } from "../../app.contract.d.ts";
 import { ApiError, KEPT, Refusal, rethrowBake, rpc } from "../api/client.ts";
 import { mcpSignInRequest, mcpSignInUrl } from "../apps/mcp-sign-in.ts";

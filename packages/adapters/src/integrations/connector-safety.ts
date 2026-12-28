@@ -1,4 +1,4 @@
-import { redactSecrets } from "@rakazo/core";
+import { redactSecrets } from "@secondfire/core";
 import { sanitizeSensitiveText } from "../runtime/pi/pi-runtime-errors.js";
 
 const STRING_FIELD = /("([\w.-]+)"\s*:\s*)"(?:[^"\\]|\\.)*"/g;

@@ -1,4 +1,4 @@
-import { blockedNumbers, changeBlock, showPhoneBlocks } from "@rakazo/adapters";
+import { blockedNumbers, changeBlock, showPhoneBlocks } from "@secondfire/adapters";
 import type { RouterContext } from "../context.js";
 export function phoneBlockRoutes({ deps, authed: { spaceSettings: routes } }: RouterContext) {
   return {

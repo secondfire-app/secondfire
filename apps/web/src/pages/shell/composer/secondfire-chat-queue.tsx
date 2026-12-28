@@ -6,12 +6,12 @@ import type {
   ChatQueueSubmitOutput,
   ChatQueueView,
   ThreadSnapshot,
-} from "@rakazo/contracts";
-import type { ComposerMention } from "@rakazo/core";
-import { activeThreadRuns, isRunWorking, serializeComposerPrompt } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
-import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences";
-import { Button, Textarea, toast } from "@rakazo/ui-web";
+} from "@secondfire/contracts";
+import type { ComposerMention } from "@secondfire/core";
+import { activeThreadRuns, isRunWorking, serializeComposerPrompt } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
+import { SecondfirePreferencesContext } from "@secondfire/secondfire-brand/preferences";
+import { Button, Textarea, toast } from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUp,

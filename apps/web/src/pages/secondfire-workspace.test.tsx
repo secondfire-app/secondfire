@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { navLinkPath } from "@rakazo/secondfire-guide/nav-links";
+import { navLinkPath } from "@secondfire/secondfire-guide/nav-links";
 import { act } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";

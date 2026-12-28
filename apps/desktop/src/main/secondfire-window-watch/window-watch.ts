@@ -1,5 +1,5 @@
-import type { WindowWatchOutcome } from "@rakazo/contracts";
-import { WINDOW_WATCH_MAX_FRAME_LENGTH } from "@rakazo/contracts";
+import type { WindowWatchOutcome } from "@secondfire/contracts";
+import { WINDOW_WATCH_MAX_FRAME_LENGTH } from "@secondfire/contracts";
 import type { LiveWindowTarget } from "../this-computer/host-screen.js";
 
 export type WindowWatchDeps<P> = {

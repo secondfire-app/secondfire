@@ -1,6 +1,6 @@
-import type { PageIconColor } from "@rakazo/contracts";
-import { PAGE_ICON_COLORS } from "@rakazo/contracts";
-import { pageAppIconGlyph, pageAppIconGradients } from "@rakazo/ui-tokens";
+import type { PageIconColor } from "@secondfire/contracts";
+import { PAGE_ICON_COLORS } from "@secondfire/contracts";
+import { pageAppIconGlyph, pageAppIconGradients } from "@secondfire/ui-tokens";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { pageIconComponent } from "./kit/icon.js";

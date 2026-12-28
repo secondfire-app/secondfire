@@ -10,12 +10,12 @@ monthly model credits in USD: $10, $20, $50, $100, $200, or $500. One-time top-u
 amounts. Monthly credits expire at the end of their service period; one-time top-ups do not expire.
 The hosted computer is included in both paths, and monthly credits include the own-key plan.
 
-`BYOK_TIERS` in `@rakazo/contracts` sets the own-key plan's tiers: Standard, Pro, Max and Ultra, each with
+`BYOK_TIERS` in `@secondfire/contracts` sets the own-key plan's tiers: Standard, Pro, Max and Ultra, each with
 a monthly and yearly price, a monthly computer allowance and a maximum computer size. New organizations
 start on Standard; existing subscribers keep the price they signed up at. A `null` Standard monthly
 price makes the plan free, hides the other tiers, and ends paid own-key subscriptions at their
 period end; a `null` yearly price offers that tier monthly only, and a `null` monthly price on another
-tier hides it. Billing reads a plan's tier from its price's lookup key, which Rakazo creates as
+tier hides it. Billing reads a plan's tier from its price's lookup key, which Secondfire creates as
 `rakazo_byok_<tier>_<monthly|yearly>_<cents>` (Standard's keys name no tier), so keep those keys
 on any price you create by hand. Computers default to Standard and apply the organization's
 selection on the next start. Before selling a tier, make sure the sandbox account can run its
@@ -45,9 +45,9 @@ in memory (`WAKEUP_DRIVER=memory`). Only the in-memory jobs are lost on restart.
 
 Configure the managed default model through the existing [model connection settings](./self-host-models.md#deployment-model).
 Customers can choose another available model, with its usage deducted at model cost.
-In credit mode, the configured hosted provider uses Rakazo's key even when a personal
+In credit mode, the configured hosted provider uses Secondfire's key even when a personal
 key for that provider is saved. Switching back to BYOK restores that connection. Personal connections
-to other providers continue to use their own keys and never debit Rakazo credits. Hosted calls reserve an upper cost estimate atomically before starting, then settle
+to other providers continue to use their own keys and never debit Secondfire credits. Hosted calls reserve an upper cost estimate atomically before starting, then settle
 to reported or catalog-priced usage. Unknown usage retains its reservation for reconciliation.
 
 `STRIPE_PRICE_ID` is optional and only needed to display the legacy seat price. Existing live seat
@@ -131,8 +131,8 @@ attempts. An hourly, paginated audit rebuilds drifted balance caches from the jo
 repairs. Investigate `Model credit hold requires review` logs using the shared call ID; do not turn
 missing provider evidence into a zero-cost settlement.
 
-OpenRouter inference requests include the normal Rakazo user ID in `user`, `HTTP-Referer`
-(`https://rakazo.com`), and `X-OpenRouter-Title` (`Rakazo`). These values are sent only to OpenRouter's
+OpenRouter inference requests include the normal Secondfire user ID in `user`, `HTTP-Referer`
+(`https://rakazo.com`), and `X-OpenRouter-Title` (`Secondfire`). These values are sent only to OpenRouter's
 HTTPS inference endpoints, never to compatible custom hosts. Recovery uses the existing configured
 deployment credential; no Redis or external accounting service is required.
 

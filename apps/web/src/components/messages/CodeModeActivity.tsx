@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
-import type { CodeModeActivity, ThreadMessage } from "@rakazo/contracts";
-import { Disclosure } from "@rakazo/ui-web/components/ui/disclosure";
+import type { CodeModeActivity, ThreadMessage } from "@secondfire/contracts";
+import { Disclosure } from "@secondfire/ui-web/components/ui/disclosure";
 import { useRef, useState } from "react";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
 

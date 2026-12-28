@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { BackgroundJob } from "@rakazo/adapter-kit";
-import { createDb, createThreadEvents, runAsSystem, runAsTenant } from "@rakazo/db";
+import type { BackgroundJob } from "@secondfire/adapter-kit";
+import { createDb, createThreadEvents, runAsSystem, runAsTenant } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import {
   loadUserIncomingCalls,
@@ -23,7 +23,7 @@ postgres("call isolation and cooldown (PostgreSQL)", () => {
     try {
       const runs = await fixture(async () => {
         await prisma.user.create({
-          data: { id: userId, name: "Call tester", email: `${id}@rakazo.test` },
+          data: { id: userId, name: "Call tester", email: `${id}@secondfire.test` },
         });
         await prisma.organization.create({
           data: { id: organizationId, name: "Call tests", slug: id, createdAt: new Date() },
@@ -184,7 +184,7 @@ postgres("call isolation and cooldown (PostgreSQL)", () => {
       const { botId, ownThreadId, threads } = await fixture(async () => {
         for (const userId of [alice, bob]) {
           await prisma.user.create({
-            data: { id: userId, name: userId, email: `${userId}@rakazo.test` },
+            data: { id: userId, name: userId, email: `${userId}@secondfire.test` },
           });
           await prisma.userVoiceCredential.create({
             data: { userId, provider: "scripted", secretId: "fake-secret" },

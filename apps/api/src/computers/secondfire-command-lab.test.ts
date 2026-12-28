@@ -1,11 +1,11 @@
-import { FakeSandboxProvider, releaseComputerControlLease } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { ComputerStatusSchema } from "@rakazo/contracts";
+import { FakeSandboxProvider, releaseComputerControlLease } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { ComputerStatusSchema } from "@secondfire/contracts";
 import {
   addScreenProxyCapability,
   openScreenCapability,
-} from "@rakazo/core/node/screen-capability";
-import { releaseUserControl } from "@rakazo/db";
+} from "@secondfire/core/node/screen-capability";
+import { releaseUserControl } from "@secondfire/db";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { appHandler, handle } from "../router-test-support.js";

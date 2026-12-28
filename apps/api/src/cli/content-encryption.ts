@@ -13,10 +13,13 @@ import {
   vaultItemsNotUnderKeys,
   vaultItemsUnderOlderKeys,
   withSecretPersistence,
-} from "@rakazo/adapters";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
-import { resolveContentEncryption, resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
-import type { ContentMigrationMode } from "@rakazo/db";
+} from "@secondfire/adapters";
+import { loadRootEnv } from "@secondfire/core/node/load-root-env";
+import {
+  resolveContentEncryption,
+  resolveEncryptionKey,
+} from "@secondfire/core/node/secrets-guard";
+import type { ContentMigrationMode } from "@secondfire/db";
 import {
   beginPilotKeyChange, // SECONDFIRE: freefall-engine
   contentEncryptionStatus,
@@ -26,8 +29,8 @@ import {
   rewrapSpaceKeys,
   rotateSpaceDataKeys,
   runAsSystem,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { moveMcpArgsIntoSecrets } from "../integrations/mcp-args-migration.js";
 import { createSecretMigrationRepository } from "./secret-migration.js";
 

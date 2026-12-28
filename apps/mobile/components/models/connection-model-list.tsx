@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { useListSearch } from "@rakazo/chat-ui/hooks";
-import type { ConnectionModel } from "@rakazo/core";
+import { useListSearch } from "@secondfire/chat-ui/hooks";
+import type { ConnectionModel } from "@secondfire/core";
 import { useEffect } from "react";
 import { AccessibilityInfo } from "react-native";
 import { SettingsGroup, SettingsRow } from "../settings/settings-group";

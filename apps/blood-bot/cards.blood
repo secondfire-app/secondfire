@@ -98,7 +98,7 @@ priv fn connection_card(mut v:ui.View<Msg>,s:State,t:Theme,row:std.json.Value,bl
     } else if s.picks.lookup(key) ?? false {
         text(mut v,"working","Saving…",13.0,0,t.muted)
     } else {
-        if mcp && oauth {card_text(mut v,"signin","Sign in through the Rakazo desktop app.",t.muted,false)}
+        if mcp && oauth {card_text(mut v,"signin","Sign in through the Secondfire desktop app.",t.muted,false)}
         let actions=v.open_row("actions",ui.Box {justify:.End,align:.Center,gap:8.0})
         if mcp {
             card_button(mut v,t,"card-dismiss:$key","Not now",false)

@@ -1,9 +1,9 @@
-import type { MessageBlock, ReplyQuote, ReplyQuoteInput } from "@rakazo/contracts";
-import { ClientError, replyTextWithComments, visibleTranscriptBlock } from "@rakazo/core";
-import { deriveMessageQuote } from "@rakazo/core/message-quote";
-import type { Prisma } from "@rakazo/db";
-import { storedMessageBlocks } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { MessageBlock, ReplyQuote, ReplyQuoteInput } from "@secondfire/contracts";
+import { ClientError, replyTextWithComments, visibleTranscriptBlock } from "@secondfire/core";
+import { deriveMessageQuote } from "@secondfire/core/message-quote";
+import type { Prisma } from "@secondfire/db";
+import { storedMessageBlocks } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 
 /**
  * The passages a send quotes, each checked against its message in this thread, and the text the

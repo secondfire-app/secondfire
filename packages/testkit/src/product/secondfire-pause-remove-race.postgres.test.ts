@@ -8,11 +8,11 @@ import type {
   ArtifactStore,
   SandboxProvider,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import { createBackgroundJobHandlers } from "@rakazo/adapters";
-import type { createApp } from "@rakazo/api/app";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { assertBotIdleForModeSwitch, runAsSystem } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { createBackgroundJobHandlers } from "@secondfire/adapters";
+import type { createApp } from "@secondfire/api/app";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
+import { assertBotIdleForModeSwitch, runAsSystem } from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { discardBotIntroFromCreate } from "../discard-bot-intro.js";
 import { sessionCookieHeader } from "../index.js";
@@ -32,7 +32,7 @@ describe.skipIf(!databaseUrl || process.env.VERIFY_DATABASE !== "1")(
 
     beforeAll(async () => {
       dir = mkdtempSync(path.join(tmpdir(), "secondfire-race-"));
-      const { createApp } = await import("@rakazo/api/app");
+      const { createApp } = await import("@secondfire/api/app");
       handles = await createApp({
         databaseUrl: databaseUrl!,
         dataDir: dir,

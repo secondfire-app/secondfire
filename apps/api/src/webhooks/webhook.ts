@@ -1,10 +1,10 @@
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import type { AppTriggerService } from "@rakazo/adapters";
-import { storedRoutinesStartedBy } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { INBOUND_ROUTINE_MAX } from "@rakazo/core";
-import { hasValidBearerToken } from "@rakazo/core/node/secrets-guard";
-import { spacePaused } from "@rakazo/db";
+import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
+import type { AppTriggerService } from "@secondfire/adapters";
+import { storedRoutinesStartedBy } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { INBOUND_ROUTINE_MAX } from "@secondfire/core";
+import { hasValidBearerToken } from "@secondfire/core/node/secrets-guard";
+import { spacePaused } from "@secondfire/db";
 import type { Hono } from "hono";
 import { readBoundedBytes } from "../http/http-body.js";
 import { formatWebhookPrompt } from "../messaging/inbound-delivery.prompt.js";

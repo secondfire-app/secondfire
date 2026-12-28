@@ -1,13 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
-import type { SecondfireAppearance } from "@rakazo/secondfire-brand/appearance";
+import type { SecondfireAppearance } from "@secondfire/secondfire-brand/appearance";
 import {
   DEFAULT_SECONDFIRE_APPEARANCE,
   SECONDFIRE_EARS,
   SECONDFIRE_FURS,
   SECONDFIRE_NOSES,
   SecondfirePreferenceChange,
-} from "@rakazo/secondfire-brand/appearance";
-import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences";
+} from "@secondfire/secondfire-brand/appearance";
+import { SecondfirePreferencesContext } from "@secondfire/secondfire-brand/preferences";
 import { useContext, useState } from "react";
 import { SecondfireAvatar } from "../bots/secondfire-avatar";
 import { SettingsGroup, SettingsRow } from "../settings/settings-group";

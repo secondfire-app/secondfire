@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import type { PluginSubmission } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import type { PluginSubmission } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
@@ -45,7 +45,7 @@ vi.mock("../../lib/query/user-error", () => ({
     error instanceof Error ? error.message : fallback,
 }));
 vi.mock("../../components/integrations/plugin-marketplace", () => ({ PluginLogo: () => null }));
-vi.mock("@rakazo/ui-web", () => {
+vi.mock("@secondfire/ui-web", () => {
   const Pass = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
     Button: ({

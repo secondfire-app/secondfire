@@ -1,6 +1,6 @@
-import type { TeachGesture, TeachInputBatch } from "@rakazo/contracts";
-import { abortableDelay } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
+import type { TeachGesture, TeachInputBatch } from "@secondfire/contracts";
+import { abortableDelay } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
 import { expect, it, vi } from "vitest";
 import {
   enqueueTeachGesture,

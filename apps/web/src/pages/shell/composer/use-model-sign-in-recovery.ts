@@ -1,7 +1,7 @@
-import { useExpiredModelSignIn, useExpiringModelSignIn } from "@rakazo/chat-ui/hooks";
-import { modelConnectionNames } from "@rakazo/contracts";
-import { daysUntilSignInExpiry, normalizeRunError } from "@rakazo/core";
-import { localizeModelEntry } from "@rakazo/i18n/model-provider";
+import { useExpiredModelSignIn, useExpiringModelSignIn } from "@secondfire/chat-ui/hooks";
+import { modelConnectionNames } from "@secondfire/contracts";
+import { daysUntilSignInExpiry, normalizeRunError } from "@secondfire/core";
+import { localizeModelEntry } from "@secondfire/i18n/model-provider";
 import { useQuery } from "@tanstack/react-query";
 import { useSpaceQueries } from "../../../lib/query/query";
 import type { ModelSignInRecovery } from "./composer-error";

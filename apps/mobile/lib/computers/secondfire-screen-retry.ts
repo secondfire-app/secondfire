@@ -1,4 +1,4 @@
-import { errorStatus, retryDelayMs } from "@rakazo/core";
+import { errorStatus, retryDelayMs } from "@secondfire/core";
 
 const SCREEN_READ_BACKOFF_MS = 4_000;
 const SCREEN_READ_MAX_BACKOFF_MS = 30_000;

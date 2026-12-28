@@ -1,5 +1,5 @@
-import type { cardSummary, PilotSendSummary } from "@rakazo/i18n/secondfire-freefall-actions";
-import { fontWeight, typeScale } from "@rakazo/ui-tokens";
+import type { cardSummary, PilotSendSummary } from "@secondfire/i18n/secondfire-freefall-actions";
+import { fontWeight, typeScale } from "@secondfire/ui-tokens";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useMobileTokens } from "../../lib/native/native";

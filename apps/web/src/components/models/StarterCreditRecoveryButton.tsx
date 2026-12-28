@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
-import { useStarterCreditRecovery } from "@rakazo/chat-ui/hooks";
-import { Button } from "@rakazo/ui-web";
+import { useStarterCreditRecovery } from "@secondfire/chat-ui/hooks";
+import { Button } from "@secondfire/ui-web";
 import { analyticsSurface } from "../../lib/platform/desktop";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
 

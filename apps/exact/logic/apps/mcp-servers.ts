@@ -1,13 +1,13 @@
-import type { McpServer, McpServerConfigInput } from "@rakazo/contracts";
-import { McpStdioFilesSchema, mcpServerConnection } from "@rakazo/contracts";
-import type { McpServerAccess } from "@rakazo/core/app-catalog";
+import type { McpServer, McpServerConfigInput } from "@secondfire/contracts";
+import { McpStdioFilesSchema, mcpServerConnection } from "@secondfire/contracts";
+import type { McpServerAccess } from "@secondfire/core/app-catalog";
 import {
   deriveMcpSlug,
   mcpHeaderEditValid,
   mcpOAuthClientInput,
   mcpServerHeaders,
   sameMcpServerAccess,
-} from "@rakazo/core/app-catalog";
+} from "@secondfire/core/app-catalog";
 import type { Result, Sources, Store } from "../../app.contract.d.ts";
 import { Refusal, reply, rpc } from "../api/client.ts";
 import { serverStatus } from "./owned.ts";

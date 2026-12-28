@@ -1,6 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { daysUntilSignInExpiry } from "@rakazo/core";
+import { daysUntilSignInExpiry } from "@secondfire/core";
 import { Text } from "react-native";
 import { useMobileTokens } from "../../lib/native/native";
 import { NativeActionButton } from "../native/native-action-button";

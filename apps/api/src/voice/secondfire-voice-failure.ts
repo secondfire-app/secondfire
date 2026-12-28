@@ -1,6 +1,6 @@
-import { VoiceProviderUnavailableError } from "@rakazo/adapters";
-import { isNetworkFailure, VOICE_NOT_SENT } from "@rakazo/core";
-import { enrichLogContext, getLogContext } from "@rakazo/logging";
+import { VoiceProviderUnavailableError } from "@secondfire/adapters";
+import { isNetworkFailure, VOICE_NOT_SENT } from "@secondfire/core";
+import { enrichLogContext, getLogContext } from "@secondfire/logging";
 
 /** Node and undici name a failed connection with codes like these; anything else could be text. */
 const CAUSE_CODE = /^[A-Z][A-Z0-9_]{2,40}$/;

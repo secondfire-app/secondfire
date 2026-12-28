@@ -1,5 +1,5 @@
-import type { DesktopSetup } from "@rakazo/contracts";
-import { secureHttpOrigin } from "@rakazo/contracts/network-host";
+import type { DesktopSetup } from "@secondfire/contracts";
+import { secureHttpOrigin } from "@secondfire/contracts/network-host";
 import type { WebContents } from "electron";
 import { BrowserWindow } from "electron";
 import type { UserDeviceAccess } from "./devices/user-device.js";

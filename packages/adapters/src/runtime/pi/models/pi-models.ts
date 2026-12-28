@@ -6,14 +6,14 @@ import type {
   ModelOAuthSignInMode,
   ModelRoutingField,
   ThinkingLevel,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   assertHeaderSafeApiKey,
   ConnectionSetupError,
   canonicalPiProviderId,
   DEFAULT_MODEL_CONTEXT_WINDOW,
   trimEndChars,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   approvedModelCreditOffering,
   modelCreditOfferings,
@@ -128,7 +128,7 @@ export function hiddenCatalogModel(entry: { provider: string; id: string }): boo
 const hiddenCatalogKeys = new Set<string>();
 const pricedCatalogKeys = new Set<string>();
 
-/** Rakazo credits reserve a call's price before sending it, so they only run a model with one. */
+/** Secondfire credits reserve a call's price before sending it, so they only run a model with one. */
 export function creditsCanPriceModel(entry: { provider: string; id: string }): boolean {
   if (isDynamicSubscriptionModel(entry.provider, entry.id)) return false; // SECONDFIRE: auto-models
   if (modelCreditOfferings()) return Boolean(approvedModelCreditOffering(entry.provider, entry.id));

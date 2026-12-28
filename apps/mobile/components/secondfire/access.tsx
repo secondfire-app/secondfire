@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { newClientId } from "@rakazo/core";
+import { newClientId } from "@secondfire/core";
 import { useState } from "react";
 import { Alert } from "react-native";
 import { SettingsGroup, SettingsRow, SettingsSwitch } from "../settings/settings-group";

@@ -1,9 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { BillingStatus, ByokInterval, ByokTier } from "@rakazo/contracts";
-import { billingPortalOffered, paymentOverdue } from "@rakazo/contracts";
-import { formatBillingPrice } from "@rakazo/i18n/billing";
-import { bestEffort } from "@rakazo/logging/best-effort";
-import { Button, Input } from "@rakazo/ui-web";
+import type { BillingStatus, ByokInterval, ByokTier } from "@secondfire/contracts";
+import { billingPortalOffered, paymentOverdue } from "@secondfire/contracts";
+import { formatBillingPrice } from "@secondfire/i18n/billing";
+import { bestEffort } from "@secondfire/logging/best-effort";
+import { Button, Input } from "@secondfire/ui-web";
 import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AccountMenu } from "../../components/account/AccountMenu";

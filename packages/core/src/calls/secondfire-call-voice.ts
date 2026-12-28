@@ -1,4 +1,4 @@
-import type { AiConsentStatus } from "@rakazo/contracts";
+import type { AiConsentStatus } from "@secondfire/contracts";
 import { AiConsentBlocked } from "../account/ai-consent.js";
 import { requestDeadline } from "../primitives/async.js";
 import { errorStatus, isRetryableError } from "../primitives/retry-policy.js";

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { MessageBlock } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import type { MessageBlock } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createOrganizationWithDefaultSpace } from "../account/bootstrap-user.js";
 import type { PrismaClient } from "../database/client.js";

@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Collection, CollectionField, CollectionRecord } from "@rakazo/contracts";
-import { defaultCollectionFields } from "@rakazo/contracts";
-import { collectionRecordTitle, formatFieldValue } from "@rakazo/core";
+import type { Collection, CollectionField, CollectionRecord } from "@secondfire/contracts";
+import { defaultCollectionFields } from "@secondfire/contracts";
+import { collectionRecordTitle, formatFieldValue } from "@secondfire/core";
 import {
   Badge,
   Button,
@@ -22,7 +22,7 @@ import {
   SheetTitle,
   Switch,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Pencil, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";

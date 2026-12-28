@@ -1,7 +1,7 @@
-import { runContinueJob } from "@rakazo/adapter-kit";
-import { settleRunSubagents } from "@rakazo/core";
-import type * as Db from "@rakazo/db";
-import { appendEventInTransaction, createThreadMessageInTransaction } from "@rakazo/db";
+import { runContinueJob } from "@secondfire/adapter-kit";
+import { settleRunSubagents } from "@secondfire/core";
+import type * as Db from "@secondfire/db";
+import { appendEventInTransaction, createThreadMessageInTransaction } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { aiRecipient } from "../models/ai-consent.js";
 import { selectConfiguredModel } from "../models/model-roles.js";
@@ -13,7 +13,7 @@ import { fleetTools } from "../tools/builtin-fleet.tool-definition.js";
 import { returnHelperOutcome, startBackgroundHelper } from "./background-helpers.js";
 import { HELPER_MODEL_DECLINED, startedNote } from "./background-helpers.prompt.js";
 
-vi.mock("@rakazo/db", async (original) => ({
+vi.mock("@secondfire/db", async (original) => ({
   ...(await original<typeof Db>()),
   assertRunCanWriteHistory: vi.fn(async () => undefined),
   createThreadMessageInTransaction: vi.fn(async () => ({ id: "card" })),

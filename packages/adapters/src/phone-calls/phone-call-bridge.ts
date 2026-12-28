@@ -8,18 +8,18 @@ import type {
   RealtimeVoiceEvent,
   RealtimeVoiceSession,
   RealtimeVoiceSessionRequest,
-} from "@rakazo/adapter-kit";
-import type { PhoneCallLine } from "@rakazo/contracts";
-import { abortableDelay, retry } from "@rakazo/core";
-import type { HeldLease, PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import type { PhoneCallLine } from "@secondfire/contracts";
+import { abortableDelay, retry } from "@secondfire/core";
+import type { HeldLease, PrismaClient } from "@secondfire/db";
 import {
   LeaseHeldError,
   LeaseLostError,
   runAsSystem,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withLease,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";
 import {

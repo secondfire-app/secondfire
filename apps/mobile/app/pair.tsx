@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { parsePhonePairingParams, parsePhonePairingUrl } from "@rakazo/contracts";
-import { secondfirePairingLinkPlaceholder } from "@rakazo/secondfire-brand/auth-copy"; // SECONDFIRE: brand
+import { parsePhonePairingParams, parsePhonePairingUrl } from "@secondfire/contracts";
+import { secondfirePairingLinkPlaceholder } from "@secondfire/secondfire-brand/auth-copy"; // SECONDFIRE: brand
 import { Stack, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { CommonActions } from "expo-router/react-navigation";
 import { useContext, useEffect, useRef, useState } from "react";

@@ -1,8 +1,8 @@
-import type { ComputerRef } from "@rakazo/adapter-kit";
-import type { PilotEnded, PilotTheirs, PilotWork } from "@rakazo/contracts";
-import { PILOT_TURN_MS } from "@rakazo/contracts";
-import { pausePilotWork, pilotBrowser, pilotTurnTaken, pilotWorkGrant } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import type { ComputerRef } from "@secondfire/adapter-kit";
+import type { PilotEnded, PilotTheirs, PilotWork } from "@secondfire/contracts";
+import { PILOT_TURN_MS } from "@secondfire/contracts";
+import { pausePilotWork, pilotBrowser, pilotTurnTaken, pilotWorkGrant } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import type { RunContext } from "../../assembly/run-context.js";
 import { closePilotBrowser, pilotClosing, pilotRef, startPilotBrowser } from "./pilot-browser.js";
 import { closePersonBrowser, closePilotJob, endPilotJob, freeScreen } from "./pilot-end.js";

@@ -7,7 +7,7 @@ import type {
   RoutineSubscription,
   RoutineWatch,
   RoutineWatchInput,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   AppTriggerRoutineSubscriptionSchema,
   appTriggerConfigHash,
@@ -20,16 +20,16 @@ import {
   routineEventTriggers,
   SpaceEventTopicSchema,
   subscriptionsFromLegacyRoutine,
-} from "@rakazo/contracts";
-import type { RoutineDraft } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { RoutineDraft } from "@secondfire/core";
 import {
   draftFromRoutine,
   emptyRoutineDraft,
   routineEventTriggered,
   routineNeedsOneShotArm,
   wallClock,
-} from "@rakazo/core";
-import { buildRoutineEventFilters } from "@rakazo/core/routine-presets";
+} from "@secondfire/core";
+import { buildRoutineEventFilters } from "@secondfire/core/routine-presets";
 import { modelOptionKey } from "../models/model-catalog";
 
 /** Core's `ROUTINE_DEFAULT_NAME` and `ROUTINE_DEFAULT_PROMPT`, translated. */

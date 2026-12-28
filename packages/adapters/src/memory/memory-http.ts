@@ -3,7 +3,7 @@ import {
   deadlineSignal,
   parseRetryAfter,
   readResponseWithin,
-} from "@rakazo/core"; // SECONDFIRE: memory
+} from "@secondfire/core"; // SECONDFIRE: memory
 import { memoryResponseError } from "./secondfire-memory-http.js"; // SECONDFIRE: memory
 
 export const MAX_MEMORY_RESPONSE_BYTES = 1024 * 1024;

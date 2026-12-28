@@ -1,13 +1,13 @@
-import type { AgentRunRequest, SecretStore } from "@rakazo/adapter-kit";
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
+import type { AgentRunRequest, SecretStore } from "@secondfire/adapter-kit";
+import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
 import type {
   ModelRole,
   ModelRoleChoice,
   ModelRoleSettings,
   SettingsScope,
-} from "@rakazo/contracts";
-import { backupChoiceKey, modelRoleConnectionId, usableModelId } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { backupChoiceKey, modelRoleConnectionId, usableModelId } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   appliedModelRole,
   cachedRead,
@@ -17,7 +17,7 @@ import {
   organizationForMember,
   organizationModelConnectionIn,
   runAsSystem,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import {
   isAutoReviewCheckerConfigured,
   resolveAutoReviewChecker,

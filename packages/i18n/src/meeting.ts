@@ -1,7 +1,7 @@
 import { i18n } from "@lingui/core";
-import type { Bot, MeetingPlatform, MeetingStatus } from "@rakazo/contracts";
-import type { MeetingCalendarAction } from "@rakazo/core";
-import { meetingPlatformNames } from "@rakazo/core";
+import type { Bot, MeetingPlatform, MeetingStatus } from "@secondfire/contracts";
+import type { MeetingCalendarAction } from "@secondfire/core";
+import { meetingPlatformNames } from "@secondfire/core";
 import {
   meetingCalendarActionMessages,
   meetingCalendarStatusMessage,
@@ -9,8 +9,8 @@ import {
 } from "./meeting-status.js";
 import { errorText } from "./user-error.js";
 
-export type { MeetingCalendarAction } from "@rakazo/core";
-export { meetingCalendarActions, transcriptTime } from "@rakazo/core";
+export type { MeetingCalendarAction } from "@secondfire/core";
+export { meetingCalendarActions, transcriptTime } from "@secondfire/core";
 
 export function meetingLinkNotice() {
   return i18n._({

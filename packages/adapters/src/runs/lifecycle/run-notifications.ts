@@ -1,5 +1,5 @@
-import type { NotificationMessage } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
+import type { NotificationMessage } from "@secondfire/adapter-kit";
+import type { MessageBlock } from "@secondfire/contracts";
 import {
   abortableDelay,
   BACKGROUND_HELPER_TRIGGER,
@@ -9,8 +9,8 @@ import {
   redactSecrets,
   truncatedPlainText,
   truncatePlainText,
-} from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/core";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   botChatThreadId,
   businessChatMember,
@@ -23,8 +23,8 @@ import {
   memorySuggestionReviewerIds,
   runAsSystem,
   runAttentionHears,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { memorySuggestionNotice } from "../../memory/memory-suggestions.prompt.js";
 import { notificationIdentity } from "../../notifications/notification-identity.js";
 import { webAlert } from "../../notifications/secondfire-web-alert.js"; // SECONDFIRE: web-push

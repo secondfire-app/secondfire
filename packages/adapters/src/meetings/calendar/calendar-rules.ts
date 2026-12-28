@@ -1,16 +1,16 @@
 import { createHash } from "node:crypto";
-import type { MeetingCalendarEvent, MeetingCalendarProvider } from "@rakazo/adapter-kit";
-import type { MeetingCalendarAction } from "@rakazo/core";
-import { ClientError, deadlineSignal } from "@rakazo/core";
-import type { HeldLease, Prisma, PrismaClient } from "@rakazo/db";
+import type { MeetingCalendarEvent, MeetingCalendarProvider } from "@secondfire/adapter-kit";
+import type { MeetingCalendarAction } from "@secondfire/core";
+import { ClientError, deadlineSignal } from "@secondfire/core";
+import type { HeldLease, Prisma, PrismaClient } from "@secondfire/db";
 import {
   assertLeaseHeld,
   runAsSystem,
   runAsSystemInTransaction,
   safeIsSpaceOwner,
   visibleBotWhere,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { parseMeetingUrl } from "../meeting-link.js";
 
 // An empty digest keeps the provider cancellation retryable even after a session closes.

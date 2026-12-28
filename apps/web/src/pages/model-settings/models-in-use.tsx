@@ -1,20 +1,20 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ListedBot, Routine, SettingsScope, ThinkingLevel } from "@rakazo/contracts";
+import type { ListedBot, Routine, SettingsScope, ThinkingLevel } from "@secondfire/contracts";
 import {
   backupChoiceKey,
   connectedModelLabel,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   ROUTINE_MENTION_BATCH_MAX,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   botModelSelection,
   catalogEntryFor,
   connectedModelChoices,
   connectionForModelChoice,
   modelThinkingLevels,
-} from "@rakazo/core";
-import { localizeModelEntry } from "@rakazo/i18n/model-provider";
-import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
+} from "@secondfire/core";
+import { localizeModelEntry } from "@secondfire/i18n/model-provider";
+import { thinkingLevelLabel } from "@secondfire/i18n/thinking-level";
 import {
   Button,
   Disclosure,
@@ -27,7 +27,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   Spinner,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { MoreHorizontal } from "lucide-react";
 import { useState } from "react";

@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type { FreefallDesktopReply, FreefallDesktopRequest } from "@rakazo/contracts";
-import { freefallDesktopTarget } from "@rakazo/contracts";
+import type { FreefallDesktopReply, FreefallDesktopRequest } from "@secondfire/contracts";
+import { freefallDesktopTarget } from "@secondfire/contracts";
 import type { BrowserWindow } from "electron";
 import { desktopLocale, t } from "../i18n.js";
 import { exchange } from "./protocol.js";

@@ -1,17 +1,17 @@
-import type { AgentRunModel, SemanticMemoryProvider } from "@rakazo/adapter-kit";
+import type { AgentRunModel, SemanticMemoryProvider } from "@secondfire/adapter-kit";
 import {
   commandVariableName,
   hasLab,
   resolveLabs,
   spaceToolAllowed,
   spaceToolKey,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   expandSkillReferencesInPrompt,
   isMessagingChannelRun,
   messagingChannelId,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   businessChatOfRun,
   businessComputerSharedWithOthers,
@@ -28,11 +28,11 @@ import {
   readSpacePolicy,
   settingsTarget,
   teamChatRunFromOwner,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 // SECONDFIRE: guests
-import { pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels";
-import { pilotWorkspaceAppEnabled } from "@rakazo/secondfire/runtime";
+import { pilotWorkspaceInsider } from "@secondfire/secondfire/data-levels";
+import { pilotWorkspaceAppEnabled } from "@secondfire/secondfire/runtime";
 import { cloudAgentsForActor } from "../../cloud-agents/cloud-agent-service.js";
 import { screenLeaseIdForRun } from "../../computers/computer-lifecycle.js";
 import {

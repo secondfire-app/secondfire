@@ -1,15 +1,15 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { RoutineRun, RoutineRunCursor } from "@rakazo/contracts";
+import type { RoutineRun, RoutineRunCursor } from "@secondfire/contracts";
 import {
   formatRoutineRunAt,
   mergeRoutineRunPages,
   normalizeRunError,
   routineHistoryPage,
   routineRunAt,
-} from "@rakazo/core";
-import { routineRunLateLabel, runStatusLabel } from "@rakazo/i18n/activity";
-import { translateRunError } from "@rakazo/i18n/run-error";
-import { Button, Disclosure, SectionHeading, Spinner } from "@rakazo/ui-web";
+} from "@secondfire/core";
+import { routineRunLateLabel, runStatusLabel } from "@secondfire/i18n/activity";
+import { translateRunError } from "@secondfire/i18n/run-error";
+import { Button, Disclosure, SectionHeading, Spinner } from "@secondfire/ui-web";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";

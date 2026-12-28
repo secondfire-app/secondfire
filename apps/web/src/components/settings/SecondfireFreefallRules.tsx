@@ -1,14 +1,14 @@
 import { useLingui } from "@lingui/react/macro";
-import { useCurrentFreefallRules, withoutFreefallRule } from "@rakazo/chat-ui/command-preview";
-import type { SecondfireFreefallAllowRule } from "@rakazo/contracts";
-import { displayName } from "@rakazo/core";
-import { writeSaved } from "@rakazo/core/query";
+import { useCurrentFreefallRules, withoutFreefallRule } from "@secondfire/chat-ui/command-preview";
+import type { SecondfireFreefallAllowRule } from "@secondfire/contracts";
+import { displayName } from "@secondfire/core";
+import { writeSaved } from "@secondfire/core/query";
 import {
   freefallRuleLabel,
   remainingTime,
   stopPermissionLabel,
-} from "@rakazo/i18n/secondfire-freefall-actions";
-import { Button, toast } from "@rakazo/ui-web";
+} from "@secondfire/i18n/secondfire-freefall-actions";
+import { Button, toast } from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useSave, useSpaceQueries } from "../../lib/query/query";

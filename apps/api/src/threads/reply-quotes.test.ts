@@ -1,5 +1,5 @@
-import { meetingTranscriptMessage } from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
+import { meetingTranscriptMessage } from "@secondfire/core";
+import type { Prisma } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { pickReplyQuotes, verifiedQuote } from "./reply-quotes.js";
 

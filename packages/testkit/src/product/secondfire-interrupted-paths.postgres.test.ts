@@ -2,9 +2,9 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { AgentRuntime } from "@rakazo/adapter-kit";
-import { PiAgentRuntime } from "@rakazo/adapters";
-import { EARLIER_ACTIONS_UNDELIVERED_ERROR } from "@rakazo/core";
+import type { AgentRuntime } from "@secondfire/adapter-kit";
+import { PiAgentRuntime } from "@secondfire/adapters";
+import { EARLIER_ACTIONS_UNDELIVERED_ERROR } from "@secondfire/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ModelEmulatorStep } from "../model-emulator.js";
 import {

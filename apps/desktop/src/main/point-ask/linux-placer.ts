@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
-import { pollUntil } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import { pollUntil } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import type { LinuxDesktop, SwayNode } from "./linux.js";
 import { hyprctl, rect, SWAY_RUN, SWAY_TREE, swaymsg, toolOptions } from "./linux.js";
 import type { Point, Rect } from "./point-geometry.js";

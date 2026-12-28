@@ -1,7 +1,7 @@
-import type { AgentRunModel } from "@rakazo/adapter-kit";
-import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
-import { deadlineSignal, isUnreachableModelServerError, normalizeRunError } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import type { AgentRunModel } from "@secondfire/adapter-kit";
+import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@secondfire/contracts";
+import { deadlineSignal, isUnreachableModelServerError, normalizeRunError } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import { localBaseUrl, localModelFetch } from "./pi-local-provider.js";
 import { LOCAL_PROVIDER_ID } from "./pi-local-provider-id.js";
 import { createOpenAiCompatibleFetch } from "./pi-openai-compatible-provider.js";
@@ -22,7 +22,7 @@ type CheckedModel = Pick<AgentRunModel, "provider" | "baseUrl" | "allowPrivateEn
 /**
  * When a run could not reach the user's own model server, ask the server once more over the
  * same route and add what happened to the error. The user's own machine can often reach the
- * server while Rakazo cannot, so only a check from inside Rakazo tells them where to look.
+ * server while Secondfire cannot, so only a check from inside Secondfire tells them where to look.
  */
 export async function withModelServerCheck(
   error: string,

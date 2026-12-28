@@ -1,5 +1,5 @@
-import { RESERVED_REPLY_PAGE_ERROR_CODE } from "@rakazo/contracts";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import { RESERVED_REPLY_PAGE_ERROR_CODE } from "@secondfire/contracts";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import { afterEach, expect, it, vi } from "vitest";
 import { createReplyPage } from "./reply-page.js";
 

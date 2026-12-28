@@ -1,11 +1,14 @@
-import type { AgentRunRequest, AgentRuntime, JobPublisher } from "@rakazo/adapter-kit";
-import { historyCompactJob } from "@rakazo/adapter-kit";
-import { blocksToAgentHistoryText, botMessageContext, sliceWellFormed } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { recordUsage, runAsTenant, storedMessageBlocks } from "@rakazo/db";
-import { getLogger, unwrapJobPayload } from "@rakazo/logging";
+import type { AgentRunRequest, AgentRuntime, JobPublisher } from "@secondfire/adapter-kit";
+import { historyCompactJob } from "@secondfire/adapter-kit";
+import { blocksToAgentHistoryText, botMessageContext, sliceWellFormed } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { recordUsage, runAsTenant, storedMessageBlocks } from "@secondfire/db";
+import { getLogger, unwrapJobPayload } from "@secondfire/logging";
 // SECONDFIRE: data-levels
-import { pilotRunHasRestrictedData, pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels";
+import {
+  pilotRunHasRestrictedData,
+  pilotWorkspaceInsider,
+} from "@secondfire/secondfire/data-levels";
 import type {
   ConfiguredMemoryProvider,
   MemoryProviderResolver,

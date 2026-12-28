@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
-import { agentImportErrorReason } from "@rakazo/contracts";
-import type { GrokBotExportErrorCode } from "@rakazo/core";
+import { agentImportErrorReason } from "@secondfire/contracts";
+import type { GrokBotExportErrorCode } from "@secondfire/core";
 import { translateRunError } from "../run-error.js";
 
 function errorProvider(error: unknown): string {
@@ -62,11 +62,11 @@ export function grokBotErrorText(code: GrokBotExportErrorCode): string {
   }
 }
 
-export function rakazoExportErrorText(code: GrokBotExportErrorCode): string {
+export function secondfireExportErrorText(code: GrokBotExportErrorCode): string {
   return code === "not_export" ? t`That isn't a bot export from Rakazo.` : grokBotErrorText(code);
 }
 
-/** A refused Rakazo bot import, in words that fit its one block of instructions. */
+/** A refused Secondfire bot import, in words that fit its one block of instructions. */
 export function rakazoImportErrorText(error: unknown): string | undefined {
   return agentImportErrorReason(error) === "instructions_too_long"
     ? t`Its instructions are longer than a bot can have.`

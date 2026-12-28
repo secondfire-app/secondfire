@@ -5,9 +5,9 @@ import {
   homeStorageMode,
   ObjectAgentHomeStore,
   unwrapEnvFromKeyManager,
-} from "@rakazo/adapters";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
-import { createDb, runAsSystem } from "@rakazo/db";
+} from "@secondfire/adapters";
+import { loadRootEnv } from "@secondfire/core/node/load-root-env";
+import { createDb, runAsSystem } from "@secondfire/db";
 
 loadRootEnv();
 await unwrapEnvFromKeyManager();

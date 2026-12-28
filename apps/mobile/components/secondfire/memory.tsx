@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { secondfireMemoryErrorText } from "@rakazo/i18n/secondfire-memory-errors"; // SECONDFIRE: memory
+import { secondfireMemoryErrorText } from "@secondfire/i18n/secondfire-memory-errors"; // SECONDFIRE: memory
 import { useState } from "react";
 import { Alert } from "react-native";
 import { SettingsGroup, SettingsInputRow, SettingsRow } from "../settings/settings-group";

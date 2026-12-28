@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/server";
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
+import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
 import {
   changeUserTimezone,
   createReleaseFreshness,
@@ -12,9 +12,9 @@ import {
   nativeCalendarScope,
   PushSessionEndedError,
   validateCreditOfferingChoice,
-} from "@rakazo/adapters";
-import type { ActionApprovalRule, Actor, Me, SettingsScope } from "@rakazo/contracts";
-import { SpaceChangeKind, toggleStoredLab } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import type { ActionApprovalRule, Actor, Me, SettingsScope } from "@secondfire/contracts";
+import { SpaceChangeKind, toggleStoredLab } from "@secondfire/contracts";
 import {
   abortableDelay,
   approvalModeFromPreference,
@@ -23,8 +23,8 @@ import {
   effectiveAwayMode,
   mergeDismissedChangelogIds,
   PRODUCT_CHANGELOG,
-} from "@rakazo/core";
-import { urlSite } from "@rakazo/core/egress";
+} from "@secondfire/core";
+import { urlSite } from "@secondfire/core/egress";
 import {
   accountPreferencesChangesScope,
   auditLogAccess,
@@ -50,9 +50,9 @@ import {
   saveAutoReviewPreference,
   vaultChangesScope,
   voicePreferenceTarget,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
-import { pilotWorkspaceAppEnabled } from "@rakazo/secondfire/runtime"; // SECONDFIRE: install
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
+import { pilotWorkspaceAppEnabled } from "@secondfire/secondfire/runtime"; // SECONDFIRE: install
 import { aiConsentStatus, allowAiConsent, declineAiConsent } from "../account/ai-consent.js";
 import { desktopPresence, registerDesktopPush } from "../account/desktop-push.js";
 import { submitFeedback } from "../account/feedback.js";

@@ -1,9 +1,9 @@
 import { t } from "@lingui/core/macro";
-import { memberLimits } from "@rakazo/contracts";
-import type { ModelMark } from "@rakazo/core";
-import { botModelKey, botModelState } from "@rakazo/core";
-import { localizeModelEntry } from "@rakazo/i18n/model-provider";
-import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
+import { memberLimits } from "@secondfire/contracts";
+import type { ModelMark } from "@secondfire/core";
+import { botModelKey, botModelState } from "@secondfire/core";
+import { localizeModelEntry } from "@secondfire/i18n/model-provider";
+import { thinkingLevelLabel } from "@secondfire/i18n/thinking-level";
 import { useRouter } from "expo-router";
 import { useSyncExternalStore } from "react";
 import type { MobileMe, MobileModel, MobileModelCredential } from "../api/mobile-types";

@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 
-import type { ComputerStatus } from "@rakazo/contracts";
-import { COMPUTER_ALLOWANCE_USED_ERROR } from "@rakazo/contracts";
-import { SCREEN_RECONNECT_STABLE_MS } from "@rakazo/core";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { ComputerStatus } from "@secondfire/contracts";
+import { COMPUTER_ALLOWANCE_USED_ERROR } from "@secondfire/contracts";
+import { SCREEN_RECONNECT_STABLE_MS } from "@secondfire/core";
+import { deferred, flush } from "@secondfire/core/test-async";
 import type { ComponentProps } from "react";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SCREEN_FRAME_LOAD_TIMEOUT_MS, screenFrames } from "../../../lib/computers/computer-screen";
 import { createQueryRoot as createRoot } from "../../../lib/query/query-root.test-support";
 
-vi.mock("@rakazo/ui-web", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@rakazo/ui-web")>()),
+vi.mock("@secondfire/ui-web", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@secondfire/ui-web")>()),
   Button: (props: ComponentProps<"button">) => <button type="button" {...props} />,
   Spinner: () => null,
 }));

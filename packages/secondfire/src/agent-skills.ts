@@ -1,5 +1,5 @@
-import type { PrismaClient } from "@rakazo/db";
-import { availableSkillsIn, organizationItemIn } from "@rakazo/db";
+import type { PrismaClient } from "@secondfire/db";
+import { availableSkillsIn, organizationItemIn } from "@secondfire/db";
 import type { PilotActor } from "./data-levels.js";
 import { pilotWorkspaceInsider } from "./data-levels.js";
 

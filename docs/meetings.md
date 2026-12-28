@@ -1,6 +1,6 @@
 # Meetings
 
-Send a Rakazo bot to Zoom, Google Meet, or a Microsoft Teams work meeting. After the call, you can ask the bot what was discussed and download a speaker-labeled transcript.
+Send a Secondfire bot to Zoom, Google Meet, or a Microsoft Teams work meeting. After the call, you can ask the bot what was discussed and download a speaker-labeled transcript.
 
 ## Transcribe an in-person meeting
 
@@ -9,7 +9,7 @@ Send a Rakazo bot to Zoom, Google Meet, or a Microsoft Teams work meeting. After
 3. Watch the saved duration. It advances when audio is written to this device. The first transcription request starts after five seconds of saved audio. Later requests cover ten seconds each. Text appears as your voice provider responds.
 4. Select **Stop and send** to finish transcription and send the transcript to the bot for a summary. Keep the recorder open until it finishes. To review first or keep the meeting on this device, choose **Stop and save**. You can choose **Send transcript** later. Both options keep the local audio.
 
-On mobile, the microphone saves audio independently of live captions. Captions can catch up when you return. Keep the recorder open inside Rakazo. Leaving that screen, starting a call, or force-quitting can interrupt recording.
+On mobile, the microphone saves audio independently of live captions. Captions can catch up when you return. Keep the recorder open inside Secondfire. Leaving that screen, starting a call, or force-quitting can interrupt recording.
 
 If transcription pauses, recording can continue offline. Choose **Retry transcription** when your connection or provider is back. To recover after an interruption, reopen **Record in-person meeting** for the same bot on the same device and select the date under **Saved on this device**. Retry fills in missing sections. Select **Send transcript** when ready. You can also export a WAV file without transcription.
 
@@ -24,7 +24,7 @@ Allow about 173 MB per hour. Only audio already saved can be recovered after a c
 2. Get permission to record and share the transcript with the Space. Paste the attendee link into **Meeting link** and select **Join meeting**.
 3. Admit the bot from the waiting room and grant capture permission if the meeting platform prompts you.
 
-On Rakazo's hosted service, participants see the Rakazo logo and the bot's name on its camera tile. The bot leaves automatically after everyone else leaves. Select **Leave meeting** in Rakazo to remove it sooner.
+On Secondfire's hosted service, participants see the Secondfire logo and the bot's name on its camera tile. The bot leaves automatically after everyone else leaves. Select **Leave meeting** in Secondfire to remove it sooner.
 
 ## Ask about the call and find the transcript
 

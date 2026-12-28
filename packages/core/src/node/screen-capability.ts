@@ -3,8 +3,8 @@ import {
   ipVersion,
   isLocalhostOrLoopbackIp,
   isPrivateNetworkAddress,
-} from "@rakazo/contracts/network-host";
-import { AES_GCM_NONCE_BYTES, openAesGcm, sealAesGcm } from "@rakazo/core/node/aes-gcm";
+} from "@secondfire/contracts/network-host";
+import { AES_GCM_NONCE_BYTES, openAesGcm, sealAesGcm } from "@secondfire/core/node/aes-gcm";
 import type { PilotScreenScope } from "./secondfire-pilot-screen.js"; // SECONDFIRE: freefall-engine
 
 export type { PilotScreenScope }; // SECONDFIRE: freefall-engine

@@ -1,5 +1,10 @@
-import type { PilotFile, PilotPlan, PilotWork } from "@rakazo/contracts";
-import { PILOT_FILES_FOLDER, PilotPlanSchema, PilotWorkSchema, pilotSite } from "@rakazo/contracts";
+import type { PilotFile, PilotPlan, PilotWork } from "@secondfire/contracts";
+import {
+  PILOT_FILES_FOLDER,
+  PilotPlanSchema,
+  PilotWorkSchema,
+  pilotSite,
+} from "@secondfire/contracts";
 import {
   containsSecret,
   freefallUserRun,
@@ -7,9 +12,9 @@ import {
   isRecord,
   redactSecrets,
   SECONDFIRE_FREEFALL_EXPIRY_MS,
-} from "@rakazo/core";
-import type { PilotWorkStep, PrismaClient } from "@rakazo/db";
-import { endPilotWork, freefallAccess, inOwnBrowser, pilotWorkSteps } from "@rakazo/db";
+} from "@secondfire/core";
+import type { PilotWorkStep, PrismaClient } from "@secondfire/db";
+import { endPilotWork, freefallAccess, inOwnBrowser, pilotWorkSteps } from "@secondfire/db";
 import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
 import type { ToolCall } from "../run-tool-gate.js";

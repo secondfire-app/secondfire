@@ -1,13 +1,13 @@
-import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
-import { EmailRecipientRejectedError } from "@rakazo/adapter-kit";
+import type { TransactionalEmailProvider } from "@secondfire/adapter-kit";
+import { EmailRecipientRejectedError } from "@secondfire/adapter-kit";
 import {
   configuredBotEmailProvider,
   EmailEmulator,
   configuredEmailProvider as providerFor,
-} from "@rakazo/adapters";
-import { emailCopyAvailable } from "@rakazo/auth";
-import { isLocalhostOrLoopbackIp, LIFECYCLE_EMAIL_KINDS } from "@rakazo/contracts";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapters";
+import { emailCopyAvailable } from "@secondfire/auth";
+import { isLocalhostOrLoopbackIp, LIFECYCLE_EMAIL_KINDS } from "@secondfire/contracts";
+import { getLogger } from "@secondfire/logging";
 import type { AppEnv } from "../env.js";
 
 export function configuredEmailProvider(

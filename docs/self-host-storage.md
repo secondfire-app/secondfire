@@ -29,7 +29,7 @@ need no shared directory.
 
 ## Content encryption
 
-Rakazo encrypts chat messages, thread events, compacted history summaries, memory documents and
+Secondfire encrypts chat messages, thread events, compacted history summaries, memory documents and
 their revisions, and uploaded or generated files before they reach PostgreSQL or `DATA_DIR`.
 Names, ids, timestamps and other metadata stay readable. Credentials are always encrypted,
 whatever this setting says. Details and the threat model are in
@@ -62,8 +62,8 @@ To switch on later, set `CONTENT_ENCRYPTION=on`, restart, then encrypt what was 
 it was off. From the published-images folder (other stacks use their own Compose file):
 
 ```bash
-docker compose -f docker-compose.images.yml exec api pnpm --filter @rakazo/api content-encryption migrate
-docker compose -f docker-compose.images.yml exec api pnpm --filter @rakazo/api content-encryption status
+docker compose -f docker-compose.images.yml exec api pnpm --filter @secondfire/api content-encryption migrate
+docker compose -f docker-compose.images.yml exec api pnpm --filter @secondfire/api content-encryption status
 ```
 
 Search works in both modes and while rows are mixed.
@@ -74,7 +74,7 @@ documents and revisions as JSON lines. It reads the whole database by default; n
 
 ```bash
 docker compose -f docker-compose.images.yml exec -T api \
-  pnpm -s --filter @rakazo/api content-encryption export --bot <bot id> > rakazo-export.jsonl
+  pnpm -s --filter @secondfire/api content-encryption export --bot <bot id> > rakazo-export.jsonl
 ```
 
 The export is plaintext: store it like the database itself. Files are not included; use
@@ -106,7 +106,7 @@ OBJECT_STORAGE_PATH_STYLE=false
 ```
 
 **An AWS IAM role instead of an access key.** Where the platform gives each workload an identity
-token, such as IAM roles for service accounts on EKS, Rakazo can exchange it for temporary
+token, such as IAM roles for service accounts on EKS, Secondfire can exchange it for temporary
 credentials, so no access key is stored:
 
 ```env
@@ -120,7 +120,7 @@ OBJECT_STORAGE_FEDERATED_TOKEN_FILE=/var/run/secrets/eks.amazonaws.com/serviceac
 ```
 
 The API and worker both need the token and network access to AWS STS in that region, and the role's
-trust policy must accept their service account. Rakazo uses only the role and token named here,
+trust policy must accept their service account. Secondfire uses only the role and token named here,
 never other AWS credentials it finds on the host. EKS Pod Identity and EC2 instance roles are not
 supported. Google Cloud Storage's S3-compatible API needs an HMAC key, set as the access key.
 
@@ -312,8 +312,8 @@ is mounted. It skips homes already stored, so it can be stopped and run again. E
 downloaded and checked before the home counts as moved. It never deletes local files.
 
 ```bash
-docker compose -f docker-compose.images.yml exec api pnpm --filter @rakazo/api home-storage migrate --dry-run
-docker compose -f docker-compose.images.yml exec api pnpm --filter @rakazo/api home-storage migrate
+docker compose -f docker-compose.images.yml exec api pnpm --filter @secondfire/api home-storage migrate --dry-run
+docker compose -f docker-compose.images.yml exec api pnpm --filter @secondfire/api home-storage migrate
 ```
 
 Homes listed as having no computer belong to bots that no longer exist; they are left alone.
@@ -336,8 +336,8 @@ shared data volume while the home writers are stopped:
 
 ```sh
 docker compose -f docker-compose.images.yml stop api worker
-docker compose -f docker-compose.images.yml run --rm --no-deps api pnpm --filter @rakazo/api home-storage localize --dry-run
-docker compose -f docker-compose.images.yml run --rm --no-deps api pnpm --filter @rakazo/api home-storage localize
+docker compose -f docker-compose.images.yml run --rm --no-deps api pnpm --filter @secondfire/api home-storage localize --dry-run
+docker compose -f docker-compose.images.yml run --rm --no-deps api pnpm --filter @secondfire/api home-storage localize
 ```
 
 The dry run lists candidates. After a successful conversion, set `HOME_STORAGE=local` in
@@ -380,8 +380,8 @@ node dist/cli/shared-storage.js push-tokens --dry-run
 node dist/cli/shared-storage.js push-tokens
 
 # Source checkout equivalents:
-pnpm --filter @rakazo/api shared-storage artifacts
-pnpm --filter @rakazo/api shared-storage push-tokens
+pnpm --filter @secondfire/api shared-storage artifacts
+pnpm --filter @secondfire/api shared-storage push-tokens
 ```
 
 The artifact migration uploads and decrypts each file to verify it before conditionally
@@ -419,11 +419,11 @@ REMOTE_DISK_REGION=aws-us-east-1
 REMOTE_DISK_PREFIX=rakazo
 ```
 
-On FUSE-capable Linux VM providers (`boat`, `daytona`, `e2b`, `novita`, `boxd`, `instabox`, `createos`), Rakazo mounts the computer's disk directly at the workspace root during startup using a per-session disk-scoped mount token, skips tar export and import on start and checkpoint, flushes and unmounts cleanly (`archil unmount`) before stopping, and revokes the session token. The `archil` CLI must be pre-installed in the sandbox image or template for in-guest mounts (images without `/dev/fuse` or `archil` fall back automatically to the direct object API); Rakazo never executes an unpinned remote installer at runtime. Switching a computer between supported providers or recovering a failed VM attaches the same disk without copying workspace archives.
+On FUSE-capable Linux VM providers (`boat`, `daytona`, `e2b`, `novita`, `boxd`, `instabox`, `createos`), Secondfire mounts the computer's disk directly at the workspace root during startup using a per-session disk-scoped mount token, skips tar export and import on start and checkpoint, flushes and unmounts cleanly (`archil unmount`) before stopping, and revokes the session token. The `archil` CLI must be pre-installed in the sandbox image or template for in-guest mounts (images without `/dev/fuse` or `archil` fall back automatically to the direct object API); Secondfire never executes an unpinned remote installer at runtime. Switching a computer between supported providers or recovering a failed VM attaches the same disk without copying workspace archives.
 
-Non-FUSE providers (such as `docker`, `railway`, and `digitalocean`) and stopped-computer file reads access the same disk through its direct object API. Existing computers with a saved local or object-storage home copy their files into the new disk once when it is first attached; if a computer is already running with unsaved local files when remote disks are enabled, Rakazo waits until its next checkpoint to populate the disk instead of shadowing live work. Set `HOME_STORAGE=local` to keep homes on local disk even when `REMOTE_DISK_PROVIDER` is configured. Disabling `REMOTE_DISK_PROVIDER` does not copy files back from remote disks automatically; export or migrate homes before switching back.
+Non-FUSE providers (such as `docker`, `railway`, and `digitalocean`) and stopped-computer file reads access the same disk through its direct object API. Existing computers with a saved local or object-storage home copy their files into the new disk once when it is first attached; if a computer is already running with unsaved local files when remote disks are enabled, Secondfire waits until its next checkpoint to populate the disk instead of shadowing live work. Set `HOME_STORAGE=local` to keep homes on local disk even when `REMOTE_DISK_PROVIDER` is configured. Disabling `REMOTE_DISK_PROVIDER` does not copy files back from remote disks automatically; export or migrate homes before switching back.
 
-**Encryption.** Unlike object-storage home archives, files written through a live FUSE mount are stored as readable POSIX files on the remote disk (protected by the disk provider's transport and at-rest encryption, not Rakazo's `ENCRYPTION_KEY`). Only the API and worker hold `REMOTE_DISK_API_KEY`; sandboxes receive only a single-disk mount token revoked on stop. Custom `REMOTE_DISK_ENDPOINT` and `REMOTE_DISK_OBJECT_ENDPOINT` values require `https://` (`http://` is accepted only for loopback addresses).
+**Encryption.** Unlike object-storage home archives, files written through a live FUSE mount are stored as readable POSIX files on the remote disk (protected by the disk provider's transport and at-rest encryption, not Secondfire's `ENCRYPTION_KEY`). Only the API and worker hold `REMOTE_DISK_API_KEY`; sandboxes receive only a single-disk mount token revoked on stop. Custom `REMOTE_DISK_ENDPOINT` and `REMOTE_DISK_OBJECT_ENDPOINT` values require `https://` (`http://` is accepted only for loopback addresses).
 
 ## Upload size
 

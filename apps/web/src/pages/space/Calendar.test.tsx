@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { i18n } from "@lingui/core";
-import type { CalendarEntry, CreateCalendarEntryInput } from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { CalendarEntry, CreateCalendarEntryInput } from "@secondfire/contracts";
+import { deferred, flush } from "@secondfire/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";

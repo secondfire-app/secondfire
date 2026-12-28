@@ -5,8 +5,8 @@ import type {
   ChatQueueSubmitInput,
   ChatQueueSubmitOutput,
   ChatQueueView,
-} from "@rakazo/contracts";
-import { CHAT_QUEUE_PATH } from "@rakazo/contracts";
+} from "@secondfire/contracts";
+import { CHAT_QUEUE_PATH } from "@secondfire/contracts";
 import { selectedSpaceId } from "../query/rpc";
 
 /** The first part of a queue read's query key: the Shell's `chatQueue` signal reads these again. */

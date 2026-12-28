@@ -1,15 +1,15 @@
-import type { NotificationMessage } from "@rakazo/adapter-kit";
+import type { NotificationMessage } from "@secondfire/adapter-kit";
 import {
   ModelAccountError,
   SandboxAllowanceUsedError,
   SandboxProviderAccountError,
   SandboxRateLimitError,
   TransientModelError,
-} from "@rakazo/adapter-kit";
-import { MODEL_REQUIRED_CONTEXT_ERROR, modelFallbackFailure } from "@rakazo/core";
-import type * as DbModule from "@rakazo/db";
-import { countUnreadInboxChats } from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { MODEL_REQUIRED_CONTEXT_ERROR, modelFallbackFailure } from "@secondfire/core";
+import type * as DbModule from "@secondfire/db";
+import { countUnreadInboxChats } from "@secondfire/db";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRunExecutor } from "./executor.js";
 import { executorDeps, fakeRuntime } from "./executor.test-support.js";
@@ -18,7 +18,7 @@ vi.mock("../../computers/computer-lifecycle.js", async (importOriginal) =>
   (await import("./executor.test-support.js")).fakeComputerLifecycle(importOriginal),
 );
 
-vi.mock("@rakazo/db", async (importOriginal) => ({
+vi.mock("@secondfire/db", async (importOriginal) => ({
   ...(await importOriginal<typeof DbModule>()),
   countUnreadInboxChats: vi.fn(),
 }));

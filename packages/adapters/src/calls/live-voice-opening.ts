@@ -4,9 +4,9 @@ import {
   callRequestBlock,
   callRequestClientNonce,
   userVisibleMessages,
-} from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { storedMessageBlocks } from "@rakazo/db";
+} from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { storedMessageBlocks } from "@secondfire/db";
 import {
   liveVoiceBotCallContext,
   liveVoiceBotCallOpening,

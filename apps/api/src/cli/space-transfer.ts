@@ -10,9 +10,9 @@ import {
   createSecretStore,
   homeStorageMode,
   unwrapEnvFromKeyManager,
-} from "@rakazo/adapters";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
-import { resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
+} from "@secondfire/adapters";
+import { loadRootEnv } from "@secondfire/core/node/load-root-env";
+import { resolveEncryptionKey } from "@secondfire/core/node/secrets-guard";
 import {
   createDb,
   createPool,
@@ -20,8 +20,8 @@ import {
   LocalKeyProvider,
   masterKeysFromEnv,
   runAsSystem,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { parseCommand } from "./space-transfer/transfer-command.js";
 import { deleteSource } from "./space-transfer/transfer-delete.js";
 import { exportSpaces } from "./space-transfer/transfer-export.js";

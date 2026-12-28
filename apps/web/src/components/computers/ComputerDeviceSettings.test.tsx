@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import type { RakazoDesktop, UserDeviceList } from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { SecondfireDesktop, UserDeviceList } from "@secondfire/contracts";
+import { deferred, flush } from "@secondfire/core/test-async";
 import { QueryClient } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
@@ -13,7 +13,7 @@ import { rpc } from "../../lib/query/rpc";
 import { ComputerDeviceSettings } from "./ComputerDeviceSettings";
 
 const toastError = vi.hoisted(() => vi.fn());
-vi.mock("@rakazo/ui-web", () => ({
+vi.mock("@secondfire/ui-web", () => ({
   SectionHeading: ({ children }: { children?: ReactNode }) => <h3>{children}</h3>,
   toast: { error: toastError },
   Button: ({
@@ -81,8 +81,8 @@ afterEach(async () => {
 const laptop = { deviceId: "d1", name: "Laptop", connected: true };
 const desk = { deviceId: "d2", name: "Desk PC", connected: false };
 
-function desktopWith(device: NonNullable<RakazoDesktop["device"]>) {
-  window.rakazoDesktop = { platform: "darwin", device } as RakazoDesktop;
+function desktopWith(device: NonNullable<SecondfireDesktop["device"]>) {
+  window.rakazoDesktop = { platform: "darwin", device } as SecondfireDesktop;
 }
 
 /** The web build compiles macros onto the real hook, which throws without this provider. */
@@ -241,7 +241,7 @@ it("pairs the local server without changing where bots run, even if pairing beco
       allowed = value;
     },
   };
-  window.rakazoDesktop = { platform: "darwin", computer, device } as unknown as RakazoDesktop;
+  window.rakazoDesktop = { platform: "darwin", computer, device } as unknown as SecondfireDesktop;
   await renderSettings();
   const toggle = host.querySelector<HTMLInputElement>('[data-testid="this-computer-toggle"]')!;
   await act(async () => toggle.click());
@@ -264,7 +264,7 @@ it("offers no switch on a server that does not run bots on this computer", async
     platform: "darwin",
     computer: { managesHostChoice: true },
     device: { state: async () => null },
-  } as unknown as RakazoDesktop;
+  } as unknown as SecondfireDesktop;
   await renderSettings();
   expect(host.textContent).toContain("Sign in to the desktop app");
 });
@@ -288,7 +288,7 @@ it("keeps the local switch when a later profile read fails", async () => {
     platform: "darwin",
     computer,
     device: { state: async () => null, setAllowed: vi.fn() },
-  } as unknown as RakazoDesktop;
+  } as unknown as SecondfireDesktop;
   await renderSettings();
   await act(async () =>
     host.querySelector<HTMLInputElement>('[data-testid="this-computer-toggle"]')!.click(),

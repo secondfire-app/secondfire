@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import type { DesktopUpdateState, RakazoDesktop } from "@rakazo/contracts";
+import type { DesktopUpdateState, SecondfireDesktop } from "@secondfire/contracts";
 import type { BrowserWindow, WebContents } from "electron";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appWindowTargets, desktop, deviceServerOrigin, pointAskWindow } from "../desktop-state.js";
@@ -137,8 +137,8 @@ function strangers(page: ReturnType<typeof fakeWindow>): [string, IpcCaller][] {
 }
 
 /** The app page's bridge, as its preload builds it, for a page whose calls arrive as `caller`. */
-function appBridge(caller: IpcCaller): RakazoDesktop {
-  let bridge: RakazoDesktop | undefined;
+function appBridge(caller: IpcCaller): SecondfireDesktop {
+  let bridge: SecondfireDesktop | undefined;
   vm.runInNewContext(
     readFileSync(path.join(import.meta.dirname, "../../preload/preload.cjs"), "utf8"),
     {
@@ -146,7 +146,7 @@ function appBridge(caller: IpcCaller): RakazoDesktop {
       window: { addEventListener: () => undefined },
       require: () => ({
         contextBridge: {
-          exposeInMainWorld: (_name: string, value: RakazoDesktop) => (bridge = value),
+          exposeInMainWorld: (_name: string, value: SecondfireDesktop) => (bridge = value),
         },
         // Electron rejects the page's promise when the handler throws.
         ipcRenderer: {

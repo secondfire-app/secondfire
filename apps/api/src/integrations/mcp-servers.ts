@@ -5,7 +5,7 @@ import type {
   McpServerHealthUpdate,
   McpServerProbe,
   McpStdioPolicy,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import {
   assertNoMcpEndpointCredential,
   assertSafeRemoteUrl,
@@ -16,14 +16,14 @@ import {
   recordMcpServerHealth,
   removeMcpServersInTransaction,
   writeMcpServerHealth,
-} from "@rakazo/adapters";
+} from "@secondfire/adapters";
 import type {
   Actor,
   McpServer,
   McpServerConfigInput,
   RpcInput,
   SpaceAvailability,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   ConnectionSetupError,
   MCP_OAUTH_CLIENT_REQUIRED,
@@ -31,7 +31,7 @@ import {
   McpServerSchema,
   McpToolNamesSchema,
   mcpOAuthEnvReferences,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   ClientError,
   canReuseMcpOAuthClient,
@@ -39,8 +39,8 @@ import {
   mcpEndpointRequiresOAuthClient,
   mcpPresetLogo,
   sharedGoogleClientSource,
-} from "@rakazo/core";
-import type { McpServer as McpServerRow } from "@rakazo/db";
+} from "@secondfire/core";
+import type { McpServer as McpServerRow } from "@secondfire/db";
 import {
   assertMcpConnectionAllowed,
   assertNameFreeWhereAvailable,
@@ -56,9 +56,9 @@ import {
   serverSecretIn,
   spaceAvailability,
   ToolNotAllowedError,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
-import { markExpectedFailure } from "@rakazo/logging/hono";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
+import { markExpectedFailure } from "@secondfire/logging/hono";
 import { isAdmin } from "../auth/admins.js";
 import type { RouterDeps } from "../router.js";
 import { computerContext } from "../routes/shared.js";

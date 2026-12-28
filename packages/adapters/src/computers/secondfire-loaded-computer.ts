@@ -1,4 +1,4 @@
-import type { Prisma } from "@rakazo/db";
+import type { Prisma } from "@secondfire/db";
 
 /** The fields `loadComputer` selects, named so the web type check can print its result. */
 export type LoadedComputer = Pick<

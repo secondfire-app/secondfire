@@ -1,10 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { Actor } from "@rakazo/contracts";
-import type { WatchCallCredential } from "@rakazo/contracts/voice-live";
-import { VOICE_LIVE_WATCH_PATH } from "@rakazo/contracts/voice-live";
-import type { PrismaClient } from "@rakazo/db";
-import { requireMembershipStatus, runAsSystem } from "@rakazo/db";
-import { pilotCanEnterSpace } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: guests
+import type { Actor } from "@secondfire/contracts";
+import type { WatchCallCredential } from "@secondfire/contracts/voice-live";
+import { VOICE_LIVE_WATCH_PATH } from "@secondfire/contracts/voice-live";
+import type { PrismaClient } from "@secondfire/db";
+import { requireMembershipStatus, runAsSystem } from "@secondfire/db";
+import { pilotCanEnterSpace } from "@secondfire/secondfire/data-levels"; // SECONDFIRE: guests
 import type { Hono } from "hono";
 import { z } from "zod";
 import { noStore } from "../http/no-store.js";

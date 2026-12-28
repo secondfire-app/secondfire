@@ -3,8 +3,11 @@ import {
   pluginSearchText,
   pluginSkillCount,
   skillPacks,
-} from "@rakazo/core/app-catalog";
-import { activeOrganizationForSpace, canShareWithOrganization } from "@rakazo/core/organizations";
+} from "@secondfire/core/app-catalog";
+import {
+  activeOrganizationForSpace,
+  canShareWithOrganization,
+} from "@secondfire/core/organizations";
 import type { Result, Sources } from "../../app.contract.d.ts";
 import { reply, rethrowBake, rpc } from "../api/client.ts";
 

@@ -1,10 +1,10 @@
-import { pollUntil, requestDeadline, withAbort } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import { pollUntil, requestDeadline, withAbort } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import type Docker from "dockerode";
 import type { Context, MiddlewareHandler } from "hono";
 import { computerNetworkNameFor, containerNetworkName } from "../computer-spec.js";
 import { docker } from "../context.js";
-import { isRakazoContainer } from "../identity.js";
+import { isSecondfireContainer } from "../identity.js";
 import { withBotLifecycleLock } from "../locks.js";
 import { inspectNetworkIfPresent, reconnectBotComputer } from "../networks.js";
 import { computerScreenBoots, computerScreens } from "../screens.js";
@@ -111,7 +111,8 @@ async function rejoinBotNetwork(
 /** The current start of the bot's running computer. */
 export async function pilotBoot(id: string, bot: string, space: string) {
   const info = await inspect(docker.getContainer(id), AbortSignal.timeout(CHECK_ANSWER_MS));
-  if (!info || !isRakazoContainer(info, bot, space) || !info.State.Running) return { ok: false };
+  if (!info || !isSecondfireContainer(info, bot, space) || !info.State.Running)
+    return { ok: false };
   return { ok: true, boot: info.State.StartedAt };
 }
 
@@ -141,7 +142,7 @@ export async function stopPilotComputer(
     info ? !runs(info, boot) : FULL_ID.test(id);
   const turnOff = async (signal: AbortSignal) => {
     const before = await inspect(container, signal);
-    if (before && !isRakazoContainer(before, bot, space)) return false;
+    if (before && !isSecondfireContainer(before, bot, space)) return false;
     const start = { id, boot, bot, space };
     const pilot = pilotMayBeBeside(start, beside);
     if (check)

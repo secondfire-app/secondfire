@@ -1,6 +1,10 @@
-import type { RealtimeFanout } from "@rakazo/adapter-kit";
-import type { MessageBlock, SecondfireFreefallActionKind } from "@rakazo/contracts";
-import { ALLOW_ANY_SITE_ANSWER, FreefallPlanSchema, matchesFreefallCard } from "@rakazo/contracts";
+import type { RealtimeFanout } from "@secondfire/adapter-kit";
+import type { MessageBlock, SecondfireFreefallActionKind } from "@secondfire/contracts";
+import {
+  ALLOW_ANY_SITE_ANSWER,
+  FreefallPlanSchema,
+  matchesFreefallCard,
+} from "@secondfire/contracts";
 import {
   ClientError,
   freefallCompany,
@@ -9,7 +13,7 @@ import {
   isApprovalAskBlock,
   isFreefallEnabled,
   isRecord,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   enrollment,
   isPrivateComputer,

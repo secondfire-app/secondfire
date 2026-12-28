@@ -1,4 +1,4 @@
-import { useChatWakeTimer } from "@rakazo/chat-ui/hooks";
+import { useChatWakeTimer } from "@secondfire/chat-ui/hooks";
 import { useEventListener } from "../../../lib/use-event-listener";
 
 export function useSnoozeClock(chats: Iterable<{ snoozedUntil?: string | null }>) {

@@ -20,7 +20,7 @@ AUTHOR_ADDRESSES = re.compile(
 )
 
 
-# Technical names such as com.rakazo.app, rakazo.session, @rakazo/core,
+# Technical names such as com.rakazo.app, rakazo.session, @secondfire/core,
 # x-rakazo-space-id and rakazo:// are part of the installed app's contracts.
 PREVIOUS_NAME = re.compile(
     r"(?<![\w./@:-])(?:Koala Team|rakazo|(?-i:Pixel))(?![\w/-]|\.[\w$]|:(?:[\w/{]|[\"']|\s*\{))",

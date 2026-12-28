@@ -1,13 +1,13 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
-import { CATALOG_APPROVAL_TOOL } from "@rakazo/contracts";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
+import type { MessageBlock } from "@secondfire/contracts";
+import { CATALOG_APPROVAL_TOOL } from "@secondfire/contracts";
 import {
   connectorToolRequiresApproval,
   EARLIER_ACTIONS_UNDELIVERED_ERROR,
   isRecord,
   sliceWellFormed,
-} from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import {
   boundDirectApprovalDetails,
   catalogApprovalDetails,

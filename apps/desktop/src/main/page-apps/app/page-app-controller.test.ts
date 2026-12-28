@@ -1,6 +1,6 @@
-import type { PageAppView } from "@rakazo/contracts";
-import { pageAskAnswer, pageSourceAnswer } from "@rakazo/core";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { PageAppView } from "@secondfire/contracts";
+import { pageAskAnswer, pageSourceAnswer } from "@secondfire/core";
+import { deferred, flush } from "@secondfire/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import type { PageAppApi } from "../page-app-api.js";
 import { PageAppRequestError } from "../page-app-api.js";

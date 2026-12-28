@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { MemorySuggestion, MemorySuggestionList } from "@rakazo/contracts";
+import type { MemorySuggestion, MemorySuggestionList } from "@secondfire/contracts";
 import {
   activeBotId,
   captureScreenshot,
@@ -12,7 +12,7 @@ import {
 test("a reviewer edits, approves and declines a private bot's suggested learnings", async ({
   page,
 }, testInfo) => {
-  await signup(page, `memory-suggestions-${Date.now()}@rakazo.test`, "password12", "Reviewer");
+  await signup(page, `memory-suggestions-${Date.now()}@secondfire.test`, "password12", "Reviewer");
   await completeOnboarding(page);
   const botId = activeBotId(page);
   await rpc(page, "bots/update", { botId, conversationMode: "private" });

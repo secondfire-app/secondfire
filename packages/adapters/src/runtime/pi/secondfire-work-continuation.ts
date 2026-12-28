@@ -1,6 +1,6 @@
-import type { SpaceChangeKind } from "@rakazo/contracts";
-import { getLogger } from "@rakazo/logging";
-import type { WorkContinuationItem, WorkStopReason } from "@rakazo/secondfire/work-continuity";
+import type { SpaceChangeKind } from "@secondfire/contracts";
+import { getLogger } from "@secondfire/logging";
+import type { WorkContinuationItem, WorkStopReason } from "@secondfire/secondfire/work-continuity";
 import {
   bumpWorkSpent,
   evaluateWorkContinuation,
@@ -8,7 +8,7 @@ import {
   MAX_WORK_CONTINUATIONS_PER_RUN,
   markWorkStopped,
   workToolName,
-} from "@rakazo/secondfire/work-continuity";
+} from "@secondfire/secondfire/work-continuity";
 import {
   workContinueFollowUp,
   workMarkWaitingFollowUp,

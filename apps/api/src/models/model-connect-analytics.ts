@@ -1,23 +1,23 @@
-import type { ProductAnalytics } from "@rakazo/adapter-kit";
-import type { PiOAuthEnded, PiOAuthMeasure, PiOAuthPending } from "@rakazo/adapters";
-import { listPiCatalog, ModelCheckError } from "@rakazo/adapters";
+import type { ProductAnalytics } from "@secondfire/adapter-kit";
+import type { PiOAuthEnded, PiOAuthMeasure, PiOAuthPending } from "@secondfire/adapters";
+import { listPiCatalog, ModelCheckError } from "@secondfire/adapters";
 import type {
   Actor,
   AnalyticsErrorKind,
   AnalyticsModelConnectMethod,
   AnalyticsModelSignInFlow,
   AnalyticsModelSignInStep,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   AnalyticsSurface,
   canonicalPiProviderId,
   GOOGLE_KEY_AUTHENTICATION_ERROR,
   MODEL_KEY_REJECTED_ERROR,
   OPENAI_COMPATIBLE_PROVIDER_ID,
-} from "@rakazo/contracts";
-import { normalizeRunError } from "@rakazo/core";
-import { Prisma, rememberStarterCreditFailure } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { normalizeRunError } from "@secondfire/core";
+import { Prisma, rememberStarterCreditFailure } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import type { RouterDeps } from "../router.js";
 import { modelSetup } from "../routes/shared.js";
 

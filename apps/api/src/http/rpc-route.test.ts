@@ -1,5 +1,5 @@
 import { os } from "@orpc/server"; // SECONDFIRE: web-alias-access
-import { isRetryableError } from "@rakazo/core";
+import { isRetryableError } from "@secondfire/core";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { requestSessions } from "../auth/request-session.js"; // SECONDFIRE: web-alias-access

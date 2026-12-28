@@ -4,8 +4,8 @@ import type {
   RoutineEventTrigger,
   RoutineSubscription,
   RoutineSubscriptionKind,
-} from "@rakazo/contracts";
-import { appTriggerConfigHash, ROUTINE_EVENT_WHOLE_FIELDS } from "@rakazo/contracts";
+} from "@secondfire/contracts";
+import { appTriggerConfigHash, ROUTINE_EVENT_WHOLE_FIELDS } from "@secondfire/contracts";
 
 export type InboundRoutine = { name: string; prompt: string };
 

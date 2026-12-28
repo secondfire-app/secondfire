@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import { pilotCardTexts as wire } from "@rakazo/contracts";
+import { pilotCardTexts as wire } from "@secondfire/contracts";
 
 const says = (): Record<string, string> => ({
   [wire.job]: t({

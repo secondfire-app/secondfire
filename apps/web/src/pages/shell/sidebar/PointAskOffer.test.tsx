@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import type { RakazoDesktopPointAskSettings } from "@rakazo/contracts";
+import type { SecondfireDesktopPointAskSettings } from "@secondfire/contracts";
 import { act } from "react";
 import { expect, it, vi } from "vitest";
 import { createQueryRoot } from "../../../lib/query/query-root.test-support";
@@ -16,7 +16,7 @@ it("resumes a closed permission guide from the shortcut and starts picking on re
   const root = createQueryRoot(host);
   let resume = () => {};
   vi.useFakeTimers();
-  let saved: RakazoDesktopPointAskSettings = {
+  let saved: SecondfireDesktopPointAskSettings = {
     shortcut: true,
     accelerator: "Alt+Space",
     registered: false,

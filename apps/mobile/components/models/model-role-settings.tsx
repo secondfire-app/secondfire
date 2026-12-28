@@ -13,7 +13,7 @@ import type {
   ModelRoleSettings as Settings,
   SettingsScope,
   ThinkingLevel,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   backupChoiceKey,
   canAddModelRoleChoice,
@@ -26,7 +26,7 @@ import {
   roleConnectionNames,
   roleModelLabel,
   withConnectionName,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   catalogEntryFor,
   connectionForModelChoice,
@@ -43,9 +43,9 @@ import {
   organizationChoiceKey,
   organizationModelRoleState,
   sameModelRoleChoice,
-} from "@rakazo/core";
-import { localizeModelEntry } from "@rakazo/i18n/model-provider";
-import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
+} from "@secondfire/core";
+import { localizeModelEntry } from "@secondfire/i18n/model-provider";
+import { thinkingLevelLabel } from "@secondfire/i18n/thinking-level";
 import type { Href } from "expo-router";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";

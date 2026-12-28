@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { MAC_READ_ACTIONS } from "@rakazo/contracts";
+import { MAC_READ_ACTIONS } from "@secondfire/contracts";
 import {
   asSystem,
   commitBotUpdate,
@@ -14,7 +14,7 @@ import {
   runAsTenant,
   saveApprovalRule,
   setSpaceSettingOverride,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { InMemoryRealtimeFanout } from "../notifications/realtime.js";
 import {

@@ -1,6 +1,6 @@
-export type { PilotComputerReply, PilotFile } from "@rakazo/contracts"; // SECONDFIRE: freefall-engine
+export type { PilotComputerReply, PilotFile } from "@secondfire/contracts"; // SECONDFIRE: freefall-engine
 
-import type { RoutineWatch, SecondfireFreefallActionKind } from "@rakazo/contracts";
+import type { RoutineWatch, SecondfireFreefallActionKind } from "@secondfire/contracts";
 
 export {
   FreefallBootCommandSchema,
@@ -16,9 +16,14 @@ export {
   PilotComputerCommandSchema,
   PilotFilesSchema,
   PilotPageCommandSchema,
-} from "@rakazo/contracts"; // SECONDFIRE: freefall-engine
+} from "@secondfire/contracts"; // SECONDFIRE: freefall-engine
 
-import { PilotPlanSchema, PilotWorkSchema, pilotCard, RoutineWatchSchema } from "@rakazo/contracts";
+import {
+  PilotPlanSchema,
+  PilotWorkSchema,
+  pilotCard,
+  RoutineWatchSchema,
+} from "@secondfire/contracts";
 import { isSecondfirePilot, readSecondfireEnv } from "../deployment/secondfire-env.js";
 import { redactSecrets } from "../messages/events.js";
 import { isRecord } from "../primitives/records.js";

@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
-import { ConnectionSetupError } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import { ConnectionSetupError } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WebSocketServer } from "ws";
 import { PRIVATE_MODEL_ENDPOINT_MESSAGE } from "../../../models/endpoints/openai-compatible-url.js";

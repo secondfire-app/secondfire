@@ -1,4 +1,4 @@
-import { refreshQueriesAfterInFlight } from "@rakazo/core";
+import { refreshQueriesAfterInFlight } from "@secondfire/core";
 import type { QueryClient, QueryFilters } from "@tanstack/react-query";
 
 const READS = ["pilot.get", "pilot.chat", "pilot.history", "pilot.signIns"];

@@ -1,6 +1,6 @@
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import type { AdapterContext } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
 
 export async function markRestrictedMemory(
   db: Pick<PrismaClient, "$executeRaw">,

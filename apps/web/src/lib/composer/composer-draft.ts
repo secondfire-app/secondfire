@@ -1,10 +1,10 @@
-import type { ComposerMentionBinding, PageCitation } from "@rakazo/core";
+import type { ComposerMentionBinding, PageCitation } from "@secondfire/core";
 import {
   composerDraftKey,
   createKeyedListeners,
   legacyBotDraftKey,
   validateComposerMentionBindings,
-} from "@rakazo/core";
+} from "@secondfire/core";
 
 export const COMPOSER_DRAFT_STORAGE_PREFIX = "rakazo.composerDraft.";
 const COMPOSER_BINDINGS_STORAGE_PREFIX = "rakazo.composerBindings.";

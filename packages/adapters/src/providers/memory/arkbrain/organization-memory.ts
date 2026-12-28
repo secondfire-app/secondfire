@@ -1,7 +1,7 @@
-import type { AdapterContext, SecretStore } from "@rakazo/adapter-kit";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
-import { pilotEnabled } from "@rakazo/secondfire/runtime";
+import type { AdapterContext, SecretStore } from "@secondfire/adapter-kit";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
+import { pilotEnabled } from "@secondfire/secondfire/runtime";
 import type { EffectiveMemoryProvider } from "../../../memory/memory-provider-factory.js";
 import type { ArkbrainEndpoint } from "./arkbrain-client.js";
 

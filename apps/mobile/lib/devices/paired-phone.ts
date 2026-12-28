@@ -1,8 +1,8 @@
 import { t } from "@lingui/core/macro";
-import type { DevicePhone } from "@rakazo/contracts";
-import { APP_USAGE_TODAY, USER_DEVICE_PAIR_PATH } from "@rakazo/contracts";
-import { newClientId } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { DevicePhone } from "@secondfire/contracts";
+import { APP_USAGE_TODAY, USER_DEVICE_PAIR_PATH } from "@secondfire/contracts";
+import { newClientId } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import * as z from "zod";

@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { SecondfireLogo } from "@rakazo/secondfire-brand/web"; // SECONDFIRE: brand
-import { Spinner } from "@rakazo/ui-web";
+import { SecondfireLogo } from "@secondfire/secondfire-brand/web"; // SECONDFIRE: brand
+import { Spinner } from "@secondfire/ui-web";
 
 /** A whole-page wait. The spinner fades in late, so a quick load paints nothing in between. */
 export function PageLoading(props: React.ComponentPropsWithoutRef<"div">) {

@@ -9,7 +9,7 @@ import type {
   AppTriggerUnsubscribeInput,
   AppTriggerWebhookOutcome,
   NormalizedAppTriggerEvent,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import * as z from "zod";
 import type {
   StoredTriggerAccount,

@@ -1,13 +1,13 @@
-import type { JobPublisher } from "@rakazo/adapter-kit";
-import type { MeetingCalendarService, PushTokenStore } from "@rakazo/adapters";
-import type { DirectoryAccountChange } from "@rakazo/auth";
-import type { PrismaClient, SpaceDeparture, ThreadEvents } from "@rakazo/db";
+import type { JobPublisher } from "@secondfire/adapter-kit";
+import type { MeetingCalendarService, PushTokenStore } from "@secondfire/adapters";
+import type { DirectoryAccountChange } from "@secondfire/auth";
+import type { PrismaClient, SpaceDeparture, ThreadEvents } from "@secondfire/db";
 import {
   cancelDeactivatedAccountRuns,
   leaveInvitedSpaces,
   recordSecurityEvent,
   runAsSystem,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import type { DeviceStore } from "../auth/user-devices.js";
 import { revokeUserDevices } from "../auth/user-devices.js";
 import { revokeBrowserPush } from "./secondfire-web-push.js"; // SECONDFIRE: web-push

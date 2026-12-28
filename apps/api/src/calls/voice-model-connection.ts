@@ -7,16 +7,16 @@ import {
   openAiCompatibleVoiceServer,
   parseModelConnectionVoiceSecret,
   voiceCatalogEntry,
-} from "@rakazo/adapters";
-import type { Actor, VoiceCatalogEntry } from "@rakazo/contracts";
-import { connectionDisplayName } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import type { Actor, VoiceCatalogEntry } from "@secondfire/contracts";
+import { connectionDisplayName } from "@secondfire/contracts";
 import {
   newestModelCredentialOrder,
   organizationPolicyForSpace,
   personalModelIn,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
-import { personalConnectionsEnabled } from "@rakazo/secondfire/model-grants"; // SECONDFIRE: model-grants
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
+import { personalConnectionsEnabled } from "@secondfire/secondfire/model-grants"; // SECONDFIRE: model-grants
 import type { VoiceDeps } from "./voice.js";
 
 /**

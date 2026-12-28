@@ -42,14 +42,14 @@ The programs that try things on invented data never run on a server that runs th
 
 On a separate machine, put the name that `docker info --format '{{.Name}}'` prints in `EXPECT_DOCKER`. The images must already be there. All need Docker Engine 28 and Compose 2.24.4 or later.
 
-| Rehearsal, in `scripts/secondfire/` | Local images | Free space |
-| --- | --- | --- |
-| `check-cutover.mjs` and `check-cutover-interruptions.mjs` (Linux) | `postgres:18`, `debian:trixie-slim` | 10 GB |
-| `check-volume-sync.mjs`, strange files and files that change during the copy | `debian:trixie-slim`, `debian:bookworm-slim`, `python:3.14-slim` | 2 GB |
-| `check-copy-ahead.mjs`, the times with 424,000 files (Linux) | `postgres:18`, `debian:trixie-slim` | 30 GB |
-| `check-front-door.mjs` | the Caddy of `infra/secondfire-app/docker-compose.yml` | 1 GB |
-| `check-memory-labels.mjs` and `check-database.mjs` | `postgres:18` | 1 GB |
-| `rehearsal/run.mjs`, the full one | the app and the computer of both versions, and the ones that `secondfire-full-rehearsal.yml` pulls | 30 GB with the images |
+| Rehearsal, in `scripts/secondfire/`                                          | Local images                                                                                       | Free space            |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------- |
+| `check-cutover.mjs` and `check-cutover-interruptions.mjs` (Linux)            | `postgres:18`, `debian:trixie-slim`                                                                | 10 GB                 |
+| `check-volume-sync.mjs`, strange files and files that change during the copy | `debian:trixie-slim`, `debian:bookworm-slim`, `python:3.14-slim`                                   | 2 GB                  |
+| `check-copy-ahead.mjs`, the times with 424,000 files (Linux)                 | `postgres:18`, `debian:trixie-slim`                                                                | 30 GB                 |
+| `check-front-door.mjs`                                                       | the Caddy of `infra/secondfire-app/docker-compose.yml`                                             | 1 GB                  |
+| `check-memory-labels.mjs` and `check-database.mjs`                           | `postgres:18`                                                                                      | 1 GB                  |
+| `rehearsal/run.mjs`, the full one                                            | the app and the computer of both versions, and the ones that `secondfire-full-rehearsal.yml` pulls | 30 GB with the images |
 
 The full one uses the real names and ports, so it needs a machine for itself, and refuses to start where an install already exists.
 
@@ -71,14 +71,14 @@ These facts are only on the host. Reading them changes nothing. Write the answer
 
 A host usually has some. List them with the others, at the same place in the order. The previous files stay as they are, because both ways back read them.
 
-| File | What changes |
-| --- | --- |
-| Compose file with the differences of this host | A copy for the new project. Only its first line changes: `name: secondfire`. It comes after the preset, so with the old name every command without `-p` would touch the old project. Keep the same addresses under `networks:`, and the services that are off |
-| Compose file for the mail key, and its key file | Nothing. A key file under `/run` is gone after a restart of the host: check that it is there |
-| Compose file for the mail filter, and its credentials | Nothing |
-| Caddyfile of the stack (`CADDYFILE_PATH`) | Nothing, if it reaches the services as `api` and `web`. The folder it imports the downloads from is a path inside the container, and the new Compose files still use the old spelling, so do not rename it |
-| Caddyfile of the front door | Replaced by `infra/secondfire-app/Caddyfile`, which reaches the stack as `stack-caddy` instead of by the name of the old container. If yours differs in anything else, bring the difference here first |
-| Environment file | A copy, see step 5. If `TRUSTED_PROXIES` names an old container, change it too |
+| File                                                  | What changes                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compose file with the differences of this host        | A copy for the new project. Only its first line changes: `name: secondfire`. It comes after the preset, so with the old name every command without `-p` would touch the old project. Keep the same addresses under `networks:`, and the services that are off |
+| Compose file for the mail key, and its key file       | Nothing. A key file under `/run` is gone after a restart of the host: check that it is there                                                                                                                                                                  |
+| Compose file for the mail filter, and its credentials | Nothing                                                                                                                                                                                                                                                       |
+| Caddyfile of the stack (`CADDYFILE_PATH`)             | Nothing, if it reaches the services as `api` and `web`. The folder it imports the downloads from is a path inside the container, and the new Compose files still use the old spelling, so do not rename it                                                    |
+| Caddyfile of the front door                           | Replaced by `infra/secondfire-app/Caddyfile`, which reaches the stack as `stack-caddy` instead of by the name of the old container. If yours differs in anything else, bring the difference here first                                                        |
+| Environment file                                      | A copy, see step 5. If `TRUSTED_PROXIES` names an old container, change it too                                                                                                                                                                                |
 
 For example, the copy of the first file:
 
@@ -529,7 +529,7 @@ From here on there is no way back, so a person removes what was kept for it. No 
   2. Remove the cause, then mark the failed attempt so it can run again. Only for a failed migration:
 
      ```bash
-     new run --rm --no-deps migrate pnpm --filter @rakazo/db exec \
+     new run --rm --no-deps migrate pnpm --filter @secondfire/db exec \
        prisma migrate resolve --rolled-back 20270309000000_secondfire_database
      ```
   3. Repeat step 13. If it fails again, roll back before reopening.

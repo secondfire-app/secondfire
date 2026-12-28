@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import type * as CoreModule from "@rakazo/core";
-import { runThreadSubscription } from "@rakazo/core";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type * as CoreModule from "@secondfire/core";
+import { runThreadSubscription } from "@secondfire/core";
+import { deferred, flush } from "@secondfire/core/test-async";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   answerCallApproval,
@@ -17,7 +17,7 @@ import { startLiveVoiceSession } from "./live-voice-client.js";
 import { speaker } from "./tts.js";
 import { invalidateVoiceConsent } from "./voice-consent.js";
 
-vi.mock("@rakazo/core", async (importOriginal) => ({
+vi.mock("@secondfire/core", async (importOriginal) => ({
   ...(await importOriginal<typeof CoreModule>()),
   runThreadSubscription: vi.fn(async () => undefined),
 }));

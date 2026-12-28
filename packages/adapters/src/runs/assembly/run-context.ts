@@ -12,27 +12,27 @@ import type {
   SandboxProvider,
   SemanticMemoryProvider,
   WebProvider,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import type {
   AttachmentImageMimeType,
   ComputerMode,
   MessageBlock,
   ReplyMode,
   ToolStepCall,
-} from "@rakazo/contracts";
-import type { ApprovalMode, ToolStepOutcome } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { ApprovalMode, ToolStepOutcome } from "@secondfire/core";
 import {
   approvalModeFromPreference,
   createStreamingRedactor,
   isDirectOwnerChatRun,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   isToolEffectIdempotencyKey,
   toolEffectIdempotencyKey,
-} from "@rakazo/core/node/approval-effect-key";
-import type { Bot, Computer, effectiveMemoryScope, Run, Task, Thread } from "@rakazo/db";
-import { businessChatOfRun, dropRunTurnCheckpoint, saveRunTurnCheckpoint } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/core/node/approval-effect-key";
+import type { Bot, Computer, effectiveMemoryScope, Run, Task, Thread } from "@secondfire/db";
+import { businessChatOfRun, dropRunTurnCheckpoint, saveRunTurnCheckpoint } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import type {
   ApprovalPausedToolResult,
   ApprovedEffectReplayQueue,

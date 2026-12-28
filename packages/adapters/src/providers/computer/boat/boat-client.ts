@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { BoatApi } from "@boatdev/sdk";
-import { SandboxRateLimitError, SandboxUnresponsiveError } from "@rakazo/adapter-kit";
-import { abortableDelay, deadlineSignal, retry, withAbort } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import { SandboxRateLimitError, SandboxUnresponsiveError } from "@secondfire/adapter-kit";
+import { abortableDelay, deadlineSignal, retry, withAbort } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { sandboxNotFoundError } from "../../../computers/sandbox/sandbox-errors.js";
 import { createPublicOnlyFetch } from "../../../web/web-ssrf.js";
 import type { BoatSecret } from "./boat-errors.js";

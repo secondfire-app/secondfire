@@ -1,5 +1,5 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
-import { PILOT_TASK_MAX } from "@rakazo/contracts";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
+import { PILOT_TASK_MAX } from "@secondfire/contracts";
 
 /** Offered only while Pilot may work by itself for this person. */
 export const pilotWorkTool: ConnectorTool = {

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { Actor, MessageBlock } from "@rakazo/contracts";
-import { callClientNonce } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { Actor, MessageBlock } from "@secondfire/contracts";
+import { callClientNonce } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   createDb,
@@ -11,7 +11,7 @@ import {
   runAsSystem,
   runAsTenant,
   sendUserMessage,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendThreadMessage } from "./thread-dispatch.js";
 import type { ThreadTarget } from "./thread-target.js";
@@ -424,7 +424,7 @@ describe.skipIf(!enabled)("single-turn private chat user sends (PostgreSQL)", ()
 
     // 4. Another person MUST NOT answer or retire the owner's open question.
     const otherUser = await system.user.create({
-      data: { id: randomUUID(), email: `other-${randomUUID()}@rakazo.test`, name: "Other" },
+      data: { id: randomUUID(), email: `other-${randomUUID()}@secondfire.test`, name: "Other" },
     });
     const ownersQuestion = await waitingAsk(question, "bot_message");
     const otherResult = await sendUserMessage(system, {

@@ -1,7 +1,7 @@
-import type { MediaGenerationProvider } from "@rakazo/adapter-kit";
-import { MEDIA_ALLOWANCE_CENTS } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { mediaAllowancePlan, mediaChargedMicros } from "@rakazo/db";
+import type { MediaGenerationProvider } from "@secondfire/adapter-kit";
+import { MEDIA_ALLOWANCE_CENTS } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { mediaAllowancePlan, mediaChargedMicros } from "@secondfire/db";
 import type { HeldMedia } from "./media-queued.js";
 import { queuedMediaHolds } from "./media-queued.js";
 import type { MediaSourceDeps, ResolvedMediaSource } from "./media-sources.js";

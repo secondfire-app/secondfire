@@ -2,9 +2,9 @@ import {
   canReuseMcpOAuthClient,
   GOOGLE_MCP_ENDPOINTS,
   sharedGoogleClientSource,
-} from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db"; // SECONDFIRE: tests
-import { mcpServerIn } from "@rakazo/db";
+} from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db"; // SECONDFIRE: tests
+import { mcpServerIn } from "@secondfire/db";
 import type { McpOAuthDefaultClients } from "./mcp-oauth-default-clients.js";
 import { defaultListsServer } from "./mcp-oauth-default-clients.js";
 import type { OAuthMaterial, PreRegisteredClient } from "./mcp-oauth-material.js";

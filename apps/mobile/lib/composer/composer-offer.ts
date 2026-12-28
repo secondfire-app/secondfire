@@ -1,4 +1,4 @@
-import { createKeyedListeners } from "@rakazo/core";
+import { createKeyedListeners } from "@secondfire/core";
 import { createContext } from "react";
 
 export const ComposerOfferContext = createContext<((text: string) => void) | null>(null);

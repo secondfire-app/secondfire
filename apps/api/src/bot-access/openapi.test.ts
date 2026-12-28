@@ -1,4 +1,4 @@
-import { ClientError } from "@rakazo/core";
+import { ClientError } from "@secondfire/core";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import type { BotAccess } from "./bot-access.js";

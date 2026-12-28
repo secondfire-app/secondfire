@@ -17,7 +17,7 @@ export function rendererBuildEnv(presetText, env) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const result = spawnSync("pnpm", ["--filter", "@rakazo/web", "build"], {
+  const result = spawnSync("pnpm", ["--filter", "@secondfire/web", "build"], {
     cwd: root,
     env: rendererBuildEnv(readFileSync(preset, "utf8"), process.env),
     stdio: "inherit",

@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { isModelRequiredSendError } from "@rakazo/core";
-import { typeScale } from "@rakazo/ui-tokens";
+import { isModelRequiredSendError } from "@secondfire/core";
+import { typeScale } from "@secondfire/ui-tokens";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   AccessibilityInfo,

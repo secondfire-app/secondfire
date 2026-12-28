@@ -9,12 +9,12 @@ import type {
   JobPublisher,
   PortableFile,
   SandboxStopOptions,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   SandboxDamagedError,
   SandboxRateLimitError,
   WorkspaceTooLargeError,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   ComputerRecoveryRequiredError,
   createIdleComputerSweeper,
@@ -22,10 +22,10 @@ import {
   FakeSandboxProvider,
   LocalAgentHomeStore,
   provisionComputer,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   createDb,
@@ -33,7 +33,7 @@ import {
   reconcileComputerRuns,
   runAsSystem,
   runAsTenant,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";

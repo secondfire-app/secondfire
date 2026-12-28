@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import type { Actor } from "@rakazo/contracts";
+import type { Actor } from "@secondfire/contracts";
 import {
   MODEL_IMAGE_INPUT_ERROR,
   MODEL_IMAGE_INPUT_UNVERIFIED,
   MODEL_REQUIRED_SEND_ERROR,
-} from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
+} from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
 import {
   asSystem,
   createDb,
@@ -13,8 +13,8 @@ import {
   IsolationError,
   runAsTenant,
   setBotAccess,
-} from "@rakazo/db";
-import { pilotRuntimeWithPermissions, setDocumentLevel } from "@rakazo/secondfire/data-levels";
+} from "@secondfire/db";
+import { pilotRuntimeWithPermissions, setDocumentLevel } from "@secondfire/secondfire/data-levels";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   resetDynamicCatalogStoreForTests,

@@ -1,5 +1,10 @@
 import { t } from "@lingui/core/macro";
-import type { CardAnswer, ProductEvent, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
+import type {
+  CardAnswer,
+  ProductEvent,
+  ThreadMessage,
+  ThreadSnapshot,
+} from "@secondfire/contracts";
 import {
   CALL_ECHO_GUARD_MS,
   callTurn,
@@ -28,9 +33,9 @@ import {
   speechFromBlocks,
   spokenMemory,
   withBotSpeech,
-} from "@rakazo/core";
-import { callFailureSpeech } from "@rakazo/i18n/voice";
-import { toast } from "@rakazo/ui-web";
+} from "@secondfire/core";
+import { callFailureSpeech } from "@secondfire/i18n/voice";
+import { toast } from "@secondfire/ui-web";
 import { useSyncExternalStore } from "react";
 import {
   newLogoAvatarActivitySource,

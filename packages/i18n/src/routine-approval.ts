@@ -1,5 +1,5 @@
 import { ph, t } from "@lingui/core/macro";
-import type { RoutineApprovalChange, RoutineApprovalField } from "@rakazo/contracts";
+import type { RoutineApprovalChange, RoutineApprovalField } from "@secondfire/contracts";
 
 function routineApprovalLabel(field: RoutineApprovalField): string {
   switch (field) {

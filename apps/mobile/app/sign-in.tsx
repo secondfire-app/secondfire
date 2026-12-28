@@ -1,6 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { signInProviders } from "@rakazo/contracts";
+import { signInProviders } from "@secondfire/contracts";
 import {
   authCapabilities,
   authFlow,
@@ -9,10 +9,13 @@ import {
   MAX_PASSWORD_LENGTH,
   PASSWORD_RULES,
   suggestEmailCorrection,
-} from "@rakazo/core";
-import { fetchFresh } from "@rakazo/core/query";
+} from "@secondfire/core";
+import { fetchFresh } from "@secondfire/core/query";
 // SECONDFIRE: brand
-import { secondfireAuthTitle, visibleSecondfireAuthMode } from "@rakazo/secondfire-brand/auth-copy";
+import {
+  secondfireAuthTitle,
+  visibleSecondfireAuthMode,
+} from "@secondfire/secondfire-brand/auth-copy";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   useCallback,

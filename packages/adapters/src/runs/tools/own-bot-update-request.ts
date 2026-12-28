@@ -1,5 +1,5 @@
-import { BOT_INSTRUCTIONS_MAX_LENGTH } from "@rakazo/contracts";
-import { approvalCardExpires, redactSecrets } from "@rakazo/core";
+import { BOT_INSTRUCTIONS_MAX_LENGTH } from "@secondfire/contracts";
+import { approvalCardExpires, redactSecrets } from "@secondfire/core";
 import {
   argumentGiven,
   BOT_SETTING_ARGS,

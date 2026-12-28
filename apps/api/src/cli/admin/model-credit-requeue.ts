@@ -1,8 +1,8 @@
-import { GraphileJobPublisher } from "@rakazo/adapters";
-import { emailCopyAvailable } from "@rakazo/auth";
-import { isUnifiedPlanSubscription } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { organizationOwnerId } from "@rakazo/db";
+import { GraphileJobPublisher } from "@secondfire/adapters";
+import { emailCopyAvailable } from "@secondfire/auth";
+import { isUnifiedPlanSubscription } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { organizationOwnerId } from "@secondfire/db";
 import type { ScheduleLifecycleEmail } from "../../email/lifecycle-email.js";
 import { lifecycleEmailScheduler } from "../../email/lifecycle-email.js";
 import type { AdminCommand, AdminResult } from "./admin-command.js";

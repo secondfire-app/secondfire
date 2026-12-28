@@ -1,4 +1,4 @@
-import { abortableDelay } from "@rakazo/core";
+import { abortableDelay } from "@secondfire/core";
 import { useCallback, useEffect, useRef } from "react";
 import { parsePath } from "react-router-dom";
 import {

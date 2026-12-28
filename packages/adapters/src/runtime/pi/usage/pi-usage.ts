@@ -15,9 +15,9 @@ import type {
   ModelBilling,
   ModelCallObserver,
   UsageOperationKind,
-} from "@rakazo/adapter-kit";
-import { providerRejection } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { providerRejection } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { withDataRetentionPayload } from "../../../models/endpoints/data-retention.js";
 import { withCyberAccessProgramPayload } from "../../../models/endpoints/daybreak.js";
 import { withGoogleToolHistory } from "../../../models/endpoints/google-tool-history.js";

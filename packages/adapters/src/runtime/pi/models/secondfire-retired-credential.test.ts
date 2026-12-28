@@ -1,4 +1,4 @@
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
 import { afterEach, expect, it, vi } from "vitest";
 import { resolveRuntimeModel } from "../pi-runtime-models.js";
 import { RetiredModelCredentialError } from "./pi-oauth.js";

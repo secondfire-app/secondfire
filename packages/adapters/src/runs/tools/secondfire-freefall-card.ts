@@ -1,6 +1,6 @@
-import type { FreefallPlan, MessageBlock } from "@rakazo/contracts";
-import { freefallPlanDetail, freefallPlanTitle, PilotPlanSchema } from "@rakazo/contracts";
-import { describeFreefallAction } from "@rakazo/core";
+import type { FreefallPlan, MessageBlock } from "@secondfire/contracts";
+import { freefallPlanDetail, freefallPlanTitle, PilotPlanSchema } from "@secondfire/contracts";
+import { describeFreefallAction } from "@secondfire/core";
 
 export type FreefallCard = {
   site?: string;

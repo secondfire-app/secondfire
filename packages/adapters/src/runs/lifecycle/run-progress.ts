@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import type { ToolStepOutcome } from "@rakazo/core";
+import type { MessageBlock } from "@secondfire/contracts";
+import type { ToolStepOutcome } from "@secondfire/core";
 import {
   appendTextSegment,
   appendToolCallSegment,
@@ -11,9 +11,9 @@ import {
   redactSecrets,
   redactSecretsAfter,
   withToolStepOutcomes,
-} from "@rakazo/core";
-import type { Run } from "@rakazo/db";
-import { storedMessageBlocks } from "@rakazo/db";
+} from "@secondfire/core";
+import type { Run } from "@secondfire/db";
+import { storedMessageBlocks } from "@secondfire/db";
 import { USER_COMPUTER_SCREEN_TOOLS } from "../../computers/host/user-computer-tools.js";
 import { IMAGE_RETURNING_COMPUTER_TOOLS } from "../../models/model-vision.js";
 import type { ReplyState, RunContext } from "../assembly/run-context.js";

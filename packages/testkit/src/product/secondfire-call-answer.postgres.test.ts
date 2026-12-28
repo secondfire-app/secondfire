@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { createApp } from "@rakazo/api/app";
-import { callClientNonce } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
-import { storedMessageBlocks } from "@rakazo/db";
+import type { createApp } from "@secondfire/api/app";
+import { callClientNonce } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
+import { storedMessageBlocks } from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { discardBotIntroFromCreate } from "../discard-bot-intro.js";
 import { sessionCookieHeader } from "../index.js";
@@ -31,7 +31,7 @@ describe.skipIf(!databaseUrl || process.env.VERIFY_DATABASE !== "1")(
     }
     beforeAll(async () => {
       dir = mkdtempSync(path.join(tmpdir(), "secondfire-call-"));
-      const { createApp } = await import("@rakazo/api/app");
+      const { createApp } = await import("@secondfire/api/app");
       handles = await createApp({
         databaseUrl: databaseUrl!,
         dataDir: dir,

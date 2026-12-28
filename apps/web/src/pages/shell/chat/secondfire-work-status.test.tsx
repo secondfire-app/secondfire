@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import type { ScratchpadItem } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import type { ScratchpadItem } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { act, createRef } from "react";
 import { expect, it, vi } from "vitest";
 import { createQueryRoot } from "../../../lib/query/query-root.test-support";

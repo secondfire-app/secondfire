@@ -1,10 +1,10 @@
-import type { MessageBlock, PublicTask, TaskStatus } from "@rakazo/contracts";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import type { MessageBlock, PublicTask, TaskStatus } from "@secondfire/contracts";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
   restrictedMemoryThreadIds, // SECONDFIRE: data-levels
   safeIsSpaceOwner,
   storedMessageBlocks,
-} from "@rakazo/db";
+} from "@secondfire/db";
 
 const RUN_TASK_STATUS: Record<string, TaskStatus> = {
   queued: "working",

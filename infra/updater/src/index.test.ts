@@ -1,9 +1,9 @@
 import { chmod, lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { ServerUpdateRun } from "@rakazo/contracts";
-import { pollUntil } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
+import type { ServerUpdateRun } from "@secondfire/contracts";
+import { pollUntil } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, describe, expect, it } from "vitest";
 import type { UpdaterCommandRunner } from "./index.js";
 import {

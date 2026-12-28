@@ -1,10 +1,10 @@
-import type { SearchHit } from "@rakazo/contracts";
+import type { SearchHit } from "@secondfire/contracts";
 import {
   dedupeSearchHits,
   normalizeSpaceSearchQuery,
   searchHitListKey,
   searchHitRowPreview,
-} from "@rakazo/core/search";
+} from "@secondfire/core/search";
 import type { Result, Sources } from "../../app.contract.d.ts";
 import { reply, rpc } from "../api/client.ts";
 

@@ -4,7 +4,7 @@ import {
   FEATURED_CONNECTOR_LABELS,
   MCP_SOURCE_PRESETS,
   normalizeConnectorKey,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { GUEST_ROLE } from "../billing/billing.js";
 import type { PrismaClient } from "../database/client.js";
 import { managedOrganizationId } from "./organization-items.js";

@@ -1,6 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
-import type { BillingStatus, ByokInterval, ByokTier, HeldCreditAmount } from "@rakazo/contracts";
+import type {
+  BillingStatus,
+  ByokInterval,
+  ByokTier,
+  HeldCreditAmount,
+} from "@secondfire/contracts";
 import {
   byokTierChangeOffered,
   byokTrialRenewalOffered,
@@ -12,21 +17,21 @@ import {
   ModelCreditAmountSchema,
   offeredCreditAmounts,
   usdToCredits,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   formatComputerHoursLeft,
   ownKeySubscriptionCents,
   subscribedTier,
   tierPriceCents,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   billingDateLabel,
   formatBillingAmount,
   formatBillingDate,
   formatBillingPrice,
   formatCredits,
-} from "@rakazo/i18n/billing";
-import { tierComputerDescription } from "@rakazo/i18n/computer-usage";
+} from "@secondfire/i18n/billing";
+import { tierComputerDescription } from "@secondfire/i18n/computer-usage";
 import {
   Button,
   Dialog,
@@ -36,7 +41,7 @@ import {
   DialogTitle,
   SectionHeading,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { analyticsSurface } from "../../lib/platform/desktop";

@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { isUnlistedCompatibleModel, modelMark } from "@rakazo/core";
+import { isUnlistedCompatibleModel, modelMark } from "@secondfire/core";
 import {
   Button,
   Disclosure,
@@ -11,7 +11,7 @@ import {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { SparklesIcon } from "lucide-react";
 import { useState } from "react";
 import { CreditAmountSelect } from "../../components/billing/PlanControls";

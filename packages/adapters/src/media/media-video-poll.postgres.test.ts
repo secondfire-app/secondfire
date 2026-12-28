@@ -7,12 +7,19 @@ import type {
   BackgroundJob,
   JobPublisher,
   MediaVideoJob,
-} from "@rakazo/adapter-kit";
-import { MediaGenerationError } from "@rakazo/adapter-kit";
-import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { asSystem, chargeMedia, clearThread, createDb, runAsSystem, runAsTenant } from "@rakazo/db";
-import { setPersonalModelsEnabled } from "@rakazo/secondfire/model-grants"; // SECONDFIRE: model-grants
+} from "@secondfire/adapter-kit";
+import { MediaGenerationError } from "@secondfire/adapter-kit";
+import { ATTACHMENT_MAX_BYTES } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import {
+  asSystem,
+  chargeMedia,
+  clearThread,
+  createDb,
+  runAsSystem,
+  runAsTenant,
+} from "@secondfire/db";
+import { setPersonalModelsEnabled } from "@secondfire/secondfire/model-grants"; // SECONDFIRE: model-grants
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { serializeModelSecret } from "../models/model-secret.js"; // SECONDFIRE: model-grants
 import { createArtifactStore } from "../storage/artifact-store-factory.js";

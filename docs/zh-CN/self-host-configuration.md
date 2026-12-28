@@ -2,7 +2,7 @@
 
 [English](../self-host-configuration.md) | 简体中文
 
-Rakazo 从环境变量读取配置。使用 Compose 时，这些变量通常保存在 Compose 文件旁边的 `.env` 中。
+Secondfire 从环境变量读取配置。使用 Compose 时，这些变量通常保存在 Compose 文件旁边的 `.env` 中。
 
 ## 配置保存在哪里
 
@@ -61,13 +61,13 @@ BOAT_API_KEY=             # SANDBOX_PROVIDER=boat 时使用
 
 `MODEL_STREAM_MAX_RETRIES`（0 到 5，默认 `1`）会在模型流中途失败时重试。更多重试可以让长回合在提供商短暂故障后继续。
 
-模型超时以毫秒配置。无效或超出范围的值会保留默认值。多个机器人共享一个会排队请求的本地推理服务器时，延长超时可能有帮助。对于 `RAKAZO_LOCAL_MODELS` 服务器和应用中添加的兼容模型连接，这些设置是 Rakazo 施加的唯一限制；流被切断时，运行错误详情会说明原因，例如 `terminated (other side closed)`。内置提供商仍会在 5 分钟无数据后丢弃响应，中间的代理或负载均衡器也可能更早切断静默流。
+模型超时以毫秒配置。无效或超出范围的值会保留默认值。多个机器人共享一个会排队请求的本地推理服务器时，延长超时可能有帮助。对于 `RAKAZO_LOCAL_MODELS` 服务器和应用中添加的兼容模型连接，这些设置是 Secondfire 施加的唯一限制；流被切断时，运行错误详情会说明原因，例如 `terminated (other side closed)`。内置提供商仍会在 5 分钟无数据后丢弃响应，中间的代理或负载均衡器也可能更早切断静默流。
 
 - `MODEL_STREAM_TIMEOUT_MS`（默认 `120000`，范围 `1000`–`2147483647`）是重试同一个模型的时间预算，也控制 OpenAI Chat Completions、Responses、Codex、Anthropic Messages、Mistral 或 Azure OpenAI 等待响应头的时间。Google、Vertex AI、Bedrock 和部分路由模型等其他 API 使用各自客户端的超时。
-- `MODEL_STREAM_IDLE_TIMEOUT_MS`（默认 `180000`，范围 `0`–`2147483647`）限制已开始的响应可以静默多久。设为 `0` 可关闭 Rakazo 的不活动看门狗。显式取消请求仍然可用。如果提供商和调用方都不终止请求，关闭该保护会让停滞请求无限等待。
+- `MODEL_STREAM_IDLE_TIMEOUT_MS`（默认 `180000`，范围 `0`–`2147483647`）限制已开始的响应可以静默多久。设为 `0` 可关闭 Secondfire 的不活动看门狗。显式取消请求仍然可用。如果提供商和调用方都不终止请求，关闭该保护会让停滞请求无限等待。
 - `MODEL_CONNECT_TIMEOUT_MS`（默认 `30000`，范围 `1000`–`300000`）限制连接应用中添加的 OpenAI 兼容模型或语音连接的时间。`RAKAZO_LOCAL_MODELS` 服务器和内置提供商保留 Node 自身的连接超时。
 
-### 从第二个地址访问 Rakazo
+### 从第二个地址访问 Secondfire
 
 只有 `WEB_ORIGIN`、`API_URL`、`BETTER_AUTH_URL` 和移动应用可以登录和调用 API。如果同一个部署还会通过其他地址访问，例如 Tailscale 名称或局域网 IP，浏览器或桌面应用会收到 `403 INVALID_ORIGIN`。把这些地址加入 `RAKAZO_EXTRA_AUTH_ORIGINS`，用逗号分隔：
 
@@ -79,17 +79,17 @@ RAKAZO_EXTRA_AUTH_ORIGINS=https://rakazo.your-tailnet.ts.net,http://192.168.1.20
 
 ## 功能开关
 
-| 变量                      | 默认值         | 效果                                                                                                      |
-| ------------------------- | -------------- | --------------------------------------------------------------------------------------------------------- |
-| `TICKET_BOARD_ENABLED`    | `false`        | 为所有账号开启工单板。否则每个人在 **Settings → Labs** 中自行开启。需设置在 API 和 worker 上。            |
-| `USER_DEVICES_ENABLED`    | 开启           | `false` 阻止已登录的桌面应用允许机器人在用户自己的计算机上运行命令。需设置在 API 和 worker 上。           |
-| `PI_SESSION_RECORDING`    | 关闭           | `true` 会把智能体会话记录为 `DATA_DIR/pi-sessions` 下的 JSONL。文件未加密，不要在共享或多租户部署中使用。 |
-| `PRIVACY_POLICY_URL`      | Rakazo 政策    | AI 数据共享提示中链接的隐私政策。设置在 API 上。                                                          |
-| `AUTH_RATE_LIMIT_ENABLED` | 生产环境中开启 | 对登录及其他凭据路由限流。`true` 会在未设置 `NODE_ENV=production` 的部署中开启它。设置在 API 上。         |
+| 变量                      | 默认值          | 效果                                                                                                      |
+| ------------------------- | --------------- | --------------------------------------------------------------------------------------------------------- |
+| `TICKET_BOARD_ENABLED`    | `false`         | 为所有账号开启工单板。否则每个人在 **Settings → Labs** 中自行开启。需设置在 API 和 worker 上。            |
+| `USER_DEVICES_ENABLED`    | 开启            | `false` 阻止已登录的桌面应用允许机器人在用户自己的计算机上运行命令。需设置在 API 和 worker 上。           |
+| `PI_SESSION_RECORDING`    | 关闭            | `true` 会把智能体会话记录为 `DATA_DIR/pi-sessions` 下的 JSONL。文件未加密，不要在共享或多租户部署中使用。 |
+| `PRIVACY_POLICY_URL`      | Secondfire 政策 | AI 数据共享提示中链接的隐私政策。设置在 API 上。                                                          |
+| `AUTH_RATE_LIMIT_ENABLED` | 生产环境中开启  | 对登录及其他凭据路由限流。`true` 会在未设置 `NODE_ENV=production` 的部署中开启它。设置在 API 上。         |
 
 ## 聊天历史保留
 
-Rakazo 会保留聊天历史，直到有人清空聊天或删除机器人。要自动删除，请在 API 和 worker 上把 `CHAT_HISTORY_RETENTION_DAYS` 设为整数天数：
+Secondfire 会保留聊天历史，直到有人清空聊天或删除机器人。要自动删除，请在 API 和 worker 上把 `CHAT_HISTORY_RETENTION_DAYS` 设为整数天数：
 
 ```env
 CHAT_HISTORY_RETENTION_DAYS=180
@@ -101,12 +101,12 @@ CHAT_HISTORY_RETENTION_DAYS=180
 
 ## 数据库角色
 
-Rakazo 使用两个 Postgres 登录：
+Secondfire 使用两个 Postgres 登录：
 
 - 所有者（Compose 中为 `POSTGRES_USER`，Compose 之外为 `DATABASE_MIGRATION_URL`）运行迁移并拥有表。
 - 应用登录（Compose 中为 `rakazo_app` 和 `POSTGRES_APP_PASSWORD`，或 `DATABASE_URL`）不是超级用户，不能绕过行级安全，不能创建对象，只能读写应用表。
 
-`pnpm db:migrate`（容器内为预构建的 `pnpm --filter @rakazo/api db:deploy`，一次性 `migrate` 容器会在 API 启动前运行）以所有者身份应用迁移和任务队列 schema。只有该容器拿到所有者登录，因此 API 或 worker 中运行的代码找不到能绕过行级安全的登录。随后它会创建 `DATABASE_URL` 指定的应用登录或更新其密码，并授予 `rakazo_app` 角色。如果迁移运行的角色没有 `CREATEROLE`（部分托管 Postgres 如此），请自行创建登录并执行 `GRANT rakazo_app TO <login>`。
+`pnpm db:migrate`（容器内为预构建的 `pnpm --filter @secondfire/api db:deploy`，一次性 `migrate` 容器会在 API 启动前运行）以所有者身份应用迁移和任务队列 schema。只有该容器拿到所有者登录，因此 API 或 worker 中运行的代码找不到能绕过行级安全的登录。随后它会创建 `DATABASE_URL` 指定的应用登录或更新其密码，并授予 `rakazo_app` 角色。如果迁移运行的角色没有 `CREATEROLE`（部分托管 Postgres 如此），请自行创建登录并执行 `GRANT rakazo_app TO <login>`。
 
 消息、事件、会话、记忆、工件、密钥、模型和语音凭据、技能、机器人、运行、任务、例程、连接、MCP 服务器、登录状态、计算机、看板和工单、消息身份和发件箱、外部会话、引导消息、用量、草稿项和审批规则都有行级安全。每个已登录请求只能看到自己 Space 的行，加上用户自己的账号级凭据。漏掉 Space 过滤条件的查询不会返回其他 Space 的行。代表某个运行、例程、计算机、技能、会话或云端智能体执行的后台任务使用该行的 Space 和用户身份，因此智能体工具有同样的兜底保护。安全事件只在系统作用域写入和读取。对账器、队列扫描、聊天投递和 webhook 在 `packages/db` 的命名系统作用域（`runAsSystem`）中运行。该作用域还会发送一个从应用登录密码派生的键，`pnpm db:migrate` 会注册它，因此某个 Space 中的 SQL 无法把自己切换到系统作用域。如果 `DATABASE_URL` 中的应用登录没有密码，就没有该键，`pnpm db:migrate` 会警告。任务队列表（`graphile_worker`）只保存任务元数据，不含 Space 内容：graphile-worker 为它们启用行级安全，`pnpm db:migrate` 添加策略，让应用登录可以访问所有行。
 
@@ -165,6 +165,6 @@ RAKAZO_PROXY_CONNECT_BY_HOSTNAME_HOSTS=api.example.com,*.downloads.example.com
 
 组织拥有者和管理员可以在网页版和桌面版的组织设置中保存和撤销共享登录会话。登录表单支持在同一页面上有用户名字段、密码字段和提交按钮的网站。它会等待你在登录后页面上指定的标题出现，然后再保存。
 
-要启用受保护登录，请在可信的 Linux 主机上运行 API，并让它能访问本机容器引擎和一个宿主可见的临时目录。用 `infra/sandboxes/protected-browser/Dockerfile` 构建镜像，然后把 `PROTECTED_BROWSER_IMAGE` 设为本地镜像名，把 `PROTECTED_BROWSER_SECCOMP_PROFILE` 设为受保护浏览器流程所用 Chromium 沙箱配置文件在宿主上的绝对路径。API 会在全新的容器中启动每次登录，并用部署加密密钥加密保存的会话。在 Rakazo 中删除已保存的会话会同时删除其本地副本。
+要启用受保护登录，请在可信的 Linux 主机上运行 API，并让它能访问本机容器引擎和一个宿主可见的临时目录。用 `infra/sandboxes/protected-browser/Dockerfile` 构建镜像，然后把 `PROTECTED_BROWSER_IMAGE` 设为本地镜像名，把 `PROTECTED_BROWSER_SECCOMP_PROFILE` 设为受保护浏览器流程所用 Chromium 沙箱配置文件在宿主上的绝对路径。API 会在全新的容器中启动每次登录，并用部署加密密钥加密保存的会话。在 Secondfire 中删除已保存的会话会同时删除其本地副本。
 
 每个组织同一时间只能运行一次登录。本机容器引擎最多同时运行两个受保护浏览器，由所有使用其 socket 的 API 副本共享。达到任一上限的请求会立即返回，可以重试。之后的登录可以回收创建至少两分钟但从未启动的受保护浏览器容器，包括容器创建缓慢或 API 中断后留下的容器。如果旧版部署遗留了容器，请在确认其登录已经结束后删除它。

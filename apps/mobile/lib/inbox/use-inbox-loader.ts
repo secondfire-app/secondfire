@@ -1,4 +1,4 @@
-import { createRefreshCoalescer } from "@rakazo/core";
+import { createRefreshCoalescer } from "@secondfire/core";
 import { useCallback, useEffect, useRef } from "react";
 
 export function useInboxLoader(fetchBots: () => Promise<boolean | undefined>) {

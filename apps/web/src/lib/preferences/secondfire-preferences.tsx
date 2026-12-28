@@ -1,10 +1,10 @@
-import { followStream } from "@rakazo/core";
+import { followStream } from "@secondfire/core";
 import type {
   SecondfirePreferenceChange,
   SecondfirePreferences,
-} from "@rakazo/secondfire-brand/appearance";
-import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences";
-import { isSecondfireRenderer } from "@rakazo/secondfire-brand/web";
+} from "@secondfire/secondfire-brand/appearance";
+import { SecondfirePreferencesContext } from "@secondfire/secondfire-brand/preferences";
+import { isSecondfireRenderer } from "@secondfire/secondfire-brand/web";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useEffect } from "react";

@@ -1,5 +1,5 @@
-import type { PrismaClient } from "@rakazo/db";
-import { ensureMemberThread, isPrivateBot } from "@rakazo/db";
+import type { PrismaClient } from "@secondfire/db";
+import { ensureMemberThread, isPrivateBot } from "@secondfire/db";
 
 /**
  * The thread a routine runs in when it is not the bot's own chat: the group chat it was made in,

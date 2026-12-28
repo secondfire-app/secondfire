@@ -1,5 +1,5 @@
 import { ph, t } from "@lingui/core/macro";
-import type { PageComment, PageVisibility } from "@rakazo/contracts";
+import type { PageComment, PageVisibility } from "@secondfire/contracts";
 
 export function unavailablePageReviewText() {
   return t`This page may not be shared with your account, or the link may be outdated. Ask the sender to check your access and the link.`;

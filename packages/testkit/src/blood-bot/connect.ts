@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import type { PrismaClient } from "@rakazo/db";
-import { createThreadMessage, runAsSystem } from "@rakazo/db";
+import type { PrismaClient } from "@secondfire/db";
+import { createThreadMessage, runAsSystem } from "@secondfire/db";
 import type { ModelEmulatorStep } from "../model-emulator.js";
 import { rpc } from "../screenshots/ios-screenshot-seed.js";
 import type { solo } from "./solo.js";

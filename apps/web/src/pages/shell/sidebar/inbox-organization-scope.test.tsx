@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { inboxFilterPicker, inboxView } from "@rakazo/core";
+import { inboxFilterPicker, inboxView } from "@secondfire/core";
 import { act, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

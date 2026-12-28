@@ -1,6 +1,6 @@
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import { SandboxFileTooLargeError } from "@rakazo/adapter-kit";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { AdapterContext } from "@secondfire/adapter-kit";
+import { SandboxFileTooLargeError } from "@secondfire/adapter-kit";
+import { deferred, flush } from "@secondfire/core/test-async";
 import type { Delegation, ListObjectsOptions, ListObjectsResult, PutObjectOptions } from "disk";
 import { describe, expect, it } from "vitest";
 import { createRemoteDiskProvider } from "../../../storage/create-remote-disk.js";

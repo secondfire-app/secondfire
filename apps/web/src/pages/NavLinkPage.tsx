@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { navLinkSandbox } from "@rakazo/contracts";
+import { navLinkSandbox } from "@secondfire/contracts";
 // SECONDFIRE: pages
 import {
   isLocalNavLink,
@@ -7,8 +7,8 @@ import {
   isWorkspaceNavLink,
   navLinkId,
   renamedPagePath,
-} from "@rakazo/secondfire-guide/nav-links";
-import { buttonVariants } from "@rakazo/ui-web";
+} from "@secondfire/secondfire-guide/nav-links";
+import { buttonVariants } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 // SECONDFIRE: pages
@@ -24,8 +24,8 @@ import { watchMemory, watchWorkspace } from "./secondfire-watch";
 import { SecondfireConnectedMemory } from "./settings/SecondfireOrganizationMemorySettings"; // SECONDFIRE: memory
 import { watchJohnny } from "./shell/chat/watch-johnny";
 
-const PilotPage = lazy(() => import("@rakazo/secondfire-guide/pages"));
-const Officina = lazy(() => import("@rakazo/secondfire-guide/officina"));
+const PilotPage = lazy(() => import("@secondfire/secondfire-guide/pages"));
+const Officina = lazy(() => import("@secondfire/secondfire-guide/officina"));
 
 export function NavLinkPage() {
   const { t } = useLingui();

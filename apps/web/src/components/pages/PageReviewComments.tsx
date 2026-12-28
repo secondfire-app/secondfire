@@ -1,10 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { CommentAction } from "@rakazo/chat-ui/page-comment";
-import { usePageComment } from "@rakazo/chat-ui/page-comment";
-import type { PageComment, PageReview, PageSectionAnchor } from "@rakazo/contracts";
-import type { PageSelection } from "@rakazo/core";
-import { ensureAiDataConsent, pageCommentActions } from "@rakazo/core";
-import { pageCommentStatusLabel } from "@rakazo/i18n/page-review";
+import type { CommentAction } from "@secondfire/chat-ui/page-comment";
+import { usePageComment } from "@secondfire/chat-ui/page-comment";
+import type { PageComment, PageReview, PageSectionAnchor } from "@secondfire/contracts";
+import type { PageSelection } from "@secondfire/core";
+import { ensureAiDataConsent, pageCommentActions } from "@secondfire/core";
+import { pageCommentStatusLabel } from "@secondfire/i18n/page-review";
 import {
   Button,
   DropdownMenu,
@@ -19,7 +19,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
   Spinner,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowUp, Ellipsis, MessageSquare } from "lucide-react";
 import { promptDataConsent } from "../../lib/calls/voice-consent";

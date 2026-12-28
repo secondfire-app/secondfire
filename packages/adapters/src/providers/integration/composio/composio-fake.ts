@@ -728,7 +728,7 @@ function seedMailbox(): Mailbox {
         threadId: "18c5f5d1a2b3c4d5",
         // SECONDFIRE: brand
         subject: "Welcome to Secondfire",
-        sender: "hello@rakazo.test",
+        sender: "hello@secondfire.test",
         to: "me@example.test",
         snippet: "Your inbox is ready for agent workflows.",
         // SECONDFIRE: brand

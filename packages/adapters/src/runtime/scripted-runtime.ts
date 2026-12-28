@@ -3,14 +3,14 @@ import type {
   AgentRunRequest,
   AgentRuntime,
   AgentRuntimeEvent,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   abortableDelay,
   BOT_MESSAGE_WAKE_CUE,
   containsMeetingTranscript,
   inferHandoffTargetName,
   STEERING_CONTINUATION_PROMPT,
-} from "@rakazo/core";
+} from "@secondfire/core";
 
 import { BACKGROUND_HELPER_TASK_CUE } from "../tasks/background-helpers.prompt.js";
 import { scriptedFailure } from "./scripted-failure.js";

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import type { PilotComputerReply } from "@rakazo/core";
-import { pollUntil, requestDeadline, retry, withAbort } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import type { PilotComputerReply } from "@secondfire/core";
+import { pollUntil, requestDeadline, retry, withAbort } from "@secondfire/core";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type Docker from "dockerode";
 import { resolveComputerGpu } from "../computer-gpu.js";
 import {
@@ -21,7 +21,7 @@ import {
   screenNetworkMode,
 } from "../context.js";
 import { ensureComputerEgress } from "../egress.js";
-import { isRakazoContainer } from "../identity.js";
+import { isSecondfireContainer } from "../identity.js";
 import { withBotLifecycleLock } from "../locks.js";
 import {
   computerNetworkName,
@@ -262,7 +262,7 @@ export async function isPilotComputer(id: string, name: string, space: string, j
     info &&
       labels?.[PILOT_COMPUTER_LABEL] &&
       labels[OWNER_LABEL] === (await ownerNow()) &&
-      isRakazoContainer(info, name, space) &&
+      isSecondfireContainer(info, name, space) &&
       (job === undefined || labels[JOB_LABEL] === job),
   );
 }
@@ -357,7 +357,7 @@ async function start(asked: Job, signal: AbortSignal): Promise<PilotComputerRepl
   const { id, boot, bot, space, job } = asked;
   const owns = async () => {
     const info = await inspect(docker.getContainer(id), answered());
-    return Boolean(info && runs(info, boot) && isRakazoContainer(info, bot, space)) && info;
+    return Boolean(info && runs(info, boot) && isSecondfireContainer(info, bot, space)) && info;
   };
   const beside = await owns();
   const ended = () => signal.aborted || over.has(job);

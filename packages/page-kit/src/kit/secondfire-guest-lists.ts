@@ -1,4 +1,4 @@
-import { GUEST_PAGE_LISTS_REFUSAL } from "@rakazo/contracts";
+import { GUEST_PAGE_LISTS_REFUSAL } from "@secondfire/contracts";
 import type { PageCollection } from "./collection.js";
 
 const NOTES: Record<string, string> = {

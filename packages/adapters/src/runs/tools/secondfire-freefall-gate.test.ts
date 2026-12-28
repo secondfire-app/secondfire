@@ -4,14 +4,14 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
 import type {
   ActionApprovalRule,
   ComputerStatus,
   FreefallBrowserCommand,
   FreefallPlan,
   MessageBlock,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   FreefallBrowserCommandSchema,
   meetingTranscriptMessage,
@@ -20,14 +20,14 @@ import {
   SECONDFIRE_FREEFALL_MAX_DETAIL_CHARS,
   SECONDFIRE_FREEFALL_STOPPED_ERROR,
   SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   APPROVAL_EXPIRED_RESULT,
   freefallAccess,
   installAuditEventStore,
   Prisma,
-} from "@rakazo/db";
-import { guardedPilotRuntime } from "@rakazo/secondfire/runtime";
+} from "@secondfire/db";
+import { guardedPilotRuntime } from "@secondfire/secondfire/runtime";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createApprovedEffectReplayQueue,

@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { useVoiceChoices, useVoiceDraft } from "@rakazo/chat-ui/voice-settings";
+import { useVoiceChoices, useVoiceDraft } from "@secondfire/chat-ui/voice-settings";
 import type {
   VoiceCatalogEntry,
   VoiceCredential,
@@ -7,7 +7,7 @@ import type {
   VoiceInfo,
   VoiceModelInfo,
   VoiceStatus,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   DEFAULT_COMPATIBLE_STT_MODEL,
   DEFAULT_COMPATIBLE_TTS_MODEL,
@@ -20,10 +20,10 @@ import {
   voiceConnectionInput,
   voiceProviderSelection,
   voiceUsesServerEndpoint,
-} from "@rakazo/contracts";
-import { fetchFresh, writeSaved } from "@rakazo/core/query";
-import { includedVoiceOption } from "@rakazo/i18n/voice";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/contracts";
+import { fetchFresh, writeSaved } from "@secondfire/core/query";
+import { includedVoiceOption } from "@secondfire/i18n/voice";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { isCancelledError } from "@tanstack/react-query";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

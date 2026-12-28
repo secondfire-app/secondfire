@@ -1,4 +1,4 @@
-import type { VoiceStatus } from "@rakazo/contracts";
+import type { VoiceStatus } from "@secondfire/contracts";
 import { afterEach, expect, it, vi } from "vitest";
 import { withVoiceThreadRequirement } from "./voice-secondfire.js";
 

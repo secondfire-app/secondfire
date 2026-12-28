@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { AdapterContext, ArtifactStore, SecretStore } from "@rakazo/adapter-kit";
-import { forgetPageShareSecrets } from "@rakazo/adapters";
+import type { AdapterContext, ArtifactStore, SecretStore } from "@secondfire/adapter-kit";
+import { forgetPageShareSecrets } from "@secondfire/adapters";
 import type {
   Actor,
   PageAccessLevel,
@@ -9,7 +9,7 @@ import type {
   PageSummary,
   PageVisibility,
   SharedPage,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   knownPageAbilities,
   PageAccessLevelSchema,
@@ -19,15 +19,15 @@ import {
   pageShareTokenFromSlug,
   pageShareUrl,
   pageWebAppUrl,
-} from "@rakazo/contracts";
-import { ClientError, escapeSearchWildcards } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { ClientError, escapeSearchWildcards } from "@secondfire/core";
 import type {
   PageShareSecret,
   Prisma,
   PrismaClient,
   StoredPageImage,
   ThreadEvents,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import {
   cancelPageGrantRequests,
   findPageVersionImage,
@@ -43,9 +43,9 @@ import {
   runAsSystem,
   signalPage,
   signalPageUsers,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
-import { pageWidget, widgetValues } from "@rakazo/page-kit/compile";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
+import { pageWidget, widgetValues } from "@secondfire/page-kit/compile";
 import {
   connectsToCollections,
   pageCollectionSharing,

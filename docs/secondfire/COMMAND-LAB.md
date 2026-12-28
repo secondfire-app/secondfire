@@ -28,10 +28,10 @@ read -rs -p "Password di prova: " lab_password
 printf '\n'
 if [[ "$DATABASE_URL" == postgresql://pilot_app:*@127.0.0.1:*/secondfire_pilot ]] && \
   OWNER_EMAIL=lab@example.test OWNER_PASSWORD="$lab_password" \
-  pnpm --filter @rakazo/api exec tsx src/cli/bootstrap-owner.ts
+  pnpm --filter @secondfire/api exec tsx src/cli/bootstrap-owner.ts
 then
   unset lab_password
-  pnpm --parallel --filter @rakazo/api --filter @rakazo/web run dev
+  pnpm --parallel --filter @secondfire/api --filter @secondfire/web run dev
 else
   unset lab_password
   printf 'Controllare il database di prova e il bootstrap.\n' >&2

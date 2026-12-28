@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
-import { pilotSite } from "@rakazo/contracts";
-import { pilotSitesLabel } from "@rakazo/i18n/secondfire-pilot-turn";
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from "@rakazo/ui-web";
+import { pilotSite } from "@secondfire/contracts";
+import { pilotSitesLabel } from "@secondfire/i18n/secondfire-pilot-turn";
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";

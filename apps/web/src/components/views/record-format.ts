@@ -1,4 +1,4 @@
-import { localDateKey, localDayOfIso, parseLocalDate } from "@rakazo/core";
+import { localDateKey, localDayOfIso, parseLocalDate } from "@secondfire/core";
 
 /** The YYYY-MM-DD a date input shows for a stored date value, or null when it names no date. */
 export function fieldDateKey(value: string): string | null {

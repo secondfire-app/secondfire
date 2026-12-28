@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { LabFeature } from "@rakazo/contracts";
-import { labCopy } from "@rakazo/i18n/workspace-apps";
+import type { LabFeature } from "@secondfire/contracts";
+import { labCopy } from "@secondfire/i18n/workspace-apps";
 import { SettingsGroup, SettingsSwitchRow } from "../../components/settings/SettingsRows";
 import { useSave } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";

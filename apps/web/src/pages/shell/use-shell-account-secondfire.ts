@@ -1,4 +1,4 @@
-import type { Me } from "@rakazo/contracts";
+import type { Me } from "@secondfire/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { setWebAliasRestricted } from "../../lib/auth/secondfire-web-alias-ui";

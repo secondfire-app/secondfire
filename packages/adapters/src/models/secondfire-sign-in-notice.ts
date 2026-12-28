@@ -1,6 +1,6 @@
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 
 /** The notice that a model sign-in is about to end, for someone who uses the app in Italian. */
 export async function italianSignInNotice(

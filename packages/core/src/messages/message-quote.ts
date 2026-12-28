@@ -1,10 +1,10 @@
-import type { MessageBlock, ReplyPreview } from "@rakazo/contracts";
+import type { MessageBlock, ReplyPreview } from "@secondfire/contracts";
 import {
   droppedTableHtmlText,
   linkLabel,
   truncateReplyQuote,
   visibleTranscriptBlock,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { toText } from "hast-util-to-text";
 import { toHast } from "mdast-util-to-hast";
 import { isQuestionAskBlock } from "../asks/ask-kind.js";
@@ -23,8 +23,8 @@ export { MAX_QUOTABLE_SOURCE_LENGTH } from "./message-replies.js";
 type MdastNode = { type?: string; value?: string; url?: string; children?: MdastNode[] };
 
 /* The web renderer salvages <br> and <img alt> text inside table cells
-   (preserveSkippedTableText in @rakazo/chat-ui). Both sides share
-   droppedTableHtmlText from @rakazo/contracts so a quote of a rendered cell
+   (preserveSkippedTableText in @secondfire/chat-ui). Both sides share
+   droppedTableHtmlText from @secondfire/contracts so a quote of a rendered cell
    validates against the same canonical text. */
 function salvageSkippedTableHtml(node: MdastNode, insideCell = false): void {
   const inCell = insideCell || node.type === "tableCell";

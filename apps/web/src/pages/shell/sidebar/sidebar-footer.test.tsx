@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // SECONDFIRE: guide-news
-import type { DesktopUpdateState, NavLink, WorkspaceAppDescriptor } from "@rakazo/contracts";
-import { CHANGELOG_URL, WORKSPACE_APPS } from "@rakazo/contracts";
-import { Toaster } from "@rakazo/ui-web";
+import type { DesktopUpdateState, NavLink, WorkspaceAppDescriptor } from "@secondfire/contracts";
+import { CHANGELOG_URL, WORKSPACE_APPS } from "@secondfire/contracts";
+import { Toaster } from "@secondfire/ui-web";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -34,7 +34,7 @@ async function render(
   onSkills: (() => void) | null = vi.fn(), // SECONDFIRE: guests
   hasNews = false, // SECONDFIRE: pages
 ) {
-  const email = "account@rakazo.test";
+  const email = "account@secondfire.test";
   await act(async () =>
     root.render(
       <DesktopUpdatesProvider>
@@ -457,7 +457,7 @@ async function renderOrganizations(
         <SidebarFooter
           name="Demo User"
           initials="DU"
-          email="account@rakazo.test"
+          email="account@secondfire.test"
           open
           onOpenChange={() => {}}
           onIntegrations={() => {}}
@@ -509,7 +509,7 @@ it("lists organizations in a submenu with the active one checked, then New organ
 });
 
 it("switches to another signed-in account or adds one from the account row", async () => {
-  const other = { id: "user-other", name: "Other", email: "other@rakazo.test", image: null };
+  const other = { id: "user-other", name: "Other", email: "other@secondfire.test", image: null };
   const onSwitchAccount = vi.fn();
   const onAddAccount = vi.fn();
   await act(async () =>
@@ -518,7 +518,7 @@ it("switches to another signed-in account or adds one from the account row", asy
         <SidebarFooter
           name="Demo User"
           initials="DU"
-          email="account@rakazo.test"
+          email="account@secondfire.test"
           open
           onOpenChange={() => {}}
           onIntegrations={() => {}}
@@ -542,8 +542,8 @@ it("switches to another signed-in account or adds one from the account row", asy
   const menus = document.querySelectorAll('[data-slot="popover-content"]');
   const items = [...menus[menus.length - 1]!.querySelectorAll("button")];
   expect(items.map((item) => item.textContent)).toEqual([
-    "Demo Useraccount@rakazo.test",
-    "Otherother@rakazo.test",
+    "Demo Useraccount@secondfire.test",
+    "Otherother@secondfire.test",
     "Add another account",
   ]);
   expect(items[0]!.getAttribute("aria-current")).toBe("true");
@@ -562,7 +562,7 @@ it("lists the desktop app's other servers even where accounts cannot be switched
         <SidebarFooter
           name="Demo User"
           initials="DU"
-          email="account@rakazo.test"
+          email="account@secondfire.test"
           open
           onOpenChange={() => {}}
           onIntegrations={() => {}}
@@ -572,7 +572,7 @@ it("lists the desktop app's other servers even where accounts cannot be switched
           onLogOut={() => {}}
           signingOut={false}
           logOutError={null}
-          servers={["https://rakazo.example.test"]}
+          servers={["https://secondfire.example.test"]}
           onSwitchServer={onSwitchServer}
           onOpenServerWindow={onOpenServerWindow}
         />
@@ -585,15 +585,15 @@ it("lists the desktop app's other servers even where accounts cannot be switched
   const menus = document.querySelectorAll('[data-slot="popover-content"]');
   const items = [...menus[menus.length - 1]!.querySelectorAll("button")];
   expect(items.map((item) => item.textContent)).toEqual([
-    "Demo Useraccount@rakazo.test",
-    "rakazo.example.test",
+    "Demo Useraccount@secondfire.test",
+    "secondfire.example.test",
     "",
   ]);
   await act(async () => items[2]!.click());
-  expect(onOpenServerWindow).toHaveBeenCalledWith("https://rakazo.example.test");
+  expect(onOpenServerWindow).toHaveBeenCalledWith("https://secondfire.example.test");
   expect(onSwitchServer).not.toHaveBeenCalled();
   await act(async () => items[1]!.click());
-  expect(onSwitchServer).toHaveBeenCalledWith("https://rakazo.example.test");
+  expect(onSwitchServer).toHaveBeenCalledWith("https://secondfire.example.test");
 });
 
 it("ends with Quit and stop bots where the desktop app offers it", async () => {

@@ -1,14 +1,14 @@
-import type { RakazoDesktop, RakazoDesktopOAuthCallback } from "@rakazo/contracts";
+import type { SecondfireDesktop, SecondfireDesktopOAuthCallback } from "@secondfire/contracts";
 
-export type { RakazoDesktop, RakazoDesktopOAuthCallback } from "@rakazo/contracts";
+export type { SecondfireDesktop, SecondfireDesktopOAuthCallback } from "@secondfire/contracts";
 
 declare global {
   interface Window {
-    rakazoDesktop?: RakazoDesktop;
+    rakazoDesktop?: SecondfireDesktop;
   }
 }
 
-export function desktopBridge(): RakazoDesktop | undefined {
+export function desktopBridge(): SecondfireDesktop | undefined {
   return typeof window === "undefined" ? undefined : window.rakazoDesktop;
 }
 
@@ -18,7 +18,7 @@ export function analyticsSurface(): "desktop" | "web" {
 }
 
 /** The compact `code#state` form the manual paste flow already accepts. */
-export function desktopOAuthCode(callback: RakazoDesktopOAuthCallback) {
+export function desktopOAuthCode(callback: SecondfireDesktopOAuthCallback) {
   // SECONDFIRE: chatgpt-app-access
   if (callback.state && callback.clientId)
     return new URLSearchParams({
@@ -60,7 +60,7 @@ export function onDesktopOAuthCallback(
   });
 }
 
-export function windowChromeKind(desktop?: RakazoDesktop): "none" | "darwin" | "controls" {
+export function windowChromeKind(desktop?: SecondfireDesktop): "none" | "darwin" | "controls" {
   if (!desktop || desktop.nativeWindowFrame) return "none";
   if (desktop.platform === "darwin") return "darwin";
   return "controls";

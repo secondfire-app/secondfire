@@ -1,6 +1,6 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
-import { REDACTED_MARKER, truncateUtf8, unescapePromptData } from "@rakazo/core";
-import { botMemoryBudget } from "@rakazo/core/node/bot-memory-limit";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
+import { REDACTED_MARKER, truncateUtf8, unescapePromptData } from "@secondfire/core";
+import { botMemoryBudget } from "@secondfire/core/node/bot-memory-limit";
 import type { z } from "zod";
 import type { RememberInputSchema } from "../tools/builtin-conversation.tool-definition.js";
 import {

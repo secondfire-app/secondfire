@@ -15,7 +15,7 @@ for (const [name, details, summary] of [
   ],
 ] as const) {
   test(`${name} offers Try again beside Choose a model`, async ({ page }, testInfo) => {
-    await signup(page, `${name}-${Date.now()}@rakazo.test`, "password12", "Unusable Answer");
+    await signup(page, `${name}-${Date.now()}@secondfire.test`, "password12", "Unusable Answer");
     await completeOnboarding(page);
     await page.route("**/rpc/threads/get", async (route) => {
       const response = await route.fetch();
@@ -49,7 +49,7 @@ for (const [name, details, summary] of [
 test("a reply stopped by an expired sign-in leads to signing in again", async ({
   page,
 }, testInfo) => {
-  await signup(page, `signed-out-${Date.now()}@rakazo.test`, "password12", "Signed Out");
+  await signup(page, `signed-out-${Date.now()}@secondfire.test`, "password12", "Signed Out");
   await completeOnboarding(page);
   await page.route("**/rpc/models/credentials", (route) =>
     route.fulfill({
@@ -84,7 +84,7 @@ test("a reply stopped by an expired sign-in leads to signing in again", async ({
 test("warns before a subscription sign-in expires and opens it to renew", async ({
   page,
 }, testInfo) => {
-  await signup(page, `expiring-${Date.now()}@rakazo.test`, "password12", "Expiring");
+  await signup(page, `expiring-${Date.now()}@secondfire.test`, "password12", "Expiring");
   await completeOnboarding(page);
   const expiresAt = new Date(Date.now() + 3.5 * 24 * 60 * 60 * 1000).toISOString();
   await page.route("**/rpc/models/credentials", (route) =>

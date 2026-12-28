@@ -1,4 +1,4 @@
-import type { ModelCatalogEntry, ModelCredential } from "@rakazo/contracts";
+import type { ModelCatalogEntry, ModelCredential } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import { connectedModelChoices } from "../models/model-providers.js";
 import { botModelPick, botModelSelection, botModelState, fallbackModelOffer } from "./bot-model.js";

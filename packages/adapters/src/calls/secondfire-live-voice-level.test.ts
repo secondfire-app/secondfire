@@ -1,4 +1,4 @@
-import { deferred, flush } from "@rakazo/core/test-async";
+import { deferred, flush } from "@secondfire/core/test-async";
 import { afterEach, expect, it, vi } from "vitest";
 import { liveVoiceLevelGuard } from "./secondfire-live-voice-level.js";
 

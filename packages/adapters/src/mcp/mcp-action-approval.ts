@@ -1,7 +1,7 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import type { McpServer, PrismaClient } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { AdapterContext } from "@secondfire/adapter-kit";
+import type { McpServer, PrismaClient } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import {
   currentMcpAssignment,
   mcpToolAllowed,

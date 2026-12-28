@@ -1,4 +1,4 @@
-import { writeSaved } from "@rakazo/core/query";
+import { writeSaved } from "@secondfire/core/query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useWebAliasRestricted } from "../auth/secondfire-web-alias-ui"; // SECONDFIRE: web-alias-access

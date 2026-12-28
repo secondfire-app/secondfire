@@ -1,7 +1,7 @@
-import type { AdapterContext, AgentToolExecutionResult } from "@rakazo/adapter-kit";
-import { WebProviderBusyError } from "@rakazo/adapter-kit";
-import { expectLinearTime } from "@rakazo/contracts/test-timing";
-import { deferred } from "@rakazo/core/test-async";
+import type { AdapterContext, AgentToolExecutionResult } from "@secondfire/adapter-kit";
+import { WebProviderBusyError } from "@secondfire/adapter-kit";
+import { expectLinearTime } from "@secondfire/contracts/test-timing";
+import { deferred } from "@secondfire/core/test-async";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { IMAGE_MODEL_CANNOT_SEE } from "../../../media/tool-result-image.prompt.js";

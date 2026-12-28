@@ -1,5 +1,5 @@
-import { REMOTE_IMAGES_STORAGE_KEY } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
+import { REMOTE_IMAGES_STORAGE_KEY } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const store = new Map<string, string>();

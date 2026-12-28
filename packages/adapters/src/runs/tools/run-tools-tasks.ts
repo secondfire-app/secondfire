@@ -1,5 +1,5 @@
-import { redactSecrets, textEditsGiven } from "@rakazo/core";
-import { isPrivateBot, routineVisibleWhere } from "@rakazo/db";
+import { redactSecrets, textEditsGiven } from "@secondfire/core";
+import { isPrivateBot, routineVisibleWhere } from "@secondfire/db";
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import { approvalDetailLength, MAX_APPROVAL_SUMMARY_LENGTH } from "../../approvals/approval-ask.js";
 import { DEV_SANDBOX_TOOL } from "../../computers/dev-sandboxes/dev-sandbox.tool-definition.js";

@@ -1,5 +1,5 @@
-import type { Actor, RpcInput } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import type { Actor, RpcInput } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
 import {
   findDefaultVoiceCredential,
   lockSpaceSettings,
@@ -8,8 +8,8 @@ import {
   selectVoicePreference,
   voicePreferenceTarget,
   withTransactionRetry,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import type { VoiceDeps } from "./voice.js";
 import { includedVoice, toVoiceStatus } from "./voice.js";
 

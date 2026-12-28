@@ -1,14 +1,14 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { MeetingCalendarAccountSchema } from "@rakazo/contracts";
-import { showCalendarStatusRetry } from "@rakazo/core";
-import type { MeetingCalendarAction } from "@rakazo/i18n/meeting";
+import { MeetingCalendarAccountSchema } from "@secondfire/contracts";
+import { showCalendarStatusRetry } from "@secondfire/core";
+import type { MeetingCalendarAction } from "@secondfire/i18n/meeting";
 import {
   meetingCalendarActionLabel,
   meetingCalendarActions,
   meetingCalendarSharingNotice,
   meetingCalendarStatusLabel,
   meetingPlatformLabel,
-} from "@rakazo/i18n/meeting";
+} from "@secondfire/i18n/meeting";
 import {
   Button,
   DropdownMenu,
@@ -23,7 +23,7 @@ import {
   Input,
   SectionHeading,
   SwitchField,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ChevronDown, Ellipsis } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";

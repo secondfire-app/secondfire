@@ -1,4 +1,4 @@
-import { CALL_CUE_AFTER_MS } from "@rakazo/core";
+import { CALL_CUE_AFTER_MS } from "@secondfire/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { rpc } from "../api/api";
 import { queueSpeech, stopSpeaking } from "../voice/voice";

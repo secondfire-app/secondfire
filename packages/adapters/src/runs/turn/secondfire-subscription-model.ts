@@ -1,4 +1,4 @@
-import { MODEL_UNPRICED_FOR_CREDITS_ERROR, SAVED_MODEL_UNAVAILABLE } from "@rakazo/core";
+import { MODEL_UNPRICED_FOR_CREDITS_ERROR, SAVED_MODEL_UNAVAILABLE } from "@secondfire/core";
 import type { StoredModelSecret } from "../../models/model-secret.js";
 import { UnavailableModelForAuthError } from "../../models/model-selection.js";
 import { OPENAI_CHATGPT_PROVIDER_ID } from "../../providers/model/openai-chatgpt/provider-id.js";

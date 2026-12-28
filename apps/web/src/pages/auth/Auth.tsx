@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { BOT_COLOR_LIST, signInProviders } from "@rakazo/contracts";
-import type { AuthMode } from "@rakazo/core";
+import { BOT_COLOR_LIST, signInProviders } from "@secondfire/contracts";
+import type { AuthMode } from "@secondfire/core";
 import {
   authCapabilities,
   authFlow,
@@ -10,8 +10,16 @@ import {
   MIN_PASSWORD_LENGTH,
   signupRequiresEmailVerification,
   suggestEmailCorrection,
-} from "@rakazo/core";
-import { Button, Field, FieldGroup, FieldLabel, Input, Label, LogoAvatar } from "@rakazo/ui-web";
+} from "@secondfire/core";
+import {
+  Button,
+  Field,
+  FieldGroup,
+  FieldLabel,
+  Input,
+  Label,
+  LogoAvatar,
+} from "@secondfire/ui-web";
 import { ChevronLeft } from "lucide-react";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";

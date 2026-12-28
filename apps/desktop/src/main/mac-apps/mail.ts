@@ -1,4 +1,4 @@
-import { MAIL_TEXT_MAX, MailOperation } from "@rakazo/contracts";
+import { MAIL_TEXT_MAX, MailOperation } from "@secondfire/contracts";
 import type { RunScript } from "./app-script.js";
 import { appScript, result } from "./app-script.js";
 import type { MacAppHandler } from "./mac-apps.js";

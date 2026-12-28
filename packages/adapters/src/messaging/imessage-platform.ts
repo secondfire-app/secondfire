@@ -1,4 +1,4 @@
-import type { MessagingCapabilities } from "@rakazo/adapter-kit";
+import type { MessagingCapabilities } from "@secondfire/adapter-kit";
 
 /**
  * Shared baseline capabilities across iMessage/SMS/RCS providers (Sendblue, Linq, Photon).

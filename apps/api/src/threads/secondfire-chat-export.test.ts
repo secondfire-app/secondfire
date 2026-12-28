@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient } from "@secondfire/db";
 import { expect, it, vi } from "vitest";
 import { exportChat } from "./chat-export.js";
 import type { ThreadTarget } from "./thread-target.js";

@@ -13,8 +13,8 @@ import type {
   PageBrowserCommand,
   SandboxProvider,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import { SandboxRequestRejectedError } from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
+import { SandboxRequestRejectedError } from "@secondfire/adapter-kit";
 import type {
   MessageBlock,
   PilotAdd,
@@ -25,17 +25,17 @@ import type {
   PilotPageCommand,
   PilotSignIn,
   PilotTheirs,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   encodeLoginSecret,
   PILOT_KNOWS,
   PILOT_SITES_MAX,
   PilotPageCommandSchema,
   PilotPageReplySchema,
-} from "@rakazo/contracts";
-import { pollUntil } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { pollUntil } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
   answerRunInput,
   asSystem,
@@ -60,8 +60,8 @@ import {
   savePilotLogin,
   settlePilotSignIn,
   takePilotSignIn,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sleepComputerIfIdle } from "../../../computers/computer-idle.js";
 import { InMemoryRealtimeFanout } from "../../../notifications/realtime.js";
@@ -171,7 +171,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
   let dataDir: string;
   let identity: { userId: string; spaceId: string; botId: string; threadId: string };
   let computerId: string;
-  const address = `pilot-work-${randomUUID()}@rakazo.test`;
+  const address = `pilot-work-${randomUUID()}@secondfire.test`;
   const realtime = new InMemoryRealtimeFanout();
 
   /** An invented page: a control for each x. `did` is what really reached it. */

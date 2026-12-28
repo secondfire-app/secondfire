@@ -1,4 +1,4 @@
-import { chooseSpaceId } from "@rakazo/core";
+import { chooseSpaceId } from "@secondfire/core";
 import { useEffect, useMemo, useState } from "react";
 import { selectedSpaceId } from "../api/api";
 import { rpcQuery } from "../query/query";

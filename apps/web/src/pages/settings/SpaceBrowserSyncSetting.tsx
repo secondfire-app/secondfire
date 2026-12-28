@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { BrowserSyncConnectResult } from "@rakazo/contracts";
+import type { BrowserSyncConnectResult } from "@secondfire/contracts";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,7 +16,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Copy, Trash2 } from "lucide-react";
 import { useState } from "react";

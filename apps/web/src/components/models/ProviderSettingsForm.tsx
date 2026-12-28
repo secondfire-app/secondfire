@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ProviderSettingsField } from "@rakazo/contracts";
-import type { SettingsFieldProblem } from "@rakazo/core";
+import type { ProviderSettingsField } from "@secondfire/contracts";
+import type { SettingsFieldProblem } from "@secondfire/core";
 import {
   initialSettingsValues,
   keepsSavedSecrets,
@@ -8,8 +8,8 @@ import {
   settingsFormReady,
   settingsSubmission,
   visibleSettingsFields,
-} from "@rakazo/core";
-import { secondfireMemoryFieldText } from "@rakazo/i18n/secondfire-memory-fields"; // SECONDFIRE: memory
+} from "@secondfire/core";
+import { secondfireMemoryFieldText } from "@secondfire/i18n/secondfire-memory-fields"; // SECONDFIRE: memory
 import {
   Button,
   Collapsible,
@@ -24,7 +24,7 @@ import {
   Switch,
   ToggleGroup,
   ToggleGroupItem,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { ChevronDownIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";

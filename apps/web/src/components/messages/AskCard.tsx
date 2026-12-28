@@ -1,13 +1,13 @@
 import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { majorityDirection } from "@rakazo/chat-ui/text-direction";
-import { ChatMarkdown } from "@rakazo/chat-ui/web";
-import type { AskReceipt, CardAnswer, LoginFieldInput, ThreadMessage } from "@rakazo/contracts";
+import { majorityDirection } from "@secondfire/chat-ui/text-direction";
+import { ChatMarkdown } from "@secondfire/chat-ui/web";
+import type { AskReceipt, CardAnswer, LoginFieldInput, ThreadMessage } from "@secondfire/contracts";
 import {
   AGENT_IMPORT_ASK_ACTION_ID,
   ALLOW_ANY_SITE_ANSWER,
   BOT_INSTRUCTIONS_MAX_LENGTH,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   approvalMenuAnswers,
   askDetailIsMarkdown,
@@ -25,16 +25,16 @@ import {
   selectedAskActionLabel,
   settledApprovalTitle,
   toggleAskChoice,
-} from "@rakazo/core";
-import { allowEverySiteLabel, alwaysAllowActionLabel } from "@rakazo/i18n/approval-action";
-import { routineApprovalActionLabel } from "@rakazo/i18n/routine-approval";
+} from "@secondfire/core";
+import { allowEverySiteLabel, alwaysAllowActionLabel } from "@secondfire/i18n/approval-action";
+import { routineApprovalActionLabel } from "@secondfire/i18n/routine-approval";
 // SECONDFIRE: freefall-engine
 import {
   cardSummary,
   freefallAlwaysLabel,
   freefallPreview,
   temporaryActions,
-} from "@rakazo/i18n/secondfire-freefall-actions";
+} from "@secondfire/i18n/secondfire-freefall-actions";
 import {
   Button,
   Checkbox,
@@ -50,7 +50,7 @@ import {
   Label,
   Spinner,
   Textarea,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { ArrowUp, Check, ChevronRight, MoreHorizontal, X } from "lucide-react";
 import { Suspense, useState } from "react";
 import { lazyComponent } from "../../lib/platform/preload-recovery";

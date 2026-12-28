@@ -1,5 +1,5 @@
-import type { AiConsentStatus, MessageBlock } from "@rakazo/contracts";
-import { AI_CONSENT_REQUIRED } from "@rakazo/contracts";
+import type { AiConsentStatus, MessageBlock } from "@secondfire/contracts";
+import { AI_CONSENT_REQUIRED } from "@secondfire/contracts";
 import {
   AiConsentBlocked,
   CALL_ECHO_GUARD_MS,
@@ -8,9 +8,9 @@ import {
   ensureAiDataConsent,
   INTERIM_BARGE_IN_MS,
   MODEL_REQUIRED_SEND_ERROR,
-} from "@rakazo/core";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred, flush } from "@rakazo/core/test-async";
+} from "@secondfire/core";
+import type { Deferred } from "@secondfire/core/test-async";
+import { deferred, flush } from "@secondfire/core/test-async";
 import * as SecureStore from "expo-secure-store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hapticImpact, hapticSuccess } from "../native/haptics";

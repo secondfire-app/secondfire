@@ -1,6 +1,6 @@
-import { isApprovalAskBlock, isSecretAskBlock, redactSecrets } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { privateWaitingInputBlocker, readMessageBlocks } from "@rakazo/db";
+import { isApprovalAskBlock, isSecretAskBlock, redactSecrets } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { privateWaitingInputBlocker, readMessageBlocks } from "@secondfire/db";
 import { participatesInSingleTurnChat } from "../lifecycle/secondfire-single-turn.js";
 import type { OpenWaitingQuestion } from "./secondfire-open-question-context.prompt.js";
 import { openWaitingQuestionsPrompt } from "./secondfire-open-question-context.prompt.js";

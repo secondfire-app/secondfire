@@ -1,8 +1,8 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { ComputerBrowser, SpaceSetting } from "@rakazo/contracts";
-import { writeSaved } from "@rakazo/core/query";
-import { computerBrowserPicker } from "@rakazo/i18n/computer-usage";
+import type { ComputerBrowser, SpaceSetting } from "@secondfire/contracts";
+import { writeSaved } from "@secondfire/core/query";
+import { computerBrowserPicker } from "@secondfire/i18n/computer-usage";
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";

@@ -1,10 +1,10 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import type { BotAvatarSet } from "@rakazo/contracts";
-import { avatarPackSamples as samples } from "@rakazo/core/illustrated-avatar";
-import { avatarPackOptions } from "@rakazo/i18n/avatar-label";
-import { BotAvatar } from "@rakazo/ui-web";
-import { Popover, PopoverContent, PopoverTrigger } from "@rakazo/ui-web/components/ui/popover";
+import type { BotAvatarSet } from "@secondfire/contracts";
+import { avatarPackSamples as samples } from "@secondfire/core/illustrated-avatar";
+import { avatarPackOptions } from "@secondfire/i18n/avatar-label";
+import { BotAvatar } from "@secondfire/ui-web";
+import { Popover, PopoverContent, PopoverTrigger } from "@secondfire/ui-web/components/ui/popover";
 import { Check, ChevronsUpDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";

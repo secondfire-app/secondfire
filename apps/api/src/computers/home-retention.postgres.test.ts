@@ -2,11 +2,11 @@ import { randomBytes } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import { EmailRecipientRejectedError } from "@rakazo/adapter-kit";
-import { EmailEmulator, ObjectAgentHomeStore, PrismaAgentHomeRecords } from "@rakazo/adapters";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient, SpaceKeyRecord, SpaceKeyStore } from "@rakazo/db";
+import type { AdapterContext } from "@secondfire/adapter-kit";
+import { EmailRecipientRejectedError } from "@secondfire/adapter-kit";
+import { EmailEmulator, ObjectAgentHomeStore, PrismaAgentHomeRecords } from "@secondfire/adapters";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient, SpaceKeyRecord, SpaceKeyStore } from "@secondfire/db";
 import {
   asSystem,
   ContentKeyRing,
@@ -14,7 +14,7 @@ import {
   LeaseLostError,
   LocalKeyProvider,
   withLease,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryObjectStorage } from "../../../../packages/adapters/src/storage/object-storage.test-support.js";
 import { deletionDates, homeRetentionSweep } from "./home-retention.js";
@@ -63,7 +63,7 @@ describePostgres("saved home retention (PostgreSQL)", () => {
       .homeStorageId;
     return [...storage.objects.keys()].filter((key) => !key.includes(`/${storageId}/`));
   };
-  const sent = () => email.sent.filter((message) => message.to === `${id}@rakazo.test`);
+  const sent = () => email.sent.filter((message) => message.to === `${id}@secondfire.test`);
 
   beforeAll(async () => {
     const db = createDb(databaseUrl!);
@@ -91,7 +91,7 @@ describePostgres("saved home retention (PostgreSQL)", () => {
     errors = [];
     syncBilling = async () => {};
     await system.user.create({
-      data: { id, name: "Alex", email: `${id}@rakazo.test`, emailVerified: true },
+      data: { id, name: "Alex", email: `${id}@secondfire.test`, emailVerified: true },
     });
     await system.organization.create({ data: { id, name: id, slug: id, createdAt: new Date() } });
     await system.member.create({
@@ -236,7 +236,7 @@ describePostgres("saved home retention (PostgreSQL)", () => {
     async (_, paid, text) => {
       const owner = `${id}-owner`;
       await system.user.create({
-        data: { id: owner, name: "Sam", email: `${owner}@rakazo.test`, emailVerified: true },
+        data: { id: owner, name: "Sam", email: `${owner}@secondfire.test`, emailVerified: true },
       });
       await system.member.update({ where: { id }, data: { role: "member" } });
       await system.member.create({
@@ -261,7 +261,7 @@ describePostgres("saved home retention (PostgreSQL)", () => {
       await sweep();
       expect(errors).toEqual([]);
       expect(sent()).toHaveLength(0);
-      expect(email.sent.map((message) => message.to)).toEqual([`${owner}@rakazo.test`]);
+      expect(email.sent.map((message) => message.to)).toEqual([`${owner}@secondfire.test`]);
       expect(email.sent[0]!.text).toContain(text);
     },
   );

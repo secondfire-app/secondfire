@@ -1,4 +1,4 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
 import { callbackProperties } from "../phone-calls/callback/callback.tool-definition.js"; // SECONDFIRE: phone-callbacks
 import { callbacksEnabled } from "../phone-calls/callback/plan.js"; // SECONDFIRE: phone-callbacks
 import { destinationInstruction } from "../phone-calls/secondfire-destinations.tool-definition.js"; // SECONDFIRE: phone-destinations

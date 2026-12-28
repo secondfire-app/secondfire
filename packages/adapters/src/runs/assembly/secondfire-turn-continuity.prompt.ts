@@ -1,4 +1,4 @@
-import { conversationalWorkTrigger } from "@rakazo/secondfire/work-continuity";
+import { conversationalWorkTrigger } from "@secondfire/secondfire/work-continuity";
 
 function quotedThread(threadId: string): string {
   return threadId.replaceAll('"', "");

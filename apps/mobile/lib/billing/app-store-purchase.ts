@@ -1,10 +1,10 @@
-import type { ByokInterval } from "@rakazo/contracts";
+import type { ByokInterval } from "@secondfire/contracts";
 import {
   APP_STORE_OWN_KEY,
   APP_STORE_PRODUCT_IDS,
   APP_STORE_STANDARD,
   APP_STORE_TOKEN_PREFIX,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import type { ProductSubscriptionIOS, Purchase } from "expo-iap";
 import type { StoreOffer, StoreOffers } from "./store-purchase";
 
@@ -64,7 +64,7 @@ export async function appStoreOffers(
       product.platform === "ios" && product.type === "subs",
   );
   const group = products.find((product) => product.subscriptionGroupIdIOS)?.subscriptionGroupIdIOS;
-  // Apple allows one trial per Apple Account, whoever's Rakazo account it was used for.
+  // Apple allows one trial per Apple Account, whoever's Secondfire account it was used for.
   const eligible =
     trialAvailable && Boolean(group) && (await iap.isEligibleForIntroOfferIOS(group!));
   return appStoreOfferPair(products, eligible);

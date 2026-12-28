@@ -1,4 +1,4 @@
-import type { CollectionField } from "@rakazo/contracts";
+import type { CollectionField } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import { collectionRecordTitle, formatFieldValue } from "./record-format.js";
 

@@ -3,9 +3,9 @@ import {
   FreefallDesktopReply,
   FreefallDesktopRequest,
   freefallDesktopTarget,
-} from "@rakazo/contracts";
-import { containsSecret, freefallUserRun, isFreefallEnabled, isRecord } from "@rakazo/core";
-import { freefallAccess, freefallChannelThread } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { containsSecret, freefallUserRun, isFreefallEnabled, isRecord } from "@secondfire/core";
+import { freefallAccess, freefallChannelThread } from "@secondfire/db";
 import {
   hasScreenControl,
   USER_COMPUTER_ACT_TOOL,

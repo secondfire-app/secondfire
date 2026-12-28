@@ -11,9 +11,9 @@ import type {
   SemanticMemoryResponse,
   SemanticMemoryResult,
   SemanticMemorySaveRequest,
-} from "@rakazo/adapter-kit";
-import { byteLength, deadlineSignal, sliceWellFormed, truncateUtf8 } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { byteLength, deadlineSignal, sliceWellFormed, truncateUtf8 } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { warnMemoryAccountRefused } from "../../../memory/memory-failures.js";
 import { memoryConnectionIdentity } from "../../../memory/memory-provider-descriptor.js";
 import {
@@ -165,7 +165,7 @@ export function parseRecallBanks(value: string | undefined): string[] {
   if (banks.some((bank) => bank === "." || bank === "..")) {
     throw new Error("recallBanks may not include . or ..");
   }
-  // Rakazo's own banks are recalled automatically; another Space's must never be named.
+  // Secondfire's own banks are recalled automatically; another Space's must never be named.
   if (banks.some((bank) => RESERVED_BANK.test(bank))) {
     throw new Error("Bank names starting with rakazo- are reserved.");
   }

@@ -3,11 +3,15 @@ import {
   BOT_EMAIL_NAME_TAKEN,
   BotEmailNameSchema,
   BotEmailRecipientSchema,
-} from "@rakazo/contracts";
-import { attachmentComputerPath, redactSecrets } from "@rakazo/core";
-import { emailHtmlFromMarkdown } from "@rakazo/core/email-markdown";
-import { botEmailApprovalRecipients, claimBotEmailName, storedEmailAttachments } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { attachmentComputerPath, redactSecrets } from "@secondfire/core";
+import { emailHtmlFromMarkdown } from "@secondfire/core/email-markdown";
+import {
+  botEmailApprovalRecipients,
+  claimBotEmailName,
+  storedEmailAttachments,
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { z } from "zod";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
 import { botEmailSubject, botReplySender } from "../../providers/mail/bot/bot-mail-provider.js";

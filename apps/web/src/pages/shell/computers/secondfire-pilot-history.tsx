@@ -1,7 +1,7 @@
-import type { ThreadSnapshot } from "@rakazo/contracts";
-import { activeThreadRuns, pilotRunEnds } from "@rakazo/core";
-import { pilotHistoryLine, pilotHistoryTitle } from "@rakazo/i18n/secondfire-pilot-history";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger, cn } from "@rakazo/ui-web";
+import type { ThreadSnapshot } from "@secondfire/contracts";
+import { activeThreadRuns, pilotRunEnds } from "@secondfire/core";
+import { pilotHistoryLine, pilotHistoryTitle } from "@secondfire/i18n/secondfire-pilot-history";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger, cn } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";

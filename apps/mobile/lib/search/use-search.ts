@@ -1,6 +1,6 @@
-import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { SearchHit } from "@rakazo/contracts";
-import { normalizeSpaceSearchQuery } from "@rakazo/core";
+import { useTimeout } from "@secondfire/chat-ui/hooks";
+import type { SearchHit } from "@secondfire/contracts";
+import { normalizeSpaceSearchQuery } from "@secondfire/core";
 import { useEffect, useRef, useState } from "react";
 import { errorText } from "../api/user-error";
 import { querySpaceSearch } from "./search";

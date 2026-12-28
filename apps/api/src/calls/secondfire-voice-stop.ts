@@ -1,5 +1,5 @@
-import { stopThreadRuns } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
+import { stopThreadRuns } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
 import type { Hono } from "hono";
 import type { RouterDeps } from "../router.js";
 import { resolveThreadTarget } from "../threads/thread-target.js";

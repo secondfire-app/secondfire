@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useVoiceIdLookup } from "@rakazo/chat-ui/voice-settings";
-import type { SettingsScope, VoiceInfo } from "@rakazo/contracts";
-import { Button, Disclosure, Input } from "@rakazo/ui-web";
+import { useVoiceIdLookup } from "@secondfire/chat-ui/voice-settings";
+import type { SettingsScope, VoiceInfo } from "@secondfire/contracts";
+import { Button, Disclosure, Input } from "@secondfire/ui-web";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
 import { errorText } from "../../lib/query/user-error";
 import { isComposingKey } from "../shell/shell-shortcuts";

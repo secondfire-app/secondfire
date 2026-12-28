@@ -1,15 +1,15 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { ProviderCatalogItem } from "@rakazo/contracts";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import type { ProviderCatalogItem } from "@secondfire/contracts";
 import {
   ProviderCatalogItem as CatalogItemSchema,
   ProviderConnectionId,
   ProviderSharing,
-} from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { HeldLease, Prisma, PrismaClient } from "@rakazo/db";
-import { assertLeaseHeld } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { HeldLease, Prisma, PrismaClient } from "@secondfire/db";
+import { assertLeaseHeld } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { z } from "zod";
 import { vaultProvider } from "../providers/credential/configured.js";
 import { persistPreparedSecret } from "../secrets/secret-persistence.js";

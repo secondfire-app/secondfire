@@ -12,15 +12,15 @@ import {
   UserDevices,
   unwrapEnvFromKeyManager,
   userDeviceForwardSecret,
-} from "@rakazo/adapters";
-import { resolveMeetingSigningKey } from "@rakazo/core/node/secrets-guard";
+} from "@secondfire/adapters";
+import { resolveMeetingSigningKey } from "@secondfire/core/node/secrets-guard";
 import {
   createDb,
   createThreadEvents,
   installAuditEventStore,
   installSecurityEventStore,
   runAsSystem,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { setAccountActive } from "../account/account-status.js";
 import { loadEnv } from "../env.js";
 

@@ -1,5 +1,5 @@
 import { i18n } from "@lingui/core";
-import type { McpServerConnection } from "@rakazo/contracts";
+import type { McpServerConnection } from "@secondfire/contracts";
 import { pluginCategoryName } from "./plugin-category-messages.js";
 
 /**

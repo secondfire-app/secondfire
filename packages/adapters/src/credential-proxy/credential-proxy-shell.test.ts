@@ -4,12 +4,12 @@ import type {
   ComputerRef,
   CredentialProxyProvider,
   ProcessEvent,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   CredentialProxyPaused,
   CredentialProxyRefused,
   CredentialProxyWrongKind,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RunContext } from "../runs/assembly/run-context.js";
 import { credentialProxyEnvironment, credentialProxySession } from "./credential-proxy-shell.js";

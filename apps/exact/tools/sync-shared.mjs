@@ -2,47 +2,47 @@
 //
 // Exact type-checks a data module against `.d.ts` files only, and traces every import it
 // resolves, so the packages' source (hundreds of modules) is turned into a few files:
-//   live-thread.js    the live-thread reducers of `@rakazo/core`, bundled, with live-thread.d.ts
-//   avatar-art.js     the still bot avatar, group avatar and chat colours of `@rakazo/core`, with avatar-art.d.ts
-//   app-catalog.js    the app catalog's ordering, state and naming of `@rakazo/core`, with app-catalog.d.ts
-//   thread-cards.js   how `@rakazo/core` reads questions, tool work, failed runs, message actions and replies, with thread-cards.d.ts
-//   routine-presets.js  the routine schedules, drafts and run history of `@rakazo/core`, with routine-presets.d.ts
-//   bot-model.js     a bot's model and thinking choices from `@rakazo/core`, with bot-model.d.ts
-//   model-providers.js how `@rakazo/core` groups model choices by provider, with model-providers.d.ts
+//   live-thread.js    the live-thread reducers of `@secondfire/core`, bundled, with live-thread.d.ts
+//   avatar-art.js     the still bot avatar, group avatar and chat colours of `@secondfire/core`, with avatar-art.d.ts
+//   app-catalog.js    the app catalog's ordering, state and naming of `@secondfire/core`, with app-catalog.d.ts
+//   thread-cards.js   how `@secondfire/core` reads questions, tool work, failed runs, message actions and replies, with thread-cards.d.ts
+//   routine-presets.js  the routine schedules, drafts and run history of `@secondfire/core`, with routine-presets.d.ts
+//   bot-model.js     a bot's model and thinking choices from `@secondfire/core`, with bot-model.d.ts
+//   model-providers.js how `@secondfire/core` groups model choices by provider, with model-providers.d.ts
 //   model-connection-form.js, model-settings-form.js, model-role-settings.js, model-probe.js,
 //   model-oauth.js, model-connection-error.js  the model connection, model settings, model role
-//                    and subscription sign-in helpers of `@rakazo/core`, each with its .d.ts
-//   model-backups.js, openai-compatible-ui.js, model-connections.js, model-provider.js  how `@rakazo/contracts` names
+//                    and subscription sign-in helpers of `@secondfire/core`, each with its .d.ts
+//   model-backups.js, openai-compatible-ui.js, model-connections.js, model-provider.js  how `@secondfire/contracts` names
 //                    model choices and connections and reads hosted OpenAI-compatible presets
-//   signup-policy.js  whether a sign-up of `@rakazo/core` waits for the person to confirm their email, with signup-policy.d.ts
-//   chat-snooze.js   when a snoozed chat wakes and the snooze presets of `@rakazo/core`, with chat-snooze.d.ts
-//   bot-sections.js  how `@rakazo/core` groups a chat list into pinned chats and sections, with bot-sections.d.ts
-//   organizations.js who may manage an organization, and who an address typed into a Space's invite is, from `@rakazo/core`
-//   action-approval.js the approval rule labels, choices and effects of `@rakazo/core`, with action-approval.d.ts
-//   room-settings.js how `@rakazo/core` reads and changes a team-chat room's listening and automated senders
-//   spending.js      how `@rakazo/core` reads and shows a spending limit's amount, with spending.d.ts
-//   search.js        how `@rakazo/core` keys, dedupes and previews Space search results, with search.d.ts
-//   bot-templates.js the apps a bot template works with, from `@rakazo/core`, with bot-templates.d.ts
-//   open-work-list.js which of a bot's open work its settings show, from `@rakazo/core`, with open-work-list.d.ts
-//   artifact-sandbox.js, review.js, page-links.js  how `@rakazo/core` builds a page's sandboxed document and
+//   signup-policy.js  whether a sign-up of `@secondfire/core` waits for the person to confirm their email, with signup-policy.d.ts
+//   chat-snooze.js   when a snoozed chat wakes and the snooze presets of `@secondfire/core`, with chat-snooze.d.ts
+//   bot-sections.js  how `@secondfire/core` groups a chat list into pinned chats and sections, with bot-sections.d.ts
+//   organizations.js who may manage an organization, and who an address typed into a Space's invite is, from `@secondfire/core`
+//   action-approval.js the approval rule labels, choices and effects of `@secondfire/core`, with action-approval.d.ts
+//   room-settings.js how `@secondfire/core` reads and changes a team-chat room's listening and automated senders
+//   spending.js      how `@secondfire/core` reads and shows a spending limit's amount, with spending.d.ts
+//   search.js        how `@secondfire/core` keys, dedupes and previews Space search results, with search.d.ts
+//   bot-templates.js the apps a bot template works with, from `@secondfire/core`, with bot-templates.d.ts
+//   open-work-list.js which of a bot's open work its settings show, from `@secondfire/core`, with open-work-list.d.ts
+//   artifact-sandbox.js, review.js, page-links.js  how `@secondfire/core` builds a page's sandboxed document and
 //                    reads what it posts, a page review's comments, and which page card is the newest
-//   ui-locale.js     the app languages `@rakazo/core` names for language pickers, with ui-locale.d.ts
-//   device-timezone.js how `@rakazo/core` reads and compares the device's timezone, with device-timezone.d.ts
-//   password-policy.js the password length limits of `@rakazo/core`, with password-policy.d.ts
-//   first-bot.js     when `@rakazo/core` asks the server for a new account's first bot, with first-bot.d.ts
-//   auth.js          the sign-in buttons a server lists, from `@rakazo/contracts`
-//   signup-survey.js the signup survey's choices and answers, from `@rakazo/contracts`
-//   labs.js          the Labs features an account opts into, from `@rakazo/contracts`
-//   vault.js         the Vault's bot access, save and import rules of `@rakazo/core`, with vault.d.ts
-//   agent-import-reader.js how `@rakazo/core` reads an agent's backup or export on this device
-//   bot.js           a bot's name and description limits from `@rakazo/contracts`
+//   ui-locale.js     the app languages `@secondfire/core` names for language pickers, with ui-locale.d.ts
+//   device-timezone.js how `@secondfire/core` reads and compares the device's timezone, with device-timezone.d.ts
+//   password-policy.js the password length limits of `@secondfire/core`, with password-policy.d.ts
+//   first-bot.js     when `@secondfire/core` asks the server for a new account's first bot, with first-bot.d.ts
+//   auth.js          the sign-in buttons a server lists, from `@secondfire/contracts`
+//   signup-survey.js the signup survey's choices and answers, from `@secondfire/contracts`
+//   labs.js          the Labs features an account opts into, from `@secondfire/contracts`
+//   vault.js         the Vault's bot access, save and import rules of `@secondfire/core`, with vault.d.ts
+//   agent-import-reader.js how `@secondfire/core` reads an agent's backup or export on this device
+//   bot.js           a bot's name and description limits from `@secondfire/contracts`
 //   import-setup.js, tool-activity.js  the checklist an imported agent's chat keeps, and when it is retired
-//   network-host.js  the server address validation from `@rakazo/contracts`
-//   groups.js        a group's member limits and default name from `@rakazo/contracts`
-//   bot-email.js     how `@rakazo/contracts` suggests and checks a bot's email address name
-//   bot-memory.js    which of a bot's memory notes `@rakazo/contracts` counts as empty or deletable
-//   vault-items.js, vault-import.js, bot-secrets.js  the Vault's kinds, CSV import and saved values from `@rakazo/contracts`
-//   contracts.d.ts    the types of `@rakazo/contracts` (types only: import them with `import type`)
+//   network-host.js  the server address validation from `@secondfire/contracts`
+//   groups.js        a group's member limits and default name from `@secondfire/contracts`
+//   bot-email.js     how `@secondfire/contracts` suggests and checks a bot's email address name
+//   bot-memory.js    which of a bot's memory notes `@secondfire/contracts` counts as empty or deletable
+//   vault-items.js, vault-import.js, bot-secrets.js  the Vault's kinds, CSV import and saved values from `@secondfire/contracts`
+//   contracts.d.ts    the types of `@secondfire/contracts` (types only: import them with `import type`)
 // Every declaration points into types.d.ts, where each source module is one ambient module.
 // Run it with `bun run shared` after a change under packages/contracts or packages/core.
 import { spawnSync } from "node:child_process";
@@ -81,7 +81,7 @@ const CODE = {
   "agent-import": "contracts/src/integrations/agent-import",
   "agent-import-reader": "core/src/agent-import/index",
   "agent-import-document": "core/src/agent-import/document",
-  "agent-import-rakazo-export": "core/src/agent-import/rakazo-export",
+  "agent-import-secondfire-export": "core/src/agent-import/rakazo-export",
   "agent-import-selection": "core/src/agent-import/selection",
   "import-setup": "core/src/agent-import/setup",
   "tool-activity": "core/src/runs/tool-activity",
@@ -171,8 +171,8 @@ for (const file of globSync("{contracts,core}/src/**/*.d.ts", { cwd: packages })
 
 /** The ambient module a specifier written in `from` names, or the specifier itself for an installed package. */
 function moduleId(from, specifier) {
-  if (specifier === "@rakazo/contracts") return `${SCOPE}/${ENTRIES.contracts}`;
-  const contractsEntry = specifier.match(/^@rakazo\/contracts\/(.+)$/)?.[1];
+  if (specifier === "@secondfire/contracts") return `${SCOPE}/${ENTRIES.contracts}`;
+  const contractsEntry = specifier.match(/^@secondfire\/contracts\/(.+)$/)?.[1];
   if (contractsEntry && CODE[contractsEntry]) return `${SCOPE}/${CODE[contractsEntry]}`;
   if (!specifier.startsWith(".")) return specifier;
   return `${SCOPE}/${posix.join(posix.dirname(from), specifier).replace(/\.(js|ts)$/, "")}`;

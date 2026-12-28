@@ -1,4 +1,4 @@
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@rakazo/ui-web";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@secondfire/ui-web";
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId } from "react";

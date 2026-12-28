@@ -1,7 +1,7 @@
 import net from "node:net";
 import path from "node:path";
-import { POINT_ASK_EVENT, POINT_ASK_PID, pointAskChord } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging";
+import { POINT_ASK_EVENT, POINT_ASK_PID, pointAskChord } from "@secondfire/contracts";
+import { bestEffort } from "@secondfire/logging";
 import type { LinuxDesktop } from "./linux.js";
 import { SWAY_RUN as RUN_COMMAND, swayMessage, swayReader } from "./linux.js";
 

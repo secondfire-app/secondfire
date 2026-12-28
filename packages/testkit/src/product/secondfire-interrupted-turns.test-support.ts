@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { DestinationEmulator } from "@rakazo/adapters";
-import type { createApp } from "@rakazo/api/app";
-import { approvalEffectKey } from "@rakazo/core/node/approval-effect-key";
-import { runAsSystem } from "@rakazo/db";
+import { DestinationEmulator } from "@secondfire/adapters";
+import type { createApp } from "@secondfire/api/app";
+import { approvalEffectKey } from "@secondfire/core/node/approval-effect-key";
+import { runAsSystem } from "@secondfire/db";
 import { expect } from "vitest";
 import { discardBotIntroFromCreate } from "../discard-bot-intro.js";
 import { sessionCookieHeader } from "../index.js";
@@ -69,7 +69,7 @@ export async function startInterruptedTurns(
   const headers = { "content-type": "application/json", origin: "http://127.0.0.1:5173" };
   const destination = new DestinationEmulator();
   const dir = mkdtempSync(path.join(tmpdir(), "secondfire-interrupted-"));
-  const app = await import("@rakazo/api/app");
+  const app = await import("@secondfire/api/app");
   const handles = await app.createApp({
     databaseUrl,
     realtimeDatabaseUrl: databaseUrl,

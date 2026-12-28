@@ -7,23 +7,23 @@ import type {
   MessagingSendRequest,
   MessagingSendResult,
   MessagingSurface,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   MESSAGING_SEND_MAX_ATTEMPTS,
   messagingReplyJob,
   messagingReplyJobKey,
   messagingSendJobKey,
   RetryJobLaterError,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   BOT_MESSAGE_MAX_HOPS,
   CHAT_APP_ASK_NOTE,
   CHAT_APP_TAKEOVER_NOTE,
   TAKEOVER_COMPUTER_PENDING_STATE,
-} from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { SpaceDeletionInProgressError } from "@rakazo/db";
+} from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import { SpaceDeletionInProgressError } from "@secondfire/db";
 import type { Adapter } from "chat";
 import { markdownToPlainText } from "chat";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -4120,7 +4120,7 @@ describe("reply-only, window, eligibility, paused sends and early receipts", () 
     ]);
     expect(await t.delivery.allowsUnsolicitedDirect("sendblue")).toBe(false);
 
-    // Unsolicited bot_message stays in Rakazo.
+    // Unsolicited bot_message stays in Secondfire.
     addRun(t.world, {
       id: "run-bot",
       trigger: "bot_message",

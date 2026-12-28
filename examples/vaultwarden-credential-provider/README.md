@@ -1,8 +1,8 @@
 # Bitwarden and Vaultwarden credential provider
 
 A self-hosted [external credential provider](../../docs/external-credentials.md) gateway for
-**Vaultwarden** and **Bitwarden** speaking Rakazo's `ecp1` protocol. It runs next to your
-Vaultwarden CLI sessions, keeps vault decryption keys and session tokens out of Rakazo, and
+**Vaultwarden** and **Bitwarden** speaking Secondfire's `ecp1` protocol. It runs next to your
+Vaultwarden CLI sessions, keeps vault decryption keys and session tokens out of Secondfire, and
 enforces per-bot **read-only (`ro`)** or **read-write (`rw`)** access across multiple
 Vaultwarden accounts and Organization Collections.
 
@@ -12,7 +12,7 @@ packages.
 ## Share one collection from Settings
 
 Use a dedicated Password Manager account that can read **only the collections you would share**.
-The paired Rakazo user can see their names and choose any one of them. The CLI may return
+The paired Secondfire user can see their names and choose any one of them. The CLI may return
 passwords even when the Bitwarden app hides them. It does not consistently report that
 restriction. Give the dedicated account access only to logins whose passwords may be shared.
 Use a private host account and a separate CLI profile for each gateway. Keep its files, CLI profile and terminal away from bot computers.
@@ -44,7 +44,7 @@ Use HTTPS sites with default, domain or host matching. The gateway skips exact, 
 regular expression and never-match rules because it receives only the site's origin. Bots can fill username, password and
 authenticator code at a listed origin. Custom fields are excluded. The gateway forces a full sync before
 each catalog, fill and code request. Closed or locked sessions stop fills. Refresh the catalog
-after a change or let Rakazo refresh it on the next stale vault read. If the full catalog
+after a change or let Secondfire refresh it on the next stale vault read. If the full catalog
 exceeds 500 items or the encrypted response exceeds 64 KB, use a smaller collection.
 
 To restart, unlock the same profile and run the same `share` command. To change the grant,
@@ -54,14 +54,14 @@ below for multiple accounts, custom fields, site restrictions or writes.
 
 ## Security model
 
-- **No Vaultwarden credentials in Rakazo:** Rakazo only holds an `ecp1` pairing key and opaque
-  item references (`<accountId>__<itemUuid>`). Passwords and TOTP keys never enter Rakazo's
+- **No Vaultwarden credentials in Secondfire:** Secondfire only holds an `ecp1` pairing key and opaque
+  item references (`<accountId>__<itemUuid>`). Passwords and TOTP keys never enter Secondfire's
   database or the model context.
 - **No secrets in `config.json` or `argv`:** `config.json` only names the environment variable
   holding each account's `BW_SESSION`. Each `bw` invocation receives only its own account's
   `BW_SESSION`, `BITWARDENCLI_APPDATA_DIR`, and optional `NODE_EXTRA_CA_CERTS`; new logins on
   `POST /v1/save` are piped over `stdin`, never passed on the command line.
-- **Per-bot RBAC (`ro` / `rw`):** Rules bind Rakazo bot IDs to specific Vaultwarden accounts,
+- **Per-bot RBAC (`ro` / `rw`):** Rules bind Secondfire bot IDs to specific Vaultwarden accounts,
   Collections, and optional HTTPS site allowlists. A `ro` bot can fill logins and TOTP codes but
   is refused (`403`) on `POST /v1/save`.
 - **Run under its own OS user:** Run this gateway as a dedicated system user so bot computers and
@@ -106,9 +106,9 @@ Edit `config.json`:
 
 - `accounts`: each entry has a unique `id` (`[A-Za-z0-9-]{1,32}`), `server`, `sessionEnv`, and
   optional `dataDir` and `caCertFile`.
-- `rules`: each entry binds an `account` and `bots` (`"any"` or a list of Rakazo bot IDs) with:
+- `rules`: each entry binds an `account` and `bots` (`"any"` or a list of Secondfire bot IDs) with:
   - `mode`: `"ro"` (fill logins and TOTP codes only) or `"rw"` (also allows `generate_secret` to
-    save new logins via `POST /v1/save`). Once any rule is `rw`, Rakazo sends every bot's new
+    save new logins via `POST /v1/save`). Once any rule is `rw`, Secondfire sends every bot's new
     logins to this gateway, so a bot without a matching `rw` rule cannot create logins at all.
   - `collections` (optional): restrict access to specific Vaultwarden Organization Collection IDs.
     **Omitting it allows every collection the account can see**, so set it on any account that
@@ -132,11 +132,11 @@ node gateway.ts check
 stops the gateway instead of quietly serving that vault. Rule changes apply to the next request;
 account changes are refused until you restart the gateway, so it can check them again.
 
-## 3. Pair and connect Rakazo
+## 3. Pair and connect Secondfire
 
-1. Set `RAKAZO_CREDENTIAL_PROVIDER_ORIGINS` on the Rakazo API and worker and restart them (for
+1. Set `RAKAZO_CREDENTIAL_PROVIDER_ORIGINS` on the Secondfire API and worker and restart them (for
    example `http://127.0.0.1:8787`, or `http://host.docker.internal:8787` from Docker).
-2. In Rakazo, open **Settings → Vault → Credential providers**, connect that origin, and choose
+2. In Secondfire, open **Settings → Vault → Credential providers**, connect that origin, and choose
    **Pair**.
 3. Run `node gateway.ts pair` and paste the `ecp1....` pairing string.
 4. Start the gateway (pass `--replay ./replay.json` to persist replay protection across restarts):
@@ -145,7 +145,7 @@ account changes are refused until you restart the gateway, so it can check them 
 node gateway.ts serve --replay ./replay.json
 ```
 
-5. In Rakazo, choose **Refresh items**. Mirrored logins appear in your Vault without storing any
+5. In Secondfire, choose **Refresh items**. Mirrored logins appear in your Vault without storing any
    passwords, and you can additionally limit individual items to specific bots in Vault settings.
 
 ## Options
@@ -155,7 +155,7 @@ node gateway.ts serve --replay ./replay.json
 | `--config <path>`       | `./config.json`  | Account and per-bot policy file (rules re-read per request)                  |
 | `--pairing <path>`      | `./pairing.json` | Paired `ecp1` key file (`0600`)                                              |
 | `--replay <path>`       | _(in-memory)_    | Persists the highest accepted timestamp across restarts                      |
-| `--host <addr>`         | `127.0.0.1`      | Listen address (use Docker bridge IP if Rakazo runs in Docker on Linux)      |
+| `--host <addr>`         | `127.0.0.1`      | Listen address (use Docker bridge IP if Secondfire runs in Docker on Linux)  |
 | `--port <num>`          | `8787`           | Listen port                                                                  |
 | `--bw <path>`           | `bw`             | Path to the Bitwarden CLI binary                                             |
 | `--sync-interval <sec>` | `300`            | Minimum seconds between `bw sync` calls per account (`0` disables auto-sync) |

@@ -1,5 +1,5 @@
-import { emailMatchesAllowedDomains } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import { emailMatchesAllowedDomains } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import type { AuditEventInput, AuditEventTx } from "../account/audit-events.js";
 import { spaceCreationOptions } from "../account/bootstrap-user.js";
 import type { PrismaClient } from "../database/client.js";

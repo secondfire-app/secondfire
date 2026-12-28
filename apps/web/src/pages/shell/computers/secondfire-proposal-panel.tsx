@@ -1,15 +1,19 @@
 import { t } from "@lingui/core/macro";
-import { computerIdFor, useBotProposal, useEngineCard } from "@rakazo/chat-ui/command-preview";
-import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
+import { computerIdFor, useBotProposal, useEngineCard } from "@secondfire/chat-ui/command-preview";
+import type {
+  ComputerProposal,
+  ComputerProposalAnswer,
+  ComputerStatus,
+} from "@secondfire/contracts";
 import {
   cardSummary,
   freefallAlwaysLabel,
   freefallMessages,
   freefallPreview,
   temporaryLabel,
-} from "@rakazo/i18n/secondfire-freefall-actions";
-import { bestEffort } from "@rakazo/logging/best-effort";
-import { Button } from "@rakazo/ui-web";
+} from "@secondfire/i18n/secondfire-freefall-actions";
+import { bestEffort } from "@secondfire/logging/best-effort";
+import { Button } from "@secondfire/ui-web";
 import { Check, ChevronDown, ChevronUp, Square } from "lucide-react";
 import { useState } from "react";
 import { Notice } from "../../../components/Notice";

@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from "node:crypto";
-import type { AdapterContext } from "@rakazo/adapter-kit";
+import type { AdapterContext } from "@secondfire/adapter-kit";
 import type { MemoryDependencies } from "./organization-memory.js";
 import { loadMemoryCredential, saveMemoryCredential } from "./organization-memory.js";
 

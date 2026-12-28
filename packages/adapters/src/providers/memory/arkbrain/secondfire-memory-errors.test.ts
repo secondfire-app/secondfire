@@ -1,5 +1,5 @@
-import type { AdapterContext, MemoryStore } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { AdapterContext, MemoryStore } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
 import { expect, it, vi } from "vitest";
 import { RoutingMemoryStore } from "../../../memory/routing-memory-store.js";
 import { MemoryStoreUnavailableError } from "../../../memory/secondfire-memory-errors.js";

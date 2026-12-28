@@ -1,4 +1,4 @@
-import { refreshQueriesAfterSignal } from "@rakazo/core";
+import { refreshQueriesAfterSignal } from "@secondfire/core";
 import type { QueryFilters } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 import { useSpaceChanges } from "../api/roster-signals";

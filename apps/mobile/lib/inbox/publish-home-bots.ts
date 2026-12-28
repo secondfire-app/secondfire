@@ -1,4 +1,4 @@
-import { homeBots, isUnauthorizedError } from "@rakazo/core";
+import { homeBots, isUnauthorizedError } from "@secondfire/core";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import {
   captureApiRequestContext,

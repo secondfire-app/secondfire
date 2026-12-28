@@ -1,7 +1,7 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { useAppConnectAccount } from "@rakazo/chat-ui/hooks";
-import type { MessageBlock } from "@rakazo/contracts";
+import { useAppConnectAccount } from "@secondfire/chat-ui/hooks";
+import type { MessageBlock } from "@secondfire/contracts";
 import {
   appConnectedInput,
   appConnectRequest,
@@ -11,10 +11,10 @@ import {
   mcpPresetInstallInput,
   waitForDeviceFlow,
   waitForSignIn,
-} from "@rakazo/core";
-import { localizeSecondfireIntegrationCopy } from "@rakazo/i18n/plugin-catalog"; // SECONDFIRE: translations
-import { bestEffort } from "@rakazo/logging/best-effort";
-import { fontWeight, typeScale } from "@rakazo/ui-tokens";
+} from "@secondfire/core";
+import { localizeSecondfireIntegrationCopy } from "@secondfire/i18n/plugin-catalog"; // SECONDFIRE: translations
+import { bestEffort } from "@secondfire/logging/best-effort";
+import { fontWeight, typeScale } from "@secondfire/ui-tokens";
 import * as Clipboard from "expo-clipboard";
 import { useEffect, useRef, useState } from "react";
 import type { ViewProps } from "react-native";

@@ -1,10 +1,10 @@
 import { isDeepStrictEqual } from "node:util";
-import type { RealtimeFanout } from "@rakazo/adapter-kit";
-import { deadlineSignal } from "@rakazo/core";
-import type { HeldLease } from "@rakazo/db";
-import { assertLeaseHeld, LeaseHeldError, Prisma, runAsSystem, withLease } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
-import { pilotEnabled } from "@rakazo/secondfire/runtime";
+import type { RealtimeFanout } from "@secondfire/adapter-kit";
+import { deadlineSignal } from "@secondfire/core";
+import type { HeldLease } from "@secondfire/db";
+import { assertLeaseHeld, LeaseHeldError, Prisma, runAsSystem, withLease } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
+import { pilotEnabled } from "@secondfire/secondfire/runtime";
 import * as z from "zod";
 import { lockArkbrainMemberWrites } from "./arkbrain-access.js";
 import { seedOrganizationBotMemory } from "./arkbrain-bot-seeds.js";

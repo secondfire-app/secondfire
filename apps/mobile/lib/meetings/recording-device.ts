@@ -1,8 +1,8 @@
 import { t } from "@lingui/core/macro";
-import type { MeetingBot, MeetingDevice } from "@rakazo/chat-ui/in-person-meeting";
-import { VOICE_LIVE_SAMPLE_RATE } from "@rakazo/contracts/voice-live";
-import type { RecordingStore } from "@rakazo/core";
-import { bytesToBase64, ClientError } from "@rakazo/core";
+import type { MeetingBot, MeetingDevice } from "@secondfire/chat-ui/in-person-meeting";
+import { VOICE_LIVE_SAMPLE_RATE } from "@secondfire/contracts/voice-live";
+import type { RecordingStore } from "@secondfire/core";
+import { bytesToBase64, ClientError } from "@secondfire/core";
 import { Directory, File, FileMode, Paths } from "expo-file-system";
 import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";

@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { useLatestGate, useTimeout } from "@rakazo/chat-ui/hooks";
-import { botColors, typeScale } from "@rakazo/ui-tokens";
+import { useLatestGate, useTimeout } from "@secondfire/chat-ui/hooks";
+import { botColors, typeScale } from "@secondfire/ui-tokens";
 import type { NativeStackNavigationProp } from "expo-router";
 import { useFocusEffect, useNavigation, useRouter } from "expo-router";
 import type { ReactElement } from "react";

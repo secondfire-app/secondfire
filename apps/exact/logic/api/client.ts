@@ -1,5 +1,5 @@
-import type { RpcInput, RpcOutput, RpcPath } from "@rakazo/contracts";
-import { isLoopbackAddress, normalizeServerUrl } from "@rakazo/contracts/network-host";
+import type { RpcInput, RpcOutput, RpcPath } from "@secondfire/contracts";
+import { isLoopbackAddress, normalizeServerUrl } from "@secondfire/contracts/network-host";
 import type { Store } from "../../app.contract.d.ts";
 
 /** Names kept in the platform's secret store; each needs a `secret.keep` grant. */

@@ -1,5 +1,5 @@
 {
-  "name": "@rakazo/mobile",
+  "name": "@secondfire/mobile",
   "version": "0.1.0",
   "license": "Apache-2.0",
   "main": "index.ts",
@@ -38,12 +38,12 @@
     "@expo/ui": "58.1.1",
     "@lingui/core": "6.13.0",
     "@lingui/react": "6.13.0",
-    "@rakazo/chat-ui": "workspace:*",
-    "@rakazo/contracts": "workspace:*",
-    "@rakazo/core": "workspace:*",
-    "@rakazo/i18n": "workspace:*",
-    "@rakazo/logging": "workspace:*",
-    "@rakazo/ui-tokens": "workspace:*",
+    "@secondfire/chat-ui": "workspace:*",
+    "@secondfire/contracts": "workspace:*",
+    "@secondfire/core": "workspace:*",
+    "@secondfire/i18n": "workspace:*",
+    "@secondfire/logging": "workspace:*",
+    "@secondfire/ui-tokens": "workspace:*",
     "@react-native-vector-icons/ionicons": "13.1.4",
     "@react-native-vector-icons/material-design-icons": "13.1.4",
     "@ronradtke/react-native-markdown-display": "9.0.3",
@@ -96,7 +96,7 @@
     "react-native-webview": "14.0.1",
     "react-native-worklets": "0.13.0",
     "zod": "4.6.7",
-    "@rakazo/secondfire-brand": "workspace:*"
+    "@secondfire/secondfire-brand": "workspace:*"
   },
   "devDependencies": {
     "@lingui/babel-plugin-lingui-macro": "6.13.0",

@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { McpServer } from "@rakazo/contracts";
-import { canReuseMcpOAuthClient } from "@rakazo/core";
+import type { McpServer } from "@secondfire/contracts";
+import { canReuseMcpOAuthClient } from "@secondfire/core";
 import {
   Button,
   Field,
@@ -9,8 +9,8 @@ import {
   FieldTitle,
   Input,
   SectionHeading,
-} from "@rakazo/ui-web";
-import { Disclosure } from "@rakazo/ui-web/components/ui/disclosure";
+} from "@secondfire/ui-web";
+import { Disclosure } from "@secondfire/ui-web/components/ui/disclosure";
 import { ArrowLeft } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import type { McpServerDraft } from "./McpServerForm";

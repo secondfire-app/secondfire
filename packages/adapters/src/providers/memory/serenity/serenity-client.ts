@@ -6,9 +6,9 @@ import {
   isCloudMetadataAddress,
   isLocalhostOrLoopbackIp,
   isNonPublicAddress,
-} from "@rakazo/contracts";
-import { cancelResponseBody, deadlineSignal } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { cancelResponseBody, deadlineSignal } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import { Agent } from "undici";
 import {
   redactConnectorPayload,

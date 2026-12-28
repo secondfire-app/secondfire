@@ -1,8 +1,8 @@
 # Blood Bot
 
-**Pre-alpha.** [Blood](https://blood-lang.org/) is itself in early pre-alpha. This experiment tests whether we can build a native Rakazo client in Blood. Use a disposable account.
+**Pre-alpha.** [Blood](https://blood-lang.org/) is itself in early pre-alpha. This experiment tests whether we can build a native Secondfire client in Blood. Use a disposable account.
 
-The macOS app uses Blood’s native UI and Metal. It talks to the same Rakazo API as the other clients. You can create bots, chat, connect apps and take control of a bot’s remote computer.
+The macOS app uses Blood’s native UI and Metal. It talks to the same Secondfire API as the other clients. You can create bots, chat, connect apps and take control of a bot’s remote computer.
 
 ## Run locally
 
@@ -18,18 +18,18 @@ Choose **Sign in with demo account**. The launcher starts a temporary database a
 
 - `pnpm blood-bot:verify` runs the Blood tests and captures screenshots of the native client.
 - `pnpm blood-bot:showcase --never-ask` runs a scripted demo with simulated Gmail and a test computer.
-- `pnpm blood-bot:cloud` connects to a real Rakazo account. Actions can change data and incur charges. Cloud mode uses macOS curl for HTTPS and starts signed out.
+- `pnpm blood-bot:cloud` connects to a real Secondfire account. Actions can change data and incur charges. Cloud mode uses macOS curl for HTTPS and starts signed out.
 
 ## Benchmarks
 
 Local measurements on an Apple M4 Pro running macOS 27.2.1. Lower is better.
 
-| Median                       | Blood Bot | Rakazo Electron 0.34.0 | Exact alpha |
-| ---------------------------- | --------: | ---------------------: | ----------: |
-| App size on disk             |    17 MiB |                635 MiB |     105 MiB |
-| Memory while switching chats |   178 MiB |                675 MiB |     249 MiB |
-| Idle memory                  |    70 MiB |                306 MiB |     227 MiB |
-| CPU time for 100 switches    |    0.82 s |                 6.65 s |     41.93 s |
+| Median                       | Blood Bot | Secondfire Electron 0.34.0 | Exact alpha |
+| ---------------------------- | --------: | -------------------------: | ----------: |
+| App size on disk             |    17 MiB |                    635 MiB |     105 MiB |
+| Memory while switching chats |   178 MiB |                    675 MiB |     249 MiB |
+| Idle memory                  |    70 MiB |                    306 MiB |     227 MiB |
+| CPU time for 100 switches    |    0.82 s |                     6.65 s |     41.93 s |
 
 Three runs per client, alternating between an empty chat and a 100-message chat. Memory is the physical footprint of the client process tree. CPU time includes automation overhead. Exact used a development build with extra view inspection and unsuccessful billing requests. These builds differ in features and drivers.
 
@@ -37,12 +37,12 @@ A separate test after adding conversation caching sampled the visible transcript
 
 ### Reproduce the resource benchmark
 
-Install Rakazo in `/Applications`, leave port 5173 free and run `pnpm blood-bot:benchmark`. Results go to `test-report/blood-bot/`. The runner measures resource use and driver readiness. It does not sample the screen.
+Install Secondfire in `/Applications`, leave port 5173 free and run `pnpm blood-bot:benchmark`. Results go to `test-report/blood-bot/`. The runner measures resource use and driver readiness. It does not sample the screen.
 
 To include [Exact](../exact/), follow its setup instructions, leave port 3100 free and run
 
 ```sh
 (cd apps/exact && bun run shared && RAKAZO_API_URL=http://127.0.0.1:3100 EXACT_IDENTITY=- bun exact.mjs mac)
-export EXACT_MAC_BIN="$(find "$PWD/apps/exact/target/clients" -path '*/MacOS/Rakazo Exact' -type f -print -quit)"
+export EXACT_MAC_BIN="$(find "$PWD/apps/exact/target/clients" -path '*/MacOS/Secondfire Exact' -type f -print -quit)"
 pnpm blood-bot:benchmark --exact
 ```

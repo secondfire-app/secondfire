@@ -1,4 +1,4 @@
-import { BACKGROUND_HELPER_TRIGGER, runStatusSources } from "@rakazo/core";
+import { BACKGROUND_HELPER_TRIGGER, runStatusSources } from "@secondfire/core";
 import type { Prisma } from "../database/client.js";
 import { clearEndedRunState } from "./run-secrets.js";
 

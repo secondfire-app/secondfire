@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
-import type { TransactionalEmail } from "@rakazo/adapter-kit";
-import { IDENTITY_CONFIRMATION_REQUIRED } from "@rakazo/contracts";
-import type * as Db from "@rakazo/db";
+import type { TransactionalEmail } from "@secondfire/adapter-kit";
+import { IDENTITY_CONFIRMATION_REQUIRED } from "@secondfire/contracts";
+import type * as Db from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import type { WebAliasAuthPolicy } from "./index.js";
 import { createAuth } from "./index.js";
@@ -30,7 +30,7 @@ vi.mock("better-auth/adapters/prisma", async () => {
   };
 });
 
-vi.mock("@rakazo/db", async (original) => ({
+vi.mock("@secondfire/db", async (original) => ({
   ...(await original<typeof Db>()),
   bootstrapSessionSpace: vi.fn(async () => ({ spaceId: "space-1" })),
   leaveInvitedSpaces: vi.fn(async () => ({ ownedOrganizationIds: [] })),

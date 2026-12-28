@@ -1,5 +1,5 @@
-import type { PrismaClient } from "@rakazo/db";
-import { runAsTenant } from "@rakazo/db";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsTenant } from "@secondfire/db";
 import type { Context } from "hono";
 import * as z from "zod";
 import type { PilotActor } from "../data-levels.js";

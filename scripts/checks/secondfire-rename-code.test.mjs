@@ -15,7 +15,7 @@ const computer = "infra/sandboxes/computer/koala-desktop/start-desktop";
 
 const before = {
   "packages/koala-pilot/package.json": `${JSON.stringify({
-    name: "@rakazo/koala-pilot",
+    name: "@secondfire/koala-pilot",
     exports: {
       "./memory/arkbrain-koala-memory": "./src/memory/arkbrain-koala-memory.ts",
       "./runtime": "./src/runtime.ts",
@@ -49,8 +49,8 @@ const before = {
     "",
   ].join("\n"),
   "apps/web/src/page.tsx": [
-    'import { readKoalaMemory } from "@rakazo/koala-pilot/memory/arkbrain-koala-memory";',
-    'import { koalaRuntime } from "@rakazo/koala-pilot/runtime";',
+    'import { readKoalaMemory } from "@secondfire/koala-pilot/memory/arkbrain-koala-memory";',
+    'import { koalaRuntime } from "@secondfire/koala-pilot/runtime";',
     'import { useKoalaPicker } from "koala-picker";',
     'import { KoalaFace } from "./koala-face";',
     "export function Page() {",
@@ -83,8 +83,8 @@ const before = {
     "",
   ].join("\n"),
   "apps/koala-pilot/package.json": `${JSON.stringify({
-    name: "@rakazo/koala-pilot-guide",
-    dependencies: { "@rakazo/koala-pilot": "workspace:*" },
+    name: "@secondfire/koala-pilot-guide",
+    dependencies: { "@secondfire/koala-pilot": "workspace:*" },
   })}\n`,
   "apps/koala-pilot/theme.json": "{}\n",
   "apps/koala-pilot/downloads.caddy": "file_server\n",
@@ -103,7 +103,7 @@ const before = {
     "",
     "  apps/koala-pilot:",
     "    dependencies:",
-    "      '@rakazo/koala-pilot':",
+    "      '@secondfire/koala-pilot':",
     "        specifier: workspace:*",
     "        version: link:../../packages/koala-pilot",
     "",
@@ -122,7 +122,7 @@ const before = {
 
 const after = {
   "packages/secondfire/package.json": `${JSON.stringify({
-    name: "@rakazo/secondfire",
+    name: "@secondfire/secondfire",
     exports: {
       "./memory/arkbrain-secondfire-memory": "./src/memory/arkbrain-secondfire-memory.ts",
       "./runtime": "./src/runtime.ts",
@@ -157,8 +157,8 @@ const after = {
     "",
   ].join("\n"),
   "apps/web/src/page.tsx": [
-    'import { readSecondfireMemory } from "@rakazo/secondfire/memory/arkbrain-secondfire-memory";',
-    'import { secondfireRuntime } from "@rakazo/secondfire/runtime";',
+    'import { readSecondfireMemory } from "@secondfire/secondfire/memory/arkbrain-secondfire-memory";',
+    'import { secondfireRuntime } from "@secondfire/secondfire/runtime";',
     'import { useKoalaPicker } from "koala-picker";',
     'import { SecondfireFace } from "./secondfire-face";',
     "export function Page() {",
@@ -191,8 +191,8 @@ const after = {
     "",
   ].join("\n"),
   "apps/secondfire/package.json": `${JSON.stringify({
-    name: "@rakazo/secondfire-guide",
-    dependencies: { "@rakazo/secondfire": "workspace:*" },
+    name: "@secondfire/secondfire-guide",
+    dependencies: { "@secondfire/secondfire": "workspace:*" },
   })}\n`,
   "apps/secondfire/theme.json": "{}\n",
   "apps/secondfire/downloads.caddy": "file_server\n",
@@ -211,7 +211,7 @@ const after = {
     "",
     "  apps/secondfire:",
     "    dependencies:",
-    "      '@rakazo/secondfire':",
+    "      '@secondfire/secondfire':",
     "        specifier: workspace:*",
     "        version: link:../../packages/secondfire",
     "",

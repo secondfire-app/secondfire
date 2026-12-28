@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { botAllowsUserComputer, withBotUserComputer } from "@rakazo/contracts";
+import { botAllowsUserComputer, withBotUserComputer } from "@secondfire/contracts";
 import { SettingsGroup, SettingsSwitch } from "../settings/settings-group";
 
 export function BotPermissionsGroup({

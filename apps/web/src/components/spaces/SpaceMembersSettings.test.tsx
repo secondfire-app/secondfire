@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import type { SpaceMembers } from "@rakazo/contracts";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+import type { SpaceMembers } from "@secondfire/contracts";
+import type { Deferred } from "@secondfire/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
@@ -26,7 +26,7 @@ const { rpc, toast } = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { error: vi.fn() }),
 }));
 
-vi.mock("@rakazo/ui-web", async (importOriginal) => {
+vi.mock("@secondfire/ui-web", async (importOriginal) => {
   const Plain = ({ children }: { children?: ReactNode }) => <>{children}</>;
   const PlainButton = ({
     variant: _variant,
@@ -36,7 +36,7 @@ vi.mock("@rakazo/ui-web", async (importOriginal) => {
     <button type="button" {...props} />
   );
   return {
-    ...(await importOriginal<typeof import("@rakazo/ui-web")>()),
+    ...(await importOriginal<typeof import("@secondfire/ui-web")>()),
     Badge: Plain,
     Button: PlainButton,
     SectionHeading: ({ children }: { children?: ReactNode }) => <h3>{children}</h3>,

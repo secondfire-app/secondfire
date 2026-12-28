@@ -1,16 +1,16 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { ArtifactStore, JobPublisher } from "@rakazo/adapter-kit";
+import type { ArtifactStore, JobPublisher } from "@secondfire/adapter-kit";
 import {
   BillingEmulator,
   ConnectorRegistry,
   GooglePlayBillingProvider,
   GooglePlayEmulator,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   billingAccountForOrganization,
@@ -19,7 +19,7 @@ import {
   FREE_MONTH_DAYS,
   keepOrganizationTrialUse,
   ownerHadTrial,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { deleteOrganization } from "../account/account-deletion.js";
 import { createBillingService, TRIAL_DAYS } from "./billing.js";
@@ -30,7 +30,7 @@ const dbTests = process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? descri
 /** One owner and their first two organizations, each addressed through its own space. */
 async function ownerWithOrganizations(prisma: PrismaClient, stamp: string, name: string) {
   const userId = `trial-owner-${name}-${stamp}`;
-  const email = `trial-owner-${name}-${stamp}@rakazo.test`;
+  const email = `trial-owner-${name}-${stamp}@secondfire.test`;
   await prisma.user.create({
     data: { id: userId, name: `Trial owner ${name}`, email, emailVerified: false },
   });

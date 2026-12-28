@@ -1,5 +1,5 @@
 import type { Models } from "@earendil-works/pi-ai";
-import { canonicalPiProviderId } from "@rakazo/contracts";
+import { canonicalPiProviderId } from "@secondfire/contracts";
 import { agentCli, agentCliModel } from "../cli-models/agent-clis.js";
 import {
   CLAUDE_CODE_PROVIDER_ID,

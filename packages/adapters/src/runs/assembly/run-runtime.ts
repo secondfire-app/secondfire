@@ -10,8 +10,8 @@ import type {
   MessagingSurface,
   SecretStore,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
-import type { LabFeature } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import type { LabFeature } from "@secondfire/contracts";
 import {
   attachmentCountFromEnv,
   availableChatApps,
@@ -22,17 +22,17 @@ import {
   phoneCallSettings,
   searchIntegrationCatalog,
   uploadSizeFromEnv,
-} from "@rakazo/core";
-import { resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/core";
+import { resolveEncryptionKey } from "@secondfire/core/node/secrets-guard";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   chatHistoryRetentionDays,
   createChatHistoryPruner,
   createRetentionPruner,
   createSecurityEventPruner,
   securityEventRetentionDays,
-} from "@rakazo/db";
-import { pilotRunArtifacts, pilotRuntimeWithPermissions } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: data-levels
+} from "@secondfire/db";
+import { pilotRunArtifacts, pilotRuntimeWithPermissions } from "@secondfire/secondfire/data-levels"; // SECONDFIRE: data-levels
 import { cliModelRuntime } from "../../cli-models/runtime.js";
 import { reconcileCloudAgents } from "../../cloud-agents/cloud-agent-service.js";
 import { browserEgressRouteIssuer } from "../../computers/browser-egress-run.js";

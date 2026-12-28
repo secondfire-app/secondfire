@@ -5,7 +5,7 @@ import type {
   AppTriggerSubscriptionResult,
   AppTriggerUnsubscribeInput,
   AppTriggerWebhookOutcome,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import type { VerifyWebhookInput } from "../../../triggers/trigger-helpers.js";
 import {
   buildDeliveryEvents,

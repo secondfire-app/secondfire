@@ -1,5 +1,10 @@
-import type { PilotFile } from "@rakazo/core";
-import { deadlineSignal, PILOT_FILE_MAX, PILOT_FILES_FOLDER, PILOT_FILES_MAX } from "@rakazo/core";
+import type { PilotFile } from "@secondfire/core";
+import {
+  deadlineSignal,
+  PILOT_FILE_MAX,
+  PILOT_FILES_FOLDER,
+  PILOT_FILES_MAX,
+} from "@secondfire/core";
 import type Docker from "dockerode";
 import { docker } from "../context.js";
 import { runFileHelper } from "../exec.js";

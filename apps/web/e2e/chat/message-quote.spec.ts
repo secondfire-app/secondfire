@@ -69,7 +69,7 @@ async function selectAndRelease(
 
 test("selecting a text span quotes it into a reply", async ({ page }, testInfo) => {
   const stamp = Date.now();
-  await signup(page, `quote-${stamp}@rakazo.test`, "password12", "Quote Tester");
+  await signup(page, `quote-${stamp}@secondfire.test`, "password12", "Quote Tester");
   await completeOnboarding(page);
 
   const transcript = page.getByTestId("transcript");
@@ -227,7 +227,7 @@ test("selecting a text span quotes it into a reply", async ({ page }, testInfo) 
 
 test("an armed reply survives the parent paging out of the transcript", async ({ page }) => {
   const stamp = Date.now();
-  await signup(page, `quote-evict-${stamp}@rakazo.test`, "password12", "Quote Tester");
+  await signup(page, `quote-evict-${stamp}@secondfire.test`, "password12", "Quote Tester");
   await completeOnboarding(page);
 
   const transcript = page.getByTestId("transcript");
@@ -312,7 +312,7 @@ test("an armed reply survives the parent paging out of the transcript", async ({
 
 test("triple-clicking the last paragraph of the latest reply quotes it", async ({ page }) => {
   const stamp = Date.now();
-  await signup(page, `quote-triple-${stamp}@rakazo.test`, "password12", "Quote Tester");
+  await signup(page, `quote-triple-${stamp}@secondfire.test`, "password12", "Quote Tester");
   await completeOnboarding(page);
 
   const composer = page.getByRole("combobox", { name: /Message/ });
@@ -335,7 +335,7 @@ test("triple-clicking the last paragraph of the latest reply quotes it", async (
 
 test("quoting a second message stacks it, and the quotes send on their own", async ({ page }) => {
   const stamp = Date.now();
-  await signup(page, `quote-switch-${stamp}@rakazo.test`, "password12", "Quote Tester");
+  await signup(page, `quote-switch-${stamp}@secondfire.test`, "password12", "Quote Tester");
   await completeOnboarding(page);
 
   const transcript = page.getByTestId("transcript");

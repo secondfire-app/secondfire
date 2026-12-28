@@ -1,4 +1,4 @@
-import type { ThreadScrollState } from "@rakazo/core";
+import type { ThreadScrollState } from "@secondfire/core";
 import {
   foldPeerReplies,
   isRetryableError,
@@ -8,7 +8,7 @@ import {
   peerExchangeLines,
   spaceAvailabilityGeneration,
   waitForSpaceChange,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { captureApiRequestContext, rpc } from "../api/api";
 import type { MobileMessage, MobileSnapshot } from "../api/mobile-types";

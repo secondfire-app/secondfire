@@ -48,7 +48,7 @@ class IdentityStateTest(unittest.TestCase):
             preferences = profile / "Default/Preferences"
             preferences.parent.mkdir(parents=True)
             preferences.write_text(json.dumps({
-                "profile": {"name": "Rakazo", "avatar_index": 3},
+                "profile": {"name": "Secondfire", "avatar_index": 3},
                 "selectfile": {"last_directory": "/home/rakazo/Work"},
                 "savefile": {"default_directory": "/home/rakazo/Work"},
                 "download": {"default_directory": "/home/rakazoo/Work"},
@@ -57,7 +57,7 @@ class IdentityStateTest(unittest.TestCase):
             cookies.write_bytes(b"session fixture")
             state = profile / "Local State"
             state.write_text(json.dumps({"profile": {"info_cache": {
-                "Default": {"name": "Rakazo"},
+                "Default": {"name": "Secondfire"},
                 "Profile 1": {"name": "Personal"},
             }}}))
             for name in ("rakazo", "agente", "provanome"):

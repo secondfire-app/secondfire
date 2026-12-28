@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import { AI_CONSENT_REQUIRED } from "@rakazo/contracts";
+import { AI_CONSENT_REQUIRED } from "@secondfire/contracts";
 import {
   bytesToBase64,
   ClientError,
@@ -7,7 +7,7 @@ import {
   MAX_TRANSCRIPTION_RESPONSE_BYTES,
   readJsonObjectWithin,
   withAbort,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { withSpaceHeaders } from "../query/rpc.js";
 import { voiceAccountErrorText } from "../query/user-error.js";
 import { invalidateVoiceConsent } from "./voice-consent.js";

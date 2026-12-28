@@ -1,10 +1,10 @@
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import type { PilotEntrySnapshot } from "@rakazo/secondfire/memory/base-entries-transfer";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import type { PilotEntrySnapshot } from "@secondfire/secondfire/memory/base-entries-transfer";
 import {
   deletePilotEntries,
   readPilotEntries,
   writePilotEntries,
-} from "@rakazo/secondfire/memory/base-entries-transfer";
+} from "@secondfire/secondfire/memory/base-entries-transfer";
 
 type Revision = {
   id: string;

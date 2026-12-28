@@ -1,4 +1,4 @@
-import type { PilotStop } from "@rakazo/contracts";
+import type { PilotStop } from "@secondfire/contracts";
 import { expect, it, vi } from "vitest";
 import { sendStop, withLostStops } from "./secondfire-lost-stop.js";
 

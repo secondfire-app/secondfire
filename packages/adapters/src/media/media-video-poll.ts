@@ -3,13 +3,13 @@ import type {
   ArtifactStore,
   GeneratedMedia,
   JobPublisher,
-} from "@rakazo/adapter-kit";
-import { mediaPollJob } from "@rakazo/adapter-kit";
-import type { MediaJobStatus } from "@rakazo/core";
-import { mediaJobStatusSources } from "@rakazo/core";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
-import { chargeMedia } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { mediaPollJob } from "@secondfire/adapter-kit";
+import type { MediaJobStatus } from "@secondfire/core";
+import { mediaJobStatusSources } from "@secondfire/core";
+import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
+import { chargeMedia } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { persistMessageInTransaction } from "../runs/assembly/run-messages.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
 import { mediaVideoWakePrompt } from "../runs/wakeups/wakes.prompt.js";

@@ -1,7 +1,7 @@
-import { closeLater, pilotClosing, wakeRun } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { isFreefallEnabled } from "@rakazo/core";
-import { leavePilotSite, pilotBrowserOn, storedMessageBlocks } from "@rakazo/db";
+import { closeLater, pilotClosing, wakeRun } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { isFreefallEnabled } from "@secondfire/core";
+import { leavePilotSite, pilotBrowserOn, storedMessageBlocks } from "@secondfire/db";
 import type { RouterDeps } from "../router.js";
 
 /**

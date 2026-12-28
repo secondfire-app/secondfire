@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { VoiceModelInfo } from "@rakazo/contracts";
+import type { VoiceModelInfo } from "@secondfire/contracts";
 import { Text, TextInput, View } from "react-native";
 import { native, useThemedStyles } from "../../lib/native/native";
 import { createVoiceStyles } from "../../lib/voice/voice-settings-styles";

@@ -1,19 +1,19 @@
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
-import { hashUserDeviceToken, userDeviceBearer } from "@rakazo/adapters";
-import type { WebAliasAuthPolicy } from "@rakazo/auth";
-import type { Actor } from "@rakazo/contracts";
+import { hashUserDeviceToken, userDeviceBearer } from "@secondfire/adapters";
+import type { WebAliasAuthPolicy } from "@secondfire/auth";
+import type { Actor } from "@secondfire/contracts";
 import {
   PAIRED_DEVICE_KIND,
   USER_DEVICE_CONNECT_PATH,
   USER_DEVICE_PAIR_PATH,
   USER_DEVICE_PATH,
-} from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { requireMembershipStatus, runAsSystem } from "@rakazo/db";
-import { pilotCanEnterSpace } from "@rakazo/secondfire/data-levels";
-import { pilotEnabled } from "@rakazo/secondfire/runtime";
-import type { WebAliasAccessConfig } from "@rakazo/secondfire/web-alias-access";
+} from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { requireMembershipStatus, runAsSystem } from "@secondfire/db";
+import { pilotCanEnterSpace } from "@secondfire/secondfire/data-levels";
+import { pilotEnabled } from "@secondfire/secondfire/runtime";
+import type { WebAliasAccessConfig } from "@secondfire/secondfire/web-alias-access";
 import {
   classifyWebAliasRequest,
   currentWebAliasAccess,
@@ -33,7 +33,7 @@ import {
   webAliasFullAccessHttpPath,
   webAliasSessionMarkerId,
   webAliasSessionMarkerValue,
-} from "@rakazo/secondfire/web-alias-access";
+} from "@secondfire/secondfire/web-alias-access";
 import type { MiddlewareHandler } from "hono";
 import { socketPeer } from "../http/socket-peer.js";
 import { actorFromMembership } from "./request-session.js";

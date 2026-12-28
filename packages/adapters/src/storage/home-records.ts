@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
-import type { ComputerBackup } from "@rakazo/contracts";
-import { ComputerHomeInventorySchema } from "@rakazo/contracts";
-import { retry } from "@rakazo/core";
+import type { ComputerBackup } from "@secondfire/contracts";
+import { ComputerHomeInventorySchema } from "@secondfire/contracts";
+import { retry } from "@secondfire/core";
 import type {
   ContentKeyRing,
   ContentLocation,
@@ -9,7 +9,7 @@ import type {
   HeldLease,
   Pool,
   PrismaClient,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import {
   assertLeaseHeld,
   ContentDecryptionError,
@@ -18,7 +18,7 @@ import {
   encryptText,
   readJsonColumn,
   runAsSystem,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import type { CacheWork, HomeCacheState } from "./home-cache-lock.js";
 import {
   HomeCacheBusyError,

@@ -1,4 +1,4 @@
-import { symbolColors, symbolCuts, symbolTransform } from "@rakazo/secondfire-brand/symbol";
+import { symbolColors, symbolCuts, symbolTransform } from "@secondfire/secondfire-brand/symbol";
 import { useEffect } from "react";
 import { View } from "react-native";
 import type { SharedValue } from "react-native-reanimated";

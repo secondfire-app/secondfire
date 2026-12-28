@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
-import { GROK_BOT_EXPORT_MAX_LENGTH } from "@rakazo/contracts";
-import type { GrokBotExportBundle, GrokBotExportErrorCode } from "@rakazo/core";
+import { GROK_BOT_EXPORT_MAX_LENGTH } from "@secondfire/contracts";
+import type { GrokBotExportBundle, GrokBotExportErrorCode } from "@secondfire/core";
 import {
   AGENT_IMPORT_ARCHIVE_LIMITS,
   AgentImportArchiveError,
@@ -10,8 +10,8 @@ import {
   mergeGrokGroups,
   parseGrokBotBundle,
   readGrokBotArchive,
-} from "@rakazo/core";
-import { agentImportErrorText, grokBotErrorText } from "@rakazo/i18n/agent-import-errors";
+} from "@secondfire/core";
+import { agentImportErrorText, grokBotErrorText } from "@secondfire/i18n/agent-import-errors";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 

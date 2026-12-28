@@ -1,4 +1,4 @@
-import { isRecord } from "@rakazo/core";
+import { isRecord } from "@secondfire/core";
 import * as z from "zod";
 
 const Check = z.object({

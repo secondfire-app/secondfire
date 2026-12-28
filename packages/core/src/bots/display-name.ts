@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { visibleTranscriptBlock } from "@rakazo/contracts";
+import type { MessageBlock } from "@secondfire/contracts";
+import { visibleTranscriptBlock } from "@secondfire/contracts";
 import { identitySource, preserveIdentitySource } from "./identity-source.js";
 
 /** Deliberately narrow: complete tokens only, never substrings of prose or short handles. */

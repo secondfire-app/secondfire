@@ -8,8 +8,8 @@ import type {
   CloudAgentReplyRequest,
   CloudAgentSnapshot,
   CloudAgentStatus,
-} from "@rakazo/adapter-kit";
-import { CloudAgentRequestRejected, CloudAgentRetryLater } from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
+import { CloudAgentRequestRejected, CloudAgentRetryLater } from "@secondfire/adapter-kit";
 import { z } from "zod";
 import { CloudAgentPermissionDenied } from "../../../cloud-agents/cloud-agent-factory.js";
 import type { RemoteMcpOptions } from "../../../mcp/remote-mcp.js";

@@ -1,16 +1,16 @@
 import { setTimeout as delay } from "node:timers/promises";
 import type { Sandbox as BoatMachine, SandboxStateEnum, SandboxTypeEnum } from "@boatdev/sdk";
-import type { AdapterContext, ComputerRef } from "@rakazo/adapter-kit";
+import type { AdapterContext, ComputerRef } from "@secondfire/adapter-kit";
 import {
   SandboxDiskTooLargeError,
   SandboxSizeUnavailableError,
   SandboxSnapshotPendingError,
   SandboxUnavailableError,
   SandboxUnresponsiveError,
-} from "@rakazo/adapter-kit";
-import type { ComputerSize } from "@rakazo/contracts";
-import { deadlineSignal, retry } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import type { ComputerSize } from "@secondfire/contracts";
+import { deadlineSignal, retry } from "@secondfire/core";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { BoatSandboxSdk } from "./boat-client.js";
 import { boatSandboxGone, nextPoll } from "./boat-client.js";
 import { boatComputerSize, boatMachineType } from "./boat-computer.js";

@@ -1,15 +1,15 @@
 import { i18n } from "@lingui/core";
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { computerHoursOut, creditsExhausted } from "@rakazo/contracts";
+import { computerHoursOut, creditsExhausted } from "@secondfire/contracts";
 import {
   isModelRequiredSendError,
   normalizeRunError,
   runErrorOffersModelFallback,
   runErrorOffersRetry,
-} from "@rakazo/core";
-import { translateRunError } from "@rakazo/i18n/run-error";
-import { Button, Disclosure } from "@rakazo/ui-web";
+} from "@secondfire/core";
+import { translateRunError } from "@secondfire/i18n/run-error";
+import { Button, Disclosure } from "@secondfire/ui-web";
 import { FileIcon, RotateCw, X } from "lucide-react";
 import type { RefObject } from "react";
 import { Suspense, useEffect, useId, useRef, useState } from "react";

@@ -1,5 +1,5 @@
-import type { Actor, MessageBlock } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { Actor, MessageBlock } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import {
   resetDynamicCatalogStoreForTests,

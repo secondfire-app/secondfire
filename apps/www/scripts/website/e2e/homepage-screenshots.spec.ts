@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { ResolvedAppearance } from "@rakazo/ui-tokens";
+import type { ResolvedAppearance } from "@secondfire/ui-tokens";
 
 // The demo is a fixed dark illustration in either browser appearance.
 test.use({ reducedMotion: "reduce" });

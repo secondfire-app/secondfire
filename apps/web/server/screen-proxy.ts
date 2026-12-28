@@ -2,7 +2,7 @@ import type { IncomingHttpHeaders } from "node:http";
 import { connect } from "node:net";
 import type { Duplex } from "node:stream";
 import tls from "node:tls";
-import type { ScreenProxyTarget } from "@rakazo/core/node/screen-capability";
+import type { ScreenProxyTarget } from "@secondfire/core/node/screen-capability";
 import {
   isScreenProxyTarget,
   needsScreenVisitor, // SECONDFIRE: freefall-engine
@@ -11,15 +11,15 @@ import {
   SCREEN_TARGET_ENDPOINT,
   SCREEN_UNCONFIRMED_MAX_MS,
   SCREEN_VISITOR_HEADER, // SECONDFIRE: freefall-engine
-} from "@rakazo/core/node/screen-capability";
-import { SCREEN_PROBE_PARAM } from "@rakazo/core/screen-reconnect";
+} from "@secondfire/core/node/screen-capability";
+import { SCREEN_PROBE_PARAM } from "@secondfire/core/screen-reconnect";
 import WebSocket, { createWebSocketStream } from "ws";
 
 const TUNNEL_HANDSHAKE_TIMEOUT_MS = 10_000;
 
 /**
  * The computer is untrusted, so only what noVNC's pages and socket need reaches it. Anything else,
- * such as credentials an access proxy in front of Rakazo expects, stays here.
+ * such as credentials an access proxy in front of Secondfire expects, stays here.
  */
 const FORWARDED_HEADERS = new Set([
   "accept",

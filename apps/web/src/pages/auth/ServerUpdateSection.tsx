@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
-import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { ServerUpdateStatus } from "@rakazo/contracts";
-import { Button, SectionHeading } from "@rakazo/ui-web";
+import { useTimeout } from "@secondfire/chat-ui/hooks";
+import type { ServerUpdateStatus } from "@secondfire/contracts";
+import { Button, SectionHeading } from "@secondfire/ui-web";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ErrorNotice } from "../../components/ErrorNotice";

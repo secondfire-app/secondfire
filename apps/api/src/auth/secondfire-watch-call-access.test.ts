@@ -1,5 +1,5 @@
-import type { Auth } from "@rakazo/auth";
-import type { PrismaClient } from "@rakazo/db";
+import type { Auth } from "@secondfire/auth";
+import type { PrismaClient } from "@secondfire/db";
 import { afterEach, expect, it, vi } from "vitest";
 import { requestSessions } from "./request-session.js";
 import { watchCallAccess } from "./watch-call-access.js";

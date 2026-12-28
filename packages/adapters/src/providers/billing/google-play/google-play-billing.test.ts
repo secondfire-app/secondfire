@@ -1,4 +1,4 @@
-import { isUnifiedPlanPrice } from "@rakazo/contracts";
+import { isUnifiedPlanPrice } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import {
   GooglePlayBillingProvider,

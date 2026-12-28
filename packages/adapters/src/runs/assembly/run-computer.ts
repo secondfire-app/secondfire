@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { ComputerRef } from "@rakazo/adapter-kit";
+import type { ComputerRef } from "@secondfire/adapter-kit";
 import {
   COMPUTER_DAMAGED_ERROR,
   COMPUTER_OWN_ACCOUNT_ERROR,
@@ -9,11 +9,11 @@ import {
   COMPUTER_START_FAILED_ERROR,
   COMPUTER_UNRESPONSIVE_ERROR,
   isComputerAllowanceUsed,
-} from "@rakazo/contracts";
-import { deadlineSignal } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { hasActiveComputerControl } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { deadlineSignal } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { hasActiveComputerControl } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { computerIdleSleepEnabled, providerKeepsHome } from "../../computers/computer-idle.js";
 import {
   ComputerRecoveryRequiredError,

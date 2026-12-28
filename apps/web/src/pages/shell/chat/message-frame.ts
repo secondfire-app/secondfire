@@ -1,5 +1,5 @@
-import type { MessageBlock, ThreadMessage } from "@rakazo/contracts";
-import { isOwnMessage } from "@rakazo/core";
+import type { MessageBlock, ThreadMessage } from "@secondfire/contracts";
+import { isOwnMessage } from "@secondfire/core";
 
 type Framed = Pick<ThreadMessage, "blocks" | "role" | "author">;
 

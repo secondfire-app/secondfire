@@ -1,5 +1,5 @@
-import type { ComputerUpdate } from "@rakazo/contracts";
-import { COMPUTER_UPDATE_STAGES } from "@rakazo/contracts";
+import type { ComputerUpdate } from "@secondfire/contracts";
+import { COMPUTER_UPDATE_STAGES } from "@secondfire/contracts";
 import { isRetryableError, retryDelayMs } from "../primitives/retry-policy.js";
 
 /** Failed reads retry on this backoff (or the server's Retry-After); nothing else re-reads on a timer. */

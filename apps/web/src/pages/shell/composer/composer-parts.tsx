@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import type { AgentSkillCatalogEntry } from "@rakazo/contracts";
-import type { ComposerMention, SLASH_ACTIONS, SlashActionId } from "@rakazo/core";
-import { mentionChipKey, truncateSlashDescription } from "@rakazo/core";
-import { Button, Dialog, DialogContent, DialogTitle, DialogTrigger } from "@rakazo/ui-web";
+import type { AgentSkillCatalogEntry } from "@secondfire/contracts";
+import type { ComposerMention, SLASH_ACTIONS, SlashActionId } from "@secondfire/core";
+import { mentionChipKey, truncateSlashDescription } from "@secondfire/core";
+import { Button, Dialog, DialogContent, DialogTitle, DialogTrigger } from "@secondfire/ui-web";
 import {
   Activity,
   ArrowUp,

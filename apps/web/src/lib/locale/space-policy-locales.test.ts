@@ -3,7 +3,7 @@
 import type { Messages } from "@lingui/core";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
-import { messages } from "@rakazo/i18n/locales/it/messages.po";
+import { messages } from "@secondfire/i18n/locales/it/messages.po";
 import { expect, it } from "vitest";
 
 it("translates the shared Space policy labels into Italian", () => {

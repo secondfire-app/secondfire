@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useProviderConnectDraft, useProviderGrant } from "@rakazo/chat-ui/settings";
+import { useProviderConnectDraft, useProviderGrant } from "@secondfire/chat-ui/settings";
 import type {
   CredentialProviderConnection,
   CredentialProvidersStatus,
@@ -7,13 +7,13 @@ import type {
   ProviderGrant,
   ProviderSharing,
   SettingsScope,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   CREDENTIAL_PROVIDER_LIMIT,
   isIdentityConfirmationRequired,
   neverAnswered,
-} from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/contracts";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import {
   Button,
   DropdownMenu,
@@ -24,7 +24,7 @@ import {
   Input,
   OptionSelect,
   SectionHeading,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Copy, MoreHorizontal, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";

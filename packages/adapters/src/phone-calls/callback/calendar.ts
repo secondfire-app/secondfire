@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import type { ConnectedCalendarOperation } from "@rakazo/adapter-kit";
-import { CalendarResults } from "@rakazo/contracts";
-import { withAbort } from "@rakazo/core";
-import { runAsSystem } from "@rakazo/db";
+import type { ConnectedCalendarOperation } from "@secondfire/adapter-kit";
+import { CalendarResults } from "@secondfire/contracts";
+import { withAbort } from "@secondfire/core";
+import { runAsSystem } from "@secondfire/db";
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import { approvalDetailLength } from "../../approvals/approval-ask.js";
 import { connectedContextFor } from "../../integrations/connection-context.js";

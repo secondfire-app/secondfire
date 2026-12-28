@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { MemorySuggestion } from "@rakazo/contracts";
-import { MEMORY_SUGGESTION_MAX_LENGTH } from "@rakazo/contracts/bot-memory";
-import { writeSaved } from "@rakazo/core/query";
-import { Button, SectionHeading, Textarea } from "@rakazo/ui-web";
+import type { MemorySuggestion } from "@secondfire/contracts";
+import { MEMORY_SUGGESTION_MAX_LENGTH } from "@secondfire/contracts/bot-memory";
+import { writeSaved } from "@secondfire/core/query";
+import { Button, SectionHeading, Textarea } from "@secondfire/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Pencil, X } from "lucide-react";
 import { useState } from "react";

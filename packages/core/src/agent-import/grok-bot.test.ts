@@ -1,10 +1,10 @@
-import type { Bot, Group } from "@rakazo/contracts";
+import type { Bot, Group } from "@secondfire/contracts";
 import {
   AGENT_IMPORT_MAX_BATCH,
   GROK_BOT_EXPORT_MAX_LENGTH,
   GROK_BOT_EXPORT_PATH,
   THREAD_MESSAGE_TEXT_MAX_LENGTH,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import type { GrokBot, RoutineTriggersAvailable } from "./index.js";

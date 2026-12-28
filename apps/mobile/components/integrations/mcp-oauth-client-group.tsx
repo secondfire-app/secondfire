@@ -1,6 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { MCP_OAUTH_CLIENT_GUIDE_URL, mcpOAuthIssuerHint } from "@rakazo/core";
+import { MCP_OAUTH_CLIENT_GUIDE_URL, mcpOAuthIssuerHint } from "@secondfire/core";
 import { native } from "../../lib/native/native";
 import { openExternalUrl } from "../../lib/platform/open-url";
 import { NativeSymbol } from "../native/native-symbol";

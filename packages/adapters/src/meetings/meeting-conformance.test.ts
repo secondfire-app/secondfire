@@ -1,5 +1,5 @@
-import type { MeetingJoinRequest, MeetingProvider } from "@rakazo/adapter-kit";
-import { serializeError } from "@rakazo/logging";
+import type { MeetingJoinRequest, MeetingProvider } from "@secondfire/adapter-kit";
+import { serializeError } from "@secondfire/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MeetingEmulator } from "../providers/meeting/emulator/meeting-emulator.js";
 import { RecallMeetingProvider } from "../providers/meeting/recall/recall-meeting.js";

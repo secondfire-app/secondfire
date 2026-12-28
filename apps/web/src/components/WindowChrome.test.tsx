@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { RakazoDesktop } from "@rakazo/contracts";
+import type { SecondfireDesktop } from "@secondfire/contracts";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -29,13 +29,13 @@ it("renders nothing in a browser", () => {
 });
 
 it.each(["win32", "linux"])("renders nothing with a native %s frame", (platform) => {
-  window.rakazoDesktop = { platform, nativeWindowFrame: true } as RakazoDesktop;
+  window.rakazoDesktop = { platform, nativeWindowFrame: true } as SecondfireDesktop;
   act(() => root.render(<WindowChrome />));
   expect(host.childNodes).toHaveLength(0);
 });
 
 it("reserves 72px for the macOS traffic lights and forwards the class name", () => {
-  window.rakazoDesktop = { platform: "darwin" } as RakazoDesktop;
+  window.rakazoDesktop = { platform: "darwin" } as SecondfireDesktop;
   act(() => root.render(<WindowChrome className="md:hidden" />));
   const spacer = host.querySelector<HTMLDivElement>('div.app-drag[aria-hidden="true"]');
   expect(spacer?.style.width).toBe("72px");
@@ -43,7 +43,7 @@ it("reserves 72px for the macOS traffic lights and forwards the class name", () 
 });
 
 it("omits the inline width for macOS when rendered inside the narrow rail", () => {
-  window.rakazoDesktop = { platform: "darwin" } as RakazoDesktop;
+  window.rakazoDesktop = { platform: "darwin" } as SecondfireDesktop;
   act(() => root.render(<WindowChrome className="mb-2" inRail />));
   const spacer = host.querySelector<HTMLDivElement>('div.app-drag[aria-hidden="true"]');
   expect(spacer?.style.width).toBe("");
@@ -51,7 +51,7 @@ it("omits the inline width for macOS when rendered inside the narrow rail", () =
 });
 
 it("reserves only the macOS traffic light overflow beside the narrow rail from md up", () => {
-  window.rakazoDesktop = { platform: "darwin" } as RakazoDesktop;
+  window.rakazoDesktop = { platform: "darwin" } as SecondfireDesktop;
   act(() => root.render(<WindowChrome besideRail />));
   const spacers = [...host.querySelectorAll<HTMLDivElement>('div.app-drag[aria-hidden="true"]')];
   expect(spacers).toHaveLength(2);
@@ -62,7 +62,7 @@ it("reserves only the macOS traffic light overflow beside the narrow rail from m
 });
 
 it.each(["win32", "linux"])("renders three controls on frameless %s", (platform) => {
-  window.rakazoDesktop = { platform } as RakazoDesktop;
+  window.rakazoDesktop = { platform } as SecondfireDesktop;
   act(() => root.render(<WindowChrome />));
   const buttons = [...host.querySelectorAll("button")];
   expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([

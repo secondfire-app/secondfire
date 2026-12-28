@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { isToolActivityBlock } from "@rakazo/core";
+import type { MessageBlock } from "@secondfire/contracts";
+import { isToolActivityBlock } from "@secondfire/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { builtinAgentTools } from "../../tools/builtin.tool-definition.js";
 import { longWorkProgressGuidance, midTaskMessagePrompt } from "../assembly/run-replies.prompt.js";

@@ -1,10 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { MessagingSurface } from "@rakazo/adapter-kit";
-import { messagingReplyJobKey, messagingSendJobKey, RetryJobLaterError } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
+import type { MessagingSurface } from "@secondfire/adapter-kit";
+import {
+  messagingReplyJobKey,
+  messagingSendJobKey,
+  RetryJobLaterError,
+} from "@secondfire/adapter-kit";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   createDb,
@@ -13,7 +17,7 @@ import {
   migrateContent,
   provisionMessagingIdentity,
   runAsSystem,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { GraphileJobPublisher } from "../runs/wakeups/wakeup.js";

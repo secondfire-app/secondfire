@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type {
   LiveConsent,
-  RakazoDesktopPointAskState,
-  RakazoDesktopPointBot,
-  RakazoDesktopPointSource,
-} from "@rakazo/contracts";
-import { abortableDelay, deadlineSignal } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+  SecondfireDesktopPointAskState,
+  SecondfireDesktopPointBot,
+  SecondfireDesktopPointSource,
+} from "@secondfire/contracts";
+import { abortableDelay, deadlineSignal } from "@secondfire/core";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { BrowserWindow } from "electron";
 import { t } from "../i18n.js";
 import type { LiveWindowTarget, ScreenPermissionApi } from "../this-computer/host-screen.js";
@@ -96,7 +96,7 @@ export type PointHost = {
   takePanel(): PanelWindow | null;
   panelFor(url: string, spare: boolean): PanelWindow;
   panelUrl(win: PanelWindow): string | undefined;
-  send(state: RakazoDesktopPointAskState): void;
+  send(state: SecondfireDesktopPointAskState): void;
   shoot(display: PointDisplay, size: ShotSize, signal: AbortSignal): Promise<Shot[]>;
   icon(file: string): Promise<string | undefined>;
   bot(value: unknown): { id: string; name: string } | undefined;
@@ -152,11 +152,11 @@ export function createPointController(host: PointHost) {
   let typed = "";
   let composeNext = false;
   let owner: string | null = null;
-  let phase: RakazoDesktopPointAskState["phase"] | null = null;
+  let phase: SecondfireDesktopPointAskState["phase"] | null = null;
   let notice: string | null = null;
   let firstUseHint = false;
   let noticeTimer: NodeJS.Timeout | undefined;
-  let bots: RakazoDesktopPointBot[] = [];
+  let bots: SecondfireDesktopPointBot[] = [];
   let botId: string | null = null;
   let composerAbove = false;
   let anchor: { rect: Rect; display: PointDisplay } | null = null;
@@ -244,7 +244,7 @@ export function createPointController(host: PointHost) {
     return undefined;
   }
 
-  function state(): RakazoDesktopPointAskState | null {
+  function state(): SecondfireDesktopPointAskState | null {
     if (phase === null) return null;
     return {
       session: sessionId,
@@ -255,7 +255,7 @@ export function createPointController(host: PointHost) {
       sources:
         phase !== "picking" && owner && (liveLaunch || botId)
           ? picks.map(
-              (pick): RakazoDesktopPointSource => ({
+              (pick): SecondfireDesktopPointSource => ({
                 key: pick.key,
                 source: pick.source,
                 icon: iconFor(pick),
@@ -387,7 +387,7 @@ export function createPointController(host: PointHost) {
         hover: live((outcome) => {
           if (launch !== "pointer") onHover(outcome);
           else if (outcome && outcome.kind !== "target") {
-            // Start listening without reading Rakazo or guessing which window is underneath.
+            // Start listening without reading Secondfire or guessing which window is underneath.
             if (outcome.kind === "none" || outcome.reason === "own") return session?.compose();
             showNotice(refusalMessage(outcome.reason, platform));
             noticeTimer = setTimeout(
@@ -909,7 +909,7 @@ export function createPointController(host: PointHost) {
       const wanted = typeof current === "string" ? current : botId;
       const chosen = list.findIndex((bot) => bot?.id === wanted);
       const shown = chosen < MAX_BOTS ? list : [list[chosen], ...list];
-      bots = shown.slice(0, MAX_BOTS).flatMap((bot): RakazoDesktopPointBot[] => {
+      bots = shown.slice(0, MAX_BOTS).flatMap((bot): SecondfireDesktopPointBot[] => {
         const identity = host.bot(bot);
         if (!identity) return [];
         const { color } = bot;

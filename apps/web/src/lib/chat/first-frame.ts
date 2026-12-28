@@ -1,5 +1,5 @@
-import type { AppBootstrap, Bot, ThreadSnapshot } from "@rakazo/contracts";
-import { activeThreadRuns, isRunWorking } from "@rakazo/core";
+import type { AppBootstrap, Bot, ThreadSnapshot } from "@secondfire/contracts";
+import { activeThreadRuns, isRunWorking } from "@secondfire/core";
 import type { SpaceQueries } from "../query/query";
 import { queryClient } from "../query/query";
 

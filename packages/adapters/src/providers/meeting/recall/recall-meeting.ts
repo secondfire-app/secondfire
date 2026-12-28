@@ -1,14 +1,18 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { MeetingJoinRequest, MeetingObservation, MeetingProvider } from "@rakazo/adapter-kit";
-import { MeetingJoinRejected, RetryJobLaterError } from "@rakazo/adapter-kit";
-import type { MeetingAttendance, MeetingAttendee, MeetingTurn } from "@rakazo/contracts";
+import type {
+  MeetingJoinRequest,
+  MeetingObservation,
+  MeetingProvider,
+} from "@secondfire/adapter-kit";
+import { MeetingJoinRejected, RetryJobLaterError } from "@secondfire/adapter-kit";
+import type { MeetingAttendance, MeetingAttendee, MeetingTurn } from "@secondfire/contracts";
 import {
   cancelResponseBody,
   parseRetryAfter,
   pollUntil,
   ResponseBodyTooLargeError,
   readBoundedJsonResponse,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { z } from "zod";
 
 export function checkReservationRetry(response: Response) {

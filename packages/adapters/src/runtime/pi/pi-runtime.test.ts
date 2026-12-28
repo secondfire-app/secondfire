@@ -1,4 +1,4 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
 import { describe, expect, it } from "vitest";
 import { agentToolDefinitions, redactAskUserDetailInMessage } from "./tools/pi-runtime-tools.js";
 import { connectorStepNames, describeToolActivity } from "./tools/tool-activity.js";

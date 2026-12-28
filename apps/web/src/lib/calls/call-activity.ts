@@ -1,4 +1,4 @@
-import { ClientError } from "@rakazo/core";
+import { ClientError } from "@secondfire/core";
 import { getSnapshot, subscribe } from "./call-session";
 import { dictation } from "./dictation";
 

@@ -1,5 +1,5 @@
-import type { RpcInput, RpcOutput } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { RpcInput, RpcOutput } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   ciphertextKeyId,
   contentEncryptionOf,
@@ -9,7 +9,7 @@ import {
   recordAuditEventInTransaction,
   runAsSystem,
   SpaceOwnerRequiredError,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { destination, unblockNumber } from "./store.js";
 

@@ -2,16 +2,16 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AgentRunRequest, SandboxProvider } from "@rakazo/adapter-kit";
-import { PILOT_HELD_RUN_ERROR } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import type { AgentRunRequest, SandboxProvider } from "@secondfire/adapter-kit";
+import { PILOT_HELD_RUN_ERROR } from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   createDb,
   createThreadEvents,
   provisionMessagingIdentity,
   runAsSystem,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { InMemoryRealtimeFanout } from "../../../notifications/realtime.js";
 import { FakeSandboxProvider } from "../../../providers/computer/fake/fake-sandbox.js";
@@ -33,7 +33,7 @@ describePostgres("Who receives a Pilot bot's screen, on PostgreSQL", () => {
   let system: PrismaClient;
   let dataDir: string;
   let identity: { userId: string; spaceId: string; botId: string; threadId: string };
-  const address = `pilot-receivers-${randomUUID()}@rakazo.test`;
+  const address = `pilot-receivers-${randomUUID()}@secondfire.test`;
   const sandbox = new FakeSandboxProvider() as unknown as SandboxProvider;
   const secretStore = { load: async (value: string) => value, store: async () => "" };
   /** The provider each model call reached, and the backups it could have moved to. */
@@ -361,7 +361,7 @@ describePostgres("Who receives a Pilot bot's screen, on PostgreSQL", () => {
     const id = randomUUID();
     await runAsSystem("add a colleague", async () => {
       await system.user.create({
-        data: { id, name: "Prova", email: `${id}@rakazo.test`, emailVerified: true },
+        data: { id, name: "Prova", email: `${id}@secondfire.test`, emailVerified: true },
       });
       const at = { id: randomUUID(), organizationId, userId: id, createdAt: new Date() };
       await system.member.create({ data: { ...at, role } });

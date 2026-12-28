@@ -1,4 +1,4 @@
-import { VOICE_LIVE_SAMPLE_RATE } from "@rakazo/contracts/voice-live";
+import { VOICE_LIVE_SAMPLE_RATE } from "@secondfire/contracts/voice-live";
 
 const NOTE_SAMPLES = 0.12 * VOICE_LIVE_SAMPLE_RATE;
 const FADE_SAMPLES = 0.015 * VOICE_LIVE_SAMPLE_RATE;

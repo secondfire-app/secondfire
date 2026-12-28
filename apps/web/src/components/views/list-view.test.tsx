@@ -1,4 +1,4 @@
-import type { CollectionRecord } from "@rakazo/contracts";
+import type { CollectionRecord } from "@secondfire/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { CollectionListView } from "./list-view.js";

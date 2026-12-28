@@ -5,10 +5,10 @@ import type {
   PortableFile,
   StreamedPortableFile,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
-import type { DataKey } from "@rakazo/db";
-import { ContentDecryptionError, openArtifact, sealArtifact } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import type { DataKey } from "@secondfire/db";
+import { ContentDecryptionError, openArtifact, sealArtifact } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { newRevision } from "./home.js";
 import type { ArchiveChunk, HomeArchiveLimits } from "./home-archive.js";
 import {

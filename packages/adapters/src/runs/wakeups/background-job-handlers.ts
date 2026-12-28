@@ -12,24 +12,24 @@ import type {
   PaymentWalletProvider,
   SandboxProvider,
   SecretStore,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   memoryRetainTurnJob,
   RetryJobLaterError,
   SandboxRateLimitError,
   SandboxUnavailableError,
   SandboxUnresponsiveError,
-} from "@rakazo/adapter-kit";
-import { deadlineSignal } from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { deadlineSignal } from "@secondfire/core";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   currentDbContext,
   runAsSystem,
   runAsTenant,
   SpacePausedError,
   spacePaused,
-} from "@rakazo/db";
-import { enrichLogContext, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { enrichLogContext, getLogger } from "@secondfire/logging";
 import { expireApprovalCard } from "../../approvals/approval-expiry.js";
 import { expireTaughtSkillTeaching } from "../../bots/teaching-session.js";
 import { settleCallRequest } from "../../calls/call-request.js";

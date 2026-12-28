@@ -1,4 +1,4 @@
-import type { SpaceBot } from "@rakazo/contracts";
+import type { SpaceBot } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import type { MobileBot, MobileSpace } from "../api/mobile-types";
 import { accountKey } from "../preferences/all-accounts";

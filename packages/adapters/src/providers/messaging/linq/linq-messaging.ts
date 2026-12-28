@@ -1,4 +1,4 @@
-import type { MessagingCapabilities } from "@rakazo/adapter-kit";
+import type { MessagingCapabilities } from "@secondfire/adapter-kit";
 import type { Message, PostableMarkdown } from "chat";
 import { z } from "zod";
 import type { MessagingPlatform } from "../../../messaging/chat-sdk-surface.js";
@@ -173,7 +173,7 @@ export function createLinqPlatform(
         ...(baseURL ? { baseURL } : {}),
       }) as unknown as LinqConcreteAdapter;
 
-      // Keep retry ownership with Rakazo's outbox and bound each send to the shared send budget.
+      // Keep retry ownership with Secondfire's outbox and bound each send to the shared send budget.
       if (linq.apiClient) {
         const bounded = linq.apiClient.withOptions({
           maxRetries: 0,
@@ -187,7 +187,7 @@ export function createLinqPlatform(
         linq.apiClient = bounded;
       }
 
-      // Override parseMessage so Rakazo enforces configured-line filtering and strict E.164 sender
+      // Override parseMessage so Secondfire enforces configured-line filtering and strict E.164 sender
       // identity (the upstream adapter puts Linq's UUID in author.userId).
       const originalParse = linq.parseMessage.bind(linq);
       linq.parseMessage = (raw: unknown) => {

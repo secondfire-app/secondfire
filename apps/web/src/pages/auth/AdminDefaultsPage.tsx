@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, buttonVariants, SectionHeading } from "@rakazo/ui-web";
+import { Button, buttonVariants, SectionHeading } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import { useState } from "react";

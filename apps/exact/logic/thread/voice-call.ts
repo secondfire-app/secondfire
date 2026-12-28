@@ -1,5 +1,5 @@
-import type { ThreadSnapshot } from "@rakazo/contracts";
-import { AppLocaleSchema } from "@rakazo/contracts";
+import type { ThreadSnapshot } from "@secondfire/contracts";
+import { AppLocaleSchema } from "@secondfire/contracts";
 import {
   callClientNonce,
   callIsRinging,
@@ -11,12 +11,12 @@ import {
   newClientId,
   nextWaitUnit,
   respondToIncomingCall,
-} from "@rakazo/core/call-client";
-import { displayName } from "@rakazo/core/display-name";
-import { callAutoLanguagePreference } from "@rakazo/core/speech-locale";
-import { speechFromBlocks } from "@rakazo/core/speech-text";
-import { matchUiLocale } from "@rakazo/core/ui-locale";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/core/call-client";
+import { displayName } from "@secondfire/core/display-name";
+import { callAutoLanguagePreference } from "@secondfire/core/speech-locale";
+import { speechFromBlocks } from "@secondfire/core/speech-text";
+import { matchUiLocale } from "@secondfire/core/ui-locale";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { Sources, Storage, Store } from "../../app.contract.d.ts";
 import { ApiError, KEPT, Refusal, reply, rpc, serverBase } from "../api/client.ts";
 import type { CallRecord } from "./call-records.ts";

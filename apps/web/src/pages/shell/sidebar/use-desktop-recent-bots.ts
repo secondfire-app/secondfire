@@ -1,7 +1,7 @@
-import type { Space } from "@rakazo/contracts";
-import { DESKTOP_RECENT_BOTS_LIMIT } from "@rakazo/contracts";
-import { chatSnoozed } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { Space } from "@secondfire/contracts";
+import { DESKTOP_RECENT_BOTS_LIMIT } from "@secondfire/contracts";
+import { chatSnoozed } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { RefObject } from "react";
 import { useEffect, useEffectEvent, useMemo, useReducer, useRef } from "react";
 import { desktopBridge } from "../../../lib/platform/desktop";

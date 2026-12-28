@@ -1,6 +1,6 @@
-import type { NormalizedAppTriggerEvent } from "@rakazo/adapter-kit";
-import { ClientError } from "@rakazo/core";
-import { warnExpectedFailure } from "@rakazo/logging";
+import type { NormalizedAppTriggerEvent } from "@secondfire/adapter-kit";
+import { ClientError } from "@secondfire/core";
+import { warnExpectedFailure } from "@secondfire/logging";
 import { screenGmailEventBatch } from "../mcp/secondfire-mail-screen.js";
 
 // A catalog can provide the app separately or derive it from the event slug.

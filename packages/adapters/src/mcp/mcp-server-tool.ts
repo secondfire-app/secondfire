@@ -1,7 +1,7 @@
-import type { McpTransport, MessageBlock } from "@rakazo/contracts";
-import { McpRemoteEndpointSchema, McpTransportSchema, spaceToolKey } from "@rakazo/contracts";
-import { deriveMcpSlug } from "@rakazo/core";
-import type { McpServer } from "@rakazo/db";
+import type { McpTransport, MessageBlock } from "@secondfire/contracts";
+import { McpRemoteEndpointSchema, McpTransportSchema, spaceToolKey } from "@secondfire/contracts";
+import { deriveMcpSlug } from "@secondfire/core";
+import type { McpServer } from "@secondfire/db";
 import {
   allowConnectedTool,
   assertPersonalToolAllowed,
@@ -11,15 +11,15 @@ import {
   organizationServerAt,
   ToolNotAllowedError,
   withMcpApprovalTransaction,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { toStringRecord } from "../memory/memory-provider-factory.js";
 import { persistMessageInTransaction, runLeaseFor } from "../runs/assembly/run-messages.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
 import { removeMcpServersInTransaction } from "./mcp-server-removal.js";
 import { assertNoMcpEndpointCredential, assertSafeRemoteUrl } from "./remote-mcp.js";
 
-export { deriveMcpSlug } from "@rakazo/core";
+export { deriveMcpSlug } from "@secondfire/core";
 
 const MAX_HEADERS = 32;
 

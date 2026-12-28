@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { takeVoiceStop } from "@rakazo/core"; // SECONDFIRE: continuous-voice
+import { takeVoiceStop } from "@secondfire/core"; // SECONDFIRE: continuous-voice
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -9,7 +9,7 @@ import type { CallState } from "../../lib/calls/call-state";
 import { speechRate } from "../../lib/calls/speech-rate-preference";
 import { CallCard } from "./CallCard";
 
-vi.mock("@rakazo/ui-web", () => ({
+vi.mock("@secondfire/ui-web", () => ({
   BotAvatar: () => null,
   cn: (...classes: unknown[]) => classes.filter(Boolean).join(" "),
   defaultBotAvatarValue: () => "",

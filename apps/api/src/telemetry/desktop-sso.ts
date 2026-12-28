@@ -1,7 +1,7 @@
-import type { ProductAnalytics } from "@rakazo/adapter-kit";
-import { DESKTOP_SSO_EVENT_PATH, DesktopSsoEvent } from "@rakazo/contracts";
-import { requestDeadline } from "@rakazo/core";
-import { enrichLogContext } from "@rakazo/logging";
+import type { ProductAnalytics } from "@secondfire/adapter-kit";
+import { DESKTOP_SSO_EVENT_PATH, DesktopSsoEvent } from "@secondfire/contracts";
+import { requestDeadline } from "@secondfire/core";
+import { enrichLogContext } from "@secondfire/logging";
 import { Hono } from "hono";
 import { z } from "zod";
 import { requestClientIp } from "../http/client-ip.js";

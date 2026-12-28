@@ -1,4 +1,4 @@
-import type { Actor } from "@rakazo/contracts";
+import type { Actor } from "@secondfire/contracts";
 import { unzipSync } from "fflate";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";

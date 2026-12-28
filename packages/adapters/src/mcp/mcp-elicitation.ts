@@ -7,8 +7,8 @@ import type {
   ElicitResult,
 } from "@modelcontextprotocol/sdk/types.js";
 import { ElicitRequestSchema, ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
-import type { ToolAsk } from "@rakazo/adapter-kit";
-import type { ToolQuestion, ToolQuestionField } from "@rakazo/contracts";
+import type { ToolAsk } from "@secondfire/adapter-kit";
+import type { ToolQuestion, ToolQuestionField } from "@secondfire/contracts";
 import {
   TOOL_QUESTION_DESCRIPTION_MAX,
   TOOL_QUESTION_FIELDS_MAX,
@@ -16,9 +16,9 @@ import {
   TOOL_QUESTION_MESSAGE_MAX,
   TOOL_QUESTION_OPTIONS_MAX,
   TOOL_QUESTION_TEXT_MAX,
-} from "@rakazo/contracts";
-import { isRecord } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { isRecord } from "@secondfire/core";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { ToleratedCallToolResultSchema } from "./mcp-output-schema.js";
 import { mcpRequestDecoration } from "./mcp-request-protocol.js";
 

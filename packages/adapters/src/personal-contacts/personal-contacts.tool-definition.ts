@@ -1,5 +1,5 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
-import { ContactsActions } from "@rakazo/contracts";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
+import { ContactsActions } from "@secondfire/contracts";
 import * as z from "zod";
 
 const descriptions: Record<keyof typeof ContactsActions, string> = {

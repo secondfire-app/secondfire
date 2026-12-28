@@ -3,9 +3,9 @@ import type {
   ModelCredential,
   ModelOAuthBegin,
   ModelSignInCancelReason,
-} from "@rakazo/contracts";
-import { cancelModelOAuthAttempt, finishModelOAuthAttempt } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/contracts";
+import { cancelModelOAuthAttempt, finishModelOAuthAttempt } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTimeout } from "./hooks.js";
 

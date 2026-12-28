@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { pointAskFrameInset } from "@rakazo/contracts";
+import { pointAskFrameInset } from "@secondfire/contracts";
 import {
   BotAvatar,
   Button,
@@ -10,7 +10,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { AppWindow, Ellipsis, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";

@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { imagePageBrowserCommand, managedHomePrefix } from "@rakazo/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
-import { getLogger } from "@rakazo/logging";
-import { requestLogging } from "@rakazo/logging/hono";
+import { imagePageBrowserCommand, managedHomePrefix } from "@secondfire/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
+import { boundedSandboxCommandTimeoutMs } from "@secondfire/core/node/sandbox-command";
+import { getLogger } from "@secondfire/logging";
+import { requestLogging } from "@secondfire/logging/hono";
 import type Docker from "dockerode";
 import type { Context } from "hono";
 import { Hono } from "hono";
@@ -72,7 +72,7 @@ import {
   ComputerIdentityError,
   countSpaceContainers,
   findBotContainer,
-  isRakazoContainer,
+  isSecondfireContainer,
   managedContainer,
 } from "./identity.js";
 import { withBotLifecycleLock, withSpaceComputerLock } from "./locks.js";
@@ -372,7 +372,7 @@ app.post("/computers", async (c) => {
           removeOwnedComputer(
             docker.getContainer(name),
             (id) => docker.getContainer(id).remove({ force: true }),
-            (info) => isRakazoContainer(info, body.botId, body.spaceId),
+            (info) => isSecondfireContainer(info, body.botId, body.spaceId),
             forgetRemovedComputerScreens,
           );
         try {

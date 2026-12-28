@@ -1,6 +1,6 @@
-import type { NavLink } from "@rakazo/contracts";
-import type { MenuStatus } from "@rakazo/secondfire-brand/menu";
-import { pixelMenu } from "@rakazo/secondfire-brand/menu";
+import type { NavLink } from "@secondfire/contracts";
+import type { MenuStatus } from "@secondfire/secondfire-brand/menu";
+import { pixelMenu } from "@secondfire/secondfire-brand/menu";
 import { useRouter } from "expo-router";
 import type { ComponentProps } from "react";
 import { useMobileTokens } from "../../lib/native/native";

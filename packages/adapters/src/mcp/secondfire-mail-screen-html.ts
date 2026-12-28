@@ -1,5 +1,5 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { isRecord } from "@rakazo/core";
+import { isRecord } from "@secondfire/core";
 import { decodeVariationSelectors, normalizeText } from "./secondfire-mail-screen-decode.js";
 
 const MAX_HTML_ATTRIBUTES = 5_000;

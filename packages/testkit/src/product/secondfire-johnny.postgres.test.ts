@@ -7,7 +7,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { asSystem, runAsTenant } from "@rakazo/db";
+import { asSystem, runAsTenant } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { sessionCookieHeader } from "../index.js";
 import { startModelEmulator } from "../model-emulator.js";
@@ -168,7 +168,7 @@ describe.skipIf(!enabled)("Johnny and Officina through the real application logi
       vi.stubEnv("RAKAZO_LOCAL_MODELS", "cedro");
       vi.stubEnv("RAKAZO_LOCAL_MODELS_URL", model.baseUrl);
       vi.stubEnv("CONTENT_ENCRYPTION", "on");
-      const { createApp } = await import("@rakazo/api/app");
+      const { createApp } = await import("@secondfire/api/app");
       const app = await createApp({
         databaseUrl: process.env.DATABASE_URL!,
         realtimeDatabaseUrl: process.env.DATABASE_URL!,

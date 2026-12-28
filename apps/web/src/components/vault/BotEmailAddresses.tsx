@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { SectionHeading } from "@rakazo/ui-web";
+import { SectionHeading } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Mail } from "lucide-react";
 import { useSpaceQueries } from "../../lib/query/query";

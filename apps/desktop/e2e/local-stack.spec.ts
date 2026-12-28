@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type { ElectronApplication } from "@playwright/test";
 import { _electron as electron, expect, test } from "@playwright/test";
-import type { RakazoDesktop } from "@rakazo/contracts";
+import type { SecondfireDesktop } from "@secondfire/contracts";
 import { prepareHostComputer } from "../src/main/this-computer/host-computer.js";
 import {
   hostConfigIdentity,
@@ -149,7 +149,7 @@ async function launch(mode: FakeDockerMode | "missing") {
   const env: NodeJS.ProcessEnv = { ...process.env, RAKAZO_PERFORMANCE_USER_DATA: userData };
   // A stale RAKAZO_WEB_URL from the developer's shell would bypass setup entirely.
   delete env.RAKAZO_WEB_URL;
-  // A first launch opens Rakazo Cloud; these specs stay offline and start in setup instead.
+  // A first launch opens Secondfire Cloud; these specs stay offline and start in setup instead.
   if (!existsSync(path.join(userData, "setup.json"))) env.RAKAZO_FORCE_SETUP = "1";
   return electron.launch({
     args: ["."],
@@ -590,7 +590,7 @@ test("the desktop never exposes server administration or account impersonation",
     await main.evaluate(
       () =>
         "localSettings" in
-        (window as typeof window & { rakazoDesktop: RakazoDesktop }).rakazoDesktop,
+        (window as typeof window & { rakazoDesktop: SecondfireDesktop }).rakazoDesktop,
     ),
   ).toBe(false);
   expect(

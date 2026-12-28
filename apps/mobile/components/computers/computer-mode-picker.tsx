@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ComputerMode } from "@rakazo/contracts";
-import { BOT_COMPUTER_MODES } from "@rakazo/contracts";
+import type { ComputerMode } from "@secondfire/contracts";
+import { BOT_COMPUTER_MODES } from "@secondfire/contracts";
 import { Text, View } from "react-native";
 import { native, useMobileTokens } from "../../lib/native/native";
 import { NativeSegmentedControl } from "../native/native-segmented-control";

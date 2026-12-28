@@ -1,10 +1,10 @@
-import type { AdapterContext, ComputerRef } from "@rakazo/adapter-kit";
-import { SandboxDamagedError } from "@rakazo/adapter-kit";
+import type { AdapterContext, ComputerRef } from "@secondfire/adapter-kit";
+import { SandboxDamagedError } from "@secondfire/adapter-kit";
 import {
   BROWSER_STILL_RUNNING_EXIT,
   SCREEN_NOT_READY_EXIT,
-} from "@rakazo/core/node/desktop-runtime";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+} from "@secondfire/core/node/desktop-runtime";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { describe, expect, it } from "vitest";
 import {
   BrowserStillRunningError,

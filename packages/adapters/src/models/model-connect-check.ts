@@ -1,6 +1,6 @@
-import type { AgentRunModel } from "@rakazo/adapter-kit";
-import type { RunErrorKind } from "@rakazo/contracts";
-import { ClientError, MODEL_REQUEST_LIMIT_ERROR, normalizeRunError } from "@rakazo/core";
+import type { AgentRunModel } from "@secondfire/adapter-kit";
+import type { RunErrorKind } from "@secondfire/contracts";
+import { ClientError, MODEL_REQUEST_LIMIT_ERROR, normalizeRunError } from "@secondfire/core";
 import { withChatCompletionsCompatibility } from "../runtime/chat-completions-compat.js";
 import { resolveRuntimeModel } from "../runtime/pi/pi-runtime-models.js";
 import { reliableModelStream } from "../runtime/pi/stream/pi-runtime-stream.js";

@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
-import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
-import type { ComputerBrowser } from "@rakazo/contracts";
-import { deadlineSignal } from "@rakazo/core";
+import type { AdapterContext, ComputerRef, SandboxProvider } from "@secondfire/adapter-kit";
+import type { ComputerBrowser } from "@secondfire/contracts";
+import { deadlineSignal } from "@secondfire/core";
 import {
   optionalBrowserCache,
   shellQuote,
   stopAssignedBrowsersCommand,
-} from "@rakazo/core/node/desktop-runtime";
+} from "@secondfire/core/node/desktop-runtime";
 import { sandboxKindCapabilities } from "../computers/sandbox/sandbox-kind-capabilities.js";
 import { computerFile } from "./page-browser-install.js";
 

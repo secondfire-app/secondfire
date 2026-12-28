@@ -1,5 +1,5 @@
-import type { RealtimeVoiceEvent, RealtimeVoiceSession } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
+import type { RealtimeVoiceEvent, RealtimeVoiceSession } from "@secondfire/adapter-kit";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LIVE_VOICE_HANDED_OVER, LIVE_VOICE_TOOL_REPLIES } from "./live-voice.prompt.js";
 import { LiveVoiceModel } from "./live-voice-model.js";

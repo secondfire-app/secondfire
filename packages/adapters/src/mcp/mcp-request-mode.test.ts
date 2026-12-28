@@ -1,5 +1,5 @@
-import type { LogEvent } from "@rakazo/logging";
-import { createLogger, installLogger } from "@rakazo/logging";
+import type { LogEvent } from "@secondfire/logging";
+import { createLogger, installLogger } from "@secondfire/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMcpHttpConnection, DEFAULT_MCP_CLIENT_INFO } from "./mcp-request-mode.js";
 import { callRemoteMcpTool, listRemoteMcpTools, RemoteMcpSessionCache } from "./remote-mcp.js";

@@ -1,4 +1,4 @@
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { describe, expect, it } from "vitest";
 import { assemblyTiming } from "./assembly-timing.js";
 

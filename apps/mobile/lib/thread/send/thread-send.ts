@@ -1,11 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
-import type { CardAnswer, LoginFieldInput, MessageReaction } from "@rakazo/contracts";
+import type { CardAnswer, LoginFieldInput, MessageReaction } from "@secondfire/contracts";
 import {
   FEEDBACK_ISSUE_URL,
   MAX_REPLY_QUOTES,
   THREAD_MESSAGE_TEXT_MAX_LENGTH,
-} from "@rakazo/contracts";
-import type { SlashActionId } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { SlashActionId } from "@secondfire/core";
 import {
   applyThreadSendReceipt,
   attachmentsForThread,
@@ -17,7 +17,7 @@ import {
   resolveComposerSendPlan,
   sendDestination,
   sideChatQuestion,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { useNavigation, useRouter } from "expo-router";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";

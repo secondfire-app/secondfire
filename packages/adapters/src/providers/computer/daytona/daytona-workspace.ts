@@ -1,5 +1,5 @@
-import type { AdapterContext, PortableFile, WorkspaceExportLimits } from "@rakazo/adapter-kit";
-import { WorkspaceTooLargeError } from "@rakazo/adapter-kit";
+import type { AdapterContext, PortableFile, WorkspaceExportLimits } from "@secondfire/adapter-kit";
+import { WorkspaceTooLargeError } from "@secondfire/adapter-kit";
 import { batchesOf } from "../../../computers/computer-workspace.js";
 import {
   normalizeWorkspacePath,

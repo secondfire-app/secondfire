@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { createDb, mcpServerIn, runAsSystem, runAsTenant } from "@rakazo/db";
+import type { Actor } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import { createDb, mcpServerIn, runAsSystem, runAsTenant } from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   organizationServerAccess,
@@ -26,7 +26,7 @@ describe.skipIf(!enabled)("an organization's MCP server in chosen Spaces (Postgr
   const actorIn = (spaceId: string, userId: string): Actor => ({
     spaceId,
     userId,
-    email: `${userId}@rakazo.test`,
+    email: `${userId}@secondfire.test`,
     isDeploymentOwner: false,
   });
   const set = (actor: Actor, availability: { allSpaces: boolean; spaceIds: string[] }) =>
@@ -62,7 +62,12 @@ describe.skipIf(!enabled)("an organization's MCP server in chosen Spaces (Postgr
         [member, "member"],
       ] as const) {
         await prisma.user.create({
-          data: { id: userId, name: userId, email: `${userId}@rakazo.test`, emailVerified: false },
+          data: {
+            id: userId,
+            name: userId,
+            email: `${userId}@secondfire.test`,
+            emailVerified: false,
+          },
         });
         await prisma.member.create({
           data: { id: `${userId}-m`, organizationId, userId, role, createdAt: new Date() },

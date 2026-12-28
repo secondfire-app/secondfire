@@ -1,9 +1,9 @@
-import type { PhoneCallFact, PhoneCallLine } from "@rakazo/contracts";
+import type { PhoneCallFact, PhoneCallLine } from "@secondfire/contracts";
 import {
   PhoneCallFact as PhoneCallFactSchema,
   PhoneCallLine as PhoneCallLineSchema,
-} from "@rakazo/contracts";
-import { readJsonColumn } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { readJsonColumn } from "@secondfire/db";
 import { z } from "zod";
 import { PlanState } from "./callback/plan.js"; // SECONDFIRE: phone-callbacks
 

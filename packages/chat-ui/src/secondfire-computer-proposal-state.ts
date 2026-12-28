@@ -3,7 +3,7 @@ import type {
   ComputerProposalAnswer,
   ComputerStatus,
   SecondfireFreefallAllowRule,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { useEffect, useRef, useState } from "react";
 import { useNow } from "./hooks.js";
 import type { PreviewEvent, PreviewSession } from "./secondfire-command-preview.js";

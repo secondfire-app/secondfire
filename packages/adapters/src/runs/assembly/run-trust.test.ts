@@ -1,4 +1,4 @@
-import { meetingTranscriptMessage } from "@rakazo/core";
+import { meetingTranscriptMessage } from "@secondfire/core";
 import { describe, expect, it, vi } from "vitest";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { createRunTrustLoaders } from "./run-trust.js";

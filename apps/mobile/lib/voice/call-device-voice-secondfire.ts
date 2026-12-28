@@ -1,4 +1,4 @@
-import { recognitionLocaleTag } from "@rakazo/core";
+import { recognitionLocaleTag } from "@secondfire/core";
 import { deviceLanguage, getActiveUiLocale } from "../i18n/i18n";
 import { deviceVoices, voiceForBot } from "./bot-voices";
 

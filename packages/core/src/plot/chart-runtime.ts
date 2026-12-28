@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-import type { MessageBlock } from "@rakazo/contracts";
+import type { MessageBlock } from "@secondfire/contracts";
 import { drawFramedPlot } from "./plot-spec.js";
 
 function showChart() {

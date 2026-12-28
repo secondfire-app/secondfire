@@ -1,5 +1,5 @@
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { runAsTenant, spaceTakesWork } from "@rakazo/db";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import { runAsTenant, spaceTakesWork } from "@secondfire/db";
 import { companyModelIds } from "../model-grants.js";
 import { chatReadable } from "./cases.js";
 import { johnnyEnabled, johnnyReviewer } from "./protocol.js";

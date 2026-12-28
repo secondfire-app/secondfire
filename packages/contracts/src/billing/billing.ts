@@ -352,7 +352,7 @@ export function modelCreditsUsd(status: BillingStatus | null | undefined): numbe
 }
 
 /**
- * Whether regular Rakazo credits or the monthly included AI allowance have run out.
+ * Whether regular Secondfire credits or the monthly included AI allowance have run out.
  * Returns null for BYOK accounts with no credit balance, or while balance/allowance remains.
  */
 export function creditsExhausted(

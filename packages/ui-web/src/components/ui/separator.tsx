@@ -1,6 +1,6 @@
 import { Separator as SeparatorPrimitive } from "@base-ui/react/separator";
 
-import { stateClassName } from "@rakazo/ui-web/lib/utils";
+import { stateClassName } from "@secondfire/ui-web/lib/utils";
 
 function Separator({ className, orientation = "horizontal", ...props }: SeparatorPrimitive.Props) {
   return (

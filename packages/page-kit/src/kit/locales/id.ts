@@ -73,7 +73,7 @@ export const id: Messages = {
   loading: "Memuat…",
   listFailed: "Daftar ini tidak dapat dimuat.",
   tryAgain: "Coba lagi",
-  listElsewhere: "Buka halaman ini di Rakazo untuk melihat daftar ini.",
+  listElsewhere: "Buka halaman ini di Secondfire untuk melihat daftar ini.",
   notSaved: "Tidak dapat disimpan. Coba lagi.",
   save: "Simpan",
   add: "Tambah",

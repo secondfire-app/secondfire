@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { CollectionField, CollectionRecord } from "@rakazo/contracts";
-import { collectionRecordTitleSource, formatFieldValue } from "@rakazo/core";
-import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from "@rakazo/ui-web";
+import type { CollectionField, CollectionRecord } from "@secondfire/contracts";
+import { collectionRecordTitleSource, formatFieldValue } from "@secondfire/core";
+import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from "@secondfire/ui-web";
 import { List } from "lucide-react";
 import type { ReactNode } from "react";
 

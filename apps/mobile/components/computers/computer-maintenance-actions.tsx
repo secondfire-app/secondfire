@@ -1,9 +1,9 @@
 import { MenuView } from "@expo/ui/community/menu";
 import { useLingui } from "@lingui/react/macro";
-import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { AwakeHours } from "@rakazo/contracts";
-import { computerRepairAction, computerRepairBlocked } from "@rakazo/contracts";
-import { awakeChoices } from "@rakazo/i18n/computer-usage";
+import { useTimeout } from "@secondfire/chat-ui/hooks";
+import type { AwakeHours } from "@secondfire/contracts";
+import { computerRepairAction, computerRepairBlocked } from "@secondfire/contracts";
+import { awakeChoices } from "@secondfire/i18n/computer-usage";
 import type { ReactElement } from "react";
 import { useEffect, useState } from "react";
 import { Alert } from "react-native";

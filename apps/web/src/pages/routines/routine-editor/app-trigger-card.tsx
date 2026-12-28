@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { POPULAR_TRIGGER_APPS, TRIGGER_APP_SITES } from "@rakazo/core";
+import { POPULAR_TRIGGER_APPS, TRIGGER_APP_SITES } from "@secondfire/core";
 import {
   Button,
   Field,
@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { Plug, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppLogo } from "../../../components/integrations/AppLogo";

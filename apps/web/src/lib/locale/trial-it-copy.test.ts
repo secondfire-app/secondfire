@@ -4,16 +4,20 @@ import { fileURLToPath } from "node:url";
 import type { Messages } from "@lingui/core";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
-import { pilotCard } from "@rakazo/contracts";
-import { compileSecondfireCatalog } from "@rakazo/i18n/secondfire-compile-catalog";
+import { pilotCard } from "@secondfire/contracts";
+import { compileSecondfireCatalog } from "@secondfire/i18n/secondfire-compile-catalog";
 import {
   cardSummary,
   freefallMessages,
   freefallPreview,
   loginSummary,
-} from "@rakazo/i18n/secondfire-freefall-actions";
-import { pilotHistoryLine, pilotUnsent } from "@rakazo/i18n/secondfire-pilot-history";
-import { pilotSitesLabel, pilotTurnCard, pilotTurnLine } from "@rakazo/i18n/secondfire-pilot-turn";
+} from "@secondfire/i18n/secondfire-freefall-actions";
+import { pilotHistoryLine, pilotUnsent } from "@secondfire/i18n/secondfire-pilot-history";
+import {
+  pilotSitesLabel,
+  pilotTurnCard,
+  pilotTurnLine,
+} from "@secondfire/i18n/secondfire-pilot-turn";
 import { afterEach, beforeAll, expect, it } from "vitest";
 
 let messages: Messages;

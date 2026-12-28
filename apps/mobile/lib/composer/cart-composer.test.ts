@@ -1,4 +1,4 @@
-import type { ComposerMention } from "@rakazo/core";
+import type { ComposerMention } from "@secondfire/core";
 import { expect, it } from "vitest";
 import { cartComposer, handOffCart } from "./cart-composer";
 

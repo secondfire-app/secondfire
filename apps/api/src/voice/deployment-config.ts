@@ -8,8 +8,8 @@ import {
   voiceDeploymentConnectionSupported,
   voiceDeploymentModelSupported,
   voiceTranscriptionUsageUnit,
-} from "@rakazo/adapters";
-import { MIN_VOICE_API_KEY_LENGTH } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import { MIN_VOICE_API_KEY_LENGTH } from "@secondfire/contracts";
 import { z } from "zod";
 
 export const MAX_DEPLOYMENT_LIVE_SECONDS = 600;

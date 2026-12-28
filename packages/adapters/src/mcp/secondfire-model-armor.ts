@@ -8,8 +8,8 @@ import {
   isTimeoutError,
   readBoundedJsonResponse,
   withAbort,
-} from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { combineSignals } from "../integrations/connector-safety.js";
 
 const TEMPLATE_ENV = "SECONDFIRE_GMAIL_MODEL_ARMOR_TEMPLATE";

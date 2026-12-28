@@ -1,10 +1,10 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ThinkingLevel } from "@rakazo/contracts";
-import { ConnectionSetupError, parseThinkingLevels } from "@rakazo/contracts";
-import { abortableDelay, deadlineSignal } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import type { ThinkingLevel } from "@secondfire/contracts";
+import { ConnectionSetupError, parseThinkingLevels } from "@secondfire/contracts";
+import { abortableDelay, deadlineSignal } from "@secondfire/core";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { cliEnv } from "../../cli-models/cli-process.js";
 import type { AcpAgentDescriptor } from "./acp-agent.js";
 import { AcpRequestError, startAcpAgent } from "./acp-connection.js";

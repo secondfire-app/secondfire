@@ -3,7 +3,7 @@ import type {
   OrganizationMembers,
   OrganizationRole,
   SpaceMembers,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 
 type Organization = OrganizationList["organizations"][number];
 

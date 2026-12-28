@@ -1,10 +1,10 @@
-import type { BillingStatus } from "@rakazo/contracts";
+import type { BillingStatus } from "@secondfire/contracts";
 import {
   APP_STORE_SUBSCRIPTIONS_URL,
   GOOGLE_PLAY_SUBSCRIPTIONS_URL,
   MOBILE_BILLING_CALLBACK_URL,
-} from "@rakazo/contracts";
-import { subscriptionLive } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { subscriptionLive } from "@secondfire/core";
 import { Linking } from "react-native";
 import { openInAppAuthSession } from "../platform/browser-auth";
 import type { SaveSend } from "../query/query";

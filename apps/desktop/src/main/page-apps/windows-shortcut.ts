@@ -18,7 +18,7 @@ export function windowsFileName(name: string): string {
   return safe.replace(RESERVED, "$&_");
 }
 
-/** Starts Rakazo as the app, under the app's own taskbar identity and icon. */
+/** Starts Secondfire as the app, under the app's own taskbar identity and icon. */
 export function pageAppShortcut(input: {
   executable: string;
   appId: string;

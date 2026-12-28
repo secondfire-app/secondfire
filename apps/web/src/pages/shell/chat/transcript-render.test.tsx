@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import type { Bot, MessageBlock, ThreadMessage } from "@rakazo/contracts";
-import { MODEL_RETRY_ACTIVITY, reduceLiveMessageBlocks } from "@rakazo/core";
+import type { Bot, MessageBlock, ThreadMessage } from "@secondfire/contracts";
+import { MODEL_RETRY_ACTIVITY, reduceLiveMessageBlocks } from "@secondfire/core";
 import { act, useCallback, useMemo, useRef } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";

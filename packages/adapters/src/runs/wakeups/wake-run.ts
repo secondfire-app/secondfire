@@ -1,7 +1,7 @@
-import type { JobPublisher } from "@rakazo/adapter-kit";
-import { runContinueJob } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { JobPublisher } from "@secondfire/adapter-kit";
+import { runContinueJob } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { TAKEOVER_RESUME_CHECKPOINTS } from "../turn/takeover-resume.js";
 
 /**

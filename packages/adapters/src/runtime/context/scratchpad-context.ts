@@ -1,5 +1,5 @@
-import { byteLength, escapePromptData, truncateUtf8 } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import { byteLength, escapePromptData, truncateUtf8 } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import type { ScratchpadToolDeps } from "../../tasks/scratchpad-tools.js";
 import {
   SCRATCHPAD_CLOSING,

@@ -1,4 +1,4 @@
-import { cn } from "@rakazo/ui-web";
+import { cn } from "@secondfire/ui-web";
 import type { ReactNode } from "react";
 
 export function ChatBubble({

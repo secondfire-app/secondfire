@@ -1,4 +1,4 @@
-import { isPendingTakeoverComputer, isRunWaitingOnUser } from "@rakazo/core";
+import { isPendingTakeoverComputer, isRunWaitingOnUser } from "@secondfire/core";
 import type { Prisma } from "../database/client.js";
 import { pendingAskIn, storedMessageBlocks } from "./message-blocks.js";
 import type { TextAnswerableAsk } from "./thread-ask.js";

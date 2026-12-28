@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createLocaleHandler,
@@ -91,7 +91,8 @@ describe("desktop language", () => {
 
     expect(startDesktopLocale("es; rm -rf /", "en-US")).toBe("en");
     expect(t("Check for Updates…")).toBe("Check for Updates…");
-    expect(desktopMessages()).toEqual({});
+    // SECONDFIRE: original-name
+    expect(t("Open Rakazo")).toBe("Open Secondfire");
   });
 
   it("uses the Polish catalog at startup and interpolates native messages", () => {

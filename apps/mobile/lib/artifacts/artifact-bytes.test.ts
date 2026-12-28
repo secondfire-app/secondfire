@@ -1,4 +1,4 @@
-import { MAX_RPC_RESPONSE_BYTES } from "@rakazo/core";
+import { MAX_RPC_RESPONSE_BYTES } from "@secondfire/core";
 import type { File as ExpoFile } from "expo-file-system";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { downloadArtifactBytes } from "./artifact-bytes";

@@ -1,6 +1,6 @@
-import { ROUTINE_NAME_MAX_LENGTH } from "@rakazo/contracts";
-import { REDACTED_MARKER } from "@rakazo/core";
-import { toolEffectIdempotencyKey } from "@rakazo/core/node/approval-effect-key";
+import { ROUTINE_NAME_MAX_LENGTH } from "@secondfire/contracts";
+import { REDACTED_MARKER } from "@secondfire/core";
+import { toolEffectIdempotencyKey } from "@secondfire/core/node/approval-effect-key";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApprovalAskBlock } from "../../approvals/approval-ask.js";
 import { relabelVaultItem, resolveLoginFill, storeBotSecret } from "../../secrets/bot-secrets.js";

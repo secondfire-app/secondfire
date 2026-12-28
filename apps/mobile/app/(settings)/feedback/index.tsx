@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { FEEDBACK_DESCRIPTION_MAX_LENGTH } from "@rakazo/contracts";
+import { FEEDBACK_DESCRIPTION_MAX_LENGTH } from "@secondfire/contracts";
 import { useRouter } from "expo-router";
 import { useContext, useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput } from "react-native";

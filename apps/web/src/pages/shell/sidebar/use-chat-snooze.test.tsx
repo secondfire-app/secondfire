@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import type { Bot, Group, Space } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import type { Bot, Group, Space } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { act, createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
@@ -9,7 +9,7 @@ import type { SnoozeChat } from "./use-chat-snooze";
 import { useChatSnooze } from "./use-chat-snooze";
 
 const toast = vi.hoisted(() => ({ error: vi.fn() }));
-vi.mock("@rakazo/ui-web", () => ({ toast }));
+vi.mock("@secondfire/ui-web", () => ({ toast }));
 vi.mock("../../../lib/query/rpc", () => ({ rpcForSpace: vi.fn() }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

@@ -5,7 +5,7 @@ import type {
   ModelSettings,
   SpacePolicy,
   SpacePolicyView,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   canonicalPiProviderId,
   compatibleModelLabel,
@@ -16,7 +16,7 @@ import {
   selectCompatibleModelCredential,
   visibleModelLabel,
   withConnectionName,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { listSearch } from "../primitives/list-search.js";
 
 /** Bots that pick their own model ignore the space default and its changes. */

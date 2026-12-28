@@ -4,10 +4,10 @@ import type {
   JobPublisher,
   SemanticMemoryProvider,
   SemanticMemoryPurgeHistoryRequest,
-} from "@rakazo/adapter-kit";
-import { memoryPurgeHistoryJob } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { memoryPurgeHistoryJob } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { MemoryProviderResolver } from "./memory-provider-factory.js";
 
 /** clearThread returns the generation before its increment. Summary providers only need that

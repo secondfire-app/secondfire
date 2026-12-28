@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { Button, Field, FieldDescription, FieldLabel, Input } from "@rakazo/ui-web";
+import { Button, Field, FieldDescription, FieldLabel, Input } from "@secondfire/ui-web";
 import type { PluginSelection } from "../../components/integrations/plugin-marketplace";
 import { SecondfirePluginFormatLink } from "../../components/integrations/secondfire-plugin-format-link"; // SECONDFIRE: brand
 import { ViewTitle } from "./parts";

@@ -1,5 +1,5 @@
-import { BotEmailRecipientSchema } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { BotEmailRecipientSchema } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { runAsSystem } from "../database/row-security.js";
 import { organizationPolicyForSpace } from "../spaces/organization-policy.js";

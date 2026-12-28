@@ -3,8 +3,8 @@ import {
   isSignInRetryRequest,
   isTransientModelError,
   SecretStoreUnavailableError,
-} from "@rakazo/adapter-kit";
-import type { CatalogReads, PiOAuthPersist } from "@rakazo/adapters";
+} from "@secondfire/adapter-kit";
+import type { CatalogReads, PiOAuthPersist } from "@secondfire/adapters";
 import {
   assertModelProviderAllowed,
   assertPersonalCliAvailable,
@@ -29,17 +29,17 @@ import {
   storedOpenAiCompatibleProbeKey,
   subscriptionSignInChoice,
   UNAVAILABLE_MODEL_FOR_AUTH_MESSAGE,
-} from "@rakazo/adapters";
-import type { Actor, ModelCredential, ThinkingLevel } from "@rakazo/contracts";
+} from "@secondfire/adapters";
+import type { Actor, ModelCredential, ThinkingLevel } from "@secondfire/contracts";
 import {
   backupChoiceKey,
   ConnectionSetupError,
   canonicalPiProviderId,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   usableModelId,
-} from "@rakazo/contracts";
-import { ClientError, clampCatalogThinkingLevel } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { ClientError, clampCatalogThinkingLevel } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   accountPreferencesChangesScope,
   appliedModelRole,
@@ -55,10 +55,10 @@ import {
   updateModelRole,
   withTransactionRetry,
   writeModelRole,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
-import { markExpectedFailure } from "@rakazo/logging/hono";
-import { assertPersonalConnectionAllowed } from "@rakazo/secondfire/model-grants"; // SECONDFIRE: model-grants
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
+import { markExpectedFailure } from "@secondfire/logging/hono";
+import { assertPersonalConnectionAllowed } from "@secondfire/secondfire/model-grants"; // SECONDFIRE: model-grants
 import {
   assertCompatibleDefaultChange,
   disconnectedModelChoices,

@@ -17,9 +17,9 @@ import type {
   ScreenRequest,
   ScreenSession,
   TerminalRequest,
-} from "@rakazo/adapter-kit";
-import { SandboxFileTooLargeError } from "@rakazo/adapter-kit";
-import { canReleaseScreenLease, canTakeScreenLease } from "@rakazo/core/node/screen-lease";
+} from "@secondfire/adapter-kit";
+import { SandboxFileTooLargeError } from "@secondfire/adapter-kit";
+import { canReleaseScreenLease, canTakeScreenLease } from "@secondfire/core/node/screen-lease";
 import { sandboxCommandEnvironment } from "../../../computers/sandbox/sandbox-command-environment.js";
 import {
   ComputerScreenUnavailableError,

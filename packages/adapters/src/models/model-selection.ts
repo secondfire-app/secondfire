@@ -1,28 +1,28 @@
-import type { SecretStore } from "@rakazo/adapter-kit";
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import type { Actor, ModelSettings, ThinkingLevel } from "@rakazo/contracts";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
+import type { Actor, ModelSettings, ThinkingLevel } from "@secondfire/contracts";
 import {
   ConnectionSetupError,
   canonicalPiProviderId,
   selectCompatibleModelCredential,
   usableModelId,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 // SECONDFIRE: auto-models
 import {
   BACKGROUND_HELPER_TRIGGER,
   MODEL_UNPRICED_FOR_CREDITS_ERROR,
   SAVED_MODEL_UNAVAILABLE,
-} from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   chooseModelCredential,
   findModelCredential,
   findModelCredentialById,
   memberModelCredits,
   personalModelIn,
-} from "@rakazo/db";
+} from "@secondfire/db";
 // SECONDFIRE: model-grants
-import { validatePilotBotModel } from "@rakazo/secondfire/turn-choice";
+import { validatePilotBotModel } from "@secondfire/secondfire/turn-choice";
 import {
   assertPersonalCliAvailable,
   connectablePersonalCli,
@@ -255,7 +255,7 @@ export type SpaceCatalogAuth = {
   modelSettingsBySecretId?: Partial<Record<string, Record<string, ModelSettings>>>;
 };
 
-/** Whether this space would run the model on Rakazo credits rather than a member's own connection. */
+/** Whether this space would run the model on Secondfire credits rather than a member's own connection. */
 export function runsOnHostedCredits(
   auth: SpaceCatalogAuth,
   entry: { provider: string; id: string },

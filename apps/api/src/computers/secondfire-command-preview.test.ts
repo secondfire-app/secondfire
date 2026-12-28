@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/server";
-import type { Actor } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import type { Actor } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
 import { describe, expect, it, vi } from "vitest";
 import type {
   ConfirmedCommandComputer,

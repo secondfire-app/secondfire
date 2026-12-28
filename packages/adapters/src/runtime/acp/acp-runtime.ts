@@ -11,10 +11,10 @@ import type {
   AgentRunRequest,
   AgentRuntime,
   AgentRuntimeEvent,
-} from "@rakazo/adapter-kit";
-import { DEFAULT_THINKING_LEVEL } from "@rakazo/contracts";
-import { abortableDelay, clampCatalogThinkingLevel, pollUntil } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { DEFAULT_THINKING_LEVEL } from "@secondfire/contracts";
+import { abortableDelay, clampCatalogThinkingLevel, pollUntil } from "@secondfire/core";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { isTerminatingReplyResult, terminatingReplyText } from "../../approvals/approval-effect.js";
 import { cliEnv, privateFolder } from "../../cli-models/cli-process.js";
 import type { PersonalCliAccessCheck } from "../../cli-models/personal-access.js";
@@ -58,7 +58,7 @@ import { contentHash, prepareTurn } from "./acp-turn.js";
 import { unknownToolText } from "./acp-turn.prompt.js";
 import { acpSessionReads, nextBackup } from "./secondfire-freefall-acp.js"; // SECONDFIRE: command-lab
 
-/** The MCP server name the CLI sees Rakazo's tools under. */
+/** The MCP server name the CLI sees Secondfire's tools under. */
 export const ACP_TOOL_SERVER = "rakazo";
 
 /**
@@ -94,9 +94,9 @@ interface AcpAgentRuntimeOptions {
 /**
  * Runs the turns of the deployment model `descriptor` names through that agent CLI over the Agent
  * Client Protocol; every other model keeps running on `fallback`. The CLI runs the bot's loop with
- * its own tools off: it gets Rakazo's instructions as its system prompt and Rakazo's tools through
- * a loopback MCP endpoint, where each call runs the way any Rakazo tool call runs, approvals and
- * pauses included. Rakazo stores and shows the chat as it does for any bot.
+ * its own tools off: it gets Secondfire's instructions as its system prompt and Secondfire's tools through
+ * a loopback MCP endpoint, where each call runs the way any Secondfire tool call runs, approvals and
+ * pauses included. Secondfire stores and shows the chat as it does for any bot.
  */
 export function acpAgentRuntime(
   fallback: AgentRuntime,
@@ -167,7 +167,7 @@ export function acpAgentRuntime(
   return runtime;
 }
 
-/** The CLI used a tool of its own, which Rakazo keeps off. */
+/** The CLI used a tool of its own, which Secondfire keeps off. */
 class OwnToolUseError extends Error {}
 
 class TurnAborted extends Error {}
@@ -269,7 +269,7 @@ async function runAcpTurn(
     // The CLI may advertise commands before session/new returns its id.
     const compactSupport = new Map<string, boolean>();
 
-    // One call at a time, as Rakazo's tools expect where one call can change what the next acts on
+    // One call at a time, as Secondfire's tools expect where one call can change what the next acts on
     // or pause the turn.
     let toolsDone: Promise<unknown> = Promise.resolve();
     const callTool = (name: string, args: Record<string, unknown>): Promise<CallToolResult> => {
@@ -364,7 +364,7 @@ async function runAcpTurn(
             : typeof update.name === "string"
               ? update.name
               : undefined;
-          // Every call the CLI reports must be one of Rakazo's; anything else means its own
+          // Every call the CLI reports must be one of Secondfire's; anything else means its own
           // tools were not off after all.
           if (update.sessionUpdate === "tool_call" || name !== undefined) {
             if (!name || !isOwnServerTool(name)) refuse(name ?? "an unnamed tool");
@@ -502,7 +502,7 @@ async function runAcpTurn(
         if (sessionCapabilities.resume) {
           opened = await step(agent.request<Update>("session/resume", resume));
         } else {
-          // Loading replays the session's history as updates; Rakazo already shows it.
+          // Loading replays the session's history as updates; Secondfire already shows it.
           replaying = true;
           opened = await step(agent.request<Update>("session/load", resume));
         }
@@ -636,7 +636,7 @@ async function runAcpTurn(
         `${descriptor.label} reached its limit of steps in one turn before it finished.`,
       );
     }
-    // Only a finished turn, or one Rakazo cancelled itself, is complete.
+    // Only a finished turn, or one Secondfire cancelled itself, is complete.
     if (stopReason !== "end_turn" && !(stopReason === "cancelled" && cancelled)) {
       throw new Error(`${descriptor.label} stopped the turn before it finished.`);
     }

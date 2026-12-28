@@ -1,6 +1,6 @@
-import type { PilotComputer } from "@rakazo/contracts";
-import { PILOT_SITES_MAX, PilotPlanSchema } from "@rakazo/contracts";
-import { ClientError, isRecord } from "@rakazo/core";
+import type { PilotComputer } from "@secondfire/contracts";
+import { PILOT_SITES_MAX, PilotPlanSchema } from "@secondfire/contracts";
+import { ClientError, isRecord } from "@secondfire/core";
 import type { Prisma } from "../database/client.js";
 import { pilotActivation } from "./secondfire-freefall-access.js";
 import type { PilotAnswer } from "./secondfire-pilot-history.js";

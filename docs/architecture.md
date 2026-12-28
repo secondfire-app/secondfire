@@ -1,6 +1,6 @@
 # Architecture overview
 
-A map of how Rakazo fits together, for someone opening the repository for the first time.
+A map of how Secondfire fits together, for someone opening the repository for the first time.
 It names the moving parts, shows how they connect, and points to the files and guides that
 go deeper. Library versions are in each `package.json`.
 

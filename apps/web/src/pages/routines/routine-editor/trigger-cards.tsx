@@ -5,10 +5,10 @@ import type {
   RoutineEmailSenders,
   RoutineEventTrigger,
   RoutineEventWhere,
-} from "@rakazo/contracts";
-import { RESTOCK_VARIANT_MAX, ROUTINE_WATCH_MIN_MINUTES } from "@rakazo/contracts";
-import { mcpEventLabel } from "@rakazo/core/routine-presets";
-import { routineEventFieldText, routineMessageTriggerLabel } from "@rakazo/i18n/routine-event";
+} from "@secondfire/contracts";
+import { RESTOCK_VARIANT_MAX, ROUTINE_WATCH_MIN_MINUTES } from "@secondfire/contracts";
+import { mcpEventLabel } from "@secondfire/core/routine-presets";
+import { routineEventFieldText, routineMessageTriggerLabel } from "@secondfire/i18n/routine-event";
 import {
   Button,
   DropdownMenu,
@@ -21,7 +21,7 @@ import {
   OptionSelect,
   Switch,
   Textarea,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import {
   ChevronUp,
   Eye,

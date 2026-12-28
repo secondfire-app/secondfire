@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { McpEventArgumentField } from "@rakazo/contracts";
-import { mcpEventLabel, readMcpEventArguments } from "@rakazo/core/routine-presets";
+import type { McpEventArgumentField } from "@secondfire/contracts";
+import { mcpEventLabel, readMcpEventArguments } from "@secondfire/core/routine-presets";
 import {
   Disclosure,
   Field,
@@ -10,7 +10,7 @@ import {
   Input,
   OptionSelect,
   Textarea,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import { useSpaceQueries } from "../../../lib/query/query";

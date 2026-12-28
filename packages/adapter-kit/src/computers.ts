@@ -1,4 +1,9 @@
-import type { ComputerBrowser, ComputerSize, DevSandboxSize, SandboxKind } from "@rakazo/contracts";
+import type {
+  ComputerBrowser,
+  ComputerSize,
+  DevSandboxSize,
+  SandboxKind,
+} from "@secondfire/contracts";
 import type { AdapterContext } from "./types.js";
 
 export interface BrowserEgressRoute {

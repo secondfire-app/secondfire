@@ -1,7 +1,7 @@
-import type { BillingSubscriptionSnapshot } from "@rakazo/adapter-kit";
-import { isUnifiedPlanSubscription } from "@rakazo/contracts";
-import { retry } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import type { BillingSubscriptionSnapshot } from "@secondfire/adapter-kit";
+import { isUnifiedPlanSubscription } from "@secondfire/contracts";
+import { retry } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import type { ScheduleLifecycleEmail } from "../email/lifecycle-email.js";
 import {
   AGENT_IMPORT_EMAIL_DELAY_MS,

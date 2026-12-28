@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/server";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { Actor } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   IsolationError,
   markThreadReadFor,
@@ -9,7 +9,7 @@ import {
   setThreadMuteFor,
   setThreadSnoozeFor,
   setThreadUnreadFor,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import type { ThreadTarget } from "./thread-target.js";
 
 /** The actor's own read state for a chat. */

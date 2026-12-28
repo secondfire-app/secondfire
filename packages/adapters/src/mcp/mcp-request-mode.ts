@@ -7,8 +7,8 @@ import {
   isRecord,
   readBoundedJsonResponse,
   withAbort,
-} from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import { mcpArgumentHeaders, mcpHeaderParams } from "./mcp-param-headers.js";
 import {
   MCP_REQUEST_ID,

@@ -1,9 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ConnectionCatalogItem } from "@rakazo/contracts";
-import { CONNECTION_LABEL_MAX_LENGTH } from "@rakazo/contracts";
-import type { ConnectionOwnerChoice } from "@rakazo/core";
-import { catalogItemAccounts, catalogItemKey } from "@rakazo/core";
-import { Button, FormActions, Input, Spinner } from "@rakazo/ui-web";
+import type { ConnectionCatalogItem } from "@secondfire/contracts";
+import { CONNECTION_LABEL_MAX_LENGTH } from "@secondfire/contracts";
+import type { ConnectionOwnerChoice } from "@secondfire/core";
+import { catalogItemAccounts, catalogItemKey } from "@secondfire/core";
+import { Button, FormActions, Input, Spinner } from "@secondfire/ui-web";
 import { ArrowLeft, Plus } from "lucide-react";
 import { useState } from "react";
 import { ConnectionOwnerPicker } from "../../components/integrations/connection-owner-picker";

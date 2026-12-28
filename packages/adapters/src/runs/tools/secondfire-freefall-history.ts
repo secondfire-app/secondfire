@@ -1,7 +1,7 @@
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { containsMeetingTranscript, isRecord } from "@rakazo/core";
-import type { HistoryScope } from "@rakazo/db";
-import { freefallAccess } from "@rakazo/db";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import { containsMeetingTranscript, isRecord } from "@secondfire/core";
+import type { HistoryScope } from "@secondfire/db";
+import { freefallAccess } from "@secondfire/db";
 import type { RunContext } from "../assembly/run-context.js";
 import { recordFreefallRead } from "./secondfire-freefall-content.js";
 

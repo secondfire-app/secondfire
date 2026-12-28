@@ -3,15 +3,15 @@ import type {
   ConnectorCall,
   ConnectorEvent,
   ConnectorTool,
-} from "@rakazo/adapter-kit";
-import { InstalledConnectorProvider } from "@rakazo/adapters";
-import type { PageLiveBinding } from "@rakazo/contracts";
-import { PAGE_LIVE_RESULT_MAX_BYTES, PAGE_SOURCE_ERROR_CODES } from "@rakazo/contracts";
-import type { ActionApprovalRule } from "@rakazo/core";
-import { ClientError } from "@rakazo/core";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred, flush } from "@rakazo/core/test-async";
-import { IsolationError } from "@rakazo/db";
+} from "@secondfire/adapter-kit";
+import { InstalledConnectorProvider } from "@secondfire/adapters";
+import type { PageLiveBinding } from "@secondfire/contracts";
+import { PAGE_LIVE_RESULT_MAX_BYTES, PAGE_SOURCE_ERROR_CODES } from "@secondfire/contracts";
+import type { ActionApprovalRule } from "@secondfire/core";
+import { ClientError } from "@secondfire/core";
+import type { Deferred } from "@secondfire/core/test-async";
+import { deferred, flush } from "@secondfire/core/test-async";
+import { IsolationError } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import {
   createPageSourceReader,

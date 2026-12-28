@@ -1,6 +1,6 @@
 import { createRouterClient } from "@orpc/server";
-import { EncryptedSecretStore, serializeModelSecret } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
+import { EncryptedSecretStore, serializeModelSecret } from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
@@ -8,7 +8,7 @@ import { createRouter } from "../router.js";
 const actor: Actor = {
   spaceId: "space-1",
   userId: "user-1",
-  email: "user@rakazo.test",
+  email: "user@secondfire.test",
   isDeploymentOwner: true,
 };
 const secrets = new EncryptedSecretStore("test-only-encryption-key");

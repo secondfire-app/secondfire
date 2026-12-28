@@ -1,4 +1,4 @@
-import { pageLiveRefreshSeconds } from "@rakazo/contracts";
+import { pageLiveRefreshSeconds } from "@secondfire/contracts";
 import { useEffect, useSyncExternalStore } from "react";
 import { hostMessage } from "./host-messages.js";
 

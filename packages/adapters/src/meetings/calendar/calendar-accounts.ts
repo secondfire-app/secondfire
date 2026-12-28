@@ -1,6 +1,6 @@
-import type { MeetingCalendarAccountStore } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import type { MeetingCalendarAccountStore } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { runAsSystem } from "@secondfire/db";
 import { EncryptedSecretStore } from "../../secrets/secrets.js";
 
 export interface MeetingCalendarAccountVault extends MeetingCalendarAccountStore {

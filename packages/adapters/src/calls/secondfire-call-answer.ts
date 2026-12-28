@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import type { RealtimeVoiceEvent, RealtimeVoiceSession } from "@rakazo/adapter-kit";
-import type { CallLine } from "@rakazo/core";
-import { CALL_CUE_AFTER_MS, callLines } from "@rakazo/core";
-import { getLogger, withoutLogContext } from "@rakazo/logging";
+import type { RealtimeVoiceEvent, RealtimeVoiceSession } from "@secondfire/adapter-kit";
+import type { CallLine } from "@secondfire/core";
+import { CALL_CUE_AFTER_MS, callLines } from "@secondfire/core";
+import { getLogger, withoutLogContext } from "@secondfire/logging";
 import { LIVE_VOICE_DELEGATION_REPLIES } from "./live-voice.prompt.js";
 import type { LiveVoiceFloor } from "./live-voice-floor.js";
 import type { LiveVoiceModel } from "./live-voice-model.js";

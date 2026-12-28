@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { secondfireMemoryErrorText } from "@rakazo/i18n/secondfire-memory-errors"; // SECONDFIRE: memory
+import { secondfireMemoryErrorText } from "@secondfire/i18n/secondfire-memory-errors"; // SECONDFIRE: memory
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";

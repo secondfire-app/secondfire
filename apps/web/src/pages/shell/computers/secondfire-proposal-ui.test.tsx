@@ -2,14 +2,14 @@
 
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import type { Bot, ComputerProposal, ComputerStatus } from "@rakazo/contracts";
+import type { Bot, ComputerProposal, ComputerStatus } from "@secondfire/contracts";
 import type { ComponentProps } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@rakazo/ui-web", () => ({
+vi.mock("@secondfire/ui-web", () => ({
   BotAvatar: () => null,
   Button: ({
     variant: _variant,

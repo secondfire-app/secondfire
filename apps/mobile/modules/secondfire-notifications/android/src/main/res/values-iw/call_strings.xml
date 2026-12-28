@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="secondfire_call_channel">שיחה פעילה</string>
+  <!-- SECONDFIRE: brand -->
+  <string name="secondfire_call_title">שיחת Secondfire</string>
+  <string name="secondfire_call_text">המיקרופון פעיל</string>
+  <string name="secondfire_call_answer">מענה</string>
+  <string name="secondfire_call_decline">דחייה</string>
+</resources>

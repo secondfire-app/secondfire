@@ -1,4 +1,8 @@
-import type { PageCollectionBinding, PageLiveBinding, PageWidgetLayout } from "@rakazo/contracts";
+import type {
+  PageCollectionBinding,
+  PageLiveBinding,
+  PageWidgetLayout,
+} from "@secondfire/contracts";
 import {
   PAGE_COLLECTIONS_MAX,
   PAGE_LIVE_ARGS_MAX_BYTES,
@@ -7,7 +11,7 @@ import {
   PageCollectionBindingSchema,
   PageLiveBindingSchema,
   WidgetLayoutSchema,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { transform } from "sucrase";
 
 export { widgetValues } from "./widget.js";

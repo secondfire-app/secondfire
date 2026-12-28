@@ -1,4 +1,4 @@
-import type { MeetingCalendarAccount } from "@rakazo/contracts";
+import type { MeetingCalendarAccount } from "@secondfire/contracts";
 import type { MeetingJoinRequest } from "./meetings.js";
 
 export interface MeetingCalendarEvent {
@@ -73,7 +73,7 @@ export interface MeetingCalendarProvider {
   /** How often to re-read events when the provider sends no change notifications. */
   readonly refreshIntervalMs?: number;
   /**
-   * The provider reserves one participant per Rakazo session instead of per calendar event.
+   * The provider reserves one participant per Secondfire session instead of per calendar event.
    * `unschedule` then receives the release details, and a disconnect releases each booking
    * before the calendar is removed.
    */

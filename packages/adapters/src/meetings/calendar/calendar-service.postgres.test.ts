@@ -3,9 +3,9 @@ import type {
   JobPublisher,
   MeetingCalendarProvider,
   MeetingJoinRequest,
-} from "@rakazo/adapter-kit";
-import { meetingCalendarActions } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
+} from "@secondfire/adapter-kit";
+import { meetingCalendarActions } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
 import {
   createDb,
   createThreadEvents,
@@ -14,7 +14,7 @@ import {
   runAsTenant,
   setBotAccess,
   withLease,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import { releaseCalendarAutoJoin } from "../../bots/bot-lifecycle.js";
 import { MeetingEmulator } from "../../providers/meeting/emulator/meeting-emulator.js";
@@ -65,7 +65,7 @@ postgres("meeting calendar reconciliation (PostgreSQL)", () => {
       prisma,
       provider: emulator.provider,
       jobs,
-      webOrigin: "https://rakazo.example.test",
+      webOrigin: "https://secondfire.example.test",
       oauthStateKey: "offline-fixture-key",
       enabled: (space) => space === spaceId,
       buildJoin,
@@ -82,7 +82,7 @@ postgres("meeting calendar reconciliation (PostgreSQL)", () => {
         });
         for (const { userId } of [first, second]) {
           await prisma.user.create({
-            data: { id: userId, name: "Calendar fixture", email: `${userId}@rakazo.test` },
+            data: { id: userId, name: "Calendar fixture", email: `${userId}@secondfire.test` },
           });
           await prisma.member.create({
             data: { id: randomUUID(), organizationId: org, userId, role: "member", createdAt: now },
@@ -204,9 +204,9 @@ postgres("meeting calendar reconciliation (PostgreSQL)", () => {
       const invitation = {
         summary: "Design review",
         recurringEventId: "design-review",
-        organizer: { email: `${first.userId}@rakazo.test` },
+        organizer: { email: `${first.userId}@secondfire.test` },
         attendees: [
-          { email: `${second.userId}@rakazo.test`, self: true, responseStatus: "accepted" },
+          { email: `${second.userId}@secondfire.test`, self: true, responseStatus: "accepted" },
         ],
       };
       const audience = () =>

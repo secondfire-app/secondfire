@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { bootstrapUserSpace, createDb, runAsSystem } from "@rakazo/db";
+import { bootstrapUserSpace, createDb, runAsSystem } from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withHostComputerScreen } from "./host-computer-device.js";
 

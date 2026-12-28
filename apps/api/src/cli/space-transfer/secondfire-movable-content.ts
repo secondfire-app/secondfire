@@ -1,4 +1,4 @@
-import type { PoolClient } from "@rakazo/db";
+import type { PoolClient } from "@secondfire/db";
 import { REQUIRED_CONTENT } from "./secondfire-transfer-tables.js";
 import type { TransferScope } from "./transfer-selection.js";
 import { TransferError } from "./transfer-selection.js";

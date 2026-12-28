@@ -1,5 +1,5 @@
-import type { PluginPreview } from "@rakazo/contracts";
-import { isAbortError, isTimeoutError } from "@rakazo/core";
+import type { PluginPreview } from "@secondfire/contracts";
+import { isAbortError, isTimeoutError } from "@secondfire/core";
 import type { ParsedPlugin } from "./plugin-connectors.js";
 
 /** Public preview deliberately excludes skill bodies and all header values. */

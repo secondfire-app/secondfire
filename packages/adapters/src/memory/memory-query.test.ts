@@ -1,4 +1,4 @@
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, expect, it, vi } from "vitest";
 import { memoryQueryTokens, searchMemoryNotes, selectMemoryLines } from "./memory-query.js";
 

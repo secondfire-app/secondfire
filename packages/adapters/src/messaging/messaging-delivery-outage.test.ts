@@ -1,8 +1,8 @@
-import type { MessagingSurface } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { DatabaseOutage } from "@rakazo/db";
-import type { LogEvent } from "@rakazo/logging";
-import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
+import type { MessagingSurface } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { DatabaseOutage } from "@secondfire/db";
+import type { LogEvent } from "@secondfire/logging";
+import { createLogger, createTestSink, getLogger, installLogger } from "@secondfire/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { jobQueueLogger } from "../runs/wakeups/wakeup.js";
 import { MessagingDelivery } from "./messaging-delivery.js";

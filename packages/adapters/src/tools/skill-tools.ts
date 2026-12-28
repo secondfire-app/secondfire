@@ -1,4 +1,4 @@
-import type { SkillRecord, SkillSource } from "@rakazo/core";
+import type { SkillRecord, SkillSource } from "@secondfire/core";
 import {
   buildSkillMd,
   ClientError,
@@ -10,8 +10,8 @@ import {
   parseSkillMd,
   renameRoutineSkillMentions,
   routineSkillMentionSequence,
-} from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/core";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   AVAILABILITY_SELECT,
   agentListFilters,
@@ -22,10 +22,10 @@ import {
   Prisma, // SECONDFIRE: guests
   runAsSystemInTransaction,
   spaceAvailability,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
-import { agentSkillIn, agentSkillListIn } from "@rakazo/secondfire/agent-skills"; // SECONDFIRE: guests
-import { requireSkillEditor } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: guests
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
+import { agentSkillIn, agentSkillListIn } from "@secondfire/secondfire/agent-skills"; // SECONDFIRE: guests
+import { requireSkillEditor } from "@secondfire/secondfire/data-levels"; // SECONDFIRE: guests
 import { MAX_SKILL_FILES, MAX_SKILL_FILES_BYTES } from "../integrations/plugin-connectors.js";
 import { BUILTIN_AGENT_SKILLS } from "./builtin-skills.prompt.js";
 

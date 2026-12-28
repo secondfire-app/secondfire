@@ -5,8 +5,8 @@ import type {
   Bot,
   ExternalConversation,
   ExternalConversationPolicy,
-} from "@rakazo/contracts";
-import type { ListenMode } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { ListenMode } from "@secondfire/core";
 import {
   AUTOMATED_SENDER_MODES,
   ambientValue,
@@ -15,7 +15,7 @@ import {
   senderPolicy,
   withRollupHours,
   withSenderMode,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import {
   Button,
   Field,
@@ -32,7 +32,7 @@ import {
   SelectValue,
   Textarea,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { RotateCcw } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import { useSave } from "../../lib/query/query";

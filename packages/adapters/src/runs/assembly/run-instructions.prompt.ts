@@ -1,9 +1,9 @@
-import { escapePromptData, FLEET_WRITE_TOOL_NAMES } from "@rakazo/contracts";
+import { escapePromptData, FLEET_WRITE_TOOL_NAMES } from "@secondfire/contracts";
 import {
   runReadsThreadHistory,
   secondfireIdentity,
   toolRequiresExplicitApproval,
-} from "@rakazo/core"; // SECONDFIRE: brand
+} from "@secondfire/core"; // SECONDFIRE: brand
 import { voiceOneAnswer, voiceVerification } from "../../calls/secondfire-call-answer.prompt.js"; // SECONDFIRE: call-answer
 import { MODEL_CANNOT_SEE_MESSAGE } from "../../models/model-vision.prompt.js";
 import { SCHEDULE_TOOL_NAMES } from "../../tools/schedule-tools.js";

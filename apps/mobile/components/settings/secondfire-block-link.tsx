@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { blockCopy } from "@rakazo/i18n/blocked-numbers";
+import { blockCopy } from "@secondfire/i18n/blocked-numbers";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { queryClient, rpcQuery } from "../../lib/query/query";

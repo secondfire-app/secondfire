@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { AgentRuntime } from "@rakazo/adapter-kit";
+import type { AgentRuntime } from "@secondfire/adapter-kit";
 import type { Hono } from "hono";
 import * as z from "zod";
 import { PilotPermissionError, requireManager } from "../data-levels.js";

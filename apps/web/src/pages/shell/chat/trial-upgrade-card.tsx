@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ownKeySubscriptionCents } from "@rakazo/core";
-import { formatBillingAmount } from "@rakazo/i18n/billing";
-import { Button } from "@rakazo/ui-web";
+import { ownKeySubscriptionCents } from "@secondfire/core";
+import { formatBillingAmount } from "@secondfire/i18n/billing";
+import { Button } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useState } from "react";

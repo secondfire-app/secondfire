@@ -1,13 +1,13 @@
-import type { AdapterContext, ConnectorTool } from "@rakazo/adapter-kit";
-import { CloudAgentRequestRejected, CloudAgentRetryLater } from "@rakazo/adapter-kit";
-import type { McpServer, Prisma, PrismaClient } from "@rakazo/db";
+import type { AdapterContext, ConnectorTool } from "@secondfire/adapter-kit";
+import { CloudAgentRequestRejected, CloudAgentRetryLater } from "@secondfire/adapter-kit";
+import type { McpServer, Prisma, PrismaClient } from "@secondfire/db";
 import {
   enabledMcpServerIn,
   hasReadCache,
   loadUsableBotMcpServers,
   usableMcpServerIn,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import type {
   CloudAgentActor,
   CloudAgentConnection,

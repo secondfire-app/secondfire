@@ -1,7 +1,7 @@
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { redactSecrets } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { recordAuditEvent, runAsTenant } from "@rakazo/db";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import { redactSecrets } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { recordAuditEvent, runAsTenant } from "@secondfire/db";
 import type { DataLevel, PilotActor } from "../data-levels.js";
 import { programWorkNoncePrefix } from "../program-keys.js";
 import type { AgentMemoryScope } from "./search-service.js";

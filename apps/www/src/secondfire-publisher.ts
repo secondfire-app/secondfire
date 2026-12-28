@@ -1,4 +1,4 @@
-import { secondfireCompany } from "@rakazo/core/published-copy";
+import { secondfireCompany } from "@secondfire/core/published-copy";
 import { showUpstreamProject } from "./secondfire-links";
 import { DISCORD_URL, GITHUB_URL, X_URL } from "./site";
 

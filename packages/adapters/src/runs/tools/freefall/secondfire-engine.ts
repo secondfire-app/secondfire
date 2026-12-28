@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
-import type { ComputerRef } from "@rakazo/adapter-kit";
-import type { FreefallLogin, FreefallNavigation, FreefallPlan } from "@rakazo/contracts";
+import type { ComputerRef } from "@secondfire/adapter-kit";
+import type { FreefallLogin, FreefallNavigation, FreefallPlan } from "@secondfire/contracts";
 import {
   FreefallPlanSchema,
   FreefallProposalSchema,
   FreefallTargetSchema,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   containsSecret,
   freefallOrigin,
@@ -15,9 +15,9 @@ import {
   isFreefallProposedAction,
   isRecord,
   SECONDFIRE_FREEFALL_EXPIRY_MS,
-} from "@rakazo/core";
-import { parseScreenLeaseId } from "@rakazo/core/node/screen-lease";
-import { freefallAccess, freefallChannelThread, freefallStandingRun } from "@rakazo/db";
+} from "@secondfire/core";
+import { parseScreenLeaseId } from "@secondfire/core/node/screen-lease";
+import { freefallAccess, freefallChannelThread, freefallStandingRun } from "@secondfire/db";
 import type { z } from "zod";
 import { getActiveTeachingSession } from "../../../bots/teaching-session.js";
 import type { RunContext } from "../../assembly/run-context.js";

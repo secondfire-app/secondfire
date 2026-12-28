@@ -1,4 +1,4 @@
-import { requestDeadline, withAbort } from "@rakazo/core";
+import { requestDeadline, withAbort } from "@secondfire/core";
 import { z } from "zod";
 import { computerControlEndpoint, controlDesktop } from "./computer-control.js";
 import { screenPorts } from "./computer-spec.js";

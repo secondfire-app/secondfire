@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
-import type { AdapterContext, ComputerRef } from "@rakazo/adapter-kit";
-import type { Actor, MessageBlock, PilotStop } from "@rakazo/contracts";
-import { FreefallBootReplySchema } from "@rakazo/contracts";
+import type { AdapterContext, ComputerRef } from "@secondfire/adapter-kit";
+import type { Actor, MessageBlock, PilotStop } from "@secondfire/contracts";
+import { FreefallBootReplySchema } from "@secondfire/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   ClientError,
   isFreefallEnabled,
   isSecondfirePilot,
   SECONDFIRE_FREEFALL_PROPOSED_TOOLS,
-} from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/core";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
@@ -18,8 +18,8 @@ import {
   Prisma,
   pilotTurnScreens,
   releaseUserControl,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { USER_COMPUTER_ACT_TOOL } from "../../../computers/host/user-computer-tools.js";
 import { advisoryLock } from "../../../locks/advisory-lock.js";
 import type { BurnedStart, StopDeps } from "./pilot-admission.js";

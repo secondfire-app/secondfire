@@ -2,11 +2,11 @@
 
 import "../bots/avatar-animation.test-support";
 import "../composer/composer-disk.test-support";
-import type { AccountSecurity } from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
-import { avatarSetRequest } from "@rakazo/i18n/avatar-set-request";
-import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences"; // SECONDFIRE: brand
-import { tokensForAppearance } from "@rakazo/ui-tokens";
+import type { AccountSecurity } from "@secondfire/contracts";
+import { deferred, flush } from "@secondfire/core/test-async";
+import { avatarSetRequest } from "@secondfire/i18n/avatar-set-request";
+import { SecondfirePreferencesContext } from "@secondfire/secondfire-brand/preferences"; // SECONDFIRE: brand
+import { tokensForAppearance } from "@secondfire/ui-tokens";
 import { notifyManager } from "@tanstack/react-query";
 import * as SecureStore from "expo-secure-store";
 import type { ReactNode } from "react";

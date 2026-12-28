@@ -1,4 +1,4 @@
-import { callableNumber } from "@rakazo/core";
+import { callableNumber } from "@secondfire/core";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 
 export function destinationCountries() {

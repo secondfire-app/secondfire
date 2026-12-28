@@ -1,5 +1,5 @@
 {
-  "name": "@rakazo/core",
+  "name": "@secondfire/core",
   "version": "0.1.0",
   "license": "Apache-2.0",
   "type": "module",
@@ -87,10 +87,10 @@
       "development": "./src/agent-import/document.ts",
       "default": "./src/agent-import/document.ts"
     },
-    "./agent-import-rakazo-export": {
-      "types": "./src/agent-import/rakazo-export.ts",
-      "development": "./src/agent-import/rakazo-export.ts",
-      "default": "./src/agent-import/rakazo-export.ts"
+    "./agent-import-secondfire-export": {
+      "types": "./src/agent-import/secondfire-export.ts",
+      "development": "./src/agent-import/secondfire-export.ts",
+      "default": "./src/agent-import/secondfire-export.ts"
     },
     "./import-setup": {
       "types": "./src/agent-import/setup.ts",
@@ -464,8 +464,8 @@
   },
   "dependencies": {
     "@observablehq/plot": "0.6.19",
-    "@rakazo/contracts": "workspace:*",
-    "@rakazo/ui-tokens": "workspace:*",
+    "@secondfire/contracts": "workspace:*",
+    "@secondfire/ui-tokens": "workspace:*",
     "@tanstack/query-core": "5.108.7",
     "croner": "10.0.1",
     "d3-dsv": "3.0.2",

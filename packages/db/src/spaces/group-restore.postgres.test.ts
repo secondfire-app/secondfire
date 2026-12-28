@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { ClientError } from "@rakazo/core";
+import { ClientError } from "@secondfire/core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createRepos } from "../bots/bot-repository.js";
 import { assertCanRestoreLockedBot } from "../bots/member-threads.js";

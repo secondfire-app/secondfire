@@ -1,5 +1,5 @@
-import { isCalendarOperation } from "@rakazo/contracts";
-import { serveNativeRequests } from "@rakazo/core";
+import { isCalendarOperation } from "@secondfire/contracts";
+import { serveNativeRequests } from "@secondfire/core";
 import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import { captureApiRequestContext, currentApiBase, rpc, selectedSpaceId } from "../api/api";

@@ -1,4 +1,4 @@
-import { PAGE_RUNTIME_PATH } from "@rakazo/core";
+import { PAGE_RUNTIME_PATH } from "@secondfire/core";
 import { fetchServer } from "../api/server-headers";
 
 type Runtime = { text: string; etag: string | null };

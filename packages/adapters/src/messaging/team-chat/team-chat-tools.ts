@@ -3,10 +3,10 @@ import type {
   MessagingCapabilities,
   MessagingPlatformDescriptor,
   MessagingSurface,
-} from "@rakazo/adapter-kit";
-import { BOT_MESSAGE_MAX_HOPS, deadlineSignal, redactSecrets } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { BOT_MESSAGE_MAX_HOPS, deadlineSignal, redactSecrets } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import type { ToolCall, ToolHandlers } from "../../runs/tools/run-tool-gate.js";
 import { MessagingSendError } from "../chat-sdk-surface.js";

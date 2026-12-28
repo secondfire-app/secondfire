@@ -1,6 +1,6 @@
-import type { OnboardingChecklist, SpaceChangeKind } from "@rakazo/contracts";
-import { affectsAvatarGeneration, CAPABILITY_READ_PATHS } from "@rakazo/contracts";
-import { refreshQueriesAfterInFlight, refreshQueriesAfterSignal } from "@rakazo/core";
+import type { OnboardingChecklist, SpaceChangeKind } from "@secondfire/contracts";
+import { affectsAvatarGeneration, CAPABILITY_READ_PATHS } from "@secondfire/contracts";
+import { refreshQueriesAfterInFlight, refreshQueriesAfterSignal } from "@secondfire/core";
 import type { QueryFilters } from "@tanstack/react-query";
 import { CHAT_QUEUE_QUERY } from "../composer/secondfire-chat-queue"; // SECONDFIRE: chat-send-queue
 import { queryClient } from "./query";

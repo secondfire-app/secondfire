@@ -1,4 +1,4 @@
-import type { CapabilityInstall, PluginMarketplaceEntry } from "@rakazo/contracts";
+import type { CapabilityInstall, PluginMarketplaceEntry } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import {
   browsablePlugins,

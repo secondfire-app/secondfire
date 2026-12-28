@@ -1,5 +1,5 @@
-import type { PageSectionAnchor } from "@rakazo/contracts";
-import { selectionComment, selectionPlacement } from "@rakazo/core/page-review";
+import type { PageSectionAnchor } from "@secondfire/contracts";
+import { selectionComment, selectionPlacement } from "@secondfire/core/page-review";
 
 export function installSelectionComment(
   host: HTMLElement,

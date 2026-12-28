@@ -5,16 +5,16 @@ import type {
   BackgroundJob,
   JobPublisher,
   NotificationMessage,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   approvalCardExpires,
   ClientError,
   SECONDFIRE_FREEFALL_EXPIRY_MS,
   unattendedApprovalExpireAfterMs,
-} from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { readMessageBlocks, runAsSystem } from "@rakazo/db";
-import { webPushCopy } from "@rakazo/i18n/web-push";
+} from "@secondfire/core";
+import type { Prisma, PrismaClient } from "@secondfire/db";
+import { readMessageBlocks, runAsSystem } from "@secondfire/db";
+import { webPushCopy } from "@secondfire/i18n/web-push";
 import type { PushSubscription } from "web-push";
 import { advisoryLock } from "../../../locks/advisory-lock.js";
 import { webAlert } from "../../../notifications/secondfire-web-alert.js";

@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { PNG } from "pngjs";
 import type { MailEmulator } from "../apps/mail.js";
 import type { ModelEmulatorStep } from "../model-emulator.js";
@@ -40,7 +40,7 @@ export async function verify(
   steps: ModelEmulatorStep[],
   groupId: string,
   assertComplete: () => void,
-  prisma: import("@rakazo/db").PrismaClient,
+  prisma: import("@secondfire/db").PrismaClient,
   mailbox?: MailEmulator,
 ) {
   const showcase = process.argv.includes("--showcase") ? prisma : undefined;
@@ -940,7 +940,7 @@ export async function verify(
       resolve(dir, "index.html"),
       `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Blood Bot · Local verification</title>
  <style>body{background:#f5f5f5;color:#161616;margin:5vw auto;max-width:1120px;padding:0 3vw;font:16px system-ui}figure{margin:3em 0}figcaption{font-weight:600;text-transform:capitalize;margin-bottom:12px}img{width:100%;border-radius:14px;box-shadow:0 3px 18px #0001}</style>
- <h1>Blood Bot</h1><p>${screenshots.length} native window captures from a local Rakazo session with the Pi runtime and model emulator.</p>${cards.join("")}</html>`,
+ <h1>Blood Bot</h1><p>${screenshots.length} native window captures from a local Secondfire session with the Pi runtime and model emulator.</p>${cards.join("")}</html>`,
     );
     console.log("Verified", samples);
   } finally {

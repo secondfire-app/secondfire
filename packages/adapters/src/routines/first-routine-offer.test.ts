@@ -1,4 +1,4 @@
-import { FIRST_BOT_SPAWN_KEY } from "@rakazo/contracts";
+import { FIRST_BOT_SPAWN_KEY } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import { firstBotEarlyTurn, firstRoutineOfferOpen } from "./first-routine-offer.js";
 

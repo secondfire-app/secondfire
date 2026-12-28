@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { FEEDBACK_ISSUE_URL, SUPPORT_EMAIL } from "@rakazo/contracts";
-import { flush } from "@rakazo/core/test-async";
+import { FEEDBACK_ISSUE_URL, SUPPORT_EMAIL } from "@secondfire/contracts";
+import { flush } from "@secondfire/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
@@ -16,7 +16,7 @@ const { feedback, toastSuccess, toastError, toggleValue } = vi.hoisted(() => ({
   toggleValue: { onChange: undefined as ((values: string[]) => void) | undefined },
 }));
 
-vi.mock("@rakazo/ui-web", () => {
+vi.mock("@secondfire/ui-web", () => {
   const Box = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
     Button: (props: ComponentProps<"button">) => <button {...props} />,

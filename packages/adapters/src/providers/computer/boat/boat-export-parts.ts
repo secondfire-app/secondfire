@@ -1,4 +1,4 @@
-import type { WorkspaceExportLimits } from "@rakazo/adapter-kit";
+import type { WorkspaceExportLimits } from "@secondfire/adapter-kit";
 import {
   ARCHIVE_TOLERATED_ERRORS,
   onlyArchiveErrors,

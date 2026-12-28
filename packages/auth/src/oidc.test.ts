@@ -1,7 +1,7 @@
 import { createHash, createHmac, generateKeyPairSync, sign } from "node:crypto";
-import { DESKTOP_SSO_RETURN_URL, EXACT_SIGN_IN_CALLBACK_URL } from "@rakazo/contracts";
-import type * as Db from "@rakazo/db";
-import { recordSecurityEvent, securityEventMetadata } from "@rakazo/db";
+import { DESKTOP_SSO_RETURN_URL, EXACT_SIGN_IN_CALLBACK_URL } from "@secondfire/contracts";
+import type * as Db from "@secondfire/db";
+import { recordSecurityEvent, securityEventMetadata } from "@secondfire/db";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Auth, AuthEnv } from "./index.js";
@@ -11,7 +11,7 @@ import { encryptStoredOAuthTokens, openIdToken, sealIdToken } from "./token-stor
 
 const state = vi.hoisted(() => ({ db: {} as Record<string, Record<string, unknown>[]> }));
 vi.mock("better-auth/adapters/prisma", () => ({ prismaAdapter: () => memoryAdapter(state.db) }));
-vi.mock("@rakazo/db", async (original) => ({
+vi.mock("@secondfire/db", async (original) => ({
   ...(await original<typeof Db>()),
   bootstrapSessionSpace: vi.fn(),
   recordSecurityEvent: vi.fn(),
@@ -19,7 +19,7 @@ vi.mock("@rakazo/db", async (original) => ({
 
 const issuer = "https://identity.example.test";
 const OTHER_ORIGIN = "https://other.example.test";
-const origin = "https://rakazo.example.test";
+const origin = "https://secondfire.example.test";
 const secret = "offline-test-secret-with-at-least-32-characters";
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const jwk = { ...publicKey.export({ format: "jwk" }), kid: "test-key", alg: "RS256", use: "sig" };

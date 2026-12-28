@@ -1,4 +1,4 @@
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MobileBot, MobileGroup } from "../api/mobile-types";
 import type { ParkedAccount } from "../api/server-sessions";

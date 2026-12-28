@@ -6,9 +6,9 @@ import {
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { OAuthError } from "@modelcontextprotocol/sdk/server/auth/errors.js";
-import { isLocalhostOrLoopbackIp } from "@rakazo/contracts";
-import { mcpOAuthIssuerHint } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import { isLocalhostOrLoopbackIp } from "@secondfire/contracts";
+import { mcpOAuthIssuerHint } from "@secondfire/core";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { combineSignals, sanitizeConnectorError } from "../../integrations/connector-safety.js";
 import { isUnreachableHost } from "../../integrations/connector-source.js";
 import { closeMcpResource } from "../mcp-close.js";

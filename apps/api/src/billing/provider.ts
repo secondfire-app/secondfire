@@ -1,6 +1,6 @@
-import type { BillingProvider } from "@rakazo/adapter-kit";
-import { BillingEmulator, configuredBillingProviders } from "@rakazo/adapters";
-import { isLocalhostOrLoopbackIp } from "@rakazo/contracts";
+import type { BillingProvider } from "@secondfire/adapter-kit";
+import { BillingEmulator, configuredBillingProviders } from "@secondfire/adapters";
+import { isLocalhostOrLoopbackIp } from "@secondfire/contracts";
 import type { AppEnv } from "../env.js";
 
 function localBillingProvider(env: AppEnv) {

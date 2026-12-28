@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 
 import { i18n } from "@lingui/core";
-import type { AgentSkillCatalogEntry, BillingStatus, ThreadMessage } from "@rakazo/contracts";
-import type { ComposerMention } from "@rakazo/core";
+import type { AgentSkillCatalogEntry, BillingStatus, ThreadMessage } from "@secondfire/contracts";
+import type { ComposerMention } from "@secondfire/core";
 import {
   MODEL_REQUIRED_SEND_ERROR,
   MODEL_SIGN_IN_EXPIRED_ERROR,
   resolveComposerSendPlan,
-} from "@rakazo/core";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+} from "@secondfire/core";
+import type { Deferred } from "@secondfire/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import type { ComponentProps } from "react";
 import { act, createRef, startTransition } from "react";
 import type { Root } from "react-dom/client";

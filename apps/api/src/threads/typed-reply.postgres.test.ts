@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { Actor, MessageBlock, OutgoingDraft } from "@rakazo/contracts";
-import { FIRST_BOT_SPAWN_KEY, outgoingDraftAnswer } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { Actor, MessageBlock, OutgoingDraft } from "@secondfire/contracts";
+import { FIRST_BOT_SPAWN_KEY, outgoingDraftAnswer } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   answerRunInput,
   asSystem,
@@ -15,7 +15,7 @@ import {
   runAsSystem,
   runAsTenant,
   SpaceDeletionInProgressError,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendThreadMessage } from "./thread-dispatch.js";
 import type { ThreadTarget } from "./thread-target.js";

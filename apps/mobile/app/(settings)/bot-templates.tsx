@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { botTemplateCopy } from "@rakazo/i18n/bot-template-copy";
+import { botTemplateCopy } from "@secondfire/i18n/bot-template-copy";
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback } from "react";

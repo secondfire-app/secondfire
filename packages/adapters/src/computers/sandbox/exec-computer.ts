@@ -8,10 +8,10 @@ import type {
   ComputerRef,
   PortableFile,
   ProcessEvent,
-} from "@rakazo/adapter-kit";
-import { SandboxFileTooLargeError } from "@rakazo/adapter-kit";
-import { COMPUTER_CACHE_ENV, MANAGED_WORKSPACE_HOME } from "@rakazo/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
+} from "@secondfire/adapter-kit";
+import { SandboxFileTooLargeError } from "@secondfire/adapter-kit";
+import { COMPUTER_CACHE_ENV, MANAGED_WORKSPACE_HOME } from "@secondfire/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
+import { boundedSandboxCommandTimeoutMs } from "@secondfire/core/node/sandbox-command";
 import {
   shouldSkipPortableWorkspaceFile,
   workspaceSaveFindCommand,

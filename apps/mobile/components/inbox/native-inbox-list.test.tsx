@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { darkTokens, lightTokens } from "@rakazo/ui-tokens";
+import { darkTokens, lightTokens } from "@secondfire/ui-tokens";
 import type { ReactElement, ReactNode } from "react";
 import { act, useContext } from "react";
 import { createRoot } from "react-dom/client";

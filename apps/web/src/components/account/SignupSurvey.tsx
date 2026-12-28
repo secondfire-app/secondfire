@@ -1,13 +1,16 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { SignupSurvey as SignupSurveyAnswers, SignupWalkthroughStep } from "@rakazo/contracts";
+import type {
+  SignupSurvey as SignupSurveyAnswers,
+  SignupWalkthroughStep,
+} from "@secondfire/contracts";
 import {
   SIGNUP_SURVEY_TEAM_SIZE_CHOICES,
   signupSurveyAnswers,
   signupSurveyAsksTeamSize,
   signupWalkthrough,
-} from "@rakazo/contracts";
-import { signupUseChoices } from "@rakazo/i18n/signup-survey";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/contracts";
+import { signupUseChoices } from "@secondfire/i18n/signup-survey";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import {
   Button,
   Field,
@@ -18,7 +21,7 @@ import {
   Textarea,
   ToggleGroup,
   ToggleGroupItem,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useSearchParams } from "react-router-dom";

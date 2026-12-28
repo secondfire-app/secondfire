@@ -1,7 +1,7 @@
 import type { Credential, OAuthCredential } from "@earendil-works/pi-ai";
-import { deferred } from "@rakazo/core/test-async";
-import type { Logger, TestSink } from "@rakazo/logging";
-import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
+import { deferred } from "@secondfire/core/test-async";
+import type { Logger, TestSink } from "@secondfire/logging";
+import { createLogger, createTestSink, getLogger, installLogger } from "@secondfire/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { serializeModelSecret } from "../../../models/model-secret.js";
 import { CHATGPT_OAUTH_PROVIDER, PiOAuthLogins, resolveModelAuth } from "./pi-oauth.js";

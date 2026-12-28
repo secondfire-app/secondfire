@@ -1,4 +1,4 @@
-import type { BillingStatus, ByokInterval } from "@rakazo/contracts";
+import type { BillingStatus, ByokInterval } from "@secondfire/contracts";
 import type { Purchase } from "expo-iap";
 import { Platform } from "react-native";
 import type { SaveSend } from "../query/query";

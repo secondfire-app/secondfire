@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { JobPublisher } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
-import { asSystem, createDb } from "@rakazo/db";
+import type { JobPublisher } from "@secondfire/adapter-kit";
+import { deferred } from "@secondfire/core/test-async";
+import { asSystem, createDb } from "@secondfire/db";
 import { expect, it } from "vitest";
 import { ExpoPushProvider } from "../../../notifications/expo-push.js";
 import { MemoryPushTokenStore } from "../../../notifications/push-token-store.test-support.js";

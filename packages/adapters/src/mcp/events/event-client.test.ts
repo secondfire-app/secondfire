@@ -1,7 +1,7 @@
 import { TemporarilyUnavailableError } from "@modelcontextprotocol/sdk/server/auth/errors.js";
-import type { SecretStore } from "@rakazo/adapter-kit";
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { SecretStore } from "@secondfire/adapter-kit";
+import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
 import { describe, expect, it, vi } from "vitest";
 import type { McpOAuthBroker, OAuthMaterial } from "../oauth/mcp-oauth.js";
 import { StoredMcpOAuthProvider } from "../oauth/mcp-oauth.js";

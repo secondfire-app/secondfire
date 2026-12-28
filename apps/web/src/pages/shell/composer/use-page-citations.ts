@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import { MAX_REPLY_QUOTES } from "@rakazo/contracts";
-import type { PageCitation } from "@rakazo/core";
-import { citationKey, pageCitationText } from "@rakazo/core";
+import { MAX_REPLY_QUOTES } from "@secondfire/contracts";
+import type { PageCitation } from "@secondfire/core";
+import { citationKey, pageCitationText } from "@secondfire/core";
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import {
   readDraftCitations,

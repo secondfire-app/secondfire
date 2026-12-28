@@ -28,9 +28,9 @@ import type {
   HomeExportOptions,
   PortableFile,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
-import { SandboxFileTooLargeError } from "@rakazo/adapter-kit";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { SandboxFileTooLargeError } from "@secondfire/adapter-kit";
+import { bestEffort } from "@secondfire/logging";
 import {
   fileHandlePath,
   InvalidHomeFileError,

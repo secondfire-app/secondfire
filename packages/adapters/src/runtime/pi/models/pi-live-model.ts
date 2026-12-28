@@ -1,5 +1,5 @@
 import type { Api, Model, Models } from "@earendil-works/pi-ai";
-import { DEFAULT_MODEL_CONTEXT_WINDOW } from "@rakazo/contracts";
+import { DEFAULT_MODEL_CONTEXT_WINDOW } from "@secondfire/contracts";
 import { decisionModel } from "../../../approvals/decision-models.js";
 import { REASONING_MODEL_MAX_TOKENS } from "../pi-runtime-limits.js";
 

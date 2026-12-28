@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { errorCode, isRetryableError, reconcileRefreshedThread } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import { errorCode, isRetryableError, reconcileRefreshedThread } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import { useFocusEffect } from "expo-router";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useCallback, useEffect, useRef } from "react";

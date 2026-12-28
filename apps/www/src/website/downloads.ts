@@ -1,4 +1,4 @@
-import { isCloudMetadataHost, isInternalHostname } from "@rakazo/contracts/network-host";
+import { isCloudMetadataHost, isInternalHostname } from "@secondfire/contracts/network-host";
 import * as z from "zod";
 
 const text = z.string().trim().min(1);

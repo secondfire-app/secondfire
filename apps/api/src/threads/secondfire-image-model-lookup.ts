@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { ensureDynamicCatalogModel, subscriptionModelNeedsLookup } from "@rakazo/adapters";
-import { withQueryTiming, withReadCache } from "@rakazo/db";
+import { ensureDynamicCatalogModel, subscriptionModelNeedsLookup } from "@secondfire/adapters";
+import { withQueryTiming, withReadCache } from "@secondfire/db";
 
 /** Leaves the send's transaction, so the lookup never holds its locks or its connection. */
 class ImageModelLookupNeeded extends Error {

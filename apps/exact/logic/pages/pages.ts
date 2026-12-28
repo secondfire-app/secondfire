@@ -1,6 +1,6 @@
-import type { PageDetail, PageSummary, PageVisibility } from "@rakazo/contracts";
-import { PAGE_LIST_MAX_LIMIT } from "@rakazo/contracts";
-import { uniquePages } from "@rakazo/core/page-links";
+import type { PageDetail, PageSummary, PageVisibility } from "@secondfire/contracts";
+import { PAGE_LIST_MAX_LIMIT } from "@secondfire/contracts";
+import { uniquePages } from "@secondfire/core/page-links";
 import type { Result, Sources } from "../../app.contract.d.ts";
 import { ApiError, reply, rpc } from "../api/client.ts";
 

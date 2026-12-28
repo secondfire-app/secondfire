@@ -1,11 +1,11 @@
 import { MenuView } from "@expo/ui/community/menu";
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { useMemberBudget } from "@rakazo/chat-ui/settings";
-import type { OrganizationInvitation, OrganizationMember } from "@rakazo/contracts";
-import type { MemberFilter } from "@rakazo/core";
-import { accountDisplay, invitationAddresses } from "@rakazo/core";
-import { organizationMemberView } from "@rakazo/i18n/member-usage";
+import { useMemberBudget } from "@secondfire/chat-ui/settings";
+import type { OrganizationInvitation, OrganizationMember } from "@secondfire/contracts";
+import type { MemberFilter } from "@secondfire/core";
+import { accountDisplay, invitationAddresses } from "@secondfire/core";
+import { organizationMemberView } from "@secondfire/i18n/member-usage";
 import { useIsFocused, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Platform, ScrollView, Share, StyleSheet } from "react-native";

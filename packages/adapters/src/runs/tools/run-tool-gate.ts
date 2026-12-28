@@ -1,4 +1,4 @@
-import type { AgentToolExecutionObserver, ConnectorCall } from "@rakazo/adapter-kit";
+import type { AgentToolExecutionObserver, ConnectorCall } from "@secondfire/adapter-kit";
 import {
   approvalEffectStatusSources,
   approvalRuleLabel,
@@ -17,11 +17,14 @@ import {
   textEditsGiven,
   toolRequiresApproval,
   toolRequiresExplicitApproval,
-} from "@rakazo/core";
-import { normalizedHttpUrl, urlSite } from "@rakazo/core/egress";
-import { approvalEffectKey, toolEffectIdempotencyKey } from "@rakazo/core/node/approval-effect-key";
-import type { Prisma } from "@rakazo/db";
-import { readJsonColumn, runSecretKind } from "@rakazo/db"; // SECONDFIRE: command-lab
+} from "@secondfire/core";
+import { normalizedHttpUrl, urlSite } from "@secondfire/core/egress";
+import {
+  approvalEffectKey,
+  toolEffectIdempotencyKey,
+} from "@secondfire/core/node/approval-effect-key";
+import type { Prisma } from "@secondfire/db";
+import { readJsonColumn, runSecretKind } from "@secondfire/db"; // SECONDFIRE: command-lab
 import { z } from "zod";
 import type { ApprovalCardOptions } from "../../approvals/approval-ask.js";
 import { MAX_FETCH_URL_LENGTH } from "../../approvals/approval-ask.js";

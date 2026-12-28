@@ -1,6 +1,6 @@
-import { expandSkillReferencesInPrompt } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import * as Logging from "@rakazo/logging";
+import { expandSkillReferencesInPrompt } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import * as Logging from "@secondfire/logging";
 import { describe, expect, it, vi } from "vitest";
 import {
   routineComputerFingerprint,

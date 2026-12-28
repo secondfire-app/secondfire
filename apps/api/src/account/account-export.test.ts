@@ -1,15 +1,15 @@
-import { ObjectStorageUnavailableError } from "@rakazo/adapters";
-import type { AccountExportRecord } from "@rakazo/contracts";
+import { ObjectStorageUnavailableError } from "@secondfire/adapters";
+import type { AccountExportRecord } from "@secondfire/contracts";
 import {
   ACCOUNT_EXPORT_MAX_HOME_FILE_BYTES,
   AccountExportManifestSchema,
   AccountExportRecordSchema,
   accountExportPaths,
-} from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
-import type { AccountExportSource } from "@rakazo/db";
-import { currentDbContext } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { deferred, flush } from "@secondfire/core/test-async";
+import type { AccountExportSource } from "@secondfire/db";
+import { currentDbContext } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { Unzip, UnzipInflate } from "fflate";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";

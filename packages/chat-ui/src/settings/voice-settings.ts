@@ -1,5 +1,5 @@
-import type { VoiceCredential, VoiceDraftField, VoiceInfo } from "@rakazo/contracts";
-import { remainingVoiceDraftEdits } from "@rakazo/contracts";
+import type { VoiceCredential, VoiceDraftField, VoiceInfo } from "@secondfire/contracts";
+import { remainingVoiceDraftEdits } from "@secondfire/contracts";
 import { useCallback, useMemo, useRef, useState } from "react";
 
 export function useVoiceDraft(credential?: VoiceCredential) {

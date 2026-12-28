@@ -1,4 +1,4 @@
-import type { AvatarWardrobe, BotAvatarSet } from "@rakazo/contracts";
+import type { AvatarWardrobe, BotAvatarSet } from "@secondfire/contracts";
 import {
   AVATAR_HATS,
   AVATAR_PROPS,
@@ -7,7 +7,7 @@ import {
   parseBotAvatarValue,
   parseWardrobe,
   wardrobeValue,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import { ellipse, group as g, line, pair, path } from "./avatar-svg.js";
 import { birdArt } from "./bird-art.js";
 import { resolvePersonaColorDef, shippedHash } from "./bot-avatar-colors.js";

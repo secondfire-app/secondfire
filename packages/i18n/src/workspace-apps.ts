@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import type { WorkspaceAppId } from "@rakazo/contracts";
+import type { WorkspaceAppId } from "@secondfire/contracts";
 
 /** Shared display label for a workspace lab app across web and mobile. */
 export function workspaceAppLabel(id: WorkspaceAppId): string {

@@ -1,5 +1,5 @@
-import type { RakazoDesktopPointAskState } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import type { SecondfireDesktopPointAskState } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { expect, it, vi } from "vitest";
 import { pointSendInput, pointStateFeed } from "./point-ask-send";
 
@@ -11,7 +11,7 @@ const picked = (keys: string[]) =>
     phase: "composing",
     botId: "bot",
     sources: keys.map((key) => ({ key, source, crop })),
-  }) satisfies RakazoDesktopPointAskState;
+  }) satisfies SecondfireDesktopPointAskState;
 
 function sender(fail?: number, replayed = 0) {
   let count = 0;
@@ -62,10 +62,10 @@ it.each(["push", "focus"])("ignores a composing read after a newer %s update", a
   vi.stubGlobal("window", new EventTarget());
   vi.stubGlobal("document", new EventTarget());
   const initial = picked(["a"]);
-  const latest = { current: initial as RakazoDesktopPointAskState };
-  const panel: RakazoDesktopPointAskState = { ...initial, phase: "panel", sources: [] };
-  const read = deferred<RakazoDesktopPointAskState>();
-  const onState = vi.fn((_listener: (state: RakazoDesktopPointAskState) => void) => () => {});
+  const latest = { current: initial as SecondfireDesktopPointAskState };
+  const panel: SecondfireDesktopPointAskState = { ...initial, phase: "panel", sources: [] };
+  const read = deferred<SecondfireDesktopPointAskState>();
+  const onState = vi.fn((_listener: (state: SecondfireDesktopPointAskState) => void) => () => {});
   const state = vi.fn(async () => panel).mockReturnValueOnce(read.promise);
   const bridge = { state, onState, sent: async () => {} };
   const render = vi.fn();

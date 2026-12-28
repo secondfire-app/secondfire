@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import { MOBILE_SSO_RETURN_URLS, SIGNUP_SURFACE_HEADER } from "@rakazo/contracts";
+import { MOBILE_SSO_RETURN_URLS, SIGNUP_SURFACE_HEADER } from "@secondfire/contracts";
 import { Platform } from "react-native";
 import { authHeaders, currentApiBase, fetchMobileJson } from "../api/api";
 import { clearSpace } from "../api/api-server";

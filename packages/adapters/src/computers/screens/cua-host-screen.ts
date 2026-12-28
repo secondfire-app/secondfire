@@ -4,9 +4,9 @@ import {
   getDefaultEnvironment,
   StdioClientTransport,
 } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { looksLikeCredential } from "@rakazo/core/credentials";
-import { pollUntil } from "@rakazo/core/retry";
-import { bestEffort } from "@rakazo/logging";
+import { looksLikeCredential } from "@secondfire/core/credentials";
+import { pollUntil } from "@secondfire/core/retry";
+import { bestEffort } from "@secondfire/logging";
 import type {
   HostScreen,
   HostScreenAction,

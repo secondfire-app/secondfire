@@ -1,10 +1,14 @@
 import { createHash } from "node:crypto";
-import type { DurableMemoryScope, SecretStore, SemanticMemoryProvider } from "@rakazo/adapter-kit";
-import type { MemoryProviderDescriptor } from "@rakazo/contracts";
-import { settingsFieldProblem, visibleSettingsFields } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { isOwnerRole, runAsSystem } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type {
+  DurableMemoryScope,
+  SecretStore,
+  SemanticMemoryProvider,
+} from "@secondfire/adapter-kit";
+import type { MemoryProviderDescriptor } from "@secondfire/contracts";
+import { settingsFieldProblem, visibleSettingsFields } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { isOwnerRole, runAsSystem } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { readOrganizationMemoryProvider } from "../providers/memory/arkbrain/organization-memory.js"; // SECONDFIRE: memory
 import {
   isUnreadableAccountMemoryProvider,

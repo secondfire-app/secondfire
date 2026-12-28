@@ -1,13 +1,13 @@
 import { t } from "@lingui/core/macro";
-import { useScopedSave } from "@rakazo/chat-ui/scoped-save";
-import type { RpcInput, RpcOutput, RpcPath } from "@rakazo/contracts";
+import { useScopedSave } from "@secondfire/chat-ui/scoped-save";
+import type { RpcInput, RpcOutput, RpcPath } from "@secondfire/contracts";
 import {
   isServerUnreachable,
   refreshQueriesAfterInFlight,
   refreshQueriesAfterSignal,
-} from "@rakazo/core";
-import type { SaveCacheWriter } from "@rakazo/core/query";
-import { applySaveWrites } from "@rakazo/core/query";
+} from "@secondfire/core";
+import type { SaveCacheWriter } from "@secondfire/core/query";
+import { applySaveWrites } from "@secondfire/core/query";
 import type { DataTag, Query, QueryFilters, QueryFunction, QueryKey } from "@tanstack/react-query";
 import { QueryClient } from "@tanstack/react-query";
 import type { ApiRequestContext, RpcArgs } from "../api/api";

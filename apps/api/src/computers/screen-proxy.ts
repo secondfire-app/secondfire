@@ -1,13 +1,13 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { hasActiveComputerControl } from "@rakazo/adapters";
+import { hasActiveComputerControl } from "@secondfire/adapters";
 import {
   needsScreenVisitor, // SECONDFIRE: freefall-engine
   openScreenCapability,
   SCREEN_TARGET_ENDPOINT,
   SCREEN_VISITOR_HEADER, // SECONDFIRE: freefall-engine
-} from "@rakazo/core/node/screen-capability";
-import type { PrismaClient } from "@rakazo/db";
-import { computerServesBot, runAsSystem } from "@rakazo/db";
+} from "@secondfire/core/node/screen-capability";
+import type { PrismaClient } from "@secondfire/db";
+import { computerServesBot, runAsSystem } from "@secondfire/db";
 import type { Hono } from "hono";
 import { requestBodyLimit } from "../http/request-body-limit.js";
 import { pilotLinkHolds } from "./secondfire-pilot-screen.js"; // SECONDFIRE: freefall-engine

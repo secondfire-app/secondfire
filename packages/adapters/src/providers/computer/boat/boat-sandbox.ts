@@ -24,17 +24,17 @@ import type {
   UnreferencedMachine,
   UnreferencedMachineRecords,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
 import {
   DEV_SANDBOX_IDLE_TTL_SECONDS,
   SandboxCwdMissingError,
   SandboxUnavailableError,
   SandboxUnresponsiveError,
   WorkspaceSaveFailedError,
-} from "@rakazo/adapter-kit";
-import { deadlineSignal } from "@rakazo/core";
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { deadlineSignal } from "@secondfire/core";
+import { boundedSandboxCommandTimeoutMs } from "@secondfire/core/node/sandbox-command";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import {
   installAgentBrowserCommand,
   installPageBrowserCommand,

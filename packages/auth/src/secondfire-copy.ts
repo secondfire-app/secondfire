@@ -1,5 +1,5 @@
-import { isSecondfirePilot } from "@rakazo/core";
-import { secondfirePublisherCopy } from "@rakazo/core/published-copy";
+import { isSecondfirePilot } from "@secondfire/core";
+import { secondfirePublisherCopy } from "@secondfire/core/published-copy";
 
 // Translate the template before substituting names, addresses and links.
 export function secondfireDisplayCopy(template: string) {

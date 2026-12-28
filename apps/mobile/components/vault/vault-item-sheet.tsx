@@ -1,15 +1,15 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { BotSecretMetadata, ContactFields, VaultUse } from "@rakazo/contracts";
+import type { BotSecretMetadata, ContactFields, VaultUse } from "@secondfire/contracts";
 import {
   cardExpiry,
   commandVariableName,
   hasVaultAccess,
   otherSitesText,
   vaultKind,
-} from "@rakazo/contracts";
-import { siteHost } from "@rakazo/core";
-import { vaultBotsLine } from "@rakazo/i18n/vault";
+} from "@secondfire/contracts";
+import { siteHost } from "@secondfire/core";
+import { vaultBotsLine } from "@secondfire/i18n/vault";
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";

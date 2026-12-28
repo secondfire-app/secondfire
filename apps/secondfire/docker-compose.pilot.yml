@@ -74,7 +74,7 @@ services:
       MARKETING_EMAIL_ROUTES_ENABLED: ${MARKETING_EMAIL_ROUTES_ENABLED:-false}
       RELEASE_CHECK_ENABLED: ${RELEASE_CHECK_ENABLED:-false}
       PLUGIN_REGISTRIES_ENABLED: ${PLUGIN_REGISTRIES_ENABLED:-false}
-      # The upstream updater replaces the running images with Rakazo ones.
+      # The upstream updater replaces the running images with Secondfire ones.
       RAKAZO_UPDATER_URL: ""
       RAKAZO_UPDATER_TOKEN: ""
   worker:

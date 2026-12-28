@@ -74,7 +74,7 @@ priv fn integration_tile(mut v: ui.View<Msg>, t: Theme, s: State, app: std.json.
     } else {
         key = "details:$i"
         label = if s.work.detail == key { "Done" } else { "Details" }
-        if s.work.detail == key { status = "Sign in through the Rakazo desktop app." }
+        if s.work.detail == key { status = "Sign in through the Secondfire desktop app." }
     }
     let tile = v.open_row_ix(i,ui.Box { w:.Fixed(width),h:.Fixed(60.0),pad:ui.Insets.xy(10.0,0.0),align:.Center,gap:14.0,style:v.style(ui.Style {radius:15.0,hover_bg:.Some(t.active)}) })
     app_mark(mut v,s,t,name)

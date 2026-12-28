@@ -1,6 +1,6 @@
-import type { RoutineWatch } from "@rakazo/contracts";
-import { isBlockedHostname, isRoutineWatchHttpsUrl } from "@rakazo/contracts";
-import { getLogger } from "@rakazo/logging";
+import type { RoutineWatch } from "@secondfire/contracts";
+import { isBlockedHostname, isRoutineWatchHttpsUrl } from "@secondfire/contracts";
+import { getLogger } from "@secondfire/logging";
 import { isEgressRefused } from "../network/network-address.js";
 import { fetchSafeHttpRequest } from "../web/web-ssrf.js";
 import type { RoutineWatchDeps } from "./routine-watch.js";

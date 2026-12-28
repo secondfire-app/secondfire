@@ -86,7 +86,7 @@ export const uk: Messages = {
   loading: "Завантаження…",
   listFailed: "Не вдалося завантажити цей список.",
   tryAgain: "Спробувати ще раз",
-  listElsewhere: "Відкрийте цю сторінку в Rakazo, щоб побачити список.",
+  listElsewhere: "Відкрийте цю сторінку в Secondfire, щоб побачити список.",
   notSaved: "Не вдалося зберегти. Спробуйте ще раз.",
   save: "Зберегти",
   add: "Додати",

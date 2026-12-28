@@ -1,9 +1,9 @@
-import type { AppearancePreference, ResolvedAppearance } from "@rakazo/ui-tokens";
+import type { AppearancePreference, ResolvedAppearance } from "@secondfire/ui-tokens";
 import {
   normalizeAppearancePreference,
   resolveAppearance, // SECONDFIRE: brand
   UI_APPEARANCE_STORAGE_KEY,
-} from "@rakazo/ui-tokens";
+} from "@secondfire/ui-tokens";
 import * as SecureStore from "expo-secure-store";
 import type { ColorSchemeName } from "react-native";
 import { Appearance } from "react-native";

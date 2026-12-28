@@ -1,4 +1,4 @@
-import type { LoginField, ProviderCatalogItem } from "@rakazo/contracts";
+import type { LoginField, ProviderCatalogItem } from "@secondfire/contracts";
 
 /** A provider answer the client could not use. Its message never quotes the answer. */
 export class CredentialProviderError extends Error {

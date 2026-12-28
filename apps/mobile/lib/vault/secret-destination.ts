@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import { siteHost } from "@rakazo/core";
+import { siteHost } from "@secondfire/core";
 
 /** The destination line a credential request card shows beneath its prompt. */
 export function secretDestinationLabel(credential: {

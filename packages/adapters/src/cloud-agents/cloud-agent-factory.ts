@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import type { CloudAgentProvider } from "@rakazo/adapter-kit";
-import { ClientError } from "@rakazo/core";
+import type { CloudAgentProvider } from "@secondfire/adapter-kit";
+import { ClientError } from "@secondfire/core";
 import { CursorCloudAgentProvider } from "../providers/cloud-agent/cursor/cursor-cloud-agent.js";
 import { EmulatorCloudAgentProvider } from "./cloud-agent-emulator.js";
 import { resolveCloudAgentProvider } from "./cloud-agent-provider-env.js";

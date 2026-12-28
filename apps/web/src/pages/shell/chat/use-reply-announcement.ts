@@ -1,11 +1,11 @@
-import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { ThreadMessage } from "@rakazo/contracts";
+import { useTimeout } from "@secondfire/chat-ui/hooks";
+import type { ThreadMessage } from "@secondfire/contracts";
 import {
   isDurableMessage,
   isPeerReceiptBlocks,
   selectableMessageText,
   truncatedPlainText,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { useEffect, useRef, useState } from "react";
 
 const ANNOUNCED_CHARS = 200;

@@ -1,6 +1,6 @@
-import type { AgentHomeStore, JobPublisher, SandboxProvider } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { AgentHomeStore, JobPublisher, SandboxProvider } from "@secondfire/adapter-kit";
+import { deferred } from "@secondfire/core/test-async";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sleepComputerIfIdle } from "../computers/computer-idle.js";
 import { EXECUTION_LEASE_MS } from "../computers/computer-lifecycle.js";

@@ -1,4 +1,4 @@
-import type { LiveVoiceUsage } from "@rakazo/adapter-kit";
+import type { LiveVoiceUsage } from "@secondfire/adapter-kit";
 
 // USD per million tokens equals microdollars per token. Round once per session.
 export function liveMeter(model: string) {

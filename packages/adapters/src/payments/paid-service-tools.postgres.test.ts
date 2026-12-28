@@ -1,6 +1,6 @@
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, creditAccount, reconcileCreditPurchase } from "@rakazo/db";
+import type { AdapterContext } from "@secondfire/adapter-kit";
+import type { PrismaClient } from "@secondfire/db";
+import { asSystem, createDb, creditAccount, reconcileCreditPurchase } from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { serviceCallFromTool } from "./paid-service-tools.js";
 import { FakePaidServiceProvider } from "./paid-services-factory.js";

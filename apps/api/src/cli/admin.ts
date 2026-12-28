@@ -1,20 +1,20 @@
 // Operator-only: admin.js <command> [--json]. Runs with shell access to the server; it opens no listener.
 
-import type { JobPublisher } from "@rakazo/adapter-kit";
+import type { JobPublisher } from "@secondfire/adapter-kit";
 import {
   contentKeyProviderFromEnv,
   createSecretStore,
   PostgresRealtimeFanout,
   unwrapEnvFromKeyManager,
   withSecretPersistence,
-} from "@rakazo/adapters";
-import { ClientError } from "@rakazo/core";
+} from "@secondfire/adapters";
+import { ClientError } from "@secondfire/core";
 import {
   createDb,
   installAuditEventStore,
   installSecurityEventStore,
   runAsSystem,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { loadEnv } from "../env.js";
 import { AdminCommandError } from "./admin/admin-command.js";
 import { ADMIN_USAGE, formatAdminResult, parseAdminArgs } from "./admin/commands.js";

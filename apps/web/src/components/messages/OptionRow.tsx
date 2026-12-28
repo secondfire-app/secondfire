@@ -1,5 +1,5 @@
-import { majorityDirection } from "@rakazo/chat-ui/text-direction";
-import { Button, cn } from "@rakazo/ui-web";
+import { majorityDirection } from "@secondfire/chat-ui/text-direction";
+import { Button, cn } from "@secondfire/ui-web";
 import type { ReactElement, ReactNode } from "react";
 
 /** Visible text under a node, for choosing its direction; hidden spans count like any other text. */

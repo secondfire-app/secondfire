@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { Bot, BotAvatarSet, LabFeature } from "@rakazo/contracts";
+import { useTimeout } from "@secondfire/chat-ui/hooks";
+import type { Bot, BotAvatarSet, LabFeature } from "@secondfire/contracts";
 import {
   Button,
   Dialog,
@@ -9,7 +9,7 @@ import {
   DialogDescription,
   DialogTitle,
   ListSearchInput,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, XIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -132,7 +132,7 @@ export function SettingsOverlay({
   computerSettingsEnabled?: boolean;
   messagingEnabled?: boolean;
   // SECONDFIRE: guide-news
-  pixelWorkspace?: Pick<import("@rakazo/contracts").Me, "spaceId" | "navLinks"> | null; // SECONDFIRE: pages
+  pixelWorkspace?: Pick<import("@secondfire/contracts").Me, "spaceId" | "navLinks"> | null; // SECONDFIRE: pages
   /** The wallet this deployment lets bots spend from; none hides Wallet. */
   paymentWalletProvider?: { id: string; name: string } | null;
   onClose: () => void;

@@ -1,8 +1,8 @@
-import type { AdapterContext, ComputerRef, PilotClosing } from "@rakazo/adapter-kit";
-import { RetryJobLaterError } from "@rakazo/adapter-kit";
-import type { MessageBlock, PilotComputer, PilotEnded, PilotTheirs } from "@rakazo/contracts";
-import { PilotPlanSchema, pilotSite } from "@rakazo/contracts";
-import { isFreefallEnabled, isRecord } from "@rakazo/core";
+import type { AdapterContext, ComputerRef, PilotClosing } from "@secondfire/adapter-kit";
+import { RetryJobLaterError } from "@secondfire/adapter-kit";
+import type { MessageBlock, PilotComputer, PilotEnded, PilotTheirs } from "@secondfire/contracts";
+import { PilotPlanSchema, pilotSite } from "@secondfire/contracts";
+import { isFreefallEnabled, isRecord } from "@secondfire/core";
 import {
   amendPilotAction,
   endPilotWork,
@@ -12,8 +12,8 @@ import {
   pilotAtWork,
   pilotHistory,
   pilotJobOpen,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { releaseComputerControlLease } from "../../../computers/screens/computer-control.js";
 import type { RunContext } from "../../assembly/run-context.js";
 import { publishOrReplaceRunBlock } from "../../assembly/run-messages.js";

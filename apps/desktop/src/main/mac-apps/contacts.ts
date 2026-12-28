@@ -1,4 +1,4 @@
-import { CONTACTS_SEARCH_LIMIT, ContactInfo, ContactsOperation } from "@rakazo/contracts";
+import { CONTACTS_SEARCH_LIMIT, ContactInfo, ContactsOperation } from "@secondfire/contracts";
 import type { MacAppHandler } from "./mac-apps.js";
 import { helperFailure, UNAVAILABLE } from "./mac-apps.js";
 

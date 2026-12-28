@@ -1,4 +1,4 @@
-import { chatThreadKey, shownBotThreadId } from "@rakazo/core";
+import { chatThreadKey, shownBotThreadId } from "@secondfire/core";
 import { describe, expect, it, vi } from "vitest";
 
 import {

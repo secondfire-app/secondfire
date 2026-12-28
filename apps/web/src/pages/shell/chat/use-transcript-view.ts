@@ -1,4 +1,4 @@
-import type { Bot, Group, ThreadSnapshot } from "@rakazo/contracts";
+import type { Bot, Group, ThreadSnapshot } from "@secondfire/contracts";
 import {
   activeThreadRuns,
   answerableAskMessageIds,
@@ -9,8 +9,8 @@ import {
   shownBotThreadId,
   userMentionTargets,
   workingRoutineName,
-} from "@rakazo/core";
-import type { GroupAvatarMember } from "@rakazo/ui-web";
+} from "@secondfire/core";
+import type { GroupAvatarMember } from "@secondfire/ui-web";
 import { useCallback, useMemo } from "react";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
 import { FALLBACK_BOT_COLOR } from "./chat-shared";

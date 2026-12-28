@@ -1,14 +1,14 @@
-import type { AgentHomeStore, SandboxProvider } from "@rakazo/adapter-kit";
-import { createAdapterContext } from "@rakazo/adapter-kit";
-import type { Actor, Bot, ComputerMode } from "@rakazo/contracts";
+import type { AgentHomeStore, SandboxProvider } from "@secondfire/adapter-kit";
+import { createAdapterContext } from "@secondfire/adapter-kit";
+import type { Actor, Bot, ComputerMode } from "@secondfire/contracts";
 import {
   ACTIVE_RUN_STATUSES,
   ClientError,
   computerUsingRuns,
   controlAfterPause,
   stoppedComputer,
-} from "@rakazo/core";
-import type { createRepos, PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/core";
+import type { createRepos, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   assertCanChangeBot,
   assertCanChangeLockedBot,
@@ -20,7 +20,7 @@ import {
   IsolationError,
   isRecordNotFound,
   recordComputerRunEnd,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import { toComputerRef } from "./computer-lifecycle.js";
 import { checkpointAndStopComputer } from "./computer-workspace.js";
 import { endTeachingWithLease } from "./screens/computer-control.js";

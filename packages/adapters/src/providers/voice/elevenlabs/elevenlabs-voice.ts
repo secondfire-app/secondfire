@@ -9,8 +9,8 @@ import type {
   VoiceSynthesizeRequest,
   VoiceTranscribeRequest,
   VoiceVerifyResult,
-} from "@rakazo/adapter-kit";
-import { deadlineSignal } from "@rakazo/core";
+} from "@secondfire/adapter-kit";
+import { deadlineSignal } from "@secondfire/core";
 import {
   readVoiceAudio,
   readVoiceJson,

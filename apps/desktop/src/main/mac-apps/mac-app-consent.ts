@@ -1,5 +1,5 @@
 import { rm } from "node:fs/promises";
-import { bestEffort } from "@rakazo/logging";
+import { bestEffort } from "@secondfire/logging";
 import { readPrivateFile, writePrivateFile } from "../setup/setup-store.js";
 
 const MAX_FILE_BYTES = 64 * 1024;

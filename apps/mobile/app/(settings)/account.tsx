@@ -6,7 +6,7 @@ import type {
   UsageSummary,
   WorkspaceAppDescriptor,
   WorkspaceAppId,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   CHANGELOG_URL,
   enabledWorkspaceApps,
@@ -17,17 +17,17 @@ import {
   planWindowRemainingPercent,
   SELF_HOST_URL,
   SUPPORT_EMAIL,
-} from "@rakazo/contracts";
-import { accountDisplay, formatCompactCount } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { accountDisplay, formatCompactCount } from "@secondfire/core";
 import {
   customUsageNames,
   formatUsageCost,
   usageModelCatalog,
   usageModelKey,
   usageModelLabels,
-} from "@rakazo/core/usage-model-labels";
-import { customUsageNote, formatResetWait } from "@rakazo/i18n/billing";
-import { hasPixelMenu, sharedNotesLabel } from "@rakazo/secondfire-brand/menu"; // SECONDFIRE: pages
+} from "@secondfire/core/usage-model-labels";
+import { customUsageNote, formatResetWait } from "@secondfire/i18n/billing";
+import { hasPixelMenu, sharedNotesLabel } from "@secondfire/secondfire-brand/menu"; // SECONDFIRE: pages
 import type { Href } from "expo-router";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import type { ComponentProps } from "react";

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { i18n } from "@lingui/core";
-import catalog from "@rakazo/i18n/secondfire-catalog";
+import catalog from "@secondfire/i18n/secondfire-catalog";
 import { QueryClient } from "@tanstack/react-query";
 import { act } from "react";
 import { expect, it, vi } from "vitest";
@@ -40,7 +40,7 @@ it.each([
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const root = createQueryRoot(container, client);
   try {
-    await import("@rakazo/secondfire-guide/memory");
+    await import("@secondfire/secondfire-guide/memory");
     await act(async () =>
       root.render(<SecondfireConnectedMemory spaceId="fixture" watch={() => () => {}} />),
     );

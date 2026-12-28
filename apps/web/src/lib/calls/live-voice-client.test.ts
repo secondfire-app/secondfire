@@ -1,5 +1,5 @@
-import { hangUpAndStop } from "@rakazo/core"; // SECONDFIRE: continuous-voice
-import { deferred, flush } from "@rakazo/core/test-async";
+import { hangUpAndStop } from "@secondfire/core"; // SECONDFIRE: continuous-voice
+import { deferred, flush } from "@secondfire/core/test-async";
 import { afterEach, expect, it, vi } from "vitest";
 import { startLiveVoiceSession } from "./live-voice-client.js";
 

@@ -7,8 +7,8 @@ import {
   CLIENT_SURFACE_HEADER,
   CLIENT_UPDATE_REQUIRED,
   SERVER_BUILD_HEADER,
-} from "@rakazo/contracts";
-import { getLogContext, runWithLogContext } from "@rakazo/logging";
+} from "@secondfire/contracts";
+import { getLogContext, runWithLogContext } from "@secondfire/logging";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import {

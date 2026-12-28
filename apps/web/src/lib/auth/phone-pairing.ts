@@ -3,8 +3,8 @@ import type {
   PairedPhoneSession,
   PhonePairingCodeResponse,
   PhonePairingListResponse,
-} from "@rakazo/contracts";
-import { readBoundedJsonResponse } from "@rakazo/core";
+} from "@secondfire/contracts";
+import { readBoundedJsonResponse } from "@secondfire/core";
 import { authErrorText } from "../query/user-error";
 
 async function parseError(response: Response, fallback: string): Promise<Error> {

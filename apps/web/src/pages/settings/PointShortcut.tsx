@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { isPointAccelerator } from "@rakazo/contracts";
-import { Button, Kbd, KbdGroup } from "@rakazo/ui-web";
+import { isPointAccelerator } from "@secondfire/contracts";
+import { Button, Kbd, KbdGroup } from "@secondfire/ui-web";
 import { useState } from "react";
 
 export const POINT_SETTINGS_KEY = ["desktop", "pointAskSettings"] as const;

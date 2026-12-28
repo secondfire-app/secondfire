@@ -5,8 +5,8 @@ import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
 import { githubStarsLabel } from "../github";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { CHANGELOG_PATH, GITHUB_RELEASES_URL } from "../site";
 import { showUpstreamProject } from "../secondfire-publisher"; // SECONDFIRE: brand
+import { CHANGELOG_PATH, GITHUB_RELEASES_URL } from "../site";
 
 const [entry] = await getCollection("changelog");
 const releases = entry?.data.releases ?? [];
@@ -19,8 +19,8 @@ const COPY_ICONS =
 ---
 
 <BaseLayout
-  title="Changelog | Rakazo"
-  description="Notable product changes in Rakazo across web, desktop, mobile, and self-hosting."
+  title="Changelog | Secondfire"
+  description="Notable product changes in Secondfire across web, desktop, mobile, and self-hosting."
   markdownAlternate="/changelog.md"
 >
   <div class="docs-topbar changelog-topbar">

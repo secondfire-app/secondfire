@@ -1,6 +1,6 @@
-import { activeThreadRuns, pilotRunEnds } from "@rakazo/core";
-import { pilotHistoryLine, pilotHistoryTitle } from "@rakazo/i18n/secondfire-pilot-history";
-import { fontWeight, typeScale } from "@rakazo/ui-tokens";
+import { activeThreadRuns, pilotRunEnds } from "@secondfire/core";
+import { pilotHistoryLine, pilotHistoryTitle } from "@secondfire/i18n/secondfire-pilot-history";
+import { fontWeight, typeScale } from "@secondfire/ui-tokens";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";

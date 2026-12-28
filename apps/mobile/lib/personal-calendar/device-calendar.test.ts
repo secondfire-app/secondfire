@@ -1,5 +1,5 @@
-import type { CalendarOperation } from "@rakazo/contracts";
-import { CalendarResults } from "@rakazo/contracts";
+import type { CalendarOperation } from "@secondfire/contracts";
+import { CalendarResults } from "@secondfire/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { prepareDeviceCalendar, validateDeviceCalendarResult } from "./device-calendar";
 

@@ -1,12 +1,12 @@
-import type { CredentialProxyProvider } from "@rakazo/adapter-kit";
+import type { CredentialProxyProvider } from "@secondfire/adapter-kit";
 import {
   CredentialProxyPaused,
   CredentialProxyRefused,
   CredentialProxySignUpEnded,
   CredentialProxyWrongKind,
-} from "@rakazo/adapter-kit";
-import { commandVariableName } from "@rakazo/contracts";
-import { withAbort } from "@rakazo/core";
+} from "@secondfire/adapter-kit";
+import { commandVariableName } from "@secondfire/contracts";
+import { withAbort } from "@secondfire/core";
 import type { RunContext } from "../runs/assembly/run-context.js";
 import { addRunSecrets, recordVaultUse } from "../runs/assembly/run-context.js";
 import { runPromotesMidTurnNarration } from "../runs/assembly/run-replies.prompt.js";

@@ -7,8 +7,8 @@ import {
   FakeComposioClient,
   FakeSandboxProvider,
   PiAgentRuntime,
-} from "@rakazo/adapters";
-import { createThreadMessage } from "@rakazo/db";
+} from "@secondfire/adapters";
+import { createThreadMessage } from "@secondfire/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { discardBotIntroRun } from "../discard-bot-intro.js";
 import { sessionCookieHeader } from "../index.js";
@@ -113,7 +113,7 @@ describe.skipIf(!databaseAvailable)("offline Pi computer approval", () => {
       const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-computer-approval-"));
       let stop: (() => Promise<void>) | undefined;
       try {
-        const { createApp } = await import("@rakazo/api/app");
+        const { createApp } = await import("@secondfire/api/app");
         const reuse: string[] = [];
         const handles = await createApp({
           databaseUrl: process.env.DATABASE_URL!,
@@ -144,7 +144,7 @@ describe.skipIf(!databaseAvailable)("offline Pi computer approval", () => {
           method: "POST",
           headers: { "content-type": "application/json", origin: fixtureOrigin },
           body: JSON.stringify({
-            email: `computer-approval-${randomUUID()}@rakazo.test`,
+            email: `computer-approval-${randomUUID()}@secondfire.test`,
             password: "password12",
             name: "Computer approval fixture",
           }),

@@ -1,4 +1,4 @@
-import type { DesktopUpdateState } from "@rakazo/contracts";
+import type { DesktopUpdateState } from "@secondfire/contracts";
 import type { BrowserWindow } from "electron";
 import { dialog, Notification } from "electron";
 import { desktop } from "../desktop-state.js";

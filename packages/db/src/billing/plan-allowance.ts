@@ -1,5 +1,5 @@
-import type { ByokInterval, ByokTier } from "@rakazo/contracts";
-import { BYOK_TIERS, ByokTierSchema, isUnifiedPlanPrice } from "@rakazo/contracts";
+import type { ByokInterval, ByokTier } from "@secondfire/contracts";
+import { BYOK_TIERS, ByokTierSchema, isUnifiedPlanPrice } from "@secondfire/contracts";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
 import { prepareCreditLots, resizeCreditLot, syncLotBalance } from "./model-credit-lots.js";

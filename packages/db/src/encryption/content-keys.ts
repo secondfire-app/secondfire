@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
-import type { KeyProvider, KeyWrapContext, WrappedDataKey } from "@rakazo/adapter-kit";
-import { resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
+import type { KeyProvider, KeyWrapContext, WrappedDataKey } from "@secondfire/adapter-kit";
+import { resolveEncryptionKey } from "@secondfire/core/node/secrets-guard";
 import { createRowId } from "../database/row-id.js";
 import { runAsSystem } from "../database/row-security.js";
 import type { DataKey } from "./content-crypto.js";
@@ -155,7 +155,7 @@ export interface SpaceKeyRecord {
   wrappedKey: string;
 }
 
-// Provider thread ids are not Rakazo threads. Receipts can also outlive their identity.
+// Provider thread ids are not Secondfire threads. Receipts can also outlive their identity.
 export const OUTBOUND_KEY_SCOPE = "system:messaging_outbound";
 export const OUTBOUND_OWNER_COLUMNS = ["idempotencyKey", "kind", "identityId", "threadId"] as const;
 export const OUTBOUND_OWNER_SQL = `array_to_json(ARRAY[${OUTBOUND_OWNER_COLUMNS.map((column) => `"${column}"`).join(", ")}])::text`;

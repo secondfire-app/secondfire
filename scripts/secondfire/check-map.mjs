@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { gitEnvironment } from "../git-environment.mjs";
+import { normalizedTree } from "./name/normalize.mjs";
 import { LEGACY_HEADING, LEGACY_MARKER, MIGRATIONS } from "./rename-markers.mjs";
 
 const mapPath = "docs/secondfire/MAP.md";
@@ -150,7 +151,8 @@ function main() {
   }
   rejectLegacyMarkers();
   const { features, owned, exceptions } = readMap(git(["show", `HEAD:${mapPath}`]));
-  const upstreamTree = tree(upstream);
+  const baseline = normalizedTree(upstream);
+  const upstreamTree = tree(baseline);
   const headTree = tree("HEAD");
   const errors = [];
   for (const path of owned) {
@@ -163,7 +165,7 @@ function main() {
   }
 
   const marks = readMarkers(features, errors);
-  const diffArgs = [...diffOptions, upstream, "HEAD", "--"];
+  const diffArgs = [...diffOptions, baseline, "HEAD", "--"];
   const paths = git(["diff", "--name-only", "-z", ...diffArgs])
     .split("\0")
     .filter(Boolean);

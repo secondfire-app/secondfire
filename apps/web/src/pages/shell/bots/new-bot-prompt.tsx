@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { Button } from "@rakazo/ui-web";
+import { Button } from "@secondfire/ui-web";
 import { Plus } from "lucide-react";
 import { useMemberLimits } from "../../../lib/spaces/space-policy";
 

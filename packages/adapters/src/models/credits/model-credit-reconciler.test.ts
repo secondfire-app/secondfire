@@ -1,12 +1,12 @@
-import type { AgentUsage, ModelUsageLookup } from "@rakazo/adapter-kit";
-import type * as Db from "@rakazo/db";
-import type { PrismaClient } from "@rakazo/db";
-import { recordModelCreditReceipt, recordUsage } from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+import type { AgentUsage, ModelUsageLookup } from "@secondfire/adapter-kit";
+import type * as Db from "@secondfire/db";
+import type { PrismaClient } from "@secondfire/db";
+import { recordModelCreditReceipt, recordUsage } from "@secondfire/db";
+import { createLogger, createTestSink, installLogger } from "@secondfire/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createModelCreditReconciler } from "./model-credit-reconciler.js";
 
-vi.mock("@rakazo/db", async (importOriginal) => ({
+vi.mock("@secondfire/db", async (importOriginal) => ({
   ...(await importOriginal<typeof Db>()),
   recordUsage: vi.fn(),
   recordModelCreditReceipt: vi.fn(),

@@ -1,5 +1,5 @@
-import { MAC_DEVICE_PREFIX } from "@rakazo/contracts";
-import { newClientId } from "@rakazo/core";
+import { MAC_DEVICE_PREFIX } from "@secondfire/contracts";
+import { newClientId } from "@secondfire/core";
 import { useEffect, useRef } from "react";
 import type { RpcClient } from "../query/rpc";
 import { useEventListener } from "../use-event-listener";

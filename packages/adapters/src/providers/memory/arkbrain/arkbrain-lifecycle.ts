@@ -1,7 +1,7 @@
-import { ClientError, isSecondfirePilot } from "@rakazo/core";
-import type { HeldLease } from "@rakazo/db";
-import { assertLeaseHeld, newSpaceMemoryContent, runAsSystem } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import { ClientError, isSecondfirePilot } from "@secondfire/core";
+import type { HeldLease } from "@secondfire/db";
+import { assertLeaseHeld, newSpaceMemoryContent, runAsSystem } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import * as z from "zod";
 import type { ArkbrainClient } from "./arkbrain-client.js";
 import { ArkbrainRequestError, arkbrainClient } from "./arkbrain-client.js";

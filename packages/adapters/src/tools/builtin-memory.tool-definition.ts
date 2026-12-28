@@ -1,10 +1,10 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
 import {
   HISTORY_QUERIES_MAX_BYTES,
   HISTORY_SEARCH_COMPACT_PAGE_SIZE,
   HISTORY_SEARCH_KINDS,
   HISTORY_SEARCH_MAX_RESULTS,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 
 export const EMAIL_ADDRESS_SETUP =
   "Before sending, agree on a permanent address with your owner and use claim_email_address. Once claimed, call send_email.";

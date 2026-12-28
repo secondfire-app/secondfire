@@ -1,5 +1,5 @@
-import type { AuditEventFilter } from "@rakazo/contracts";
-import { auditExportPath } from "@rakazo/core";
+import type { AuditEventFilter } from "@secondfire/contracts";
+import { auditExportPath } from "@secondfire/core";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import {

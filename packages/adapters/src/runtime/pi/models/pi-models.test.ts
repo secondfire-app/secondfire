@@ -2,10 +2,10 @@ import {
   ConnectionSetupError,
   DEFAULT_MODEL_CONTEXT_WINDOW,
   MODEL_KEY_FORMAT_ERROR,
-} from "@rakazo/contracts";
-import { expectLinearTime } from "@rakazo/contracts/test-timing";
-import { modelSettingsRequest } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
+} from "@secondfire/contracts";
+import { expectLinearTime } from "@secondfire/contracts/test-timing";
+import { modelSettingsRequest } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { COMPATIBLE_ENDPOINT_PRESETS } from "../../../models/endpoints/openai-compatible-url.js";
 import type { SpaceCatalogAuth } from "../../../models/model-selection.js";
@@ -710,7 +710,7 @@ describe("models agents can run", () => {
     expect(offeredCatalog(entries, new Set(["google:gemini-2.5-flash"]))).toEqual([entries[0]]);
   });
 
-  describe("models Rakazo credits cannot price", () => {
+  describe("models Secondfire credits cannot price", () => {
     const credits: SpaceCatalogAuth = {
       managedProvider: "openrouter",
       byProvider: { openrouter: "api_key" },

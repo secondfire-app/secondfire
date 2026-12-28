@@ -18,10 +18,10 @@ import {
   listPiCatalog,
   MessagingTeamChatEmulator,
   ThirdPartyConnectorEmulator,
-} from "@rakazo/adapters";
-import { EXPERIMENTS } from "@rakazo/contracts";
-import { createDb } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@secondfire/adapters";
+import { EXPERIMENTS } from "@secondfire/contracts";
+import { createDb } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { disposableDatabaseEnv } from "../cli/postgres.js";
 import { runProcess } from "../cli/process.js";
 import { createModelConnectionFixtureFetch } from "../model-connection-fixture.js";
@@ -194,7 +194,7 @@ async function startOnboardingBackend(input: {
 
   execFileSync("pnpm", ["db:migrate"], { cwd: input.root, env: process.env, stdio: "inherit" });
 
-  const { createApp } = await import("@rakazo/api/app");
+  const { createApp } = await import("@secondfire/api/app");
   const thirdParties = new ThirdPartyConnectorEmulator();
   const marketplace = new PluginMarketplaceFixture(thirdParties.fetch);
   const billing = new BillingEmulator({ modelCredits: true });
@@ -316,7 +316,7 @@ async function captureWebWalkthroughVariant(input: {
         await page.getByRole("button", { name: "Get started", exact: true }).click();
 
         await page
-          .getByRole("heading", { name: "How will you use Rakazo?" })
+          .getByRole("heading", { name: "How will you use Secondfire?" })
           .waitFor({ timeout: 10_000 });
         await snap(page, "06-survey-use");
         await page.getByRole("button", { name: "Work", exact: true }).click();
@@ -332,13 +332,13 @@ async function captureWebWalkthroughVariant(input: {
         await page.getByRole("button", { name: "Continue", exact: true }).click();
 
         await page
-          .getByLabel("What do you most want Rakazo to help with?")
+          .getByLabel("What do you most want Secondfire to help with?")
           .waitFor({ timeout: 10_000 });
         await snap(page, "09-survey-reason");
         await page.getByRole("button", { name: "Continue", exact: true }).click();
       } else {
         await page
-          .getByRole("heading", { name: /Welcome to Rakazo/i })
+          .getByRole("heading", { name: /Welcome to Secondfire/i })
           .waitFor({ timeout: 20_000 });
         await snap(page, "03-classic-survey");
         await page.getByRole("button", { name: "Continue", exact: true }).click();
@@ -664,7 +664,7 @@ async function waitForHealth(url: string, timeoutMs = 30_000) {
 function startWebServer(apiUrl: string, outDir: string) {
   return startServer({
     name: "Web dev server",
-    args: ["--filter", "@rakazo/web", "exec", "vite"],
+    args: ["--filter", "@secondfire/web", "exec", "vite"],
     port: WEB_PORT,
     log: path.join(outDir, "web.log"),
     env: {
@@ -687,7 +687,7 @@ function startMetro(apiUrl: string, outDir: string, port: number) {
     name: "Metro",
     args: [
       "--filter",
-      "@rakazo/mobile",
+      "@secondfire/mobile",
       "exec",
       "expo",
       "start",
@@ -742,7 +742,7 @@ async function simulatorUdid() {
   if (booted.length === 1 && booted[0]) return booted[0].udid;
   throw new Error(
     booted.length === 0
-      ? "Boot an iPhone simulator with Rakazo installed, or set SIM_UDID."
+      ? "Boot an iPhone simulator with Secondfire installed, or set SIM_UDID."
       : `Several simulators are booted; set SIM_UDID to one of: ${booted.map((d) => `${d.name} ${d.udid}`).join(", ")}`,
   );
 }

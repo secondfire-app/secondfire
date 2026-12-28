@@ -1,6 +1,6 @@
-import { useNow } from "@rakazo/chat-ui/hooks";
-import type { LoginSummary } from "@rakazo/i18n/secondfire-freefall-actions";
-import { remainingTime } from "@rakazo/i18n/secondfire-freefall-actions";
+import { useNow } from "@secondfire/chat-ui/hooks";
+import type { LoginSummary } from "@secondfire/i18n/secondfire-freefall-actions";
+import { remainingTime } from "@secondfire/i18n/secondfire-freefall-actions";
 import { LockKeyhole } from "lucide-react";
 
 export function SecondfireLoginSummary({ login }: { login: LoginSummary }) {

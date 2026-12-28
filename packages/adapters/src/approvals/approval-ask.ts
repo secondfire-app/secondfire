@@ -1,5 +1,5 @@
-import type { ConnectorTool, ToolBatch } from "@rakazo/adapter-kit";
-import type { AskReceipt, MessageBlock, RoutineUpdateApproval } from "@rakazo/contracts";
+import type { ConnectorTool, ToolBatch } from "@secondfire/adapter-kit";
+import type { AskReceipt, MessageBlock, RoutineUpdateApproval } from "@secondfire/contracts";
 import {
   ALWAYS_ALLOW_BATCH_LABEL,
   ALWAYS_ALLOW_COMMANDS_LABEL,
@@ -7,7 +7,7 @@ import {
   draftBatchEntry,
   OutgoingDraft,
   TEAM_CHAT_RULES_MAX_LENGTH,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   batchActions,
   CARD_TITLE_ESCAPED_CHARACTERS,
@@ -20,8 +20,8 @@ import {
   sanitizeMessagingLabel,
   sliceWellFormed,
   toolAllowsStandingApproval,
-} from "@rakazo/core";
-import { urlSite } from "@rakazo/core/egress";
+} from "@secondfire/core";
+import { urlSite } from "@secondfire/core/egress";
 import { unscopedConnectorToolName } from "../integrations/connector-tool-name.js";
 import { buildFreefallProposalAskBlock } from "../runs/tools/secondfire-freefall-card.js"; // SECONDFIRE: command-lab
 

@@ -1,6 +1,6 @@
-import type { AgentRunModel } from "@rakazo/adapter-kit";
-import { expectLinearTime } from "@rakazo/contracts/test-timing";
-import { locationSecrets } from "@rakazo/core";
+import type { AgentRunModel } from "@secondfire/adapter-kit";
+import { expectLinearTime } from "@secondfire/contracts/test-timing";
+import { locationSecrets } from "@secondfire/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   autoReviewMinConfidence,

@@ -1,5 +1,5 @@
 import { i18n } from "@lingui/core";
-import catalog from "@rakazo/i18n/secondfire-catalog" with { type: "json" };
+import catalog from "@secondfire/i18n/secondfire-catalog" with { type: "json" };
 import { afterEach, expect, it } from "vitest";
 import { authResponseErrorText } from "./user-error";
 

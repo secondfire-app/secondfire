@@ -1,14 +1,14 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { AuthEnv, DirectoryAccountChange } from "@rakazo/auth";
-import { CLIENT_IP_HEADER, createDirectory } from "@rakazo/auth";
-import { createSerialQueue } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { AuthEnv, DirectoryAccountChange } from "@secondfire/auth";
+import { CLIENT_IP_HEADER, createDirectory } from "@secondfire/auth";
+import { createSerialQueue } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import {
   enrollOrganizationMember,
   recordAuditEventInTransaction,
   spaceCreationOptions,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import type { Hono } from "hono";
 import type { AccountStatusDeps } from "../account/account-status.js";
 import { settleDirectoryChange } from "../account/account-status.js";

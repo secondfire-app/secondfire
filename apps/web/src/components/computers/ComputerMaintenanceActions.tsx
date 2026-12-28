@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ComputerStatus } from "@rakazo/contracts";
-import { computerRepairAction, computerRepairBlocked } from "@rakazo/contracts";
+import type { ComputerStatus } from "@secondfire/contracts";
+import { computerRepairAction, computerRepairBlocked } from "@secondfire/contracts";
 import { useState } from "react";
 import { computerUpdates } from "../../lib/computers/computer-updates";
 import { useSave } from "../../lib/query/query";

@@ -1,7 +1,7 @@
 import { t } from "@lingui/core/macro";
-import type { ReplyPreview, ReplyQuote } from "@rakazo/contracts";
-import { isPageOriginReply, replyLineLabel } from "@rakazo/core";
-import { typeScale } from "@rakazo/ui-tokens";
+import type { ReplyPreview, ReplyQuote } from "@secondfire/contracts";
+import { isPageOriginReply, replyLineLabel } from "@secondfire/core";
+import { typeScale } from "@secondfire/ui-tokens";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { mobileTokens } from "../../lib/appearance/appearance";

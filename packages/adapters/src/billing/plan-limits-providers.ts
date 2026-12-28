@@ -1,7 +1,7 @@
 import type { OAuthCredential } from "@earendil-works/pi-ai";
-import type { PlanLimitWindow } from "@rakazo/contracts";
-import { readBoundedJsonResponse } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import type { PlanLimitWindow } from "@secondfire/contracts";
+import { readBoundedJsonResponse } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging";
 import { oauthCredentialAccountId } from "../runtime/pi/models/model-auth-resolution.js";
 
 const MAX_BYTES = 64 * 1024;

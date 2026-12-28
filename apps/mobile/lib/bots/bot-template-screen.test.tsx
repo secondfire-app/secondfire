@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { deferred, flush } from "@rakazo/core/test-async";
+import { deferred, flush } from "@secondfire/core/test-async";
 import type { ReactNode } from "react";
 import { act, useEffect } from "react";
 import type { Root } from "react-dom/client";
@@ -25,7 +25,7 @@ vi.mock("../native/native", () => ({
   useThemedStyles: (create: () => unknown) => create(),
 }));
 vi.mock("../i18n/i18n", () => ({ useUiLocale: () => "en" }));
-vi.mock("@rakazo/i18n/cron", () => ({ cronLabels: () => ({}) }));
+vi.mock("@secondfire/i18n/cron", () => ({ cronLabels: () => ({}) }));
 vi.mock("../api/api", () => ({
   rpc: mocks.rpc,
   currentApiBase: () => "https://app.example.test",
@@ -51,7 +51,7 @@ vi.mock("expo-router", () => ({
   useNavigation: () => ({ isFocused: () => mocks.focused }),
   useRouter: () => mocks.router,
 }));
-vi.mock("@rakazo/chat-ui/native", async () => {
+vi.mock("@secondfire/chat-ui/native", async () => {
   const { createContext } = await import("react");
   return {
     ChatMarkdown: ({ children }: { children?: ReactNode }) => <div>{children}</div>,

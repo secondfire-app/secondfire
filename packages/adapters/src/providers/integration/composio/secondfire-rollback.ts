@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { ToolProxyParams } from "@composio/core";
-import type { ConnectedCalendarProvider } from "@rakazo/adapter-kit";
+import type { ConnectedCalendarProvider } from "@secondfire/adapter-kit";
 import { z } from "zod";
 import type { connectedCalendarProvider } from "./calendar.js";
 

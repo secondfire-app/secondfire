@@ -1,5 +1,5 @@
-import { teamChatRunClientNonce } from "@rakazo/db";
-import { guestRestrictedTools } from "@rakazo/secondfire/guest-tools";
+import { teamChatRunClientNonce } from "@secondfire/db";
+import { guestRestrictedTools } from "@secondfire/secondfire/guest-tools";
 import { afterEach, expect, it, vi } from "vitest";
 import { selectBuiltinToolsForRun } from "../tools/run-tool-selection.js";
 import { assemblyTiming } from "./assembly-timing.js";

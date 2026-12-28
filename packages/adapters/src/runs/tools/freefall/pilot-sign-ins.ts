@@ -1,7 +1,7 @@
-import type { AdapterContext, SecretStore } from "@rakazo/adapter-kit";
-import type { PilotSignIn } from "@rakazo/contracts";
-import { PilotCookiesSchema } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { AdapterContext, SecretStore } from "@secondfire/adapter-kit";
+import type { PilotSignIn } from "@secondfire/contracts";
+import { PilotCookiesSchema } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
 import {
   claimPilotPersonSignIn,
   claimPilotSignIn,
@@ -15,8 +15,8 @@ import {
   returnPilotSignIn,
   takePilotPersonSignIn,
   takePilotSignIn,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import {
   isUnreadableVaultValue,
   openVaultValue,

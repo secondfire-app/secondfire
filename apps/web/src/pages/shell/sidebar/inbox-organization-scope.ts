@@ -1,10 +1,10 @@
-import type { InboxFilterChoice, InboxScopeSpace } from "@rakazo/core";
+import type { InboxFilterChoice, InboxScopeSpace } from "@secondfire/core";
 import {
   FOLLOW_ACTIVE_ORGANIZATION,
   manualInboxOrganizationChoice,
   resolveInboxOrganizationFilter,
   shouldResetInboxOrganizationChoice,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { switchOrganization, useOrganizations } from "../../../lib/spaces/organizations";

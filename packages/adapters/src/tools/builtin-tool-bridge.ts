@@ -3,8 +3,8 @@ import type {
   ToolSearchHit,
   ToolSearchRequest,
   ToolSearchResult,
-} from "@rakazo/adapter-kit";
-import { FLEET_TOOL_NAMES } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import { FLEET_TOOL_NAMES } from "@secondfire/contracts";
 import { DEV_SANDBOX_TOOL } from "../computers/dev-sandboxes/dev-sandbox.tool-definition.js";
 import { READ_MEETING_TRANSCRIPT } from "../meetings/meeting-chat.tool-definition.js";
 import { BUILTIN_AGENT_TOOL_NAMES } from "../runs/tools/run-tool-selection.js";

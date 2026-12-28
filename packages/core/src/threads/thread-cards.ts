@@ -19,7 +19,7 @@ export {
   parseCardExpiry,
   toolQuestionInitialDraft,
   toolQuestionSentValues,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 export {
   answerableAskMessageIds,
   dismissableAskMessageIds,

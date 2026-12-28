@@ -3,17 +3,17 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { SandboxFileTooLargeError } from "@rakazo/adapter-kit";
-import * as adapters from "@rakazo/adapters";
+import { SandboxFileTooLargeError } from "@secondfire/adapter-kit";
+import * as adapters from "@secondfire/adapters";
 import {
   COMPUTER_SCREEN_UNAVAILABLE,
   ComputerBusyError,
   ComputerScreenUnavailableError,
   LocalAgentHomeStore,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { openScreenCapability } from "@rakazo/core/node/screen-capability";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/adapters";
+import type { Actor } from "@secondfire/contracts";
+import { openScreenCapability } from "@secondfire/core/node/screen-capability";
+import type { PrismaClient } from "@secondfire/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { appHandler, createRouter, handle } from "../router-test-support.js";
@@ -27,7 +27,7 @@ describe("computer screen url", () => {
   const actor = {
     spaceId: "workspace-1",
     userId: "user-1",
-    email: "user@rakazo.test",
+    email: "user@secondfire.test",
     isDeploymentOwner: true,
   } satisfies Actor;
   const computerRow = {
@@ -358,7 +358,7 @@ describe("computer terminal and file transfer", () => {
   const actor = {
     spaceId: "workspace-1",
     userId: "user-1",
-    email: "user@rakazo.test",
+    email: "user@secondfire.test",
     isDeploymentOwner: true,
   } satisfies Actor;
   const controlled = {
@@ -1168,7 +1168,7 @@ describe("quarantined computer stop", () => {
               actor: {
                 userId: "user",
                 spaceId: "space",
-                email: "user@rakazo.test",
+                email: "user@secondfire.test",
                 isDeploymentOwner: true,
               },
             },
@@ -1235,7 +1235,7 @@ describe("bot restore computer quota", () => {
             actor: {
               spaceId: "space-1",
               userId: "user-1",
-              email: "user@rakazo.test",
+              email: "user@secondfire.test",
               isDeploymentOwner: true,
             },
           },

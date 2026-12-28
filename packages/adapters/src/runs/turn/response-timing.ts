@@ -1,5 +1,5 @@
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { finishQueryTiming } from "@rakazo/db";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import { finishQueryTiming } from "@secondfire/db";
 
 export function responseTiming(
   startedAt: Date,

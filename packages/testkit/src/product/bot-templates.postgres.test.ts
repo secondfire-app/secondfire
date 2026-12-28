@@ -1,18 +1,18 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { ComposioConnector, FakeComposioClient } from "@rakazo/adapters";
+import { ComposioConnector, FakeComposioClient } from "@secondfire/adapters";
 import type {
   Bot,
   BotTemplateListing,
   BotTemplateShare,
   BotTemplateSharing,
   MessageBlock,
-} from "@rakazo/contracts";
-import { BOT_TEMPLATE_CHANGED } from "@rakazo/contracts";
-import { buildSkillMd, findBotTemplate } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { createDb } from "@rakazo/db";
+} from "@secondfire/contracts";
+import { BOT_TEMPLATE_CHANGED } from "@secondfire/contracts";
+import { buildSkillMd, findBotTemplate } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { createDb } from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { sessionCookieHeader } from "../index.js";
 import { asSystem } from "../system-db.js";
@@ -24,7 +24,7 @@ const hasDb = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABAS
 const describeIntegration = hasDb ? describe : describe.skip;
 
 // Reviews shared bots; set before the app reads its environment.
-const adminEmail = `template-admin-${Date.now()}@rakazo.test`;
+const adminEmail = `template-admin-${Date.now()}@secondfire.test`;
 process.env.RAKAZO_ADMIN_EMAILS = adminEmail;
 
 const briefing = findBotTemplate("morning-briefing")!;
@@ -40,7 +40,7 @@ describeIntegration("bot templates", () => {
 
   beforeAll(async () => {
     dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-bot-templates-"));
-    const { createApp } = await import("@rakazo/api/app");
+    const { createApp } = await import("@secondfire/api/app");
     const handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
       dataDir,
@@ -63,7 +63,7 @@ describeIntegration("bot templates", () => {
   });
 
   it("creates the bot, its skill and a paused routine, and asks only for missing apps", async () => {
-    const cookie = await signup(app, `template-${stamp}@rakazo.test`);
+    const cookie = await signup(app, `template-${stamp}@secondfire.test`);
     const owner = await ownerOf(cookie);
     // Gmail is already connected, so only the calendar is asked for.
     await composio.begin(
@@ -126,7 +126,7 @@ describeIntegration("bot templates", () => {
   });
 
   it("returns the existing bot on a repeat, even from an older preview, until it is deleted", async () => {
-    const cookie = await signup(app, `template-repeat-${stamp}@rakazo.test`);
+    const cookie = await signup(app, `template-repeat-${stamp}@secondfire.test`);
     const owner = await ownerOf(cookie);
     const input = { templateId: triage.id, version: triage.version };
 
@@ -178,7 +178,7 @@ describeIntegration("bot templates", () => {
   });
 
   it("renames its skill on a clash and points the routine at the new name", async () => {
-    const cookie = await signup(app, `template-clash-${stamp}@rakazo.test`);
+    const cookie = await signup(app, `template-clash-${stamp}@secondfire.test`);
     const existing = buildSkillMd({ name: "Inbox triage", description: "Mine", body: "Mine." });
     await rpc(app, cookie, "agentSkills/create", { content: existing });
     // The name the preview showed in the user's language is the one the bot gets.
@@ -208,7 +208,7 @@ describeIntegration("bot templates", () => {
   });
 
   it("ignores disabled plugin skills when sharing a bot and copying a template", async () => {
-    const cookie = await signup(app, `template-plugin-${stamp}@rakazo.test`);
+    const cookie = await signup(app, `template-plugin-${stamp}@secondfire.test`);
     const owner = await ownerOf(cookie);
     const plugin = triage.skills[0]!;
     await db.agentSkill.create({
@@ -255,7 +255,7 @@ describeIntegration("bot templates", () => {
   });
 
   it("writes nothing when the last write fails", async () => {
-    const cookie = await signup(app, `template-rollback-${stamp}@rakazo.test`);
+    const cookie = await signup(app, `template-rollback-${stamp}@secondfire.test`);
     const owner = await ownerOf(cookie);
     const count = async () => ({
       bots: await db.bot.count({ where: owner }),
@@ -288,7 +288,7 @@ describeIntegration("bot templates", () => {
   });
 
   it("lists a bot its maker shares once an admin approves it, as a versioned template", async () => {
-    const cookie = await signup(app, `template-share-${stamp}@rakazo.test`);
+    const cookie = await signup(app, `template-share-${stamp}@secondfire.test`);
     const owner = await ownerOf(cookie);
     const digest = buildSkillMd({
       name: "Weekly digest",
@@ -334,13 +334,13 @@ describeIntegration("bot templates", () => {
     // Nothing personal goes into a listing.
     const leaky = await raw(app, cookie, "bots/shareTemplate", {
       ...share,
-      summary: "Mail me at owner@rakazo.test",
+      summary: "Mail me at owner@secondfire.test",
     });
     expect(leaky.status).toBe(422);
 
     const pending = await rpc<BotTemplateShare>(app, cookie, "bots/shareTemplate", share);
     expect(pending.status).toBe("pending");
-    const viewer = await signup(app, `template-viewer-${stamp}@rakazo.test`);
+    const viewer = await signup(app, `template-viewer-${stamp}@secondfire.test`);
     const listed = async () =>
       (await rpc<BotTemplateListing[]>(app, viewer, "bots/templates")).filter(
         (item) => item.community,
@@ -416,7 +416,7 @@ describeIntegration("bot templates", () => {
   });
 
   it("refuses to share a bot without instructions as the sender's mistake", async () => {
-    const cookie = await signup(app, `template-empty-${stamp}@rakazo.test`);
+    const cookie = await signup(app, `template-empty-${stamp}@secondfire.test`);
     const bot = await db.bot.create({
       data: { ...(await ownerOf(cookie)), name: "Blank bot", color: "gray" },
     });
@@ -433,7 +433,7 @@ describeIntegration("bot templates", () => {
   });
 
   it("keeps one request per bot and one decision per request when sent at once", async () => {
-    const cookie = await signup(app, `template-race-${stamp}@rakazo.test`);
+    const cookie = await signup(app, `template-race-${stamp}@secondfire.test`);
     const bot = await db.bot.create({
       data: { ...(await ownerOf(cookie)), name: "Race bot", color: "gray", instructions: "Hi." },
     });
@@ -462,7 +462,7 @@ describeIntegration("bot templates", () => {
   });
 
   it("lists a bot shared again after it stopped under a new id, not an old version", async () => {
-    const cookie = await signup(app, `template-again-${stamp}@rakazo.test`);
+    const cookie = await signup(app, `template-again-${stamp}@secondfire.test`);
     const bot = await db.bot.create({
       data: { ...(await ownerOf(cookie)), name: "Again bot", color: "gray", instructions: "One." },
     });
@@ -483,7 +483,7 @@ describeIntegration("bot templates", () => {
     const second = await approve();
     expect(second.templateId).not.toBe(first.templateId);
     // A preview of the version taken down cannot create the new content.
-    const viewer = await signup(app, `template-again-viewer-${stamp}@rakazo.test`);
+    const viewer = await signup(app, `template-again-viewer-${stamp}@secondfire.test`);
     const stale = await raw(app, viewer, "bots/createFromTemplate", {
       templateId: first.templateId,
       version: first.version,
@@ -492,7 +492,7 @@ describeIntegration("bot templates", () => {
   });
 
   it("takes an archived bot's listing down until the bot is restored", async () => {
-    const cookie = await signup(app, `template-archive-${stamp}@rakazo.test`);
+    const cookie = await signup(app, `template-archive-${stamp}@secondfire.test`);
     const bot = await db.bot.create({
       data: { ...(await ownerOf(cookie)), name: "Archive bot", color: "gray", instructions: "Hi." },
     });
@@ -504,7 +504,7 @@ describeIntegration("bot templates", () => {
     });
     await rpc(app, admin, "bots/reviewTemplateShare", { id: sent.id, decision: "approve" });
     const { templateId } = await db.botTemplateShare.findFirstOrThrow({ where: { id: sent.id } });
-    const viewer = await signup(app, `template-archive-viewer-${stamp}@rakazo.test`);
+    const viewer = await signup(app, `template-archive-viewer-${stamp}@secondfire.test`);
     const listed = async () =>
       (await rpc<BotTemplateListing[]>(app, viewer, "bots/templates")).some(
         (item) => item.id === templateId,
@@ -521,7 +521,7 @@ describeIntegration("bot templates", () => {
   });
 
   it("stops sharing a bot whose new request is being sent at the same moment", async () => {
-    const cookie = await signup(app, `template-stop-race-${stamp}@rakazo.test`);
+    const cookie = await signup(app, `template-stop-race-${stamp}@secondfire.test`);
     const bot = await db.bot.create({
       data: { ...(await ownerOf(cookie)), name: "Stop bot", color: "gray", instructions: "Hi." },
     });

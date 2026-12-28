@@ -1,9 +1,9 @@
 import { constants } from "node:fs";
 import { lstat, open } from "node:fs/promises";
 import path from "node:path";
-import type { WorkspaceExportLimits } from "@rakazo/adapter-kit";
-import { shellQuote } from "@rakazo/core/node/desktop-runtime";
-import { bestEffort } from "@rakazo/logging";
+import type { WorkspaceExportLimits } from "@secondfire/adapter-kit";
+import { shellQuote } from "@secondfire/core/node/desktop-runtime";
+import { bestEffort } from "@secondfire/logging";
 
 const GIB = 1024 ** 3;
 /** Saved homes are read back within `DEFAULT_HOME_ARCHIVE_LIMITS`, so a save cannot exceed it. */

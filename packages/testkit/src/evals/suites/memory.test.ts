@@ -1,4 +1,4 @@
-import { botMemoryBudget } from "@rakazo/core/node/bot-memory-limit";
+import { botMemoryBudget } from "@secondfire/core/node/bot-memory-limit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Evidence } from "../cases.js";
 import { EMPTY_SETTINGS } from "../cases.js";

@@ -1,10 +1,10 @@
-import { recognitionLocaleTag } from "@rakazo/core";
+import { recognitionLocaleTag } from "@secondfire/core";
 import {
   localCallLanguageMissing,
   localCallRecognitionUnavailable,
   localReadAloudUnavailable,
   needsLocalVoice,
-} from "@rakazo/secondfire-brand/voice";
+} from "@secondfire/secondfire-brand/voice";
 import type { MobileSnapshot } from "../api/mobile-types";
 import type { listen } from "../voice/dictation";
 import type { CallDeps } from "./call-deps";

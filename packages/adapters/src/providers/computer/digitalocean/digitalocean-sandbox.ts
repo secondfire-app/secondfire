@@ -1,9 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { UnreferencedMachine, UnreferencedMachineRecords } from "@rakazo/adapter-kit";
-import { SandboxRateLimitError, SandboxSizeUnavailableError } from "@rakazo/adapter-kit";
-import type { ComputerSize } from "@rakazo/contracts";
-import { pollUntil, retry } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import type { UnreferencedMachine, UnreferencedMachineRecords } from "@secondfire/adapter-kit";
+import { SandboxRateLimitError, SandboxSizeUnavailableError } from "@secondfire/adapter-kit";
+import type { ComputerSize } from "@secondfire/contracts";
+import { pollUntil, retry } from "@secondfire/core";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { encodeTarEntry } from "../../../computers/sandbox/exec-computer.js";
 import type {
   CommandResult,
@@ -157,8 +157,8 @@ async function startSession(api: DigitalOceanApi, size: ComputerSize | undefined
 }
 
 function sandboxConfig(sandboxSize: string) {
-  // Rakazo's own idle sleep pauses computers: DigitalOcean's would also pause one Rakazo keeps
-  // awake, since nothing Rakazo does to keep a computer awake counts as activity there.
+  // Secondfire's own idle sleep pauses computers: DigitalOcean's would also pause one Secondfire keeps
+  // awake, since nothing Secondfire does to keep a computer awake counts as activity there.
   const spec = ["harness: none", `size: ${sandboxSize}`, "keep_warm: true"].join("\n");
   const name = `rakazo-computer-${createHash("sha256").update(spec).digest("hex").slice(0, 16)}`;
   return { name, manifest: `name: ${name}\n${spec}\n` };

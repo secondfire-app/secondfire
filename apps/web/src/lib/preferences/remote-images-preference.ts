@@ -3,7 +3,7 @@ import {
   installationRemoteImagesDefault,
   normalizeRemoteImagesPreference,
   REMOTE_IMAGES_STORAGE_KEY,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import { createStoredPreference } from "./stored-preference";
 
 // SECONDFIRE: data-levels

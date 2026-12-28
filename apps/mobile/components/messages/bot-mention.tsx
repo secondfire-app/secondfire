@@ -1,7 +1,7 @@
-import type { BotAvatarSet } from "@rakazo/contracts";
-import type { ChildBotBlock } from "@rakazo/core";
-import { resolvePersonaColorDef, senderTint } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
-import type { ColorTokens } from "@rakazo/ui-tokens";
+import type { BotAvatarSet } from "@secondfire/contracts";
+import type { ChildBotBlock } from "@secondfire/core";
+import { resolvePersonaColorDef, senderTint } from "@secondfire/secondfire-brand/bot-colors"; // SECONDFIRE: flames
+import type { ColorTokens } from "@secondfire/ui-tokens";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { MessageMentionsContext } from "../../lib/messages/message-mentions";

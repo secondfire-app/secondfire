@@ -1,5 +1,9 @@
 import { createHash } from "node:crypto";
-import type { AgentInputImage, AgentRunRequest, AgentSteeringMessage } from "@rakazo/adapter-kit";
+import type {
+  AgentInputImage,
+  AgentRunRequest,
+  AgentSteeringMessage,
+} from "@secondfire/adapter-kit";
 import { midTaskMessageFromPrompt } from "../../runs/assembly/run-replies.prompt.js";
 import { withoutSteeringMessages } from "../pi/pi-runtime-history.js";
 import { withInitialSteering } from "../runtime.prompt.js";

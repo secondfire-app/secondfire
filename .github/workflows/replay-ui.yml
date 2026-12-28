@@ -41,13 +41,13 @@ jobs:
           git archive "$base" | tar -x -C "$RUNNER_TEMP/before"
       - uses: ./.github/actions/setup-workspace
         with:
-          filter: "@rakazo/web..."
+          filter: "@secondfire/web..."
           playwright: "true"
       - name: Compare the same messages on both revisions
         run: |
           set -euo pipefail
-          (cd "$RUNNER_TEMP/before" && pnpm install --frozen-lockfile --ignore-scripts --filter @rakazo/web...)
-          pnpm --filter @rakazo/web exec playwright install chromium
+          (cd "$RUNNER_TEMP/before" && pnpm install --frozen-lockfile --ignore-scripts --filter @secondfire/web...)
+          pnpm --filter @secondfire/web exec playwright install chromium
           node .github/scripts/replay-ui.mjs "$RUNNER_TEMP/before" . "$RUNNER_TEMP/views"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

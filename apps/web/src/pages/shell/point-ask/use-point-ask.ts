@@ -1,11 +1,11 @@
-import type { Bot, Me, RakazoDesktopPointAskState } from "@rakazo/contracts";
-import { parseBotAvatarValue } from "@rakazo/contracts";
+import type { Bot, Me, SecondfireDesktopPointAskState } from "@secondfire/contracts";
+import { parseBotAvatarValue } from "@secondfire/contracts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { desktopBridge } from "../../../lib/platform/desktop";
 import type { PointAskUi } from "./point-ask-lazy";
 import { loadPointAskUi } from "./point-ask-lazy";
 
-const initial: RakazoDesktopPointAskState = {
+const initial: SecondfireDesktopPointAskState = {
   phase: "picking",
   botId: null,
   session: 0,

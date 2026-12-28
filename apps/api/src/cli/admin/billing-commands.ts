@@ -1,7 +1,7 @@
-import type { BillingProvider } from "@rakazo/adapter-kit";
-import { createDubPartnerProgram, PostgresRealtimeFanout } from "@rakazo/adapters";
-import { ownedBillingAccounts, recordAuditEvent, unexpiredCreditAccount } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import type { BillingProvider } from "@secondfire/adapter-kit";
+import { createDubPartnerProgram, PostgresRealtimeFanout } from "@secondfire/adapters";
+import { ownedBillingAccounts, recordAuditEvent, unexpiredCreditAccount } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { createBillingService } from "../../billing/billing.js";
 import { withCheckoutLease } from "../../billing/checkout-lease.js";
 import { adminEmail, findAdminAccount } from "./account-target.js";

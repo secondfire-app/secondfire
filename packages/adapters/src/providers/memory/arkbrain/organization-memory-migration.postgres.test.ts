@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import type { MemoryStore } from "@rakazo/adapter-kit";
-import { createDb, createOwnSpace, createRepos, runAsSystem, runAsTenant } from "@rakazo/db";
-import { writePilotEntries } from "@rakazo/secondfire/memory/base-entries-transfer";
+import type { MemoryStore } from "@secondfire/adapter-kit";
+import { createDb, createOwnSpace, createRepos, runAsSystem, runAsTenant } from "@secondfire/db";
+import { writePilotEntries } from "@secondfire/secondfire/memory/base-entries-transfer";
 import { expect, it, vi } from "vitest";
 import * as z from "zod";
 import { RoutingMemoryStore } from "../../../memory/routing-memory-store.js";

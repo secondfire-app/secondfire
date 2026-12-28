@@ -1,4 +1,4 @@
-import { freefallAccess } from "@rakazo/db";
+import { freefallAccess } from "@secondfire/db";
 
 export function freefallWorkInstruction(
   tools: readonly { name: string }[],

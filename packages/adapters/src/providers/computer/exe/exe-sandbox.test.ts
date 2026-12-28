@@ -1,4 +1,4 @@
-import type { AdapterContext, ComputerRef, ProcessEvent } from "@rakazo/adapter-kit";
+import type { AdapterContext, ComputerRef, ProcessEvent } from "@secondfire/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
 import { ImageComputerSandbox } from "../../../computers/sandbox/image-computer-sandbox.js";
 import {

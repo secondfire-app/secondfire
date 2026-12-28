@@ -1,9 +1,9 @@
-import type { BillingProvider } from "@rakazo/adapter-kit";
-import { BillingNoMonthlyCreditsError } from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { billingAccountForOrganization } from "@rakazo/db";
+import type { BillingProvider } from "@secondfire/adapter-kit";
+import { BillingNoMonthlyCreditsError } from "@secondfire/adapter-kit";
+import type { Actor } from "@secondfire/contracts";
+import { ClientError } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { billingAccountForOrganization } from "@secondfire/db";
 import { withCheckoutLease } from "./checkout-lease.js";
 import { assertCreditAmountOffered } from "./credit-amounts.js";
 

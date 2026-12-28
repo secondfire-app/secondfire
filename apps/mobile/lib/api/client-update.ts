@@ -7,9 +7,9 @@ import {
   formatClientBuild,
   IOS_APP_STORE_URL,
   MOBILE_APP_HEADER,
-} from "@rakazo/contracts";
-import { requestDeadline, withAbort } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@secondfire/contracts";
+import { requestDeadline, withAbort } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import * as Updates from "expo-updates";
 import type { AppStateStatus } from "react-native";
 import { Alert, AppState, Linking, Platform } from "react-native";

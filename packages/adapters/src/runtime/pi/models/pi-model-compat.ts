@@ -1,6 +1,6 @@
 import type { Api, Model, ModelThinkingLevel, MutableModels } from "@earendil-works/pi-ai";
 import { clampThinkingLevel } from "@earendil-works/pi-ai";
-import { canonicalPiProviderId } from "@rakazo/contracts";
+import { canonicalPiProviderId } from "@secondfire/contracts";
 
 import { applyCatalogCorrections } from "./secondfire-catalog.js"; // SECONDFIRE: model-catalog
 import { applyDynamicCatalogModels } from "./secondfire-dynamic-catalog.js"; // SECONDFIRE: auto-models

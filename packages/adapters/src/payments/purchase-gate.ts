@@ -1,4 +1,4 @@
-import { getLogger } from "@rakazo/logging";
+import { getLogger } from "@secondfire/logging";
 import type { FleetCardSummary } from "../approvals/approval-ask.js";
 import { desktopPoints } from "../computers/screens/secondfire-model-screen.js"; // SECONDFIRE: agent-desktop
 import { redactConnectorPayload } from "../integrations/connector-safety.js";

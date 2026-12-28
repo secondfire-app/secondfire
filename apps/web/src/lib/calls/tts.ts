@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
-import type { SettingsScope } from "@rakazo/contracts";
-import type { SpeechFeed } from "@rakazo/core";
+import type { SettingsScope } from "@secondfire/contracts";
+import type { SpeechFeed } from "@secondfire/core";
 import {
   createCallClips, // SECONDFIRE: call-answer
   createSpeechFeed,
@@ -11,7 +11,7 @@ import {
   VOICE_RESPONSE_TIMEOUT_MS,
   voiceRequestError, // SECONDFIRE: call-answer
   withAbort,
-} from "@rakazo/core";
+} from "@secondfire/core";
 // SECONDFIRE: local-voice
 import { getActiveUiLocale } from "../locale/i18n.js";
 import { rpc, selectedSpaceId, withSpaceHeaders } from "../query/rpc.js";

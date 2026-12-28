@@ -8,27 +8,27 @@ import type {
   PaymentWalletProvider,
   SandboxProvider,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import { routineJobKey, routineWakeupJob } from "@rakazo/adapter-kit";
+} from "@secondfire/adapter-kit";
+import { routineJobKey, routineWakeupJob } from "@secondfire/adapter-kit";
 import type {
   RoutineWatch,
   RoutineWatchState,
   StoredRoutineWatchState,
   WatchBinding,
-} from "@rakazo/contracts";
+} from "@secondfire/contracts";
 import {
   ROUTINE_WATCH_MIN_MINUTES,
   RoutineWatchSchema,
   RoutineWatchStateSchema,
-} from "@rakazo/contracts";
-import type { ActionApprovalRule } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { ActionApprovalRule } from "@secondfire/core";
 import {
   connectorKindFromToolName,
   connectorToolApprovalIdentity,
   isAbortError,
   watchToolRefusal,
-} from "@rakazo/core";
-import type { ComputerMode, PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@secondfire/core";
+import type { ComputerMode, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
@@ -38,8 +38,8 @@ import {
   PRIVATE_CHAT_COMPUTER_OFF,
   parseComputerMode,
   reportJsonColumnOnce,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import { privateChatComputer } from "../computers/member-computers.js";
 import { sandboxKindCapabilities } from "../computers/sandbox/sandbox-kind-capabilities.js";
 import { teamBotWorkspaceDirectory } from "../computers/screens/computer-support.js";

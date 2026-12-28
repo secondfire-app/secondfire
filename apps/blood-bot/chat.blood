@@ -40,7 +40,7 @@ priv fn choices(mut v: ui.View<Msg>, t: Theme, s: State, row: std.json.Value, bl
         }
     }
     if field(block, "input") == "secret" {
-        text(mut v, "private", "Open Rakazo to provide a secret.", 13.0, 0, t.muted)
+        text(mut v, "private", "Open Secondfire to provide a secret.", 13.0, 0, t.muted)
         return
     }
     if actions.len()==0 {return}

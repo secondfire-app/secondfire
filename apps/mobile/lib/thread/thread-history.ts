@@ -1,4 +1,4 @@
-import { isComposingProgress, withLiveStreamingProgress } from "@rakazo/core";
+import { isComposingProgress, withLiveStreamingProgress } from "@secondfire/core";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { MobileSnapshot } from "../api/mobile-types";

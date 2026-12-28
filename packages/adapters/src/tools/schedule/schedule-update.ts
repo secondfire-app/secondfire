@@ -1,8 +1,8 @@
-import { routineJobKey, routineWakeupJob } from "@rakazo/adapter-kit";
-import { ROUTINE_NAME_MAX_LENGTH, TimeZoneSchema } from "@rakazo/contracts";
-import { isOneShotRoutineCrons, nextCronDateAcross, offsetDateTime } from "@rakazo/core";
-import { Prisma } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import { routineJobKey, routineWakeupJob } from "@secondfire/adapter-kit";
+import { ROUTINE_NAME_MAX_LENGTH, TimeZoneSchema } from "@secondfire/contracts";
+import { isOneShotRoutineCrons, nextCronDateAcross, offsetDateTime } from "@secondfire/core";
+import { Prisma } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { mcpEventToolError, validateMcpRoutineEvent } from "../../mcp/events/event-client.js";
 import {
   routineEndError,

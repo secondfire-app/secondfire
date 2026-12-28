@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Api, Context, Message, Model } from "@earendil-works/pi-ai";
-import type { AgentRunModel, AgentRunRequest } from "@rakazo/adapter-kit";
+import type { AgentRunModel, AgentRunRequest } from "@secondfire/adapter-kit";
 import { z } from "zod";
 import type { Upstream } from "../pi/usage/pi-cache-observation.js";
 import { UpstreamSchema } from "../pi/usage/pi-cache-observation.js";

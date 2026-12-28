@@ -20,11 +20,11 @@ import type {
   TerminalRequest,
   WorkspaceDirectoryRequest,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
-import { RELEASED_CONTROL } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { draftRecordingsOfLease, runAsSystem } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@secondfire/adapter-kit";
+import { RELEASED_CONTROL } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
+import { draftRecordingsOfLease, runAsSystem } from "@secondfire/db";
+import { getLogger } from "@secondfire/logging";
 import {
   assertHostCommandsAllowed,
   DesktopSandboxProvider,

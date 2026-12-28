@@ -1,11 +1,11 @@
 # Production deployment
 
-Run Rakazo on a public server with automatic HTTPS, hardened hosts and zero-downtime deploys.
+Run Secondfire on a public server with automatic HTTPS, hardened hosts and zero-downtime deploys.
 
 For a personal server, the [one-line installer](./self-host.md#published-images-no-checkout) on any
 VPS with 4 GB of RAM, or the [Railway template](../infra/railway/README.md), is enough. Once your account
 exists on a public host, set `SIGNUPS_ENABLED=false` ([accounts](./self-host-accounts.md)) so nobody else
-can sign up. This page covers running Rakazo for many users.
+can sign up. This page covers running Secondfire for many users.
 
 For a single-node cluster, see [Kubernetes / k3s installation](./self-host-kubernetes.md).
 To run each part separately with your own PostgreSQL server and file storage on any platform, see

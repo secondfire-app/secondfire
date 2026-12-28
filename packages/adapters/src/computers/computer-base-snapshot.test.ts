@@ -1,4 +1,4 @@
-import { deferred, flush } from "@rakazo/core/test-async";
+import { deferred, flush } from "@secondfire/core/test-async";
 import { expect, it, vi } from "vitest";
 import type { BaseSnapshotStatus } from "./computer-base-snapshot.js";
 import { BaseSnapshotCache } from "./computer-base-snapshot.js";

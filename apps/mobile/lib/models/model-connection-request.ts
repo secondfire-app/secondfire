@@ -1,10 +1,10 @@
-import type { ModelRoleChoice } from "@rakazo/contracts";
-import type { ChatModelChoice, ModelProviderAuth } from "@rakazo/core";
+import type { ModelRoleChoice } from "@secondfire/contracts";
+import type { ChatModelChoice, ModelProviderAuth } from "@secondfire/core";
 import {
   connectableCliChoices,
   connectableCliProviderId,
   isFirstModelConnection,
-} from "@rakazo/core";
+} from "@secondfire/core";
 import type { Href } from "expo-router";
 import type { SettingsTarget } from "../query/settings-target";
 import { ACCOUNT_SETTINGS } from "../query/settings-target";

@@ -1,7 +1,7 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { ReservedChatContent } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
-import type { AgentSkillCatalogEntry } from "@rakazo/contracts";
+import { ReservedChatContent } from "@secondfire/chat-ui/reserved-images"; // SECONDFIRE: data-levels
+import type { AgentSkillCatalogEntry } from "@secondfire/contracts";
 import {
   activeThreadRuns,
   buildComposerMentionOptions,
@@ -19,14 +19,17 @@ import {
   displayName as safeDisplayName,
   shownBotThreadId,
   workingRoutineName,
-} from "@rakazo/core";
-import { cronLabels } from "@rakazo/i18n/cron";
-import { imageSkipFailedLabel } from "@rakazo/i18n/image-skip";
-import { replyPageDescription } from "@rakazo/i18n/page-review";
-import { modelRetryLabel } from "@rakazo/i18n/run-error";
-import { workingFallback } from "@rakazo/i18n/working-label";
-import { bestEffort } from "@rakazo/logging/best-effort";
-import { chatUserBubbleColors, resolvePersonaColorDef } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
+} from "@secondfire/core";
+import { cronLabels } from "@secondfire/i18n/cron";
+import { imageSkipFailedLabel } from "@secondfire/i18n/image-skip";
+import { replyPageDescription } from "@secondfire/i18n/page-review";
+import { modelRetryLabel } from "@secondfire/i18n/run-error";
+import { workingFallback } from "@secondfire/i18n/working-label";
+import { bestEffort } from "@secondfire/logging/best-effort";
+import {
+  chatUserBubbleColors,
+  resolvePersonaColorDef,
+} from "@secondfire/secondfire-brand/bot-colors"; // SECONDFIRE: flames
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import {

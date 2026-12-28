@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
-import { REPLY_QUOTE_COMMENT_MAX_LENGTH, truncateReplyQuote } from "@rakazo/contracts";
-import { typeScale } from "@rakazo/ui-tokens";
+import { REPLY_QUOTE_COMMENT_MAX_LENGTH, truncateReplyQuote } from "@secondfire/contracts";
+import { typeScale } from "@secondfire/ui-tokens";
 import { useMemo, useState } from "react";
 import { Text, TextInput } from "react-native";
 import type { MobileMessage } from "../../lib/api/mobile-types";

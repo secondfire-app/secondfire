@@ -1,6 +1,6 @@
-import type { PilotTurnBlock } from "@rakazo/i18n/secondfire-pilot-turn";
-import { pilotTurnCard } from "@rakazo/i18n/secondfire-pilot-turn";
-import { typeScale } from "@rakazo/ui-tokens";
+import type { PilotTurnBlock } from "@secondfire/i18n/secondfire-pilot-turn";
+import { pilotTurnCard } from "@secondfire/i18n/secondfire-pilot-turn";
+import { typeScale } from "@secondfire/ui-tokens";
 import type { ComponentProps } from "react";
 import { Text, View } from "react-native";
 import { useMobileTokens } from "../../lib/native/native";

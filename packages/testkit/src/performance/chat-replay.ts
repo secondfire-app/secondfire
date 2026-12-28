@@ -1,4 +1,4 @@
-import { projectMessages } from "@rakazo/core";
+import { projectMessages } from "@secondfire/core";
 
 const tool = (name: string) => ({ type: "agent.tool.called", payload: { name } });
 const progress = (payload: Record<string, unknown>) => ({ type: "thread.progress", payload });

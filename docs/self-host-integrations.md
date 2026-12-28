@@ -44,7 +44,7 @@ and [Flights](https://docs.parallel.ai/flight-search/flight-search-quickstart) A
 Supermemory, Honcho and Hindsight can run on your own network. In **Settings → Memory**, open **Advanced**, choose **Self-hosted**
 and enter the instance's base URL. The operator must set `MCP_ALLOW_PRIVATE_ENDPOINT=true`; workspace owners can then save a local endpoint. It must
 be loopback or resolve to private addresses (a Compose service name, an RFC1918 or unique-local
-address, or a `.internal` name such as Railway's private network); Rakazo pins the resolved
+address, or a `.internal` name such as Railway's private network); Secondfire pins the resolved
 address for every request. Space members use the saved connection without seeing its key.
 
 A self-hosted Supermemory server must be v0.0.9 or later; run `supermemory-server upgrade` on
@@ -54,12 +54,12 @@ For [Honcho](https://github.com/plastic-labs/honcho), enable `AUTH_USE_AUTH` on 
 server and use an admin JWT from its `scripts/generate_jwt.py --admin` as the key, so each Space
 gets its own workspace. A workspace-scoped JWT works when you enter that workspace. Honcho needs
 its own PostgreSQL with pgvector, an LLM provider, and an embedding provider; set
-`EMBEDDING_VECTOR_DIMENSIONS` before its first start. Rakazo stores only explicitly saved facts
-in Honcho; conversation summaries stay in Rakazo. Bots can forget a saved fact on Honcho v3.2 or
+`EMBEDDING_VECTOR_DIMENSIONS` before its first start. Secondfire stores only explicitly saved facts
+in Honcho; conversation summaries stay in Secondfire. Bots can forget a saved fact on Honcho v3.2 or
 later.
 
 For [Hindsight](https://github.com/vectorize-io/hindsight) 1.0 or later, the key is optional when
-the server has no authentication. Hindsight needs its own LLM provider to extract facts. Rakazo
+the server has no authentication. Hindsight needs its own LLM provider to extract facts. Secondfire
 creates a bank per bot and, for the Shared scope, one per Space. Bank names use the reserved
 `rakazo-` prefix and fixed-length hashes of the identifiers so legacy identifiers cannot collide.
 Set extraction missions in Hindsight if you want them. To use **Sessions**, enable document text
@@ -78,7 +78,7 @@ owner can attach one on localhost, the same LAN, or a Docker network. Set
 lets bots send [saved credentials](./bot-secrets.md) to HTTPS origins on private addresses. Cloud
 metadata addresses stay blocked. Leave the flag unset on public installs.
 
-Remote MCP servers that use OAuth normally register Rakazo with their provider on the first
+Remote MCP servers that use OAuth normally register Secondfire with their provider on the first
 **Connect OAuth**. Some providers only accept a client you create in their console. When no
 deployment default client covers the server, plugin and MCP server setup surfaces prompt for the
 client ID (and secret, for a confidential client), show the **Redirect URI**
@@ -87,7 +87,7 @@ required authorization parameters for known issuers. You can also enter or updat
 **Advanced** when adding or editing the server. The client is stored encrypted with the server's
 other credentials and survives **Disconnect**; switching to a different client drops the current
 grant. On first use the client is bound to the authorization server the MCP server pointed to, and
-Rakazo refuses to send it anywhere else afterwards. Replacing the client clears the binding.
+Secondfire refuses to send it anywhere else afterwards. Replacing the client clears the binding.
 
 To avoid entering the same client for every user, an admin adds it once under **Admin → Server
 defaults → MCP OAuth clients**: the authorization server's HTTPS issuer URL, the MCP servers that
@@ -113,7 +113,7 @@ malformed value stops the API and worker from starting.
 MCP_OAUTH_DEFAULT_CLIENTS='{"https://issuer.example.com":{"client_id":"your-client-id","client_secret":"your-client-secret","servers":["https://mcp.example.com"],"scope":"read write","authorization_params":"access_type=offline"}}'
 ```
 
-A server that may use a default client discovers its authorization server directly: Rakazo does
+A server that may use a default client discovers its authorization server directly: Secondfire does
 not fall back to metadata served by the MCP server itself, so the issuer's metadata must be
 reachable from the API and worker. That is what keeps the client secret at the issuer the entry is
 keyed by.
@@ -123,7 +123,7 @@ keyed by.
 Many servers offered under **Browse MCP servers** register automatically. These need an OAuth
 client you create in the provider's console first. In each, register
 `<your web origin>/mcp/oauth/callback` as the redirect URL, then paste the client ID and, if required, the secret
-when Rakazo asks, or add them once for everyone under **Admin → Server defaults → MCP OAuth
+when Secondfire asks, or add them once for everyone under **Admin → Server defaults → MCP OAuth
 clients** with the issuer and servers below.
 
 | Server                                                      | Issuer                        | Servers to list                                                                                   | Create the client                                                                                                                                                                                                                 |
@@ -135,13 +135,13 @@ clients** with the issuer and servers below.
 
 #### Use one Google client for several services
 
-Connect one Google service first. When you connect another built-in Google service, Rakazo
+Connect one Google service first. When you connect another built-in Google service, Secondfire
 can reuse the client ID and secret from your enabled personal connections in that Space.
 If several client IDs are available, enter the one you want. A client configured on the
 destination or by an admin takes precedence.
 
 Enable each service's API in the same Google Cloud project. Choose services as you need them
-in Rakazo. Google asks for permissions for each service separately. If you grant only some
+in Secondfire. Google asks for permissions for each service separately. If you grant only some
 permissions, operations that need the others can fail. Sign in again to grant more access.
 
 Each connection saves its own copy of the client and its own tokens. If you rotate the secret,
@@ -159,16 +159,16 @@ once, starting at **Enable the APIs**.
    under **Audience**. While testing, add each address under **Test users**. Each organization's
    administrator must allow the app and the requested access.
 2. Create a **Web application** OAuth client. Select **Use this client for an AI-powered agent**
-   and register the exact redirect URI shown by Rakazo.
-3. Enter the client ID and secret once on the original Gmail server in Rakazo. Sign in and
+   and register the exact redirect URI shown by Secondfire.
+3. Enter the client ID and secret once on the original Gmail server in Secondfire. Sign in and
    grant access to the first inbox.
 4. In **Manage MCP servers**, open that server's menu and choose **Add account**. Name the
    inbox, leave **Advanced** unchanged, then choose the other Google Account and grant access.
-   Repeat this step for each additional inbox. Rakazo reuses the client registration and stores
+   Repeat this step for each additional inbox. Secondfire reuses the client registration and stores
    separate access and refresh tokens for each inbox.
 
 **Already using Personal mode?** Google may show `403 client_user_mismatch` on its own page
-without returning to Rakazo. Close that page. Retrying with the same Personal client or adding
+without returning to Secondfire. Close that page. Retrying with the same Personal client or adding
 test users to it won't unlock another account.
 
 Prepare the new client first. Keep the original server and its assignments. When you're ready
@@ -183,7 +183,7 @@ unused entry and repeat step 4. Leave working accounts in place.
 **Meta Ads** advertises automatic registration but can reject a new client before login.
 In a [Meta developer app](https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-get-started),
 add **Create & manage ads with ads MCP server**. In **Facebook Login for Business**, register the
-exact redirect URI shown in Rakazo, including the scheme and port. Even on mobile, use the web
+exact redirect URI shown in Secondfire, including the scheme and port. Even on mobile, use the web
 callback above. Enter the **App ID** as the client ID and leave the secret blank. For a server
 default, use issuer `https://www.facebook.com/ads` and server `https://mcp.facebook.com`.
 The issuer path matters because other Meta tools use different issuers.
@@ -202,12 +202,12 @@ loopback addresses desktop apps use, and refuse `<your web origin>/mcp/oauth/cal
 instead and reads the result from its own sign-in window. A browser and the mobile app cannot,
 and show the provider's refusal.
 
-For **Postiz**, hosted Rakazo connects through Postiz's OAuth MCP server, while self-hosted
+For **Postiz**, hosted Secondfire connects through Postiz's OAuth MCP server, while self-hosted
 deployments on their own domain offer Postiz's Public API with an API key instead and suppress
 default Postiz MCP catalog entries. You can still add a custom Postiz MCP server manually.
 
 Stdio MCP servers can use OAuth too. They do not authorize themselves (the MCP spec has them
-read credentials from the environment), so Rakazo runs the flow for them. They are off unless
+read credentials from the environment), so Secondfire runs the flow for them. They are off unless
 the API and worker have `MCP_STDIO_ENABLED=true` and the command is listed in
 `MCP_STDIO_ALLOWED_COMMANDS`. A stdio server runs inside the API and worker with their access,
 so only [server admins](./self-host-accounts.md#server-admin-setup) can add or edit one, in
@@ -227,12 +227,12 @@ through its environment variables:
   written to a private temporary directory when the process starts, and the variable receives
   the file's path. Use this for packages that read a credentials or token file path.
 
-Rakazo refreshes the grant and restarts the process shortly before an access token it passed
+Secondfire refreshes the grant and restarts the process shortly before an access token it passed
 expires, so a long-running process never keeps a dead token. A process that only receives the
 refresh token refreshes on its own. Temporary files are removed when the process stops.
 
 A server launched as `npx [-y] <package>[@version]` (or `npx -p <package> <bin>`) is not
-downloaded on every start. Rakazo installs the package once, without running its install
+downloaded on every start. Secondfire installs the package once, without running its install
 scripts, with `npm install` into
 `MCP_PACKAGES_DIR` (default `DATA_DIR/mcp-packages`, shared by the API and worker), then runs
 its bin directly; `npx` must still be in `MCP_STDIO_ALLOWED_COMMANDS`. The install has its own
@@ -311,7 +311,7 @@ before the change must disconnect and reconnect Outlook.
 
 `INTEGRATIONS_CATALOG_URL` points API connector search at an
 [integrations.sh](https://integrations.sh/)-compatible catalog, such as a mirror you host. Give the
-base URL. Rakazo appends `api/search`. With the setting unset, **Search public MCP directory** can still
+base URL. Secondfire appends `api/search`. With the setting unset, **Search public MCP directory** can still
 search the public directory on demand. Each service handles its own authorization.
 
 ## Messaging apps
@@ -371,7 +371,7 @@ Telegram groups use personal group linking, like iMessage: each linked member ap
 bot, and the per-room listening settings belong to Slack team conversations only. In BotFather
 run `/setprivacy` on the bot and choose **Disable** (or make it a group admin), or the bot only
 receives group messages that mention it. Broadcast channel posts never start runs. Multiple bots
-can run side by side, allowing one person to link a different Rakazo bot through each.
+can run side by side, allowing one person to link a different Secondfire bot through each.
 
 ### iMessage through Photon
 
@@ -417,11 +417,11 @@ Cross-company distribution has not been verified for this configuration.
 5. Have a Microsoft 365 administrator upload the package to the organization's Teams app catalog
    and allow the app for its intended users. Install that catalog app in Teams and open its
    personal chat.
-6. In Rakazo, pick a bot under **Settings → Messaging**, choose `teams`, and send the code in a
+6. In Secondfire, pick a bot under **Settings → Messaging**, choose `teams`, and send the code in a
    direct message to the Teams app within 10 minutes.
 
 One server registration serves individually linked users; it does not bind the deployment to one
-Rakazo account, space, or bot. Replies use each user's linked conversation, including after a
+Secondfire account, space, or bot. Replies use each user's linked conversation, including after a
 server restart. Teams channels, group chats, and starting a new DM by user address are not
 supported. No Microsoft Graph history permissions are needed.
 
@@ -435,7 +435,7 @@ already published it there; a Developer Portal preview is a separate upload path
 See Microsoft's [custom app installation guide](https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/deploy-and-publish/apps-upload)
 and [app setup policies](https://learn.microsoft.com/en-us/microsoftteams/teams-app-setup-policies).
 Before considering setup complete, link a user in the registration's tenant and verify a
-message/reply roundtrip. Repeat with a second user linked to a different Rakazo bot to check
+message/reply roundtrip. Repeat with a second user linked to a different Secondfire bot to check
 individual routing. A validated package or successful installation alone does not verify message
 delivery.
 
@@ -452,9 +452,9 @@ settings so other workspaces can install it. Enable Slack Events API delivery to
 message/history, channel/user lookup, file read and write, and reaction-write scopes it uses;
 reinstall the Slack app after changing scopes. Socket Mode is not used.
 
-Each Rakazo bot's replies show that bot's name, which needs the `chat:write.customize` scope. A
-workspace connected before Rakazo asked for it shows the Slack app's name until you add the scope
-to the app and connect the workspace again. The icon, files and Rakazo's own notices always show
+Each Secondfire bot's replies show that bot's name, which needs the `chat:write.customize` scope. A
+workspace connected before Secondfire asked for it shows the Slack app's name until you add the scope
+to the app and connect the workspace again. The icon, files and Secondfire's own notices always show
 as the Slack app. Change the app's name in the app manifest
 (`features.bot_user.display_name`); editing it under App Home does not change what Slack shows.
 The bot's @handle is set when the app is first installed in a workspace and does not follow
@@ -466,7 +466,7 @@ in the workspace, from any of your spaces; the workspace belongs to that bot's s
 another of your bots in that space. A channel's own
 **Bot** setting gives that channel a different bot; **Change bot** moves only the channels
 answering as the workspace's current bot. Each Slack workspace
-belongs to one Rakazo space and one installation owner; installing it from another
+belongs to one Secondfire space and one installation owner; installing it from another
 space is rejected. To DM that bot, use **Link DMs** and send the code in a DM to the
 Slack app. Teammates in the same space can link their own bots the same way.
 Invite the Slack app to channels and mention it to receive replies there. The
@@ -478,7 +478,7 @@ finishes. Channel listening settings currently live in the web/desktop interface
 Tokens are encrypted with the configured secret store. Workers resolve the
 installation for every outbound operation, including queued replies; disconnecting
 an installation stops further delivery and unlinks its personal DMs. Slack's signed
-`app_uninstalled` event also removes the installation. Disconnect removes Rakazo's
+`app_uninstalled` event also removes the installation. Disconnect removes Secondfire's
 local credentials; remove the app in Slack to revoke Slack's installation itself.
 The installation owner must retain space membership and an active bot. Workspace
 installations require a workspace-level bot token without Slack token rotation;
@@ -514,13 +514,13 @@ The key and explicit Space ID are both required. Use a credential whose connecte
 
 ### Connect T3 Code
 
-T3 Code runs agents on a machine you control. Each user connects their own T3 Code environment; it needs no deployment setting, whatever `CLOUD_AGENT_PROVIDER` says, and follows the MCP server's usual access: the Rakazo agents it is assigned to, in the Spaces where it is available. Cloud agents those Rakazo agents launch then run on T3 Code instead of the deployment's provider; ones already running on the deployment's provider stay reachable.
+T3 Code runs agents on a machine you control. Each user connects their own T3 Code environment; it needs no deployment setting, whatever `CLOUD_AGENT_PROVIDER` says, and follows the MCP server's usual access: the Secondfire agents it is assigned to, in the Spaces where it is available. Cloud agents those Secondfire agents launch then run on T3 Code instead of the deployment's provider; ones already running on the deployment's provider stay reachable.
 
 1. In T3 Code, copy the address from **Use T3 Code in another app (MCP)**. It ends in `/mcp`.
-2. In Rakazo, add it under **MCP servers** as a remote server and click **Connect OAuth**.
+2. In Secondfire, add it under **MCP servers** as a remote server and click **Connect OAuth**.
 3. On the T3 Code page that opens, set the access level to **Auto** (without a sign-in code it starts at **Read only**) and approve.
 
-Rakazo identifies a compatible connection by its orchestrator tools and input schemas, an explicit operate grant, and matching OAuth resource and authorization origins, rather than a display name.
+Secondfire identifies a compatible connection by its orchestrator tools and input schemas, an explicit operate grant, and matching OAuth resource and authorization origins, rather than a display name.
 
 With **Read only**, the server is not used for new agents. With **Supervised**, every run that edits files waits for approval in T3 Code, and its card shows it running until then. To change the level, disconnect the server and connect it again; disconnecting ends its running agents as expired. T3 Code also refuses follow-ups and cancellation on threads running above the chosen level, such as full-access threads started in its own UI.
 
@@ -528,7 +528,7 @@ T3 Code's approval lasts 30 days and cannot be renewed. Once it lapses or is rev
 
 The address from step 1 goes through T3 Connect and is public HTTPS. A direct private address, such as a Tailscale one, needs `MCP_ALLOW_PRIVATE_ENDPOINT=true` on the API and worker. That setting is deployment-wide: it lets every user's MCP servers reach private addresses.
 
-A launch with a repository runs in a new worktree of the unarchived T3 Code project whose Git remote matches it, branched from that project's current checkout; a repository with no matching project is rejected. A launch without one uses a scratch folder. Agents use T3 Code's default model or, with none set, the first model of a provider that can run. Images are not supported. Rakazo sends a follow-up only after the agent's run ends; it waits behind a turn started in T3 Code itself. Cancel stops only the agent's current run, or removes a follow-up that has not started. When another run starts on the thread right after the agent's run finishes, as when T3 Code continues on its own, the card follows that run. A follow-up T3 Code holds instead of starting, as after a stopped or failed worktree setup, a provider failure or **Stop** in T3 Code, ends the card as failed after about a minute and is removed from T3 Code's queue where the connection's access allows it. A T3 Code version without the tools Rakazo uses fails the card.
+A launch with a repository runs in a new worktree of the unarchived T3 Code project whose Git remote matches it, branched from that project's current checkout; a repository with no matching project is rejected. A launch without one uses a scratch folder. Agents use T3 Code's default model or, with none set, the first model of a provider that can run. Images are not supported. Secondfire sends a follow-up only after the agent's run ends; it waits behind a turn started in T3 Code itself. Cancel stops only the agent's current run, or removes a follow-up that has not started. When another run starts on the thread right after the agent's run finishes, as when T3 Code continues on its own, the card follows that run. A follow-up T3 Code holds instead of starting, as after a stopped or failed worktree setup, a provider failure or **Stop** in T3 Code, ends the card as failed after about a minute and is removed from T3 Code's queue where the connection's access allows it. A T3 Code version without the tools Secondfire uses fails the card.
 
 The tools are `cloud_agent_launch`, `cloud_agent_status`, `cloud_agent_reply`, and `cloud_agent_cancel`. All three mutations participate in the existing action-approval rules and auto-review policy. As with other consequential tools, an empty rule set and disabled auto-review permit execution by default.
 

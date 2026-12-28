@@ -1,17 +1,17 @@
-import type { AgentRunRequest, AgentRuntimeEvent, BackgroundJob } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
-import { AGENT_IMPORT_ASK_ACTION_ID, FIRST_BOT_SPAWN_KEY } from "@rakazo/contracts";
-import { reduceLiveMessageBlocks, speechFromBlocks } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
-import type { AppendEventInput, Prisma } from "@rakazo/db";
+import type { AgentRunRequest, AgentRuntimeEvent, BackgroundJob } from "@secondfire/adapter-kit";
+import type { MessageBlock } from "@secondfire/contracts";
+import { AGENT_IMPORT_ASK_ACTION_ID, FIRST_BOT_SPAWN_KEY } from "@secondfire/contracts";
+import { reduceLiveMessageBlocks, speechFromBlocks } from "@secondfire/core";
+import { deferred } from "@secondfire/core/test-async";
+import type { AppendEventInput, Prisma } from "@secondfire/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
   partialReplyClientNonce,
   RunHistoryWriteError,
-} from "@rakazo/db";
+} from "@secondfire/db";
 // SECONDFIRE: call-answer
-import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
+import { createLogger, createTestSink, getLogger, installLogger } from "@secondfire/logging";
 import { describe, expect, it, vi } from "vitest";
 import { callTurnKey } from "../../calls/secondfire-call-turns.js"; // SECONDFIRE: call-answer
 import { PARTIAL_REPLY_NOTE } from "../../messaging/automated-messages.prompt.js";

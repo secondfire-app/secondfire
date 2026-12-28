@@ -4,8 +4,8 @@ import {
   CONNECTOR_AUTH_UNAVAILABLE,
   isVoiceAccountErrorCode,
   MCP_OAUTH_CLIENT_REQUIRED,
-} from "@rakazo/contracts";
-import type { CredentialField } from "@rakazo/core";
+} from "@secondfire/contracts";
+import type { CredentialField } from "@secondfire/core";
 import {
   authErrorMessage,
   CALL_NOT_RINGING_ERROR,
@@ -15,7 +15,7 @@ import {
   MODEL_IMAGE_INPUT_UNKNOWN,
   MODEL_IMAGE_INPUT_UNVERIFIED, // SECONDFIRE: auto-models
   userErrorMessage,
-} from "@rakazo/core";
+} from "@secondfire/core";
 // SECONDFIRE: chat-send-queue
 import { chatQueueErrorText } from "./secondfire/chat-send-queue.js";
 // SECONDFIRE: bot-computer-defaults

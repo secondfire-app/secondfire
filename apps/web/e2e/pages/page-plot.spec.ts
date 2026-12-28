@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { PAGE_RUNTIME_PATH, pageViewerDocument } from "@rakazo/core/page-viewer";
-import { CHART_CATALOG } from "@rakazo/core/plot-catalog";
-import { pageViewerCode } from "@rakazo/page-kit/compile";
+import { PAGE_RUNTIME_PATH, pageViewerDocument } from "@secondfire/core/page-viewer";
+import { CHART_CATALOG } from "@secondfire/core/plot-catalog";
+import { pageViewerCode } from "@secondfire/page-kit/compile";
 import { captureScreenshot } from "../helpers/helpers";
 
 test("a chat plot fits a Page alongside an existing chart and resizes with it", async ({

@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { PageSummary, PinnedMessage } from "@rakazo/contracts";
+import type { PageSummary, PinnedMessage } from "@secondfire/contracts";
 import {
   Button,
   DropdownMenu,
@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   toast,
-} from "@rakazo/ui-web";
+} from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { FileText, Pin } from "lucide-react";
 import type { ReactNode } from "react";

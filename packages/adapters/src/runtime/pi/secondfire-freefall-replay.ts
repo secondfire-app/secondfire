@@ -1,7 +1,7 @@
 import type { Context, Message } from "@earendil-works/pi-ai";
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import type { ToolStepCall } from "@rakazo/contracts";
-import { containsMeetingTranscript, isRecord } from "@rakazo/core";
+import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import type { ToolStepCall } from "@secondfire/contracts";
+import { containsMeetingTranscript, isRecord } from "@secondfire/core";
 import type { FreefallSource as Source } from "../../runs/tools/secondfire-freefall-source.js";
 import { omittedSource } from "../../runs/tools/secondfire-freefall-source.js";
 import { IMAGE_NOT_KEPT, RESULT_NOT_KEPT } from "../../runs/turn/tool-step-calls.js";

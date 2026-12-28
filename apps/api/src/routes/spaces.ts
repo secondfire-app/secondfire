@@ -1,9 +1,9 @@
 import { ORPCError } from "@orpc/server";
-import { sandboxKindCapabilities } from "@rakazo/adapters";
-import { spaceInvitationEmail } from "@rakazo/auth";
-import type { Actor, SpaceNavigation } from "@rakazo/contracts";
-import { ClientError, linuxComputerBrowsers } from "@rakazo/core";
-import type { createGroupRepos, createRepos, PrismaClient } from "@rakazo/db";
+import { sandboxKindCapabilities } from "@secondfire/adapters";
+import { spaceInvitationEmail } from "@secondfire/auth";
+import type { Actor, SpaceNavigation } from "@secondfire/contracts";
+import { ClientError, linuxComputerBrowsers } from "@secondfire/core";
+import type { createGroupRepos, createRepos, PrismaClient } from "@secondfire/db";
 import {
   acceptSpaceInvite,
   accountPreferencesChangesScope,
@@ -37,12 +37,12 @@ import {
   setSpaceSettingOverride,
   spaceSettingOverrides,
   teamComputerUserId,
-} from "@rakazo/db";
+} from "@secondfire/db";
 import {
   currentWebAliasAccess,
   resolveWebAliasSpaceInviteUrl,
   webAliasConfinesToDesignatedSpace,
-} from "@rakazo/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
+} from "@secondfire/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
 import { hasChatHistory } from "../account/first-bot.js";
 import { rosterAvatarFile } from "../bots/bot-avatar-file.js";
 import { otherSpaceOfBot, otherSpaceOfGroup } from "../bots/bot-space.js";

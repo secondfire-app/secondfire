@@ -1,10 +1,10 @@
-import type { JobPublisher, MessagingInboundMessage } from "@rakazo/adapter-kit";
-import { teamChatEngageJobKey } from "@rakazo/adapter-kit";
-import { messagingWakeIdempotencyKey, storedRoutinesStartedBy } from "@rakazo/adapters";
-import type { EventFieldValue, RoutineEvent } from "@rakazo/core";
-import { messageBlockForArtifact, sanitizeMessagingLabel } from "@rakazo/core";
-import type { Prisma, ProvisionedMessagingIdentity } from "@rakazo/db";
-import { accountDeactivated, SendClaimLostError } from "@rakazo/db";
+import type { JobPublisher, MessagingInboundMessage } from "@secondfire/adapter-kit";
+import { teamChatEngageJobKey } from "@secondfire/adapter-kit";
+import { messagingWakeIdempotencyKey, storedRoutinesStartedBy } from "@secondfire/adapters";
+import type { EventFieldValue, RoutineEvent } from "@secondfire/core";
+import { messageBlockForArtifact, sanitizeMessagingLabel } from "@secondfire/core";
+import type { Prisma, ProvisionedMessagingIdentity } from "@secondfire/db";
+import { accountDeactivated, SendClaimLostError } from "@secondfire/db";
 import { deliverWebhookEvent, findInboundRoutines } from "../webhooks/webhook-inbound.js";
 import { formatMessagingEventPrompt } from "./inbound-delivery.prompt.js";
 import type { MessagingInboundDeps, StoredAttachment } from "./messaging-inbound.js";

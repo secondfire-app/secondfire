@@ -1,4 +1,4 @@
-import { unblockNumber } from "@rakazo/adapters";
+import { unblockNumber } from "@secondfire/adapters";
 import type { AdminCommand } from "./admin-command.js";
 import { AdminCommandError } from "./admin-command.js";
 

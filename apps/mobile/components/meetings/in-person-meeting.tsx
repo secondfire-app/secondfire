@@ -1,9 +1,9 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { MeetingBot, MeetingMessage } from "@rakazo/chat-ui/in-person-meeting";
-import { sendMeetingTranscript, useInPersonMeeting } from "@rakazo/chat-ui/in-person-meeting";
-import { meetingTime, recordingStatus, transcriptionPaused } from "@rakazo/i18n/meeting";
-import { mobileRadius, typeScale } from "@rakazo/ui-tokens";
+import type { MeetingBot, MeetingMessage } from "@secondfire/chat-ui/in-person-meeting";
+import { sendMeetingTranscript, useInPersonMeeting } from "@secondfire/chat-ui/in-person-meeting";
+import { meetingTime, recordingStatus, transcriptionPaused } from "@secondfire/i18n/meeting";
+import { mobileRadius, typeScale } from "@secondfire/ui-tokens";
 import { useIsFocused, usePreventRemove, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";

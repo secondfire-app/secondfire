@@ -1,7 +1,7 @@
 /** Paid, opt-in check. Only uses disposable guests and synthetic dependencies. */
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import type { DevSandboxRef } from "@rakazo/adapter-kit";
+import type { DevSandboxRef } from "@secondfire/adapter-kit";
 import { createBoatClient } from "./boat-client.js";
 import { BoatApiError } from "./boat-errors.js";
 import { BoatSandboxProvider } from "./boat-sandbox.js";

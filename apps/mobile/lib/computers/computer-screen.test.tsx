@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
-import type { ComputerStatus } from "@rakazo/contracts";
-import { COMPUTER_ALLOWANCE_USED_ERROR } from "@rakazo/contracts";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+import type { ComputerStatus } from "@secondfire/contracts";
+import { COMPUTER_ALLOWANCE_USED_ERROR } from "@secondfire/contracts";
+import type { Deferred } from "@secondfire/core/test-async";
+import { deferred } from "@secondfire/core/test-async";
 import type { ReactNode, Ref } from "react";
 import { act, createElement, Fragment, useEffect, useImperativeHandle } from "react"; // SECONDFIRE: agent-desktop
 import type { Root } from "react-dom/client";

@@ -1,5 +1,5 @@
-import { webPushCopy } from "@rakazo/i18n/web-push";
-import { Button } from "@rakazo/ui-web";
+import { webPushCopy } from "@secondfire/i18n/web-push";
+import { Button } from "@secondfire/ui-web";
 import { useEffect, useState } from "react";
 import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";
 import { changePush, inspectPush, needsHome } from "../../lib/platform/secondfire-web-push";

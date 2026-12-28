@@ -1,8 +1,12 @@
-import type { Bot } from "@rakazo/contracts";
-import { BUILTIN_TOOL_NAMES, disabledBuiltinToolSet, isBuiltinToolName } from "@rakazo/contracts";
-import { parseBotEmailName, suggestedEmailName } from "@rakazo/contracts/bot-email";
-import { humanizeToolName } from "@rakazo/core/app-catalog";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import type { Bot } from "@secondfire/contracts";
+import {
+  BUILTIN_TOOL_NAMES,
+  disabledBuiltinToolSet,
+  isBuiltinToolName,
+} from "@secondfire/contracts";
+import { parseBotEmailName, suggestedEmailName } from "@secondfire/contracts/bot-email";
+import { humanizeToolName } from "@secondfire/core/app-catalog";
+import { bestEffort } from "@secondfire/logging/best-effort";
 import type { Result, Sources } from "../../app.contract.d.ts";
 import { Refusal, reply, rpc } from "../api/client.ts";
 import { keepMadeFile } from "../thread/attachments.ts";

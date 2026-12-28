@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { ComputerMode } from "@rakazo/contracts";
-import { COMPUTER_LIMIT_REACHED, GUEST_COMPUTER_CHOICE_FORBIDDEN } from "@rakazo/contracts";
+import type { ComputerMode } from "@secondfire/contracts";
+import { COMPUTER_LIMIT_REACHED, GUEST_COMPUTER_CHOICE_FORBIDDEN } from "@secondfire/contracts";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createRepos } from "../bots/bot-repository.js";
 import { createDb } from "../database/client.js";

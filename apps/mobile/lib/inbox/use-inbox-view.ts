@@ -1,4 +1,4 @@
-import { inboxView } from "@rakazo/core";
+import { inboxView } from "@secondfire/core";
 import { useEffect, useMemo } from "react";
 import { setSearchInbox } from "../search/search-inbox";
 import type { InboxSpace } from "./inbox-spaces";

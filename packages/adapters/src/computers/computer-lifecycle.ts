@@ -1,5 +1,5 @@
 import { mkdir } from "node:fs/promises";
-import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
+import type { AdapterContext, ComputerRef, SandboxProvider } from "@secondfire/adapter-kit";
 import {
   computerControlExpireJobKey,
   machineCleanupJobKey,
@@ -8,24 +8,24 @@ import {
   SandboxSizeUnavailableError,
   SandboxUnavailableError,
   SandboxUnresponsiveError,
-} from "@rakazo/adapter-kit";
-import type { ComputerSize } from "@rakazo/contracts";
+} from "@secondfire/adapter-kit";
+import type { ComputerSize } from "@secondfire/contracts";
 import {
   abortableDelay,
   anySignal,
   deadlineSignal,
   isAbortError,
   isRetryableError,
-} from "@rakazo/core";
-import { parseScreenLeaseId } from "@rakazo/core/node/screen-lease";
-import type { PrismaClient } from "@rakazo/db";
+} from "@secondfire/core";
+import { parseScreenLeaseId } from "@secondfire/core/node/screen-lease";
+import type { PrismaClient } from "@secondfire/db";
 import {
   computerServesBot,
   parseComputerMode,
   planComputerStart,
   recordComputerRunStart,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@secondfire/db";
+import { bestEffort, getLogger } from "@secondfire/logging";
 import { configureComputerBrowser } from "../browser/computer-browser-install.js";
 import { admitPilotWork } from "../runs/tools/freefall/pilot-admission.js"; // SECONDFIRE: freefall-engine
 import { LocalAgentHomeStore, resolveAgentHomePath } from "../storage/home.js";

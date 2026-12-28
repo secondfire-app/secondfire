@@ -1,4 +1,4 @@
-import type { ComputerRef, PageBrowserCommand } from "@rakazo/adapter-kit";
+import type { ComputerRef, PageBrowserCommand } from "@secondfire/adapter-kit";
 import { expect, it } from "vitest";
 import type { RunContext } from "../../assembly/run-context.js";
 import { startPilotBrowser } from "./pilot-browser.js";

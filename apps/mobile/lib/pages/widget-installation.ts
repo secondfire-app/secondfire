@@ -1,5 +1,5 @@
-import { PAGE_APP_API_PATH } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import { PAGE_APP_API_PATH } from "@secondfire/contracts";
+import { bestEffort } from "@secondfire/logging/best-effort";
 
 export type WidgetStore = {
   pageWidgetId?(id: string): string | null;

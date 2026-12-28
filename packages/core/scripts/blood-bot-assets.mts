@@ -1,7 +1,7 @@
 // Rasterize the same organic shapes and eyes as the web and mobile clients at build time.
 import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { BOT_COLOR_LIST } from "@rakazo/contracts";
+import { BOT_COLOR_LIST } from "@secondfire/contracts";
 import {
   avatarEyeRects,
   avatarIdentitySeed,

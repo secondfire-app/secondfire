@@ -1,6 +1,6 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
-import type { BuiltinToolName } from "@rakazo/contracts";
-import { batchActions, humanizeToolName } from "@rakazo/core";
+import type { ConnectorTool } from "@secondfire/adapter-kit";
+import type { BuiltinToolName } from "@secondfire/contracts";
+import { batchActions, humanizeToolName } from "@secondfire/core";
 import { FIND_TOOL, USE_TOOL } from "../../../tools/builtin.tool-definition.js";
 import { sanitizeSensitiveText } from "../pi-runtime-errors.js";
 import { clipToolResultText } from "../pi-runtime-limits.js";
