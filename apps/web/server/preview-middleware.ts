@@ -212,6 +212,7 @@ export function attachNovncProxy(server: WebServerHost, settings: WebServerSetti
     if (probe === null && askedToUpdate(req, res, secret)) return;
     const visit = pilotVisit(req, req.url, probe !== null);
     const target = await resolveNovncTarget(probe ?? req.url, secret, api, rejected, visit);
+    delete visit.key; // SECONDFIRE: freefall-engine
     const pilot = pilotScreenHeaders(req.url, secret);
     if (res.destroyed) return;
     if (probe) {

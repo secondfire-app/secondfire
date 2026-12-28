@@ -32,6 +32,7 @@ const screens = vi.hoisted(() => ({
     | undefined,
   source: "",
   headers: undefined as Record<string, string> | undefined, // SECONDFIRE: freefall-engine
+  mayOpen: undefined as undefined | ((to: { url: string }) => boolean), // SECONDFIRE: freefall-engine
   onLoadStart: undefined as ((event?: { nativeEvent: { url: string } }) => void) | undefined,
 }));
 const picker = vi.hoisted(() => ({
@@ -142,6 +143,7 @@ vi.mock("react-native-webview", () => {
       // SECONDFIRE: agent-desktop
       onHttpError?: (event: { nativeEvent: { statusCode: number } }) => void;
       source?: { uri: string; headers?: Record<string, string> };
+      onShouldStartLoadWithRequest?: (to: { url: string }) => boolean; // SECONDFIRE: freefall-engine
       onLoadStart?: (event?: { nativeEvent: { url: string } }) => void;
     }) => {
       useImperativeHandle(props.ref, () => ({ injectJavaScript }), []); // SECONDFIRE: agent-desktop
@@ -150,6 +152,7 @@ vi.mock("react-native-webview", () => {
       screens.httpError = props.onHttpError; // SECONDFIRE: agent-desktop
       screens.source = props.source?.uri ?? "";
       screens.headers = props.source?.headers; // SECONDFIRE: freefall-engine
+      screens.mayOpen = props.onShouldStartLoadWithRequest; // SECONDFIRE: freefall-engine
       screens.onLoadStart = props.onLoadStart;
       useEffect(() => {
         screens.mounts += 1;
@@ -1310,6 +1313,8 @@ describe("computer screen", () => {
       const shows = () => {
         const [, one] = /link-(\d+)/.exec(screens.source)!;
         expect(screens.headers).toEqual({ "x-secondfire-screen-key": `key-${one}` });
+        const to = [screens.source, "https://elsewhere.example.test/"];
+        expect(to.map((url) => screens.mayOpen?.({ url }))).toEqual([true, false]);
         expect(screens.source).not.toContain("key-");
         expect(view.innerHTML).not.toContain("key-");
       };

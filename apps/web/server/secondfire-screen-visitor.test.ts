@@ -9,8 +9,8 @@ import {
 } from "@secondfire/core/node/screen-capability";
 import type { PilotScreenScope } from "@secondfire/core/node/secondfire-pilot-screen";
 import { SCREEN_KEY_HEADER } from "@secondfire/core/node/secondfire-pilot-screen";
-import { afterEach, beforeEach, expect, it } from "vitest";
-import { WebSocketServer } from "ws";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { WebSocket as WebSocketClient, WebSocketServer } from "ws";
 import type { Middleware, WebServerHost, WebServerSettings } from "./preview-middleware.js";
 import { attachNovncProxy } from "./preview-middleware.js";
 
@@ -35,13 +35,19 @@ let served: { url: string; told: unknown[] }[];
 let logged: unknown[];
 /** Where the computer sends whoever opens its page. */
 let elsewhere: string | undefined;
+/** The page is on its way for as long as this is not over. */
+let slow: Promise<unknown> | undefined;
 let port: number;
 beforeEach(async () => {
-  [asked, served, logged, elsewhere] = [[], [], [], undefined];
-  const screenServer = createServer((req, res) => {
+  [asked, served, logged, elsewhere, slow] = [[], [], [], undefined, undefined];
+  const screenServer = createServer(async (req, res) => {
     const { cookie, [SCREEN_VISITOR_HEADER]: visitor, [SCREEN_KEY_HEADER]: key } = req.headers;
     served.push({ url: req.url!, told: [cookie, visitor, key].filter(Boolean) });
-    if (elsewhere) return void res.writeHead(302, { location: elsewhere }).end();
+    if (elsewhere) {
+      const refresh = `0;url=${elsewhere}`;
+      return void res.writeHead(302, { location: elsewhere, refresh }).end();
+    }
+    await slow;
     const page = req.url!.includes(".html");
     res.setHeader("content-type", page ? "text/html" : "text/javascript");
     res.setHeader("cache-control", "max-age=600");
@@ -146,18 +152,48 @@ it("tells the key of an app to the API alone, for the page and nothing else", as
   const { headers, body } = await open(phone, shown);
   await open(phone.replace("embed.html", "core/rfb.js"), shown);
   await open(link({ viewer: "person" }), shown);
+  await open(`${phone}?rakazo_probe=1`, shown);
   expect(asked.map(({ use, key }) => [use, key])).toEqual([
     ["page", "the-key"],
     ["asset", undefined],
     [undefined, undefined],
+    ["probe", undefined],
   ]);
   expect(served.map(({ told }) => told)).toEqual([[], [], []]);
   // Nor does the phone take it along to wherever the computer would send it.
   elsewhere = "https://elsewhere.example/";
   const sent = await open(phone, shown);
-  expect(sent.headers.location).toBeUndefined();
-  expect((await open(link(), shown)).headers.location).toBe(elsewhere);
+  expect([sent.headers.location, sent.headers.refresh]).toEqual([undefined, undefined]);
+  expect((await open(link(), shown)).headers).toMatchObject({ location: elsewhere, refresh: /./ });
   expect(JSON.stringify([headers, body, sent, logged])).not.toContain("the-key");
+});
+
+it("asks again without the key, while the page, a file or the connection is open", async () => {
+  const phone = link({ ...own, key: "hash" });
+  const shown = { [SCREEN_KEY_HEADER]: "the-key" };
+  let goesOn = () => {};
+  slow = new Promise<void>((done) => {
+    goesOn = done;
+  });
+  const page = open(phone, shown);
+  const file = open(phone.replace("embed.html", "core/rfb.js"), shown);
+  const at = `ws://127.0.0.1:${port}/${phone.replace("embed.html", "websockify")}?ticket=one`;
+  const socket = new WebSocketClient(at, ["binary"], { headers: shown });
+  await once(socket, "open");
+  await vi.waitFor(
+    () => expect(asked.filter(({ use }) => use === "recheck")).toHaveLength(3),
+    5_000,
+  );
+  goesOn();
+  expect([(await page).status, (await file).status]).toEqual([200, 200]);
+  socket.close();
+  const opening = asked.filter(({ use }) => use === "page");
+  expect(opening.map(({ key }) => key)).toEqual(["the-key"]);
+  expect(asked.filter((one) => one.use !== "page" && one.key)).toEqual([]);
+  // Who asks is still told: the API goes by the person.
+  expect(asked.find(({ use, path }) => use === "recheck" && path === phone)?.cookies).toBe(
+    "signed=in",
+  );
 });
 
 it("asks to update an app that opens the page without a key, and lets nobody in by that", async () => {
