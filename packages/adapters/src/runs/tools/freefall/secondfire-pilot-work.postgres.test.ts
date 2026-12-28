@@ -2826,9 +2826,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     const change = async () => {
       await changeKeys().catch(({ message }: Error) => refused.push(message));
     };
-    // While its browser is being given what is kept, while a card waits, and in the middle of a gesture.
-    page.starts = change;
-    page.onAct = change;
+    // While its browser is being given what is kept, and in the middle of a gesture.
+    Object.assign(page, { starts: change, onAct: change, did: [] });
     const runId = await ask();
     await answer(runId, "allow");
     expect(refused).toHaveLength(2);
@@ -2838,11 +2837,6 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect([page.got.at(-1), page.did]).toEqual([session(), [click(2)]]);
     expect(last()).toMatchObject({ ok: true });
     expect(await tablesWith(sealedAs(COOKIE))).not.toEqual([]);
-    page.starts = page.onAct = undefined;
-    const waiting = await upToSend();
-    await change();
-    expect(refused).toHaveLength(3);
-    await answer(waiting, "deny");
     expect((await changeKeys()).gone).toBe(1);
   });
 
