@@ -1,30 +1,44 @@
 import type {
-  Bot,
   DashboardCardItem,
   DashboardListOutput,
-  MessageBlock,
+  Space,
+  SpaceBot,
 } from "@secondfire/contracts";
-import { plainTextFromMarkdown } from "../messages/markdown-plain.js";
+import { isQuestionAskBlock } from "../asks/ask-kind.js";
+import { isRunWaitingOnUser } from "../runs/run-state.js";
 
-type WaitingBot = Pick<Bot, "id" | "threadStatus">;
+/**
+ * Whom a bot that stopped waits for. Only the person it asked can answer. The list of the chats
+ * does not say who that is, so in a chat that others share too the answer is just "someone".
+ */
+export function waitsFor(
+  { threadStatus, conversationMode }: Pick<SpaceBot, "threadStatus" | "conversationMode">,
+  space: Pick<Space, "shared"> | undefined,
+): "you" | "someone" | null {
+  if (!isRunWaitingOnUser(threadStatus)) return null;
+  return space?.shared && conversationMode !== "private" ? "someone" : "you";
+}
+
+/** Whether a bot surely waits for this person there. What it asks shows once they open the Space. */
+export const waitsInSpace = (space: Pick<Space, "shared" | "bots">) =>
+  space.bots.some((bot) => waitsFor(bot, space) === "you");
 
 /** What waits for this person: the cards they may answer, and the bots stopped at a screen. */
 export type NeedsYou<TBot> = {
   cards: DashboardCardItem[];
   /** Bots that asked the person to take over their computer. That request has no card. */
-  screens: TBot[];
+  screens: readonly TBot[];
   count: number;
   /** The server holds more cards than it sent, so the count is a floor. */
   more: boolean;
 };
 
-export function needsYou<TBot extends WaitingBot>(
+export function needsYou<TBot>(
   list: DashboardListOutput,
-  bots: readonly TBot[],
+  screens: readonly TBot[],
 ): NeedsYou<TBot> {
   // The server also lists the cards that only a colleague can answer.
   const cards = list.items.filter((card) => card.canAnswer);
-  const screens = bots.filter((bot) => bot.threadStatus === "waiting_takeover");
   return {
     cards,
     screens,
@@ -33,59 +47,11 @@ export function needsYou<TBot extends WaitingBot>(
   };
 }
 
-/** What a card is about, beside its question: what would leave, or what it would cost. */
-export type CardSubject = {
-  kind: "email" | "message" | "post" | "payment" | "note";
-  title: string;
-  /** Who receives it, or what is paid for. */
-  detail: string;
-  /** All of it, for a page with room to read it. Empty when the title already is. */
-  text: string;
-};
-
-const oneLine = (text: string) => plainTextFromMarkdown(text).replace(/\s+/g, " ").trim();
-
-/** Null when the question already says everything the card knows. */
-export function cardSubject(block: MessageBlock): CardSubject | null {
-  switch (block.kind) {
-    case "ask": {
-      const draft = block.outgoingDraft?.values;
-      if (draft?.kind === "email")
-        return {
-          kind: "email",
-          title: draft.subject.trim() || oneLine(draft.body),
-          detail: draft.to,
-          text: draft.body.trim(),
-        };
-      if (draft?.kind === "message")
-        return {
-          kind: "message",
-          title: oneLine(draft.body),
-          detail: draft.to,
-          text: draft.body.trim(),
-        };
-      if (draft?.kind === "post")
-        return { kind: "post", title: oneLine(draft.body), detail: "", text: draft.body.trim() };
-      if (block.receipt?.amount)
-        return {
-          kind: "payment",
-          title: block.receipt.amount,
-          detail: block.receipt.items.map((item) => item.name).join(", "),
-          text: "",
-        };
-      // A command or a file is read whole on its card, never cut to one line here.
-      const note = block.detailFormat === "code" ? "" : oneLine(block.detail ?? "");
-      return note ? { kind: "note", title: note, detail: "", text: "" } : null;
-    }
-    case "choice":
-      return block.subtitle
-        ? { kind: "note", title: oneLine(block.subtitle), detail: "", text: "" }
-        : null;
-    case "app_connect":
-      return block.description
-        ? { kind: "note", title: oneLine(block.description), detail: "", text: "" }
-        : null;
-    default:
-      return null;
-  }
+/**
+ * The question a new bot opens with, before its first job: what the person wants it for. Without a
+ * model to ask it, the product puts a card of its own in the chat, and no job stands behind that one.
+ */
+export function isOpening({ block, trigger, runId }: DashboardCardItem): boolean {
+  if (block.kind === "choice") return runId === null;
+  return trigger === "created" && isQuestionAskBlock(block);
 }

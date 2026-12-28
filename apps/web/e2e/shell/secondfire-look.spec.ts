@@ -54,13 +54,15 @@ test("Home leads to the card that waits, and an unsent text outlives both change
   await bar.getByRole("link", { name: "Home", exact: true }).click();
   const home = page.getByTestId("look-home");
   await expect(home.getByText(/waits for you/)).toBeVisible();
+  await expect(home.getByTestId("look-bot").getByRole("heading", { level: 2 })).toBeVisible();
   await captureScreenshot(page, testInfo, "new-look-home-light");
   await page.emulateMedia({ colorScheme: "dark" });
   await captureScreenshot(page, testInfo, "new-look-home-dark");
   await home.getByRole("link", { name: "Read and decide", exact: true }).click();
   const cards = page.getByTestId("dashboard-page");
-  await cards.getByRole("button", { name: "Deny", exact: true }).click();
-  await expect(cards.getByText("All caught up").first()).toBeVisible();
+  const deny = cards.getByRole("button", { name: "Deny", exact: true });
+  await deny.click();
+  await expect(deny).toHaveCount(0);
 
   await bar.getByRole("link", { name: "Chat", exact: true }).click();
   await expect(composer).toHaveValue(unsent);

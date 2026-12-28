@@ -2,6 +2,8 @@ import { i18n } from "@lingui/core";
 import { ph, t } from "@lingui/core/macro";
 import { partOfDay, sameDay, waitingFor } from "@secondfire/core/secondfire-home";
 
+export * from "./home-words.js";
+
 const locale = () => i18n.locale || "en";
 const day = (at: Date, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(locale(), { day: "numeric", ...options }).format(at);
@@ -50,13 +52,10 @@ export function startText(at: Date, now: Date): string {
   return `${day(at, { weekday: "short", month: "short" })}, ${time}`;
 }
 
-export function minutesText(count: number): string {
-  return t`${ph({ count })} min`;
-}
-
-/** How long something has waited: "8 min", "1 h", "2 d". */
+/** How long something has waited: "now", "8 min", "1 h", "2 d". */
 export function waitText(since: string, now: Date): string {
   const { unit, count } = waitingFor(since, now);
-  if (unit === "minutes") return minutesText(count);
+  if (count === 0) return t({ message: "now", context: "how long a request has waited" });
+  if (unit === "minutes") return t`${ph({ count })} min`;
   return unit === "hours" ? t`${ph({ count })} h` : t`${ph({ count })} d`;
 }

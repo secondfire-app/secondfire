@@ -1,7 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { HomeStart } from "@secondfire/core/secondfire-home";
-import { activityPreview } from "@secondfire/i18n/activity";
-import { clockText, endedText, minutesText, startText } from "@secondfire/i18n/secondfire-home";
+import {
+  clockText,
+  endedText,
+  jobResult,
+  jobTitle,
+  startText,
+} from "@secondfire/i18n/secondfire-home";
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -22,8 +27,8 @@ import {
 } from "./parts";
 import type { HomeModel } from "./use-home";
 
-/** Who is at work, on what, and for how long where the app knows it. */
-export function WorkingTile({ home, now }: { home: HomeModel; now: Date }) {
+/** Who is at work and on what. The server does not say since when, so no time shows. */
+export function WorkingTile({ home }: { home: HomeModel }) {
   const { t } = useLingui();
   const jobs = home.jobs.working;
   return (
@@ -43,21 +48,14 @@ export function WorkingTile({ home, now }: { home: HomeModel; now: Date }) {
     >
       {(room) => (
         <ul>
-          {jobs.slice(0, rowsIn(room)).map(({ run, routine, startedAt }) => (
+          {jobs.slice(0, rowsIn(room)).map((job) => (
             <Row
-              key={run.runId}
-              to={chatPath(run)}
-              face={<ChatFace run={run} chats={home} size={26} activity="working" />}
-              title={chatName(run, home)}
-              detail={routine?.name ?? activityPreview(run)}
+              key={job.run.runId}
+              to={chatPath(job.run)}
+              face={<ChatFace run={job.run} chats={home} size={26} activity="working" />}
+              title={chatName(job.run, home)}
+              detail={jobTitle(job)}
               working
-              end={
-                startedAt === null ? null : (
-                  <time>
-                    {minutesText(Math.max(0, Math.floor((now.getTime() - startedAt) / 60_000)))}
-                  </time>
-                )
-              }
             />
           ))}
         </ul>
@@ -69,17 +67,17 @@ export function WorkingTile({ home, now }: { home: HomeModel; now: Date }) {
 export function FinishedRows({ home, now, limit }: { home: HomeModel; now: Date; limit?: number }) {
   return (
     <ul>
-      {home.jobs.finished.slice(0, limit).map((run) => (
+      {home.jobs.finished.slice(0, limit).map((job) => (
         <Row
-          key={run.runId}
-          to={chatPath(run)}
-          face={<ChatFace run={run} chats={home} size={26} />}
-          title={activityPreview(run)}
+          key={job.run.runId}
+          to={chatPath(job.run)}
+          face={<ChatFace run={job.run} chats={home} size={26} />}
+          title={jobResult(job)}
           detail={
             <>
-              {chatName(run, home)}
+              {chatName(job.run, home)}
               <Dot />
-              <time dateTime={run.updatedAt}>{endedText(run.updatedAt, now)}</time>
+              <time dateTime={job.run.updatedAt}>{endedText(job.run.updatedAt, now)}</time>
             </>
           }
           end={<Check aria-hidden="true" />}
@@ -89,7 +87,7 @@ export function FinishedRows({ home, now, limit }: { home: HomeModel; now: Date;
   );
 }
 
-/** The last job each chat finished. The app does not keep a total for the day, so none is shown. */
+/** What each chat finished last. The app does not keep a total for the day, so none is shown. */
 export function FinishedTile({
   home,
   now,

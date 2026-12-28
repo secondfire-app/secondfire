@@ -1,4 +1,4 @@
-import type { DashboardCardItem, RunActivityRow } from "@secondfire/contracts";
+import type { DashboardCardItem } from "@secondfire/contracts";
 import type { BotRoutines, HomeJob, HomeStart } from "./home-jobs.js";
 import { sameDay } from "./home-time.js";
 
@@ -12,10 +12,8 @@ export type DayMark = {
   label: string;
   /** Null when it began before today, or when the app does not know. */
   from: number | null;
-  /** The card, the automation or the job it stands for. */
-  card?: DashboardCardItem;
+  /** Set for what an automation starts. */
   routineId?: string;
-  run?: RunActivityRow;
 };
 
 export type DayLane = { botId: string; marks: DayMark[] };
@@ -26,8 +24,8 @@ const LAST_HOUR = 19;
 const minuteOf = (at: Date) => at.getHours() * 60 + at.getMinutes();
 
 /**
- * Today, bot by bot, from facts the app already holds. An automation that ran shows only its
- * start and a job that ended only its end, because the app does not know the other one.
+ * Today, bot by bot, from facts the app already holds. A job under way has no start and one that
+ * ended shows only its end, because the server does not say when a job began.
  */
 export function homeDay({
   cards,
@@ -36,17 +34,19 @@ export function homeDay({
   failed,
   starts,
   routines,
-  describe,
+  cardTitle,
+  jobTitle,
   now,
 }: {
   cards: readonly DashboardCardItem[];
   working: readonly HomeJob[];
-  finished: readonly RunActivityRow[];
-  failed: readonly RunActivityRow[];
+  finished: readonly HomeJob[];
+  failed: readonly HomeJob[];
   /** What still starts today. */
   starts: readonly HomeStart[];
   routines: readonly BotRoutines[];
-  describe: (run: RunActivityRow) => string;
+  cardTitle: (card: DashboardCardItem) => string;
+  jobTitle: (job: HomeJob) => string;
   now: Date;
 }): DayLane[] {
   const lanes = new Map<string, DayMark[]>();
@@ -63,22 +63,27 @@ export function homeDay({
   for (const card of cards) {
     if (lanes.has(card.botId)) continue;
     const from = today(card.createdAt);
-    add(card.botId, { id: card.id, kind: "waiting", label: card.title, from, card });
+    add(card.botId, { id: card.id, kind: "waiting", label: cardTitle(card), from });
   }
-  for (const { run, routine, startedAt } of working) {
-    if (lanes.has(run.botId)) continue;
-    const from = startedAt === null ? null : today(startedAt);
-    const label = routine?.name ?? describe(run);
-    add(run.botId, { id: run.runId, kind: "running", label, from, routineId: routine?.id, run });
-  }
-  const addEnded = (kind: "done" | "failed", runs: readonly RunActivityRow[]) => {
-    for (const run of runs) {
-      const from = today(run.updatedAt);
-      if (from !== null) add(run.botId, { id: run.runId, kind, label: describe(run), from, run });
+  const addJob = (kind: DayMark["kind"], job: HomeJob, from: number | null) =>
+    add(job.run.botId, {
+      id: job.run.runId,
+      kind,
+      label: jobTitle(job),
+      from,
+      routineId: job.routine?.id,
+    });
+  for (const job of working) if (!lanes.has(job.run.botId)) addJob("running", job, null);
+  const addEnded = (kind: "done" | "failed", jobs: readonly HomeJob[]) => {
+    for (const job of jobs) {
+      const from = today(job.run.updatedAt);
+      if (from !== null) addJob(kind, job, from);
     }
   };
   addEnded("failed", failed);
   addEnded("done", finished);
+  // What these started is there already, under way or with how it ended.
+  const shown = new Set([...lanes.values()].flat().map(({ routineId }) => routineId));
   for (const { botId, routine, at } of starts) {
     const from = today(at);
     if (from !== null)
@@ -90,10 +95,9 @@ export function homeDay({
         routineId: routine.id,
       });
   }
-  const underWay = new Set(working.flatMap(({ routine }) => (routine ? [routine.id] : [])));
   for (const { botId, routines: own } of routines) {
     for (const { id, name, lastRunAt } of own) {
-      const from = lastRunAt && !underWay.has(id) ? today(lastRunAt) : null;
+      const from = lastRunAt && !shown.has(id) ? today(lastRunAt) : null;
       if (from !== null)
         add(botId, { id: `${id}:last`, kind: "ran", label: name, from, routineId: id });
     }

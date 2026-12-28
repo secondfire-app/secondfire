@@ -1,9 +1,9 @@
 import "./requests.css";
 import { Trans } from "@lingui/react/macro";
 import type { Bot, DashboardCardItem } from "@secondfire/contracts";
-import type { CardSubject } from "@secondfire/core/secondfire-home";
-import { cardSubject } from "@secondfire/core/secondfire-home";
-import { waitText } from "@secondfire/i18n/secondfire-home";
+import type { CardSubject } from "@secondfire/i18n/secondfire-home";
+import { cardAction, cardSubject, cardTitle, waitText } from "@secondfire/i18n/secondfire-home";
+import { cn } from "@secondfire/ui-web";
 import type { LucideIcon } from "lucide-react";
 import { Layers, Mail, MessageCircle, Send, WalletCards, WifiOff } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -18,12 +18,6 @@ const SUBJECT_ICONS: Record<CardSubject["kind"], LucideIcon | null> = {
   payment: WalletCards,
   note: null,
 };
-
-const isPaid = (subject: CardSubject) => subject.kind === "payment";
-
-/** The one fact worth a row: what it costs, who receives it, or the note that comes with it. */
-const factOf = (subject: CardSubject) =>
-  isPaid(subject) ? subject.title : subject.detail || subject.title;
 
 /** The bot that asks, with what it wants to use in the corner. */
 function AskingFace({ bot, subject }: { bot: Bot | undefined; subject: CardSubject | null }) {
@@ -43,11 +37,11 @@ function AskingFace({ bot, subject }: { bot: Bot | undefined; subject: CardSubje
 /** Who asks, then what tells this request from the others. */
 function RequestLine({
   card,
-  fact,
+  fact = "",
   named = true,
 }: {
   card: DashboardCardItem;
-  fact: string;
+  fact?: string;
   named?: boolean;
 }) {
   const about = fact || card.groupName;
@@ -79,8 +73,8 @@ export function RequestRow({
     <Link className="look-ask-row" to={cardPath(card.id)}>
       <AskingFace bot={bot} subject={subject} />
       <span className="look-row-text">
-        <b>{card.title}</b>
-        <RequestLine card={card} fact={subject ? factOf(subject) : ""} />
+        <b>{cardTitle(card)}</b>
+        <RequestLine card={card} fact={subject?.title} />
       </span>
       {waitsSince(card, now)}
     </Link>
@@ -89,7 +83,7 @@ export function RequestRow({
 
 /** What would leave or be paid, small, as it is on the card. */
 function Subject({ subject }: { subject: CardSubject }) {
-  const payment = isPaid(subject);
+  const payment = subject.kind === "payment";
   return (
     <div className="look-subject">
       {subject.kind === "note" ? null : subject.kind === "message" ? (
@@ -123,6 +117,7 @@ export function RequestCard({
   now,
   spaceName,
   own = false,
+  alone = false,
 }: {
   card: DashboardCardItem;
   bot: Bot | undefined;
@@ -131,20 +126,17 @@ export function RequestCard({
   spaceName: string | null;
   /** Inside the bot's own tile, which already says who asks. */
   own?: boolean;
+  /** Under the bot drawn large, with room for all it asks. */
+  alone?: boolean;
 }) {
   const online = useOnline();
   const subject = cardSubject(card.block);
   return (
-    <article className="look-ask">
-      <AskingFace bot={bot} subject={subject} />
+    <article className={cn("look-ask", alone && "look-ask-alone")}>
+      {alone ? null : <AskingFace bot={bot} subject={subject} />}
       <div className="look-row-text">
-        <b>{card.title}</b>
-        <RequestLine
-          card={card}
-          // The amount and the note are in the box below.
-          fact={subject && !isPaid(subject) ? subject.detail : ""}
-          named={!own}
-        />
+        <b>{cardTitle(card)}</b>
+        <RequestLine card={card} named={!own} />
       </div>
       {waitsSince(card, now)}
       {subject ? <Subject subject={subject} /> : null}
@@ -193,11 +185,11 @@ export function WholeRequest({
 }) {
   const subject = cardSubject(card.block);
   if (!subject?.text)
-    return <RequestCard card={card} bot={bot} now={now} spaceName={spaceName} own />;
+    return <RequestCard card={card} bot={bot} now={now} spaceName={spaceName} own alone />;
   return (
     <article className="look-ask look-ask-whole">
       <header>
-        <b>{card.title}</b>
+        <b>{cardAction(card)}</b>
         {waitsSince(card, now)}
       </header>
       <dl>
@@ -206,7 +198,9 @@ export function WholeRequest({
             <dt>
               <Trans context="who receives an email or a message">To</Trans>
             </dt>
-            <dd>{subject.detail}</dd>
+            <dd>
+              <b>{subject.detail}</b>
+            </dd>
           </div>
         ) : null}
         {spaceName ? (

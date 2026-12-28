@@ -1,11 +1,11 @@
 import { i18n } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Routine, RunActivityRow } from "@secondfire/contracts";
+import type { Routine } from "@secondfire/contracts";
 import { canRetryRun, normalizeRunError, runErrorOffersRetry } from "@secondfire/core";
-import { activityPreview } from "@secondfire/i18n/activity";
+import type { HomeJob } from "@secondfire/core/secondfire-home";
 import { cronLabels } from "@secondfire/i18n/cron";
 import { translateRunError } from "@secondfire/i18n/run-error";
-import { endedText } from "@secondfire/i18n/secondfire-home";
+import { endedText, jobTitle } from "@secondfire/i18n/secondfire-home";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -110,20 +110,21 @@ function FailedJobs({ home, now }: { home: HomeModel; now: Date }) {
     );
   return (
     <ul>
-      {failed.map((run) => (
-        <FailedJob key={run.runId} run={run} home={home} now={now} />
+      {failed.map((job) => (
+        <FailedJob key={job.run.runId} job={job} home={home} now={now} />
       ))}
     </ul>
   );
 }
 
 /** Why a job stopped, read only once the person asks, and a retry where the chat offers one too. */
-function FailedJob({ run, home, now }: { run: RunActivityRow; home: HomeModel; now: Date }) {
+function FailedJob({ job, home, now }: { job: HomeJob; home: HomeModel; now: Date }) {
   const { t } = useLingui();
   const queries = useLookQueries();
   const spaceId = useWindowSpaceId();
   const userId = useQueryUserId();
   const online = useOnline();
+  const { run } = job;
   const chat = run.groupId ? { groupId: run.groupId } : { botId: run.botId };
   const thread = useQuery(queries.threads.get.queryOptions({ input: chat }));
   const last = thread.data?.run?.id === run.runId ? thread.data.run : null;
@@ -141,7 +142,7 @@ function FailedJob({ run, home, now }: { run: RunActivityRow; home: HomeModel; n
       <Link className="look-row" to={chatPath(run)}>
         <ChatFace run={run} chats={home} size={28} />
         <span className="look-row-text">
-          <b>{activityPreview(run)}</b>
+          <b>{jobTitle(job)}</b>
           <span>
             {chatName(run, home)}
             {reading ? null : (

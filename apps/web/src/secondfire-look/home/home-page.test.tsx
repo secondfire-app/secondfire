@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { DashboardCardItem } from "@secondfire/contracts";
 import { chatThreadKey } from "@secondfire/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readComposerDraft } from "../../lib/composer/composer-draft";
@@ -32,8 +33,9 @@ const post = bot("post", "Post");
 const company = [quotes, agenda, site, post];
 
 it("shows who waits, who works and what is done, and opens no chat to know it", async () => {
+  const answered = { ...site, preview: "The oak page has its new prices." };
   const server = standInServer({
-    bots: company,
+    bots: [quotes, agenda, answered, post],
     cards: [card(quotes, "Send quote 14 to Mountain Inn")],
     active: [run(agenda, "running", "Moves the Thursday visit")],
     recent: [run(site, "completed", "New prices on the oak page", at(13, 50))],
@@ -48,6 +50,8 @@ it("shows who waits, who works and what is done, and opens no chat to know it", 
     "1 at work",
     "Send quote 14 to Mountain Inn",
     "Moves the Thursday visit",
+    // What came of it, and along the day what was asked.
+    "The oak page has its new prices.",
     "New prices on the oak page",
     "Sorts the afternoon mail",
   );
@@ -160,23 +164,28 @@ it("drops the requests when the install turns their page off with the app open",
   await vi.waitFor(() => expect(text()).not.toMatch(/Needs you|waits? for you/));
 }, 15_000);
 
+/** Where the page lets the person write to a bot. */
+const writingPlace = () =>
+  vi.waitFor(() => {
+    const place = document.querySelector<HTMLTextAreaElement>("main textarea");
+    if (!place) throw new Error("There is no place to write to the bot");
+    return place;
+  });
+
+function write(place: HTMLTextAreaElement, words: string) {
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(place, words);
+  place.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
 it("turns what is written to the only bot into the chat's draft, and sends nothing", async () => {
   const server = standInServer({
-    bots: [quotes],
+    bots: [{ ...quotes, preview: "Quote 13 is ready." }],
     recent: [run(quotes, "completed", "Quote 13 for the school", at(11))],
   });
   const address = await openApp("/app");
-  const place = await vi.waitFor(() => {
-    const element = document.querySelector('textarea[aria-label="Write to Quotes"]');
-    if (!element) throw new Error("There is no place to write to the bot");
-    return element;
-  });
-  expect(text()).toContain("Quote 13 for the school");
-  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(
-    place,
-    "Ask for the oak prices",
-  );
-  place.dispatchEvent(new Event("input", { bubbles: true }));
+  const place = await writingPlace();
+  expect(text()).toContain("Quote 13 is ready.");
+  write(place, "Ask for the oak prices");
   place.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   await vi.waitFor(() => expect(address()).toBe("/app/quotes"));
   expect(readComposerDraft(chatThreadKey("bot:quotes", quotes.threadId))).toBe(
@@ -200,7 +209,7 @@ it("gives two bots a card each, with what each one asks and does", async () => {
 }, 15_000);
 
 it("starts a new account from its first job, and keeps its first steps hidden once dismissed", async () => {
-  standInServer({ bots: [quotes], firstDay: true });
+  const server = standInServer({ bots: [quotes], firstDay: true });
   await openApp("/app");
   await shows("Here is Quotes.", "The first job, in your own words", "0 of 4");
   press("Do not show the first steps again");
@@ -208,6 +217,82 @@ it("starts a new account from its first job, and keeps its first steps hidden on
   await openApp("/app");
   await shows("Here is Quotes.");
   expect(text()).not.toContain("0 of 4");
+  server.answers["runs/list"] = ({ filter }) => ({
+    runs: filter === "active" ? [run(quotes, "running", "A quote for four shutters")] : [],
+  });
+  await openApp("/app");
+  await shows("Quotes is at work.", "A quote for four shutters");
+}, 15_000);
+
+it("puts what a new bot asks over the box, and its ideas in the box for the person to change", async () => {
+  const question = card(quotes, "Which job do I start with?", {
+    trigger: "created",
+    block: {
+      kind: "ask",
+      text: "Which job do I start with?",
+      actions: [
+        { id: "a", label: "A quote for four shutters" },
+        { id: "b", label: "The prices in the list" },
+      ],
+    } as DashboardCardItem["block"],
+  });
+  const server = standInServer({ bots: [quotes], cards: [question] });
+  const address = await openApp("/app");
+  await shows("Here is Quotes.", "Waits for you");
+  const place = await writingPlace();
+  expect(place.labels?.[0]?.textContent).toBe("Which job do I start with?");
+  press("The prices in the list");
+  await vi.waitFor(() => expect(place.value).toBe("The prices in the list"));
+  // Another idea takes the place of the first, but never of the person's own words.
+  press("A quote for four shutters");
+  await vi.waitFor(() => expect(place.value).toBe("A quote for four shutters"));
+  write(place, "For Mrs Reed");
+  press("A quote for four shutters");
+  const wanted = "For Mrs Reed\nA quote for four shutters";
+  await vi.waitFor(() => expect(place.value).toBe(wanted));
+  press("Continue in the chat");
+  await vi.waitFor(() => expect(address()).toBe("/app/quotes"));
+  expect(readComposerDraft(chatThreadKey("bot:quotes", quotes.threadId))).toBe(wanted);
+  expect(server.requests.filter((path) => /send|answer/i.test(path))).toEqual([]);
+}, 15_000);
+
+it("shows what the only bot asks without waiting for its jobs", async () => {
+  const server = standInServer({ bots: [quotes], cards: [card(quotes, "Send quote 14")] });
+  server.answers["runs/list"] = () => new Promise(() => {});
+  await openApp("/app");
+  await shows("Quotes waits for your yes.", "What Quotes does", "Waits for you", "Send quote 14");
+}, 15_000);
+
+it("counts a bot stopped at a screen only for the person it asked", async () => {
+  const atScreen = { threadStatus: "waiting_takeover" } as const;
+  const server = standInServer({
+    bots: [
+      bot("quotes", "Quotes", { ...atScreen, conversationMode: "private" }),
+      bot("agenda", "Agenda", atScreen),
+      bot("site", "Site", atScreen),
+      post,
+    ],
+  });
+  const asked: string[] = [];
+  server.answers["threads/get"] = ({ botId = "" }) => {
+    asked.push(botId);
+    return { computer: { takeoverRequested: botId === "agenda" } };
+  };
+  await openApp("/app");
+  await shows("2 wait for you");
+  const rows = [...document.querySelectorAll("main li")]
+    .map((row) => row.textContent ?? "")
+    .filter((row) => row.includes("Needs you at its computer"));
+  expect(rows).toEqual([expect.stringContaining("Quotes"), expect.stringContaining("Agenda")]);
+  // Only a chat that others share has to say whom its bot asked.
+  expect(asked.sort()).toEqual(["agenda", "site"]);
+}, 15_000);
+
+it("does not say that a bot waits for this person when it may wait for a colleague", async () => {
+  standInServer({ bots: [bot("quotes", "Quotes", { threadStatus: "waiting_input" })] });
+  await openApp("/app");
+  await shows("Waits for an answer");
+  expect(text()).not.toMatch(/waits for you/i);
 }, 15_000);
 
 it("says that a Space without bots has none, and sends a newcomer to the chats", async () => {

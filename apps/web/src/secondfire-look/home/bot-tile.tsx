@@ -1,14 +1,19 @@
 import "./bot-tile.css";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Bot, RunActivityRow } from "@secondfire/contracts";
+import type { Bot, DashboardCardItem } from "@secondfire/contracts";
 import { chatThreadKey } from "@secondfire/core";
 import type { HomeJob } from "@secondfire/core/secondfire-home";
-import { activityPreview } from "@secondfire/i18n/activity";
-import { endedText } from "@secondfire/i18n/secondfire-home";
+import { isOpening, waitsFor } from "@secondfire/core/secondfire-home";
+import {
+  cardTitle,
+  endedText,
+  jobResult,
+  jobTitle,
+  openingOffers,
+} from "@secondfire/i18n/secondfire-home";
 import { cn, FieldLabel } from "@secondfire/ui-web";
 import { ArrowUp, Check } from "lucide-react";
-import type { ReactNode } from "react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { stopPilotChat } from "../../components/computers/secondfire-pilot";
 import { appendComposerDraftText } from "../../lib/composer/composer-draft";
@@ -23,12 +28,13 @@ import { Bones, BotFace, chatPath, NotFresh } from "./parts";
 import { RequestCard, WholeRequest } from "./request";
 import type { HomeModel } from "./use-home";
 
-const minutesSince = (start: number, now: Date) =>
-  Math.max(0, Math.floor((now.getTime() - start) / 60_000));
-
-/** Nothing is asked and nothing has ever come of a job, so the page introduces the bot. */
-export const isFirstDay = (bot: Bot, { readings, needs, tried }: HomeModel) =>
-  !readings.bot.missing && !needs?.count && !tried.has(bot.id);
+/** No one has given it a job yet: all it does or asks is its greeting. */
+export const isFirstDay = (bot: Bot, { readings, needs, jobs, tried }: HomeModel) =>
+  !readings.bot.missing &&
+  !tried.has(bot.id) &&
+  !needs?.screens.length &&
+  jobs.working.every(({ run }) => run.trigger === "created") &&
+  (needs?.cards.every(isOpening) ?? true);
 
 /** One bot: what it asks, does and has done, and where to write to it. */
 export function BotTile({
@@ -46,18 +52,22 @@ export function BotTile({
   first: boolean;
   onFailed: () => void;
 }) {
-  const own = (run: RunActivityRow) => run.botId === bot.id;
+  const own = ({ run }: HomeJob) => run.botId === bot.id;
   const reading = home.readings.bot;
   const cards = home.needs?.cards.filter((card) => card.botId === bot.id) ?? [];
   const atScreen = home.needs?.screens.some((screen) => screen.id === bot.id) ?? false;
-  const job = home.jobs.working.find(({ run }) => own(run));
+  const job = home.jobs.working.find(own);
   const failed = home.jobs.failed.filter(own);
-  const waits = cards.length > 0 || atScreen;
+  const stopped = waitsFor(bot, home.space);
+  // Without the card page nothing says what a bot asks, but in the person's own chat it asks them.
+  const waits = cards.length > 0 || atScreen || (!home.cardPage && stopped === "you");
   const known = !reading.missing;
+  // Alone, where the bot stands depends on what there is to say about it, so its place waits too.
+  const placed = !alone || !cards.every(isOpening) || atScreen || reading.missing !== "waiting";
   // With nothing to read about it, the bot stands in the middle with the place to write below it.
   const centred = first || (alone && known && !waits && !job);
   const spaceName = home.spaces.length > 1 ? (home.roster?.current.name ?? null) : null;
-  const card = cards[0];
+  const card = first ? undefined : cards[0];
   const amount = cards.length - 1;
   const Card = alone && layout !== "narrow" ? WholeRequest : RequestCard;
   const size = first ? 132 : !alone ? 68 : !centred && room && room.height < 760 ? 98 : 118;
@@ -73,9 +83,7 @@ export function BotTile({
       aria-label={bot.name}
       data-testid="look-bot"
     >
-      {reading.missing === "waiting" ? (
-        <Bones rows={3} />
-      ) : (
+      {placed ? (
         <header>
           <Link to={`/app/${bot.id}`} aria-hidden="true" tabIndex={-1}>
             <BotFace
@@ -87,9 +95,13 @@ export function BotTile({
           <div>
             <h2>{bot.name}</h2>
             {bot.description ? <p>{bot.description}</p> : null}
-            {known ? <Status waits={waits} job={job} now={now} first={first} /> : null}
+            {known || waits ? (
+              <Status waits={waits} works={job !== undefined} stopped={stopped !== null} />
+            ) : null}
           </div>
         </header>
+      ) : (
+        <Bones rows={3} />
       )}
       <div className="look-bot-now">
         {card ? (
@@ -109,13 +121,15 @@ export function BotTile({
           <ScreenRow bot={bot} />
         ) : job && !first ? (
           <AtWork job={job} />
+        ) : placed && reading.missing === "waiting" ? (
+          <Bones rows={2} />
         ) : null}
         <NotFresh reading={reading} />
       </div>
-      <WriteTo bot={bot} first={first} />
+      <WriteTo bot={bot} first={first} opening={first ? cards[0] : undefined} />
       <div className="look-bot-past">
         {centred ? <Elsewhere home={home} /> : null}
-        <Finished runs={home.jobs.finished.filter(own).slice(0, 3)} now={now} />
+        <Finished jobs={home.jobs.finished.filter(own).slice(0, 3)} now={now} />
         {failed.length > 0 ? <FailedLine failed={failed} home={home} onOpen={onFailed} /> : null}
       </div>
     </section>
@@ -131,22 +145,22 @@ function Elsewhere({ home }: { home: HomeModel }) {
   ) : null;
 }
 
-function Finished({ runs, now }: { runs: readonly RunActivityRow[]; now: Date }) {
-  if (runs.length === 0) return null;
+function Finished({ jobs, now }: { jobs: readonly HomeJob[]; now: Date }) {
+  if (jobs.length === 0) return null;
   return (
     <div className="look-done">
       <h3>
         <Trans>Finished jobs</Trans>
       </h3>
       <ul>
-        {runs.map((run) => (
-          <li key={run.runId}>
-            <Link className="look-row" to={chatPath(run)}>
+        {jobs.map((job) => (
+          <li key={job.run.runId}>
+            <Link className="look-row" to={chatPath(job.run)}>
               <Check aria-hidden="true" />
               <span className="look-row-text">
-                <b>{activityPreview(run)}</b>
+                <b>{jobResult(job)}</b>
               </span>
-              <time dateTime={run.updatedAt}>{endedText(run.updatedAt, now)}</time>
+              <time dateTime={job.run.updatedAt}>{endedText(job.run.updatedAt, now)}</time>
             </Link>
           </li>
         ))}
@@ -157,37 +171,34 @@ function Finished({ runs, now }: { runs: readonly RunActivityRow[]; now: Date })
 
 function Status({
   waits,
-  job,
-  now,
-  first,
+  works,
+  stopped,
 }: {
   waits: boolean;
-  job: HomeJob | undefined;
-  now: Date;
-  first: boolean;
+  works: boolean;
+  /** It waits, but the app does not know for whom. */
+  stopped: boolean;
 }) {
-  const state = waits ? "waiting" : job ? "working" : "free";
-  let text: ReactNode;
-  if (waits) text = <Trans context="a bot">Waits for you</Trans>;
-  else if (!job) text = <Trans context="a bot with nothing to do">Free</Trans>;
-  else if (first)
-    text = <Link to={chatPath(job.run)}>{job.routine?.name ?? activityPreview(job.run)}</Link>;
-  else if (job.startedAt === null) text = <Trans context="a bot">At work</Trans>;
-  else {
-    const minutes = minutesSince(job.startedAt, now);
-    text = <Trans context="a bot">At work for {minutes} min</Trans>;
-  }
   return (
-    <p className="look-status" data-status={state}>
+    <p className="look-status" data-status={waits ? "waiting" : works ? "working" : "free"}>
       <i aria-hidden="true" />
-      {text}
+      {waits ? (
+        <Trans context="a bot">Waits for you</Trans>
+      ) : works ? (
+        <Trans context="a bot">At work</Trans>
+      ) : stopped ? (
+        <Trans context="a bot">Waits for an answer</Trans>
+      ) : (
+        <Trans context="a bot with nothing to do">Free</Trans>
+      )}
     </p>
   );
 }
 
 /** What it is doing, with a way to watch it and to stop it. */
-function AtWork({ job: { run, routine } }: { job: HomeJob }) {
+function AtWork({ job }: { job: HomeJob }) {
   const { t } = useLingui();
+  const { run } = job;
   const chat = run.groupId ? { groupId: run.groupId } : { botId: run.botId };
   const stop = useSave({
     spaceId: useWindowSpaceId(),
@@ -197,7 +208,7 @@ function AtWork({ job: { run, routine } }: { job: HomeJob }) {
   });
   return (
     <div className="look-work">
-      <b>{routine?.name ?? activityPreview(run)}</b>
+      <b>{jobTitle(job)}</b>
       <span className="look-shine">
         <Trans>The work goes on</Trans>
       </span>
@@ -220,18 +231,29 @@ function AtWork({ job: { run, routine } }: { job: HomeJob }) {
 }
 
 /** What is written here becomes the chat's draft and the chat opens. Only the chat sends. */
-function WriteTo({ bot, first }: { bot: Bot; first: boolean }) {
+function WriteTo({
+  bot,
+  first,
+  opening,
+}: {
+  bot: Bot;
+  first: boolean;
+  /** What a new bot asks. The box answers it, and the jobs it proposes can fill the box. */
+  opening: DashboardCardItem | undefined;
+}) {
   const { t } = useLingui();
   const navigate = useNavigate();
   const id = useId();
+  const box = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
   const { name } = bot;
+  const offers = opening ? openingOffers(opening) : [];
   const openChat = () => {
     if (text.trim())
       appendComposerDraftText(chatThreadKey(`bot:${bot.id}`, bot.threadId), text.trim());
     navigate(`/app/${bot.id}`);
   };
-  return (
+  const form = (
     <form
       className="look-write"
       onSubmit={(event) => {
@@ -241,10 +263,11 @@ function WriteTo({ bot, first }: { bot: Bot; first: boolean }) {
     >
       {first ? (
         <FieldLabel htmlFor={id} className="look-write-title">
-          <Trans>The first job, in your own words</Trans>
+          {opening ? cardTitle(opening) : <Trans>The first job, in your own words</Trans>}
         </FieldLabel>
       ) : null}
       <textarea
+        ref={box}
         id={id}
         rows={first ? 2 : 1}
         value={text}
@@ -267,5 +290,27 @@ function WriteTo({ bot, first }: { bot: Bot; first: boolean }) {
         </button>
       )}
     </form>
+  );
+  if (offers.length === 0) return form;
+  const take = (offer: string) => {
+    // What the person has already written stays.
+    setText((written) =>
+      written.trim() && !offers.includes(written) ? `${written}\n${offer}` : offer,
+    );
+    box.current?.focus();
+  };
+  return (
+    <>
+      {form}
+      <ul className="look-offers" aria-label={t`Ideas to start from`}>
+        {offers.map((offer) => (
+          <li key={offer}>
+            <button type="button" onClick={() => take(offer)}>
+              {offer}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

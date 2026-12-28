@@ -1863,27 +1863,33 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 **Activation and migrations.** Off until the person turns it on, in the web and Electron renderer built with `SECONDFIRE_PILOT=1`. No migration and no server change. The choice belongs to one account in one window, and a new window starts from the last choice on that device. It lives in the browser storage under `secondfire.look`. `apps/web/public/theme.js` reads it before the first paint. The small Point and Ask window, sign-in, invitations, onboarding, the admin pages and shared pages keep their look. The iPhone and Android apps do not change.
 
-**Test.** `pnpm exec vitest run apps/web/src/secondfire-look packages/core/src/secondfire-home packages/i18n/src/secondfire/home.test.ts packages/secondfire-brand/src/look`. The browser test `apps/web/e2e/shell/secondfire-look.spec.ts` runs on every pull request against the real API. It follows a request from Home to its card and changes look twice around an unsent text.
+**Test.** `pnpm exec vitest run apps/web/src/secondfire-look packages/core/src/secondfire-home packages/i18n/src/secondfire/home.test.ts packages/i18n/src/secondfire/home-words.test.ts packages/secondfire-brand/src/look apps/api/src/threads/secondfire-home-jobs.test.ts packages/adapters/src/routines/secondfire-home-jobs.test.ts`. The last two build what a job was asked with the server's own functions, so a new wording there fails here first. The browser test `apps/web/e2e/shell/secondfire-look.spec.ts` runs on every pull request against the real API. It follows a request from Home to its card and changes look twice around an unsent text.
 
-**Shared values.** `packages/secondfire-brand/src/look/look.ts` holds the colors, type, radii, heights and motion for web and phone. After a change run `pnpm tsx packages/secondfire-brand/src/look/generate-look-css.ts`, which writes the stylesheet the web loads. A test compares the two and checks the contrast of every text color. `packages/core/src/secondfire-home` decides what Home shows and `packages/i18n/src/secondfire/home.ts` writes its times, so the phone can reuse both.
+**Shared values.** `packages/secondfire-brand/src/look/look.ts` holds the colors, type, radii, heights and motion for web and phone. After a change run `pnpm tsx packages/secondfire-brand/src/look/generate-look-css.ts`, which writes the stylesheet the web loads. A test compares the two and checks the contrast of every text color. `packages/core/src/secondfire-home` decides what Home shows. `packages/i18n/src/secondfire/home.ts` writes its times and `home-words.ts` its titles. The phone can reuse all of them.
 
 **Decisions.** Approved by the owner on 28 December 2026.
 
-- Home never opens a chat, so nothing becomes read. The roster, the runs, the cards and the automations take five requests, whatever the number of bots. Home reads them again on the signals of the stream the account preferences already keep open.
+- Home never opens a chat, so nothing becomes read. The roster, the runs, the cards and the automations take five requests, whatever the number of bots. Home reads them again on the signals of the stream the account preferences already keep open. One more read goes to each chat shared with others whose bot stopped at a screen, because only the chat says whom the bot asked.
 - The card page stays the only place for a yes. Home only links to it. The card page comes with the look even for an account that left the Dashboard lab off. When the install turned that page off, Home shows no requests at all.
 - A number appears only after its read succeeded. A failed read says so and offers a retry. A part with nothing to show is left out.
+- A job goes by the name of its automation or by the words of the person who asked. The product starts some jobs with a text for the model: `jobRequest` recognizes those, and Home names them itself. A finished chat shows the bot's last message.
+- The amber color and the words «waits for you» appear only when the bot can be waiting for this person alone. Otherwise the bot waits for an answer.
 - A job that did not succeed shows the reason the app already gives in the chat. **Retry** appears only where the server says the run can be retried.
 - On pages other than the chats the frame hosts the search, the settings and the other dialogs, so they open without loading a chat. If the new look cannot load, a notice offers the way back.
 - Only the frame and Home use the classes named `look-*`. The rules that touch other pages are scoped by `[data-look="new"]`, because a loaded stylesheet stays after the switch goes off.
 
 ### Secondfire files
 
+- `apps/api/src/threads/secondfire-home-jobs.test.ts`
 - `apps/web/e2e/shell/secondfire-look.spec.ts`
 - `apps/web/src/secondfire-look/`
 - `docs/secondfire/look/`
+- `packages/adapters/src/routines/secondfire-home-jobs.test.ts`
 - `packages/core/src/secondfire-home/`
 - `packages/i18n/src/secondfire/home.ts`
 - `packages/i18n/src/secondfire/home.test.ts`
+- `packages/i18n/src/secondfire/home-words.ts`
+- `packages/i18n/src/secondfire/home-words.test.ts`
 - `packages/secondfire-brand/assets/look/`
 - `packages/secondfire-brand/src/look/`
 

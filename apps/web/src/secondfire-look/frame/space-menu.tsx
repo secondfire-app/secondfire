@@ -1,6 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { Space } from "@secondfire/contracts";
-import { isRunWaitingOnUser } from "@secondfire/core";
+import { waitsInSpace } from "@secondfire/core/secondfire-home";
 import { SecondfireLogo } from "@secondfire/secondfire-brand/web";
 import {
   DropdownMenu,
@@ -20,8 +20,6 @@ import { openNewSpace } from "../look-dialogs";
 import { useOpenSpace } from "../open-space";
 import { useOpenSettings } from "./open-settings";
 
-const waits = (space: Space) => space.bots.some((bot) => isRunWaitingOnUser(bot.threadStatus));
-
 /** Where the window is: the company and its Space, and the way to another one. */
 export function SpaceMenu({
   spaces,
@@ -39,7 +37,7 @@ export function SpaceMenu({
   const current = spaces.find((space) => space.id === currentSpaceId);
   const company = organizations.find((item) => item.id === activeOrganizationId)?.name;
   const otherCompanies = organizations.filter((item) => item.id !== activeOrganizationId);
-  const waitsElsewhere = spaces.some((space) => space.id !== currentSpaceId && waits(space));
+  const waitsElsewhere = spaces.some((space) => space.id !== currentSpaceId && waitsInSpace(space));
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="look-space app-no-drag" data-testid="look-space-menu">
@@ -68,7 +66,7 @@ export function SpaceMenu({
                 <b>{space.name}</b>
                 <SpaceLine space={space} />
               </span>
-              {space.id !== currentSpaceId && waits(space) ? (
+              {space.id !== currentSpaceId && waitsInSpace(space) ? (
                 <i className="look-dot">
                   <span className="sr-only">
                     <Trans context="a Space where a bot waits for the person">Needs you</Trans>

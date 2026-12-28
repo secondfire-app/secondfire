@@ -198,6 +198,8 @@ function Lane({
               <Name
                 label={label}
                 status={status}
+                // The bar already has the colour of what waits, so its name comes first.
+                brief={room < least * 2}
                 time={from}
                 style={{
                   left: percent(at(nowMinute)),
@@ -250,6 +252,7 @@ function Lane({
 function Name({
   label,
   status,
+  brief = false,
   time,
   style,
   left = false,
@@ -257,6 +260,8 @@ function Name({
 }: {
   label: string;
   status: string | null;
+  /** Room for the name alone. */
+  brief?: boolean;
   time: number | null;
   style: CSSProperties;
   left?: boolean;
@@ -270,7 +275,7 @@ function Name({
       style={hidden ? undefined : style}
     >
       <b>{label}</b>
-      {status ? <span>{status}</span> : null}
+      {status ? <span className={brief ? "sr-only" : undefined}>{status}</span> : null}
       {time === null ? null : <time className="sr-only">{minuteText(time)}</time>}
     </span>
   );

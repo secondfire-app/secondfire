@@ -187,7 +187,6 @@
     top: 0.53125rem;
     z-index: 1;
     display: flex;
-    flex-wrap: wrap;
     column-gap: 7px;
     height: 1.125rem;
     padding: 0 6px 0 15px;
@@ -211,21 +210,12 @@
     padding-left: 9px;
   }
 
+  /* The name gives way before the words that say how things stand. */
   .look-name > b {
-    max-width: 100%;
     overflow: hidden;
     color: color-mix(in srgb, var(--look-text) 45%, var(--look-text-soft));
     font-weight: 500;
     text-overflow: ellipsis;
-  }
-
-  /* The name gives way before the words that say it did not succeed. */
-  [data-kind="failed"] > .look-name {
-    flex-wrap: nowrap;
-  }
-
-  [data-kind="failed"] > .look-name > span {
-    flex: none;
   }
 
   :is([data-kind="running"], [data-kind="waiting"]) > .look-name > b {

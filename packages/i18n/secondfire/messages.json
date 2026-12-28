@@ -5886,11 +5886,6 @@
       "context": "a bot",
       "translation": "Al lavoro"
     },
-    "j3ufvk": {
-      "message": "At work for {minutes} min",
-      "context": "a bot",
-      "translation": "Al lavoro da {minutes} min"
-    },
     "1r6YY8": {
       "message": "At work now",
       "translation": "Al lavoro adesso"
@@ -6195,6 +6190,69 @@
     "7_B7EX": {
       "message": "Your own tables",
       "translation": "Tabelle tue"
+    },
+    "L-srxV": {
+      "message": "now",
+      "context": "how long a request has waited",
+      "translation": "adesso"
+    },
+    "WJJIvo": {
+      "message": "Connect {name}",
+      "context": "a request on Home",
+      "translation": "Collega {name}"
+    },
+    "VMvGfD": {
+      "message": "Send the email to {to}",
+      "translation": "Invia l’email a {to}"
+    },
+    "v1H27L": {
+      "message": "Send the email",
+      "translation": "Invia l’email"
+    },
+    "7ndFeM": {
+      "message": "Send the message",
+      "translation": "Invia il messaggio"
+    },
+    "tRdmJF": {
+      "message": "Send the message to {to}",
+      "translation": "Invia il messaggio a {to}"
+    },
+    "kEEceQ": {
+      "message": "Publish the post",
+      "translation": "Pubblica il post"
+    },
+    "5kaG2L": {
+      "message": "Publish the reply",
+      "translation": "Pubblica la risposta"
+    },
+    "Sk6T43": {
+      "message": "Go on with {app}",
+      "translation": "Vai avanti con {app}"
+    },
+    "_ZO8Vl": {
+      "message": "First conversation",
+      "translation": "Prima conversazione"
+    },
+    "3e5pd7": {
+      "message": "After a call",
+      "translation": "Dopo una chiamata"
+    },
+    "avWUE-": {
+      "message": "A job that started by itself",
+      "translation": "Un lavoro partito da solo"
+    },
+    "3xvFg5": {
+      "message": "A job in the chat",
+      "translation": "Un lavoro nella chat"
+    },
+    "W0NjaF": {
+      "message": "Waits for an answer",
+      "context": "a bot",
+      "translation": "Aspetta una risposta"
+    },
+    "fxn-sJ": {
+      "message": "Ideas to start from",
+      "translation": "Idee da cui partire"
     }
   },
   "ja": {

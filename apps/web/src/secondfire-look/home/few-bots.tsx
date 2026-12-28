@@ -113,7 +113,6 @@ function SideDay({ home, day, now }: Pick<HomeParts, "home" | "day" | "now">) {
       time={from === null ? "" : clockText(new Date(2000, 0, 1, 0, from))}
       title={label}
       state={kind}
-      minutes={from === null ? null : nowMinute - from}
     />
   );
   const time = clockText(now);
@@ -167,23 +166,15 @@ function DayLine({
   time,
   title,
   state,
-  minutes = null,
 }: {
   bot: Bot | undefined;
   time: string;
   title: string;
   state: HomeParts["day"][number]["marks"][number]["kind"];
-  /** For how long it has been going on, where the app knows it. */
-  minutes?: number | null;
 }) {
   const news: Record<typeof state, ReactNode> = {
     waiting: <Trans context="a bot">Waits for you</Trans>,
-    running:
-      minutes === null ? (
-        <Trans context="a bot">At work</Trans>
-      ) : (
-        <Trans context="a bot">At work for {minutes} min</Trans>
-      ),
+    running: <Trans context="a bot">At work</Trans>,
     failed: <Trans context="a job in the day">Did not succeed</Trans>,
     planned: <Trans context="an automation in the day">Starts by itself</Trans>,
     done: null,

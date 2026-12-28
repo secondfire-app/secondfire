@@ -300,6 +300,8 @@
 
   .look-ask-whole > header > b {
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
     font: 600 1rem / 1.375rem var(--font-sans);
     letter-spacing: -0.014em;
   }
@@ -326,6 +328,10 @@
     overflow-wrap: anywhere;
   }
 
+  .look-ask-whole dd > b {
+    font-weight: 560;
+  }
+
   .look-letter {
     display: grid;
     gap: 6px;
@@ -349,5 +355,28 @@
 
   .look-ask-whole > .look-actions {
     margin-top: 14px;
+  }
+
+  /* The request to read first says all it asks, not only its first line. */
+  .look-ask > .look-row-text > b {
+    display: -webkit-box;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  /* Under the bot drawn large: its words, with nothing else of it. */
+  .look-ask.look-ask-alone {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 16px 16px 16px 18px;
+    border-radius: 14px;
+  }
+
+  .look-ask-alone > .look-row-text > b {
+    font: 600 1rem / 1.375rem var(--font-sans);
+    letter-spacing: -0.014em;
+    text-wrap: pretty;
+    -webkit-line-clamp: 8;
   }
 }

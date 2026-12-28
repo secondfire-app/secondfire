@@ -45,10 +45,7 @@ describe("the words of time on Home", () => {
 
   it("says a wait in its largest whole unit", () => {
     const waits = (since: Date) => waitText(since.toISOString(), NOW);
-    expect([waits(at(12, 14, 28)), waits(at(12, 13, 10)), waits(at(10, 9))]).toEqual([
-      "8 min",
-      "1 h",
-      "2 d",
-    ]);
+    const since = [NOW, at(12, 14, 28), at(12, 13, 10), at(10, 9)];
+    expect(since.map(waits)).toEqual(["now", "8 min", "1 h", "2 d"]);
   });
 });

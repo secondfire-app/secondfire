@@ -1,7 +1,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { Bot, DashboardCardItem, RunActivityRow, Space } from "@secondfire/contracts";
-import { isRunWaitingOnUser } from "@secondfire/core";
-import type { NeedsYou } from "@secondfire/core/secondfire-home";
+import type { Bot, DashboardCardItem, Space } from "@secondfire/contracts";
+import type { HomeJob, NeedsYou } from "@secondfire/core/secondfire-home";
+import { waitsInSpace } from "@secondfire/core/secondfire-home";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useOpenSpace } from "../open-space";
@@ -19,10 +19,7 @@ const MORE_LINE = 28;
 
 /** The other Spaces where a bot waits for this person. What it asks shows once they are there. */
 export const spacesWaiting = (spaces: readonly Space[], currentId: string | undefined) =>
-  spaces.filter(
-    (space) =>
-      space.id !== currentId && space.bots.some((bot) => isRunWaitingOnUser(bot.threadStatus)),
-  );
+  spaces.filter((space) => space.id !== currentId && waitsInSpace(space));
 
 /** The request to read first, then as many as fit, and always a way to the rest. */
 export function NeedsYouTile({
@@ -222,15 +219,15 @@ export function FailedLine({
   home,
   onOpen,
 }: {
-  failed: readonly RunActivityRow[];
+  failed: readonly HomeJob[];
   home: HomeModel;
   onOpen: () => void;
 }) {
-  const names = [...new Set(failed.map((run) => run.botName))].join(", ");
+  const names = [...new Set(failed.map(({ run }) => run.botName))].join(", ");
   return (
     <button type="button" className="look-ask-row look-failed-line" onClick={onOpen}>
       <span className="look-faces">
-        {failed.slice(0, 2).map((run) => (
+        {failed.slice(0, 2).map(({ run }) => (
           <ChatFace key={run.runId} run={run} chats={home} size={22} />
         ))}
       </span>

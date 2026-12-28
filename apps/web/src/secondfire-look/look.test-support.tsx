@@ -68,7 +68,7 @@ export const card = (from: Bot, title: string, values: Partial<DashboardCardItem
       kind: "ask",
       text: title,
       approvalEffectId: `effect-${from.id}`,
-      options: [
+      actions: [
         { id: "approve", label: "Yes" },
         { id: "deny", label: "No" },
       ],
@@ -133,7 +133,10 @@ type Account = {
 let serve: typeof fetch;
 const standIn: typeof fetch = (...request) => serve(...request);
 
-/** What the app asked for, and what it is told. A test may change an answer while the page is open. */
+/**
+ * What the app asked for, and what it is told. A test may change an answer while the page is open,
+ * or give a promise for one that takes its time.
+ */
 export function standInServer({
   bots = [],
   cards = [],
@@ -233,7 +236,7 @@ export function standInServer({
     if (!answer)
       return Response.json({ json: { code: "NOT_FOUND", message: path } }, { status: 404 });
     try {
-      return Response.json({ json: answer(body ? JSON.parse(body).json : {}) });
+      return Response.json({ json: await answer(body ? JSON.parse(body).json : {}) });
     } catch {
       // A refusal, which the app does not ask again by itself.
       return Response.json({ json: { code: "FORBIDDEN", message: path } }, { status: 403 });

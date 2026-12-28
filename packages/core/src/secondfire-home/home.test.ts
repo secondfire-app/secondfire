@@ -1,20 +1,18 @@
-import type {
-  DashboardCardItem,
-  MessageBlock,
-  Routine,
-  RunActivityRow,
-} from "@secondfire/contracts";
+import type { DashboardCardItem, Routine, RunActivityRow, SpaceBot } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
+import { inboundRoutineBlock } from "../routines/inbound-routine.js";
 import {
-  cardSubject,
   dayHours,
   firstName,
   homeDay,
   homeJobs,
   homeStarts,
   initials,
+  isOpening,
   needsYou,
   waitingFor,
+  waitsFor,
+  waitsInSpace,
 } from "./index.js";
 
 const now = new Date(2027, 0, 12, 14, 36);
@@ -26,6 +24,7 @@ const run = (botId: string, status: RunActivityRow["status"], values = {}) =>
     runId: `run-${botId}`,
     botId,
     groupId: null,
+    threadId: `chat-${botId}`,
     status,
     trigger: "user",
     promptSnippet: `Job of ${botId}`,
@@ -53,50 +52,45 @@ const card = (botId: string, values: Partial<DashboardCardItem> = {}) =>
     ...values,
   }) as DashboardCardItem;
 
-const chats = (...ids: string[]) => ids.map((id) => ({ id, unread: false }));
+const chat = (id: string, values = {}) => ({
+  id,
+  threadId: `chat-${id}`,
+  unread: false,
+  preview: "",
+  ...values,
+});
+const chats = (...ids: string[]) => ids.map((id) => chat(id));
 const jobs = (values: Partial<Parameters<typeof homeJobs>[0]>) =>
   homeJobs({ active: [], recent: [], bots: [], groups: [], routines: [], now, ...values });
 
-describe("needsYou", () => {
-  it("counts the cards the person may answer and the bots stopped at a screen", () => {
-    const result = needsYou(
-      {
-        items: [card("quotes"), card("buyer", { canAnswer: false })],
-        pendingCount: 2,
-        bots: [],
-      },
-      [
-        { id: "site", threadStatus: "waiting_takeover" },
-        { id: "quotes", threadStatus: "waiting_input" },
-      ],
-    );
-    expect(result.cards.map((item) => item.botId)).toEqual(["quotes"]);
-    expect(result.screens.map((bot) => bot.id)).toEqual(["site"]);
-    expect(result).toMatchObject({ count: 2, more: false });
-  });
-
-  it("says when the server holds more cards than it sent", () => {
-    expect(needsYou({ items: [card("quotes")], pendingCount: 7, bots: [] }, []).more).toBe(true);
-  });
+it("counts only what this person can answer, and says when the server holds more", () => {
+  const items = [card("quotes"), card("buyer", { canAnswer: false })];
+  const all = needsYou({ items, pendingCount: 2, bots: [] }, [{ id: "site" }]);
+  expect(all.cards.map((item) => item.botId)).toEqual(["quotes"]);
+  expect(all).toMatchObject({ count: 2, more: false });
+  expect(needsYou({ items, pendingCount: 7, bots: [] }, []).more).toBe(true);
 });
 
-describe("cardSubject", () => {
-  const ask = (values: object) => ({ kind: "ask", text: "Go ahead?", ...values }) as MessageBlock;
+it("says that a bot waits for this person only where nobody else can be the one it asked", () => {
+  const own = { threadStatus: "waiting_input", conversationMode: "private" } as const;
+  const common = { threadStatus: "waiting_takeover", conversationMode: "shared" } as const;
+  expect(waitsFor(own, { shared: true })).toBe("you");
+  expect(waitsFor(common, { shared: true })).toBe("someone");
+  expect(waitsFor(common, { shared: false })).toBe("you");
+  expect(waitsFor({ ...common, threadStatus: "running" }, { shared: true })).toBeNull();
+  const bots = [common as SpaceBot];
+  expect([true, false].map((shared) => waitsInSpace({ shared, bots }))).toEqual([false, true]);
+});
 
-  it("names the email that would leave", () => {
-    const values = { kind: "email", to: "elena@example.com", subject: "Quote 14", body: "Hello" };
-    expect(cardSubject(ask({ outgoingDraft: { values } }))).toEqual({
-      kind: "email",
-      title: "Quote 14",
-      detail: "elena@example.com",
-      text: "Hello",
-    });
-  });
-
-  it("leaves a command to its card, where it is read whole", () => {
-    expect(cardSubject(ask({ detail: "rm -r old", detailFormat: "code" }))).toBeNull();
-    expect(cardSubject(ask({ detail: "Two **files**\nin all" }))?.title).toBe("Two files in all");
-  });
+it("tells the question a new bot opens with from the ones it asks while it works", () => {
+  const ask = { kind: "ask", text: "What do I start with?" } as const;
+  const focus = { kind: "choice" as const, question: "And first?", options: [] };
+  const opens = (values: Partial<DashboardCardItem>) => isOpening(card("quotes", values));
+  expect(opens({ block: ask, trigger: "created", runId: "run-1" })).toBe(true);
+  expect(opens({ block: focus, trigger: null, runId: null })).toBe(true);
+  expect(opens({ block: ask, trigger: "user", runId: "run-1" })).toBe(false);
+  const approval = { ...ask, approvalEffectId: "effect-1" };
+  expect(opens({ block: approval, trigger: "created", runId: "run-1" })).toBe(false);
 });
 
 describe("homeJobs", () => {
@@ -112,29 +106,79 @@ describe("homeJobs", () => {
       bots: chats("quotes", "lists", "buyer", "site"),
     });
     expect(result.working.map((job) => job.run.botId)).toEqual(["quotes", "lists"]);
-    expect(result.finished.map((item) => item.botId)).toEqual(["quotes", "buyer"]);
+    expect(result.finished.map((job) => job.run.botId)).toEqual(["quotes", "buyer"]);
     expect(result.failed).toEqual([]);
   });
 
   it("leaves a snoozed chat out until it wakes", () => {
-    const bots = [{ id: "quotes", unread: false, snoozedUntil: at(18) }, ...chats("buyer")];
+    const bots = [chat("quotes", { snoozedUntil: at(18) }), ...chats("buyer")];
     const recent = [run("quotes", "completed"), run("buyer", "completed")];
-    expect(jobs({ recent, bots }).finished.map((item) => item.botId)).toEqual(["buyer"]);
+    expect(jobs({ recent, bots }).finished.map((job) => job.run.botId)).toEqual(["buyer"]);
   });
 
-  it("knows since when only an automation has been at work", () => {
-    const active = [run("quotes", "running"), run("lists", "running")];
-    const routines = [
-      {
-        botId: "lists",
-        routines: [routine("prices", { activeRunId: "run-lists", lastRunAt: at(14, 2) })],
-      },
+  it("gives a job the newest message of its own chat, but not one about the next job", () => {
+    const recent = [
+      run("quotes", "completed"),
+      run("buyer", "completed"),
+      run("site", "completed", { threadId: "another-chat" }),
+      run("lists", "completed"),
     ];
-    const { working } = jobs({ active, routines, bots: chats("quotes", "lists") });
-    expect(working.map((job) => [job.run.botId, job.startedAt])).toEqual([
-      ["quotes", null],
-      ["lists", Date.parse(at(14, 2))],
-    ]);
+    const result = jobs({
+      active: [run("buyer", "waiting_input")],
+      recent,
+      bots: [
+        chat("quotes", { preview: "The offer is ready.\n\n- Two pages" }),
+        chat("buyer", { preview: "Which hinges do I order?" }),
+        chat("site", { preview: "The photos are online." }),
+        chat("lists", { preview: "word ".repeat(60) }),
+      ],
+    });
+    const [quotes, buyer, site, lists] = result.finished.map((job) => job.lastWords);
+    expect([quotes, buyer, site]).toEqual(["The offer is ready. - Two pages", "", ""]);
+    expect(lists).toMatch(/^word .* word…$/);
+    expect(lists?.length).toBeLessThanOrEqual(120);
+  });
+
+  it("names the automation of a job by what it asks, and gives up between two alike", () => {
+    const long = `Read the mail that came in and ${"answer what is easy, ".repeat(8)}then stop`;
+    const cut = `${long.slice(0, 118).trimEnd()}…`;
+    const watch: Routine["watch"] = {
+      kind: "files",
+      paths: ["inbox"],
+      everyMinutes: 15,
+      loud: false,
+    };
+    const named = (promptSnippet: string, trigger = "routine") =>
+      jobs({
+        active: [run("lists", "running", { trigger, promptSnippet })],
+        bots: chats("lists"),
+        routines: [
+          { botId: "buyer", routines: [routine("elsewhere", { prompt: "Send the offers" })] },
+          {
+            botId: "lists",
+            routines: [
+              routine("prices", { prompt: "Check the\n  oak prices" }),
+              routine("mail", { prompt: long }),
+              routine("twin", { prompt: "Close the till" }),
+              routine("other-twin", { prompt: "Close the till" }),
+              routine("watch", { prompt: "Read what came in", watch }),
+            ],
+          },
+        ],
+      }).working[0]?.routine?.id;
+    expect(named("Check the oak prices")).toBe("prices");
+    expect(named(cut)).toBe("mail");
+    expect(named("Read what came in This run was started because someth…")).toBe("watch");
+    // An event quotes the automation by name, with what it asks after it.
+    const quoted = inboundRoutineBlock({ name: "Automation mail", prompt: "Read the mail" });
+    expect(named(quoted.replace(/\s+/g, " "), "webhook")).toBe("mail");
+    expect(named('{"order": 14}', "webhook")).toBeUndefined();
+    // The same words from a person are a job of the chat.
+    expect(named("Check the oak prices", "user")).toBeUndefined();
+    expect(named("Check the oak prices and the ash ones")).toBeUndefined();
+    expect(named("Close the till")).toBeUndefined();
+    expect(named("Send the offers")).toBeUndefined();
+    expect(named("")).toBeUndefined();
   });
 
   it("keeps today's failures, read or not, and drops yesterday's", () => {
@@ -144,9 +188,9 @@ describe("homeJobs", () => {
         run("buyer", "failed", { updatedAt: at(11) }),
         run("site", "failed", { updatedAt: at(18, 0, 11) }),
       ],
-      bots: [{ id: "quotes", unread: true }, ...chats("buyer", "site")],
+      bots: [chat("quotes", { unread: true }), ...chats("buyer", "site")],
     });
-    expect(failed.map((item) => item.botId)).toEqual(["buyer", "quotes"]);
+    expect(failed.map((job) => job.run.botId)).toEqual(["buyer", "quotes"]);
   });
 });
 
@@ -193,24 +237,31 @@ describe("homeDay", () => {
       failed: [],
       starts: [],
       routines: [],
-      describe: (item) => item.promptSnippet,
+      cardTitle: ({ title }) => title,
+      jobTitle: ({ run }) => run.promptSnippet,
       now,
       ...values,
     });
 
+  const job = (item: RunActivityRow, routine: Routine | null = null) => ({
+    run: item,
+    routine,
+    lastWords: "",
+  });
+
   it("follows the requests, then the jobs under way, then what is nearest to now", () => {
     const till = routine("till", { nextRunAt: at(17, 30) });
-    const prices = routine("prices", { activeRunId: "run-lists", lastRunAt: at(14, 2) });
+    const prices = routine("prices", { lastRunAt: at(14, 2) });
     const mail = routine("mail", { lastRunAt: at(9, 5) });
     const lanes = day({
       // The first card is the first on the page too, whatever the hour of the others.
       cards: [card("quotes"), card("leave", { createdAt: at(18, 0, 11) })],
-      working: [
-        { run: run("lists", "running"), routine: prices, startedAt: Date.parse(at(14, 2)) },
-        { run: run("buyer", "running"), routine: null, startedAt: null },
-      ],
+      working: [job(run("lists", "running"), prices), job(run("buyer", "running"))],
       // One that ended another day is not part of this one.
-      finished: [run("site", "completed"), run("sales", "completed", { updatedAt: at(18, 0, 11) })],
+      finished: [
+        job(run("site", "completed")),
+        job(run("sales", "completed", { updatedAt: at(18, 0, 11) })),
+      ],
       starts: [{ botId: "books", routine: till, at: Date.parse(at(17, 30)) }],
       routines: [
         { botId: "lists", routines: [prices] },
@@ -227,13 +278,22 @@ describe("homeDay", () => {
       ["site", "done"],
       ["desk", "ran"],
     ]);
-    // A start is written only where the app knows it: today, and not for a job of a chat.
+    // Nobody knows when a job began, and a request from another day began before this one.
     expect(lanes.slice(0, 4).map((lane) => lane.marks[0]?.from)).toEqual([
       14 * 60 + 28,
       null,
-      14 * 60 + 2,
+      null,
       null,
     ]);
+  });
+
+  it("shows an automation that has ended once, with how it ended", () => {
+    const mail = routine("mail", { lastRunAt: at(9, 5) });
+    const [lane] = day({
+      failed: [job(run("desk", "failed", { updatedAt: at(9, 7) }), mail)],
+      routines: [{ botId: "desk", routines: [mail] }],
+    });
+    expect(lane?.marks.map(({ kind, from }) => [kind, from])).toEqual([["failed", 9 * 60 + 7]]);
   });
 
   it("widens the hours only for what is on screen", () => {

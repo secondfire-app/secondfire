@@ -1,7 +1,7 @@
 import "./home.css";
 import type { DayLane } from "@secondfire/core/secondfire-home";
 import { homeDay } from "@secondfire/core/secondfire-home";
-import { activityPreview } from "@secondfire/i18n/activity";
+import { cardInDay, jobTitle } from "@secondfire/i18n/secondfire-home";
 import { Suspense, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { lazyComponent } from "../../lib/platform/preload-recovery";
@@ -64,7 +64,8 @@ function Home() {
     failed: home.jobs.failed,
     starts: home.starts.today,
     routines: home.routines,
-    describe: activityPreview,
+    cardTitle: cardInDay,
+    jobTitle,
     now,
   });
   const parts = { home, now, layout, room, day, onList: setList };
@@ -140,7 +141,7 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
             onFailed={() => onList("failed")}
           />
         ) : null}
-        {working ? <WorkingTile home={home} now={now} /> : null}
+        {working ? <WorkingTile home={home} /> : null}
         {finished ? <FinishedTile home={home} now={now} onAll={() => onList("finished")} /> : null}
         {automations ? (
           <AutomationsTile

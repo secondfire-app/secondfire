@@ -157,9 +157,14 @@
     text-wrap: pretty;
   }
 
-  .look-side-day li b {
+  .look-side-day li > span > b {
+    display: -webkit-box;
+    overflow: hidden;
     font: 540 0.90625rem / 1.25rem var(--font-sans);
     letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .look-side-day li > span > span {

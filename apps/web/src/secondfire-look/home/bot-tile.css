@@ -64,14 +64,6 @@
     background: var(--look-text-faint);
   }
 
-  .look-status > a {
-    min-width: 0;
-    overflow: hidden;
-    border-radius: 4px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .look-bot > header > a {
     flex: none;
   }
@@ -396,6 +388,36 @@
     padding: 0 18px;
     border-radius: 1.125rem;
     font-size: 0.875rem;
+  }
+
+  /* The first jobs the bot proposes. A press puts the words in the box above. */
+  .look-offers {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+    width: min(38.75rem, 100%);
+    margin-top: 14px;
+  }
+
+  .look-offers button {
+    max-width: 100%;
+    min-height: 2.125rem;
+    padding: 6px 13px;
+    border-radius: 1.0625rem;
+    background: var(--look-sheen);
+    box-shadow: inset 0 0 0 1px var(--look-line-soft);
+    font: 500 0.84375rem / 1.125rem var(--font-sans);
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+
+  [data-theme="light"] .look-offers button {
+    background: var(--look-field);
+  }
+
+  .look-offers button:hover {
+    background: var(--look-raised);
   }
 
   @media (prefers-reduced-motion: reduce) {

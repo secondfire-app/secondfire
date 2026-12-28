@@ -1,6 +1,8 @@
-import type { SpaceNavigation } from "@secondfire/contracts";
+import type { Bot, SpaceNavigation } from "@secondfire/contracts";
 import { refreshQueriesAfterSignal } from "@secondfire/core";
+import { waitsFor } from "@secondfire/core/secondfire-home";
 import type { QueryFilters } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import type { SpaceQueries } from "../lib/query/query";
 import { queryClient, spaceQueries, useQueryUserId } from "../lib/query/query";
@@ -49,6 +51,28 @@ export function rosterQuery(queries: SpaceQueries) {
 /** What waits in the Space on screen: the card page's own first read, so it opens already filled. */
 export function cardsQuery(queries: SpaceQueries) {
   return queries.dashboard.list.queryOptions({ input: { status: "pending" } });
+}
+
+/**
+ * The bots that stopped at a screen and need this person to take over. In a chat others share too,
+ * only the chat itself says whom the bot asked, so those chats are read, and no other.
+ */
+export function useBotsAtScreen(queries: SpaceQueries, roster: SpaceNavigation | undefined): Bot[] {
+  const space = roster?.spaces.find(({ id }) => id === roster.current.id);
+  const stopped =
+    roster?.current.bots.filter((bot) => bot.threadStatus === "waiting_takeover") ?? [];
+  const chats = useQueries({
+    queries: stopped.map((bot) => ({
+      ...queries.threads.get.queryOptions({ input: { botId: bot.id } }),
+      enabled: waitsFor(bot, space) === "someone",
+      // What the chat said last time was about another request.
+      refetchOnMount: "always" as const,
+    })),
+  });
+  return stopped.filter(
+    (bot, index) =>
+      waitsFor(bot, space) === "you" || chats[index]?.data?.computer?.takeoverRequested === true,
+  );
 }
 
 /** Writes a change into the roster already read, as the chats do with their own copy. */
