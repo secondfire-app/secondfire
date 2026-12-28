@@ -103,7 +103,28 @@ const runbooks = new Set([
   "docs/secondfire/update-and-return.md",
 ]);
 
-function prepare(tree, temp) {
+// Only rows from a reviewed version of the same file may be hidden. Consume
+// each match once, so duplicating a reviewed line still shows the new copy.
+function pendingRows(file, rows) {
+  const base = readFileSync("docs/secondfire/UPSTREAM", "utf8").trim();
+  if (!/^[a-f0-9]{40}$/.test(base)) throw new Error("Invalid upstream revision");
+  const original = git(["cat-file", "blob", `${base}:${file}`], undefined, undefined, [0, 128]);
+  const prior = inspectText(file, original.toString());
+  if (prior.pending) return rows;
+  const seen = new Map();
+  for (const pair of prior.rows) {
+    const key = JSON.stringify(pair);
+    seen.set(key, (seen.get(key) ?? 0) + 1);
+  }
+  return rows.filter((pair) => {
+    const key = JSON.stringify(pair);
+    if (!seen.get(key)) return true;
+    seen.set(key, seen.get(key) - 1);
+    return false;
+  });
+}
+
+function prepare(tree, temp, pendingOnly = false) {
   const items = entries(tree);
   const hits = new Set(
     fields(git(["grep", "-Iilz", "-F", "rakazo", tree, "--"], undefined, undefined, [0, 1])).map(
@@ -115,16 +136,21 @@ function prepare(tree, temp) {
   );
   if (!temp) {
     for (const [item, text] of contents(candidates)) {
-      const { rows, digest } = inspectText(item.file, text);
-      if (digest) console.log(JSON.stringify({ file: item.file, digest, rows }));
+      const { rows, digest, pending } = inspectText(item.file, text);
+      if (!digest || (pendingOnly && !pending)) continue;
+      const visible = pendingOnly ? pendingRows(item.file, rows) : rows;
+      console.log(JSON.stringify({ file: item.file, digest, rows: visible }));
     }
     return;
   }
+  const blocked = [];
   const changed = [];
   const configs = [];
   const files = join(temp, "source");
   for (const [item, text] of contents(candidates)) {
-    const next = normalizeText(item.file, text);
+    const { text: next, pending } = inspectText(item.file, text);
+    if (pending) blocked.push(item.file);
+    if (blocked.length) continue;
     if (next === text && !runbooks.has(item.file)) continue;
     if (normalizeText(item.target, next) !== next)
       throw new Error(`Unstable rewrite: ${item.file}`);
@@ -134,6 +160,10 @@ function prepare(tree, temp) {
     else writeFileSync(target, next, { flag: "wx" });
     changed.push(item);
   }
+  if (blocked.length)
+    throw new Error(
+      `Unreviewed display rewrites. Inspect with --inspect REV --pending:\n${blocked.join("\n")}`,
+    );
   if (changed.length) {
     if (items.some((item) => item.file === "biome.jsonc")) format(files);
     for (const [file, text] of configs) writeFileSync(file, text, { flag: "wx" });
@@ -210,16 +240,17 @@ function refresh(target, reviewed) {
 
 function main() {
   const [command, ref, ...extra] = process.argv.slice(2);
-  if (command === "--inspect" && ref && !extra.length) {
+  if (command === "--inspect" && ref) {
+    const { values } = parseArgs({ args: extra, options: { pending: { type: "boolean" } } });
     const tree = git(["rev-parse", "--verify", "--end-of-options", `${ref}^{tree}`])
       .toString()
       .trim();
-    return prepare(tree);
+    return prepare(tree, undefined, values.pending);
   }
   if (command === "--tree" && ref && !extra.length) return console.log(normalizedTree(ref));
   if (!((command === "--apply" && !ref) || (command === "--refresh" && ref)))
     throw new Error(
-      "Expected --inspect REV, --tree REV, --refresh REV [--reviewed FILE] [--branch NAME] or --apply",
+      "Expected --inspect REV [--pending], --tree REV, --refresh REV [--reviewed FILE] [--branch NAME] or --apply",
     );
   const { values } = parseArgs({
     args: extra,
