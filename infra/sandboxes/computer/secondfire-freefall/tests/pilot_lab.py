@@ -295,6 +295,9 @@ class Lab(Held):
 
     def close(self):
         self.end()
+        # A test may have ended it already.
+        with contextlib.suppress(Exception):
+            self.client.call("Browser.close")
         self.client.close()
         self.end_browser()
         self.server.shutdown()

@@ -28,6 +28,13 @@ def main():
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         if browser:
+            # One that was asked to close still removes, on a Mac, the copy of the program that it made of itself.
+            end = time.monotonic() + 3
+            with contextlib.suppress(ProcessLookupError):
+                while browser.poll() is not None and time.monotonic() < end:
+                    with contextlib.suppress(PermissionError):
+                        os.killpg(browser.pid, 0)
+                    time.sleep(0.05)
             with contextlib.suppress(ProcessLookupError, PermissionError):
                 os.killpg(browser.pid, signal.SIGKILL)
             browser.wait()
