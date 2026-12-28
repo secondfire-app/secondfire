@@ -17,12 +17,12 @@ from urllib.parse import urlsplit
 
 import page_secrets
 import pilot_kept
-from pilot_client import Changed, Dialog, Leaving, PilotClient, Stopped, Unwatched, approved, origin
+from pilot_client import Changed, Dialog, Leaving, PilotClient, Repeats, Stopped, Unwatched, approved, origin
 from pilot_draft import Draft, fits
 from pilot_end import LEAVES_S, QUIET_S
 from pilot_hand import cookies, place
 from pilot_own import Own
-from pilot_send import Login, Repeats, sure_of
+from pilot_send import Login, sure_of
 
 PAGE = "async function (...args) {{\n{}\n{}\nreturn _pilot(...args);\n}}".format(
     *((Path(__file__).resolve().parent / name).read_text(encoding="utf-8") for name in ("pilot_draft.js", "pilot.js")))

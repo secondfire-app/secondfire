@@ -61,6 +61,18 @@ STOP = threading.Event()
 EMPTY = "data:,"
 
 
+class Repeats(Exception):
+    """Chromium could send the same request twice, so nothing was pressed."""
+
+
+def in_time(end):
+    """What is left until then, in seconds. Past it nothing may leave any more."""
+    rest = end - time.monotonic()
+    if rest <= 0:
+        raise Repeats()
+    return rest
+
+
 def tabs(client):
     """What the browser says of every tab there is."""
     return {one["targetId"]: one for one in client.call("Target.getTargets", {"filter": [{"type": "page"}]})["targetInfos"]}
@@ -95,12 +107,27 @@ class PilotClient(page_secrets.CdpClient):
         # `beat`: says that somebody is still here, each time that the browser is asked something.
         # `reads`: the tab whose page is asked something just now.
         self._then, self.beat, self.reads = {}, beat, None
+        # `end`: past it nothing is written or read. `by`: the same for the next command alone, and not for its answer.
+        # `broken`: one was not written whole, so the browser may have understood anything, and hears nothing more.
+        self.end = self.by = None
+        self.broken = False
 
-    def call(self, *args, **more):
+    def call(self, *args, by=None, **more):
         self.beat()
         if STOP.is_set() and not (self.gate and self.gate.closing):
             raise Stopped()
+        self.by = by
         return super().call(*args, **more)
+
+    def _send(self, opcode, payload):
+        end, self.by = self.by or self.end, None
+        if self.broken:
+            raise RuntimeError("Nothing more can be said to the browser")
+        if end:
+            self._sock.settimeout(in_time(end))
+        self.broken = True
+        super()._send(opcode, payload)
+        self.broken = False
 
     def listen(self, seconds):
         """Hear what the browser says, without asking it anything. Waits for the first word at most this long."""
@@ -115,8 +142,9 @@ class PilotClient(page_secrets.CdpClient):
             elif message.get("method"):
                 self._handle_event(message)
 
-    def post(self, method, params, session, then=None):
+    def post(self, method, params, session, then=None, by=None):
         """A command nobody waits the answer of, sent while another one is still running. `then` gets the answer."""
+        self.by = by
         number = self._next_id
         self._next_id += 1
         if then:
@@ -126,6 +154,8 @@ class PilotClient(page_secrets.CdpClient):
         return number
 
     def _read_frame(self):
+        if self.end:
+            self._sock.settimeout(in_time(self.end))
         frame = super()._read_frame()
         answer = self._then and re.match(rb'\{"id":\s*(\d+)', frame)
         then = answer and self._then.pop(int(answer.group(1)), None)

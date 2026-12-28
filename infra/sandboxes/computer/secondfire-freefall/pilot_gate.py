@@ -15,14 +15,14 @@ import time
 
 import pilot_end
 import pilot_kept
-from pilot_client import Changed, Dialog, Unwatched, approved, family, origin
+from pilot_client import Changed, Dialog, Repeats, Unwatched, approved, family, in_time, origin
 from pilot_draft import Draft, body, header
 from pilot_end import WATCHED_S, Ends
 from pilot_hand import Hand
 from pilot_lines import Lines
 from pilot_opened import Opened
 from pilot_own import Own
-from pilot_send import FreshConnections, Login, Repeats, in_time
+from pilot_send import FreshConnections, Login
 
 READS = ("GET", "HEAD", "OPTIONS")
 # What a site asks the browser to do later, also with no page of it open. Nobody could hold that.
@@ -702,7 +702,8 @@ class Gate(Ends):
                 more = {}
                 if isinstance(self.wire, Login) and self.wire.sent and self.wire.request == params["requestId"]:
                     more = dict(postData=self.wire.filled(params), interceptResponse=True)
-                self.clear_way(params.get("networkId"))
+                end = self.clear_way(params.get("networkId"))
+                self.client.post("Fetch.continueRequest", dict(requestId=params["requestId"], **more), session, by=end)
                 self.leaving.pop(0)
                 self.sent = True
                 self.answers[params.get("networkId")] = None
@@ -710,14 +711,14 @@ class Gate(Ends):
                     self.went = origin(params["request"]["url"]), params["resourceType"] == "Document"
                 self.until = max(self.until, time.monotonic() + ARRIVE_S)
                 self.limit = max(self.limit, self.until + pilot_end.LEAVES_S)
-                self.client.post("Fetch.continueRequest", dict(requestId=params["requestId"], **more), session)
         finally:
             self.releasing = False
 
     def clear_way(self, number):
         """This one leaves next, and alone. What was let go before it may still be about to open a connection. All of it
-        has one end: past that nothing leaves. The last look at the time comes last, so only what sends may follow."""
+        has one end, for each word to the browser and from it. The word that sends has to be on its way by then too."""
         self.out, end = {number}, time.monotonic() + CUT_S
+        self.client.end = end
         try:
             self.clear()
             while any(session in self.sessions for session, _ in self.reading.values()):
@@ -727,12 +728,14 @@ class Gate(Ends):
                 time.sleep(0.02)
             self.fresh_connections.close(in_time(end))
             self.clear()
-            in_time(end)
+            return end
         except BaseException as error:
             self.out = set()
             if isinstance(error, TimeoutError):
                 raise Repeats() from error
             raise
+        finally:
+            self.client.end = None
 
     @staticmethod
     def what(params):
@@ -743,7 +746,7 @@ class Gate(Ends):
     def let_go(self, hand):
         """The request in hand, as the page made it, once. False when it is not there any more: then it did not leave."""
         params, number, same, filled = hand.params, hand.request, self.what(hand.params), hand.filled()
-        self.clear_way(number)
+        end = self.clear_way(number)
         self.hand = None
         if hand.over:
             self.void, self.out = hand.over, set()
@@ -760,14 +763,18 @@ class Gate(Ends):
         self.until = max(self.until, time.monotonic() + ARRIVE_S)
         self.limit = max(self.limit, self.until + pilot_end.LEAVES_S)
         try:
-            self.client.call("Fetch.continueRequest", dict(requestId=params["requestId"], **filled), session_id=hand.session)
-        except RuntimeError as error:
-            # Only this says that it was not on hold any more. After anything else it may have left.
-            if "Invalid InterceptionId" not in str(error):
+            self.client.call("Fetch.continueRequest", dict(requestId=params["requestId"], **filled), session_id=hand.session, by=end)
+        except (RuntimeError, Repeats) as error:
+            # Only these say that it did not leave: it was not on hold any more, or no word of it was written in time.
+            if isinstance(error, RuntimeError) and "Invalid InterceptionId" not in str(error):
                 raise
-            self.void, self.out, hand.found, self.sent = "moved", set(), False, False
+            self.out, hand.found, self.sent = set(), False, False
             self.answers.pop(number)
             self.coming.pop(params["frameId"], None)
+            if isinstance(error, Repeats):
+                self.hand = hand
+                raise
+            self.void = "moved"
             return False
         return True
 
