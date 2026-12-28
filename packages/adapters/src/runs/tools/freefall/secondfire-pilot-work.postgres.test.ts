@@ -413,8 +413,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
           if (command.off) {
             machine.on = machine.on.filter(
               (one) =>
-                !one.startsWith(`pilot-${command.job}-`) ||
-                (command.start && machine.starts.get(one) !== command.start),
+                machine.starts.get(one) !== command.start ||
+                (!command.start && !one.startsWith(`pilot-${command.job}-`)),
             );
             return { ok: false, error: "off" };
           }
@@ -1024,7 +1024,16 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await answer(runId, "allow")).toMatchObject({ status: "completed" });
     expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.off });
     expect([machine.on, page.opened, await permits()]).toEqual([[], [], []]);
-    expect(closing()).toBeUndefined();
+    // That there is none now is not that none comes: somebody asks again, also after this server.
+    const { payload, availableAt } = closing()!;
+    expect(availableAt!.getTime()).toBeLessThan(Date.now() + 10_000);
+    machine.on.push("late");
+    machine.starts.set("late", payload.start);
+    const next = (since: number) =>
+      runAsSystem("next", () => closePilotBrowserLater(deps(), { ...payload, since }));
+    await expect(next(payload.since)).rejects.toMatchObject({ name: "RetryJobLaterError" });
+    expect(machine.on).toEqual([]);
+    await next(Date.now() - 11 * 60_000);
   });
 
   it("is turned off by another server when this one ended right after it asked for it", async () => {
@@ -1042,7 +1051,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(payload.browser).toBeUndefined();
     expect(availableAt!.getTime()).toBeGreaterThan(Date.now() + 60_000);
     expect(machine.on).toHaveLength(1);
-    const { start, ...of } = payload;
+    // As long after as nobody waits for one any more.
+    const { start, ...of } = { ...payload, since: Date.now() - 11 * 60_000 };
     // Of another start of the same job it turns off nothing.
     const other = { ...of, start: randomUUID() };
     await runAsSystem("another", () => closePilotBrowserLater(deps(), other));
@@ -3283,7 +3293,12 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     await answer(await ask(), "allow");
     expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.off });
     expect([machine.on, page.opened, page.did, await permits()]).toEqual([[], [], [], []]);
-    expect(closing()).toBeUndefined();
+    // Nobody heard of a start, so it is asked about until none can come.
+    const { payload } = closing()!;
+    const later = (since: number) =>
+      runAsSystem("again", () => closePilotBrowserLater(deps(), { ...payload, since }));
+    await expect(later(Date.now())).rejects.toThrow("Retry");
+    await later(Date.now() - 11 * 60_000);
   });
 
   it("asks its person when the site asks once more after the saved login", async () => {
@@ -3955,7 +3970,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       await answer(runId, "allow");
       expect([page.opened.length, page.handed, page.did]).toEqual([before, [], []]);
       expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.after });
-      expect(Boolean(closing())).toBe(machine.stuck);
+      // Nobody heard of the new one either.
+      expect(Boolean(closing())).toBe(machine.stuck || machine.refuses === "full");
       expect(await permits()).toEqual([]);
       expect(await pilotSignedInSites(system, identity)).toEqual([]);
     });
@@ -3974,7 +3990,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       const { payload } = closing()!;
       expect(payload.browser).toBeUndefined();
       machine.stuck = false;
-      await runAsSystem("again", () => closePilotBrowserLater(deps(), payload));
+      const since = Date.now() - 11 * 60_000;
+      await runAsSystem("again", () => closePilotBrowserLater(deps(), { ...payload, since }));
       expect(machine.on).toEqual([]);
     });
 
@@ -4260,7 +4277,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
         if (cut) {
           expect(machine.on).toHaveLength(1);
           const { payload } = closing()!;
-          await runAsSystem("next", () => closePilotBrowserLater(deps(), payload));
+          const since = Date.now() - 11 * 60_000;
+          await runAsSystem("next", () => closePilotBrowserLater(deps(), { ...payload, since }));
           expect(machine.on).toEqual([]);
           never.reject(new Error("Nobody hears this"));
         }

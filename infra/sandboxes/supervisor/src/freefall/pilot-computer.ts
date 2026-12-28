@@ -57,6 +57,11 @@ const END_MS = 100_000;
 const GONE_MS = 10_000;
 /** A start that Docker does not finish by then failed, and nobody waits for it any more. */
 const START_MS = 45_000;
+/**
+ * How often what nobody here has is looked for. Docker may create a computer after its answer was lost. Nobody ever
+ * turned that one on, so it holds nothing and only waits to be removed.
+ */
+const LOOK_MS = 10 * 60_000;
 const OFF: PilotComputerReply = { ok: false, error: "off" };
 const USUAL_LIMIT = 2;
 
@@ -261,8 +266,11 @@ function tidy() {
   return tidying;
 }
 
-/** No job goes on without the process that started its computer, so none is left from before. */
+let looks = false;
+/** No job goes on without the process that started its computer, so none is left from before, nor by a lost answer. */
 export function sweepPilotBrowsers() {
+  if (!looks) setInterval(() => void tidy(), LOOK_MS).unref();
+  looks = true;
   // Said once in the log, before anybody needs it.
   resolvePilotComputerLimit();
   return tidy();
