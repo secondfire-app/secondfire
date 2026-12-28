@@ -34,7 +34,7 @@
     "apps/api/src/routes/computer.ts": 136,
     "apps/desktop/src/main/main.ts": 16,
     "apps/mobile/app/bot-settings.tsx": 35,
-    "apps/mobile/app/computer.tsx": 29,
+    "apps/mobile/app/computer.tsx": 34,
     "apps/mobile/components/composer/thread-composer.tsx": 3,
     "apps/mobile/lib/calls/call-session.ts": 46,
     "apps/mobile/lib/voice/voice.ts": 14,
