@@ -209,7 +209,7 @@ class PilotPage:
             raise NoPage()
 
     def picture(self, operation, **spec):
-        """A picture is good only if everything it must hide stayed where it was."""
+        """A picture is good only if what it must hide is the same, and in the same place, right before and right after."""
         for _ in range(4):
             hide = self.hide()
             self.coverable()
