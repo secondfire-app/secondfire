@@ -16,11 +16,7 @@ import type {
 import { LIVE_VOICE_PLAYERS, VOICE_LIVE_WS_PATH } from "@secondfire/contracts/voice-live";
 import { ClientError, callClientNonce, newClientId } from "@secondfire/core";
 import type { PrismaClient, ThreadEvents } from "@secondfire/db";
-import {
-  appendEventInTransaction,
-  createThreadMessageInTransaction,
-  runAsTenant,
-} from "@secondfire/db";
+import { runAsTenant } from "@secondfire/db";
 import { bestEffort, getLogger } from "@secondfire/logging";
 import { pilotLiveWithoutChatAllowed } from "@secondfire/secondfire/runtime"; // SECONDFIRE: local-voice
 import type { WebSocket } from "ws";
@@ -48,6 +44,7 @@ import { LiveVoicePlayback } from "./live-voice-playback.js";
 import { LiveVoiceRuns } from "./live-voice-run.js";
 import { callAnswer, deviceKind, endsQuestion } from "./secondfire-call-answer.js"; // SECONDFIRE: call-answer
 import { LostCall } from "./secondfire-call-close.js"; // SECONDFIRE: call-answer
+import { CallOrder } from "./secondfire-call-order.js"; // SECONDFIRE: call-order
 import { LivePace } from "./secondfire-live-pace.js"; // SECONDFIRE: live-speed
 import { liveVoiceLevelGuard } from "./secondfire-live-voice-level.js"; // SECONDFIRE: data-levels
 import type { StopVoiceWork, VoiceStop } from "./secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
@@ -343,6 +340,7 @@ export class LiveVoiceBridge {
     /** When the caller last said words, rather than made a sound. */
     let wordsAt = 0;
     let delegations: LiveVoiceDelegations | undefined;
+    let order: CallOrder | undefined; // SECONDFIRE: call-order
     // Wait to request speech instead of buffering audio while microphone permission is pending.
     let openingInstruction: string | undefined;
     const playbackReady = () => {
@@ -528,41 +526,30 @@ export class LiveVoiceBridge {
             };
           });
 
+      // SECONDFIRE: call-order
+      order =
+        setup &&
+        new CallOrder(
+          { ...this.deps, ...setup, actor, callId: params.callId },
+          (task) => {
+            const place = transcriptChain.then(task);
+            transcriptChain = place.then(() => undefined);
+            return place;
+          },
+          () => sendingWords > 0 || !!runs?.working,
+        );
       const persistTranscript = (speaker: "user" | "bot", text: string) => {
         if (!setup) return;
         const trimmed = text.trim();
         if (!trimmed) return;
-        const blocks = [{ kind: "text" as const, text: trimmed }];
+        const place = order?.take(speaker, trimmed); // SECONDFIRE: call-order
         transcriptChain = transcriptChain.then(() =>
           bestEffort(
             "live-voice.persist-transcript",
             runAsTenant(actor, async () => {
               const target = await this.deps.resolveBotThread(actor, params.botId);
               if (!target || target.threadId !== setup.threadId) return;
-              const committed = await this.deps.prisma.$transaction(async (tx) => {
-                const message = await createThreadMessageInTransaction(tx, {
-                  threadId: setup.threadId,
-                  role: speaker,
-                  botId: speaker === "bot" ? setup.bot.id : undefined,
-                  authorUserId: speaker === "user" ? actor.userId : undefined,
-                  blocks,
-                  clientNonce: callClientNonce(params.callId),
-                });
-                const event = await appendEventInTransaction(tx, {
-                  spaceId: actor.spaceId,
-                  threadId: setup.threadId,
-                  botId: setup.bot.id,
-                  type: "thread.message.created",
-                  payload: {
-                    messageId: message.id,
-                    role: speaker,
-                    blocks,
-                    callId: params.callId,
-                  },
-                });
-                return { event };
-              });
-              await this.deps.events.notify(setup.threadId, committed.event.seq);
+              await order?.write(speaker, trimmed, place); // SECONDFIRE: call-order
             }),
           ).then(() => undefined),
         );
@@ -598,12 +585,17 @@ export class LiveVoiceBridge {
       const sendWords = (
         words: string, // SECONDFIRE: call-answer
         nonce = callClientNonce(params.callId, { live: true }), // SECONDFIRE: live-speed
-      ) =>
-        transcriptChain.then(async () => {
+      ) => {
+        const placed = order?.sending(words); // SECONDFIRE: call-order
+        return transcriptChain.then(async () => {
           const refused = await refusal();
           if (refused || !setup) return { refused: refused ?? "" };
-          return this.sendToBot(actor, setup.bot.id, setup.threadId, nonce, words, stop); // SECONDFIRE: continuous-voice
+          // SECONDFIRE: continuous-voice, call-order
+          return placed!(
+            await this.sendToBot(actor, setup.bot.id, setup.threadId, nonce, words, stop),
+          );
         });
+      };
       if (setup && !params.screen) reply.keepLastWords(persistTranscript, sendWords);
       const answer = reply.answer; // SECONDFIRE: call-answer
       const hangUpAfterWords = (stillTrue: () => boolean) =>
@@ -638,8 +630,9 @@ export class LiveVoiceBridge {
                       pace?.access(callId); // SECONDFIRE: live-speed
                       const denied = await refusal();
                       if (denied) return cleanup("Check the chat before continuing this call.");
-                      if (!closed && stillTrue())
-                        answer(callId, said, true, news.kind, final, text); // SECONDFIRE: call-answer
+                      if (closed || !stillTrue()) return;
+                      order?.quiet(); // SECONDFIRE: call-order
+                      answer(callId, said, true, news.kind, final, text); // SECONDFIRE: call-answer
                     });
                   },
                   unprompted: !repliesToCaller(news),
@@ -786,6 +779,7 @@ export class LiveVoiceBridge {
             // A model that takes tools does not mark which lines are results.
             const awaited = speaker === "bot" && (event.relayed ?? !delegations);
             device.send({ type: "transcript", speaker, text: event.text }, awaited);
+            order?.heard(speaker, event.text, event.relayed); // SECONDFIRE: call-order
             if (!delegations && reply.lastWords)
               reply.lastWords.transcript(speaker, event); // SECONDFIRE: call-answer
             else if (!delegations) persistTranscript(speaker, event.text);
@@ -844,7 +838,12 @@ export class LiveVoiceBridge {
         },
         open: (request, account) => this.deps.openRealtime(actor, request, account),
         renewedContext: (said) => setup?.callContext({ said, working: !!runs?.working }) ?? said,
-        accept: (event) => reply.accept(event, model?.delegates), // SECONDFIRE: call-answer
+        // SECONDFIRE: call-answer
+        accept: (event) => {
+          const passed = reply.accept(event, model?.delegates);
+          order?.follow(event, passed); // SECONDFIRE: call-order
+          return passed;
+        },
         onEvent: onProviderEvent,
       });
       const opened = await model.open();

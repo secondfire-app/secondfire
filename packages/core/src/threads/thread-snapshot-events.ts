@@ -32,6 +32,7 @@ import {
   isBackgroundRunTrigger,
   QUEUE_HOLDING_RUN_STATUSES,
 } from "../runs/run-state.js";
+import { placeCallMessage } from "./secondfire-call-order.js"; // SECONDFIRE: call-order
 import { takeLiveMessage, updateCloudAgentMessages } from "./thread-message-updates.js";
 
 /** A thread event as a client receives it from the live stream. */
@@ -423,7 +424,14 @@ function reduce(prev: LiveThreadSnapshot, event: ThreadSnapshotEvent): LiveThrea
         {
           ...prev,
           cursor,
-          messages: known ? upsertMessageById(prev.messages, { ...known, blocks }) : prev.messages,
+          // SECONDFIRE: call-order
+          messages: known
+            ? placeCallMessage(
+                upsertMessageById(prev.messages, { ...known, blocks }),
+                id,
+                payload.placeBefore,
+              )
+            : prev.messages,
         },
         id,
         skipped,
@@ -495,7 +503,7 @@ function reduce(prev: LiveThreadSnapshot, event: ThreadSnapshotEvent): LiveThrea
         : settledHelper
           ? activeThreadRuns(prev).filter((run) => run.id !== requestRunId)
           : prev.activeRuns;
-    const messages = upsertMessageById(without, next);
+    const messages = placeCallMessage(upsertMessageById(without, next), id, payload.placeBefore); // SECONDFIRE: call-order
     // Tool cards can be posted mid-turn. The streamed reply keeps growing below it.
     if (live && isMidTurnCardMessage(blocks)) messages.push(live);
     return {

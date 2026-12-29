@@ -2192,7 +2192,7 @@ The app reads only a saved reply. Until the run commits, a check, a cancel, a lo
 
 **Live calls.** While a question waits for the bot, the voice's sound is held until its words are known. Three things are heard: a line the server asked for, one short question to the caller, and the reading of what the bot wrote. The server asks for “One moment” about 1.5 seconds after the hand-over, once, only if no answer is ready, and again only when the caller speaks. The lines exist in every app language and must be said word for word. A question opens with its own answer, not with a notice, another answer or the end of an earlier sentence. The comparison uses only what the bot wrote and is still to be read, never the instructions around it. The lines use the language chosen for the call, then the one the voice is set to, then the app’s. The check on words can still pass a denial phrased as a short question.
 
-**Known limit: order in the chat.** With a voice that delegates, such as GPT Live or ElevenLabs, what the caller and the voice say to each other is written in the chat only when the caller speaks again, hands something over or the call ends. A bot's answer that arrives before that is placed above words that were said first. If it arrives while those words are being written, either can come first. Nothing is lost. The order comes from the original's `live-voice-delegations.ts`.
+**Order in the chat.** See `call-order` below.
 
 **By service.** OpenAI Realtime, compatible services and xAI hold each reply until it is complete and drop it if it also asks the bot. A reply over about four minutes of sound is dropped too. ElevenLabs reads only server reports, whether their words come before or after the sound. It reads one again that an interruption swallowed or that was never spoken, and shuts when the reading ends, also without an end event. Gemini Live and GPT Live can still speak before they declare a hand-over, because they do not say in time that one is coming. Gemini duplex accepts one result per question and no other instruction, so it stays silent while it waits: silence was preferred over a possible denial. Words said during that silence are only recorded unless it hands them over.
 
@@ -2263,6 +2263,29 @@ A failed `/api/voice/*` request logs `voice.provider`, `voice.in_call`, `voice.f
 - `apps/api/src/calls/voice.ts`, `apps/api/src/voice/operator-cost.ts` and `apps/api/src/voice/http-errors.ts` log why the voice failed and say when its provider was never asked.
 - `apps/web/src/lib/calls/call-session.ts`, `apps/web/src/lib/calls/tts.ts` and `apps/web/src/lib/calls/dictation.ts` say the line and the device voice on web and desktop.
 - `apps/mobile/lib/calls/call-deps.ts`, `apps/mobile/lib/voice/voice.ts`, `apps/mobile/lib/voice/hosted-session.ts`, `apps/mobile/lib/voice/device-speech.ts`, `apps/mobile/lib/voice/voice-secondfire.ts` and `apps/mobile/lib/voice/voice-clip.ts` do the same on the phone. `apps/mobile/lib/calls/call-session.test.ts`, `apps/mobile/lib/calls/call-session-secondfire.test.ts` and `apps/mobile/lib/calls/server-switch-hangup.test.ts` expect replies in the speech queue.
+
+## `call-order` — The chat keeps the spoken order
+
+After or during a live call the chat reads in the order things were said, on web, desktop and phone: the bot's answer is not shown above words said before it, also when the caller cuts in, talks over it, loses the connection or the call ends halfway.
+
+A live voice that hands requests over keeps what the caller and the voice say out of the chat until it knows who answers. The bot's answer is written by its run at any time, so it could land first. While the bot works, each line now takes its place (`Message.seq`) as its first sound arrives and is written there later. Words handed to the bot are saved by the usual send and then moved to their place, only if something was written in between. The event names the messages the words come before (`placeBefore`), so an open chat reorders without a reload. Older apps show them at the end until they read the chat again. No migration; a place that is never used stays empty.
+
+**Limits.** A voice that does not say when speech starts (Gemini Live) takes the place when the words are transcribed, so an answer saved in between still comes first. Words said after the answer is in the chat stay below it, even if the voice has not read it yet. A noise taken for speech while the bot works can place the next line a little early, until the answer goes to the voice.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/calls/secondfire-call-order.test.ts packages/core/src/threads/secondfire-call-order.test.ts`. With the [disposable database](LOCAL-DATABASE.md), `VERIFY_DATABASE=1 pnpm exec vitest run --maxWorkers=1 packages/adapters/src/calls/live-voice-bridge.postgres.test.ts`.
+
+### Secondfire files
+
+- `packages/adapters/src/calls/secondfire-call-order.ts` — Places of a call's words.
+- `packages/adapters/src/calls/secondfire-call-order.test.ts`
+- `packages/adapters/src/calls/secondfire-call-order.test-support.ts` — The scenarios run by the live voice bridge tests.
+- `packages/core/src/threads/secondfire-call-order.ts` — Reorders an open chat.
+- `packages/core/src/threads/secondfire-call-order.test.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/calls/live-voice-bridge.ts` follows the voice's events and writes the call's lines through `secondfire-call-order.ts`, which holds the former transcript write. `packages/adapters/src/calls/live-voice-bridge.postgres.test.ts` runs the order scenarios.
+- `packages/core/src/threads/thread-snapshot-events.ts` puts a late line at its place.
 
 ## `live-speed` — Prepared waits and live answer timing
 

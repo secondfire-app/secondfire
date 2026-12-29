@@ -30,6 +30,7 @@ import { endCallFromTool } from "./call-request.js";
 import { LIVE_VOICE_DELEGATION_REPLIES, LIVE_VOICE_TOOL_REPLIES } from "./live-voice.prompt.js";
 import { LiveVoiceBridge } from "./live-voice-bridge.js";
 import * as callAnswer from "./secondfire-call-answer.test-support.js"; // SECONDFIRE: call-answer
+import * as callOrder from "./secondfire-call-order.test-support.js"; // SECONDFIRE: call-order
 
 const postgres = postgresOnly ? describe : describe.skip;
 
@@ -303,6 +304,12 @@ postgres("live voice bridge (PostgreSQL)", () => {
         return back;
       },
       runs,
+      // SECONDFIRE: call-order
+      nextPlace: () =>
+        fixture(async () => {
+          const thread = await prisma.thread.findUniqueOrThrow({ where: { id: threadId } });
+          return thread.nextMessageSeq;
+        }),
       newestRun: async (count: number) => {
         await vi.waitFor(async () => expect(await runs()).toHaveLength(count), { timeout: 5_000 });
         return (await runs()).at(-1)!;
@@ -878,6 +885,20 @@ postgres("live voice bridge (PostgreSQL)", () => {
       async (delegates) =>
         callAnswer.sayGoodbyeDuringLookup(await connect({ delegates }), !delegates),
       30_000,
+    );
+  });
+
+  // SECONDFIRE: call-order
+  describe("keeps the spoken order", () => {
+    it.each([
+      ["when the answer lands mid-sentence", "answerWhileTalking", { delegates: true }],
+      ["with a voice that calls tools", "answerToToolVoiceWhileTalking", { delegates: false }],
+      ["after an interruption", "answerAfterInterruption", { delegates: true }],
+      ["for a request handed over late", "handOverAfterAnswer", { delegates: true }],
+      ["across a reconnect", "answerWhileAway", { delegates: true, resume: true }],
+      ["when the call is lost", "loseCallAfterAnswer", { delegates: true }],
+    ] as const)("%s", { timeout: 30_000 }, async (_name, scenario, options) =>
+      callOrder[scenario](await connect(options)),
     );
   });
 
