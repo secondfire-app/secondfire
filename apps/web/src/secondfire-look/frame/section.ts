@@ -41,9 +41,10 @@ export function arrangeSections(
   available: readonly SectionId[],
   current: SectionId,
   botCount: number | undefined,
+  bottom = false,
 ): { bar: SectionId[]; more: SectionId[] } {
   const few = botCount !== undefined && botCount <= FEW_BOTS;
-  const shown = few ? FIRST_SECTIONS : COMPANY_SECTIONS;
+  const shown = bottom ? [] : few ? FIRST_SECTIONS : COMPANY_SECTIONS;
   const bar = COMPANY_SECTIONS.filter((id) => available.includes(id) && shown.includes(id));
   if (available.includes(current) && !bar.includes(current)) bar.push(current);
   return { bar, more: available.filter((id) => !bar.includes(id)) };

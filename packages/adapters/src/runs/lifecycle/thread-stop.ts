@@ -54,8 +54,9 @@ export function stoppedRoutineNote(routineName: string) {
   return `Stopped the routine "${routineName}".`;
 }
 
-/** A helper card's message, or the specific run selected in the routines list. */
-type StopScope = string | { routineId: string; runId: string } | PilotStopScope; // SECONDFIRE: freefall-engine
+/** A helper card's message, or the specific run selected in the routines list or on Home. */
+// SECONDFIRE: look
+type StopScope = string | { routineId?: string; runId: string } | PilotStopScope; // SECONDFIRE: freefall-engine
 
 const stopRunSelect = {
   id: true,
@@ -124,15 +125,15 @@ export function cancelThreadRuns(
   const caller = target.kind === "bot" && target.onlyUserId ? { userId: target.onlyUserId } : {};
   const helperMessageId = typeof scope === "string" ? scope : undefined;
   const pilotRuns = typeof scope === "object" && "botId" in scope ? scope : undefined; // SECONDFIRE: freefall-engine
-  const routineRun = typeof scope === "object" && "routineId" in scope ? scope : undefined;
+  const selectedRun = typeof scope === "object" && "runId" in scope ? scope : undefined; // SECONDFIRE: look
   const work = helperMessageId
     ? { ...helpers, sourceMessageId: helperMessageId }
-    : routineRun
+    : selectedRun
       ? {
           spaceId: actor.spaceId,
           threadId: target.threadId,
-          id: routineRun.runId,
-          routineId: routineRun.routineId,
+          id: selectedRun.runId, // SECONDFIRE: look
+          ...(selectedRun.routineId && { routineId: selectedRun.routineId }),
         }
       : pilotRuns // SECONDFIRE: freefall-engine
         ? { spaceId: actor.spaceId, botId: pilotRuns.botId, id: { in: pilotRuns.runIds } }
@@ -141,7 +142,7 @@ export function cancelThreadRuns(
     await tx.$queryRaw`SELECT id FROM threads WHERE id = ${target.threadId} FOR UPDATE`;
     const where = { ...work, ...caller, status: runStatusSources("cancelled") }; // SECONDFIRE: continuous-voice
     const stoppedAt = new Date();
-    const cancelled = routineRun
+    const cancelled = selectedRun // SECONDFIRE: look
       ? await cancelRunsInTransaction(
           tx,
           await tx.run.findMany({ where, select: stopRunSelect }),
@@ -153,7 +154,7 @@ export function cancelThreadRuns(
           select: stopRunSelect,
         });
     const ids = cancelled.map((run) => run.id);
-    if (!routineRun) await clearEndedRunState(tx, ids);
+    if (!selectedRun) await clearEndedRunState(tx, ids); // SECONDFIRE: look
     // SECONDFIRE: freefall-engine
     if (!scope || pilotRuns) {
       await tx.steeringMessage.deleteMany({

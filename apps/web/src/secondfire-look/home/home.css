@@ -27,7 +27,7 @@
     display: grid;
     flex: 1 0 auto;
     grid-template-columns: 32rem minmax(0, 1fr) 21rem;
-    grid-template-rows: minmax(11.8125rem, 189fr) minmax(12.1875rem, 195fr);
+    grid-template-rows: minmax(11.8125rem, 204fr) minmax(12.1875rem, 180fr);
     grid-auto-rows: auto;
     gap: 12px;
     margin-top: 11px;
@@ -150,6 +150,34 @@
     border-radius: var(--look-radius-row);
   }
 
+  /* A longer job uses two lines only when there is room for every row in the tile. */
+  .look-grid .look-jobs {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  :where(.look-grid) .look-jobs > li {
+    container: job / size;
+    flex: 1;
+    max-height: 4rem;
+  }
+
+  :where(.look-grid) .look-jobs .look-row {
+    height: 100%;
+  }
+
+  @container job (height >= 3.375rem) {
+    .look-jobs .look-row-text > :is(.look-shine, b:not(:has(+ .look-shine))) {
+      display: -webkit-box;
+      line-height: 1.125rem;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+  }
+
   .look-row:hover,
   .look-ask-row:hover,
   .look-more:hover {
@@ -216,7 +244,7 @@
     vertical-align: middle;
   }
 
-  :is(.look-row-text, .look-work) > .look-shine {
+  .look-row-text > .look-shine {
     background:
       linear-gradient(
         90deg,
@@ -392,8 +420,32 @@
   .look-two > .look-tile-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-content: start;
-    gap: 0 28px;
+    gap: 0 2.75rem;
+  }
+
+  .look-two > .look-tile-body > div + div {
+    position: relative;
+  }
+
+  .look-two > .look-tile-body > div + div::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1.25rem - 7px) auto 8px -1.375rem;
+    width: 1px;
+    background: var(--look-line);
+  }
+
+  .look-two ul {
+    display: grid;
+    grid-template-columns: 28px minmax(0, max-content) max-content;
+    column-gap: 12px;
+  }
+
+  .look-two li,
+  .look-two .look-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
   }
 
   /* The title of the second day stands beside the title of the tile. */
@@ -442,7 +494,7 @@
   }
 
   [data-layout="medium"] > .look-grid:has(> .look-day) {
-    grid-template-rows: minmax(11.8125rem, 189fr) minmax(12.1875rem, 195fr) auto;
+    grid-template-rows: minmax(11.8125rem, 204fr) minmax(12.1875rem, 180fr) auto;
   }
 
   [data-layout="medium"] > .look-grid > .look-tile:not(.look-needs, .look-day):nth-of-type(n + 4) {
@@ -500,6 +552,16 @@
 
     .look-head h1 {
       padding-right: 0;
+      font-size: 1.5rem;
+      line-height: 1.2;
+      text-wrap: balance;
+    }
+
+    .look-head h1 > span {
+      display: block;
+      margin-top: 4px;
+      font-size: 1.0625rem;
+      line-height: 1.3;
     }
   }
 
@@ -604,7 +666,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :is(.look-row-text, .look-work) > .look-shine {
+    .look-row-text > .look-shine {
       background: none;
       color: var(--look-text-soft);
       animation: none;

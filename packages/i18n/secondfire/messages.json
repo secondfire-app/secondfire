@@ -5862,10 +5862,6 @@
       "message": "<0>{working}</0> at work",
       "translation": "<0>{working}</0> al lavoro"
     },
-    "HEZVrJ": {
-      "message": "A bot waits for you in another Space",
-      "translation": "Un bot ti aspetta in un altro Space"
-    },
     "3gZJPZ": {
       "message": "Adds a Home page and a bar with names. You can go back at any time.",
       "translation": "Aggiunge la pagina Inizio e una barra con i nomi. Puoi tornare indietro quando vuoi."
@@ -5896,10 +5892,6 @@
     "23Y_sH": {
       "message": "All requests",
       "translation": "Tutte le richieste"
-    },
-    "KGY7FY": {
-      "message": "All, in the chats",
-      "translation": "Tutti, nelle chat"
     },
     "bfiQ8E": {
       "message": "At work",
@@ -5974,14 +5966,6 @@
       "context": "the Space an email or a message leaves from",
       "translation": "Da"
     },
-    "2HcxP9": {
-      "message": "From the <0>{spaceName}</0> Space",
-      "translation": "Dallo Space <0>{spaceName}</0>"
-    },
-    "BeMM1c": {
-      "message": "From the <0>{spaceName}</0> Space, in your name",
-      "translation": "Dallo Space <0>{spaceName}</0>, a tuo nome"
-    },
     "d2RmYd": {
       "message": "Good afternoon, {name}.",
       "translation": "Buon pomeriggio, {name}."
@@ -6043,12 +6027,12 @@
     "LXoc44": {
       "message": "Needs you",
       "context": "a Space where a bot waits for the person",
-      "translation": "Serve te"
+      "translation": "Richieste per te"
     },
     "0CTOEU": {
       "message": "Needs you",
       "context": "cards waiting for the person",
-      "translation": "Serve te"
+      "translation": "Richieste per te"
     },
     "5-xzDW": {
       "message": "Needs you at its computer",
@@ -6057,10 +6041,6 @@
     "bNZcve": {
       "message": "New look",
       "translation": "Nuovo aspetto"
-    },
-    "plGilp": {
-      "message": "New Space",
-      "translation": "Nuovo Space"
     },
     "LIOHWS": {
       "message": "No bots yet",
@@ -6092,11 +6072,11 @@
     },
     "fBwzfZ": {
       "message": "Nothing waits for you",
-      "translation": "Niente ti aspetta"
+      "translation": "Nessuna richiesta per te"
     },
     "xqiLcA": {
       "message": "Nothing waits for you.",
-      "translation": "Niente ti aspetta."
+      "translation": "Nessuna richiesta per te."
     },
     "XMhseX": {
       "message": "Now",
@@ -6118,11 +6098,6 @@
     "2v_GYb": {
       "message": "Someone waits for you in",
       "translation": "Ti aspettano in"
-    },
-    "gtmreO": {
-      "message": "Spaces",
-      "context": "the Spaces to choose from",
-      "translation": "Space"
     },
     "Hg4i-w": {
       "message": "Stop",
@@ -6153,15 +6128,6 @@
       "message": "The reason is in the chat.",
       "translation": "Il motivo è nella chat."
     },
-    "VIZ_I1": {
-      "message": "The work goes on",
-      "translation": "Sta andando avanti"
-    },
-    "vivn3e": {
-      "message": "To",
-      "context": "who receives an email or a message",
-      "translation": "A"
-    },
     "JkXg02": {
       "message": "Today",
       "context": "the day on Home",
@@ -6179,12 +6145,12 @@
     "lF2Fec": {
       "message": "waits for you",
       "context": "a bot in the day",
-      "translation": "aspetta te"
+      "translation": "ti aspetta"
     },
     "Jpc5up": {
       "message": "Waits for you",
       "context": "a bot",
-      "translation": "Aspetta te"
+      "translation": "Ti aspetta"
     },
     "AlfqgK": {
       "message": "Watch",
@@ -6273,6 +6239,83 @@
     "fxn-sJ": {
       "message": "Ideas to start from",
       "translation": "Idee da cui partire"
+    },
+    "LcOcIr": {
+      "message": "A bot waits for you in another {spaceLabel}",
+      "translation": "Un bot ti aspetta in un altro {spaceLabel}"
+    },
+    "ms5nYR": {
+      "message": "All jobs in progress",
+      "translation": "Tutti i lavori in corso"
+    },
+    "-wTRLq": {
+      "message": "Choose a {spaceLabel}",
+      "translation": "Scegli uno {spaceLabel}"
+    },
+    "T10jTm": {
+      "message": "Could not save the draft.",
+      "translation": "Non è stato possibile salvare la bozza."
+    },
+    "mPJ6M6": {
+      "message": "Delete this copy",
+      "translation": "Elimina questa copia"
+    },
+    "9ZfyW1": {
+      "message": "Drafts from another window",
+      "translation": "Bozze da un’altra finestra"
+    },
+    "MBUlJ-": {
+      "message": "End the call before switching?",
+      "translation": "Chiudere la chiamata per proseguire?"
+    },
+    "SHV9h_": {
+      "message": "From the <0>{spaceName}</0> {spaceLabel}",
+      "translation": "Dallo {spaceLabel} <0>{spaceName}</0>"
+    },
+    "OQ5aao": {
+      "message": "From the <0>{spaceName}</0> {spaceLabel}, in your name",
+      "translation": "Dallo {spaceLabel} <0>{spaceName}</0>, a tuo nome"
+    },
+    "CyeLHT": {
+      "message": "Hang up and switch",
+      "translation": "Chiudi e cambia"
+    },
+    "XmFlgF": {
+      "message": "New {spaceLabel}",
+      "translation": "Nuovo {spaceLabel}"
+    },
+    "RNcPJP": {
+      "message": "Recipient",
+      "context": "who receives an email or a message",
+      "translation": "Destinatario"
+    },
+    "Cz0Jfz": {
+      "message": "Review saved drafts",
+      "translation": "Rivedi le bozze salvate"
+    },
+    "VlGbQ5": {
+      "message": "This request is no longer available.",
+      "translation": "Questa richiesta non è più disponibile."
+    },
+    "J0ze70": {
+      "message": "Today's schedule",
+      "translation": "Programma di oggi"
+    },
+    "U35CT7": {
+      "message": "Use this draft",
+      "translation": "Usa questa bozza"
+    },
+    "nqcDQy": {
+      "message": "Could not create {spaceLabel}",
+      "translation": "Non è stato possibile creare lo {spaceLabel}"
+    },
+    "h_G6J5": {
+      "message": "Create {spaceLabel}",
+      "translation": "Crea {spaceLabel}"
+    },
+    "2XMDdu": {
+      "message": "What can this {spaceLabel} use?",
+      "translation": "Che cosa può usare questo {spaceLabel}?"
     }
   },
   "ja": {

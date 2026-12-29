@@ -18,18 +18,20 @@
     }
   }
 
-  /* --sheet is the height of the page in design points, set by the page itself. */
   .look-few {
-    --tall: calc(max(548, var(--sheet) - 82) * 0.0625rem);
     --side: 21rem;
     display: flex;
-    flex: 1 0 auto;
+    flex: none;
     gap: 12px;
-    min-height: 34.25rem;
+  }
+
+  .look-few:has(.look-bot-centred) {
+    flex: 1 0 auto;
   }
 
   .look-few[data-first] {
     --side: 24.5rem;
+    min-height: 34.25rem;
   }
 
   [data-layout="wide"] > .look-few {
@@ -67,7 +69,6 @@
 
   :is([data-layout="snug"], [data-layout="medium"]) > .look-few[data-bots="2"] > .look-bot {
     flex-basis: 40%;
-    min-height: calc(var(--tall) - 3.625rem);
   }
 
   :is([data-layout="snug"], [data-layout="medium"]) > .look-few[data-bots="2"] > .look-side {
@@ -136,14 +137,14 @@
   .look-side-day li {
     position: relative;
     align-items: start;
-    min-height: 2.125rem;
-    padding: 6px;
+    min-height: 2.5rem;
+    padding: 11px 6px;
   }
 
   .look-side-day li:not(.look-present, :last-child, :has(+ .look-present))::after {
     content: "";
     position: absolute;
-    top: calc(13px + 1.125rem);
+    top: calc(18px + 1.125rem);
     bottom: -3px;
     left: 10.5px;
     grid-column: 2;
@@ -172,7 +173,7 @@
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
   }
 
   .look-side-day li > span > span {

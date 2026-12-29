@@ -1,5 +1,8 @@
 import type { ResolvedAppearance, WebColorTokens } from "@secondfire/ui-tokens";
 
+/** The product name of a workspace in the new look, including its help and translations. */
+export const spaceLabel = "Space";
+
 /**
  * The values of the new look, shared by web, Electron and the phone. Web reads them from the
  * generated `look.css`; native code imports them from here. Greys and white carry the interface,

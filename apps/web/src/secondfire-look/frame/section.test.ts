@@ -41,6 +41,17 @@ describe("arrangeSections", () => {
     });
   });
 
+  it("keeps the active page and all other sections reachable on the bottom bar", () => {
+    expect(arrangeSections(available, "home", 14, true)).toEqual({
+      bar: [],
+      more: available,
+    });
+    expect(arrangeSections(available, "secondfire-teams", 14, true)).toEqual({
+      bar: ["secondfire-teams"],
+      more: available.slice(0, -1),
+    });
+  });
+
   it("always shows the section that is open", () => {
     expect(arrangeSections(available, "secondfire-teams", 2).bar).toEqual([
       "mail",

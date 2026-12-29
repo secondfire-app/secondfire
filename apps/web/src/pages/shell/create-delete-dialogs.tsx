@@ -29,6 +29,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
+import { newSpaceWords } from "../../secondfire-look/space-words"; // SECONDFIRE: look
 
 /** Each dialog is mounted only while open, so `open` is always true and the
  * parent unmounts it from `onCancel`. Escape and backdrop presses are ignored
@@ -54,6 +55,7 @@ export function NewSpaceDialog({
   onDone: (spaceId: string) => void;
 }) {
   const { t } = useLingui();
+  const words = newSpaceWords(); // SECONDFIRE: look
   const nameId = useId();
   const [name, setName] = useState("");
   const [created, setCreated] = useState<{ id: string; items: AccountItem[] } | null>(null);
@@ -87,7 +89,7 @@ export function NewSpaceDialog({
   const saving = created ? choice.pending : creation.pending;
   const error = created
     ? choice.error && errorText(choice.error, t`Could not save`)
-    : creation.error && errorText(creation.error, t`Could not create space`);
+    : creation.error && errorText(creation.error, words?.failed ?? t`Could not create space`); // SECONDFIRE: look
 
   const create = () => {
     const trimmed = name.trim();
@@ -106,7 +108,8 @@ export function NewSpaceDialog({
         <DialogContent showCloseButton={false}>
           <DialogHeader>
             <DialogTitle>
-              <Trans>What can this space use?</Trans>
+              {/* SECONDFIRE: look */}
+              {words?.items ?? <Trans>What can this space use?</Trans>}
             </DialogTitle>
           </DialogHeader>
           <div data-testid="new-space-items" className="max-h-80 space-y-4 overflow-y-auto">
@@ -174,7 +177,8 @@ export function NewSpaceDialog({
               className="text-muted-foreground"
               aria-hidden="true"
             />
-            <Trans>New space</Trans>
+            {/* SECONDFIRE: look */}
+            {words?.title ?? <Trans>New space</Trans>}
           </DialogTitle>
         </DialogHeader>
         <Field>
@@ -207,7 +211,8 @@ export function NewSpaceDialog({
             <Trans>Cancel</Trans>
           </Button>
           <Button disabled={saving || !name.trim()} onClick={create}>
-            {saving ? <Trans>Creating…</Trans> : <Trans>Create space</Trans>}
+            {/* SECONDFIRE: look */}
+            {saving ? <Trans>Creating…</Trans> : (words?.create ?? <Trans>Create space</Trans>)}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -189,7 +189,8 @@
 
   .look-item {
     display: flex;
-    flex: 0 1 calc(1.5rem + 26px);
+    flex: 1 1 calc(1.5rem + 26px);
+    max-height: calc(2rem + 32px);
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -246,7 +247,8 @@
   }
 
   .look-bar-gap {
-    flex: 1;
+    flex: 2;
+    min-height: 10px;
   }
 
   .look-me {
@@ -515,7 +517,8 @@
     }
 
     .look-item {
-      flex: 1 0 4rem;
+      flex: 1 1 auto;
+      min-width: 44px;
       padding: 5px 2px;
     }
 

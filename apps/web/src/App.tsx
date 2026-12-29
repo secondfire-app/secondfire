@@ -586,7 +586,10 @@ function SessionApp() {
                   <Route path="/app/g/:groupId" element={<ShellPage />} />
                   <Route path="/app/:botId" element={<ShellPage />} />
                   {dashboardEnabled ? (
-                    <Route path="/app/dashboard" element={<DashboardPage />} />
+                    // SECONDFIRE: look
+                    <Route element={look ? calls : null}>
+                      <Route path="/app/dashboard" element={<DashboardPage />} />
+                    </Route>
                   ) : null}
                   {mailEnabled ? (
                     <Route element={<CallLayout />}>

@@ -1,13 +1,16 @@
 /* One bot in its own colour: what it asks or does, where to write to it, what it has finished. */
 @media screen {
   .look-tile.look-bot {
+    /* Keep a warm bot's own face distinct from the amber reserved for requests. */
+    container: bot / inline-size;
+    --halo: color-mix(in srgb, var(--look-focus) 78%, var(--bot));
     --glow: 17%;
     --glow-at: 420px 220px at 74px 26px;
     padding: 16px 14px 14px;
     background:
       radial-gradient(
         var(--glow-at),
-        color-mix(in srgb, var(--bot) var(--glow), transparent),
+        color-mix(in srgb, var(--halo) var(--glow), transparent),
         transparent 72%
       ),
       linear-gradient(to bottom, var(--look-tile-top), var(--look-tile));
@@ -34,6 +37,11 @@
     font: 620 1.25rem / 1.625rem var(--font-sans);
     letter-spacing: -0.02em;
     overflow-wrap: anywhere;
+  }
+
+  .look-bot h2 a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
   }
 
   .look-bot > header p:not(.look-status) {
@@ -99,8 +107,7 @@
 
   .look-bot-past {
     display: grid;
-    flex: 1 0 auto;
-    align-content: start;
+    margin-top: auto;
     gap: 16px;
   }
 
@@ -120,27 +127,27 @@
 
   .look-work {
     display: grid;
-    gap: 2px;
-    padding: 14px 14px 12px 16px;
+    align-content: space-between;
+    gap: 16px;
+    min-height: 10.25rem;
+    padding: 18px 16px 14px;
     border-radius: 12px;
-    background: var(--look-sheen);
-    box-shadow: inset 0 0 0 1px var(--look-line-soft);
-  }
-
-  [data-theme="light"] .look-work {
-    background: var(--look-field);
+    background:
+      radial-gradient(
+        420px 140px at 12% 0,
+        color-mix(in srgb, var(--bot) 10%, transparent),
+        transparent
+      ),
+      var(--look-field);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bot) 28%, var(--look-line));
   }
 
   .look-work > b {
-    font: 570 0.9375rem / 1.25rem var(--font-sans);
+    max-width: 46ch;
+    font: 590 1.0625rem / 1.4375rem var(--font-sans);
+    overflow-wrap: anywhere;
     letter-spacing: -0.01em;
     text-wrap: pretty;
-  }
-
-  .look-work > .look-shine {
-    width: max-content;
-    max-width: 100%;
-    font: 400 0.84375rem / 1.1875rem var(--font-sans);
   }
 
   .look-work > .look-actions {
@@ -150,19 +157,19 @@
 
   /* Where to write. It grows with what is written. */
   .look-write {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     flex: none;
-    align-items: flex-end;
-    gap: 3px;
-    padding: 3px 9px;
+    align-items: end;
+    gap: 6px;
+    padding: 5px 9px;
     border-radius: 18px;
     background: var(--look-raised);
     box-shadow: inset 0 0 0 1px var(--look-line-soft);
   }
 
-  /* The place to write comes right after what the bot says, and stands at the foot of the tile. */
+  /* Keep the field close to the last job, in both the reading and tab order. */
   .look-bot > .look-write {
-    order: 1;
     margin-top: 14px;
   }
 
@@ -204,21 +211,28 @@
     opacity: 1;
   }
 
-  .look-write > button:not(.look-button) {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    margin-bottom: 0.375rem;
-    border-radius: 50%;
-    background: var(--look-raised-strong);
+  .look-write > button[type="button"] {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin: 4px;
   }
 
-  .look-write > button > svg {
-    width: 18px;
-    height: 18px;
-    stroke-width: 1.9;
+  .look-write > .look-button {
+    margin-bottom: 0.375rem;
+  }
+
+  @container bot (width < 23rem) {
+    .look-write {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: end;
+    }
+
+    .look-write > .look-button {
+      max-width: 100%;
+      height: auto;
+      min-height: var(--look-height-button);
+      white-space: normal;
+    }
   }
 
   .look-done h3 {
@@ -230,9 +244,18 @@
   .look-done .look-row {
     grid-template-columns: 18px minmax(0, 1fr) auto;
     gap: 10px;
-    height: 2.125rem;
+    min-height: 2.5rem;
+    height: auto;
     margin: 0;
     padding: 0 6px;
+  }
+
+  .look-done .look-row-text > b {
+    display: -webkit-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .look-done .look-row > svg {
@@ -326,7 +349,6 @@
   }
 
   .look-bot-centred > .look-write {
-    order: 0;
     width: min(38.75rem, 100%);
     margin-top: 24px;
     text-align: start;
@@ -355,9 +377,9 @@
   }
 
   .look-bot-first > .look-write {
-    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: end;
-    gap: 6px;
+    gap: 8px;
     margin-top: 26px;
     padding: 14px 12px 11px 18px;
     border-radius: 20px;
@@ -372,8 +394,9 @@
 
   .look-bot-first > .look-write > .look-write-title {
     justify-self: start;
-    color: var(--look-text-soft);
-    font: 400 0.84375rem / 1.125rem var(--font-sans);
+    color: var(--look-text);
+    font: 560 1.0625rem / 1.5rem var(--font-sans);
+    text-wrap: pretty;
   }
 
   .look-bot-first > .look-write textarea {
@@ -384,7 +407,8 @@
   }
 
   .look-bot-first > .look-write > .look-button {
-    height: 2.25rem;
+    min-height: 2.25rem;
+    margin-bottom: 0;
     padding: 0 18px;
     border-radius: 1.125rem;
     font-size: 0.875rem;
@@ -392,16 +416,31 @@
 
   /* The first jobs the bot proposes. A press puts the words in the box above. */
   .look-offers {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 7px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
     width: min(38.75rem, 100%);
     margin-top: 14px;
   }
 
+  .look-offers:has(> :last-child:nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .look-offers li:only-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  @container bot (width < 32rem) {
+    .look-bot .look-offers {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   .look-offers button {
-    max-width: 100%;
+    width: 100%;
+    height: 100%;
     min-height: 2.125rem;
     padding: 6px 13px;
     border-radius: 1.0625rem;
@@ -409,7 +448,7 @@
     box-shadow: inset 0 0 0 1px var(--look-line-soft);
     font: 500 0.84375rem / 1.125rem var(--font-sans);
     overflow-wrap: anywhere;
-    text-wrap: pretty;
+    text-wrap: balance;
   }
 
   [data-theme="light"] .look-offers button {

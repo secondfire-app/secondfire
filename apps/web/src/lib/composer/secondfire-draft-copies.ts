@@ -106,6 +106,7 @@ export function preserveOtherDraft(
   saved: Saved,
   editing: Draft,
   next: Draft,
+  decode: (text: string, raw: string) => ComposerMentionBinding[] | null,
   owned?: Saved,
 ) {
   if (
@@ -114,16 +115,7 @@ export function preserveOtherDraft(
   )
     return;
   const { text, bindingRecord } = saved;
-  let bindings: ComposerMentionBinding[] = [];
-  if (bindingRecord) {
-    try {
-      const data = JSON.parse(bindingRecord);
-      if (data?.version === 1 && data.text === text)
-        bindings = validateComposerMentionBindings(text, data.bindings);
-    } catch {
-      // Keep the text even if a partial record cannot identify a mention.
-    }
-  }
+  const bindings = bindingRecord ? (decode(text, bindingRecord) ?? []) : [];
   const other = { text, bindings };
   if (!same(other, editing) && !same(other, next)) saveDraftCopy(key, other, storage);
 }

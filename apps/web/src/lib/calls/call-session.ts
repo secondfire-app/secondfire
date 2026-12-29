@@ -166,9 +166,6 @@ export function getSnapshot(): CallState | null {
   return state;
 }
 
-export const activeCallId = () => (state ? callId : null); // SECONDFIRE: look
-export const waitForCallClose = callSends.closesSettled; // SECONDFIRE: look
-
 export const callClock = {
   subscribe,
   startedAt: (id: string) => (id === callId ? (state?.connectedAt ?? null) : null),
@@ -520,6 +517,9 @@ export async function endCallBeforeSignOut(): Promise<void> {
   await callSends.closesSettled();
   sessionEpoch += 1;
 }
+
+export const activeCallId = () => (state ? callId : null); // SECONDFIRE: look
+export const waitForCallClose = callSends.closesSettled; // SECONDFIRE: look
 
 /** The page is being left for a new session: nothing more may be sent for the old one. */
 export function isLeavingSession(): boolean {

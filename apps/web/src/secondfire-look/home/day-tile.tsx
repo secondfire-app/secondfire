@@ -90,10 +90,14 @@ export function DayTile({
           const bot = home.botById.get(botId);
           return (
             <li key={botId} style={botColor(bot)}>
-              <span className="look-who">
-                <BotFace bot={bot} size={20} />
-                <b>{bot?.name}</b>
-              </span>
+              {bot ? (
+                <Link className="look-who" to={`/app/${bot.id}`}>
+                  <BotFace bot={bot} size={20} />
+                  <b>{bot.name}</b>
+                </Link>
+              ) : (
+                <span />
+              )}
               <Lane
                 marks={marks}
                 nowMinute={nowMinute}
@@ -239,7 +243,8 @@ function Lane({
         const onLeft = kind === "planned" && room < least && !open && start - nowMinute > least;
         // A job that failed never shows its name alone, or it would read as done.
         const needed = kind === "failed" ? least * 2 : least;
-        const hidden = covered || (room < needed && !onLeft);
+        // Leave one readable label by the present. The list includes every mark.
+        const hidden = covered || Boolean(open && start < nowMinute) || (room < needed && !onLeft);
         return (
           <span key={id} data-kind={kind} title={hidden ? markTitle(mark, status) : undefined}>
             <i className="look-mark" style={{ left: percent(at(start)) }} />

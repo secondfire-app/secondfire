@@ -264,6 +264,7 @@ it("without a network lets the whole request be read, and says that it cannot be
 }, 15_000);
 
 it("gives two bots a card each, with what each one asks and does", async () => {
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
   standInServer({
     bots: [quotes, agenda],
     cards: [card(quotes, "Send quote 14")],
@@ -275,6 +276,28 @@ it("gives two bots a card each, with what each one asks and does", async () => {
   expect(cards.map((element) => element.getAttribute("aria-label"))).toEqual(["Quotes", "Agenda"]);
   expect(cards[0]?.textContent).toContain("Send quote 14");
   expect(cards[1]?.textContent).toContain("Moves the Thursday visit");
+  expect(cards[1]?.querySelector<HTMLButtonElement>(".look-work button")?.disabled).toBe(true);
+  expect(cards.map((tile) => tile.querySelector<HTMLAnchorElement>("h2 a")?.pathname)).toEqual([
+    "/app/quotes",
+    "/app/agenda",
+  ]);
+}, 15_000);
+
+it("stops the displayed run without asking to stop the whole chat", async () => {
+  const job = run(agenda, "running", "Moves the Thursday visit");
+  const server = standInServer({ bots: [agenda], active: [job] });
+  const calls: unknown[] = [];
+  server.answers["threads/stopRun"] = (input) => {
+    calls.push(input);
+    return { ok: true };
+  };
+  await openApp("/app");
+  await shows("Moves the Thursday visit");
+  press("Stop");
+  await vi.waitFor(() =>
+    expect(calls).toEqual([{ runId: job.runId, botId: agenda.id, stopId: expect.any(String) }]),
+  );
+  expect(server.requests).not.toContain("threads/stop");
 }, 15_000);
 
 it("starts a new account from its first job, and keeps its first steps hidden once dismissed", async () => {

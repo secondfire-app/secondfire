@@ -1,6 +1,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { Space } from "@secondfire/contracts";
 import { waitsInSpace } from "@secondfire/core/secondfire-home";
+import { spaceLabel } from "@secondfire/secondfire-brand/look";
 import { SecondfireLogo } from "@secondfire/secondfire-brand/web";
 import {
   DropdownMenu,
@@ -47,7 +48,7 @@ export function SpaceMenu({
         {waitsElsewhere ? (
           <i className="look-dot">
             <span className="sr-only">
-              <Trans>A bot waits for you in another Space</Trans>
+              <Trans>A bot waits for you in another {spaceLabel}</Trans>
             </span>
           </i>
         ) : null}
@@ -55,7 +56,7 @@ export function SpaceMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent className="look-menu" sideOffset={6}>
         <DropdownMenuRadioGroup
-          aria-label={t({ message: "Spaces", context: "the Spaces to choose from" })}
+          aria-label={t`Choose a ${spaceLabel}`}
           value={currentSpaceId}
           onValueChange={(id) => openSpace(id)}
         >
@@ -80,7 +81,7 @@ export function SpaceMenu({
         {canCreateSpace ? (
           <DropdownMenuItem onClick={openNewSpace}>
             <Plus />
-            <Trans>New Space</Trans>
+            <Trans>New {spaceLabel}</Trans>
           </DropdownMenuItem>
         ) : null}
         {company ? (

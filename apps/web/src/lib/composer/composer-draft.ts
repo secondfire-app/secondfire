@@ -548,6 +548,7 @@ export function writeComposerDraft(
         },
         editing,
         memory,
+        decodeBindings,
         pending && !pending.memory
           ? { text: savedDraftOf(pending), bindingRecord: pending.bindingRecord }
           : previous?.superseded,

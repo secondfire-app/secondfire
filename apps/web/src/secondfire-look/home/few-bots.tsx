@@ -4,7 +4,7 @@ import type { Bot } from "@secondfire/contracts";
 import { orderedDay } from "@secondfire/core/secondfire-home";
 import { clockText, dateText } from "@secondfire/i18n/secondfire-home";
 import { Plus } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { openNewBot } from "../look-dialogs";
 import { BotTile, isFirstDay, knowsFirstDay } from "./bot-tile";
 import { FirstSteps, useFirstSteps } from "./first-steps";
@@ -37,12 +37,7 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
         </p>
         {settled && !first ? <NewBotButton home={home} /> : null}
       </header>
-      <div
-        className="look-few"
-        data-bots={bots.length}
-        data-first={first || undefined}
-        style={{ "--sheet": room?.height ?? 760 } as CSSProperties}
-      >
+      <div className="look-few" data-bots={bots.length} data-first={first || undefined}>
         {bots.map((item) => (
           <BotTile
             key={item.id}

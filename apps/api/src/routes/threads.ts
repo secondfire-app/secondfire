@@ -49,6 +49,7 @@ import {
 import { exportChat } from "../threads/chat-export.js";
 import { assertShownThread } from "../threads/chat-moved.js";
 import { listDashboardCards } from "../threads/dashboard.js";
+import { homeStop } from "../threads/secondfire-home-stop.js"; // SECONDFIRE: look
 import { secondfireThreadNoticeEvent } from "../threads/secondfire-thread-notice-event.js"; // SECONDFIRE: data-levels
 import {
   addThreadCartItem,
@@ -538,6 +539,7 @@ export function threadsRoutes(ctx: RouterContext) {
         await skipThreadImage(deps, actor, target, input);
         return { ok: true as const };
       }),
+      stopRun: homeStop(ctx), // SECONDFIRE: look
       stop: authed.threads.stop.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
         const pilotStop = await stopThreadRuns(

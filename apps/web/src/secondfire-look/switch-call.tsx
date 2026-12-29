@@ -49,7 +49,7 @@ export function SwitchCall() {
   };
   return (
     <ConfirmDialog
-      title={<Trans>Hang up to switch Spaces?</Trans>}
+      title={<Trans>End the call before switching?</Trans>}
       confirmLabel={<Trans>Hang up and switch</Trans>}
       onConfirm={() => finish(true)}
       onCancel={() => finish(false)}

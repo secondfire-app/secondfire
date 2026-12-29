@@ -12,7 +12,7 @@ import {
   subscribeComposerDraftReplaced,
   writeComposerDraft,
 } from "./composer-draft";
-import { draftCopies } from "./secondfire-draft-copies";
+import { DRAFT_COPIES_PREFIX, draftCopies } from "./secondfire-draft-copies";
 
 const thread = "bot:quotes:office";
 const mention = (id: string) => [
@@ -67,8 +67,10 @@ it("does not restore an optimistic send on focus or preserve it as a conflict", 
 
 it("leaves the other draft on disk when there is no space to preserve a copy", () => {
   writeComposerDraft(thread, "Latest");
-  vi.spyOn(Storage.prototype, "setItem").mockImplementation((key) => {
-    if (key !== composerDraftStorageKey(thread)) throw new Error("quota");
+  const write = Storage.prototype.setItem;
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+    if (key.startsWith(DRAFT_COPIES_PREFIX)) throw new Error("quota");
+    write.call(this, key, value);
   });
   writeComposerDraft(thread, "Here", undefined, [], { text: "Old", bindings: [] });
   expect(readComposerDraft(thread)).toBe("Here");

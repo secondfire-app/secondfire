@@ -3,6 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import type { Bot, DashboardCardItem } from "@secondfire/contracts";
 import type { CardSubject } from "@secondfire/i18n/secondfire-home";
 import { cardAction, cardSubject, cardTitle, waitText } from "@secondfire/i18n/secondfire-home";
+import { spaceLabel } from "@secondfire/secondfire-brand/look";
 import { cn } from "@secondfire/ui-web";
 import type { LucideIcon } from "lucide-react";
 import { Layers, Mail, MessageCircle, Send, WalletCards, WifiOff } from "lucide-react";
@@ -73,8 +74,11 @@ export function RequestRow({
     <Link className="look-ask-row" to={cardPath(card.id)}>
       <AskingFace bot={bot} subject={subject} />
       <span className="look-row-text">
-        <b>{cardTitle(card)}</b>
-        <RequestLine card={card} fact={subject?.title} />
+        <b>{subject?.kind === "email" ? subject.title || cardAction(card) : cardTitle(card)}</b>
+        <RequestLine
+          card={card}
+          fact={subject?.kind === "email" ? subject.detail : subject?.title}
+        />
       </span>
       {waitsSince(card, now)}
     </Link>
@@ -121,7 +125,7 @@ function OpenCard({ card }: { card: DashboardCardItem }) {
           <Trans>Without a network you can read, not decide</Trans>
         </span>
       )}
-      <Link className="look-button" data-tone="open" to={cardPath(card.id)}>
+      <Link className="look-button" data-tone="decide" to={cardPath(card.id)}>
         {online ? <Trans>Read and decide</Trans> : <Trans>Open</Trans>}
       </Link>
     </div>
@@ -152,10 +156,18 @@ export function RequestCard({
     <article className={cn("look-ask", alone && "look-ask-alone")}>
       {alone ? null : <AskingFace bot={bot} subject={subject} />}
       <div className="look-row-text">
-        <b>{cardTitle(card)}</b>
+        <b>{subject?.kind === "email" ? cardAction(card) : cardTitle(card)}</b>
         <RequestLine card={card} named={!own} />
       </div>
       {waitsSince(card, now)}
+      {subject?.kind === "email" && subject.detail ? (
+        <p className="look-recipient">
+          <span>
+            <Trans context="who receives an email or a message">Recipient</Trans>
+          </span>
+          <bdi>{subject.detail}</bdi>
+        </p>
+      ) : null}
       {subject ? <Subject subject={subject} /> : null}
       {spaceName ? (
         <p className="look-from">
@@ -163,11 +175,11 @@ export function RequestCard({
           <span>
             {subject && subject.kind !== "note" ? (
               <Trans>
-                From the <b>{spaceName}</b> Space, in your name
+                From the <b>{spaceName}</b> {spaceLabel}, in your name
               </Trans>
             ) : (
               <Trans>
-                From the <b>{spaceName}</b> Space
+                From the <b>{spaceName}</b> {spaceLabel}
               </Trans>
             )}
           </span>
@@ -203,7 +215,7 @@ export function WholeRequest({
         {subject.detail ? (
           <div>
             <dt>
-              <Trans context="who receives an email or a message">To</Trans>
+              <Trans context="who receives an email or a message">Recipient</Trans>
             </dt>
             <dd>
               <b>{subject.detail}</b>

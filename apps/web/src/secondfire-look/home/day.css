@@ -83,6 +83,11 @@
     white-space: nowrap;
   }
 
+  :where(.look-who):hover > b {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
   .look-mark {
     position: absolute;
     top: 0.4375rem;
@@ -287,9 +292,11 @@
     color: var(--look-text);
   }
 
+  .look-schedule .look-row {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+  }
+
   .look-schedule time {
-    width: 3.5rem;
-    flex-shrink: 0;
     font-variant-numeric: tabular-nums;
   }
 }

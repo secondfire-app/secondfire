@@ -12,7 +12,7 @@ import {
   openingOffers,
 } from "@secondfire/i18n/secondfire-home";
 import { cn, FieldLabel } from "@secondfire/ui-web";
-import { ArrowUp, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { useId, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { stopPilotChat } from "../../components/computers/secondfire-pilot";
@@ -21,6 +21,7 @@ import { useSave } from "../../lib/query/query";
 import { spaceChanged } from "../../lib/query/space-changes";
 import { isComposingKey } from "../../pages/shell/shell-shortcuts";
 import { useWindowSpaceId } from "../look-reads";
+import { useOnline } from "../online";
 import { useChatDraft } from "./chat-draft";
 import { botColor } from "./day-tile";
 import type { HomeParts } from "./home-page";
@@ -84,6 +85,15 @@ export function BotTile({
   const card = placed && !first ? cards[0] : undefined;
   const amount = cards.length + screens.length - 1;
   const Card = alone && layout !== "narrow" ? WholeRequest : RequestCard;
+  const write = (
+    <WriteTo
+      key={threadKey}
+      threadKey={threadKey}
+      bot={bot}
+      first={first}
+      opening={first ? cards[0] : undefined}
+    />
+  );
   const size = first ? 132 : !alone ? 68 : !centred && room && room.height < 760 ? 98 : 118;
   return (
     <section
@@ -107,7 +117,9 @@ export function BotTile({
             />
           </Link>
           <div>
-            <h2>{bot.name}</h2>
+            <h2>
+              <Link to={`/app/${bot.id}`}>{bot.name}</Link>
+            </h2>
             {bot.description ? <p>{bot.description}</p> : null}
             {known || waits ? (
               <Status waits={waits} works={job !== undefined} stopped={stopped !== null} />
@@ -142,18 +154,13 @@ export function BotTile({
         ) : null}
         <NotFresh reading={reading} />
       </div>
-      <WriteTo
-        key={threadKey}
-        threadKey={threadKey}
-        bot={bot}
-        first={first}
-        opening={first ? cards[0] : undefined}
-      />
+      {centred ? write : null}
       <div className="look-bot-past">
         {centred ? <Elsewhere home={home} /> : null}
         <Finished jobs={home.jobs.finished.filter(own).slice(0, 3)} now={now} />
         {failed.length > 0 ? <FailedLine failed={failed} home={home} onOpen={onFailed} /> : null}
       </div>
+      {centred ? null : write}
     </section>
   );
 }
@@ -221,19 +228,17 @@ function Status({
 function AtWork({ job }: { job: HomeJob }) {
   const { t } = useLingui();
   const { run } = job;
+  const online = useOnline();
   const chat = run.groupId ? { groupId: run.groupId } : { botId: run.botId };
   const stop = useSave({
     spaceId: useWindowSpaceId(),
-    save: (_, rpc) => stopPilotChat(rpc, chat),
+    save: (_, rpc) => stopPilotChat(rpc, chat, run.runId),
     failed: t`Could not stop the job`,
     onSaved: () => spaceChanged("runs"),
   });
   return (
     <div className="look-work">
       <b>{jobTitle(job)}</b>
-      <span className="look-shine">
-        <Trans>The work goes on</Trans>
-      </span>
       <div className="look-actions">
         <Link className="look-button" to={chatPath(run)}>
           <Trans>Watch</Trans>
@@ -242,7 +247,7 @@ function AtWork({ job }: { job: HomeJob }) {
           type="button"
           className="look-button"
           data-tone="quiet"
-          disabled={stop.pending}
+          disabled={!online || stop.pending}
           onClick={() => stop.run()}
         >
           <Trans context="stops the job of a bot">Stop</Trans>
@@ -301,15 +306,9 @@ function WriteTo({
           openChat();
         }}
       />
-      {first ? (
-        <button type="submit" className="look-button" data-tone="decide">
-          <Trans>Continue in the chat</Trans>
-        </button>
-      ) : (
-        <button type="submit" aria-label={t`Continue in the chat`} title={t`Continue in the chat`}>
-          <ArrowUp aria-hidden="true" />
-        </button>
-      )}
+      <button type="submit" className="look-button" data-tone={first ? "decide" : "open"}>
+        <Trans>Continue in the chat</Trans>
+      </button>
     </form>
   );
   if (offers.length === 0) return form;

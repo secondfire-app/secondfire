@@ -157,10 +157,10 @@ it.each([null, SPACE])(
   async (selected) => {
     startWindow();
     if (selected) localStorage.setItem(SPACE_KEY, selected);
-    const server = standInServer({ bots, otherSpace: "Shop" });
+    const server = standInServer({ bots, cards, otherSpace: "Shop" });
     server.answers["threads/endCall"] = () => null;
     await openApp("/app");
-    await shows("Office", "Nothing to confirm");
+    await shows("Office", "Move the Thursday visit");
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue();
     vi.spyOn(HTMLMediaElement.prototype, "load").mockReturnValue();
@@ -170,6 +170,11 @@ it.each([null, SPACE])(
     startCall({ botId: quotes.id, botName: quotes.name, spaceId: SPACE });
     setCallMinimized(true);
     await part("call-return-bar");
+    if (selected) {
+      press("Move the Thursday visit");
+      await part("dashboard-active-card");
+      expect(shown("call-return-bar")).not.toBeNull();
+    }
     const switchSpace = async () => {
       (await part("look-space-menu")).click();
       await vi.waitFor(() => press("Shop"));
@@ -238,4 +243,7 @@ it("makes the time and words of a covered day mark visible from the keyboard", a
   const list = await part("home-list-day");
   expect(list.textContent).toMatch(/8:50.*Call back/);
   expect(list.textContent).toContain("Site");
+  expect(document.querySelector<HTMLAnchorElement>(".look-day .look-who")?.pathname).toBe(
+    "/app/site",
+  );
 }, 15_000);

@@ -16,6 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@secondfire/ui-web";
+import { useIsMobile } from "@secondfire/ui-web/hooks/use-mobile";
 import type { LucideIcon } from "lucide-react";
 import {
   Bolt,
@@ -133,10 +134,12 @@ export function SectionBar({
     hasNews: section === "secondfire-news" || status?.hasNews === true,
     pendingDeliveries: status?.pendingDeliveries === true,
   });
+  const bottom = useIsMobile();
   const { bar, more } = arrangeSections(
     sections.map(({ id }) => id),
     section,
     botCount,
+    bottom,
   );
   const pick = (ids: readonly SectionId[]) =>
     ids.flatMap((id) => sections.find((item) => item.id === id) ?? []);
@@ -170,7 +173,7 @@ export function SectionBar({
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="look-menu look-menu-more"
-            side="right"
+            side={bottom ? "top" : "right"}
             align="center"
             sideOffset={9}
           >

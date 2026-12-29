@@ -1,3 +1,5 @@
+import { spaceLabel } from "./look/look.js";
+
 export const guide = [
   [
     "primi-passi",
@@ -32,22 +34,22 @@ Apri **Impostazioni → Generale** e, sotto **Aspetto**, accendi **Nuovo aspetto
 Puoi farlo in qualsiasi momento. Il testo che stai scrivendo resta nella chat e una chiamata aperta continua. La scelta vale per il tuo account, in questa finestra e in quelle che apri dopo. Le finestre già aperte restano come sono.
 
 ## Che cosa trovi in Inizio
-- **Serve te**: le richieste che aspettano una tua risposta. Premi **Leggi e decidi** per leggere tutto e scegliere. Da Inizio non parte nessun sì.
-- **Al lavoro adesso**: i bot che stanno lavorando e che cosa fanno.
+- **Richieste per te** raccoglie le schede da leggere e i bot che ti aspettano al computer. Con **Leggi e decidi** apri la scheda prima di scegliere.
+- **Al lavoro adesso** mostra chi sta lavorando e che cosa fa. Con **Tutti** vedi l’elenco completo.
 - **Ultime chat concluse**: i lavori finiti da poco.
 - **Più tardi oggi** e **Domani**: le automazioni che partono da sole.
-- **Oggi**: la giornata di ogni bot, ora per ora.
+- **Oggi** mostra la giornata di ogni bot, ora per ora. Con il pulsante accanto al titolo apri l’elenco con gli orari e i dettagli.
 
 Se un lavoro di oggi non è riuscito, Inizio lo dice in una riga. Premila per leggere il motivo. Se il lavoro si può ripetere, trovi **Riprova**.
 
 Aprire Inizio non segna nessuna chat come letta. Se leggi **Non aggiornato**, i dati non sono recenti: premi **Riprova**.
 
-Con uno o due bot, ogni bot ha un riquadro dove scrivere. Quello che scrivi lo ritrovi nella sua chat, e da lì lo invii tu.
+Con uno o due bot, ogni bot ha un riquadro dove scrivere. Premi **Continua nella chat** per rileggere il testo e inviarlo. Se due finestre modificano la stessa bozza e ne rimangono due versioni, **Rivedi le bozze salvate** ti permette di scegliere quale usare.
 
 Se i crediti sono finiti, lo leggi in fondo a ogni pagina. Con **Guarda i consumi** vedi come li hai usati. Se gestisci i pagamenti, trovi anche **Aggiungi crediti**.
 
 ## Muoversi
-In alto a sinistra leggi l’azienda e lo **Space**, cioè lo spazio di lavoro, in cui ti trovi. Premi il nome per passare a un altro. Un punto ambra dice che un bot ti aspetta in un altro Space.
+In alto a sinistra leggi l’azienda e lo **${spaceLabel}** in cui ti trovi. Premi il nome per cambiarlo in questa finestra. Un punto ambra dice che un bot ti aspetta in un altro ${spaceLabel}. Durante una chiamata puoi annullare il cambio o confermare che vuoi chiudere la chiamata.
 
 **Altro** apre **Progetti**, **Pratiche**, **Squadre** e **Guida**. Il menu dell’account resta in fondo alla lista delle chat.`,
   ],

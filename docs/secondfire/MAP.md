@@ -1875,6 +1875,8 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - The card page stays the only place for a yes. Home only links to it. The card page comes with the look even for an account that left the Dashboard lab off. When the install turned that page off, Home shows no requests at all.
 - A number appears only after its read succeeded. A failed read says so and offers a retry. A part with nothing to show is left out.
 - A job goes by the name of its automation or by the words of the person who asked. The product starts some jobs with a text for the model: `jobRequest` recognizes those, and Home names them itself. A finished chat shows the bot's last message.
+- The Space label for this look lives in `packages/secondfire-brand/src/look/look.ts`. On narrow windows the bottom bar keeps the current section and moves the others into More. Bot names open their chats. Home shows the actual recipient separately from the request and lets the text of a job wrap when there is room.
+- Stop on Home names the displayed run. Its own endpoint checks the same chat and caller under the thread lock, so it cannot cancel a later run. A server without that endpoint rejects the request. Stop in the chat itself keeps its chat-wide scope.
 - The amber color and the words «waits for you» appear only when the bot can be waiting for this person alone. Otherwise the bot waits for an answer.
 - The box where Home lets a person write to a bot holds the draft of that bot's chat, saved at every key. Only the chat sends it. Concurrent edits remain separate in the same browser under `secondfire.composerCopies.` with the thread key. Chat deletion and sign-out remove the saved copies.
 - A job that did not succeed shows the reason the app already gives in the chat. **Retry** appears only where the server says the run can be retried.
@@ -1884,6 +1886,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 ### Secondfire files
 
+- `apps/api/src/threads/secondfire-home-stop.ts`
 - `apps/api/src/threads/secondfire-home-jobs.test.ts`
 - `apps/api/src/threads/secondfire-home-requests.ts`
 - `apps/api/src/threads/secondfire-home-requests.postgres.test.ts`
@@ -1895,6 +1898,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `docs/secondfire/look/`
 - `packages/adapters/src/routines/secondfire-home-jobs.test.ts`
 - `packages/contracts/src/threads/secondfire-home-requests.ts`
+- `packages/contracts/src/threads/secondfire-home-stop.ts`
 - `packages/core/src/secondfire-home/`
 - `packages/i18n/src/secondfire/home.ts`
 - `packages/i18n/src/secondfire/home.test.ts`
@@ -1905,10 +1909,13 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 ### Upstream hooks
 
+- `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/threads.ts` — Register the separate Stop endpoint for a single job. `packages/testkit/src/product/authorization.test.ts` checks access.
+- `packages/adapters/src/runs/lifecycle/thread-stop.ts` — Scope the existing cancellation of one routine run to a selected job in the same chat. `packages/adapters/src/runs/tools/freefall/secondfire-pilot-stop.postgres.test.ts` checks the job, chat and caller.
 - `packages/contracts/src/threads/dashboard.ts` and `apps/api/src/threads/dashboard.ts` — Add optional paging and a viewer-specific list to the existing dashboard.
 - `apps/web/src/lib/query/rpc.ts` and `apps/web/src/components/call/CallLayout.tsx` — Follow the selection of this window, including the default Space.
 - `apps/web/src/lib/calls/call-session.ts`, `apps/web/src/pages/shell/use-space-switch.ts` and `apps/web/src/lib/spaces/organizations.ts` — Confirm a switch during a call and let the existing call client close it before leaving.
-- `apps/web/src/lib/composer/composer-draft.ts` and `apps/web/src/pages/shell/composer/composer.tsx` — Follow draft changes in other windows and keep competing edits for review.
+- `apps/web/src/pages/shell/create-delete-dialogs.tsx` — Use the Space label of the new look only when that look is on.
+- `apps/web/src/lib/composer/composer-draft.ts`, `apps/web/src/pages/shell/composer/composer.tsx` and `apps/web/src/pages/shell/composer/composer.test.tsx` — Follow draft changes in other windows, preserve a recovered send's identity and keep competing edits for review.
 - `apps/web/playwright.config.ts` — Runs the browser test on every pull request.
 - `apps/web/public/theme.js` — Sets the look before the first paint.
 - `apps/web/src/App.tsx` — Gives the app's bare address to Home and keeps the frame around every app page. The chats stay mounted when the look changes.
