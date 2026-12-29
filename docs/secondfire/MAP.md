@@ -1973,6 +1973,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/pages/settings/settings-nav.ts` and `apps/web/src/pages/settings/SpacesSettingsPanel.tsx` — Use the same Italian Space label in the menu, title, description and creation button as in the new bar.
 - `apps/web/src/pages/shell/app-rail.tsx` — Draws the frame in place of the rail around the same page element.
 - `apps/web/src/pages/space/Dashboard.tsx` — Opens the card named in the address. In the new frame it shares Home’s request badges and reviewed attachments, keeping the original answer controls.
+- `apps/web/src/pages/shell/chat/message-view.tsx` and `apps/web/src/components/messages/AskCard.tsx` — A pending question in chat can show the same files as Home. It must match the thread, message, run, effect and displayed detail already in the frame’s list. The original block index comes from that list, never the filtered transcript.
 - `apps/web/src/styles.css` — Loads the shared values.
 
 ## `database-rename` — Offline database cutover

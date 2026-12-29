@@ -51,7 +51,7 @@
   }
 
   .look-file-review {
-    margin-bottom: 12px;
+    margin-block: 12px;
   }
   .look-file-review .look-attachments .look-row-text > b {
     white-space: normal;
@@ -106,9 +106,26 @@
       height: calc(100% + 4px);
     }
 
+    /* A long letter should not reveal a second sheet below the portrait thumbnail. */
+    .look-preview > div:has(iframe) {
+      bottom: auto;
+      height: auto;
+      max-height: 100%;
+      aspect-ratio: 5 / 7;
+      overflow: hidden;
+    }
+
+    .look-preview > div::after {
+      position: absolute;
+      inset: auto 0 0;
+      height: 2.25rem;
+      content: "";
+      background: linear-gradient(transparent, #fcfcfa);
+    }
+
     .look-preview > button {
       cursor: zoom-in;
-      background: linear-gradient(transparent calc(100% - 2.25rem), #fcfcfa);
+      background: transparent;
     }
     .look-preview > button:focus-visible {
       outline-offset: -3px;

@@ -10,6 +10,7 @@ export const BarSetting = lazyComponent(() => pieces().then((module) => module.B
 export const HomePage = lazyComponent(() => pieces().then((module) => module.HomePage));
 
 export const ReviewFiles = lazyComponent(() => pieces().then((module) => module.ReviewFiles));
+export const MessageFiles = lazyComponent(() => pieces().then((module) => module.MessageFiles));
 export const RequestFace = lazyComponent(() => pieces().then((module) => module.RequestFace));
 
 /** Downloads it ahead of the switch, so turning the look on never shows an empty window. */

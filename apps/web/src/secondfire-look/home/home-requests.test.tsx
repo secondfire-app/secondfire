@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { MessageBlock } from "@secondfire/contracts";
 import { deferred } from "@secondfire/core/test-async";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
@@ -13,6 +14,7 @@ import {
   standInServer,
   startWindow,
   text,
+  USER,
 } from "../look.test-support";
 
 beforeEach(() => startWindow());
@@ -258,4 +260,59 @@ it("drops the attachment on loss of access and leaves the original request avail
   await vi.waitFor(() => expect(text()).not.toContain("plans.pdf"));
   await shows("Read this letter");
   expect(server.requests).not.toContain("threads/answer");
+});
+
+it("removes the file in chat when a different proposal replaces the pending card", async () => {
+  const author = bot("quotes", "Quotes", { threadStatus: "waiting_input" });
+  const block = {
+    kind: "ask",
+    status: "pending",
+    text: "Send the estimate?",
+    approvalEffectId: "send",
+    detailFormat: "text",
+    detail: "For review",
+    actions: [
+      { id: "allow", label: "Send" },
+      { id: "deny", label: "Cancel" },
+    ],
+  } satisfies MessageBlock;
+  const proposal = card(author, block.text, { block });
+  const { threadId, botId, runId, createdAt, messageId } = proposal;
+  const cards = [proposal];
+  const server = standInServer({ bots: [author], cards });
+  const thread = {
+    threadId,
+    botId,
+    cursor: 1,
+    olderCursor: null,
+    messages: [
+      { id: messageId, role: "bot", threadId, botId, seq: 1, runId, createdAt, blocks: [block] },
+    ],
+    run: {
+      id: runId,
+      status: "waiting_input",
+      userId: USER,
+      trigger: "user",
+      createdAt,
+      startedAt: createdAt,
+    },
+  };
+  server.answers["threads/get"] = () => thread;
+  server.answers["dashboard/homeMail"] = () => ({
+    to: "client@example.test",
+    cc: "",
+    bcc: "",
+    subject: "Work",
+    body: "Details",
+    html: false,
+    reply: false,
+    attachments: [{ name: "quote.pdf" }],
+  });
+  await openApp("/app/quotes");
+  await shows(block.text, "quote.pdf");
+  cards[0] = { ...proposal, block: { ...block, detail: "A different proposal" } };
+  server.signal({ type: "runs" });
+  await vi.waitFor(() => expect(text()).not.toContain("quote.pdf"));
+  expect(text()).toContain(block.text);
+  expect(server.requests.filter((path) => path === "dashboard/homeMail")).toHaveLength(1);
 });

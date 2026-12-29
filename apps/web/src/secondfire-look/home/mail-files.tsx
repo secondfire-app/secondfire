@@ -1,13 +1,13 @@
 import { ph } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { DashboardCardItem, HomeMail } from "@secondfire/contracts";
+import type { DashboardCardItem, HomeMail, ThreadMessage } from "@secondfire/contracts";
 import { attachmentExtensionForMimeType, deadlineSignal, withAbort } from "@secondfire/core";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { decodeArtifactBase64 } from "../../lib/pages/artifact-open";
 import { useObjectUrl } from "../../lib/pages/use-object-url";
 import { Icon } from "../icons";
-import { useLookQueries } from "../look-reads";
+import { cardsQuery, useLookQueries } from "../look-reads";
 import { HomeDialog } from "./home-dialog";
 import { Dot } from "./parts";
 import "./mail-files.css";
@@ -211,4 +211,30 @@ export function ReviewFiles({ card }: { card: DashboardCardItem }) {
       <MailFiles key={card.id} mail={mail} card={card} />
     </div>
   ) : null;
+}
+
+/** The transcript may omit tool blocks. Use the index from the exact pending card in this Space. */
+export function MessageFiles({
+  message,
+  effect,
+  detail,
+}: {
+  message: ThreadMessage;
+  effect: string;
+  detail: string;
+}) {
+  const queries = useLookQueries();
+  const queue = useQuery({ ...cardsQuery(queries), enabled: false });
+  const card =
+    queue.isSuccess &&
+    queue.data.items.find(
+      (item) =>
+        item.messageId === message.id &&
+        item.threadId === message.threadId &&
+        item.runId === message.runId &&
+        item.block.kind === "ask" &&
+        item.block.approvalEffectId === effect &&
+        item.block.detail === detail,
+    );
+  return card ? <ReviewFiles card={card} /> : null;
 }
