@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { ALLOW_ANY_SITE_ANSWER, ANY_SITE_RULE_VALUE } from "@secondfire/contracts";
-import { freefallRuleSite, pollUntil } from "@secondfire/core";
+import { freefallRuleSite, pollUntil, SECONDFIRE_FREEFALL_EXPIRY_MS } from "@secondfire/core";
 import { deferred } from "@secondfire/core/test-async";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
@@ -396,7 +396,6 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         data: {
           kind,
           ...(old.actions !== undefined && { batchActions: old.actions }),
-          ...(old.askedAt && { createdAt: old.askedAt }),
           request:
             old.request ??
             (kind === "shell"
@@ -412,6 +411,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       await db.prisma.message.update({
         where: { id: card.messageId },
         data: {
+          ...(old.askedAt && { createdAt: old.askedAt }),
           blocks: [
             {
               kind: "ask",
@@ -595,11 +595,31 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       "an old routine card",
       () => ({ trigger: "routine", askedAt: new Date(Date.now() - twoDays) }),
     ],
-  ])("refuses an answer to %s after its deadline, until the server closes it", async (_, old) => {
-    const { answer, close } = await ordinaryCard("gmail-send-email", old());
+  ])("refuses a yes to %s after its deadline, and still takes a no", async (_, old) => {
+    const { answer } = await ordinaryCard("gmail-send-email", old());
     expect(await answer("allow")).toBe(false);
-    expect(await answer("deny")).toBe(false);
+    expect(await answer("deny")).toBe(true);
+  });
+
+  it("closes a card whose time is over", async () => {
+    const { close } = await ordinaryCard("gmail-send-email", {
+      block: { secondfireGate: { mandatory: true, expiresAt: Date.now() } },
+    });
     expect(await close()).toBe(true);
+  });
+
+  it.each([
+    ["accepts a yes", 0, true],
+    ["refuses a yes", SECONDFIRE_FREEFALL_EXPIRY_MS, false],
+  ])("%s to an old computer proposal posted %i ms ago", async (_, age, accepted) => {
+    const { card, answer } = await proposal("allow", "legacy");
+    await runAsSystem("age an old proposal", () =>
+      db.prisma.message.update({
+        where: { id: card.messageId },
+        data: { createdAt: new Date(Date.now() - age) },
+      }),
+    );
+    expect(await answer("allow")).toBe(accepted);
   });
 
   it.each([

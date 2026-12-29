@@ -15,6 +15,7 @@ import {
   isFreefallEnabled,
   isRecord,
   isSecondfirePilot,
+  SECONDFIRE_FREEFALL_EXPIRY_MS,
   toolAllowsStandingApproval,
   toolRequiresApproval,
   unattendedApprovalExpireAfterMs,
@@ -55,16 +56,29 @@ export const runFields = {
 type Card = Extract<MessageBlock, { kind: "ask" }>;
 type Effect = Parameters<typeof saveTemporaryGrant>[3];
 
-/** Whether the card's time is over, which the job that closes the card may not have noticed yet. */
-function pastDeadline(card: Card, trigger: string, askedAt: Date | undefined): boolean {
-  if (!isSecondfirePilot()) return false;
-  if (card.secondfireGate) {
-    const { expiresAt } = card.secondfireGate;
-    return expiresAt !== undefined && Date.now() >= expiresAt;
-  }
-  // A card of an older version does not say when it ends, but its work does.
-  if (card.computerProposal || !askedAt || !approvalCardExpires(trigger)) return false;
-  return Date.now() >= askedAt.getTime() + unattendedApprovalExpireAfterMs();
+/**
+ * When the card ends. A card of an older version does not say it: it was posted in the transaction
+ * that scheduled its end, so the time of its message is where that wait began.
+ */
+async function deadline(
+  tx: Prisma.TransactionClient,
+  card: Card,
+  trigger: string,
+  messageId: string,
+): Promise<number | undefined> {
+  if (card.secondfireGate) return card.secondfireGate.expiresAt;
+  if (card.engineExpiresAt) return card.engineExpiresAt;
+  const wait = card.computerProposal
+    ? SECONDFIRE_FREEFALL_EXPIRY_MS
+    : approvalCardExpires(trigger)
+      ? unattendedApprovalExpireAfterMs()
+      : undefined;
+  if (wait === undefined) return;
+  const message = await tx.message.findUnique({
+    where: { id: messageId },
+    select: { createdAt: true },
+  });
+  return message ? message.createdAt.getTime() + wait : undefined;
 }
 
 // A card can outlive a change of computer or company. Check again in the
@@ -101,12 +115,13 @@ export function forAnswer(
         (!isSecondfirePilot() || Boolean(card.secondfireGate) || toolRequiresApproval(name, false))
       );
     },
-    async valid(effect: Effect & { createdAt?: Date }) {
-      // The owner can still stop a proposal of the screen, which acts on nothing.
-      const stops = answer === "deny" && Boolean(computer);
-      if (!input.expired && !stops && pastDeadline(card, run.trigger, effect.createdAt))
-        return false;
+    async valid(effect: Effect) {
+      // A late no only stops what is already over.
       if (answer === "deny") return true;
+      if (isSecondfirePilot()) {
+        const ends = await deadline(tx, card, run.trigger, input.messageId);
+        if (ends !== undefined && Date.now() >= ends) return false;
+      }
       // A card asked under an earlier Pilot activation grants nothing. The lock
       // keeps the activation until this answer commits.
       const sensitive = freefallOnceOnly(effect.kind);

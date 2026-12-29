@@ -1,10 +1,11 @@
 import type { ConnectorTool } from "@secondfire/adapter-kit";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { UNAVAILABLE_TOOL } from "../../../mcp/mcp-connector.tool-definition.js";
 import { composioSessionToolBatch } from "../../../providers/integration/composio/composio-batch.js";
 import { declaredRead } from "../../../routines/routine-watch.js";
 import type { RunContext } from "../../assembly/run-context.js";
 import type { ToolCall } from "../run-tool-gate.js";
-import { notifyApproval } from "./card.js";
+import { cardDeadline, notifyApproval } from "./card.js";
 import { mandatoryActions, waitNote, withWaitNote } from "./mandatory-actions.js";
 
 beforeEach(() => vi.stubEnv("SECONDFIRE_PILOT", "1"));
@@ -17,12 +18,20 @@ const tool = (fields: Partial<ConnectorTool>): ConnectorTool => ({
   ...fields,
 });
 
-function context(trigger: string, locale: string, send = vi.fn(async () => undefined)) {
+function context(
+  trigger: string,
+  locale: string,
+  timezone: string | null = null,
+  send = vi.fn(async () => undefined),
+) {
   const bot = { id: "bot-1", name: "Officina", userId: "user-1", notifyOnFinish: true };
   const thread = { id: "thread-1", groupId: null, memberUserId: "user-1" };
   const run = { spaceId: "space-1", userId: "user-1", botId: "bot-1", threadId: "thread-1" };
   const prisma = {
-    user: { findUnique: async () => ({ locale }), findFirst: async () => ({ id: "user-1" }) },
+    user: {
+      findUnique: async () => ({ locale, timezone }),
+      findFirst: async () => ({ id: "user-1" }),
+    },
     bot: { findFirst: async () => ({ ...bot, thread }), findUnique: async () => bot },
     run: { findFirst: async () => ({ bot, thread }) },
     thread: {
@@ -75,19 +84,55 @@ it("names each kind once for a group and flags entries that name nothing", () =>
   expect(asked("GMAIL_FETCH_EMAILS", "SLACK_SEND_MESSAGE")).toEqual([]);
 });
 
+it("takes a small change in a group only when nothing beside it can change it", () => {
+  const batch = composioSessionToolBatch("COMPOSIO_MULTI_EXECUTE_TOOL")!;
+  const draft = { tool_slug: "GMAIL_CREATE_EMAIL_DRAFT", arguments: { subject: "Hi" } };
+  const asked = (args: Record<string, unknown>) => mandatoryActions("group", tool({ batch }), args);
+  expect(asked({ tools: [draft], thought: "…", session_id: "s-1" })).toEqual([]);
+  expect(asked({ tools: [{ ...draft, account: "ca_1" }] })).toEqual([]);
+  expect(asked({ tools: [{ ...draft, custom_auth: {} }] })).toEqual(["unlisted"]);
+  expect(asked({ tools: [draft], account: "instant_account" })).toEqual(["unlisted"]);
+});
+
+it("asks nothing for the stand-in of a server that did not answer", () => {
+  const route = { connectorId: "mcp", resourceId: "server-1", toolName: UNAVAILABLE_TOOL };
+  const standIn = tool({ name: "mcp__gmail__unavailable", route });
+  expect(mandatoryActions(standIn.name, standIn, {})).toEqual([]);
+});
+
 it("keeps a send that calls itself a read out of pages and routine checks", () => {
   expect(declaredRead(tool({ name: "mcp__office__send_email", readOnly: true }))).toBe(false);
   expect(declaredRead(tool({ name: "mcp__office__get_email", readOnly: true }))).toBe(true);
+  // For a known app only a listed read passes, whatever the connector says.
+  expect(declaredRead(tool({ name: "mcp__stripe__fetch_node", readOnly: true }))).toBe(false);
+  expect(declaredRead(tool({ name: "mcp__stripe__list_invoices", readOnly: true }))).toBe(true);
 });
 
-it("states the wait in the configured length and only when nobody is watching", async () => {
-  const { ctx } = context("routine", "it");
-  vi.stubEnv("UNATTENDED_APPROVAL_EXPIRE_AFTER_MS", String(2 * 60 * 60_000));
-  expect(await waitNote(ctx, ["delete_email", "paid_request"])).toBe(
-    "Questo lavoro aspetta il tuo sì per eliminare un’email, fare un pagamento. Se nessuno risponde entro 2 ore, l’azione viene rifiutata.",
+const NINE = Date.UTC(2030, 0, 15, 20, 45);
+
+it("states the deadline on the person's own clock and only when the card has one", async () => {
+  const rome = context("routine", "it", "Europe/Rome").ctx;
+  expect(await waitNote(rome, ["delete_email", "paid_request"], NINE)).toBe(
+    "Questo lavoro aspetta il tuo sì per eliminare un’email, fare un pagamento. Scadenza: 15 gennaio alle ore 21:45. Dopo, l’azione viene rifiutata.",
   );
-  expect(await waitNote(ctx, [])).toBeUndefined();
-  expect(await waitNote(context("user", "it").ctx, ["delete_email"])).toBeUndefined();
+  for (const zone of [null, "Not/AZone"])
+    expect(await waitNote(context("routine", "it", zone).ctx, ["send_email"], NINE)).toContain(
+      "20:45 UTC",
+    );
+  expect(await waitNote(rome, [], NINE)).toBeUndefined();
+  expect(await waitNote(rome, ["delete_email"], undefined)).toBeUndefined();
+});
+
+it("gives an unattended card one deadline, on a whole minute", () => {
+  vi.stubEnv("UNATTENDED_APPROVAL_EXPIRE_AFTER_MS", String(2 * 60 * 60_000));
+  const before = Date.now();
+  const ends = cardDeadline(context("routine", "it").ctx, {})!;
+  expect(ends % 60_000).toBe(0);
+  expect(ends - before).toBeGreaterThanOrEqual(2 * 60 * 60_000);
+  expect(ends - before).toBeLessThan(2 * 60 * 60_000 + 61_000);
+  expect(cardDeadline(context("user", "it").ctx, {})).toBeUndefined();
+  vi.stubEnv("SECONDFIRE_PILOT", "");
+  expect(cardDeadline(context("routine", "it").ctx, {})).toBeUndefined();
 });
 
 it("keeps the note apart from the email it is about", () => {
@@ -104,12 +149,11 @@ it("keeps the note apart from the email it is about", () => {
 it("puts the same words in the notification", async () => {
   vi.stubEnv("SECONDFIRE_PILOT", "");
   const { ctx, send } = context("routine", "en");
-  await notifyApproval(ctx, { name: "send_email", args: {} } as ToolCall, {
-    mandatoryActions: ["send_email"],
-  });
+  const card = { mandatoryActions: ["send_email"] };
+  await notifyApproval(ctx, { name: "send_email", args: {} } as ToolCall, card, "message-1", NINE);
   expect(send).toHaveBeenCalledWith(
     expect.objectContaining({
-      body: "This work is waiting for your yes to send an email. If nobody answers within 30 minutes, the action is refused.",
+      body: expect.stringMatching(/yes to send an email\. Deadline: January 15 at 8:45\sPM UTC\./),
     }),
     expect.anything(),
   );

@@ -2024,10 +2024,10 @@
       "context": "an empty Home tile",
       "translation": "when needed"
     },
-    "kwMsME": {
-      "message": "This work is waiting for your yes to {action}. If nobody answers within {time}, the action is refused.",
+    "wC9-fZ": {
+      "message": "This work is waiting for your yes to {action}. Deadline: {time}. After that, the action is refused.",
       "context": "Mandatory confirmation",
-      "translation": "This work is waiting for your yes to {action}. If nobody answers within {time}, the action is refused."
+      "translation": "This work is waiting for your yes to {action}. Deadline: {time}. After that, the action is refused."
     },
     "grbJpt": {
       "message": "send an email",
@@ -2079,10 +2079,10 @@
       "context": "Mandatory confirmation",
       "translation": "remove an MCP server"
     },
-    "ma0dHj": {
-      "message": "run an action Secondfire cannot identify",
+    "255_gc": {
+      "message": "run an action in a connected app",
       "context": "Mandatory confirmation",
-      "translation": "run an action Secondfire cannot identify"
+      "translation": "run an action in a connected app"
     },
     "B-bdFG": {
       "message": "Allow these {count} actions?",
@@ -7175,10 +7175,10 @@
       "context": "an empty Home tile",
       "translation": "quando serve"
     },
-    "kwMsME": {
-      "message": "This work is waiting for your yes to {action}. If nobody answers within {time}, the action is refused.",
+    "wC9-fZ": {
+      "message": "This work is waiting for your yes to {action}. Deadline: {time}. After that, the action is refused.",
       "context": "Mandatory confirmation",
-      "translation": "Questo lavoro aspetta il tuo sì per {action}. Se nessuno risponde entro {time}, l’azione viene rifiutata."
+      "translation": "Questo lavoro aspetta il tuo sì per {action}. Scadenza: {time}. Dopo, l’azione viene rifiutata."
     },
     "grbJpt": {
       "message": "send an email",
@@ -7230,10 +7230,10 @@
       "context": "Mandatory confirmation",
       "translation": "rimuovere un server MCP"
     },
-    "ma0dHj": {
-      "message": "run an action Secondfire cannot identify",
+    "255_gc": {
+      "message": "run an action in a connected app",
       "context": "Mandatory confirmation",
-      "translation": "eseguire un’azione che Secondfire non riconosce"
+      "translation": "eseguire un’azione in un’app collegata"
     },
     "B-bdFG": {
       "message": "Allow these {count} actions?",

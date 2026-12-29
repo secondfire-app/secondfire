@@ -69,6 +69,7 @@ describe("web push", () => {
     const notice = (block: object) => pendingNotice({ id: "q", blocks: [block] });
     const deadline = Date.now() + 600000;
     expect(notice({ ...ask, engineExpiresAt: deadline })?.deadline).toBe(deadline);
+    expect(notice({ ...ask, secondfireGate: { expiresAt: deadline } })?.deadline).toBe(deadline);
     expect(
       notice({
         kind: "tool_question",

@@ -77,8 +77,8 @@ import { publishNarrationBeforeAsk } from "../lifecycle/run-progress.js"; // SEC
 import { scheduleHeldPendingSteering } from "../lifecycle/secondfire-pending-steering.js"; // SECONDFIRE: single-turn-chat
 import { locationInputRefusal, refusal } from "../turn/tool-refusal.js";
 import { connectorReads, personalActionsInScope } from "./connector-reads.js";
-import { approvalBlock, notifyApproval } from "./freefall/card.js"; // SECONDFIRE: command-lab
-import { refuseUnshowable } from "./freefall/complete-card.js"; // SECONDFIRE: command-lab
+import { approvalBlock, cardDeadline, notifyApproval } from "./freefall/card.js"; // SECONDFIRE: command-lab
+import { refuseChanged, refuseUnshowable } from "./freefall/complete-card.js"; // SECONDFIRE: command-lab
 import * as mandatory from "./freefall/mandatory-actions.js"; // SECONDFIRE: command-lab
 import { refuseUnreadCall } from "./interrupted-actions/secondfire-interrupted-actions.js"; // SECONDFIRE: interrupted-actions
 import { writeReachesCommandControlFile } from "./run-file-links.js";
@@ -331,9 +331,7 @@ export async function gateToolCall(
   const macRead = await macReadGate(ctx, name, args, approvalResolved); // SECONDFIRE: mac-reads
   if (macRead) ({ args, effectRequest } = macRead); // SECONDFIRE: mac-reads
   // SECONDFIRE: command-lab
-  const mandatoryActions = mandatory.mandatoryActions(name, connectorTool, args, (action) =>
-    Boolean(declaredReadOnlyFor(action ?? approvalName) || vettedReadFor(action ?? approvalName)),
-  );
+  const mandatoryActions = mandatory.mandatoryActions(name, connectorTool, args);
   const freefallOnce = mandatoryActions.length > 0;
   const freefallState = await freefallGate.forRequest(
     ctx,
@@ -775,6 +773,8 @@ export async function gateToolCall(
         if (refused) return { result: await call.finish(refused) };
       }
       if (freefall) await freefallGate.setFreefallRedirect(ctx, false); // SECONDFIRE: command-lab
+      const changed = await refuseChanged(ctx, call, card); // SECONDFIRE: command-lab
+      if (changed) return { result: changed }; // SECONDFIRE: command-lab
     }
   } else if (needsApproval && applied) {
     const unshowable = await refuseUnshowable(ctx, call, card); // SECONDFIRE: command-lab
@@ -892,6 +892,7 @@ function requestApproval(ctx: RunContext, call: ToolCall, card: ApprovalCardOpti
 async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalCardOptions) {
   const { deps, run, runId, bot } = ctx; // SECONDFIRE: command-lab
   const { name, executionId, applied } = call;
+  const expiresAt = cardDeadline(ctx, card); // SECONDFIRE: command-lab
   if (!(await renewRunLease(deps, runId, ctx.workerId, ctx.fence))) {
     // Another worker owns the run now; exit without leaving a local pause card.
     return pauseForApproval(ctx);
@@ -918,10 +919,10 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
         trigger: run.trigger,
         runId,
         effectId: applied!.effect.id,
-        expireAfterMs: freefallGate.freefallExpiryMs(card.freefallProposal), // SECONDFIRE: command-lab
+        expiresAt, // SECONDFIRE: command-lab
       });
     },
-    blocks: [await approvalBlock(ctx, call, card)], // SECONDFIRE: command-lab
+    blocks: [await approvalBlock(ctx, call, card, expiresAt)], // SECONDFIRE: command-lab
   });
   // Lost the lease. Pausing without a card would strand the run.
   if (!paused) {
@@ -935,6 +936,6 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
     );
   await enqueueSteeringContinuation(deps, paused.continuationRunId);
   await reportBotMessageWait(deps, run, bot, `approve ${name}`, ctx.attempt.id);
-  await notifyApproval(ctx, call, card, paused.messageId); // SECONDFIRE: command-lab
+  await notifyApproval(ctx, call, card, paused.messageId, expiresAt); // SECONDFIRE: command-lab
   return pauseForApproval(ctx);
 }

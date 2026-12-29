@@ -15,24 +15,29 @@ Three of them also exist in connected apps, under names the app chooses: sending
 - **Mail:** Gmail, Outlook, Fastmail, Zoho Mail, Inbox Zero, Resend, SendGrid, Mailgun, Postmark, Mailchimp, Klaviyo.
 - **Payments:** Stripe, PayPal, Square, Shopify.
 
-For each of them the product keeps the names of its operations in four lists:
+For these apps **everything asks**, with two exceptions:
 
-| List                                                    | What happens                                                                                            |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Sends mail, deletes mail, or pays, charges and refunds  | Always asks, even when the connection calls it a read                                                   |
-| Changes labels or folders (`moves`)                     | Asks when the email goes to the trash, to spam or to a folder the server cannot tell from its id        |
-| Reads and searches (`reads`)                            | Asks nothing more than before                                                                           |
-| Harmless changes, such as drafts and labels (`changes`) | Asks nothing more than before, unless an argument such as `notify_customer` tells it to write to people |
+- **Listed reads** (`app-reads.ts`). A name passes only when it is a reading verb and one object that the app's public API reads, such as `list_invoices`, or one of a few full names. A tool that runs a query, a document or a request written by the bot is not a read, unless its provider promises to refuse writes. Shopify's `graph_ql_read_query` passes and its `graph_ql_query` asks.
+- **A short list of small changes** (`app-changes.ts`), below. Each one has a link to the provider's page and the only parameters it may carry. Another parameter, a value of another type, or arguments the server cannot read all ask.
 
-**An operation in none of the lists asks**, unless the connection or the product's own catalog declares it a read. This is on purpose: an app can add an operation at any time. Changes that could send, delete or pay later are left out of the lists, so they ask: mail rules, forwarding, account and key settings, generic API calls, and orders or invoices whose effect depends on the account.
+An operation the lists do not name asks, even when the connection declares it a read. The operations that send, delete or pay (`secondfire-app-operations.ts`) stay listed so that the card can say what it is about. They come first, so no other list can let them pass.
 
-Names are compared as a set of words (`operationKey`). The order of the words, capital letters, separators, plurals and the app's own name as a prefix make no difference: `GMAIL_SEND_EMAIL`, `gmail-send-email` and `email.send` are the same operation.
+| App        | Small changes that ask nothing more than before                                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Gmail      | Create a draft; star, mark as read or important, archive, add or remove a label by its id; create a label                    |
+| Outlook    | Create a draft, a draft reply or a draft forward; mark as read, flag, set categories or importance; move to archive or inbox |
+| Zoho Mail  | Create a draft; mark as read or unread, flag, add or remove labels                                                           |
+| Inbox Zero | Create a draft                                                                                                               |
+
+The other mail apps and all the payment apps have none.
+
+Capital letters, separators and the app's own name as a prefix make no difference: `GMAIL_SEND_EMAIL`, `gmail-send-email` and `email.send` are the same operation. To find a send, a deletion or a payment the server also ignores the order of the words and plurals. To let an operation pass it compares the words in their order, so an unusual spelling can only ask more.
 
 ### In any other app
 
 There is no list, so only the name can tell:
 
-- **Sends mail:** it says send, reply or forward, and mail or email. A draft does not count.
+- **Sends mail:** it says send, and mail or email, or it says reply or forward, and mail or email, and not draft. A name such as `send_email_draft` counts.
 - **Deletes mail:** it says delete, trash, destroy or purge, and mail or email, and does not name something else, such as a label, a template or a draft.
 - **Pays:** the operation, or the last step of its path, begins with pay, buy, purchase, charge or refund.
 - A name that begins as a read, such as `get` or `search`, does not count, unless it joins two steps, as in `find_and_send_email`.
@@ -43,8 +48,10 @@ The app comes from the connection the server resolved, or from the action's path
 
 ## What the card shows
 
-The person sees everything the yes covers, or nobody is asked:
+The card shows the arguments the bot sent and what the server adds about the account and the email. When the server knows that something is missing, it refuses and nobody is asked:
 
+- **The account.** The card names the connected account the action uses, as its owner named it in the settings. In a group each action has its own. When the server knows of no connected account, the card carries none.
+- **An email named only by its code**, such as a draft. The server reads it with the same account and shows recipients, subject, text and the names of the attachments. Of an Outlook email it says only that there are attachments. It can do so for sending a draft and forwarding a message with Gmail and Outlook through Composio.
 - The card of a group names every action, each with its own arguments: recipients, subject, amount, what is deleted.
 - When it does not fit in the card, only the text of a message is shortened, and the card says how many characters of how many it shows. Recipients, subjects, amounts and identifiers are never cut.
 - Web and desktop show the whole card above its buttons, without **Show all**. Only in the layout of a single email can a long text open with **Show more**.
@@ -54,15 +61,20 @@ The server refuses the request before asking, and tells the bot how to send it a
 - the rest still does not fit in the card, 4,000 characters for a connected app. The bot is told to split it;
 - an entry of a group does not name its action;
 - an entry of a group runs another group;
-- the arguments cannot be read, or an email arrives as one encoded block that hides its recipients.
+- the arguments cannot be read, or an email arrives as one encoded block that hides its recipients;
+- a group carries a field beside its actions, their arguments and their account that the server does not know;
+- an account is chosen and the server cannot name it, or two accounts of the app have the same name;
+- an email is sent and the card could not say who receives it and what it says. The bot is told to send it with the full data. This includes a reply that does not name its recipients, and a campaign or an invoice sent by its id.
 
 A connection that checks the path of each action also refuses a group when it cannot verify one of them.
 
-The card shows the arguments the bot sent. When an operation takes only an identifier, such as `send_draft` or `delete_message`, the card shows that identifier and not the email behind it.
+After the yes the server reads the account and the email again. If they are not the ones on the card, or cannot be read any more, nothing is sent and the bot has to ask again. A change in the instant between that check and the send is not seen.
+
+Outside these cases the card shows an identifier as it is, for example the code of a message to delete.
 
 ## Where it applies
 
-Chats, group chats, routines and other unattended work use the same gate. **Never ask**, an **Always allow** rule and automatic review do not skip it. The card offers no permanent yes. A routine's own check and a page's data source run without a card, so they cannot use these actions, nor the unlisted operations of a known app.
+Chats, group chats, routines and other unattended work use the same gate. **Never ask**, an **Always allow** rule and automatic review do not skip it. The card offers no permanent yes. A routine's own check and a page's data source run without a card, so with a known app they can use only its listed reads.
 
 For an MCP server known only by its address, settings see the tool's name alone and may still store an **Always allow**. The gate ignores it.
 
@@ -78,10 +90,12 @@ No migration is needed.
 
 ## Unattended work
 
-- **The card** says what the work is waiting for, and that the action is refused if nobody answers in time.
+- **The card** says what the work is waiting for and until what time, in the person's time zone, or in UTC when it is unknown. After that time the action is refused.
 - **The notification** says the same, if the person's notification settings let it through. When the chat's data is restricted it only invites the person to open the chat.
-- **The wait** is 30 minutes unless the installation sets `UNATTENDED_APPROVAL_EXPIRE_AFTER_MS`. Pilot's proposals for the computer have their own, shorter wait, also in a chat. Any other card in a normal chat has no deadline, so it carries no such line.
-- **After the deadline** the server refuses any answer, even when the job that closes the card has not run yet.
+- **The wait** is 30 minutes, rounded up to the next whole minute, unless the installation sets `UNATTENDED_APPROVAL_EXPIRE_AFTER_MS`. Pilot's proposals for the computer have their own, shorter wait, also in a chat. Any other card in a normal chat has no deadline, so it carries no such line.
+- **One time.** It is decided once, when the card is made. The card, the notification, the job that closes the card and the server that takes the answer all use it.
+- **After the deadline** the server refuses a yes, even when the job that closes the card has not run yet. A no is still taken: it only stops what is already over.
+- **A card of an older version** does not carry its time. The server counts the wait from the moment the card was posted. The job already scheduled for it can close it a moment earlier or later.
 
 ## What the server does not recognize
 
@@ -90,20 +104,29 @@ These are accepted limits. The ordinary approval settings still apply, and a sav
 - Apps outside the list whose operation names do not say what they do, such as `run` or `execute_action`, or say it in another language. This includes automation services that send mail or pay for someone else.
 - Generic API calls outside the known apps. The server judges the operation, not the request inside it.
 - Code and shell commands, including an app provider's remote workbench, that reach a mail or payment service themselves.
-- Messages in chat apps, text messages from apps outside the list, calendar invitations and payment links. They are not among the ten actions.
+- Messages in chat apps, and text messages, calendar invitations and payment links from apps outside the list. They are not among the ten actions.
 - What an app does later by itself, such as an automation that writes to a person just added to a list.
 - A click in a browser or on a computer screen. Pilot has its own rules for those.
 
 **Always ask** on a connection covers the calls that follow that connection's settings. It does not control code the bot writes.
 
-A known app can also ask more than needed: a new read that nobody declared, or a move to a folder the server knows only by its id.
+## What asks more than before
+
+Choosing few exceptions has a cost. With a known app these ask each time, and an **Always allow** no longer covers them:
+
+- creating or moving an Outlook calendar event, or adding a contact;
+- updating a Stripe customer, creating a PayPal or Stripe invoice, editing a Shopify product;
+- preparing a newsletter, a template or a contact list in Mailchimp, Klaviyo or SendGrid;
+- changing a draft that exists, or moving an email to a folder of one's own;
+- a read with an unusual name, or a new one nobody listed.
 
 ## Add an app or an operation
 
 1. Put the app, its other names and the operations that send, delete or pay in `packages/core/src/computers/secondfire-app-operations.ts`.
-2. Put its reads and harmless changes in `safe-mail-operations.ts` or `safe-payment-operations.ts`, in `packages/adapters/src/runs/tools/freefall/`. Take the names from the app's public reference. When in doubt leave the operation out: it asks.
-3. Run the tests. One of them reads every list, so a name in two lists fails.
+2. Put the objects it lets a tool read in `app-reads.ts`, in `packages/adapters/src/runs/tools/freefall/`. Take them from the app's public reference.
+3. Add a small change to `app-changes.ts` only when people use it often and the provider's page shows that it sends, deletes, pays and shares nothing. Link the page and list the parameters it may carry. For an app that moves money, add none. When in doubt leave it out: it asks.
+4. Add the everyday uses, written by hand, to `app-operations.test.ts`. Its invented names must keep asking.
 
 ## Tests
 
-`pnpm exec vitest run packages/core/src/computers/secondfire-mandatory-actions.test.ts packages/adapters/src/runs/tools/freefall packages/adapters/src/runs/executor/executor-readonly-approval.test.ts apps/web/src/components/messages/secondfire-ask-detail.test.tsx` and `pnpm test:integration --spec=secondfire-freefall-rules`.
+`pnpm exec vitest run packages/core/src/computers/secondfire-mandatory-actions.test.ts packages/adapters/src/runs/tools/freefall packages/adapters/src/runs/executor/executor-readonly-approval.test.ts packages/adapters/src/approvals apps/web/src/components/messages/secondfire-ask-detail.test.tsx` and `pnpm test:integration --spec=secondfire-freefall-rules`.

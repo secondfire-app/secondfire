@@ -1,7 +1,7 @@
 /**
- * The apps whose operations Secondfire knows, and what each operation does when a person must
- * confirm it every time. The harmless operations are listed in
- * `packages/adapters/src/runs/tools/freefall/safe-*-operations.ts`; one in neither list asks too.
+ * The apps whose operations Secondfire knows, and which of them send, delete or pay, so that the
+ * card can say it. Everything else asks too, except the reads and the few small changes in
+ * `packages/adapters/src/runs/tools/freefall/app-reads.ts` and `app-changes.ts`.
  * Names come from the apps' public API references, their own MCP servers and the public catalogs of
  * the connectors that serve them. Word order, case, separators and the app's own name do not matter.
  */
@@ -11,8 +11,6 @@ export interface AppOperations {
   send_email?: readonly string[];
   delete_email?: readonly string[];
   paid_request?: readonly string[];
-  /** Changes labels or folders, so its arguments say whether the email lands in the trash. */
-  moves?: readonly string[];
 }
 
 const words = (text: string): readonly string[] => text.trim().split(/\s+/);
@@ -52,10 +50,6 @@ export const KNOWN_APPS: Readonly<Record<string, AppOperations>> = {
       mark_message_spam mark_thread_spam apply_sensitive_message_label
       apply_sensitive_thread_label
     `),
-    moves: words(`
-      add_label_to_email modify_labels batch_modify_messages modify_thread_labels
-      messages_modify threads_modify label_message label_thread update_message_labels
-    `),
   },
   outlook: {
     aliases: words("microsoft_outlook outlook"),
@@ -66,24 +60,17 @@ export const KNOWN_APPS: Readonly<Record<string, AppOperations>> = {
       delete_mail_folder delete_me_mail_folder_child_folder
       delete_me_mail_folder_child_folder_permanently delete_user_mail_folder_permanently
     `),
-    moves: words(`
-      move_message move_message_from_folder move_message_from_child_folder
-      batch_move_messages move_email_to_folder move_mail_folder
-    `),
   },
   fastmail: {
     aliases: words("fastmail fast_mail"),
-    moves: words("update_email"),
   },
   zoho_mail: {
     aliases: words("zoho_mail zohomail"),
     send_email: words("messages_send_email messages_reply_to_email"),
     delete_email: words("messages_delete_email folders_delete_folder"),
-    moves: words("messages_update_emails messages_update_messages"),
   },
   inbox_zero: {
     aliases: words("inbox_zero inboxzero"),
-    moves: words("change_mail"),
   },
   resend: {
     aliases: words("resend"),
@@ -92,7 +79,6 @@ export const KNOWN_APPS: Readonly<Record<string, AppOperations>> = {
       reply_to_inbox_thread_email forward_inbox_thread_email retry_automation_run
     `),
     delete_email: words("remove_inbox_thread remove_inbox"),
-    moves: words("update_inbox_thread add_inbox_thread_labels set_inbox_thread_labels"),
   },
   sendgrid: {
     aliases: words("sendgrid send_grid"),

@@ -85,7 +85,7 @@ export function pendingNotice(row: { id: string; blocks: unknown }): Notice | un
           block.kind === "tool_question"
             ? Date.parse(block.expiresAt)
             : block.kind === "ask"
-              ? block.engineExpiresAt
+              ? (block.secondfireGate?.expiresAt ?? block.engineExpiresAt)
               : undefined,
       };
   }

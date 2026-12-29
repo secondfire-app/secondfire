@@ -7,6 +7,35 @@ type Shape = Pick<ToolBatch, "items" | "action" | "arguments" | "acceptsSingle">
 interface GroupEntry {
   action: string;
   args: unknown;
+  /** The account the entry chose, as the connector knows it. */
+  account?: unknown;
+}
+
+/** What a group can carry beside its entries without changing what they do. */
+const NOTES = new Set(
+  `thought sync_response_to_workbench session_id current_step current_step_metric next_step
+   memory`.split(/\s+/),
+);
+
+/**
+ * Whether the group, or one entry, carries something the card cannot explain. A field beside the
+ * arguments can choose another account or another way to run.
+ */
+export function strayFields(shape: Shape, args: Record<string, unknown>): boolean {
+  const known = new Set([shape.action, shape.arguments, "account"]);
+  const value = args[shape.items];
+  return (
+    Object.entries(args).some(
+      ([key, item]) => key !== shape.items && item !== undefined && !NOTES.has(key),
+    ) ||
+    [value]
+      .flat()
+      .some(
+        (item) =>
+          isRecord(item) &&
+          Object.entries(item).some(([key, own]) => own !== undefined && !known.has(key)),
+      )
+  );
 }
 
 /** An object, or the JSON text of one. */
@@ -30,6 +59,7 @@ export function groupEntries(shape: Shape, args: Record<string, unknown>): Group
     return {
       action: typeof action === "string" ? action.trim() : "",
       args: entry[shape.arguments],
+      account: entry.account,
     };
   });
 }

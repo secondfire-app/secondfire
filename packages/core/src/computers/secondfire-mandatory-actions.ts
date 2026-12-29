@@ -7,10 +7,13 @@ import { COMMON_OPERATIONS, KNOWN_APPS } from "./secondfire-app-operations.js";
 export type MandatoryAppAction = "send_email" | "delete_email" | "paid_request";
 const KINDS = ["send_email", "delete_email", "paid_request"] as const;
 
-/** An operation as one known app spells it: its keys, from the whole name to its last step. */
-export interface AppOperation {
+/** An operation of one known app. */
+interface AppOperation {
   app: string;
+  /** Loose spellings, from the whole name to its last step, to recognize what a person confirms. */
   keys: readonly string[];
+  /** Exact spellings, words in order, to recognize what may pass without asking. */
+  names: readonly string[];
 }
 
 const words = (text: string): ReadonlySet<string> => new Set(text.trim().split(/\s+/));
@@ -34,13 +37,17 @@ function named(name: string): { app?: string; action: string } {
   return server ? { app: server[1], action: server[2]! } : { action: name };
 }
 
-const singular = (word: string) =>
-  /[^s]s$/.test(word) && word.length > 3 ? word.slice(0, -1) : word;
+const singular = (word: string) => {
+  if (word.length < 4 || !/[^s]s$/.test(word)) return word;
+  if (/[^aeiou]ies$/.test(word)) return `${word.slice(0, -3)}y`;
+  return word.slice(0, /(?:ss|x|ch|sh)es$/.test(word) ? -2 : -1);
+};
 const ALIASES = Object.entries(KNOWN_APPS).map(([app, { aliases }]) => ({
   app,
   aliases: aliases.map((alias) => alias.split("_").map(singular)),
 }));
 const FILLER = words("a an the me user v1 v2 v3 rest mcp tool installed");
+const ARTICLES = words("a an the all my");
 
 const at = (tokens: readonly string[], part: readonly string[], index: number) =>
   part.every((word, offset) => tokens[index + offset] === word);
@@ -70,18 +77,47 @@ function appsIn(name: string | undefined, prefixOnly = false): string[] {
   ).map(({ app }) => app);
 }
 
-const listed = new Map<string, ReadonlyMap<string, MandatoryAppAction | "moves">>();
+/**
+ * The words of an operation in their order, without its app's name in front. Nothing else is
+ * dropped but articles, so a word nobody expected is a different operation.
+ */
+export function operationName(name: string, app: string): string {
+  let tokens = split(name).map(singular);
+  for (const alias of ALIASES.find((known) => known.app === app)?.aliases ?? [])
+    if (tokens.length > alias.length && at(tokens, alias, 0)) tokens = tokens.slice(alias.length);
+  return tokens.filter((word) => !ARTICLES.has(word)).join(" ");
+}
+
+const READ_METHODS = words("get list search retrieve");
 
 /**
- * What the lists say an operation does, when a person must confirm it every time. "moves" changes
- * labels or folders, so its arguments decide.
+ * A gateway's path names the app, sometimes an account of it, then the operation. A step that
+ * could be an action is no account. A last step that is only a reading verb comes first, so
+ * `messages.list` reads `list messages`; without the dots "tag lists" would read as a read.
  */
-export function listedAs(app: string, key: string): MandatoryAppAction | "moves" | undefined {
+function exactNames(path: readonly string[], app: string): string[] {
+  const at = path.findIndex((step) => appsIn(step, true).includes(app));
+  const spelled = (steps: readonly string[]) => {
+    const method = steps.at(-1)!.toLowerCase();
+    const ordered =
+      steps.length > 1 && READ_METHODS.has(method) ? [method, ...steps.slice(0, -1)] : steps;
+    return operationName(ordered.join("."), app);
+  };
+  if (at < 0 || at === path.length - 1) return [spelled(path.slice(Math.max(at, 0)))];
+  const own = path.slice(at + 1);
+  const account = own.length > 1 && !split(own[0]!).some((word) => ACTS.has(word));
+  return [spelled(own), ...(account ? [spelled(own.slice(1))] : [])];
+}
+
+const listed = new Map<string, ReadonlyMap<string, MandatoryAppAction>>();
+
+/** What the lists say an operation does, when a person must confirm it every time. */
+export function listedAs(app: string, key: string): MandatoryAppAction | undefined {
   let keys = listed.get(app);
   if (!keys) {
     const own: AppOperations = KNOWN_APPS[app]!;
-    const entries = ([...KINDS, "moves"] as const).flatMap((kind) =>
-      [...(kind === "moves" ? [] : COMMON_OPERATIONS[kind]), ...(own[kind] ?? [])].map(
+    const entries = KINDS.flatMap((kind) =>
+      [...COMMON_OPERATIONS[kind], ...(own[kind] ?? [])].map(
         (name) => [operationKey(name, app), kind] as const,
       ),
     );
@@ -110,6 +146,7 @@ export function appOperations(name: string, app?: string): AppOperation[] {
     app: known,
     // A path can carry account names before the operation, so each shorter ending counts too.
     keys: path.map((_, index) => operationKey(path.slice(index).join("."), known)),
+    names: exactNames(path, known),
   }));
 }
 
@@ -163,7 +200,7 @@ export function guessedAppAction(name: string): MandatoryAppAction | undefined {
 /**
  * What the name alone says a person must confirm every time, for what is decided without a call,
  * such as whether a permanent rule can be saved. The gate also reads the arguments and asks for
- * the operations of a known app that no list names.
+ * everything else a known app does, except its listed reads and small changes.
  */
 export function mandatoryAppAction(name: string, app?: string): MandatoryAppAction | undefined {
   const known = appOperations(name, app);
