@@ -128,10 +128,10 @@ function withAdded(
   });
   if (!batch) return joined(args, extra[0]!);
   const value = args[batch.items];
-  const items = [value].flat().map((item: Fields, index) => ({
-    ...item,
-    [batch.arguments]: joined(item[batch.arguments], extra[index]!),
-  }));
+  const items = [value].flat().map((item, index) => {
+    const entry = asRecord(item) ?? {};
+    return { ...entry, [batch.arguments]: joined(entry[batch.arguments], extra[index]!) };
+  });
   return { ...args, [batch.items]: Array.isArray(value) ? items : items[0] };
 }
 
