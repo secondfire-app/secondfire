@@ -134,6 +134,72 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
     }
   });
 
+  it("bases Home suggestions on available connections and bot assignments, never on a name", async () => {
+    const { userId, spaceId, botId } = identity;
+    const source = {
+      userId,
+      spaceId,
+      connectorId: "test",
+      displayName: "Gmail",
+      status: "connected",
+    };
+    const empty = { mail: false, calendar: false, invoices: false };
+    const router = createRouter({
+      prisma,
+      env: {},
+      connectors: { managed: (id: string) => (id === "test" ? {} : undefined) },
+      mcpOAuth: { summaryFor: async () => ({ status: "connected" }) },
+    } as unknown as RouterDeps);
+    const read = (id = botId) =>
+      runAsTenant(owner, () =>
+        createRouterClient(router, { context: { actor: owner } }).dashboard.homeSources({
+          botId: id,
+        }),
+      );
+    try {
+      vi.stubEnv("SECONDFIRE_PILOT", "1");
+      await system.connection.createMany({
+        data: [
+          { ...source, provider: "other" },
+          { ...source, userId: member.userId, provider: "gmail" },
+          { ...source, provider: "googlecalendar", status: "revoked" },
+          { ...source, provider: "quickbooks", connectorId: "missing" },
+        ],
+      });
+      await expect(read()).resolves.toEqual(empty);
+      await system.connection.create({ data: { ...source, provider: "googlecalendar" } });
+      await expect(read()).resolves.toEqual({ ...empty, calendar: true });
+      const mail = await system.mcpServer.create({
+        data: {
+          userId,
+          spaceId,
+          slug: "inbox",
+          name: "Post",
+          transport: "http",
+          endpoint: "https://gmailmcp.googleapis.com/mcp/v1",
+          allBots: false,
+        },
+      });
+      await expect(read()).resolves.toEqual({ ...empty, calendar: true });
+      const assigned = await system.botMcpServer.create({
+        data: { spaceId, userId, serverId: mail.id, botId, allowAllTools: true },
+      });
+      await expect(read()).resolves.toEqual({ ...empty, calendar: true, mail: true });
+      await system.botMcpServer.update({
+        where: { id: assigned.id },
+        data: { allowAllTools: false, allowedTools: ["send_message"] },
+      });
+      await expect(read()).resolves.toEqual({ ...empty, calendar: true });
+      await system.connection.updateMany({ where: { spaceId }, data: { status: "revoked" } });
+      await expect(read()).resolves.toEqual(empty);
+      await expect(read(randomUUID())).rejects.toThrow();
+      vi.stubEnv("SECONDFIRE_PILOT", "0");
+      await expect(read()).rejects.toThrow();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("reports real times and active computer leases only on the visible jobs Home asked for", async () => {
     const { threadId, botId, spaceId, userId } = identity;
     const startedAt = new Date(Date.UTC(2026, 0, 12, 14));

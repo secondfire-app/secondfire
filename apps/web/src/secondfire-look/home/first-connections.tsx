@@ -1,6 +1,8 @@
-import type { Bot } from "@secondfire/contracts";
-import { useQuery } from "@tanstack/react-query";
-import { Suspense, useState } from "react";
+import type { Bot, HomeSources } from "@secondfire/contracts";
+import { suggestedTrade } from "@secondfire/core";
+import { skipToken, useQuery } from "@tanstack/react-query";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { z } from "zod";
 import { lazyOverlay } from "../../components/ErrorBoundary";
 import { useLab } from "../../lib/use-lab";
 import { useLookQueries } from "../look-reads";
@@ -9,40 +11,71 @@ const MeetingsDialog = lazyOverlay(() =>
   import("../../pages/shell/meetings/meetings-dialog").then((module) => module.default),
 );
 
-/** Check local setup only. Loading a provider's events needs an explicit calendar visit. */
-export function useFirstConnections(bot: Bot, enabled: boolean) {
+const refresh = {
+  retry: false,
+  refetchOnWindowFocus: "always",
+  refetchOnReconnect: "always",
+} as const;
+const addressSchema = z.email();
+
+/** Only local setup. The first visit must not fetch events, messages or a provider catalog. */
+export function useFirstConnections(bot: Bot | undefined, enabled: boolean, first: boolean) {
   const queries = useLookQueries();
-  const mail = useLab("mail");
-  const calendar = useLab("calendar");
+  const mail = useLab("mail") && enabled;
+  const calendar = useLab("calendar") && enabled;
+  const trade = bot && first ? suggestedTrade(bot.name, bot.description) : undefined;
+  const checkApps =
+    enabled && (trade === "calendar" || trade === "envelope" || trade === "calculator");
   const [dialog, show] = useState<"calendar" | "meetings" | null>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const previous = useRef(false);
+  useEffect(() => {
+    if (previous.current && !dialog) (title.current ?? panel.current)?.focus();
+    previous.current = !!dialog;
+  }, [dialog]);
   const boxes = useQuery({
     ...queries.mail.mailboxes.queryOptions(),
-    enabled: enabled && mail,
-    retry: false,
-    refetchOnWindowFocus: "always",
+    ...refresh,
+    enabled: mail,
   });
   const status = useQuery({
     ...queries.meetingCalendar.status.queryOptions({
-      input: { botId: bot.id, includeConnection: true },
+      input: bot ? { botId: bot.id, includeConnection: true } : skipToken,
     }),
-    enabled: enabled && calendar,
-    retry: false,
-    refetchOnWindowFocus: "always",
+    ...refresh,
+    enabled: calendar,
   });
+  const apps = useQuery({
+    ...queries.dashboard.homeSources.queryOptions({ input: bot ? { botId: bot.id } : skipToken }),
+    ...refresh,
+    enabled: checkApps,
+  });
+  // Keep the last confirmed row through a failed refresh. An explicit disconnection replaces it.
   const address =
-    enabled && mail && boxes.isSuccess
-      ? boxes.data.find((box) => box.botId === bot.id)?.address
+    mail && bot
+      ? addressSchema.safeParse(boxes.data?.find((box) => box.botId === bot.id)?.address).data
       : undefined;
-  const connected =
-    enabled && calendar && status.isSuccess && status.data.available
-      ? status.data.connected
-      : undefined;
+  const connected = calendar && status.data?.available ? status.data.connected : undefined;
+  const waiting = (mail && boxes.isLoading) || (calendar && status.isLoading);
+  const sources: HomeSources | null =
+    waiting || (checkApps && apps.isLoading)
+      ? null
+      : {
+          mail: !!address || !!(checkApps && apps.data?.mail),
+          calendar: !!connected || !!(checkApps && apps.data?.calendar),
+          invoices: !!(checkApps && apps.data?.invoices),
+        };
   return {
     address,
     connected,
-    open: () => show("calendar"),
+    sources,
+    waiting,
+    panel,
+    title,
+    open: () => show(connected ? "meetings" : "calendar"),
     dialog:
-      dialog && connected !== undefined ? (
+      dialog && bot ? (
         <Suspense fallback={null}>
           <MeetingsDialog
             bot={bot}

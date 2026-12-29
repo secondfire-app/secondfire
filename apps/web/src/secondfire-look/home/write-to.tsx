@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Bot, DashboardCardItem } from "@secondfire/contracts";
+import type { Bot, DashboardCardItem, HomeSources } from "@secondfire/contracts";
 import {
   cardTitle,
   firstJobDraft,
@@ -11,9 +11,11 @@ import { useContext, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { attachmentPickerAccept } from "../../lib/composer/attachment-picker-accept";
 import { DraftReview } from "../../lib/composer/secondfire-draft-review";
+import { useQueryUserId } from "../../lib/query/query";
 import { isComposingKey } from "../../pages/shell/shell-shortcuts";
 import { HomeFiles } from "../home-files";
 import { Icon } from "../icons";
+import { readWindowString, writeWindowString } from "../look-choice";
 import { useChatDraft } from "./chat-draft";
 import { useDraftDictation } from "./draft-dictation";
 
@@ -23,12 +25,14 @@ export function WriteTo({
   threadKey,
   bot,
   first,
+  sources,
   opening,
 }: {
   dictation: boolean;
   threadKey: string;
   bot: Bot;
   first: boolean;
+  sources: HomeSources | null;
   /** What a new bot asks. The box answers it, and the jobs it proposes can fill the box. */
   opening: DashboardCardItem | undefined;
 }) {
@@ -37,16 +41,28 @@ export function WriteTo({
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
   const [text, save] = useChatDraft(threadKey);
-  const [suggest, setSuggest] = useState(!text);
+  const preference = `secondfire.firstJob.${JSON.stringify([useQueryUserId(), bot.spaceId, threadKey])}`;
+  const [suggest, setSuggest] = useState(
+    () => !text && readWindowString(preference) !== "dismissed",
+  );
+  const talk = useDraftDictation(bot, threadKey, dictation);
   // Opening Home never writes into an empty chat. Typing, picking an idea or
   // continuing with this suggestion is the first action that accepts its text.
-  const proposal = first && suggest && !text ? firstJobDraft(bot) : "";
+  const proposal =
+    first && !opening && suggest && !text && !talk.recording && sources
+      ? firstJobDraft(bot, sources)
+      : "";
   const write = (value: string) => {
     setSuggest(false);
+    if (first && !value) writeWindowString(preference, "dismissed");
     save(value);
   };
   const { name } = bot;
-  const offers = opening ? openingOffers(opening) : first ? firstJobIdeas(bot) : [];
+  const offers = opening
+    ? openingOffers(opening)
+    : first && sources
+      ? firstJobIdeas(bot, sources)
+      : [];
   const path = `/app/${bot.id}`;
   const openChat = () => {
     if (proposal) write(proposal);
@@ -54,7 +70,6 @@ export function WriteTo({
   };
   const input = useRef<HTMLInputElement>(null);
   const slot = useContext(HomeFiles);
-  const talk = useDraftDictation(bot, threadKey, dictation);
   const attach = t`Add a file`;
   const mic = talk.recording ? t`Add to draft` : t`Dictate`;
   const status = talk.recording
@@ -111,7 +126,7 @@ export function WriteTo({
               event.target.value = "";
               if (!files.length) return;
               slot.current = { path, threadKey, files };
-              openChat();
+              navigate(path);
             }}
           />
           <button
@@ -132,14 +147,7 @@ export function WriteTo({
           className="look-write-icon"
           title={mic}
           aria-label={mic}
-          onClick={
-            talk.recording
-              ? talk.submit
-              : () => {
-                  setSuggest(false);
-                  talk.start();
-                }
-          }
+          onClick={talk.recording ? talk.submit : talk.start}
           disabled={talk.disabled}
         >
           <Icon name={talk.recording ? "check" : "microphone"} size={18} />

@@ -398,6 +398,7 @@ it("starts a new account from its first job, and keeps its first steps hidden on
   await vi.waitFor(() => expect(text()).not.toContain("0 of 4"));
   await openApp("/app");
   await shows("Here is Quotes.");
+  expect((await writingPlace()).value).toBe("");
   expect(text()).not.toContain("0 of 4");
   server.answers["runs/list"] = ({ filter }) => ({
     runs: filter === "active" ? [run(quotes, "running", "A quote for four shutters")] : [],
@@ -440,11 +441,17 @@ it("uses the first bot's own mailbox and follows calendar changes without readin
     connected,
   });
   await openApp("/app");
-  await shows("Mail connected", "quotes@example.com", "Connect your calendar", "1 of 4");
+  await shows(
+    "Mail connected",
+    "quotes@example.com",
+    "Connect your calendar",
+    "Write a message",
+    "1 of 5",
+  );
   expect(text()).not.toContain("another@example.com");
   connected = true;
   server.signal({ type: "meetingCalendar" });
-  await shows("Calendar connected", "2 of 4");
+  await shows("Calendar connected", "2 of 5", "Meetings");
   expect(server.requests).not.toContain("meetingCalendar/upcoming");
 }, 15_000);
 
@@ -497,6 +504,7 @@ it("puts what a new bot asks over the box, and its ideas in the box for the pers
   await shows("Here is Quotes.", "Waits for you");
   const place = await writingPlace();
   expect(place.labels?.[0]?.textContent).toBe("Which job do I start with?");
+  expect(place.value).toBe("");
   press("The prices in the list");
   await vi.waitFor(() => expect(place.value).toBe("The prices in the list"));
   // Another idea takes the place of the first, but never of the person's own words.
