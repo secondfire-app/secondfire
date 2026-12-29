@@ -1,4 +1,5 @@
 import type { DesktopActivity } from "@secondfire/contracts";
+import { flush } from "@secondfire/core/test-async";
 import { beforeEach, expect, it, vi } from "vitest";
 import { desktop } from "../desktop-state.js";
 import { createNotch } from "./activity-notch.js";
@@ -84,11 +85,10 @@ type FakeWindow = {
   webContents: { emit: (name: string, ...args: unknown[]) => void };
 };
 const windows = () => (electron.windows as FakeWindow[]).filter((win) => !win.destroyed);
-const settle = () => new Promise((resolve) => setTimeout(resolve));
 /** Finishes every page still loading. */
 async function draw() {
   for (const win of windows()) for (const load of win.loads) load.done();
-  await settle();
+  await flush();
 }
 const contains = ({ bounds }: FakeWindow, x: number, y: number) =>
   x >= bounds.x && x < bounds.x + bounds.width && y >= bounds.y && y < bounds.y + bounds.height;
@@ -127,7 +127,7 @@ async function openNotch() {
     screensChanged: () => notch.render(),
   });
   notch.render();
-  await settle();
+  await flush();
   return notch;
 }
 
@@ -138,9 +138,9 @@ it("keeps the strip when a page that was overtaken by a newer one fails", async 
   notch.render();
   expect(strip?.loads).toHaveLength(2);
   strip?.loads[0]?.fail();
-  await settle();
+  await flush();
   strip?.loads[1]?.done();
-  await settle();
+  await flush();
   expect(notch.shown()).toBe(true);
   expect(strip).toMatchObject({ destroyed: false, visible: true });
 });
@@ -153,16 +153,16 @@ it("keeps the panel when a page that was overtaken by a newer one fails", async 
   panel.render();
   expect(win?.loads).toHaveLength(2);
   win?.loads[0]?.fail();
-  await settle();
+  await flush();
   win?.loads[1]?.done();
-  await settle();
+  await flush();
   expect(win).toMatchObject({ destroyed: false, visible: true });
 });
 
 it("closes the strip when the page it is waiting for fails", async () => {
   const notch = await openNotch();
   windows()[0]?.loads[0]?.fail();
-  await settle();
+  await flush();
   expect(notch.shown()).toBe(false);
   expect(windows()).toHaveLength(0);
 });
@@ -185,7 +185,7 @@ it("lets every click through the shadow of the open card", async () => {
     "will-navigate",
     Object.assign(new Event("will-navigate"), { url: "https://activity.invalid/expand" }),
   );
-  await settle();
+  await flush();
   await draw();
   const under = windows().filter((win) => contains(win, 480, 200));
   expect(under.map(({ ignoresMouse }) => ignoresMouse)).toEqual([true]);

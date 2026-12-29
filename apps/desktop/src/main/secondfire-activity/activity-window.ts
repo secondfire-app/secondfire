@@ -1,3 +1,4 @@
+import { createLatestGate } from "@secondfire/core";
 import { bestEffort } from "@secondfire/logging";
 import type { Rectangle } from "electron";
 import { app, BrowserWindow } from "electron";
@@ -70,7 +71,7 @@ export function createActivityWindow({
   });
   contents.on("render-process-gone", closed);
   let drawn = "";
-  let latest = 0;
+  const draws = createLatestGate();
   return {
     win,
     /** The link the keyboard was last on. */
@@ -84,8 +85,8 @@ export function createActivityWindow({
       const next = JSON.stringify([bounds, still]);
       if (next === drawn) return;
       drawn = next;
-      const mine = ++latest;
-      const overtaken = () => mine !== latest || win.isDestroyed();
+      const isLatest = draws.begin();
+      const overtaken = () => !isLatest() || win.isDestroyed();
       win.setBounds(bounds);
       void bestEffort(
         "draw the activity",

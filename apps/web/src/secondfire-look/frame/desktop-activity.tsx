@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { useLatestGate } from "@secondfire/chat-ui/hooks";
 import type {
   Bot,
   DashboardCardItem,
@@ -51,9 +52,9 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
   const icons = useRef(new Map<string, Promise<string | undefined>>());
   const sent = useRef<string | null>(null);
   /** Counts the times the page began to read. Only the last one's reads may be told. */
-  const turn = useRef(0);
+  const turns = useLatestGate();
   const [read, setRead] = useState({
-    turn: 0,
+    isLatest: (): boolean => false,
     round: 0,
     complete: false,
     cards: false,
@@ -76,14 +77,14 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
    * count, whenever its answer arrives.
    */
   const gather = async (round: number, afresh: boolean, onlyCards = false) => {
-    const mine = ++turn.current;
+    const isLatest = turns.begin();
     const done = await Promise.all(
       sources.slice(onlyCards ? 3 : 0, cardPage ? 4 : 3).map(async ({ query, key }) => {
         const state = () => queryClient.getQueryState(key);
         // With nothing read yet, asking again only joins the read under way.
         if (afresh && state()?.data === undefined && state()?.fetchStatus !== "idle") {
           await query.refetch();
-          if (mine !== turn.current) return false;
+          if (!isLatest()) return false;
         }
         const before = state()?.dataUpdateCount ?? 0;
         const { isSuccess } = await query.refetch();
@@ -91,20 +92,20 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
         return isSuccess && (state()?.dataUpdateCount ?? 0) > before;
       }),
     );
-    if (mine !== turn.current) return;
+    if (!isLatest()) return;
     const complete = done.every(Boolean);
     const spaces = queryClient.getQueryData(rosterQuery(queries).queryKey)?.spaces;
     if (complete && userId && spaces) releaseMenu(userId, spaces);
     const seen = sources
       .map(({ key }) => queryClient.getQueryState(key)?.dataUpdatedAt ?? 0)
       .join();
-    setRead({ turn: mine, round, complete, cards: cardPage, seen });
+    setRead({ isLatest, round, complete, cards: cardPage, seen });
   };
   /** Empties the Mac app before anything is asked. */
   const startOver = useEffectEvent(async (afresh: boolean) => {
-    const mine = ++turn.current;
+    const isLatest = turns.begin();
     const round = await forget();
-    if (round !== undefined && mine === turn.current) await gather(round, afresh);
+    if (round !== undefined && isLatest()) await gather(round, afresh);
   });
   useEffect(() => bridge.onOpen(open), [bridge]);
   useEffect(
@@ -119,7 +120,6 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
   useEffect(() => void startOver(false), [userId, spaceId]);
   useEffect(
     () => () => {
-      turn.current++;
       sent.current = null;
       leaveMenu();
       void bestEffort("stop desktop activity", bridge.set(null));
@@ -151,7 +151,7 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
 
   useEffect(() => {
     // Nothing is said until everything is read, so a slow start does not read as "nothing".
-    if (read.turn !== turn.current) return;
+    if (!read.isLatest()) return;
     // Any later answer says the server is back: then all of it is read, from that moment.
     if (!read.complete) return seen === read.seen ? undefined : void startOver(true);
     if (failed) {

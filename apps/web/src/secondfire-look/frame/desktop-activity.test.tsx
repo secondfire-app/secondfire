@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import type { DesktopActivity, DesktopRecentBot } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { bot, card, endWindow, openApp, standInServer, startWindow } from "../look.test-support";
@@ -69,14 +70,6 @@ afterEach(() => {
   desktop.bridge = undefined;
 });
 
-/** An answer that waits to be given. */
-function later<T>() {
-  let give: (value: T) => void = () => {};
-  const answer = new Promise<T>((resolve) => {
-    give = resolve;
-  });
-  return { answer, give };
-}
 /** Lets everything already answered reach the page. */
 const settle = () => act(async () => vi.advanceTimersByTimeAsync(50));
 
@@ -110,15 +103,15 @@ it("empties the Mac app before reading again, and cuts no character in half", as
 it("does not tell what a read begun before the unlock found, even when its answer comes after", async () => {
   const server = standInServer({ bots: [quotes], cards: [card(quotes, "Already decided")] });
   const decided = server.answers["dashboard/list"]!;
-  const old = later<unknown>();
+  const old = deferred<unknown>();
   let asked = 0;
   server.answers["dashboard/list"] = (input) =>
-    ++asked === 1 ? old.answer : { ...(decided(input) as object), items: [], pendingCount: 0 };
+    ++asked === 1 ? old.promise : { ...(decided(input) as object), items: [], pendingCount: 0 };
   await openApp("/app/artifacts");
   await vi.waitFor(() => expect(asked).toBe(1), SLOW);
   unlocked();
   await settle();
-  old.give(decided({ home: "yes" }));
+  old.resolve(decided({ home: "yes" }));
   await vi.waitFor(() => expect(summary()).toMatchObject({ round: 1, waiting: 0 }), SLOW);
   expect(sent.filter((activity) => activity?.waiting)).toEqual([]);
 }, 20_000);
@@ -129,12 +122,14 @@ it("stays empty while the read after the unlock fails, without asking over and o
   await vi.waitFor(() => expect(summary()?.waiting).toBe(1), SLOW);
   const answer = server.answers["runs/list"]!;
   server.answers["runs/list"] = () => Promise.reject(new Error("offline"));
-  const before = server.requests.length;
   unlocked();
   await settle();
   await settle();
   expect(summary()).toBeNull();
-  expect(server.requests.length - before).toBeLessThan(10);
+  const asked = server.requests.length;
+  await act(async () => vi.advanceTimersByTimeAsync(5_000));
+  expect(server.requests.length).toBe(asked);
+  expect(summary()).toBeNull();
   server.answers["runs/list"] = answer;
   server.signal({ type: "runs" });
   await vi.waitFor(() => expect(summary()).toMatchObject({ round: 1, waiting: 1 }), SLOW);
@@ -149,9 +144,9 @@ it.each(["/app", "/app/quotes"])(
     await vi.waitFor(() => expect(summary()).not.toBeNull(), SLOW);
     expect(badges.at(-1)).toBe(1);
     const roster = server.answers["spaces/list"]!;
-    const next = later<void>();
+    const next = deferred();
     server.answers["spaces/list"] = async (input) => {
-      await next.answer;
+      await next.promise;
       const list = roster(input) as { current: object; spaces: object[] };
       const bots = [bot("agenda", "Agenda")];
       return {
@@ -164,7 +159,7 @@ it.each(["/app", "/app/quotes"])(
     unlocked();
     await settle();
     expect(names()).toEqual([]);
-    next.give();
+    next.resolve();
     await vi.waitFor(() => expect(names()).toEqual(["Agenda"]), SLOW);
     expect(badges.at(-1)).toBe(0);
     expect(menus.slice(before).flat()).not.toContain("Quotes");
