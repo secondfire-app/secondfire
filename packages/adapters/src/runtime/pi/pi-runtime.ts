@@ -55,7 +55,7 @@ import {
 } from "./pi-runtime-models.js";
 import { createTurnOutput } from "./pi-runtime-output.js";
 import { captureTurnTranscript, captureVisibleHistoryPrefix } from "./pi-runtime-transcript.js";
-import { preparePiTurn } from "./pi-runtime-turn.js";
+import { appendLiveMemory, preparePiTurn } from "./pi-runtime-turn.js";
 import type { PiSessionRecorder } from "./pi-session.js";
 import { PiJsonlSessionRecorder } from "./pi-session.js";
 import { freefallWireCall } from "./secondfire-freefall-replay.js"; // SECONDFIRE: command-lab
@@ -131,6 +131,7 @@ export class PiAgentRuntime implements AgentRuntime {
       contractVersion: "1",
       adapterVersion: "0.1.0",
       capabilities: {
+        liveMemory: true,
         streaming: true,
         compaction: true,
         tools: true,
@@ -289,6 +290,7 @@ export class PiAgentRuntime implements AgentRuntime {
           toolCallBudget: trackedBudget,
           toolCallSeq: { value: 0 },
           providerToolCallIds: new Map(),
+          liveToolNames: request.liveMemory ? new Map() : undefined,
           abortTurn: () => undefined,
           signal,
           pausePending: false,
@@ -722,6 +724,7 @@ export class PiAgentRuntime implements AgentRuntime {
             if (turn.toolResults.length > 0 && !signal.aborted) {
               const next = budget.afterTools();
               if (next?.action === "end") return next;
+              appendLiveMemory(host, turn.toolResults);
               if (next) agent.steer({ role: "user", content: next.content, timestamp: Date.now() });
             }
             // Steered, so the output reaches the next model request like a tool result. A
@@ -961,6 +964,7 @@ export class PiAgentRuntime implements AgentRuntime {
                 : attachRejectedRequests(new Error(message), rejectedRequestsOf(error) ?? []),
         );
       } finally {
+        request.liveMemory?.close();
         stopThinking();
         signal.removeEventListener("abort", stopThinking);
         queue.close();

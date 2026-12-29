@@ -94,5 +94,11 @@
       "packages/db/src/spaces/organization-members.ts:OrganizationInvitationEmailError",
       "packages/db/src/spaces/organization-members.ts:OrganizationInvitationNotFoundError"
     ]
+  },
+  "unused": {
+    "add": [],
+    "remove": [
+      "apps/www/package.json -> @secondfire/ui-web"
+    ]
   }
 }

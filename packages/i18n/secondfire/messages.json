@@ -1244,6 +1244,18 @@
       "message": "Copy the full address of the page that did not open, then start again.",
       "translation": "Copy the full address of the page that did not open, then start again."
     },
+    "wOuBrd": {
+      "message": "This model is not available with your current sign-in. Choose another model in Settings.",
+      "translation": "This model is not available with your current sign-in. Choose another model in Settings."
+    },
+    "-5pklO": {
+      "message": "Connected with {model}.",
+      "translation": "Connected with {model}."
+    },
+    "azn-_l": {
+      "message": "Sign-in renewed. Your saved model is no longer available. Choose another in Settings.",
+      "translation": "Sign-in renewed. Your saved model is no longer available. Choose another in Settings."
+    },
     "HwhFmm": {
       "message": "ChatGPT did not let Secondfire use this plan. Start again and allow it.",
       "translation": "ChatGPT did not let Secondfire use this plan. Start again and allow it."
@@ -1715,6 +1727,14 @@
       "message": "You used Pilot's browser yourself",
       "context": "Pilot history",
       "translation": "You used Pilot's browser yourself"
+    },
+    "JmJdsZ": {
+      "message": "Using Secondfire credits",
+      "translation": "Using Secondfire credits"
+    },
+    "zObl99": {
+      "message": "Using Secondfire credits. Free plan ends {freeUntil}.",
+      "translation": "Using Secondfire credits. Free plan ends {freeUntil}."
     },
     "-UOWZu": {
       "message": "Another trade?",
@@ -4683,6 +4703,18 @@
       "message": "Copy the full address of the page that did not open, then start again.",
       "translation": "Copia tutto l’indirizzo della pagina che non si è aperta, poi ricomincia."
     },
+    "wOuBrd": {
+      "message": "This model is not available with your current sign-in. Choose another model in Settings.",
+      "translation": "Questo modello non è disponibile con il tuo account. Scegline un altro nelle impostazioni."
+    },
+    "-5pklO": {
+      "message": "Connected with {model}.",
+      "translation": "Account collegato con {model}."
+    },
+    "azn-_l": {
+      "message": "Sign-in renewed. Your saved model is no longer available. Choose another in Settings.",
+      "translation": "Accesso rinnovato. Il modello salvato non è più disponibile. Scegline un altro nelle impostazioni."
+    },
     "HwhFmm": {
       "message": "ChatGPT did not let Secondfire use this plan. Start again and allow it.",
       "translation": "ChatGPT non ha permesso a Secondfire di usare questo piano. Ricomincia e dai il permesso."
@@ -5914,6 +5946,170 @@
     "Nfb_S_": {
       "message": "Connect {provider} in Models settings first.",
       "translation": "Prima collega {provider} nelle impostazioni dei modelli."
+    },
+    "hoeply": {
+      "message": "{0, plural, one {{1} call} other {{2} calls}}",
+      "translation": "{0, plural, one {{1} telefonata} other {{2} telefonate}}"
+    },
+    "IocVOR": {
+      "message": "{0, plural, one {{1} run} other {{2} runs}}",
+      "translation": "{0, plural, one {{1} esecuzione} other {{2} esecuzioni}}"
+    },
+    "9nqMx9": {
+      "message": "{clock} left",
+      "translation": "Tempo rimasto: {clock}"
+    },
+    "nBstSH": {
+      "message": "{minutes, plural, one {About # minute available} other {About # minutes available}}",
+      "translation": "{minutes, plural, one {Resta circa # minuto} other {Restano circa # minuti}}"
+    },
+    "QijRca": {
+      "message": "{tokens} tokens",
+      "translation": "{tokens} token"
+    },
+    "2ezzFq": {
+      "message": "AI (ChatGPT, Claude, etc.)",
+      "translation": "IA (ChatGPT, Claude, ecc.)"
+    },
+    "0Af1Ug": {
+      "message": "Also send short text from tool results. It may contain private data.",
+      "translation": "Invia anche brevi estratti dei risultati degli strumenti. Potrebbero contenere dati privati."
+    },
+    "8LY9aW": {
+      "message": "App Store / Google Play",
+      "translation": "App Store / Google Play"
+    },
+    "_xLNEx": {
+      "message": "Bcc",
+      "translation": "Ccn"
+    },
+    "_Jizh9": {
+      "message": "Choose an account",
+      "translation": "Scegli un account"
+    },
+    "NYAk-7": {
+      "message": "Continue to sign in",
+      "translation": "Continua per accedere"
+    },
+    "GvFTzZ": {
+      "message": "Create {0} OAuth client (personal)",
+      "translation": "Crea un client OAuth personale per {0}"
+    },
+    "0nu-F4": {
+      "message": "Friend or colleague",
+      "translation": "Un amico o un collega"
+    },
+    "pdG1ZL": {
+      "message": "Get code",
+      "translation": "Ottieni il codice"
+    },
+    "DE0wyV": {
+      "message": "Get notified when this bot finishes or needs input",
+      "translation": "Ricevi un avviso quando il bot finisce o ha bisogno di te"
+    },
+    "an5hVd": {
+      "message": "Images",
+      "translation": "Immagini"
+    },
+    "de2uMn": {
+      "message": "Include tool excerpts",
+      "translation": "Includi estratti dei risultati"
+    },
+    "nKY78k": {
+      "message": "Live thoughts",
+      "translation": "Suggerimenti mentre il bot lavora"
+    },
+    "bIvrNm": {
+      "message": "Meeting bots",
+      "translation": "Bot per le riunioni"
+    },
+    "2ji4kE": {
+      "message": "Name your bot",
+      "translation": "Dai un nome al bot"
+    },
+    "4hfTrB": {
+      "message": "Nickname",
+      "translation": "Nome breve"
+    },
+    "2akrdl": {
+      "message": "Nickname (optional)",
+      "translation": "Nome breve (facoltativo)"
+    },
+    "nDR052": {
+      "message": "Nickname, e.g. Work",
+      "translation": "Nome breve, ad esempio Lavoro"
+    },
+    "gB25b5": {
+      "message": "OAuth setup",
+      "translation": "Configurazione OAuth"
+    },
+    "ZRQRf-": {
+      "message": "Or use an API key",
+      "translation": "Oppure usa una chiave API"
+    },
+    "_IX_7x": {
+      "message": "Other",
+      "translation": "Altro"
+    },
+    "qyJIHQ": {
+      "message": "Paid services",
+      "translation": "Servizi a pagamento"
+    },
+    "McJvyC": {
+      "message": "Personal client",
+      "translation": "Client personale"
+    },
+    "hBlLlF": {
+      "message": "Phone calls",
+      "translation": "Telefonate"
+    },
+    "iKwA42": {
+      "message": "Recall details while the bot works. The session keeps your request, tool names and outcomes even if you stop the bot.",
+      "translation": "Recupera informazioni dalla memoria mentre il bot lavora. La sessione conserva la tua richiesta, i nomi degli strumenti e gli esiti anche se fermi il bot."
+    },
+    "TB9CQP": {
+      "message": "This plan's included usage is used up until {date}.",
+      "translation": "La quota inclusa nel piano è esaurita. Torna disponibile il {date}."
+    },
+    "wTLCvP": {
+      "message": "This plan's included usage is used up until {date}. Added credits still pay for it.",
+      "translation": "La quota inclusa nel piano è esaurita. Torna disponibile il {date}. Puoi continuare con i crediti aggiuntivi."
+    },
+    "eDTJvf": {
+      "message": "Trial ends",
+      "translation": "Fine della prova"
+    },
+    "Q4JSgk": {
+      "message": "Use {account}",
+      "translation": "Usa {account}"
+    },
+    "KLd6ky": {
+      "message": "Use connected account",
+      "translation": "Usa l’account collegato"
+    },
+    "IZAjcp": {
+      "message": "Use original account",
+      "translation": "Usa l’account originale"
+    },
+    "p51qFn": {
+      "message": "Use this account",
+      "translation": "Usa questo account"
+    },
+    "JmJdsZ": {
+      "message": "Using Secondfire credits",
+      "translation": "Stai usando i crediti Secondfire"
+    },
+    "zObl99": {
+      "message": "Using Secondfire credits. Free plan ends {freeUntil}.",
+      "translation": "Stai usando i crediti Secondfire. Il piano gratuito termina il {freeUntil}."
+    },
+    "AD2cb3": {
+      "message": "Web search",
+      "translation": "Ricerca sul web"
+    },
+    "Ci48tN": {
+      "message": "Where did you hear about us?",
+      "translation": "Come ci hai conosciuto?"
     },
     "x2i_3I": {
       "message": "See usage",

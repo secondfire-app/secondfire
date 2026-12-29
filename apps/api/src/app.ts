@@ -111,6 +111,7 @@ import { mountWatchCallRoute, watchCallAccess } from "./auth/watch-call-access.j
 import { createBillingService } from "./billing/billing.js";
 import { mountBillingRoutes } from "./billing/billing-webhook.js";
 import { billingProviders } from "./billing/provider.js";
+import { mountPublicPlans } from "./billing/public-plans.js";
 import { migratedSeatPool, startSeatWorker } from "./billing/seat-count.js";
 import { mountBotAccess, prepareMcpAuthorization } from "./bot-access/public-api-routes.js";
 import { mountBotAvatarFiles } from "./bots/bot-avatar-file.js";
@@ -335,6 +336,17 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   const onEmailError = emailErrorLogger("transactional email delivery failed");
   // One instance: chat runs submit videos and, in single-process mode, background polls finish them.
   const mediaGeneration = createMediaGenerationProvider();
+  const scheduleLifecycleEmail =
+    lifecycleEmailKinds.length > 0
+      ? lifecycleEmailScheduler({
+          kinds: lifecycleEmailKinds,
+          prisma,
+          jobs,
+          webOrigin: env.webOrigin,
+          origin: env.authUrl,
+          secret: env.authSecret,
+        })
+      : undefined;
   const billing = billingProvider
     ? createBillingService({
         prisma,
@@ -349,17 +361,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         analytics,
         experiments,
         partnerProgram,
-        scheduleLifecycleEmail:
-          lifecycleEmailKinds.length > 0
-            ? lifecycleEmailScheduler({
-                kinds: lifecycleEmailKinds,
-                prisma,
-                jobs,
-                webOrigin: env.webOrigin,
-                origin: env.authUrl,
-                secret: env.authSecret,
-              })
-            : undefined,
+        scheduleLifecycleEmail,
       })
     : undefined;
   const modelCreditsEnabled = billing?.modelCreditsEnabled ?? false;
@@ -468,6 +470,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
                 email,
                 origin: env.authUrl,
                 secret: env.authSecret,
+                schedule: scheduleLifecycleEmail,
                 onError: emailErrorLogger("welcome email delivery failed"),
               },
               userId,
@@ -836,6 +839,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       afterSpaceDeparture({ ...departureDeps, meetingCalendar, appTriggers }, actor, departure),
   });
   mountAuthCapabilities(app, { env, auth, email, billing, prisma });
+  mountPublicPlans(app);
   app.on(["GET", "POST"], "/api/auth/*", async (c) => {
     const path = new URL(c.req.url).pathname.replace("/api/auth", "");
     if (isBlockedAuthPath(path)) {

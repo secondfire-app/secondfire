@@ -1,18 +1,48 @@
 import type { KeptModelSettings } from "@secondfire/adapters";
 import {
   isChatGptPlanCredential,
+  isChatGptSignInProvider,
+  listPiCatalog,
   lockModelCredential,
   OPENAI_CHATGPT_PROVIDER_ID,
   parseModelSecret,
   readModelCredential,
   revokeChatGptPlanCredential,
+  subscriptionSignInChoice,
 } from "@secondfire/adapters";
-import type { Actor } from "@secondfire/contracts";
+import type { Actor, ModelCredential } from "@secondfire/contracts";
 import type { Prisma } from "@secondfire/db";
 import { isLockTimeout, withTransactionRetry } from "@secondfire/db";
 import { bestEffort } from "@secondfire/logging";
 import type { RouterDeps } from "../router.js";
 import { prepareModelReconnectSettings } from "./model-credentials.js";
+
+/** Older clients always sent the preset. Keep other selections and saved connections pinned. */
+export function pickedSignInModel(
+  input: { provider: string; modelId?: string; modelPicked?: boolean },
+  reconnecting: boolean,
+) {
+  if (!input.modelId) return false;
+  if (reconnecting) return true;
+  return (
+    input.modelPicked ??
+    input.modelId !== subscriptionSignInChoice(input.provider, undefined, undefined).modelId
+  );
+}
+
+export function signInResult(saved: ModelCredential, preset?: string): ModelCredential {
+  if (
+    saved.signInModelUnavailable ||
+    !isChatGptSignInProvider(saved.provider) ||
+    !saved.modelId ||
+    preset === saved.modelId
+  )
+    return saved;
+  const entry = listPiCatalog().find(
+    (model) => model.provider === saved.provider && model.id === saved.modelId,
+  );
+  return entry ? { ...saved, signInModelLabel: entry.label } : saved;
+}
 
 type SavedSignIn = { id: string; ciphertext: string };
 

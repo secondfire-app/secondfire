@@ -11,6 +11,7 @@ import {
   askDetailIsMarkdown,
   isApprovalAskBlock,
   isQuestionAskBlock,
+  isRunningHelperCard,
   messagingProviderLabel,
   personColors,
   productOffset,
@@ -221,8 +222,8 @@ function MessageBubbleBody(props: ComponentProps<typeof MessageBubbleContent>) {
         userBubble={props.userBubble}
         // A saved running card is a background helper's; a live one belongs to this turn.
         stopHelper={
-          first.kind === "subagent" && message.botId && !message.id.startsWith("subagent:")
-            ? { botId: message.botId, messageId: message.id }
+          first.kind === "subagent" && message.botId && isRunningHelperCard(message)
+            ? { ...target, sideThreadId: props.sideThreadId, messageId: message.id }
             : undefined
         }
       />
@@ -286,6 +287,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
   showBotSenderName: boolean;
   bots: MobileBot[];
   groupId?: string;
+  sideThreadId?: string;
   message: MobileMessage;
   members?: MobileSnapshot["members"];
   canAnswer: boolean;

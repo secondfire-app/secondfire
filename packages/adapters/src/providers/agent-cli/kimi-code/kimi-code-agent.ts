@@ -5,6 +5,7 @@ import type { AcpAgentDescriptor } from "../../../runtime/acp/acp-agent.js";
 import { KIMI_CODE_CLI_PROVIDER_ID } from "./provider-id.js";
 
 const PROFILE_DIRECTORY = ".koala-kimi-code"; // SECONDFIRE: brand
+export const KIMI_CODE_SIGN_IN_COMMAND = `KIMI_CODE_HOME="$HOME/${PROFILE_DIRECTORY}" kimi login`;
 
 /**
  * The profile settings a turn keeps: which models it can run and how. Everything else, such as
@@ -78,7 +79,7 @@ export const kimiCodeAgent: AcpAgentDescriptor = {
   // SECONDFIRE: brand
   notInstalled:
     "Kimi Code is not installed on this server. Install it for the user that runs the Secondfire worker.",
-  signIn: `Run \`KIMI_CODE_HOME="$HOME/${PROFILE_DIRECTORY}" kimi login\` as the user that runs the Secondfire worker.`,
+  signIn: `Run \`${KIMI_CODE_SIGN_IN_COMMAND}\` as the user that runs the Secondfire worker.`,
   async launch({ files, instructions, toolServer, env }) {
     const profile = await privateProfile(PROFILE_DIRECTORY, "Kimi Code");
     const home = join(files, "kimi-home");

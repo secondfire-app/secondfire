@@ -1,7 +1,10 @@
-import type { RealtimeVoiceEvent } from "@secondfire/adapter-kit";
+import type { RealtimeFanout, RealtimeVoiceEvent } from "@secondfire/adapter-kit";
 import type { LiveVoiceServerMessage } from "@secondfire/contracts/voice-live";
 import { callLines } from "@secondfire/core";
+import type { PrismaClient } from "@secondfire/db";
 import { expect, vi } from "vitest";
+import { InMemoryJobQueue } from "../runs/wakeups/in-memory-job-queue.js";
+import { RunJobPublisher, RunStarter } from "../runs/wakeups/run-wakeup.js";
 import { LIVE_VOICE_DELEGATION_REPLIES, LIVE_VOICE_TOOL_REPLIES } from "./live-voice.prompt.js";
 import { sayExactly } from "./secondfire-call-answer.prompt.js";
 
@@ -247,4 +250,9 @@ export async function hangUpWhileTeaching(call: TestCall) {
   await hangUp(call);
   expect(await call.chat()).toEqual([]);
   expect(await call.runs()).toEqual([]);
+}
+
+// Exercise the database wake under the caller’s context. The fixture completes runs itself.
+export function voiceJobs(prisma: PrismaClient, realtime: RealtimeFanout) {
+  return new RunJobPublisher(prisma, new InMemoryJobQueue(), new RunStarter(realtime));
 }

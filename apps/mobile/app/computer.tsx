@@ -41,6 +41,7 @@ import {
 import { WebView } from "react-native-webview";
 import { ComputerKeyboardBar } from "../components/computers/computer-keyboard-bar";
 import { ComputerModePicker } from "../components/computers/computer-mode-picker";
+import { ComputerTimeLimit } from "../components/computers/computer-time-limit";
 import { MobileCommandPreview } from "../components/computers/secondfire-command-preview"; // SECONDFIRE: command-lab
 import { PreviewBadge, PreviewSurface } from "../components/computers/secondfire-computer-preview"; // SECONDFIRE: agent-desktop
 import {
@@ -666,6 +667,7 @@ export default function Computer() {
           />
         )}
       </View>
+      <ComputerTimeLimit status={computer} refresh={refresh} />
       {backup ? (
         <View style={{ marginTop: 16, alignItems: "flex-start" }}>
           <Text style={{ color: tokens.warning }}>{backup.summary}</Text>

@@ -213,7 +213,7 @@ postgres("live voice bridge (PostgreSQL)", () => {
     const bridge = new LiveVoiceBridge({
       prisma,
       events,
-      jobs,
+      jobs: callAnswer.voiceJobs(prisma, realtime), // SECONDFIRE: call-answer
       realtime,
       authenticate: async () => caller,
       trustedOrigin: () => true,

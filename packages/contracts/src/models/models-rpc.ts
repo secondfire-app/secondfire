@@ -181,6 +181,7 @@ export const modelsRpc = {
           label: z.string().optional(),
           /** Signs an existing connection in again; null adds another, as connect does. */
           credentialId: ModelConnectionTargetSchema,
+          modelPicked: z.boolean().optional(), // SECONDFIRE: chatgpt-app-access
           modelId: z.string().optional(),
           thinkingLevel: ThinkingLevelSchema.nullable().optional(),
           makeDefault: z.boolean().optional(),
@@ -345,6 +346,8 @@ export const modelsRpc = {
           provider: z.string().optional(),
           /** BCP-47 tag or ISO 639-1 code; providers narrow it to what they support. */
           language: z.string().max(35).optional(),
+          /** When true, ask providers that distinguish them to return only provider-standard voices. */
+          standardOnly: z.boolean().optional(),
         }),
       )
       .output(z.array(VoiceInfoSchema)),

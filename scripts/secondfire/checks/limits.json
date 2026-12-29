@@ -9,6 +9,9 @@
     "packages/i18n/src": 2,
     "scripts/secondfire": 4
   },
+  "no-raw-timers-and-listeners-in-components": {
+    "apps/web/src/components/teach/TeachCaptureOverlay.tsx": -7
+  },
   "no-silent-catch": {
     "apps/mobile/lib/computers/computer-refresh.ts": 1,
     "apps/mobile/lib/thread/thread-voice.ts": -1
@@ -20,16 +23,17 @@
     "packages/adapters/src/integrations/installed-connectors.ts": 1,
     "packages/adapters/src/models/model-selection.ts": 39,
     "packages/adapters/src/providers/billing/stripe/stripe-billing.ts": 4,
-    "packages/adapters/src/runtime/pi/models/pi-oauth.ts": 12,
+    "packages/adapters/src/runtime/pi/models/pi-oauth.ts": 9,
     "packages/auth/src/index.ts": 178,
     "packages/core/src/node/desktop-runtime.ts": 101,
     "packages/db/src/threads/events.ts": 23,
     "packages/secondfire/src/web-alias-access.ts": 428
   },
   "shared-file-lines": {
-    "apps/api/src/app.ts": 39,
+    "apps/api/src/app.ts": 43,
+    "apps/api/src/billing/billing.ts": 2,
     "apps/api/src/calls/voice.ts": 70,
-    "apps/api/src/routes/account.ts": 6,
+    "apps/api/src/routes/account.ts": 15,
     "apps/api/src/routes/bots.ts": 7,
     "apps/api/src/routes/computer.ts": 136,
     "apps/desktop/src/main/main.ts": 16,
@@ -39,14 +43,15 @@
     "apps/mobile/lib/calls/call-session.ts": 46,
     "apps/mobile/lib/voice/voice.ts": 14,
     "apps/web/src/pages/Shell.tsx": 81,
+    "apps/web/src/pages/shell/bots/bot-panel.tsx": 1,
     "apps/web/src/pages/shell/composer/use-composer-actions.ts": 5,
     "infra/sandboxes/supervisor/src/computer-spec.ts": 7,
-    "packages/adapter-kit/src/background-jobs.ts": 32,
     "packages/adapters/src/calls/live-voice-bridge.ts": 21,
     "packages/adapters/src/computers/computer-lifecycle.ts": 1,
     "packages/adapters/src/mcp/remote-mcp.ts": 25,
     "packages/adapters/src/messaging/messaging-outbound-queue.ts": 4,
-    "packages/adapters/src/phone-calls/phone-call-service.ts": 39,
+    "packages/adapters/src/phone-calls/phone-call-service.ts": 32,
+    "packages/adapters/src/runtime/pi/tools/pi-runtime-tools.ts": 5,
     "packages/chat-ui/src/markdown.web.tsx": 7,
     "packages/core/src/models/model-providers.ts": 4,
     "packages/db/src/spaces/spaces.ts": 22,

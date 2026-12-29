@@ -1,16 +1,17 @@
 const { execFileSync } = require("node:child_process");
-const { existsSync } = require("node:fs");
 const path = require("node:path");
+const macHelperName = require("./secondfire-mac-helper.cjs"); // SECONDFIRE: distribution
 
 // Check the actual app, including local packages built outside the release workflow.
-module.exports = async ({ electronPlatformName, appOutDir, packager }) => {
+module.exports = async ({ electronPlatformName, appOutDir, packager }, distribution = false) => {
+  // SECONDFIRE: distribution
   if (electronPlatformName !== "darwin") return;
   const name = packager.appInfo.productFilename;
   const contents = path.join(appOutDir, `${name}.app`, "Contents");
-  // A local build without Swift omits the helpers. Release CI separately requires all three.
-  const binaries = ["speech", "point", "mac-apps"]
-    .map((helper) => path.join(contents, "Resources", helper, `rakazo-${helper}`))
-    .filter(existsSync);
+  // Local builds may omit helpers unsupported by their SDK. Signed releases need all of them.
+  // SECONDFIRE: distribution
+  const required = distribution || packager.config.forceCodeSigning;
+  const binaries = macHelperName.binaries(contents, required);
   if (!binaries.length) return;
   const architectures = execFileSync("lipo", ["-archs", path.join(contents, "MacOS", name)], {
     encoding: "utf8",
