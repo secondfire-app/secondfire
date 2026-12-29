@@ -30,6 +30,7 @@ type TokenizedShell = {
   /** Inner command strings found inside `$(...)`, backticks, or process substitutions. */
   substitutions: string[];
   hasRedirection: boolean;
+  literalInputs?: string[]; // SECONDFIRE: command-lab
   hasSubstitution: boolean;
   hasBackground: boolean;
   hasUnclosedQuote: boolean;
@@ -92,6 +93,7 @@ export function tokenizeShell(input: string): TokenizedShell {
   const segments: TokenizedSegment[] = [];
   const substitutions: string[] = [];
   let hasRedirection = false;
+  const literalInputs: string[] = []; // SECONDFIRE: command-lab
   let hasSubstitution = false;
   let hasBackground = false;
   let hasUnclosedQuote = Boolean(ast.errors?.length);
@@ -256,6 +258,16 @@ export function tokenizeShell(input: string): TokenizedShell {
       return;
     }
     const targetExpanded = redir.target ? inspectWord(redir.target, source) : false;
+    // SECONDFIRE: command-lab
+    if (
+      !targetExpanded &&
+      !redir.descriptor &&
+      redir.target &&
+      (redir.operator === "<" || redir.operator === "<<<")
+    ) {
+      literalInputs.push(redir.target.value);
+      return;
+    }
     if (!isBenignRedirect(redir, targetExpanded)) {
       hasRedirection = true;
     }
@@ -415,6 +427,7 @@ export function tokenizeShell(input: string): TokenizedShell {
     segments,
     substitutions,
     hasRedirection,
+    literalInputs, // SECONDFIRE: command-lab
     hasSubstitution,
     hasBackground,
     hasUnclosedQuote,
@@ -517,13 +530,17 @@ const TRANSPARENT_WRAPPERS = new Set([
 
 /** Unwrap transparent command launchers (`env`, `sudo`, `command`, `timeout`, `nice`, etc.). */
 // SECONDFIRE: command-lab
-export function unwrapCommandWrappers(tokens: string[], read = tokenizeShell): string[] {
+export function unwrapCommandWrappers(
+  tokens: string[],
+  read: typeof tokenizeShell,
+  checkDepth: (hops: number) => boolean,
+): string[] {
   let cmd = splitLeadingEnv(tokens).cmd;
   for (let hops = 0; cmd.length > 0; hops++) {
     // SECONDFIRE: command-lab
     const bin = binaryName(cmd[0]!);
     if (!TRANSPARENT_WRAPPERS.has(bin)) break;
-    if (hops >= 32) throw new RangeError("Command nesting exceeds the review limit."); // SECONDFIRE: command-lab
+    if (!checkDepth(hops + 1)) return []; // SECONDFIRE: command-lab
     const args = cmd.slice(1);
     const valueFlags = WRAPPER_VALUE_FLAGS[bin];
     const acceptsEnvArgs = bin === "env" || bin === "sudo" || bin === "doas";

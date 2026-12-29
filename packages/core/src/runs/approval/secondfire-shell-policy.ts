@@ -6,7 +6,7 @@ type Verdict = ReturnType<typeof classifyShellCommand>;
 export type ShellReview = {
   visit: (source: string) => void;
   unwrap: (tokens: string[]) => string[];
-  checkDepth: (depth: number) => void;
+  checkDepth: (depth: number) => boolean;
 };
 type Inspect = (
   source: string,
@@ -43,12 +43,17 @@ export function reviewShell(input: string, inspect: Inspect, shells: ReadonlySet
       remaining -= source.length;
       if (remaining < 0) return limit;
       const checkDepth = (extra: number) => {
-        if (depth + extra > 32) throw new RangeError("Command nesting exceeds the review limit.");
+        if (depth + extra <= 32) return true;
+        incomplete = true;
+        return false;
       };
       const visit = (inner: string) => {
-        if (pending.has(inner)) return;
-        checkDepth(1);
-        if (pending.size >= 512) throw new RangeError("Too many scripts to inspect.");
+        if (pending.has(inner) || !checkDepth(1)) return;
+        // The root is not a fragment. Finish both views so known blocks still win.
+        if (pending.size > 512) {
+          incomplete = true;
+          return;
+        }
         pending.set(inner, depth + 1);
       };
       for (const read of [tokenizeShell, readPreviousShell]) {
@@ -57,7 +62,7 @@ export function reviewShell(input: string, inspect: Inspect, shells: ReadonlySet
           visit,
           checkDepth,
           unwrap(tokens) {
-            const cmd = unwrapCommandWrappers(tokens, read);
+            const cmd = unwrapCommandWrappers(tokens, read, checkDepth);
             if (!cmd.length) return cmd;
             const bin = binaryName(cmd[0]!);
             if (bin === "eval") visit(cmd.slice(1).join(" "));
@@ -69,7 +74,8 @@ export function reviewShell(input: string, inspect: Inspect, shells: ReadonlySet
           },
         });
         if (result.tier === "blocked") return result;
-        incomplete ||= parsed.hasUnclosedQuote;
+        // Only the outer syntax tree knows which quotes are document text.
+        if (read === tokenizeShell && depth === 0 && parsed.hasUnclosedQuote) incomplete = true;
         safe &&= result.tier === "safe";
         standing &&= result.allowsStandingCommandRule;
         for (const key of result.commandKeys) keys.add(key);

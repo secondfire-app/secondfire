@@ -576,7 +576,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 
 ### Upstream hooks
 
-- `packages/core/src/runs/approval/shell-command-lexer.ts` and `packages/core/src/runs/approval/shell-command-safety.ts` — Inspect nested commands with both the syntax tree and the previous lexer. Keep the stricter decision and all personal rule keys.
+- `packages/core/src/runs/approval/shell-command-lexer.ts`, `packages/core/src/runs/approval/shell-command-safety.ts` and `packages/core/src/runs/approval/shell-command-safety.test.ts` — Both readers retain blocks and command names. Only the outer syntax tree judges completeness. Ask at traversal limits and allow literal input on safe reads.
 - `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` — Exercise the shell policy in the executor.
 - `packages/contracts/src/threads/thread.ts`, `packages/adapters/src/runs/lifecycle/run-notifications.ts`, `apps/web/src/pages/shell/use-browser-notifications.ts`, `apps/web/src/pages/shell/use-shell-navigation.ts` and `apps/desktop/src/main/system/desktop-push.ts` — Carry the message link to the authenticated thread. Existing phone routing accepts the same message identifier.
 - `packages/chat-ui/package.json` — Exposes the shared command preview state machine to web and mobile.

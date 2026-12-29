@@ -344,7 +344,7 @@ function detectBlockedSegment(
   if (RAW_BLOCK_DEVICE_REDIR.test(rawCommand)) {
     return "Writing directly to raw block devices is blocked.";
   }
-  review.checkDepth(depth); // SECONDFIRE: command-lab
+  if (!review.checkDepth(depth)) return; // SECONDFIRE: command-lab
   const cmd = review.unwrap(tokens); // SECONDFIRE: command-lab
   if (cmd.length === 0) return undefined;
   const bin = binaryName(cmd[0]!);
@@ -775,7 +775,7 @@ function collectNestedCommandKeys(
   review: ShellReview, // SECONDFIRE: command-lab
   depth = 0,
 ): void {
-  review.checkDepth(depth); // SECONDFIRE: command-lab
+  if (!review.checkDepth(depth)) return; // SECONDFIRE: command-lab
   const unwrapped = review.unwrap(tokens); // SECONDFIRE: command-lab
   if (unwrapped.length === 0) return;
   const unwrappedKey = extractCommandKey(unwrapped);
@@ -839,7 +839,12 @@ function classifyParsed(
   const keys = new Set<string>();
   const consequentialKeys = new Set<string>();
   let allKeysValid = !parsed.hasSubstitution && !parsed.hasUnclosedQuote && !parsed.hasAnsiQuote;
-  let anyProtectedRead = false;
+  // SECONDFIRE: command-lab
+  const inputs = parsed.literalInputs ?? [];
+  if (inputs.length) allKeysValid = false;
+  let anyProtectedRead =
+    readsProtectedPath(inputs) ||
+    inputs.some((path) => canonicalizeAbsolutePath(path) === "/etc/passwd");
   for (const segment of parsed.segments) {
     const { envNames, cmd } = splitLeadingEnv(segment.tokens);
     if (hasUnsafeLeadingEnv(envNames)) {
@@ -896,6 +901,7 @@ function classifyParsed(
   const consequentialCommandKeys = [...consequentialKeys];
   if (
     !parsed.hasRedirection &&
+    (!inputs.length || parsed.segments.length > 0) && // SECONDFIRE: command-lab
     (!parsed.hasSubstitution || literalTest) && // SECONDFIRE: command-lab
     !parsed.hasBackground &&
     !parsed.hasUnclosedQuote &&

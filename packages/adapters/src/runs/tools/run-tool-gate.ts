@@ -396,9 +396,6 @@ export async function gateToolCall(
     everyMode:
       // SECONDFIRE: command-lab
       shellVerdict?.incomplete === true ||
-      (shellVerdict !== undefined &&
-        approvalResolved.source === "require_approval" &&
-        approvalResolved.decisiveRules.some((rule) => rule.matchKind === "command")) ||
       Boolean(gmail) ||
       Boolean(macRead?.card) || // SECONDFIRE: mac-reads
       name === "send_mac_message" ||

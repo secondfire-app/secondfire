@@ -31,6 +31,7 @@ describe("classifyShellCommand", () => {
     "/usr/bin/cat README.md",
     "jq '.name' package.json",
     "ls 2>/dev/null",
+    "cat <<< 'hi'", // SECONDFIRE: command-lab
     "echo ok # $(rm -rf /)",
   ])("fast-paths pure read-only command: %s", (command) => {
     expect(classifyShellCommand(command).tier).toBe("safe");
@@ -184,8 +185,7 @@ describe("classifyShellCommand", () => {
   });
 
   it.each([
-    "cat < /etc/passwd",
-    "cat <<< 'hi'",
+    "cat < /etc/passwd", // SECONDFIRE: command-lab
     "if true; then ls; fi",
     "(ls)",
     "{ ls; }",

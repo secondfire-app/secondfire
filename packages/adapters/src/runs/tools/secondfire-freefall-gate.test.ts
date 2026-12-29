@@ -2946,6 +2946,7 @@ describe("Freefall real-bot computer action proposals", () => {
         command: string,
         effect?: "deny" | "require_approval",
         matchValue = "curl",
+        runs = false,
       ) {
         const h = createHarness({
           freefall: false,
@@ -2955,8 +2956,55 @@ describe("Freefall real-bot computer action proposals", () => {
         const ctx = h.makeCtx();
         if (mode === "routine") Object.assign(ctx.run, routine);
         const result = await applyTool(ctx, "shell", { command }, "cmd");
-        expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+        expect(h.mocks.sandboxExecute, command).toHaveBeenCalledTimes(runs ? 1 : 0);
         return result;
+      }
+
+      if (mode !== "ask") {
+        it("keeps punctuation inside complete Italian input", async () => {
+          for (const command of [
+            "git commit -m \"$(cat <<'EOF'\nfix: l'elenco usa `sort` (e non `uniq`)\nEOF\n)\"",
+            "cat > note.md <<'EOF'\nL'elenco dei clienti\nEOF",
+            "cat > note.md <<EOF\nOggi c'è una riunione\nEOF",
+            "cat > a.html <<'EOF'\n<p class=\"x\">L'azienda (dal 1990)</p>\n<script>if (a > b) { c(); }</script>\nEOF",
+            "tee note.txt <<'EOF'\nun'altra riga\nEOF",
+            "cat <<'EOF'\nun solo \" doppio\nEOF",
+            "cat > email.txt <<'EOF'\nGentile cliente,\nl'ordine n. 12 è pronto (vedi `ordine`).\nCordiali saluti\nEOF",
+            "mail_body=$(cat <<'EOF'\nl'ordine è pronto\nEOF\n)\necho \"$mail_body\"",
+            `echo "\${x:-"un'altra"}"`,
+          ]) {
+            await review(command, undefined, undefined, true);
+          }
+          for (const command of ["echo 'aperta", "echo $(ls", "if ls; then"]) {
+            expect(isApprovalPausedResult(await review(command))).toBe(true);
+          }
+        });
+      } else {
+        it("passes literal input to read-only commands and reviews protected or computed input", async () => {
+          for (const command of [
+            "wc -l < a.txt",
+            "sort < a.txt",
+            "grep x < a.txt",
+            "head -5 < a.txt",
+            "cat < a.txt",
+            "tr a b < a.txt",
+            "sort < a.txt | uniq -c",
+            "grep x <<< ciao",
+            "wc -c <<< ciao",
+            "tr a b <<< ciao",
+            "jq . < a.json",
+          ]) {
+            await review(command, undefined, undefined, true);
+          }
+          for (const command of [
+            "cat < .env",
+            'cat <<< "$content"',
+            "grep x <<< $(echo ciao)",
+            "cat < a.txt > b.txt",
+          ]) {
+            expect(isApprovalPausedResult(await review(command))).toBe(true);
+          }
+        });
       }
 
       it("respects personal rules throughout the command", async () => {
@@ -2966,10 +3014,11 @@ describe("Freefall real-bot computer action proposals", () => {
               command,
               effect,
               command.includes("git push") ? "git push" : "curl",
+              mode === "never" && effect === "require_approval",
             );
             if (effect === "deny")
               expect(result).toMatchObject({ error: expect.stringContaining("blocked") });
-            else expect(isApprovalPausedResult(result)).toBe(true);
+            else expect(isApprovalPausedResult(result)).toBe(mode !== "never");
           }
         }
       });
@@ -2987,14 +3036,20 @@ describe("Freefall real-bot computer action proposals", () => {
         }
       });
 
-      it("holds incomplete input and refuses excessive nesting", async () => {
+      it("asks on review limits without discarding known blocks", async () => {
         expect(isApprovalPausedResult(await review("if true; then ls"))).toBe(true);
         const deep = `${"echo $(".repeat(40)}sample-tool${")".repeat(40)}`;
-        for (const command of [deep, `${"env ".repeat(40)}sample-tool`]) {
-          expect(await review(command, "deny", "sample-tool")).toMatchObject({
-            error: expect.stringContaining("review limits"),
-          });
+        const fragments = Array.from({ length: 520 }, (_, index) => `\`part${index}\``).join(" ");
+        const note = `cat <<'EOF'\n${fragments}\nEOF`;
+        for (const command of [deep, `${"env ".repeat(40)}sample-tool`, note]) {
+          expect(isApprovalPausedResult(await review(command))).toBe(true);
         }
+        expect(await review(`${blocked[0]}; ${note}`)).toMatchObject({
+          error: expect.stringContaining("Recursive deletion"),
+        });
+        expect(await review(`sample-tool; ${note}`, "deny", "sample-tool")).toMatchObject({
+          error: expect.stringContaining("blocked"),
+        });
       });
     });
 
