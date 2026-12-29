@@ -9,6 +9,7 @@ import {
   runAsTenant,
 } from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { addMessageReader } from "./secondfire-message-author.test-support.js"; // SECONDFIRE: data-levels
 import { sendThreadMessage } from "./thread-dispatch.js";
 import { loadMessagePage, loadReplyChain } from "./thread-message-pages.js";
 import type { ThreadTarget } from "./thread-target.js";
@@ -114,7 +115,13 @@ describe.skipIf(!enabled)("message authors (PostgreSQL)", () => {
     expect(users.map((message) => message.author)).toEqual([ana, ana]);
     expect(users[1]?.replyPreview?.author).toEqual(ana);
     expect(users[0]?.clientNonce).toBe(firstRow.clientNonce);
-    const other = await runAsTenant({ ...actor, userId: randomUUID() }, () =>
+    // SECONDFIRE: data-levels
+    const outsider = await runAsTenant({ ...actor, userId: randomUUID() }, () =>
+      loadMessagePage(prisma, target.threadId, undefined, 10),
+    );
+    expect(outsider.messages).toEqual([]);
+    const userId = await addMessageReader(system, actor.spaceId);
+    const other = await runAsTenant({ ...actor, userId }, () =>
       loadMessagePage(prisma, target.threadId, undefined, 10),
     );
     expect(other.messages.find((m) => m.id === firstRow.id)).not.toHaveProperty("clientNonce");

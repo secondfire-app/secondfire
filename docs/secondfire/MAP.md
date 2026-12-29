@@ -1129,6 +1129,7 @@ A text sent as the owner from their Mac (`send_mac_message`) needs the owner eve
 - `packages/db/src/account/secondfire-audit.test.ts`
 - `apps/api/src/content/secondfire-reply-page.test.ts`
 - `apps/api/src/threads/secondfire-chat-export.test.ts`
+- `apps/api/src/threads/secondfire-message-author.test-support.ts`
 - `apps/api/src/threads/secondfire-thread-notice-event.ts`
 - `apps/api/src/threads/secondfire-thread-notice-event.test.ts`
 - `apps/api/src/bots/secondfire-restricted-previews.postgres.test.ts`
@@ -1197,6 +1198,7 @@ A text sent as the owner from their Mac (`send_mac_message`) needs the owner eve
 - `apps/api/src/routes/threads.ts` — Passes the actor to the Markdown export and marks protected message events for generic OS notices.
 - `apps/api/src/threads/chat-export.test.ts` — Supplies the member for the export policy.
 - `apps/api/src/threads/chat-export.ts` — Checks the level before reading and after loading the history.
+- `apps/api/src/threads/message-author.postgres.test.ts` — Check both a member who must not get another sender’s nonce and an outsider who cannot load the message at all.
 - `apps/api/src/threads/runs.ts` — Suppresses activity snippets of protected threads.
 - `apps/web/src/lib/platform/browser-notifications.ts` — Uses generic copy for marked events on web and Electron.
 - `packages/adapters/src/calls/call-request.ts` — Keeps Reserved text out of the live incoming call feed and the answer response.
@@ -1228,7 +1230,6 @@ A text sent as the owner from their Mac (`send_mac_message`) needs the owner eve
 - `packages/adapters/src/runs/turn/run-auto-review.ts` — Wraps decision-model HTTP calls with the Secondfire model policy.
 - `packages/adapters/src/runs/wakeups/background-job-handlers.ts` — Passes the secret-redaction services to the memory-retention job.
 - `packages/adapters/src/runtime/context/history-compaction.ts` — Excludes external memory from the protected summary.
-- `packages/db/src/database/row-security.ts` — Applies the expected RLS context to attempts.
 - `apps/web/src/pages/Shell.tsx`, `apps/web/src/pages/shell/side-chat/side-chat-panel.tsx` and `apps/mobile/components/thread/thread-screen.tsx` — Keep web images waiting for a tap and ask before every external link in a Reserved chat or side chat, or while its level is not confirmed by the server.
 - `apps/mobile/lib/thread/thread-sync.ts` — Shares the open chat's request context for the level read.
 - `apps/api/src/routes/threads.ts` and `packages/contracts/src/threads/threads-rpc.ts` — Send the chat's level with the thread head.
@@ -2835,7 +2836,8 @@ In a bot's direct chat (shared or per-member private thread), at most one in-cha
 - `packages/adapters/src/runs/wakeups/wakeup-graphile-host.test-support.ts` — Adds `"steering.release"` to the exhaustive handler fixture.
 - `packages/adapters/src/runs/wakeups/wakeup.postgres.test.ts` — Adds `"steering.release"` to the exhaustive handler fixture.
 - `packages/adapters/src/runs/wakeups/wakeup.test.ts` — Adds `"steering.release"` to the exhaustive handler fixture.
-- `packages/adapters/src/runtime/pi/pi-runtime-turn.ts` — Delegates interleaved resume history replay and intervening tail preservation (for the `pi` runtime) to `secondfire-intervening-resume.ts`.
+- `packages/adapters/src/runtime/pi/pi-runtime-turn.ts` — Delegates replay to `secondfire-intervening-resume.ts`. A resumed approval points back to its original request using the upstream note. An answered question keeps the selected answer at the end of the turn.
+- `packages/testkit/src/product/journeys.test.ts` — Stopping a helper expires the unanswered card and denies the underlying action.
 - `packages/db/src/index.ts` — Exports the private-chat single-turn helpers.
 - `packages/db/src/threads/events.test.ts` — Updates the unit test for `createPendingSteeringRun` to match holding pending steering behind a fresh private-chat `waiting_input` run.
 - `packages/db/src/threads/events.ts` — Calls `settlePrivateWaitingRunInSendUserMessage` in `sendUserMessage` so direct-line messaging (answering only 1:1 `messaging` questions and retiring others into a new `messaging` run) and live voice follow private-chat waiting-question rules.
@@ -2982,6 +2984,7 @@ Until then the suites run only on pull requests that change the run itself. Loca
 ### Upstream hooks
 
 - `packages/testkit/src/cli/harness.ts` — Adds the reporter to the PostgreSQL run and reads its verdict. Applies our migrations with the upstream ones.
+- `vitest.config.ts` — Give every restricted-owner suite an isolated worker and a fresh database copy. This role cannot disable triggers to reset a shared database.
 - `.github/actions/start-postgres/action.yml` — Makes the saved test schema again when one of our migrations changes.
 - `packages/db/src/database/row-security.postgres.test.ts` — Checks the upstream lists and requires row security on both phone callback tables, which use SQL directly and have no Prisma models. Marked `tests`.
 - `apps/api/src/threads/thread-send-db-budget.postgres.test.ts` — Counts our own reads apart, with a limit of their own. Marked `tests`.

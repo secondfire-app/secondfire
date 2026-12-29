@@ -29,8 +29,7 @@ import { deferredToolsNameIndex } from "../../tools/builtin-tool-bridge.js";
 import { neutralizeSpeakerLabels } from "../context/history-speakers.js";
 import {
   deferredToolsSection,
-  fallbackSystemPrompt,
-  resumedRequestNote,
+  fallbackSystemPrompt, // SECONDFIRE: single-turn-chat
   withInitialSteering,
 } from "../runtime.prompt.js";
 import { sanitizeError } from "./pi-runtime-errors.js";
@@ -476,6 +475,7 @@ export async function preparePiTurn(
       interveningHistory: intervening,
       replayedInterveningCount: interveningReplayedCount,
       resumeChoiceText,
+      resumedRequest: resumedAnsweredInteraction ? undefined : request,
     });
     // A run cannot continue from an assistant message. What trails here is this
     // bot's own earlier reply, which the restored transcript already carries; a

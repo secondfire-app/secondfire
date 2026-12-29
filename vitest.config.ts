@@ -68,6 +68,8 @@ const { isolated, sharedJsdom } = partitionTestFiles(
   processes,
   (file) => {
     const source = readFileSync(path.join(root, file), "utf8");
+    // SECONDFIRE: nightly-database
+    if (copyTestDatabase && process.env.SECONDFIRE_PILOT_VERIFY === "1") return "isolated";
     if (mutatesSharedState.test(source)) return "isolated";
     if (copyTestDatabase && mutatesDatabaseSchema.test(source)) return "isolated";
     if (jsdomEnvironment.test(source)) return "shared-jsdom";

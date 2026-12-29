@@ -2572,9 +2572,16 @@ describeJourneys("required product journeys", () => {
       (await prisma.message.findUniqueOrThrow({ where: { id: approval!.id } })).blocks,
     ).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ kind: "ask", status: "answered", answer: "deny" }),
+        // SECONDFIRE: single-turn-chat
+        expect.objectContaining({ kind: "ask", status: "answered", expired: true }),
       ]),
     );
+    // SECONDFIRE: single-turn-chat
+    expect(
+      await prisma.externalEffect.findFirstOrThrow({
+        where: { runId: helper.id, kind: "web_fetch" },
+      }),
+    ).toMatchObject({ status: "denied" });
   });
 
   it("13f: a helper that fails comes back as a failure, and so does one that expired", async () => {
