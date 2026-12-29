@@ -176,19 +176,13 @@
     }
   }
 
-  html[data-look="new"]:has(.look-tiles-menu)::view-transition-group(root) {
-    animation-duration: 420ms;
-    animation-timing-function: cubic-bezier(0.3, 1.18, 0.4, 1);
+  html[data-look-motion="on"] .look-grid[data-changing] {
+    animation: look-tiles-in var(--look-motion-surface);
   }
 
-  html[data-look="new"]:has(.look-tiles-menu)::view-transition-old(root),
-  html[data-look="new"]:has(.look-tiles-menu)::view-transition-new(root) {
-    animation-duration: 260ms;
-  }
-
-  html[data-look="new"]:not([data-look-motion="on"])::view-transition-group(root),
-  html[data-look="new"]:not([data-look-motion="on"])::view-transition-old(root),
-  html[data-look="new"]:not([data-look-motion="on"])::view-transition-new(root) {
-    animation: none;
+  @keyframes look-tiles-in {
+    from {
+      opacity: 0.65;
+    }
   }
 }

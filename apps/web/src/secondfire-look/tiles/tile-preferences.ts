@@ -1,6 +1,8 @@
+import { useTimeout } from "@secondfire/chat-ui/hooks";
 import type { TileSettings } from "@secondfire/core/secondfire-home";
 import { readTileSettings } from "@secondfire/core/secondfire-home";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import type { StoredPreference } from "../../lib/preferences/stored-preference";
 import { createStoredPreference } from "../../lib/preferences/stored-preference";
 import { queryClient, useQueryUserId } from "../../lib/query/query";
@@ -28,9 +30,14 @@ export function useTilePreferences() {
   // leaves the initial layout usable without writing choices under a guessed company.
   const company = useQuery({ ...organizationsQuery(userId ?? null), enabled: false }, queryClient);
   const known = Boolean(userId && activeOrganizationId);
+  // A stalled lookup must not keep Home empty. Leave the shared request alive for other consumers.
+  const [stalled, setStalled] = useState<string | null>();
+  const waiting =
+    !known && company.isPending && company.fetchStatus !== "paused" && stalled !== userId;
+  useTimeout(() => setStalled(userId), waiting ? 30_000 : null, userId);
   return {
     settings: known ? settings : {},
     save: known ? store.set : undefined,
-    waiting: !known && company.isPending && company.fetchStatus !== "paused",
+    waiting,
   };
 }

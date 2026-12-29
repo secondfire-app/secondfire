@@ -16,18 +16,8 @@ import {
 } from "@secondfire/ui-web";
 import type { DragEventHandler, Ref } from "react";
 import { useId, useState } from "react";
-import { flushSync } from "react-dom";
 import { Icon } from "../icons";
 import "./tile-chooser.css";
-
-/** Capture both layouts without replacing the chooser or its focused control. */
-function changeTile(commit: () => void) {
-  if (document.documentElement.dataset.lookMotion !== "on" || !document.startViewTransition) {
-    commit();
-    return;
-  }
-  document.startViewTransition(() => flushSync(commit));
-}
 
 export function TileChooser({
   settings,
@@ -67,7 +57,7 @@ export function TileChooser({
       checked: settings.show?.[tile] !== false,
       empty: !filled[tile],
       onChange: (checked: boolean) =>
-        changeTile(() => save({ ...settings, show: { ...settings.show, [tile]: checked } })),
+        save({ ...settings, show: { ...settings.show, [tile]: checked } }),
     };
   }
 

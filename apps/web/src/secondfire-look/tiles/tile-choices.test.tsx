@@ -134,3 +134,49 @@ it("offers to restore tiles when all are hidden and there is no requests page", 
   await shows("New prices", "Update the catalog");
   expect(document.querySelector(".look-day")).not.toBeNull();
 }, 15_000);
+
+it("keeps every choice when switches are pressed before the next paint", async () => {
+  standInServer(morning);
+  await openApp("/app");
+  await shows("Customize", "Check the order", "New prices");
+  press("Customize");
+  await shows("At the computer");
+  const switches = document.querySelectorAll<HTMLButtonElement>(".look-tiles-menu [role=switch]");
+  const working = switches[0]!;
+  const finished = switches[1]!;
+  finished.focus();
+  // A browser may wait for a later frame to capture a view transition. Saving cannot wait for it.
+  Object.defineProperty(document, "startViewTransition", {
+    configurable: true,
+    value: (commit: () => void) => queueMicrotask(commit),
+  });
+  try {
+    working.click();
+    finished.click();
+    const saved = () => JSON.parse(localStorage.getItem(storage) ?? "{}").show;
+    expect(saved()).toEqual({ working: false, finished: false });
+    working.click();
+    working.click();
+    expect(saved()).toEqual({ working: false, finished: false });
+    expect(document.activeElement).toBe(finished);
+    expect(finished.isConnected).toBe(true);
+  } finally {
+    Reflect.deleteProperty(document, "startViewTransition");
+  }
+}, 15_000);
+
+it("leaves a place for tiles without a queue and stops waiting if the company stalls", async () => {
+  const server = standInServer({ ...morning, labsAvailable: [] });
+  const company = deferred<{ activeOrganizationId: string; organizations: never[] }>();
+  server.answers["organizations/list"] = () => company.promise;
+  await openApp("/app");
+  await shows("1 at work");
+  expect(document.querySelector(".look-grid[aria-busy=true] .look-bones")).not.toBeNull();
+  expect(text()).not.toContain("Check the order");
+  await vi.advanceTimersByTimeAsync(30_000);
+  await shows("Check the order", "New prices");
+  expect(document.querySelector(".look-customize")).toBeNull();
+  expect(localStorage.getItem(storage)).toBeNull();
+  company.resolve({ activeOrganizationId: "org", organizations: [] });
+  await shows("Customize");
+}, 15_000);

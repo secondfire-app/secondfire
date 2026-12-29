@@ -20,7 +20,7 @@ import type { HomeListName } from "./home-lists";
 import { HomeListDialog } from "./home-lists";
 import { NeedsYouTile } from "./needs-you-tile";
 import type { Layout } from "./parts";
-import { layoutOf, NotFresh } from "./parts";
+import { Bones, layoutOf, NotFresh } from "./parts";
 import type { HomeModel } from "./use-home";
 import { useHome } from "./use-home";
 import type { Room } from "./use-room";
@@ -152,6 +152,7 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
   ].every(({ missing }) => missing !== "waiting");
   const { settings, save, waiting } = useTilePreferences();
   const customize = useRef<HTMLButtonElement>(null);
+  const [changing, setChanging] = useState(false);
   const filled = {
     working,
     finished,
@@ -203,7 +204,11 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
         {save && roster ? (
           <TileChooser
             settings={settings}
-            save={save}
+            save={(next) => {
+              // Save on the press. A page transition would cover the chooser until its last frame.
+              save(next);
+              if (next.show !== settings.show) setChanging(true);
+            }}
             order={order}
             buttonRef={customize}
             filled={filled}
@@ -232,6 +237,10 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
       <div
         className="look-grid"
         aria-busy={waiting || undefined}
+        data-changing={changing ? "" : undefined}
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget) setChanging(false);
+        }}
         data-tiles={tiles}
         data-day-hidden={filled.day && !waiting && !enabled("day") ? "" : undefined}
         data-alone={cardPage ? undefined : ""}
@@ -249,6 +258,7 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
             onFailed={() => onList("failed")}
           />
         ) : null}
+        {waiting && !cardPage ? <Bones rows={3} /> : null}
         {shown.map((id) => (
           <Fragment key={id}>{content[id]}</Fragment>
         ))}
