@@ -24,7 +24,6 @@ import type { RpcClient } from "../lib/query/rpc";
 import { createSpaceRpc, rpcForSpace, selectedSpaceId } from "../lib/query/rpc";
 import { SpaceRpcProvider } from "../lib/query/space-rpc";
 import { InboundOriginProvider } from "../lib/routines/inbound-url";
-import { useRequestedBotPanel } from "../secondfire-look/bot-panel"; // SECONDFIRE: look
 import { useRailSpaceSwitch } from "./shell/app-rail";
 import type { CreateBotDialogInput } from "./shell/bots/create-bot-dialog";
 import { createBotInSpace } from "./shell/bots/create-bot-in-space";
@@ -591,8 +590,6 @@ function SpaceShell({
     restoreRoutine,
     leaveRoutine,
   });
-  // SECONDFIRE: look
-  useRequestedBotPanel(inGroup ? undefined : active?.id, rightPanel, searchParams, setSearchParams);
   const rosterDrop = useRosterDrop({
     rpc,
     bots,

@@ -1954,7 +1954,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/lib/spaces/last-chat.ts` — Exports the last chat for the bar and for the way back from Home.
 - `apps/web/src/pages/shell/sidebar/use-space-roster.ts` and `apps/web/src/pages/shell/shell-dialogs.tsx` — Share the chats' roster and dialogs with the frame.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the look and bar settings under Appearance and opens the account name editor from the profile.
-- `apps/web/src/pages/Shell.tsx` — Honors a request from the bar to open the selected bot's automation list or its settings with the computer card.
+- `apps/web/src/pages/shell/use-right-panel.ts` — Honors a request from the bar to open the selected bot's automation list or its settings with the computer card.
 - `apps/web/src/pages/settings/settings-nav.ts` and `apps/web/src/pages/settings/SpacesSettingsPanel.tsx` — Use the same Italian Space label in the menu, title, description and creation button as in the new bar.
 - `apps/web/src/pages/shell/app-rail.tsx` — Draws the frame in place of the rail around the same page element.
 - `apps/web/src/pages/space/Dashboard.tsx` — Opens the card named in the address. In the new frame it shares Home’s request badges and reviewed attachments, keeping the original answer controls.

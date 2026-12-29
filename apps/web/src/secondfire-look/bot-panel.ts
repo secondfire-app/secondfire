@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import type { SetURLSearchParams } from "react-router-dom";
 import type { RightPanel } from "../pages/shell/use-right-panel";
 import { newLookShown } from "./look-shown";
 
@@ -9,9 +8,8 @@ export const botPanelPath = (id: string, section: "computers" | "automations") =
 /** Open the requested panel on the matching bot, even if its chat had a different panel saved. */
 export function useRequestedBotPanel(
   botId: string | undefined,
-  { setPanel }: RightPanel,
+  { setPanel, setSearchParams }: RightPanel,
   params: URLSearchParams,
-  setParams: SetURLSearchParams,
 ) {
   useEffect(() => {
     if (!newLookShown() || !botId || params.has("routine")) return;
@@ -25,6 +23,6 @@ export function useRequestedBotPanel(
     setPanel(target === "computers" ? "settings" : "routines");
     const next = new URLSearchParams(params);
     next.delete(target);
-    setParams(next, { replace: true });
-  }, [botId, setPanel, params, setParams]);
+    setSearchParams(next, { replace: true });
+  }, [botId, setPanel, params, setSearchParams]);
 }
