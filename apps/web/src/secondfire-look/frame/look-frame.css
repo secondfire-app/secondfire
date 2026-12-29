@@ -232,6 +232,12 @@
     border-top: 1px solid var(--look-line);
   }
 
+  /* The bar and its menu grow together by 14% when the page type grows by 25%. */
+  .look-item,
+  .look-menu-more {
+    --look-bar-unit: calc(0.035rem + 0.44px);
+  }
+
   .look-item {
     display: flex;
     flex: 0 1 calc(1.5rem + 26px);
@@ -243,8 +249,7 @@
     padding: 2px 0;
     border-radius: 12px;
     color: var(--look-text-soft);
-    /* Grows less than the rest with larger text, or the longest name would not fit. */
-    font: 530 calc(0.46rem + 5.64px) / 1.154 var(--font-sans);
+    font: 530 calc(13 * var(--look-bar-unit)) / calc(15 * var(--look-bar-unit)) var(--font-sans);
     letter-spacing: var(--look-tracking-bar-name);
     text-align: center;
     text-wrap: balance;
@@ -526,13 +531,20 @@
 
   .look-menu-more [role="menuitem"] {
     gap: 14px;
-    min-height: 3.375rem;
+    min-height: calc(54 * var(--look-bar-unit));
     padding: 7px 44px 7px 12px;
     white-space: normal;
     overflow-wrap: anywhere;
   }
 
+  .look-menu-more .look-menu-text {
+    font-size: calc(13 * var(--look-bar-unit));
+    line-height: calc(16 * var(--look-bar-unit));
+  }
+
   .look-menu-more .look-menu-text > b {
+    font-size: calc(13.5 * var(--look-bar-unit));
+    line-height: calc(18 * var(--look-bar-unit));
     letter-spacing: inherit;
   }
   .look-menu-more [role="menuitem"] > span {
@@ -546,10 +558,10 @@
   }
 
   .look-menu-more .look-choose[role="menuitem"] {
-    min-height: 2.25rem;
+    min-height: calc(36 * var(--look-bar-unit));
     padding: 5px 10px;
     gap: 11px;
-    font: 400 0.8125rem / 1.125rem var(--font-sans);
+    font: 400 calc(13 * var(--look-bar-unit)) / calc(18 * var(--look-bar-unit)) var(--font-sans);
     letter-spacing: var(--look-tracking-second);
   }
 
