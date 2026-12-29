@@ -4,7 +4,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, HomeSources } from "@secondfire/contracts";
 import { chatThreadKey } from "@secondfire/core";
 import type { HomeJob } from "@secondfire/core/secondfire-home";
-import { waitsFor } from "@secondfire/core/secondfire-home";
+import { resultHighlights, sameDay, waitsFor } from "@secondfire/core/secondfire-home";
 import { endedText, jobResult, jobTitle } from "@secondfire/i18n/secondfire-home";
 import { cn } from "@secondfire/ui-web";
 import { Link } from "react-router-dom";
@@ -13,6 +13,7 @@ import { useSave } from "../../lib/query/query";
 import { spaceChanged } from "../../lib/query/space-changes";
 import { useWindowSpaceId } from "../look-reads";
 import { useOnline } from "../online";
+import { resultPath } from "../results/result-list";
 import { VoiceWave } from "../voice-wave";
 import { botColor } from "./day-tile";
 import type { HomeParts } from "./home-page";
@@ -136,7 +137,13 @@ export function BotTile({
       {centred ? write : null}
       <div className="look-bot-past">
         {centred ? <Elsewhere home={home} /> : null}
-        <Finished jobs={home.jobs.finished.filter(own).slice(0, 3)} now={now} />
+        <Finished
+          home={home}
+          bot={bot}
+          jobs={home.jobs.finished.filter(own).slice(0, 3)}
+          now={now}
+          onAll={() => onList("finished")}
+        />
         {failed.length > 0 ? <FailedLine failed={failed} home={home} onOpen={onFailed} /> : null}
       </div>
       {centred ? null : write}
@@ -153,26 +160,71 @@ function Elsewhere({ home }: { home: HomeModel }) {
   ) : null;
 }
 
-function Finished({ jobs, now }: { jobs: readonly HomeJob[]; now: Date }) {
-  if (jobs.length === 0) return null;
+function Finished({
+  home,
+  bot,
+  jobs,
+  now,
+  onAll,
+}: {
+  home: HomeModel;
+  bot: Bot;
+  jobs: readonly HomeJob[];
+  now: Date;
+  onAll: () => void;
+}) {
+  const latest = resultHighlights(
+    home.results.data?.items.filter((item) => item.botId === bot.id) ?? [],
+    3,
+  );
+  const old = jobs.map((job) => {
+    const title = jobTitle(job);
+    const result = jobResult(job);
+    return {
+      id: job.run.runId,
+      title,
+      detail: result === title ? "" : result,
+      at: job.run.updatedAt,
+      to: chatPath(job.run),
+    };
+  });
+  const items = latest.map((job) => ({
+    id: job.runId,
+    title: job.label || bot.name,
+    detail: old.find((item) => item.id === job.runId)?.detail ?? "",
+    at: job.completedAt,
+    to: resultPath(job),
+  }));
+  for (const row of old) {
+    if (items.length >= 3) break;
+    if (
+      !items.some((item) => item.id === row.id) &&
+      (!latest.length || !sameDay(new Date(row.at), now))
+    )
+      items.push(row);
+  }
+  if (!items.length) return null;
   return (
     <div className="look-done">
       <h3>
         <Trans>Finished jobs</Trans>
+        {latest.length > 0 && (home.results.data?.today ?? 0) > latest.length ? (
+          <button className="look-all" type="button" onClick={onAll}>
+            <Trans context="all the finished chats">All</Trans>
+          </button>
+        ) : null}
       </h3>
       <ul>
-        {jobs.map((job) => {
-          const requested = jobTitle(job);
-          const result = jobResult(job);
+        {items.map((job) => {
           return (
-            <li key={job.run.runId}>
-              <Link className="look-row" to={chatPath(job.run)}>
+            <li key={job.id}>
+              <Link className="look-row" to={job.to}>
                 <Icon name="check" />
                 <span className="look-row-text">
-                  <b>{requested}</b>
-                  {requested !== result ? <span>{result}</span> : null}
+                  <b>{job.title}</b>
+                  {job.detail ? <span>{job.detail}</span> : null}
                 </span>
-                <time dateTime={job.run.updatedAt}>{endedText(job.run.updatedAt, now)}</time>
+                <time dateTime={job.at}>{endedText(job.at, now)}</time>
               </Link>
             </li>
           );

@@ -1,0 +1,173 @@
+@media screen {
+  .look-week-picker {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 1.75rem;
+    margin-left: -6px;
+    padding: 0 5px 0 6px;
+    border-radius: 8px;
+    font: inherit;
+    letter-spacing: -0.008em;
+  }
+  .look-week-picker > svg {
+    flex: none;
+    color: var(--look-text-faint);
+    margin-top: 1px;
+  }
+  .look-week-picker > svg:first-child {
+    margin-right: 3px;
+  }
+  .look-week-picker:hover,
+  .look-week-total button:hover {
+    background: var(--look-sheen);
+  }
+  .look-weeks [role="menuitem"] {
+    display: flex;
+    justify-content: space-between;
+    gap: 32px;
+    font-variant-numeric: tabular-nums;
+  }
+  .look-metric > .look-tile-body {
+    position: relative;
+    container: look-totals / size;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 2px;
+  }
+  .look-week-total,
+  .look-week-total button:first-of-type {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  .look-week-total button {
+    color: var(--look-text-soft);
+    font: 450 0.8125rem / 1.125rem var(--font-sans);
+    letter-spacing: 0;
+    border-radius: 6px;
+  }
+  .look-week-total button b {
+    color: var(--look-text);
+    font: 620 1.75rem / 2.125rem var(--font-sans);
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+  }
+  .look-week-total button + button {
+    display: none;
+  }
+  .look-week {
+    position: absolute;
+    inset: 3.3125rem 0 2px;
+    display: flex;
+    gap: 8px;
+    font-feature-settings: "tnum";
+  }
+  .look-week > li {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .look-week > li > span {
+    display: flex;
+    align-items: flex-end;
+    flex: 1;
+    min-height: 0;
+  }
+  .look-week > li > span > span {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-height: 3px;
+    border-radius: 4px 4px 2px 2px;
+    box-shadow: inset 0 0 0 1px var(--look-line-strong);
+  }
+  .look-week i {
+    position: absolute;
+    inset: auto 0 0;
+    min-height: 2px;
+    border-radius: inherit;
+    background: var(--look-bar-fill);
+  }
+  .look-week small {
+    height: 1.1875rem;
+    text-align: center;
+    font: 450 0.8125rem / 1.375rem var(--font-sans);
+    letter-spacing: -0.01em;
+    color: var(--look-text-soft);
+  }
+  .look-week [data-today] i {
+    background: var(--look-text);
+  }
+  .look-week [data-today] small {
+    color: var(--look-text);
+  }
+  .look-metric:has(.look-stale) .look-week {
+    opacity: 0.6;
+  }
+  .look-older {
+    margin: 10px auto;
+  }
+  @container look-totals (width > 19rem) {
+    [data-layout="full"] .look-metric:not(.look-wide-metric) .look-week-total {
+      gap: 0.25rem;
+    }
+    [data-layout="full"]
+      .look-metric:not(.look-wide-metric)
+      .look-week-total
+      button:first-of-type
+      span::after {
+      content: ".";
+    }
+    [data-layout="full"] .look-metric:not(.look-wide-metric) .look-week-total button + button {
+      display: block;
+    }
+  }
+  /* The chart uses the lower row's scale even when it occupies the shorter upper row. */
+  [data-layout="wide"]
+    > .look-grid:is([data-tiles="4"], [data-tiles="5"])
+    > .look-metric:nth-child(-n + 3 of .look-tile:not(.look-needs, .look-day))
+    .look-week {
+    top: 2.8125rem;
+  }
+  @container look-totals (width > 32rem) {
+    .look-wide-metric .look-week {
+      left: 42%;
+      top: 0.4375rem;
+    }
+    .look-wide-metric .look-week-total button:first-of-type {
+      display: block;
+      text-align: left;
+      margin-top: 13px;
+    }
+    .look-wide-metric .look-week-total button span {
+      display: block;
+    }
+    .look-wide-metric .look-week-total button + button {
+      display: none;
+    }
+  }
+  @container look-totals (height < 7rem) {
+    .look-week {
+      top: 2.6rem;
+    }
+  }
+  @container look-totals (width < 16rem) {
+    .look-week {
+      gap: 4px;
+    }
+    .look-week small {
+      font-size: 0.75rem;
+    }
+  }
+  @media (prefers-contrast: more) {
+    .look-week > li > span > span {
+      box-shadow: inset 0 0 0 1px var(--look-text-faint);
+    }
+    .look-week i {
+      background: var(--look-text-soft);
+    }
+  }
+}

@@ -73,6 +73,7 @@
     --look-line: rgba(255, 255, 255, 0.082);
     --look-line-soft: rgba(255, 255, 255, 0.055);
     --look-line-strong: rgba(255, 255, 255, 0.15);
+    --look-bar-fill: #47474d;
     --look-sheen: rgba(255, 255, 255, 0.05);
     --look-text: #f4f4f5;
     --look-text-soft: #bcbcc4;
@@ -147,6 +148,7 @@
     --look-line: rgba(24, 24, 34, 0.1);
     --look-line-soft: rgba(24, 24, 34, 0.07);
     --look-line-strong: rgba(24, 24, 34, 0.18);
+    --look-bar-fill: #d3d3d9;
     --look-sheen: rgba(255, 255, 255, 0.9);
     --look-text: #18181b;
     --look-text-soft: #4c4c55;

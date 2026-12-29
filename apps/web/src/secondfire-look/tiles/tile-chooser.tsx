@@ -25,6 +25,7 @@ export function TileChooser({
   order,
   buttonRef,
   filled,
+  totals,
   requests,
 }: {
   settings: TileSettings;
@@ -32,6 +33,7 @@ export function TileChooser({
   order: MovableTile[];
   buttonRef: Ref<HTMLButtonElement>;
   filled: Record<HomeTile, boolean>;
+  totals?: boolean;
   requests: boolean;
 }) {
   const { t } = useLingui();
@@ -40,7 +42,8 @@ export function TileChooser({
   const [announcement, announce] = useState("");
   const names: Record<HomeTile, string> = {
     working: t`At work now`,
-    finished: t`Last finished chats`,
+    finished: totals ? t`Jobs finished today` : t`Last finished chats`,
+    companyNumber: t`Completed automations`,
     automations: t`Today's automations`,
     computers: t`At the computer`,
     day: t({ message: "The day", context: "tile on Home" }),

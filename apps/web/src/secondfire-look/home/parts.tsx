@@ -73,7 +73,7 @@ export function ChatFace({
   size,
   activity,
 }: {
-  run: RunActivityRow;
+  run: Pick<RunActivityRow, "botId" | "groupId">;
   chats: Chats;
   size: number;
   activity?: "working" | "waiting" | "finished";
