@@ -76,6 +76,7 @@ test("Home leads to the card that waits, and an unsent text outlives both change
   // Opening and putting away the list leaves the unsent text alone.
   await page.keyboard.press("ControlOrMeta+b");
   await expect(page.getByTestId("look-chats")).toBeVisible();
+  await captureScreenshot(page, testInfo, "new-look-chat-list");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("look-chats")).toHaveCount(0);
   await expect(composer).toHaveValue(longer);
