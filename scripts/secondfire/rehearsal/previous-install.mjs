@@ -229,7 +229,12 @@ export function writeHost({
   write("host-new/compose.override.yml", override("secondfire", sleeping));
   const previous = settings(dir, image, tags.previous, tags.previous, socket);
   write("old.env", envText(previous), 0o600);
-  write("new.env", envText(newSettings(previous, image, tags.next)), 0o600);
+  // This invented install uses the default pin. Keep it through the return window.
+  const compose = readFileSync(`${previousCheckout}/infra/compose/docker-compose.prod.yml`, "utf8");
+  const pin = /\{POSTGRES_IMAGE:-([^}]+)\}/.exec(compose)?.[1];
+  if (!pin) throw new Error("Missing PostgreSQL image in the previous checkout.");
+  const next = { ...newSettings(previous, image, tags.next), POSTGRES_IMAGE: pin };
+  write("new.env", envText(next), 0o600);
   mkdirSync(`${dir}/backup`, { mode: 0o700 });
   chmodSync(dir, 0o755);
   return {

@@ -3,8 +3,11 @@ import type { CodexLiveCatalog, parseModelSecret } from "@secondfire/adapters";
 import {
   assertModelProviderAllowed,
   assertPersonalCliAvailable,
+  CLAUDE_CODE_PROVIDER_ID,
+  claudeCodeCatalogEntries,
   connectablePersonalCli,
   findConnectedModelCredential,
+  personalCliAccessCheck,
   validateConnectedModelChoice,
 } from "@secondfire/adapters";
 import type { Actor, ModelDisconnectPreview } from "@secondfire/contracts";
@@ -264,6 +267,21 @@ export async function assertRoutineModel(
   }); // SECONDFIRE: model-grants
   if (pilot && !pilot.ok) throw new ORPCError("BAD_REQUEST", { message: pilot.error }); // SECONDFIRE: model-grants
   if (pilot?.ok && model.modelProvider === "local") return; // SECONDFIRE: model-grants
+  if (
+    model.modelProvider === CLAUDE_CODE_PROVIDER_ID &&
+    !deps.billing?.modelCreditsEnabled &&
+    deps.env.deploymentModelConfigured &&
+    deps.env.defaultProvider === CLAUDE_CODE_PROVIDER_ID
+  ) {
+    const refusal = await personalCliAccessCheck({ prisma: deps.prisma, billingEnabled: false })();
+    if (refusal) throw new ORPCError("BAD_REQUEST", { message: refusal });
+    if (
+      !claudeCodeCatalogEntries(deps.env.defaultModel).some((entry) => entry.id === model.modelId)
+    ) {
+      throw new ORPCError("BAD_REQUEST", { message: "Unknown model for Claude Code." });
+    }
+    return;
+  }
   if (connectablePersonalCli(model.modelProvider)) {
     await assertPersonalCliAvailable(model.modelProvider, {
       prisma: deps.prisma,

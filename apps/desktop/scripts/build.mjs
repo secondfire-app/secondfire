@@ -26,8 +26,11 @@ const buildBundle = await desktopBundleBuilder(build, root); // SECONDFIRE: dist
 const result = await buildBundle({
   // SECONDFIRE: distribution
   absWorkingDir: root,
-  entryPoints: ["src/main/main.ts"],
-  outfile: path.join(root, "dist", "main.js"),
+  entryPoints: { main: "src/main/main.ts", "mini-chat": "src/main/mini-chat/controller.ts" },
+  outdir: path.join(root, "dist"),
+  // Both entries need the same locale state. Count the shared code in the startup budget.
+  splitting: true,
+  chunkNames: "main-shared",
   bundle: true,
   charset: "utf8",
   platform: "node",

@@ -26,7 +26,7 @@ import { pilotLiveWithoutChatAllowed } from "@secondfire/secondfire/runtime"; //
 import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";
 import type { UserDeviceGateway } from "../computers/host/user-device-protocol.js";
-// SECONDFIRE: continuous-voice
+import { wakeRun } from "../runs/wakeups/wake-run.js";
 import { LiveScreenDenied, liveScreenApprovalId, liveScreenSession } from "./live-screen.js";
 import {
   LIVE_VOICE_DELEGATION_REPLIES,
@@ -50,7 +50,6 @@ import { callAnswer, deviceKind, endsQuestion } from "./secondfire-call-answer.j
 import { LostCall } from "./secondfire-call-close.js"; // SECONDFIRE: call-answer
 import { LivePace } from "./secondfire-live-pace.js"; // SECONDFIRE: live-speed
 import { liveVoiceLevelGuard } from "./secondfire-live-voice-level.js"; // SECONDFIRE: data-levels
-import { sendVoiceMessage } from "./secondfire-voice-send.js"; // SECONDFIRE: continuous-voice
 import type { StopVoiceWork, VoiceStop } from "./secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
 import { voiceStop } from "./secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
 
@@ -603,7 +602,7 @@ export class LiveVoiceBridge {
         transcriptChain.then(async () => {
           const refused = await refusal();
           if (refused || !setup) return { refused: refused ?? "" };
-          return sendVoiceMessage(this.deps, actor, setup, nonce, words, stop); // SECONDFIRE: continuous-voice
+          return this.sendToBot(actor, setup.bot.id, setup.threadId, nonce, words, stop); // SECONDFIRE: continuous-voice
         });
       if (setup && !params.screen) reply.keepLastWords(persistTranscript, sendWords);
       const answer = reply.answer; // SECONDFIRE: call-answer
@@ -808,6 +807,9 @@ export class LiveVoiceBridge {
           case "closed":
             void cleanup(event.error);
             return;
+          case "time_limit":
+            device.send(event);
+            return;
         }
       };
 
@@ -993,4 +995,30 @@ export class LiveVoiceBridge {
       await cleanup(message);
     }
   }
-} // SECONDFIRE: continuous-voice
+
+  private async sendToBot(
+    actor: Actor,
+    botId: string,
+    threadId: string,
+    clientNonce: string, // SECONDFIRE: live-speed
+    text: string,
+    stop?: VoiceStop, // SECONDFIRE: continuous-voice
+  ) {
+    return runAsTenant(actor, async () => {
+      const sent = await this.deps.events.sendUserMessage({
+        spaceId: actor.spaceId,
+        threadId,
+        botId,
+        userId: actor.userId,
+        authorUserId: actor.userId,
+        blocks: [{ kind: "text", text }],
+        prompt: text,
+        trigger: "user",
+        claim: stop?.claim, // SECONDFIRE: continuous-voice
+        clientNonce, // SECONDFIRE: live-speed
+      });
+      if (sent.taskId && sent.runId) await wakeRun(this.deps.jobs, sent.runId);
+      return sent;
+    });
+  }
+}

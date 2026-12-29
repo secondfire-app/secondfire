@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { canonicalPlaceCall, PhoneCallService } from "./phone-call-service.js";
+import { canonicalPlaceCall } from "./phone-call-request.js";
+import { PhoneCallService } from "./phone-call-service.js";
 
 afterEach(() => vi.unstubAllEnvs());
 function request(to: string, countries?: string) {

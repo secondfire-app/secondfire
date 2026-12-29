@@ -1,6 +1,7 @@
-import { t } from "@lingui/core/macro";
+import { ph, t } from "@lingui/core/macro";
 import {
   SIGN_IN_ADDRESS_ERROR,
+  SIGN_IN_MODEL_ERROR,
   SIGN_IN_OTHER_ACCOUNT_ERROR,
   SIGN_IN_PLAN_REFUSED_ERROR,
   signInReturnsToBrowserHost,
@@ -17,6 +18,8 @@ export function pasteAddressCopy(verificationUri: string) {
 
 export function modelSignInErrorText(message: unknown): string | undefined {
   switch (message) {
+    case SIGN_IN_MODEL_ERROR:
+      return t`This model is not available with your current sign-in. Choose another model in Settings.`;
     case SIGN_IN_ADDRESS_ERROR:
       return t`Copy the full address of the page that did not open, then start again.`;
     case SIGN_IN_PLAN_REFUSED_ERROR:
@@ -24,6 +27,14 @@ export function modelSignInErrorText(message: unknown): string | undefined {
     case SIGN_IN_OTHER_ACCOUNT_ERROR:
       return t`This is a different ChatGPT account. Use the connected one, or add this one as a new connection.`;
   }
+}
+
+export function renewedModelWarning() {
+  return t`Sign-in renewed. Your saved model is no longer available. Choose another in Settings.`;
+}
+
+export function connectedModelText(model: string) {
+  return t`Connected with ${ph({ model })}.`;
 }
 
 /** Shown after a disconnect the provider did not confirm. */

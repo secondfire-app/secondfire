@@ -4,6 +4,9 @@ import type { Actor } from "@secondfire/contracts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
+import { persistModelCredential } from "./model-credentials.js";
+import { owner, setupModelSettings } from "./model-settings.test-support.js";
+import { signInResult } from "./secondfire-model-sign-in.js";
 
 const actor: Actor = {
   spaceId: "space-1",
@@ -146,10 +149,90 @@ it("leaves the current ChatGPT sign-in and one still in use alone", async () => 
 it("signs a connection in again with the registration it already has", async () => {
   const { client, begin } = await api(planSignIn);
   await client.models
-    .beginOAuth({ provider: "openai-chatgpt", credentialId: "cred-1" })
+    .beginOAuth({ provider: "openai-chatgpt", credentialId: "cred-1", modelId: "gpt-6.2-sol" })
     .catch(() => undefined);
   expect(begin.mock.calls[0]?.[0]).toMatchObject({
     credentialId: "cred-1",
+    modelPicked: true,
     signInAgain: { clientId: "app-fake", accountId: "account-fake" },
   });
+});
+
+it.each(["openai-codex", "openai-chatgpt"])(
+  "keeps the person's choice distinct from the %s preset",
+  async (provider) => {
+    const { client, begin } = await api(planSignIn);
+    for (const [modelId, modelPicked, expected] of [
+      ["gpt-6.2-sol", undefined, false],
+      ["gpt-6.2-sol", true, true],
+      ["gpt-6-luna", undefined, true],
+      ["gpt-6-luna", false, false],
+    ] as const) {
+      await client.models
+        .beginOAuth({ provider, credentialId: null, modelId, modelPicked })
+        .catch(() => undefined);
+      expect(begin.mock.calls.at(-1)?.[0]).toMatchObject({ modelId, modelPicked: expected });
+    }
+  },
+);
+
+it("renews ChatGPT without rewriting a saved model the account no longer offers", async () => {
+  const provider = "openai-chatgpt";
+  const { deps, prisma, roles } = setupModelSettings({ credentialProvider: provider });
+  const modelId = "gpt-5.3-codex-spark";
+  const connection = {
+    id: "credential-one",
+    provider,
+    label: "ChatGPT",
+    userId: owner.userId,
+    secretId: "secret-one",
+    userPreferences: [{ modelId, thinkingLevel: "high" }],
+  };
+  const update = vi.fn(async () => ({ ...connection, secretId: "renewed" }));
+  Object.assign(prisma.userModelCredential, {
+    findFirst: async () => connection,
+    update,
+    count: async () => 0,
+  });
+  Object.assign(prisma.secret, {
+    create: async () => ({ id: "renewed" }),
+    deleteMany: async () => ({ count: 1 }),
+  });
+  Object.assign(prisma, {
+    userVoiceCredential: { count: async () => 0 },
+    $transaction: async (run: (tx: typeof prisma) => unknown) => run(prisma),
+  });
+  Object.assign(deps, { secrets });
+  const catalog = {
+    read: async () => [
+      {
+        slug: "gpt-6.2-sol",
+        reasoningEfforts: ["low", "medium", "high"],
+        contextWindow: 272000,
+        supportsImages: false,
+        supportsFastTier: true,
+      },
+    ],
+  };
+  // A stale client can show another preset when the saved choice left its list.
+  for (const shown of [modelId, "gpt-6.2-sol"]) {
+    const saved = await persistModelCredential(
+      deps,
+      owner,
+      {
+        provider,
+        credentialId: connection.id,
+        modelId: shown,
+        modelPicked: true,
+        plaintext: serializeModelSecret({ kind: "oauth", credential: planSignIn }),
+      },
+      catalog,
+    );
+    const result = signInResult(saved, shown);
+    expect(result).toMatchObject({ modelId, signInModelUnavailable: true });
+    expect(result.signInModelLabel).toBeUndefined();
+  }
+  expect(update).toHaveBeenCalledTimes(2);
+  expect(prisma.userModelPreference.upsert).not.toHaveBeenCalled();
+  expect(roles()).toEqual([]);
 });

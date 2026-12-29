@@ -83,17 +83,23 @@ export {
   tryRetireModelCredential,
 } from "./model-auth-resolution.js";
 
-export type PiOAuthConnected = {
-  credential: OAuthCredential;
+// SECONDFIRE: chatgpt-app-access
+type SignInChoice = {
   provider: string;
   /** The connection this sign-in renews; null adds one; undefined is an older app's sign-in. */
   credentialId?: string | null;
   modelId?: string;
+  modelPicked?: boolean; // SECONDFIRE: chatgpt-app-access
   thinkingLevel?: string | null;
   makeDefault?: boolean;
   /** Which copy of the member's models makeDefault sets; omitted means the one that applies. */
   settingsScope?: SettingsScope;
   label?: string;
+};
+
+// SECONDFIRE: chatgpt-app-access
+export type PiOAuthConnected = SignInChoice & {
+  credential: OAuthCredential;
   mode?: PiOAuthPending["mode"];
   startedAt?: Date;
   measure?: PiOAuthMeasure;
@@ -137,15 +143,11 @@ export class ModelSignInError extends Error {
 
 type SignInActor = { userId: string; spaceId: string };
 
-type BeginInput<T> = SignInActor & {
-  provider: string;
+type SignInRequest = SignInActor & SignInChoice; // SECONDFIRE: chatgpt-app-access
+
+type BeginInput<T> = SignInRequest & {
+  // SECONDFIRE: chatgpt-app-access
   persist: PiOAuthPersist<T>;
-  credentialId?: string | null;
-  modelId?: string;
-  thinkingLevel?: string | null;
-  makeDefault?: boolean;
-  settingsScope?: SettingsScope;
-  label?: string;
   /** The client has no loopback listener, so the provider shows the code to paste. */
   codePage?: boolean;
   signInAgain?: KnownChatGptSignIn; // SECONDFIRE: chatgpt-app-access
@@ -171,18 +173,10 @@ export type PiOAuthHandoffStore = {
 
 type SessionState = "pending" | "finalizing" | "connected" | "failed";
 
-type Session<T> = {
+type Session<T> = SignInRequest & {
+  // SECONDFIRE: chatgpt-app-access
   id: string;
   scope: string;
-  userId: string;
-  spaceId: string;
-  provider: string;
-  credentialId?: string | null;
-  modelId?: string;
-  thinkingLevel?: string | null;
-  makeDefault?: boolean;
-  settingsScope?: SettingsScope;
-  label?: string;
   /** Set once the provider gave a link or code. */
   mode?: PiOAuthPending["mode"];
   startedAt: Date;
@@ -288,6 +282,7 @@ export class PiOAuthLogins<T = unknown> {
         provider: input.provider,
         credentialId: input.credentialId,
         modelId: input.modelId,
+        modelPicked: input.modelPicked, // SECONDFIRE: chatgpt-app-access
         thinkingLevel: input.thinkingLevel,
         makeDefault: input.makeDefault,
         settingsScope: input.settingsScope,
@@ -464,6 +459,7 @@ export class PiOAuthLogins<T = unknown> {
         provider: input.provider,
         credentialId: input.credentialId,
         modelId: input.modelId,
+        modelPicked: input.modelPicked, // SECONDFIRE: chatgpt-app-access
         thinkingLevel: input.thinkingLevel,
         makeDefault: input.makeDefault,
         settingsScope: input.settingsScope,
@@ -674,6 +670,7 @@ export class PiOAuthLogins<T = unknown> {
           provider: session.provider,
           credentialId: session.credentialId,
           modelId: session.modelId,
+          modelPicked: session.modelPicked, // SECONDFIRE: chatgpt-app-access
           thinkingLevel: session.thinkingLevel,
           makeDefault: session.makeDefault,
           settingsScope: session.settingsScope,

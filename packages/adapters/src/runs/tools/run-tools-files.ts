@@ -19,6 +19,7 @@ import {
   cloudAgentHttpsUrl,
   containsSecret,
   flatProductText,
+  formatFileSize,
   inferAttachmentMimeType,
   isBackgroundRunTrigger,
   messageBlockForArtifact,
@@ -743,6 +744,7 @@ export async function readWorkspaceFile(
   const { deps, bot, context } = ctx;
   if (ctx.computer.available === false) return { error: "no computer is configured for this bot" };
   if (!deps.artifacts) return { error: "artifact storage unavailable" };
+  const maxBytes = deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES;
   let bytes: Uint8Array;
   // SECONDFIRE: agent-desktop
   let workspacePath = filePath;
@@ -753,13 +755,15 @@ export async function readWorkspaceFile(
       computer,
       resolveBotWorkspacePath(ctx.computer.mode, bot.id, workspacePath), // SECONDFIRE: agent-desktop
       context,
-      { maxBytes: deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES },
+      { maxBytes },
     );
   } catch (error) {
     if (isSandboxProviderOutage(error) || error instanceof SandboxProviderAccountError) {
       return { error: COMPUTER_UNREACHABLE };
     }
-    if (error instanceof SandboxFileTooLargeError) return { error: FILE_TOO_LARGE };
+    if (error instanceof SandboxFileTooLargeError) {
+      return { error: `${FILE_TOO_LARGE}; the limit is ${formatFileSize(maxBytes)}` };
+    }
     return { error: FILE_NOT_READABLE, workspacePath }; // SECONDFIRE: agent-desktop
   }
   if (!inferAttachmentMimeType(filePath)) return { error: "unsupported attachment type" };

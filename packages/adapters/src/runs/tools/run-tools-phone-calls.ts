@@ -1,7 +1,7 @@
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import { callbackApproval } from "../../phone-calls/callback/calendar.js"; // SECONDFIRE: phone-callbacks
-import type { PlaceCallInput } from "../../phone-calls/phone-call-service.js";
-import { canonicalPlaceCall, placeCallCardSummary } from "../../phone-calls/phone-call-service.js";
+import type { PlaceCallInput } from "../../phone-calls/phone-call-request.js";
+import { canonicalPlaceCall, placeCallCardSummary } from "../../phone-calls/phone-call-request.js";
 import { checkPhoneModel } from "../../phone-calls/secondfire-phone-model.js"; // SECONDFIRE: phone-model
 import type { RunContext } from "../assembly/run-context.js";
 import { refusal } from "../turn/tool-refusal.js";

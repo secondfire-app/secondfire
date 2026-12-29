@@ -164,13 +164,14 @@ export async function listConnectionVoices(
     apiKey: string;
     cred: { provider: string; speechModel?: string | null; realtimeModel?: string | null };
   },
-  options: { language?: string; signal?: AbortSignal },
+  options: { language?: string; standardOnly?: boolean; signal?: AbortSignal },
 ) {
   const { provider: id, speechModel, realtimeModel } = connection.cred;
   const provider = await voiceProviderFor(deps, id);
   return provider.listVoices(connection.apiKey, voiceContext(actor, options.signal), {
     ...(options.language ? { language: options.language } : {}),
     realtime: voiceCatalogEntry(id)?.endingSpeech, // SECONDFIRE: local-voice
+    ...(options.standardOnly ? { standardOnly: true } : {}),
     model: speechModel || undefined,
     realtimeModel: realtimeModel || undefined,
   });

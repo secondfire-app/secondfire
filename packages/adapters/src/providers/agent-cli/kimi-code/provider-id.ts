@@ -7,3 +7,4 @@ export const KIMI_CODE_CLI_PROVIDER_ID = "kimi-code-cli";
 
 /** What the deployment's host credentials are, for the existing "Uses this server's own …" line. */
 export const KIMI_CODE_CLI_CREDENTIAL_SOURCE = "CLI";
+// SECONDFIRE: brand

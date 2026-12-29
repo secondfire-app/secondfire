@@ -1058,7 +1058,7 @@ describe("provider connection screen", () => {
     await act(async () => buttonWithText("Sign in")!.click());
     expect(mocks.rpc).toHaveBeenCalledWith(
       "models/beginOAuth",
-      expect.objectContaining({ provider: "openrouter", makeDefault: true }),
+      expect.objectContaining({ provider: "openrouter", makeDefault: true, modelPicked: false }), // SECONDFIRE: chatgpt-app-access
     );
     const signal = mocks.completeOAuth.mock.lastCall![0] as AbortSignal;
     expect(signal.aborted).toBe(false);

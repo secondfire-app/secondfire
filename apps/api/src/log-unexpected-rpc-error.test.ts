@@ -5,13 +5,14 @@ import {
   SandboxAllowanceUsedError,
   SandboxDamagedError,
   SandboxDiskTooLargeError,
+  SandboxMemoryFullError,
   SandboxRateLimitError,
   SandboxUnavailableError,
   SandboxUnresponsiveError,
   VoiceAccountError,
 } from "@secondfire/adapter-kit";
 import { ThreadMessagePageSchema } from "@secondfire/contracts";
-import { ClientError, MODEL_IMAGE_INPUT_ERROR } from "@secondfire/core";
+import { ClientError, MODEL_IMAGE_INPUT_ERROR, userErrorMessage } from "@secondfire/core";
 import { IsolationError, SpaceDeletionInProgressError } from "@secondfire/db";
 import {
   createLogger,
@@ -288,6 +289,19 @@ describe("logUnexpectedRpcError", () => {
         reason: "sandbox did not become ready",
       }),
     ]);
+  });
+
+  it("shows why a computer without memory to start did not, not an unreachable server", () => {
+    const error = new SandboxMemoryFullError();
+    let thrown: unknown;
+    try {
+      handleRpcError(error, ["computer", "boot"]);
+    } catch (failure) {
+      thrown = failure;
+    }
+    expect(userErrorMessage(thrown, { offline: "offline", fallback: "fallback" })).toBe(
+      error.message,
+    );
   });
 
   it("returns an unreachable computer provider as a retryable 503 without an error report", () => {

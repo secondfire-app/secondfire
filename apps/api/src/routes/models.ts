@@ -92,7 +92,12 @@ import {
   throwIfAborted,
 } from "../models/model-credentials.js";
 // SECONDFIRE: chatgpt-app-access
-import { endingSignIns, signInAgain } from "../models/secondfire-model-sign-in.js";
+import {
+  endingSignIns,
+  pickedSignInModel,
+  signInAgain,
+  signInResult,
+} from "../models/secondfire-model-sign-in.js";
 import { assertNewModel } from "../models/secondfire-openai-retirement.js"; // SECONDFIRE: model-catalog
 import type { RouterContext } from "./context.js";
 import { organizationModelConnectionRoutes } from "./organization-model-connections.js";
@@ -167,6 +172,7 @@ export function modelsRoutes(ctx: RouterContext) {
               login.label ??
               listPiCatalog().find((entry) => entry.provider === login.provider)?.providerName,
             modelId: choice.modelId,
+            modelPicked: pickedSignInModel(login, Boolean(target)), // SECONDFIRE: chatgpt-app-access
             thinkingLevel: choice.thinkingLevel,
             makeDefault: login.makeDefault,
             scope: login.settingsScope,
@@ -187,7 +193,7 @@ export function modelsRoutes(ctx: RouterContext) {
             "preferences",
           ),
         );
-        return saved;
+        return signInResult(saved, login.modelId); // SECONDFIRE: chatgpt-app-access
       } catch (error) {
         // The member is told why a save was refused; anything else is reported generically.
         if (error instanceof ORPCError || error instanceof ClientError)
@@ -509,6 +515,7 @@ export function modelsRoutes(ctx: RouterContext) {
             provider: input.provider,
             credentialId: target?.id ?? null,
             modelId: input.modelId,
+            modelPicked: pickedSignInModel(input, Boolean(target)), // SECONDFIRE: chatgpt-app-access
             thinkingLevel: input.thinkingLevel,
             makeDefault: input.makeDefault,
             settingsScope: input.scope,
