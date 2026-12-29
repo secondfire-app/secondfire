@@ -1,10 +1,12 @@
 import { Trans } from "@lingui/react/macro";
 import type { Bot, DashboardCardItem, HomeMail } from "@secondfire/contracts";
+import { hasReversingMarks } from "@secondfire/core";
 import type { CardSubject } from "@secondfire/i18n/secondfire-home";
 import { cardAction, cardSubject, cardTitle, waitText } from "@secondfire/i18n/secondfire-home";
 import { spaceLabel } from "@secondfire/secondfire-brand/look";
 import { cn } from "@secondfire/ui-web";
 import { Link } from "react-router-dom";
+import { ReversingMarksNotice } from "../../components/messages/secondfire-marks-notice";
 import { Icon } from "../icons";
 import { cardPath } from "../look-address";
 import { useOnline } from "../online";
@@ -197,6 +199,7 @@ function Summary({
   const subject = about(card, mail);
   return (
     <article className={cn("look-ask", alone && "look-ask-alone")}>
+      <ReversingMarksNotice show={hasReversingMarks([mail, card.title, card.block])} />
       {alone ? null : (
         <RequestFace card={card} subject={subject}>
           <BotFace bot={bot} size={28} activity="waiting" />
@@ -286,6 +289,7 @@ export function WholeRequest(props: RequestProps) {
   if (!subject || (!subject.text && !mail)) return <Summary {...props} mail={mail} own alone />;
   return (
     <article className="look-ask look-ask-whole">
+      <ReversingMarksNotice show={hasReversingMarks([mail, card.title, card.block])} />
       <header>
         <b>{mail ? <MailAction mail={mail} card={card} /> : cardAction(card)}</b>
         {waitsSince(card, now)}

@@ -1,7 +1,12 @@
 import { ph } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { DashboardCardItem, HomeMail, ThreadMessage } from "@secondfire/contracts";
-import { attachmentExtensionForMimeType, deadlineSignal, withAbort } from "@secondfire/core";
+import {
+  attachmentExtensionForMimeType,
+  deadlineSignal,
+  showReversingMarksIn, // SECONDFIRE: reversing-marks
+  withAbort,
+} from "@secondfire/core";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { decodeArtifactBase64 } from "../../lib/pages/artifact-open";
@@ -59,7 +64,8 @@ export function useReviewedMail(
     gcTime: 0,
   });
   return {
-    mail: input !== skipToken && read.isSuccess ? read.data : null,
+    // SECONDFIRE: reversing-marks, names keep matching because every read is marked the same way
+    mail: input !== skipToken && read.isSuccess ? showReversingMarksIn(read.data) : null,
     loading: read.isLoading,
   };
 }
