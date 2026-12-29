@@ -3,6 +3,7 @@ import { createInterface } from "node:readline";
 import type { PilotGesture } from "@secondfire/contracts";
 import { pilotTurn } from "@secondfire/secondfire/runtime";
 import type { RunContext } from "../../assembly/run-context.js";
+import { activeEngine } from "./engine-releases.js";
 
 export type Planner = {
   lines: AsyncIterable<string>;
@@ -93,6 +94,12 @@ async function* approvedLines(lines: AsyncIterable<string>, approved: Connection
   }
 }
 
+/** A newer official release that passed its trial, when the nightly update switched to one. */
+function releaseEnv(worker: string) {
+  const engine = activeEngine(worker);
+  return engine ? { SECONDFIRE_FREEFALL_ENGINE: engine } : {};
+}
+
 export function planner(
   signal: AbortSignal,
   { approved, calls: _calls, ...config }: Work & Connection & { task: string },
@@ -103,7 +110,7 @@ export function planner(
     `${worker}/python/bin/python3.13`,
     ["-I", "-B", "-S", `${worker}/continuous.py`],
     {
-      env: { PATH: "/usr/bin:/bin" },
+      env: { PATH: "/usr/bin:/bin", ...releaseEnv(worker) },
       stdio: ["pipe", "pipe", "ignore"],
       timeout: "pilot" in config ? (config.seconds + 10) * 1000 : 95000,
       killSignal: "SIGKILL",

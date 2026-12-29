@@ -66,6 +66,7 @@ import {
   settlePilotLogin,
   settlePilotSignIn,
   takePilotSignIn,
+  whileNoPilotJob,
 } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -829,6 +830,16 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(page.did).toEqual([click(0)]);
     return runId;
   };
+
+  it("lets the nightly update change the engine only while no job is open", async () => {
+    const change = vi.fn();
+    const runId = await upToSend();
+    expect(await whileNoPilotJob(db.prisma, change)).toBe(1);
+    expect(change).not.toHaveBeenCalled();
+    await answer(runId, "deny");
+    expect(await whileNoPilotJob(db.prisma, change)).toBe(0);
+    expect(change).toHaveBeenCalledOnce();
+  });
 
   it("presses nothing when the page changed while the person was reading, and asks again", async () => {
     const runId = await upToSend();

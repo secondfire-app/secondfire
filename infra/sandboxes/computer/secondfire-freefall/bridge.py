@@ -15,7 +15,9 @@ import time
 from io import BytesIO
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "vendor"))
+# The engine of this image, unless the worker names a newer release that passed its trial (release.py).
+ENGINE = Path(os.environ.get("SECONDFIRE_FREEFALL_ENGINE") or Path(__file__).resolve().parent)
+sys.path.insert(0, str(ENGINE / "vendor"))
 
 from PIL import Image
 from websockets.asyncio.client import connect
@@ -25,7 +27,7 @@ import freefall
 
 
 def check_version():
-    version = Path(__file__).with_name("VERSION")
+    version = ENGINE / "VERSION"
     if version.exists():
         expected = version.read_text(encoding="ascii").strip()
     else:

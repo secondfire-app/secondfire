@@ -129,6 +129,11 @@ def prepare(root, target, worker=False):
         runtime_notices(temp, root, target)
         for file in (("continuous.py", "pilot_work.py", "bridge.py") if worker else ("target.js", "bridge.py")):
             shutil.copyfile(ENGINE / file, root / file)
+        if worker:
+            # What a later official release is prepared and tried with.
+            (root / "trial").mkdir()
+            for file in ("stage.py", "release.py", "tests/test_bridge.py", "tests/test_continuous.py"):
+                shutil.copyfile(ENGINE / file, root / "trial" / Path(file).name)
         if not worker:
             for file in ("record.html", "panel.js"):
                 shutil.copyfile(HERE / file, root / file)

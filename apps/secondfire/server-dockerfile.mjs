@@ -25,6 +25,11 @@ const freefall = await readFile(
 );
 replaceLine(
   "USER node",
-  "COPY --link --from=freefall-worker / /opt/secondfire-freefall/\nUSER node",
+  [
+    "COPY --link --from=freefall-worker / /opt/secondfire-freefall/",
+    // Where the nightly update keeps newer releases; a new volume takes over this owner.
+    "RUN install -d -m 755 -o node -g node /var/lib/secondfire-freefall",
+    "USER node",
+  ].join("\n"),
 );
 process.stdout.write(`${freefall}\n${dockerfile}`);

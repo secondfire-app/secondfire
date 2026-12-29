@@ -40,9 +40,9 @@ SERVER_WHEELS = {
 }
 
 
-def locked_dependencies(source, platform):
+def locked_dependencies(source, platform, version=VERSION):
     project = tomllib.loads((source / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    if (project["name"], project["version"]) != ("freefall", VERSION):
+    if (project["name"], project["version"]) != ("freefall", version):
         raise ValueError("Unexpected Freefall release")
     lock = "brain-lock-windows.txt" if platform == "win32" else "brain-lock.txt"
     entries = (source / "scripts" / lock).read_text(encoding="utf-8").replace("\\\n", "").splitlines()
@@ -63,6 +63,8 @@ def stage(destination, target, uv):
             bundle.extractall(work, filter="data")
         requirements = Path(work) / "runtime.txt"
         requirements.write_text("\n".join(locked_dependencies(source, platform)) + "\n")
+        # A later release may run on these wheels only when it locks the very same ones.
+        shutil.copyfile(requirements, destination / "runtime-lock.txt")
         subprocess.run([
             uv, "--no-config", "--no-cache", "pip", "install", "--no-deps", "--only-binary=:all:",
             "--require-hashes", "--python-version", "3.13", "--python-platform", triplet,
