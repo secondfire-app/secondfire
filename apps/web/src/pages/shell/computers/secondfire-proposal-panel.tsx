@@ -5,7 +5,7 @@ import type {
   ComputerProposalAnswer,
   ComputerStatus,
 } from "@secondfire/contracts";
-import { hasReversingMarks, showReversingMarksIn } from "@secondfire/core"; // SECONDFIRE: reversing-marks
+import { askHasReversingMarks, showReversingMarksIn } from "@secondfire/core"; // SECONDFIRE: reversing-marks
 import {
   cardSummary,
   freefallAlwaysLabel,
@@ -141,12 +141,13 @@ export function SecondfireProposalPanel({
   return (
     <div
       data-testid="computer-panel-proposal"
+      data-marks-scope="" // SECONDFIRE: reversing-marks
       data-command-preview={liveProposal ? (running ? "running" : "proposed") : "stopped"}
       className="mt-2 flex flex-col gap-2 rounded-[14px] border border-sidebar-border px-3 py-2.5"
     >
       <div role="status" className="min-w-0">
         {/* SECONDFIRE: reversing-marks */}
-        <ReversingMarksNotice show={hasReversingMarks(shown)} />
+        <ReversingMarksNotice show={askHasReversingMarks(liveProposal)} />
         {liveProposal && summary ? (
           <SecondfireCardSummary summary={summary} />
         ) : liveProposal ? (

@@ -466,7 +466,7 @@ function MobileDashboardCard({
   if (block.input === "secret" || block.input === "text") {
     return (
       <AskBlock
-        ask={block}
+        ask={item.block as typeof block} // SECONDFIRE: reversing-marks
         canAnswer={canAnswer}
         canDismiss={canAnswer}
         onAnswer={(text, fields, remember) => onAnswerAsk(text, fields, remember)}
@@ -478,7 +478,7 @@ function MobileDashboardCard({
   return (
     <ThreadCard testID="dashboard-ask-card" sizing="thread" gap={10}>
       {/* SECONDFIRE: reversing-marks */}
-      <ReversingMarksNotice show={askHasReversingMarks(block)} />
+      <ReversingMarksNotice show={askHasReversingMarks(item.block)} />
       <AskTitle
         block={block}
         muted={block.status === "answered"}

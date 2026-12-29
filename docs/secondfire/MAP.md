@@ -3025,21 +3025,26 @@ On web and Electron desktop, question card details, settled approval details, an
 
 ## `reversing-marks` — Invisible characters that reverse text
 
-U+202A–U+202E and U+2066–U+2069 draw the letters after them backwards, so a recipient, subject or file name can read as something else. Wherever a person reads a request before answering it, those characters show as `\u{202e}`-style codes, with a short warning in Italian or English above the text and the buttons. Ordinary Hebrew and Arabic, including U+200E, U+200F and U+061C, stay as written and raise no warning. Display only: stored blocks, drafts, approval matching and the email sent keep their bytes. A draft field shows the code too, and turns it back into the character when edited.
+U+202A–U+202E and U+2066–U+2069 draw the letters after them backwards, so a recipient, subject or file name can read as something else. Wherever a person reads a request before answering it, those characters show as `\u{202e}`-style codes, with a short warning in Italian or English above the text and the buttons. Ordinary Hebrew and Arabic, including U+200E, U+200F and U+061C, stay as written and raise no warning. Display only: stored blocks, drafts, approval matching and the email sent keep their bytes.
 
-Covered on web and Electron: chat card (pending and answered), secret and question cards, draft card, Dashboard list and detail, computer command previews, Point and Ask, MCP and tool questions, browser and desktop notifications, the floating mini chat, and Home with its mail files in the new look. On the phone: chat cards, answered rows, draft card, login and question cards, Dashboard list and card, MCP and tool questions. On the server: phone and desktop push, and chat apps, which warn in both languages.
+A draft or instructions field shows the code too. Only the span the person edited is taken from the field, so untouched marks stay marks and a code written as text stays text. A written code raises no warning, except on approval cards, where the server has already drawn real marks as codes and tells the two apart. Notifications and one-line previews share one format, `readablePreview`: a bilingual warning line before the content. Text is never cut inside a code. On the web the notice itself links the controls around it to the warning.
+
+Covered on web and Electron: chat card (pending and answered), secret and question cards, draft card, Dashboard list and detail, computer command previews, Point and Ask, MCP and tool questions, browser and desktop notifications, web push, the floating mini chat, and Home with its mail files in the new look. On the phone: chat cards, answered rows, draft card, login and question cards, Dashboard list and card, MCP and tool questions. On the server: phone and desktop push, and chat apps, which warn in both languages.
 
 Left out: ordinary chat messages and copied or exported text, which are not requests; sidebar previews; voice, which asks to approve on screen; desktop device and app permission dialogs, which show host names and local app names; the MCP client consent page, whose client name is a parsed URL host; app connection cards, whose names come from the connector catalog.
 
 **Activation and migrations.** Always on. No setting, no migration, no native module.
 
-**Tests.** `pnpm exec vitest run packages/core/src/secondfire-marks apps/web/src/components/messages/secondfire-marks.test.tsx apps/mobile/lib/cards/secondfire-marks.test.tsx`.
+**Tests.** `pnpm exec vitest run secondfire-marks reversing-marks browser-notifications expo-push web-push/transport`.
 
 ### Secondfire files
 
 - `packages/core/src/secondfire-marks/reversing-marks.ts`
 - `packages/core/src/secondfire-marks/reversing-marks.test.ts`
+- `packages/core/src/secondfire-marks/reversing-marks-edit.test.ts`
 - `apps/web/src/components/messages/secondfire-marks.test.tsx`
+- `apps/web/src/components/messages/secondfire-marks-review.test.tsx`
+- `apps/desktop/src/main/mini-chat/secondfire-marks.test.ts`
 - `apps/mobile/lib/cards/secondfire-marks.test.tsx`
 - `apps/web/src/components/messages/secondfire-marks-notice.tsx`
 - `apps/mobile/components/cards/secondfire-marks-notice.tsx`
@@ -3048,7 +3053,11 @@ Left out: ordinary chat messages and copied or exported text, which are not requ
 
 - `packages/core/src/index.ts` — Exports the display helpers.
 - `packages/core/src/asks/chat-app-asks.ts` — Marks and warns in chat apps.
-- `packages/adapters/src/notifications/expo-push.ts` — Marks push titles and bodies.
+- `packages/adapters/src/notifications/expo-push.ts` — Warns, marks and cuts push titles and bodies.
+- `packages/adapters/src/providers/notifications/web-push/channel.ts` — Same, for the web push title.
+- `packages/core/src/runs/approval/settled-approval.ts` — Never cuts a code in an email preview.
+- `apps/web/src/components/messages/SecretAskCard.tsx` — Display copy and warning on secret cards.
+- `apps/web/src/pages/shell/use-browser-notifications.ts` — Same format for alerts.
 - `apps/desktop/src/main/mini-chat/transcript.ts` — Marks questions in the mini chat.
 - `apps/web/src/components/messages/AskCard.tsx`, `OutgoingDraftCard.tsx` and `ToolQuestionCard.tsx` — Display copies and warning.
 - `apps/web/src/pages/space/Dashboard.tsx`, `apps/web/src/lib/platform/browser-notifications.ts`, `apps/web/src/pages/shell/chat/message-cards.tsx` and `apps/web/src/pages/shell/point-ask/point-live.tsx` — Same, for lists, alerts, MCP and Point and Ask.

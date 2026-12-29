@@ -542,6 +542,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
     const hideAnswerStatus =
       separateAnswers?.has(askBlock) || (answeredQuestion && Boolean(askBlock.answer?.trim()));
     const summary = cardSummary(readableAsk(askBlock)); // SECONDFIRE: reversing-marks
+    const marked = askHasReversingMarks(freefallPreview(askBlock)); // SECONDFIRE: reversing-marks
     askBlock = readableAsk(freefallPreview(askBlock)); // SECONDFIRE: reversing-marks
     return (
       <View style={{ gap: 8, width: "100%" }}>
@@ -570,9 +571,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
           >
             {/* Drafts and login cards warn themselves. */}
             {/* SECONDFIRE: reversing-marks */}
-            <ReversingMarksNotice
-              show={!askBlock.outgoingDraft && askHasReversingMarks(askBlock)}
-            />
+            <ReversingMarksNotice show={!askBlock.outgoingDraft && marked} />
             {askBlock.outgoingDraft ? (
               <OutgoingDraftCard
                 block={askBlock}

@@ -328,3 +328,64 @@ it.each([false, true])("sends a draft byte for byte, edited: %s", async (edit) =
     outgoingDraft: { ...values, body: edit ? `${values.body}!` : values.body },
   });
 });
+
+const bubble = (blocks: unknown[]) => (
+  <MessageBubble
+    botId="bot-1"
+    bots={[]}
+    showBotSenderName={false}
+    message={{ id: "message-2", role: "bot", blocks } as MobileMessage}
+    canAnswer
+    canDismiss
+    onAnswer={async (_message: unknown, answer: unknown) =>
+      void shared.sent.push({ answer: String(answer) })
+    }
+    onOpenBot={() => undefined}
+    onOpenComputer={() => undefined}
+    onPreviewFile={() => undefined}
+    onPreviewImage={() => undefined}
+    onOpenPeerChat={() => undefined}
+    actionProps={{}}
+  />
+);
+const press = (label: string) =>
+  act(async () =>
+    [...container.querySelectorAll("button")].find((b) => b.textContent === label)!.click(),
+  );
+
+it("shows codes in editable instructions and keeps written codes as text", async () => {
+  const written = "\\u{202e}";
+  const after = `Be kind ${RLO}txt. Write ${written}.`;
+  shared.sent = [];
+  await render(
+    bubble([
+      {
+        kind: "ask",
+        text: "Update instructions?",
+        status: "pending",
+        approvalEffectId: "effect-1",
+        instructionUpdate: { botId: "bot-1", before: "Be", after, reason: "r" },
+        actions: [{ id: "allow", label: "Allow once" }],
+      },
+    ]),
+  );
+  await press("Edit");
+  const field = container.querySelector<HTMLTextAreaElement>('[aria-label="Instructions"]')!;
+  expect(field.value).toBe(`Be kind ${written}txt. Write ${written}.`);
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(
+      field,
+      `${field.value}!`,
+    );
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await press("Apply");
+  expect(JSON.parse(shared.sent[0]!.answer)).toEqual({ instructions: `${after}!` });
+});
+
+it("does not warn in the chat for a code that is only written", async () => {
+  await render(
+    bubble([{ kind: "ask", text: "Type \\u{202e}?", actions: [{ id: "a", label: "A" }] }]),
+  );
+  expect(notice()).toBeNull();
+});

@@ -56,7 +56,7 @@ export function AskBlock({
   const tokens = useMobileTokens();
   const { t } = useLingui();
   const ask = readableAsk(stored); // SECONDFIRE: reversing-marks
-  const marked = askHasReversingMarks(ask); // SECONDFIRE: reversing-marks
+  const marked = askHasReversingMarks(stored); // SECONDFIRE: reversing-marks
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);

@@ -5,7 +5,6 @@ import {
   editedWithMarks,
   hasReversingMarks,
   readableAsk,
-  restoreReversingMarks,
   reversingMarksWarning,
   showReversingMarks,
 } from "./reversing-marks.js";
@@ -25,14 +24,16 @@ describe("reversing marks", () => {
     }
   });
 
-  it("sees marks a server already drew, but not ones a person typed", () => {
-    expect(hasReversingMarks("file\\u{202e}fdp.exe")).toBe(true);
-    expect(hasReversingMarks("file\\u{5c}u{202e}")).toBe(false);
+  it("sees marks a server already drew on an approval, but not ones a person typed", () => {
+    const card = { approvalEffectId: "e", detail: "file\\u{202e}fdp.exe" };
+    expect(askHasReversingMarks(card)).toBe(true);
+    expect(askHasReversingMarks({ ...card, detail: "file\\u{5c}u{202e}" })).toBe(false);
+    expect(hasReversingMarks(card.detail)).toBe(false);
   });
 
   it("keeps the bytes of an edited field", () => {
     const stored = `Fattura ${RLO}fdp.exe`;
-    expect(restoreReversingMarks(showReversingMarks(stored))).toBe(stored);
+    expect(editedWithMarks(stored, showReversingMarks(stored))).toBe(stored);
     expect(editedWithMarks(stored, `${showReversingMarks(stored)}!`)).toBe(`${stored}!`);
     expect(editedWithMarks("plain", "typed \\u{202e}")).toBe("typed \\u{202e}");
   });
@@ -54,7 +55,7 @@ describe("reversing marks", () => {
     expect(shown.detail).toBe("Subject\\u{202e}");
     expect(shown.emailEnvelope?.to).toEqual(shown.emailRecipients);
     expect(shown.instructionUpdate).toBe(block.instructionUpdate);
-    expect(askHasReversingMarks(shown)).toBe(true);
+    expect(askHasReversingMarks(block)).toBe(true);
     const clean: MessageBlock = { kind: "ask", text: "שלום\u200F" };
     expect(readableAsk(clean)).toBe(clean);
     expect(askHasReversingMarks(clean)).toBe(false);

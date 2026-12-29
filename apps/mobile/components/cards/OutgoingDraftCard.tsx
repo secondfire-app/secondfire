@@ -6,7 +6,7 @@ import {
   outgoingDraftAnswer,
   outgoingDraftPresentation,
 } from "@secondfire/contracts";
-import { editedWithMarks, hasReversingMarks, showReversingMarks } from "@secondfire/core"; // SECONDFIRE: reversing-marks
+import { askHasReversingMarks, hasReversingMarks, showReversingMarks } from "@secondfire/core"; // SECONDFIRE: reversing-marks
 import { typeScale } from "@secondfire/ui-tokens";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -18,7 +18,7 @@ import { useSave } from "../../lib/query/query";
 import { useThreadReadOnly } from "../../lib/thread/thread-read-only";
 import { NativeActionButton } from "../native/native-action-button";
 import { NativeSymbol } from "../native/native-symbol";
-import { ReversingMarksNotice } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
+import { ReversingMarksNotice, useMarkedField } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 import { ThreadCard, ThreadCardActions } from "./ThreadCard";
 
 export function OutgoingDraftCard({
@@ -54,8 +54,10 @@ export function OutgoingDraftCard({
     );
   const valid = isValidOutgoingDraftValues(draft, values);
   // SECONDFIRE: reversing-marks
-  const marked = hasReversingMarks([open ? values : shown, block.detail, draft.source]);
+  const marked =
+    hasReversingMarks([open ? values : shown, draft.source]) || askHasReversingMarks(block);
   const read = showReversingMarks; // SECONDFIRE: reversing-marks
+  const field = useMarkedField(); // SECONDFIRE: reversing-marks
   const source = read(draft.source); // SECONDFIRE: reversing-marks
   const toLabel = t`To`;
   const caption = [typeScale.caption, { color: tokens.mutedForeground }];
@@ -136,11 +138,8 @@ export function OutgoingDraftCard({
             accessibilityLabel={t`Subject`}
             placeholder={t`Subject`}
             placeholderTextColor={tokens.mutedForeground}
-            value={read(values.subject)} // SECONDFIRE: reversing-marks
-            onChangeText={(subject) =>
-              // SECONDFIRE: reversing-marks
-              setValues({ ...values, subject: editedWithMarks(values.subject, subject) })
-            }
+            // SECONDFIRE: reversing-marks
+            {...field(values.subject, (subject) => setValues({ ...values, subject }))}
             style={[styles.input, ...subjectStyle]}
             editable={editable}
           />
@@ -162,11 +161,8 @@ export function OutgoingDraftCard({
                 autoCapitalize="none"
                 autoCorrect={false}
                 multiline
-                value={read(values.to)} // SECONDFIRE: reversing-marks
-                onChangeText={(to) =>
-                  // SECONDFIRE: reversing-marks
-                  setValues({ ...values, to: editedWithMarks(values.to, to) })
-                }
+                // SECONDFIRE: reversing-marks
+                {...field(values.to, (to) => setValues({ ...values, to }))}
                 style={[styles.input, styles.recipientValue, ...body]}
                 editable={editable}
               />
@@ -187,11 +183,8 @@ export function OutgoingDraftCard({
                   autoCapitalize="none"
                   autoCorrect={false}
                   multiline
-                  value={read(values.cc ?? "")} // SECONDFIRE: reversing-marks
-                  onChangeText={(cc) =>
-                    // SECONDFIRE: reversing-marks
-                    setValues({ ...values, cc: editedWithMarks(values.cc ?? "", cc) })
-                  }
+                  // SECONDFIRE: reversing-marks
+                  {...field(values.cc ?? "", (cc) => setValues({ ...values, cc }))}
                   style={[styles.input, styles.recipientValue, ...body]}
                   editable={editable}
                 />
@@ -213,11 +206,8 @@ export function OutgoingDraftCard({
                   autoCapitalize="none"
                   autoCorrect={false}
                   multiline
-                  value={read(values.bcc ?? "")} // SECONDFIRE: reversing-marks
-                  onChangeText={(bcc) =>
-                    // SECONDFIRE: reversing-marks
-                    setValues({ ...values, bcc: editedWithMarks(values.bcc ?? "", bcc) })
-                  }
+                  // SECONDFIRE: reversing-marks
+                  {...field(values.bcc ?? "", (bcc) => setValues({ ...values, bcc }))}
                   style={[styles.input, styles.recipientValue, ...body]}
                   editable={editable}
                 />
@@ -236,11 +226,8 @@ export function OutgoingDraftCard({
           accessibilityLabel={t`Message`}
           placeholder={t`Message`}
           placeholderTextColor={tokens.mutedForeground}
-          value={read(values.body)} // SECONDFIRE: reversing-marks
-          onChangeText={(body) =>
-            // SECONDFIRE: reversing-marks
-            setValues({ ...values, body: editedWithMarks(values.body, body) })
-          }
+          // SECONDFIRE: reversing-marks
+          {...field(values.body, (body) => setValues({ ...values, body }))}
           style={[styles.input, isPost ? styles.postMessage : styles.emailMessage, ...body]}
           editable={editable}
           multiline

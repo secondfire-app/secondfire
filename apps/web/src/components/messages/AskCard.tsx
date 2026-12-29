@@ -16,6 +16,8 @@ import {
   askOptionLetter,
   askSelection,
   emailApprovalContent,
+  // SECONDFIRE: reversing-marks
+  hasReversingMarks,
   inlineCustomAskAnswer,
   isApprovalAccepted,
   isApprovalAskBlock,
@@ -58,7 +60,7 @@ import {
   Textarea,
 } from "@secondfire/ui-web";
 import { ArrowUp, Check, ChevronRight, MoreHorizontal, X } from "lucide-react";
-import { Suspense, useId, useState } from "react"; // SECONDFIRE: reversing-marks
+import { Suspense, useState } from "react"; // SECONDFIRE: reversing-marks
 import { lazyComponent } from "../../lib/platform/preload-recovery";
 import type { RpcClient } from "../../lib/query/rpc";
 import { rpc as selectedSpaceRpc } from "../../lib/query/rpc";
@@ -73,7 +75,7 @@ import { ChatCardStatus } from "./ChatCardStatus";
 import { OptionRow } from "./OptionRow";
 import { RoutineApprovalDetail } from "./RoutineApprovalDetail";
 import { SecondfireAskDetail } from "./secondfire-ask-detail"; // SECONDFIRE: ask-card-full-text
-import { ReversingMarksNotice } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
+import { ReversingMarksNotice, useMarkedField } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 
 const SecretAskCard = lazyComponent(() =>
   import("./SecretAskCard").then((module) => module.SecretAskCard),
@@ -225,8 +227,7 @@ export function AskCard(props: AskCardProps) {
   return isSecretAskBlock(props.block) ? (
     <ErrorBoundary fallback={<SectionLoadFailed />}>
       <Suspense fallback={<Spinner />}>
-        {/* SECONDFIRE: reversing-marks */}
-        <SecretAskCard {...props} block={readableAsk(props.block)} />
+        <SecretAskCard {...props} />
       </Suspense>
     </ErrorBoundary>
   ) : (
@@ -251,13 +252,14 @@ function PromptAskCard({
   // SECONDFIRE: freefall-engine
   const summary = cardSummary(readableAsk(rawBlock)); // SECONDFIRE: reversing-marks
   const block = readableAsk(freefallPreview(rawBlock)); // SECONDFIRE: reversing-marks
-  const marked = askHasReversingMarks(block); // SECONDFIRE: reversing-marks
-  const markedId = useId(); // SECONDFIRE: reversing-marks
   const { t } = useLingui();
   const [expanded, setExpanded] = useState(false);
   const email = block.emailEnvelope ? emailApprovalContent(block.detail ?? "", expanded) : null;
   const [editing, setEditing] = useState(false);
   const [answer, setAnswer] = useState(block.instructionUpdate?.after ?? "");
+  // SECONDFIRE: reversing-marks
+  const marked = askHasReversingMarks(freefallPreview(rawBlock)) || hasReversingMarks(answer);
+  const field = useMarkedField(); // SECONDFIRE: reversing-marks
   const [customOpen, setCustomOpen] = useState(false);
   const [customDraft, setCustomDraft] = useState("");
   const [acceptedAnswer, setAcceptedAnswer] = useState<CardAnswer["answer"]>();
@@ -492,9 +494,10 @@ function PromptAskCard({
       }
       size={routineUpdate ? "md" : approvalActions && !block.instructionUpdate ? "lg" : "xl"}
       className="@container"
+      data-marks-scope="" // SECONDFIRE: reversing-marks
     >
       {/* SECONDFIRE: reversing-marks */}
-      <ReversingMarksNotice show={marked} id={markedId} />
+      <ReversingMarksNotice show={marked} />
       {/* SECONDFIRE: command-lab */}
       {block.computerProposal && !answered && !summary ? (
         <div
@@ -664,11 +667,17 @@ function PromptAskCard({
         >
           <Textarea
             aria-label={t`Instructions`}
-            maxLength={BOT_INSTRUCTIONS_MAX_LENGTH}
-            value={answer}
-            onChange={(event) => setAnswer(event.target.value)}
+            // SECONDFIRE: reversing-marks
+            maxLength={
+              showReversingMarks(answer) === answer ? BOT_INSTRUCTIONS_MAX_LENGTH : undefined
+            }
+            {...field(answer, setAnswer)} // SECONDFIRE: reversing-marks
           />
-          <Button type="submit" disabled={submitting}>
+          {/* SECONDFIRE: reversing-marks */}
+          <Button
+            type="submit"
+            disabled={submitting || answer.length > BOT_INSTRUCTIONS_MAX_LENGTH}
+          >
             <Trans>Apply</Trans>
           </Button>
           <Button type="button" variant="outline" onClick={() => setEditing(false)}>
@@ -882,7 +891,6 @@ function PromptAskCard({
                   : "h-auto min-h-8 min-w-0 whitespace-normal py-1 text-start"
               }
               disabled={submitting}
-              aria-describedby={marked ? markedId : undefined} // SECONDFIRE: reversing-marks
               onClick={() =>
                 action.id === "edit" && block.instructionUpdate
                   ? setEditing(true)

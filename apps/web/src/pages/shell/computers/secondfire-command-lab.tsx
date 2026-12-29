@@ -11,7 +11,7 @@ import type {
   ComputerProposalAnswer,
   ComputerStatus,
 } from "@secondfire/contracts";
-import { hasReversingMarks, showReversingMarksIn } from "@secondfire/core"; // SECONDFIRE: reversing-marks
+import { askHasReversingMarks, showReversingMarksIn } from "@secondfire/core"; // SECONDFIRE: reversing-marks
 import { freefallAlwaysLabel, temporaryLabel } from "@secondfire/i18n/secondfire-freefall-actions";
 import { Button } from "@secondfire/ui-web";
 import { ArrowDown, Check, Square } from "lucide-react";
@@ -91,11 +91,12 @@ export function CommandLab({
       <div
         data-command-preview={barState}
         data-bot-proposal={liveProposal?.approvalEffectId}
+        data-marks-scope="" // SECONDFIRE: reversing-marks
         className="flex flex-wrap items-start justify-between gap-3 border-b border-sidebar-border px-3 py-2"
       >
         <div role="status" className="flex min-h-12 min-w-0 flex-1 flex-col justify-center">
           {/* SECONDFIRE: reversing-marks */}
-          <ReversingMarksNotice show={hasReversingMarks(shown)} />
+          <ReversingMarksNotice show={askHasReversingMarks(liveProposal)} />
           {liveProposal ? (
             <>
               <div className="text-label font-medium text-muted-foreground">

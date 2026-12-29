@@ -5,7 +5,7 @@ import {
   outgoingDraftAnswer,
   outgoingDraftPresentation,
 } from "@secondfire/contracts";
-import { editedWithMarks, hasReversingMarks, showReversingMarks } from "@secondfire/core"; // SECONDFIRE: reversing-marks
+import { askHasReversingMarks, hasReversingMarks, showReversingMarks } from "@secondfire/core"; // SECONDFIRE: reversing-marks
 import {
   Button,
   buttonVariants,
@@ -27,7 +27,7 @@ import { errorText } from "../../lib/query/user-error";
 import { Notice } from "../Notice";
 import { ChatCard, ChatCardActions, ChatCardHeader } from "./ChatCard";
 import { ChatCardStatus } from "./ChatCardStatus";
-import { ReversingMarksNotice } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
+import { ReversingMarksNotice, useMarkedField } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 
 export function OutgoingDraftCard({
   block,
@@ -54,8 +54,10 @@ export function OutgoingDraftCard({
     );
   const valid = isValidOutgoingDraftValues(draft, values);
   // SECONDFIRE: reversing-marks
-  const marked = hasReversingMarks([open ? values : shown, block.detail, draft.source]);
+  const marked =
+    hasReversingMarks([open ? values : shown, draft.source]) || askHasReversingMarks(block);
   const read = showReversingMarks; // SECONDFIRE: reversing-marks
+  const field = useMarkedField(); // SECONDFIRE: reversing-marks
   const toLabel = t`To`;
   const Icon = isEmail ? Mail : isPost ? Globe : MessageSquare;
   const [copying, setCopying] = useState(false);
@@ -82,7 +84,7 @@ export function OutgoingDraftCard({
   return (
     <ChatCard data-testid="outgoing-draft-card" size={isEmail ? "lg" : "xl"}>
       {/* SECONDFIRE: reversing-marks */}
-      <ReversingMarksNotice show={marked} id={`${id}-marks`} />
+      <ReversingMarksNotice show={marked} />
       <ChatCardHeader
         icon={<Icon aria-hidden="true" className="size-4 shrink-0" />}
         label={isReply ? t`${source} reply` : t`${source} draft`} // SECONDFIRE: reversing-marks
@@ -137,14 +139,8 @@ export function OutgoingDraftCard({
               aria-label={t`Subject`}
               placeholder={t`Subject`}
               className={`${inlineField} mb-1 font-semibold text-heading3 md:text-heading3`}
-              value={read(values.subject)} // SECONDFIRE: reversing-marks
-              onChange={(event) =>
-                // SECONDFIRE: reversing-marks
-                setValues({
-                  ...values,
-                  subject: editedWithMarks(values.subject, event.target.value),
-                })
-              }
+              // SECONDFIRE: reversing-marks
+              {...field(values.subject, (subject) => setValues({ ...values, subject }))}
             />
           ) : shown.subject ? (
             <p className="mb-1 break-words py-1 text-body-lg font-semibold">
@@ -174,11 +170,8 @@ export function OutgoingDraftCard({
                   spellCheck={false}
                   autoCapitalize="none"
                   className={`${inlineField} min-h-0 resize-none break-all`}
-                  value={read(values.to)} // SECONDFIRE: reversing-marks
-                  onChange={(event) =>
-                    // SECONDFIRE: reversing-marks
-                    setValues({ ...values, to: editedWithMarks(values.to, event.target.value) })
-                  }
+                  // SECONDFIRE: reversing-marks
+                  {...field(values.to, (to) => setValues({ ...values, to }))}
                 />
               ) : (
                 <p className="min-w-0 break-all text-body">
@@ -209,14 +202,8 @@ export function OutgoingDraftCard({
                     spellCheck={false}
                     autoCapitalize="none"
                     className={`${inlineField} min-h-0 resize-none break-all`}
-                    value={read(values.cc ?? "")} // SECONDFIRE: reversing-marks
-                    onChange={(event) =>
-                      // SECONDFIRE: reversing-marks
-                      setValues({
-                        ...values,
-                        cc: editedWithMarks(values.cc ?? "", event.target.value),
-                      })
-                    }
+                    // SECONDFIRE: reversing-marks
+                    {...field(values.cc ?? "", (cc) => setValues({ ...values, cc }))}
                   />
                 ) : (
                   <p className="min-w-0 break-all text-body">
@@ -248,14 +235,8 @@ export function OutgoingDraftCard({
                     spellCheck={false}
                     autoCapitalize="none"
                     className={`${inlineField} min-h-0 resize-none break-all`}
-                    value={read(values.bcc ?? "")} // SECONDFIRE: reversing-marks
-                    onChange={(event) =>
-                      // SECONDFIRE: reversing-marks
-                      setValues({
-                        ...values,
-                        bcc: editedWithMarks(values.bcc ?? "", event.target.value),
-                      })
-                    }
+                    // SECONDFIRE: reversing-marks
+                    {...field(values.bcc ?? "", (bcc) => setValues({ ...values, bcc }))}
                   />
                 ) : (
                   <p className="min-w-0 break-all text-body">
@@ -274,11 +255,8 @@ export function OutgoingDraftCard({
               placeholder={t`Message`}
               rows={isPost ? 1 : 3}
               className={`${inlineField} ${isPost ? "field-sizing-content min-h-6" : "min-h-20"} resize-none leading-relaxed`}
-              value={read(values.body)} // SECONDFIRE: reversing-marks
-              onChange={(event) =>
-                // SECONDFIRE: reversing-marks
-                setValues({ ...values, body: editedWithMarks(values.body, event.target.value) })
-              }
+              // SECONDFIRE: reversing-marks
+              {...field(values.body, (body) => setValues({ ...values, body }))}
             />
           ) : (
             <p className="whitespace-pre-wrap break-words text-body leading-relaxed">
@@ -293,7 +271,6 @@ export function OutgoingDraftCard({
           <Button
             type="button"
             disabled={answer.pending || !valid}
-            aria-describedby={marked ? `${id}-marks` : undefined} // SECONDFIRE: reversing-marks
             onClick={() => answer.run(outgoingDraftAnswer(values))}
           >
             {isPost ? <Trans>Post</Trans> : <Trans>Send</Trans>}

@@ -2,7 +2,15 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { ChatMarkdown } from "@secondfire/chat-ui/web";
 import type { LoginFieldInput } from "@secondfire/contracts";
 import { loginCardFields, normalizeOneTimeCode, vaultKind } from "@secondfire/contracts";
-import { siteHost } from "@secondfire/core";
+import {
+  // SECONDFIRE: reversing-marks
+  askHasReversingMarks,
+  // SECONDFIRE: reversing-marks
+  readableAsk,
+  // SECONDFIRE: reversing-marks
+  reversingMarksWarning,
+  siteHost,
+} from "@secondfire/core";
 import { secretAnswerErrorText } from "@secondfire/i18n/vault";
 import { Button, FormActions, Input } from "@secondfire/ui-web";
 import { Suspense, useState } from "react";
@@ -15,6 +23,7 @@ import { useVaultContacts } from "../vault/use-vault-contacts";
 import type { VaultEditorResult } from "../vault/VaultItemEditor";
 import type { AskBlock, AskCardProps } from "./AskCard";
 import { ChatCardStatus } from "./ChatCardStatus";
+import { ReversingMarksNotice } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 
 const VaultItemEditor = lazyOverlay(() =>
   import("../vault/VaultItemEditor").then((mod) => mod.VaultItemEditor),
@@ -38,8 +47,17 @@ function CardEditor(props: Parameters<typeof VaultItemEditor>[0]) {
  * vault's own form; a code, key or variable is one field, typed right in the card. The value lives
  * only in this card's state and is cleared as soon as it is sent.
  */
-export function SecretAskCard({ block, canAnswer, canDismiss, onAnswer, onDismiss }: AskCardProps) {
-  const { t } = useLingui();
+export function SecretAskCard({
+  block: stored, // SECONDFIRE: reversing-marks
+  canAnswer,
+  canDismiss,
+  onAnswer,
+  onDismiss,
+}: AskCardProps) {
+  // SECONDFIRE: reversing-marks
+  const block = readableAsk(stored);
+  const marked = askHasReversingMarks(stored); // SECONDFIRE: reversing-marks
+  const { i18n, t } = useLingui();
   const [answer, setAnswer] = useState("");
   const [accepted, setAccepted] = useState(false);
   const [acceptedRemembered, setAcceptedRemembered] = useState<false>();
@@ -146,7 +164,8 @@ export function SecretAskCard({ block, canAnswer, canDismiss, onAnswer, onDismis
         onClose: () => setEditorOpen(false),
         kind: form,
         mode: "ask" as const,
-        heading: block.text,
+        // SECONDFIRE: reversing-marks
+        heading: marked ? `${reversingMarksWarning(i18n.locale)} ${block.text}` : block.text,
         initial:
           form === "login"
             ? {
@@ -164,6 +183,8 @@ export function SecretAskCard({ block, canAnswer, canDismiss, onAnswer, onDismis
 
   return (
     <BuiCard data-testid="secret-ask-card" className="w-xl min-w-0 max-w-full px-4 py-3">
+      {/* SECONDFIRE: reversing-marks */}
+      <ReversingMarksNotice show={marked} />
       <div className={form ? "flex items-start gap-2.5" : "flex items-center gap-3"}>
         {commandInput ? null : (
           <VaultTile

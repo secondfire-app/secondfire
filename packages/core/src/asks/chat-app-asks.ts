@@ -2,7 +2,7 @@ import type { MessageBlock } from "@secondfire/contracts";
 // SECONDFIRE: reversing-marks
 import {
   // SECONDFIRE: reversing-marks
-  hasReversingMarks,
+  askHasReversingMarks,
   reversingMarksWarning,
   // SECONDFIRE: reversing-marks
   showReversingMarks,
@@ -31,7 +31,7 @@ export function chatAppAskText(block: MessageBlock, appUrl?: string): string | u
   const note = appUrl ? `Answer in the app: ${appUrl}` : CHAT_APP_ASK_NOTE;
   // SECONDFIRE: reversing-marks
   // A chat app has no user locale here, so it warns in both.
-  const warnings = hasReversingMarks([block.text, ...lines])
+  const warnings = askHasReversingMarks(block)
     ? [reversingMarksWarning("en"), reversingMarksWarning("it")]
     : [];
   const read = [block.text.trim(), ...lines].map((line) => line && showReversingMarks(line));

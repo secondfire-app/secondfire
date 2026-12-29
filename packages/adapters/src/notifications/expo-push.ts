@@ -10,11 +10,13 @@ import type {
 import { pushReceiptJob } from "@secondfire/adapter-kit";
 import { chatAlertNeedsAttention } from "@secondfire/contracts";
 import {
+  // SECONDFIRE: reversing-marks
+  cutWholeMarks,
   ResponseTooLargeError,
+  // SECONDFIRE: reversing-marks
+  readablePreview,
   readResponseWithin,
   settleWithTimeout,
-  // SECONDFIRE: reversing-marks
-  showReversingMarks,
 } from "@secondfire/core";
 import { bestEffort, getLogger } from "@secondfire/logging";
 import type { IncomingCallPush, VoipPushProvider } from "../calls/apns-voip.js";
@@ -249,12 +251,7 @@ export class ExpoPushProvider implements NotificationProvider {
   }
 
   async send(message: NotificationMessage, context: AdapterContext): Promise<void> {
-    // SECONDFIRE: reversing-marks
-    const { title, body } = message;
-    await this.deliver(
-      { ...message, title: showReversingMarks(title), body: showReversingMarks(body) },
-      context,
-    );
+    await this.deliver(message, context);
   }
 
   async incomingCall(userId: string, call: IncomingCallPush): Promise<void> {
@@ -360,7 +357,10 @@ export class ExpoPushProvider implements NotificationProvider {
    * One device failing does not hold back the others; it is retried only when no
    * device took the push, so a retry never repeats it on a device that already has it.
    */
-  async deliver(message: NotificationMessage, context: AdapterContext): Promise<ExpoPushDelivery> {
+  async deliver(source: NotificationMessage, context: AdapterContext): Promise<ExpoPushDelivery> {
+    // Warned here, so every channel and caller shows the same.
+    // SECONDFIRE: reversing-marks
+    const message = { ...source, ...readablePreview(source) };
     const urgent = chatAlertNeedsAttention(message.kind) && message.attention !== false;
     const sound =
       (await bestEffort(
@@ -634,7 +634,10 @@ function errorMessage(error: unknown): string {
 
 export function capped(text: string, maxChars: number): string {
   const chars = Array.from(text);
-  return chars.length <= maxChars ? text : `${chars.slice(0, maxChars - 1).join("")}…`;
+  if (chars.length <= maxChars) return text;
+  // SECONDFIRE: reversing-marks
+  const cut = chars.slice(0, maxChars - 1).join("").length;
+  return `${cutWholeMarks(text, cut)}…`; // SECONDFIRE: reversing-marks
 }
 
 async function readExpoPushBody(response: Response, signal: AbortSignal): Promise<unknown> {

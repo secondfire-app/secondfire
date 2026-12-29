@@ -5,6 +5,8 @@ import {
   approvalMenuAnswers,
   askOptionLetter,
   askSelection,
+  // SECONDFIRE: reversing-marks
+  hasReversingMarks,
   inlineCustomAskAnswer,
   resolveAskChoice,
   // SECONDFIRE: reversing-marks
@@ -23,6 +25,8 @@ import { native, useMobileTokens } from "../../lib/native/native";
 import { NativeActionButton } from "../native/native-action-button";
 import { NativeSymbol } from "../native/native-symbol";
 import { AskOptionRow } from "./AskOptionRow";
+// SECONDFIRE: reversing-marks
+import { ReversingMarksNotice, useMarkedField } from "./secondfire-marks-notice";
 
 const styles = StyleSheet.create({
   optionLabel: { ...typeScale.body, flex: 1 },
@@ -70,6 +74,7 @@ export function AskActions({
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(instructions ?? "");
+  const field = useMarkedField(); // SECONDFIRE: reversing-marks
   const [customOpen, setCustomOpen] = useState(false);
   const [customDraft, setCustomDraft] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
@@ -116,13 +121,18 @@ export function AskActions({
 
   return (
     <View style={{ marginTop: 12, gap: 6 }}>
+      {/* The card warns already when the original holds a mark. */}
+      {/* SECONDFIRE: reversing-marks */}
+      <ReversingMarksNotice
+        show={editing && hasReversingMarks(draft) && !hasReversingMarks(instructions)}
+      />
       {editing ? (
         <TextInput
           accessibilityLabel={t`Instructions`}
           multiline
-          maxLength={BOT_INSTRUCTIONS_MAX_LENGTH}
-          value={draft}
-          onChangeText={setDraft}
+          // SECONDFIRE: reversing-marks
+          maxLength={showReversingMarks(draft) === draft ? BOT_INSTRUCTIONS_MAX_LENGTH : undefined}
+          {...field(draft, setDraft)} // SECONDFIRE: reversing-marks
           style={{ color: tokens.foreground, backgroundColor: native.fill, padding: 12 }}
         />
       ) : null}
@@ -152,7 +162,12 @@ export function AskActions({
                 }
                 prominence={emphasized ? "primary" : "secondary"}
                 fill={false}
-                disabled={disabled || submitting}
+                // SECONDFIRE: reversing-marks
+                disabled={
+                  disabled ||
+                  submitting ||
+                  (editing && action.id === "allow" && draft.length > BOT_INSTRUCTIONS_MAX_LENGTH)
+                }
                 busy={pendingAction === action.id || (action.id === "allow" && submitting)}
                 onPress={() =>
                   action.id === "edit"
