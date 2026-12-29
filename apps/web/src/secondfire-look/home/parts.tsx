@@ -176,8 +176,12 @@ export function NotFresh({ reading }: { reading: Reading }) {
   );
 }
 
-/** A small dot between two facts on one line. */
-export const Dot = () => <i className="look-sep" aria-hidden="true" />;
+/** Leave a pause between adjacent names, values and dates in the accessible name. */
+export const Dot = () => (
+  <i className="look-sep">
+    <span className="sr-only">, </span>
+  </i>
+);
 
 /** Keep numbers steady under the light, including decimals and non-Latin digits. */
 export function WorkingWords({ text }: { text: string }) {

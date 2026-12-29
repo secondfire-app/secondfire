@@ -1937,6 +1937,11 @@
     "Jjbjpc": {
       "message": "Work is underway",
       "translation": "Work is underway"
+    },
+    "yCkm1K": {
+      "message": "People",
+      "context": "short name in section bar",
+      "translation": "People"
     }
   },
   "es": {
@@ -6776,6 +6781,11 @@
     "Jjbjpc": {
       "message": "Work is underway",
       "translation": "Sta andando avanti"
+    },
+    "yCkm1K": {
+      "message": "People",
+      "context": "short name in section bar",
+      "translation": "Persone"
     }
   },
   "ja": {

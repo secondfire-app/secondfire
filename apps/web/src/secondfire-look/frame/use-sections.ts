@@ -170,7 +170,7 @@ export function useSections(open: boolean, current = "") {
   sections.push({
     id: "people",
     name: t`People and permissions`,
-    short: t`People`,
+    short: t({ message: "People", context: "short name in section bar" }),
     icon: "people",
     settings: "organization",
     line: t`Who's here and what they can decide`,
