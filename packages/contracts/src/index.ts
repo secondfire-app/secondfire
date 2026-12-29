@@ -158,6 +158,7 @@ export * from "./threads/reactions.js";
 export * from "./threads/search.js";
 export { QUESTION_WAITING_ERROR_CODE } from "./threads/secondfire-chat-send-queue.js"; // SECONDFIRE: chat-send-queue
 export * from "./threads/secondfire-chat-send-queue-api.js"; // SECONDFIRE: chat-send-queue
+export * from "./threads/secondfire-home-sources.js"; // SECONDFIRE: look
 export * from "./threads/thread.js";
 export * from "./threads/thread-message.js";
 export type { MentionTargetInput, ReplyQuoteInput } from "./threads/thread-send.js";
