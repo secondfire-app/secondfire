@@ -107,15 +107,10 @@ export function openThreadWindow<
 >(latest: TSnapshot, page: ThreadHistory<TMessage>): ThreadWindow<TSnapshot> {
   if (latest.threadId !== page.threadId) return { snapshot: latest, newerCursor: null };
   const messages = mergeMessagesBySeq(latest.messages, applyImageSkips(latest, page.messages));
-  return {
-    snapshot: {
-      ...latest,
-      messages,
-      olderCursor: page.olderCursor,
-      latestFrom: latest.olderCursor,
-    }, // SECONDFIRE: call-order
-    newerCursor: newerGapCursor(messages, newestMessageSeq(page.messages)),
-  };
+  const newerCursor = newerGapCursor(messages, newestMessageSeq(page.messages));
+  // SECONDFIRE: call-order
+  const gap = newerCursor === null ? {} : { latestFrom: latest.olderCursor };
+  return { snapshot: { ...latest, messages, olderCursor: page.olderCursor, ...gap }, newerCursor };
 }
 
 export function forwardProbeAfterPage(input: {
