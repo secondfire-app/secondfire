@@ -2222,6 +2222,28 @@
       "message": "Until {end}",
       "context": "appointment ending on a later day",
       "translation": "Until {end}"
+    },
+    "UHNxAJ": {
+      "message": "Updating rows, {done} of {total}",
+      "translation": "Updating rows, {done} of {total}"
+    },
+    "pDrKcF": {
+      "message": "Updating rows",
+      "translation": "Updating rows"
+    },
+    "C3OCDC": {
+      "message": "{done} of {total}",
+      "context": "rows updated",
+      "translation": "{done} of {total}"
+    },
+    "uQOFyN": {
+      "message": "<0>{done}</0> of {total}",
+      "context": "rows updated",
+      "translation": "<0>{done}</0> of {total}"
+    },
+    "JbWAXs": {
+      "message": "At work, {amount}",
+      "translation": "At work, {amount}"
     }
   },
   "es": {
@@ -7502,6 +7524,28 @@
       "message": "Until {end}",
       "context": "appointment ending on a later day",
       "translation": "Fino a {end}"
+    },
+    "UHNxAJ": {
+      "message": "Updating rows, {done} of {total}",
+      "translation": "Aggiorna l’elenco, {done} di {total}"
+    },
+    "pDrKcF": {
+      "message": "Updating rows",
+      "translation": "Aggiorna l’elenco"
+    },
+    "C3OCDC": {
+      "message": "{done} of {total}",
+      "context": "rows updated",
+      "translation": "{done} di {total}"
+    },
+    "uQOFyN": {
+      "message": "<0>{done}</0> of {total}",
+      "context": "rows updated",
+      "translation": "<0>{done}</0> di {total}"
+    },
+    "JbWAXs": {
+      "message": "At work, {amount}",
+      "translation": "Al lavoro, {amount}"
     }
   },
   "ja": {

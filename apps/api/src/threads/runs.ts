@@ -236,7 +236,7 @@ export async function listSpaceRuns(
     return card && read && card.seq > read.lastReadSeq;
   });
   // SECONDFIRE: look
-  const details = home && (await homeActivity(prisma, actor.spaceId, actionable));
+  const details = home && (await homeActivity(prisma, actor, actionable, restricted));
   return actionable.map((row) => ({
     ...(details && { home: details(row) }), // SECONDFIRE: look
     waitingMessageId: cards.get(row.id)?.id,

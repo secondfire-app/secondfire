@@ -15,6 +15,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import { useLab } from "../../lib/use-lab";
 import { cardsQuery, rosterQuery, useLookQueries } from "../look-reads";
+import { useRowProgress } from "./row-progress";
 
 /** Whether what a tile shows was read, and when. */
 export type Reading = {
@@ -101,8 +102,11 @@ function useBotDay(now: Date) {
     routines,
     now,
   });
+  const working = readingOf(roster, active);
+  const progress = useRowProgress(jobs.working, !working.old && !working.missing);
   return {
     rosterDenied: denied(roster.error),
+    progress,
     me: me.data,
     roster: roster.data,
     space: roster.data?.spaces.find(({ id }) => id === roster.data.current.id),
@@ -126,7 +130,7 @@ function useBotDay(now: Date) {
     readings: {
       roster: readingOf(roster),
       needs: readingOf(roster, cards),
-      working: readingOf(roster, active),
+      working,
       finished: readingOf(roster, recent),
       /** All that the tile of one bot says. */
       bot: readingOf(roster, active, recent, ...(cardPage ? [cards] : [])),

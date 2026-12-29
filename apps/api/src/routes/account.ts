@@ -556,7 +556,7 @@ export function accountRoutes(ctx: RouterContext) {
         if (!context.spacePaused) {
           // SECONDFIRE: look
           const local = new Set(SpaceChangeKind.options);
-          separateMemberChanges(scopes, local, context, !!deps.meetingCalendar, !!input?.homeCalls);
+          separateMemberChanges(scopes, local, context, !!deps.meetingCalendar, input);
           scopes.get(accountPreferencesChangesScope(userId))?.add("memory");
           scopes.get(accountPreferencesChangesScope(userId))?.add("chatQueue"); // SECONDFIRE: chat-send-queue
           scopes.get(accountPreferencesChangesScope(userId))?.add("windowWatch"); // SECONDFIRE: own-window-watch

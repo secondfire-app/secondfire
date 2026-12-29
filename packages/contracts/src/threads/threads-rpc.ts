@@ -361,6 +361,7 @@ export const threadsRpc = {
           .object({
             desktopAlerts: z.literal(true).optional(),
             homeCalls: z.literal(true).optional(), // SECONDFIRE: look
+            homeProgress: z.literal(true).optional(), // SECONDFIRE: look
             cursor: z.string().max(128).optional(),
             resume: z
               .object({

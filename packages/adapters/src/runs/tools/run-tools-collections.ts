@@ -19,6 +19,7 @@ import {
   listCollectionRecords,
   listCollections,
   listWorkspaceCalendarRange,
+  recordBatch, // SECONDFIRE: look
   saveCollectionRecord,
   summarizeCollection,
   updateCollection,
@@ -165,10 +166,12 @@ export const collectionTools: ToolHandlers = {
     }
 
     const savedRecords = [];
+    const progress = recordBatch(ctx.deps, ctx.run, ctx.fence, records?.length); // SECONDFIRE: look
     const recordChanges: CollectionRecordChange[] = [];
     try {
       if (records && targetCollectionId) {
         for (const item of records) {
+          if (progress) await progress.beforeNext(savedRecords.length); // SECONDFIRE: look
           if (
             item.archived !== undefined &&
             item.record_id &&
@@ -226,6 +229,7 @@ export const collectionTools: ToolHandlers = {
         }
       }
     } finally {
+      if (progress) await progress.end(); // SECONDFIRE: look
       if (recordChanges.length > 0) {
         await emitCollectionRecordChanges(
           ctx.deps,

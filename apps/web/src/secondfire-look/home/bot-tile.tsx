@@ -19,6 +19,8 @@ import type { HomeParts } from "./home-page";
 import { FailedLine, ScreenRow, spacesWaiting, WaitingSpaces } from "./needs-you-tile";
 import { Bones, BotFace, chatPath, NotFresh, WorkingWords, workDuration } from "./parts";
 import { RequestCard, requestView, WholeRequest } from "./request";
+import type { RowProgress } from "./row-progress";
+import { JobProgress } from "./row-progress";
 import type { HomeModel } from "./use-home";
 import { WriteTo } from "./write-to";
 
@@ -127,7 +129,7 @@ export function BotTile({
             ) : null}
           </>
         ) : job && placed && !first ? (
-          <AtWork job={job} />
+          <AtWork job={job} step={home.progress.get(job.run.runId)} />
         ) : placed && reading.missing === "waiting" ? (
           <Bones rows={2} />
         ) : null}
@@ -214,7 +216,7 @@ function Status({
 }
 
 /** What it is doing, with a way to watch it and to stop it. */
-function AtWork({ job }: { job: HomeJob }) {
+function AtWork({ job, step }: { job: HomeJob; step?: RowProgress }) {
   const { t } = useLingui();
   const { run } = job;
   const online = useOnline();
@@ -231,15 +233,18 @@ function AtWork({ job }: { job: HomeJob }) {
       <span className="look-progress">
         <WorkingWords
           text={
-            run.status === "queued"
-              ? t`Waiting to start`
-              : run.status === "leased"
-                ? t`Getting ready`
-                : t`Work is underway`
+            step
+              ? t`Updating rows`
+              : run.status === "queued"
+                ? t`Waiting to start`
+                : run.status === "leased"
+                  ? t`Getting ready`
+                  : t`Work is underway`
           }
         />{" "}
-        <VoiceWave runId={run.runId} />
+        {!step && <VoiceWave runId={run.runId} />}
       </span>
+      {step && <JobProgress step={step} />}
       <div className="look-actions">
         <Link className="look-button" to={chatPath(run)}>
           <Trans>Watch</Trans>

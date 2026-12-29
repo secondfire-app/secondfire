@@ -55,7 +55,7 @@ function SignedInPreferences({ children }: { children: ReactNode }) {
       async (signal) => {
         // Bound to this window's Space: another tab may have selected another one meanwhile.
         const stream = lookQueries
-          ? await lookQueries.notifications.subscribe.call(undefined, { signal })
+          ? await lookQueries.notifications.subscribe.call({ homeProgress: true }, { signal })
           : await rpc.notifications.subscribe(undefined, { signal });
         void refetch();
         // What changed while nobody listened. The roster has a signal of its own at the start.

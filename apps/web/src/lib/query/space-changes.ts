@@ -16,6 +16,7 @@ type Procedure = {
 
 const READS: Record<ReadChangeKind, readonly Procedure[]> = {
   homeCalls: [], // SECONDFIRE: look
+  homeProgress: [], // SECONDFIRE: look
   phoneBlocks: [
     ["spaceSettings", "blockedNumbers"],
     ["spaceSettings", "blockAccess"],

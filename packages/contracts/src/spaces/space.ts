@@ -164,6 +164,7 @@ export const SpaceChangeKind = z.enum([
   "browserRouting",
   "phoneBlocks", // SECONDFIRE: phone-callbacks
   "homeCalls", // SECONDFIRE: look
+  "homeProgress", // SECONDFIRE: look
   "browserSync",
   "capabilities",
   "deploymentModel",
