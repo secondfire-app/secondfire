@@ -380,6 +380,27 @@ describe("before the introduction has been heard", () => {
     );
   });
 
+  it("waits at the end only for words that have not arrived", async () => {
+    const call = await opened();
+    const written = async () => {
+      const from = performance.now();
+      await call.session.finishInput!();
+      return performance.now() - from;
+    };
+    for (let i = 0; i < 10; i++) call.session.appendAudio(voiceSound(20).toString("base64"));
+    call.line.transcript("Pronto?");
+    await vi.waitFor(() =>
+      expect(call.of("transcript")).toContainEqual(expect.objectContaining({ text: "Pronto?" })),
+    );
+    expect(await written()).toBeLessThan(500);
+    for (let i = 0; i < 10; i++) call.session.appendAudio(voiceSound(20).toString("base64"));
+    eleven.spoken.push("Un'ultima cosa.");
+    await written();
+    expect(call.of("transcript")).toContainEqual(
+      expect.objectContaining({ text: "Un'ultima cosa." }),
+    );
+  });
+
   it("obeys a request never to be called again at once", async () => {
     const call = await opened();
     call.calls("stop_callbacks", "stop", {});

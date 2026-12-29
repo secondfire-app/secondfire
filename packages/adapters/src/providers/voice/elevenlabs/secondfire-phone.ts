@@ -92,6 +92,8 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
   private lastTurn = -1;
   private heardBytes = 0;
   private lastVoice = Number.NEGATIVE_INFINITY;
+  /** The last voice that has already become words. */
+  private writtenTo = Number.NEGATIVE_INFINITY;
   private speech?: { id: string; startMs?: number; told: boolean };
   /** The next reply answers something that needed no answer. */
   private hush = false;
@@ -382,6 +384,7 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
     this.answerBy = Date.now() + ANSWER_MS;
     const itemId = this.speech?.id;
     this.speech = undefined;
+    this.writtenTo = this.lastVoice;
     this.request.onEvent({ type: "transcript", speaker: "party", text, itemId });
     this.lastWords?.();
   }
@@ -449,7 +452,9 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
   }
 
   async finishInput() {
-    const spoke = this.heardBytes / BYTES_PER_MS - this.lastVoice < LAST_WORDS_MS;
+    const spoke =
+      this.lastVoice > this.writtenTo &&
+      this.heardBytes / BYTES_PER_MS - this.lastVoice < LAST_WORDS_MS;
     if (!this.speech && !spoke) return;
     // There is no request to end the turn. Silence ends it as it does on a live line.
     if (!this.handle?.send({ user_audio_chunk: TRAILING_SILENCE })) return;
