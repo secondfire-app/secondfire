@@ -985,7 +985,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `scripts/secondfire/check-front-door.mjs`
 - `scripts/secondfire/check-memory-labels.mjs`
 - `scripts/secondfire/check-volume-sync.mjs`
-- `.github/workflows/secondfire-full-rehearsal.yml`
+- `.github/workflows/secondfire-full-rehearsal.yml` — Load the pinned PostgreSQL and Caddy images and the earlier BusyBox service from both versions before the offline rehearsal.
 - `.github/workflows/secondfire-update.yml`
 - `scripts/secondfire/rehearsal/client.mjs`
 - `scripts/secondfire/rehearsal/data.mjs`
