@@ -2400,6 +2400,8 @@ After building the desktop bundle, run `node apps/secondfire/package-mac.mjs` to
 
 The update feed contains the ZIP, its blockmap and the manifest. The DMG is for first installs and for switching from the self-signed certificate to Apple Development or Developer ID. Successive updates must meet the installed app's signing requirement. Apple Development is for local testing. The pilot skips notarization. The visible copyright in the About window is `Copyright © 2026 Secondfire`.
 
+For a manual rehearsal, push the chosen commit with `git push origin HEAD:refs/heads/secondfire/apple-preview/<new-name>` (replace the placeholder). Once the workflow is on the default branch, Actions → Secondfire Apple previews → Run workflow also works. Inspect the two one-day test ZIPs in Actions. The Mac job checks the four arm64 helpers after extraction. The unsigned iPhone device build uses a sample identifier and the reduced capability set. Neither job uses Apple credentials, enables updates or publishes a release. Never install a preview over a working copy.
+
 Use the macOS 26 SDK and Swift 6 to build all four native helpers for distribution. Signed Secondfire builds check dictation, pointing, Mac apps and menu bar chat before signing. Before publishing, run `node apps/desktop/scripts/secondfire-verify-mac-release.mjs <file.dmg>` to check the packaged executables again. Only ad hoc test builds can omit helpers the local SDK cannot build. Exercise missing resources with `node --test apps/desktop/scripts/secondfire-build.test.mjs`.
 
 The desktop package must include the main, shared and menu chat bundles. Check the English setup messages in the shared catalog and scan all three scripts. Only the two importing entry points share translation keys. The avatar set comparison, reserved email prefix and persisted credit error identifier remain internal.
@@ -2419,6 +2421,7 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 ### Secondfire files
 
 - `.github/workflows/secondfire-mac-signing.yml`
+- `.github/workflows/secondfire-apple-preview.yml`
 - `.github/workflows/secondfire-mobile-ota.yml`
 - `scripts/secondfire/check-mac-signing.sh` packages with a throwaway certificate, only on GitHub.
 - `apps/desktop/native/speech/secondfire-Info.plist`
