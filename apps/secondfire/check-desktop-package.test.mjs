@@ -7,11 +7,11 @@ import path from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 import {
+  assertDesktopBrand,
   assertMacProfile,
   assertMacUpdateChannel,
   assertMacUpdateFeed,
   assertNoRakazoInAbout,
-  assertNoVisibleRakazo,
   visibleRakazoProblems,
 } from "./check-desktop-package.mjs";
 import { assertMacExecutables, labelMacHelpers, localizeMacName } from "./mac-display-names.mjs";
@@ -35,10 +35,13 @@ const messages = {
   "Change Rakazo Server…": "Change Secondfire server…",
 };
 
+const setupItalian = { ...messages, "Change Rakazo Server…": "Cambia server di Secondfire…" };
 const page = `<meta name="application-name" content="Secondfire" />`;
 const english = Object.values(messages).join("\n");
 const setupScript = "template.replace(/\\bRakazo\\b/g, productName)";
 const scripts = {
+  "dist/main-shared.js": english,
+  "dist/mini-chat.js": 'import { t } from "./main-shared.js";',
   "dist/page-app.js": english,
   "dist/launch.js": "enableCompileCache()",
   "dist/point-overlay.js": "",
@@ -92,19 +95,41 @@ test("checks the app's own profile name even when a dependency still has the old
 test("reads a real asar and accepts the setup page, catalogs, and speech prompt", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "secondfire-visible-"));
   try {
-    const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Secondfire…" };
     await pack(dir, {
       "secondfire-setup.html": page,
-      "dist/main.js": english,
+      "dist/main.js": 'import { t } from "./main-shared.js";',
       ...scripts,
       "node_modules/dotenv/lib/main.js": "module.exports = {}",
-      "locales/it.json": JSON.stringify(italian),
+      "locales/it.json": JSON.stringify(setupItalian),
     });
     // SECONDFIRE: freefall-engine
-    for (const platform of ["linux", "win32"]) await assertNoVisibleRakazo(dir, platform);
-    await assert.rejects(() => assertNoVisibleRakazo(dir, "darwin"), /not packaged/);
+    for (const platform of ["linux", "win32"]) await assertDesktopBrand(dir, platform);
+    await assert.rejects(() => assertDesktopBrand(dir, "darwin"), /not packaged/);
     await writeFile(path.join(dir, "rakazo-speech"), speech);
-    await assertNoVisibleRakazo(dir);
+    await assertDesktopBrand(dir);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("checks shared desktop translations and rejects visible keys in the menu chat", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "secondfire-split-"));
+  const key = JSON.stringify(Object.keys(messages)[0]);
+  const files = {
+    ...scripts,
+    "secondfire-setup.html": page,
+    "dist/main.js": english,
+    "dist/main-shared.js": JSON.stringify(messages),
+    "locales/it.json": JSON.stringify(setupItalian),
+  };
+  try {
+    const chat = scripts["dist/mini-chat.js"];
+    await pack(dir, { ...files, "dist/mini-chat.js": `${chat} t(${key})` });
+    await assertDesktopBrand(dir, "linux");
+    await pack(dir, { ...files, "dist/mini-chat.js": `${chat} setTitle(${key})` });
+    await assert.rejects(() => assertDesktopBrand(dir, "linux"), /mini-chat\.js/);
+    await pack(dir, { ...files, "dist/main-shared.js": "" });
+    await assert.rejects(() => assertDesktopBrand(dir, "linux"), /main-shared\.js/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -124,7 +149,7 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
       }),
     });
     await writeFile(path.join(dir, "rakazo-speech"), speech);
-    await assert.rejects(() => assertNoVisibleRakazo(dir), /setup\.html/);
+    await assert.rejects(() => assertDesktopBrand(dir), /setup\.html/);
     await rm(path.join(dir, "src"), { recursive: true, force: true });
     await pack(dir, {
       "secondfire-setup.html": page,
@@ -139,7 +164,7 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
       path.join(dir, "rakazo-speech"),
       speech.replace("Secondfire uses the microphone.", "Rakazo uses the microphone."),
     );
-    await assert.rejects(() => assertNoVisibleRakazo(dir), /Rakazo uses the microphone/);
+    await assert.rejects(() => assertDesktopBrand(dir), /Rakazo uses the microphone/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -156,7 +181,7 @@ test("accepts a catalog key whose value is Secondfire and an internal struct nam
       "locales/it.json": JSON.stringify(italian),
     });
     await writeFile(path.join(dir, "rakazo-speech"), speech);
-    await assertNoVisibleRakazo(dir);
+    await assertDesktopBrand(dir);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -173,7 +198,7 @@ test("rejects a visible catalog value in English or Italian", async () => {
       "locales/it.json": JSON.stringify(italian),
     });
     await writeFile(path.join(dir, "rakazo-speech"), speech);
-    await assert.rejects(() => assertNoVisibleRakazo(dir), /Open Rakazo/);
+    await assert.rejects(() => assertDesktopBrand(dir), /Open Rakazo/);
     await rm(path.join(dir, "src"), { recursive: true, force: true });
     await pack(dir, {
       "secondfire-setup.html": page,
@@ -181,7 +206,7 @@ test("rejects a visible catalog value in English or Italian", async () => {
       ...scripts,
       "locales/it.json": JSON.stringify(italian),
     });
-    await assert.rejects(() => assertNoVisibleRakazo(dir), /Open Rakazo/);
+    await assert.rejects(() => assertDesktopBrand(dir), /Open Rakazo/);
     await rm(path.join(dir, "src"), { recursive: true, force: true });
     await pack(dir, {
       "secondfire-setup.html": page,
@@ -189,7 +214,7 @@ test("rejects a visible catalog value in English or Italian", async () => {
       ...scripts,
       "locales/it.json": JSON.stringify({ ...italian, "Open Rakazo": "Apri Rakazo" }),
     });
-    await assert.rejects(() => assertNoVisibleRakazo(dir), /Apri Rakazo/);
+    await assert.rejects(() => assertDesktopBrand(dir), /Apri Rakazo/);
     await rm(path.join(dir, "src"), { recursive: true, force: true });
     await pack(dir, {
       "secondfire-setup.html": page,
@@ -198,7 +223,7 @@ test("rejects a visible catalog value in English or Italian", async () => {
       "locales/it.json": JSON.stringify(italian),
       "locales/de.json": JSON.stringify({ ...messages, "Open Rakazo": "Rakazo öffnen" }),
     });
-    await assert.rejects(() => assertNoVisibleRakazo(dir), /de\.json/);
+    await assert.rejects(() => assertDesktopBrand(dir), /de\.json/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

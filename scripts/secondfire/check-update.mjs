@@ -206,6 +206,12 @@ const parts = {
     update("check", wrong("more", `${known},20260202000000_drop_old_choice`), /is not the list/);
     update("check", wrong("key", known, { ENCRYPTION_KEY: "other" }), /must keep their value/);
     update("check", wrong("db", known, { POSTGRES_DB: "other" }), /would use "other"/);
+    // An app image is based on the same PostgreSQL release but has a different image id.
+    update(
+      "check",
+      wrong("engine", known, { POSTGRES_IMAGE: `${id}-app:first` }),
+      /POSTGRES_IMAGE/,
+    );
     update("check", wrong("site", known, siteMissing), /missing or empty/);
     update("check", between("second", "third"), /are not those of the version in use/);
     update("check", between("first", "broken"), /migrate of .* failed on a copy/);

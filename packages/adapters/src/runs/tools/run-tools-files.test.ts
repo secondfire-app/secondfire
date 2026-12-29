@@ -1,4 +1,5 @@
 import { SandboxFileTooLargeError, SandboxProviderAccountError } from "@secondfire/adapter-kit";
+import { ATTACHMENT_MAX_BYTES } from "@secondfire/contracts";
 import { productTextLines } from "@secondfire/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RunContext } from "../assembly/run-context.js";
@@ -206,6 +207,18 @@ describe("attach_file with a path it cannot read", () => {
       );
     },
   );
+
+  it("names the size limit for a file too large to attach", async () => {
+    // SECONDFIRE: agent-desktop
+    const tooLarge = new SandboxFileTooLargeError(ATTACHMENT_MAX_BYTES);
+    await expect(
+      attach("out/clip.mp4", "personal", async () => {
+        throw tooLarge;
+      }),
+    ).resolves.toMatchObject({
+      error: expect.stringContaining("the limit is 10 MB"),
+    });
+  });
 });
 
 vi.mock("../assembly/run-messages.js", async (original) => ({

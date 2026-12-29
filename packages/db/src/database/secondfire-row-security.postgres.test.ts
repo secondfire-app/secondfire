@@ -104,15 +104,29 @@ describePostgres("Secondfire row-level security (PostgreSQL)", () => {
 
   it("only narrows what the upstream policies already let through", async () => {
     // PostgreSQL lets a row through when any permissive policy does, so a permissive policy of ours
-    // on an upstream table would widen it. `attempts` has no policy but ours, checked above.
+    // on an upstream table could widen it. Our attempts policy above requires a visible run
+    // or the system key. Check that the run itself still requires the same Space or key.
     const added = await owner.prisma.$queryRaw<Array<{ name: string }>>`
       SELECT tablename || '.' || policyname AS name FROM pg_policies
       WHERE schemaname = 'public' AND permissive = 'PERMISSIVE'
         AND policyname ~ '^(secondfire|johnny)_' AND tablename NOT LIKE 'secondfire\\_%'`;
     expect(added).toEqual([{ name: "attempts.secondfire_pilot_attempts" }]);
-    const beside = await owner.prisma.$queryRaw<Array<{ name: string }>>`
-      SELECT policyname AS name FROM pg_policies WHERE tablename = 'attempts'`;
-    expect(beside).toHaveLength(1);
+    const beside = await owner.prisma.$queryRaw<Array<{ name: string; qual: string }>>`
+      SELECT policyname AS name, qual FROM pg_policies
+      WHERE schemaname = 'public' AND tablename IN ('attempts', 'runs')
+        AND permissive = 'PERMISSIVE' ORDER BY policyname`;
+    expect(beside.map(({ name }) => name)).toEqual([
+      "attempts_system",
+      "attempts_tenant",
+      "runs_system",
+      "runs_tenant",
+      "secondfire_pilot_attempts",
+    ]);
+    const rules = Object.fromEntries(beside.map(({ name, qual }) => [name, plain(qual)]));
+    expect(rules.runs_system).toBe("app_rls_bypass");
+    expect(rules.runs_tenant).toBe(
+      `("spaceId" = NULLIF(current_setting('app.space_id'::text, true), ''::text))`,
+    );
   });
 
   it("ends what Pilot kept of a login in every Space, when its person changes it in one", async () => {

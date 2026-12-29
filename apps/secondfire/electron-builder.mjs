@@ -5,12 +5,12 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { DESKTOP_SCHEME, LEGACY_DESKTOP_SCHEME } from "@secondfire/core/desktop-scheme";
 import {
+  assertDesktopBrand,
   assertMacProfile,
   assertMacUpdateChannel,
   assertNoAuthorAddresses,
   assertNoAuthorAddressIn,
   assertNoRakazoInAbout,
-  assertNoVisibleRakazo,
 } from "./check-desktop-package.mjs";
 import { assertMacExecutables, labelMacHelpers, localizeMacName } from "./mac-display-names.mjs";
 import { macSigningOptions, signDmg, signingIdentity } from "./mac-signing.mjs";
@@ -122,7 +122,7 @@ export default {
       await configureTestBuild(context);
     }
     const dist = path.join(packager.projectDir, "dist");
-    for (const file of ["main.js", "page-app.js", "launch.js"]) {
+    for (const file of ["main.js", "main-shared.js", "mini-chat.js", "page-app.js", "launch.js"]) {
       await assertNoAuthorAddresses(path.join(dist, file));
     }
   },
@@ -130,7 +130,7 @@ export default {
     const { default: verifyMacHelpers } = await import(
       new URL(build.afterPack, new URL("../desktop/", import.meta.url)).href
     );
-    await verifyMacHelpers(context);
+    await verifyMacHelpers(context, Boolean(signing));
     await packageFreefall(context, productName); // SECONDFIRE: freefall-engine
     const { appOutDir, electronPlatformName } = context;
     if (electronPlatformName === "darwin") {
@@ -143,7 +143,7 @@ export default {
     }
     await assertNoAuthorAddresses(appOutDir);
     await assertNoRakazoInAbout(appOutDir);
-    await assertNoVisibleRakazo(appOutDir, electronPlatformName); // SECONDFIRE: freefall-engine
+    await assertDesktopBrand(appOutDir, electronPlatformName); // SECONDFIRE: freefall-engine
   },
   mac: {
     ...build.mac,
@@ -164,8 +164,10 @@ export default {
       LSHasLocalizedDisplayName: true,
     },
     extraResources: [
-      ...build.mac.extraResources.filter(({ to }) =>
-        ["speech/rakazo-speech", "point/rakazo-point", "mac-apps/rakazo-mac-apps"].includes(to),
+      ...build.mac.extraResources.filter(
+        ({ to }) =>
+          to.startsWith("mini-chat/") ||
+          ["speech/rakazo-speech", "point/rakazo-point", "mac-apps/rakazo-mac-apps"].includes(to),
       ),
       { from: "../secondfire/assets/it.lproj", to: "it.lproj" },
     ],

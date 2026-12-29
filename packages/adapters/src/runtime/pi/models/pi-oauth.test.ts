@@ -2497,6 +2497,7 @@ describe("PiOAuthLogins across API processes", () => {
         ...member,
         provider: "anthropic",
         modelId: "claude-model",
+        modelPicked: true, // SECONDFIRE: chatgpt-app-access
         label: "Claude",
         codePage: true,
         persist: keep,
@@ -2527,6 +2528,7 @@ describe("PiOAuthLogins across API processes", () => {
         expect.objectContaining({
           provider: "anthropic",
           modelId: "claude-model",
+          modelPicked: true, // SECONDFIRE: chatgpt-app-access
           label: "Claude",
         }),
       ]);

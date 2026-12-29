@@ -28,6 +28,6 @@ export const CHANGELOG_PATH = "/changelog/";
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;
 export const LATEST_RELEASE_URL = `${GITHUB_RELEASES_URL}/latest`;
 export const INBOX_ZERO_URL =
-  "https://www.getinboxzero.com/?utm_source=rakazo&utm_medium=website&utm_campaign=footer";
+  "https://www.getinboxzero.com/?utm_source=secondfire&utm_medium=website&utm_campaign=footer"; // SECONDFIRE: brand
 export const X_URL = "https://x.com/rakazobot";
 export const DISCORD_URL = "https://discord.gg/RWwKa2Sn7h";

@@ -8,8 +8,8 @@ export const OPENAI_CODEX_CHATGPT_SUBSCRIPTION_EXCLUDED_MODEL_IDS = new Set([
   "gpt-5.3-codex-spark",
 ]);
 
-export const UNAVAILABLE_MODEL_FOR_AUTH_MESSAGE =
-  "This model is not available with your current sign-in. Choose another model in Settings.";
+// SECONDFIRE: chatgpt-app-access
+export { SIGN_IN_MODEL_ERROR as UNAVAILABLE_MODEL_FOR_AUTH_MESSAGE } from "@secondfire/contracts";
 
 export type ModelCredentialAuthKind = "oauth" | "api_key" | "openai_compatible" | "cli";
 

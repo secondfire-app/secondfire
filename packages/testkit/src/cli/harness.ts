@@ -11,7 +11,7 @@ import { TEST_BILLING_CONFIGURATION } from "../billing-configuration.js";
 import { createModelConnectionFixtureFetch } from "../model-connection-fixture.js";
 import { pinLocalSecretStore } from "../pin-secret-store.js";
 import { PluginMarketplaceFixture } from "../plugin-marketplace-fixture.js";
-import { selectBalancedE2eShard } from "./e2e-shards.js";
+import { selectBalancedE2eShard, selectBalancedIntegrationShard } from "./e2e-shards.js";
 import { startPostgres } from "./postgres.js";
 import { runProcess } from "./process.js";
 import { reportSuites, suiteReporterArgs } from "./secondfire-suite-report.js"; // SECONDFIRE: nightly-database
@@ -136,7 +136,12 @@ async function main() {
     }
     process.env.CI = "1";
 
-    await runProcess("pnpm", ["--filter", "@secondfire/db", "generate"], process.env);
+    const skipPrismaGenerate =
+      process.env.CI_PRISMA_GENERATED === "1" &&
+      existsSync(path.resolve("packages/db/src/generated/prisma/client.ts"));
+    if (!skipPrismaGenerate) {
+      await runProcess("pnpm", ["--filter", "@secondfire/db", "generate"], process.env);
+    }
 
     const playwrightEnv = !integration
       ? {
@@ -185,14 +190,19 @@ async function main() {
         for (const suite of matches) selected.add(suite);
       }
       // Files run in parallel, each on its own copy of the migrated database (pin-test-env.ts).
+      // Balance suites with LPT bin packing instead of Vitest's contiguous `--shard`, which
+      // piles all heavy `packages/testkit/src/product/*.test.ts` suites onto the last shard.
+      const selectedList = [...selected];
+      const balancedSuites = shard ? selectBalancedIntegrationShard(selectedList, shard) : null;
       // SECONDFIRE: nightly-database
       // Shows skipped suites; the nightly run accepts known failures.
       const vitest = runProcess(
         "pnpm",
         [
           ...["exec", "vitest", "run", ...suiteReporterArgs(reportDir)], // SECONDFIRE: nightly-database
-          ...(shard ? ["--shard", shard] : []),
-          ...selected,
+          ...(balancedSuites
+            ? balancedSuites
+            : [...(shard ? ["--shard", shard] : []), ...selectedList]),
         ],
         {
           ...process.env,

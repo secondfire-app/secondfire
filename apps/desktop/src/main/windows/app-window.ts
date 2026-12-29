@@ -16,6 +16,7 @@ import { appWindowTargets, desktop } from "../desktop-state.js";
 import { t, withDetail } from "../i18n.js";
 import { handleIpc } from "../ipc/ipc.js";
 import { macAppsHelperPath } from "../mac-apps/mac-apps-ipc.js";
+import { miniChatBinary } from "../mini-chat/helper.js";
 import { PAGE_APPS_ARGUMENT, pageAppsSupported } from "../page-apps/page-apps-support.js";
 import { desktopDisplayName, developmentIcons } from "../secondfire-desktop.js"; // SECONDFIRE: brand
 import { desktopDocumentUrl } from "../secondfire-document-url.js"; // SECONDFIRE: distribution
@@ -524,6 +525,7 @@ export function createWindow(
       ? ["--rakazo-mac-apps"]
       : []),
     ...(DESKTOP_PUSH_BUILD ? ["--rakazo-desktop-push"] : []),
+    ...(miniChatBinary() ? ["--secondfire-mini-chat"] : []), // SECONDFIRE: distribution
     ...(pageAppsSupported() ? [PAGE_APPS_ARGUMENT] : []),
     ...(ssoBrowserSupported() ? [SSO_BROWSER_ARGUMENT] : []),
   ];

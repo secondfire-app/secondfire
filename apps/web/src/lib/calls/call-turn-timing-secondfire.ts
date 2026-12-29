@@ -1,11 +1,10 @@
 import type { VoiceTiming } from "@secondfire/contracts";
 import type { CallTurnTiming } from "@secondfire/core";
-import { createCallTurnTiming } from "@secondfire/core";
+import { createCallTurnTiming, ENDPOINT_SILENCE_MS } from "@secondfire/core";
 import { bestEffort } from "@secondfire/logging/best-effort";
 import { analyticsSurface } from "../platform/desktop.js";
 import { createSpaceRpc } from "../query/rpc.js";
 import type { DictationSnapshot } from "./dictation.js";
-import { ENDPOINT_SILENCE_MS } from "./dictation.js";
 import type { SpeechSnapshot } from "./tts.js";
 
 let spaceId: string | null = null;

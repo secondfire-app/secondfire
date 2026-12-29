@@ -96,11 +96,13 @@ function schema(db) {
 
 // Compare schema-only dumps across migration paths, including indexes, triggers and grants.
 function checkTaskReturn() {
-  const next = [...folders.keys()]
-    .filter((name) => name <= "20270324000000_pilot_one_name_for_a_yes")
-    .sort();
+  const next = [...folders.keys()].sort();
   // After March 18 the active 0.44.1 line includes only the phone and Pilot changes.
-  const prior = next.filter((name) => name < "20270319" || /_(phone|pilot)_/.test(name));
+  const prior = next.filter(
+    (name) =>
+      name < "20270319" ||
+      (name <= "20270324000000_pilot_one_name_for_a_yes" && /_(phone|pilot)_/.test(name)),
+  );
   const bridge = [
     "20270322000001_secondfire_keep_return",
     "20270320000002_secondfire_callback_rule",
@@ -114,6 +116,7 @@ function checkTaskReturn() {
   const database = { postgres: container, owner: "migrator", name: "prior" };
   const needs = readShape(database);
   const first = planMigrations({ done: prior, inUse: prior, next, deferred });
+  console.log(`0.44.1: apply ${first.runs.length}, defer ${first.waits.length}`);
   query(apply(first.runs), "prior");
   assert.deepEqual(judge(database, needs), [], "the first upgrade must keep the way back open");
   const second = planMigrations({ done: [...prior, ...first.runs], inUse: next, next, deferred });

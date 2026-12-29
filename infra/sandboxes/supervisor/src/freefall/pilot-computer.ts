@@ -100,7 +100,10 @@ export async function holdPilot() {
   if (held) return held;
   const file = new DatabaseSync(path.join(dataDir, "pilot-supervisor.lock"));
   try {
-    file.exec("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE; COMMIT");
+    // This file holds no data. A disk journal would outlive a killed supervisor and change on restart.
+    file.exec(
+      "PRAGMA journal_mode = MEMORY; PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE; COMMIT",
+    );
   } catch (cause) {
     file.close();
     throw new Error("Another supervisor of this installation has Pilot", { cause });

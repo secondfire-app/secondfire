@@ -203,12 +203,6 @@ const mountsOf = (stack, services) =>
       ),
   );
 
-const versionOf = (image) =>
-  runDocker([
-    ...["run", "--rm", "--pull", "never", "--network", "none", "--entrypoint", "postgres"],
-    ...[image, "--version"],
-  ]);
-
 /** Settings that open what is already saved. With another value nobody could read it again. */
 const KEYS = /^(ENCRYPTION_|MASTER_KEY|BETTER_AUTH_SECRET$|SECRET_STORE$|CONTENT_ENCRYPTION$)/;
 
@@ -295,13 +289,11 @@ export function inspect(opts) {
       "The new version changes the networks, and Docker must make them again. This procedure does not do it.",
     );
   const postgres = [stacks.inUse, stacks.next].map(({ services: all }) => all.postgres.image);
-  if (postgres[0] !== postgres[1]) {
-    const [was, will] = postgres.map((image) => /\d+/.exec(versionOf(image))?.[0]);
-    if (was !== will)
-      throw new Error(
-        `The new version brings PostgreSQL ${will} in place of ${was}. There is no way back from that, and this procedure does not do it.`,
-      );
-  }
+  // Even a minor downgrade can leave pg_dump unable to copy the migrated schema.
+  if (postgres[0] !== postgres[1] && idOf(postgres[0]) !== idOf(postgres[1]))
+    throw new Error(
+      "The new version brings PostgreSQL in a different image. Set POSTGRES_IMAGE to the image in use until the return window closes. Update PostgreSQL separately.",
+    );
 
   const database = databaseInUse(project);
   for (const stack of [stacks.inUse, stacks.next]) requireDatabase(stack, database);

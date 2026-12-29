@@ -1,7 +1,7 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { BotAvatarSet } from "@secondfire/contracts";
-import { BOT_COLORS } from "@secondfire/contracts";
+import { BOT_COLOR_LIST } from "@secondfire/contracts";
 import {
   botLookState,
   botLookWithColor,
@@ -98,16 +98,16 @@ export function BotLookPicker({
       <View>
         {labeled ? <Label>{t`Color`}</Label> : null}
         <View accessibilityRole="radiogroup" style={grid}>
-          {BOT_COLORS.map((option, index) => {
-            const selected = !photo && color.toLowerCase() === option.toLowerCase();
+          {BOT_COLOR_LIST.map((option) => {
+            const selected = !photo && color.toLowerCase() === option.hex.toLowerCase();
             return (
               <Pressable
-                key={option}
+                key={option.hex}
                 accessibilityRole="radio"
-                accessibilityLabel={t`Color ${ph({ number: index + 1 })}`}
+                accessibilityLabel={option.name}
                 accessibilityState={{ checked: selected, disabled }}
                 disabled={disabled}
-                onPress={() => onChange(botLookWithColor(value, option))}
+                onPress={() => onChange(botLookWithColor(value, option.hex))}
                 style={{
                   width: 40,
                   height: 40,
@@ -121,7 +121,7 @@ export function BotLookPicker({
                   style={{
                     flex: 1,
                     borderRadius: 20,
-                    backgroundColor: option,
+                    backgroundColor: option.hex,
                     borderWidth: 1,
                     borderColor: tokens.border,
                   }}
