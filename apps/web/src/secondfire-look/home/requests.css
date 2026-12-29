@@ -423,7 +423,7 @@
 
   /* A wide tile can show the recipient and the message side by side. */
   @container bot (width >= 60rem) {
-    .look-ask.look-ask-whole {
+    .look-ask.look-ask-whole:not(:has(.look-preview)) {
       display: grid;
       grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
       grid-template-rows: auto 1fr auto;
@@ -431,7 +431,7 @@
       padding: 20px;
     }
 
-    .look-ask-whole > .look-letter {
+    .look-ask-whole:not(:has(.look-preview)) > .look-letter {
       grid-column: 2;
       grid-row: 1 / -1;
       align-self: stretch;

@@ -1,0 +1,219 @@
+import { ph } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import type { DashboardCardItem, HomeMail } from "@secondfire/contracts";
+import { attachmentExtensionForMimeType, deadlineSignal, withAbort } from "@secondfire/core";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@secondfire/ui-web";
+import { skipToken, useQuery } from "@tanstack/react-query";
+import { useMemo, useRef, useState } from "react";
+import { decodeArtifactBase64 } from "../../lib/pages/artifact-open";
+import { useObjectUrl } from "../../lib/pages/use-object-url";
+import { Icon } from "../icons";
+import { useLookQueries } from "../look-reads";
+import { Dot } from "./parts";
+import "./mail-files.css";
+
+type File = HomeMail["attachments"][number];
+type Preview = NonNullable<File["preview"]>;
+
+/** Only an expanded request can ask for more. A server without this read leaves the card intact. */
+export function useReviewedMail(card: DashboardCardItem, preview?: number) {
+  const { botId, threadId, messageId, blockIndex, runId, block } = card;
+  const queries = useLookQueries();
+  const input =
+    card.canAnswer &&
+    !card.groupId &&
+    card.status === "pending" &&
+    runId &&
+    block.kind === "ask" &&
+    block.approvalEffectId &&
+    !block.outgoingDraft &&
+    block.detailFormat === "text" &&
+    block.detail
+      ? {
+          botId,
+          threadId,
+          messageId,
+          blockIndex,
+          runId,
+          approvalEffectId: block.approvalEffectId,
+          preview,
+        }
+      : skipToken;
+  const read = useQuery({
+    ...queries.dashboard.homeMail.queryOptions({ input }),
+    queryFn:
+      input === skipToken
+        ? skipToken
+        : ({ signal }) => {
+            const until = deadlineSignal(30_000, signal);
+            return withAbort(queries.dashboard.homeMail.call(input, { signal: until }), until);
+          },
+    refetchOnWindowFocus: true,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  return {
+    mail: input !== skipToken && read.isSuccess ? read.data : null,
+    loading: read.isLoading,
+  };
+}
+
+/** A local URL tied to the exact bytes of this proposal. Nothing is fetched by name. */
+function Document({
+  source,
+  name,
+  small = false,
+}: {
+  source: Preview;
+  name: string;
+  small?: boolean;
+}) {
+  const bytes = useMemo(() => decodeArtifactBase64(source.base64), [source.base64]);
+  const url = useObjectUrl(bytes, source.type);
+  if (!url) return null;
+  if (source.type !== "application/pdf") return <img alt={name} src={url} />;
+  return (
+    <iframe
+      title={name}
+      tabIndex={small ? -1 : undefined}
+      src={small ? `${url}#page=1&toolbar=0&navpanes=0&scrollbar=0&view=FitH` : url}
+    />
+  );
+}
+
+function ReadFile({
+  card,
+  index,
+  name,
+  close,
+}: {
+  card: DashboardCardItem;
+  index: number;
+  name: string;
+  close: () => void;
+}) {
+  const { t } = useLingui();
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const { mail, loading } = useReviewedMail(card, index);
+  const file = mail?.attachments[index];
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+    >
+      <DialogContent
+        className="look-file-dialog"
+        showCloseButton={false}
+        initialFocus={closeButton}
+      >
+        <DialogHeader className="pr-7">
+          <DialogTitle>{name}</DialogTitle>
+          <button
+            ref={closeButton}
+            type="button"
+            className="look-file-close"
+            aria-label={t`Close`}
+            onClick={close}
+          >
+            <Icon name="close" />
+          </button>
+        </DialogHeader>
+        {file?.preview && file.name === name ? (
+          <Document name={name} source={file.preview} />
+        ) : (
+          <p role="status">
+            {loading ? (
+              <Trans>Opening the attachment…</Trans>
+            ) : (
+              <Trans>Preview unavailable. Open the request to check the file.</Trans>
+            )}
+          </p>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function FileLabel({ file: { name, mimeType, pages } }: { file: File }) {
+  const { t } = useLingui();
+  const type =
+    mimeType && attachmentExtensionForMimeType(mimeType).replace(/^\./, "").toUpperCase();
+  const length = pages === 1 ? t`1 page` : pages && t`${ph({ pages })} pages`;
+  return (
+    <>
+      <span className="look-paper" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="look-row-text">
+        <b>
+          <bdi>{name}</bdi>
+        </b>
+        {type || length ? (
+          <span>
+            {type}
+            {type && length ? (
+              <>
+                {" "}
+                <Dot />{" "}
+              </>
+            ) : null}
+            {length}
+          </span>
+        ) : null}
+      </span>
+    </>
+  );
+}
+
+// A browser without an inline PDF reader may download an embedded document on its own.
+const canDisplay = (file: File) =>
+  file.previewable && (file.mimeType !== "application/pdf" || navigator.pdfViewerEnabled !== false);
+
+export function MailFiles({ mail, card }: { mail: HomeMail; card: DashboardCardItem }) {
+  const { t } = useLingui();
+  const [selected, select] = useState<number | null>(null);
+  const current = selected === null ? null : mail.attachments[selected];
+  const first = mail.attachments[0];
+  const label = (name: string) => t`Preview ${ph({ name })}`;
+  return (
+    <>
+      <div className="look-attachments">
+        {mail.attachments.map((file, index) =>
+          canDisplay(file) ? (
+            <button
+              type="button"
+              className="look-subject"
+              key={index}
+              onClick={() => select(index)}
+              title={label(file.name)}
+            >
+              <FileLabel file={file} />
+              <Icon name="eye" />
+            </button>
+          ) : (
+            <div className="look-subject" key={index}>
+              <FileLabel file={file} />
+            </div>
+          ),
+        )}
+      </div>
+      {first?.preview && canDisplay(first) ? (
+        <div className="look-preview">
+          <div inert>
+            <Document source={first.preview} name={first.name} small />
+          </div>
+          <button type="button" aria-label={label(first.name)} onClick={() => select(0)} />
+        </div>
+      ) : null}
+      {selected !== null && current?.previewable ? (
+        <ReadFile card={card} index={selected} name={current.name} close={() => select(null)} />
+      ) : null}
+    </>
+  );
+}

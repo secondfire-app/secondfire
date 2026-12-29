@@ -3,6 +3,8 @@ import { Id, IsoDate } from "../ids.js";
 import { MessageBlock } from "./message-blocks.js";
 import { HomeRequestPage, HomeRequests } from "./secondfire-home-requests.js"; // SECONDFIRE: look
 
+export type { HomeMail, HomeMailRequest } from "./secondfire-home-mail.js"; // SECONDFIRE: look
+
 export const DASHBOARD_CARD_KINDS = [
   "ask",
   "choice",

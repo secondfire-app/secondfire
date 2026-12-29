@@ -192,3 +192,35 @@ it.each([0, 1])(
   },
   15_000,
 );
+
+it("drops the attachment on loss of access and leaves the original request available", async () => {
+  const author = bot("mail", "Mail");
+  const proposal = card(author, "Read this letter", {
+    block: {
+      kind: "ask",
+      status: "pending",
+      text: "Read this letter",
+      detailFormat: "text",
+      approvalEffectId: "effect",
+      detail: "For review",
+    },
+  });
+  const server = standInServer({ bots: [author], cards: [proposal] });
+  server.answers["dashboard/homeMail"] = () => ({
+    to: "info@example.test",
+    cc: "copy@example.test",
+    bcc: "hidden@example.test",
+    subject: "Plan",
+    body: "Please review",
+    html: false,
+    reply: false,
+    attachments: [{ name: "plans.pdf", mimeType: "application/pdf", pages: 2 }],
+  });
+  await openApp("/app");
+  await shows("plans.pdf", "copy@example.test", "hidden@example.test");
+  server.answers["dashboard/homeMail"] = () => null;
+  server.signal({ type: "integrations" });
+  await vi.waitFor(() => expect(text()).not.toContain("plans.pdf"));
+  await shows("Read this letter");
+  expect(server.requests).not.toContain("threads/answer");
+});

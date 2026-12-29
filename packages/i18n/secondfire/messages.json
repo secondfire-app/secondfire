@@ -1881,6 +1881,34 @@
     "BnPJgG": {
       "message": "Manage or create automations",
       "translation": "Manage or create automations"
+    },
+    "cZ_tym": {
+      "message": "Reply to the email",
+      "translation": "Reply to the email"
+    },
+    "74uzaZ": {
+      "message": "Opening the attachment…",
+      "translation": "Opening the attachment…"
+    },
+    "Q3RK9e": {
+      "message": "Preview unavailable. Open the request to check the file.",
+      "translation": "Preview unavailable. Open the request to check the file."
+    },
+    "lnsASE": {
+      "message": "Read the formatted message on the request.",
+      "translation": "Read the formatted message on the request."
+    },
+    "IZLN4B": {
+      "message": "Preview {name}",
+      "translation": "Preview {name}"
+    },
+    "s9ZKN0": {
+      "message": "1 page",
+      "translation": "1 page"
+    },
+    "zMh1Fk": {
+      "message": "{pages} pages",
+      "translation": "{pages} pages"
     }
   },
   "es": {
@@ -6664,6 +6692,34 @@
     "BnPJgG": {
       "message": "Manage or create automations",
       "translation": "Gestisci o crea automazioni"
+    },
+    "cZ_tym": {
+      "message": "Reply to the email",
+      "translation": "Rispondi all’email"
+    },
+    "74uzaZ": {
+      "message": "Opening the attachment…",
+      "translation": "Apro l’allegato…"
+    },
+    "Q3RK9e": {
+      "message": "Preview unavailable. Open the request to check the file.",
+      "translation": "Anteprima non disponibile. Apri la scheda per controllare il file."
+    },
+    "lnsASE": {
+      "message": "Read the formatted message on the request.",
+      "translation": "Leggi il messaggio formattato nella scheda."
+    },
+    "IZLN4B": {
+      "message": "Preview {name}",
+      "translation": "Anteprima di {name}"
+    },
+    "s9ZKN0": {
+      "message": "1 page",
+      "translation": "1 pagina"
+    },
+    "zMh1Fk": {
+      "message": "{pages} pages",
+      "translation": "{pages} pagine"
     }
   },
   "ja": {

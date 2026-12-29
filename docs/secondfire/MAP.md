@@ -1884,6 +1884,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - A person can spend the day without opening a chat, so the frame also does there what the chats do for an account. It settles the language, the time zone and the computer of the bots, and says when the credits are over. Both use what the app has already read.
 - Only the frame and Home use the classes named `look-*`. The rules that touch other pages are scoped by `[data-look="new"]`, because a loaded stylesheet stays after the switch goes off.
 
+- Home reads the files of an expanded mail request only while the person can approve the exact saved send. It rechecks the thread, run and connection. The attachment index picks its bytes, including for duplicate names. A bounded read recognizes inline PNG, JPEG and PDF and counts only verified flat PDF page trees. An older server, a different file source or an unavailable preview leaves the decision on the existing card.
 - The new bar grows from four entries to six after the first job and eight with the third bot. The person can pin sections in More or choose them in Settings. Sections, growth and the symbols-only option are local to the person and Space. Available apps open their pages. A lab that can be enabled opens its settings. The phone leads to Voice. The computer and automation lists point to the selected bot's existing panels.
 - A bot's drawing sets the tint behind its portrait. Home and the complete lists fade only at edges where scrolling reveals more. The day beside the first two bots omits the opening question. When only one bot has begun work, a suggestion can open the same creation dialog with an editable name. Hiding suggestions is local to the person and Space.
 - The shared brand package exports 24-unit line icons and 16-unit app marks as drawing data. The new frame and Home paint those shapes locally. A mark in a request comes only from the action type.
@@ -1891,6 +1892,11 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 ### Secondfire files
 
+- `apps/api/src/threads/secondfire-home-mail.ts`
+- `packages/adapters/src/approvals/secondfire-mail-attachments.ts`
+- `packages/adapters/src/approvals/secondfire-mail-attachments.test.ts`
+- `packages/adapters/src/approvals/secondfire-pdf-pages.ts`
+- `packages/contracts/src/threads/secondfire-home-mail.ts`
 - `apps/api/src/threads/secondfire-home-stop.ts`
 - `apps/api/src/threads/secondfire-home-jobs.test.ts`
 - `apps/api/src/threads/secondfire-home-requests.ts`
@@ -1920,10 +1926,11 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/pages/shell/bots/create-bot-dialog.tsx` previews the drawing chosen for a new job and accepts an initial name from `apps/web/src/pages/shell/shell-dialogs.tsx`. `apps/web/src/pages/shell/sidebar/archived-chats.tsx` handles bots outside the live roster.
 - `apps/web/src/lib/platform/notification-icon.ts`, `apps/web/src/pages/shell/use-browser-notifications.ts` and `apps/web/src/pages/shell/sidebar/use-desktop-recent-bots.ts` refresh local artwork when switching looks.
 
-- `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/threads.ts` — Register the separate Stop endpoint for a single job.
-- `packages/testkit/src/product/authorization.test.ts` — Checks access to Stop and compares the exact automations visible to the owner and a peer without assuming a bot order.
+- `packages/adapters/src/index.ts` exports the reviewed fields and attachments for the Home read.
+- `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/threads.ts` — Register the separate Stop endpoint for a single job and a read for one pending mail proposal.
+- `packages/testkit/src/product/authorization.test.ts` — Checks access to Stop and the mail read, and compares the exact automations visible to the owner and a peer without assuming a bot order.
 - `packages/adapters/src/runs/lifecycle/thread-stop.ts` — Scope the existing cancellation of one routine run to a selected job in the same chat. `packages/adapters/src/runs/tools/freefall/secondfire-pilot-stop.postgres.test.ts` checks the job, chat and caller.
-- `packages/contracts/src/threads/dashboard.ts` and `apps/api/src/threads/dashboard.ts` — Add optional paging and a viewer-specific list to the existing dashboard.
+- `packages/contracts/src/threads/dashboard.ts` and `apps/api/src/threads/dashboard.ts` — Add optional paging and a viewer-specific list to the existing dashboard. Share thread visibility with the read for one mail proposal.
 - `apps/web/src/lib/query/rpc.ts` and `apps/web/src/components/call/CallLayout.tsx` — Follow the selection of this window, including the default Space.
 - `scripts/secondfire/checks/limits.json` — Retire the size allowance after separating sign-out from in-session call handling.
 - `apps/web/src/lib/calls/call-session.ts`, `apps/web/src/pages/shell/use-space-switch.ts` and `apps/web/src/lib/spaces/organizations.ts` — Confirm a switch during a call and let the existing call client close it before leaving.

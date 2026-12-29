@@ -2,7 +2,7 @@ import type { AppMarkName } from "@secondfire/secondfire-brand/look-app-marks";
 import { AppMark, Icon } from "../icons";
 import "./requests.css";
 import { Trans } from "@lingui/react/macro";
-import type { Bot, DashboardCardItem } from "@secondfire/contracts";
+import type { Bot, DashboardCardItem, HomeMail } from "@secondfire/contracts";
 import type { CardSubject } from "@secondfire/i18n/secondfire-home";
 import { cardAction, cardSubject, cardTitle, waitText } from "@secondfire/i18n/secondfire-home";
 import { spaceLabel } from "@secondfire/secondfire-brand/look";
@@ -10,6 +10,7 @@ import { cn } from "@secondfire/ui-web";
 import { Link } from "react-router-dom";
 import { cardPath } from "../look-address";
 import { useOnline } from "../online";
+import { MailFiles, useReviewedMail } from "./mail-files";
 import { BotFace, Dot } from "./parts";
 
 const marks: Record<CardSubject["kind"], AppMarkName | null> = {
@@ -137,15 +138,7 @@ function OpenCard({ card }: { card: DashboardCardItem }) {
   );
 }
 
-/** The request to read first. It is decided on its card, never from here. */
-export function RequestCard({
-  card,
-  bot,
-  now,
-  spaceName,
-  own = false,
-  alone = false,
-}: {
+type RequestProps = {
   card: DashboardCardItem;
   bot: Bot | undefined;
   now: Date;
@@ -155,17 +148,105 @@ export function RequestCard({
   own?: boolean;
   /** Under the bot drawn large, with room for all it asks. */
   alone?: boolean;
-}) {
-  const subject = cardSubject(card.block);
+};
+
+function about(card: DashboardCardItem, mail: HomeMail | null): CardSubject | null {
+  return mail
+    ? { kind: "email", title: mail.subject, detail: mail.to, text: mail.body }
+    : cardSubject(card.block);
+}
+
+/** Separate the display name only when there is a single, complete mailbox. */
+function recipient(text: string) {
+  const opening = text.indexOf("<");
+  const name = text.slice(0, opening).trim();
+  const address = text.slice(opening + 1, -1);
+  if (
+    opening > 0 &&
+    !name.includes("@") &&
+    text.endsWith(">") &&
+    /^[^<>@\s]+@[^<>@\s]+$/.test(address)
+  ) {
+    return { name, address };
+  }
+  return { name: "", address: text };
+}
+
+function Addressee({ text }: { text: string }) {
+  const { name, address } = recipient(text);
+  if (!name)
+    return (
+      <b>
+        <bdi>{address}</bdi>
+      </b>
+    );
+  return (
+    <>
+      <b>
+        <bdi>{name}</bdi>
+      </b>
+      <small>
+        <bdi>{address}</bdi>
+      </small>
+    </>
+  );
+}
+
+function MailAction({ mail, card }: { mail: HomeMail; card: DashboardCardItem }) {
+  return mail.reply ? <Trans>Reply to the email</Trans> : cardTitle(card);
+}
+
+/** The request to read first. It is decided on its card, never from here. */
+export function RequestCard(props: RequestProps) {
+  const { mail } = useReviewedMail(props.card);
+  return <Summary {...props} mail={mail} />;
+}
+
+function Summary({
+  card,
+  bot,
+  now,
+  spaceName,
+  own = false,
+  alone = false,
+  mail,
+}: RequestProps & { mail: HomeMail | null }) {
+  const subject = about(card, mail);
   return (
     <article className={cn("look-ask", alone && "look-ask-alone")}>
       {alone ? null : <AskingFace bot={bot} card={card} subject={subject} />}
-      <div className="look-row-text">
-        <b>{subject?.kind === "email" ? cardAction(card) : cardTitle(card)}</b>
-        <RequestLine card={card} named={!own} />
+      <div className={cn("look-row-text", mail && "look-mail-to")}>
+        <b>
+          {mail ? (
+            <MailAction mail={mail} card={card} />
+          ) : subject?.kind === "email" ? (
+            cardAction(card)
+          ) : (
+            cardTitle(card)
+          )}
+        </b>
+        <RequestLine
+          card={card}
+          named={!own}
+          fact={mail && !mail.cc && !mail.bcc ? recipient(mail.to).address : mail?.to}
+        />
+        {mail?.cc ? (
+          <span>
+            <Trans context="Gmail send confirmation">Cc</Trans>
+            <Dot />
+            <bdi>{mail.cc}</bdi>
+          </span>
+        ) : null}
+        {mail?.bcc ? (
+          <span>
+            <Trans context="Gmail send confirmation">Bcc</Trans>
+            <Dot />
+            <bdi>{mail.bcc}</bdi>
+          </span>
+        ) : null}
       </div>
       {waitsSince(card, now)}
-      {subject?.kind === "email" && subject.detail ? (
+      {!mail && subject?.kind === "email" && subject.detail ? (
         <p className="look-recipient">
           <span>
             <Trans context="who receives an email or a message">Recipient</Trans>
@@ -173,7 +254,11 @@ export function RequestCard({
           <bdi>{subject.detail}</bdi>
         </p>
       ) : null}
-      {subject ? <Subject subject={subject} /> : null}
+      {mail ? (
+        <MailFiles key={`files-${card.id}`} mail={mail} card={card} />
+      ) : subject ? (
+        <Subject subject={subject} />
+      ) : null}
       {spaceName ? (
         <p className="look-from">
           <Icon name="layers" />
@@ -207,34 +292,55 @@ function fitLetter(letter: HTMLDivElement | null) {
 }
 
 /** The request read whole, for a page that has the room: it still opens its card to decide. */
-export function WholeRequest({
-  card,
-  bot,
-  now,
-  spaceName,
-}: {
-  card: DashboardCardItem;
-  bot: Bot | undefined;
-  now: Date;
-  spaceName: string | null;
-}) {
-  const subject = cardSubject(card.block);
-  if (!subject?.text)
-    return <RequestCard card={card} bot={bot} now={now} spaceName={spaceName} own alone />;
+export function WholeRequest(props: RequestProps) {
+  const { card, now, spaceName } = props;
+  const { mail } = useReviewedMail(card, 0);
+  const subject = about(card, mail);
+  if (!subject || (!subject.text && !mail)) return <Summary {...props} mail={mail} own alone />;
   return (
     <article className="look-ask look-ask-whole">
       <header>
-        <b>{cardAction(card)}</b>
+        <b>{mail ? <MailAction mail={mail} card={card} /> : cardAction(card)}</b>
         {waitsSince(card, now)}
       </header>
       <dl>
         {subject.detail ? (
           <div>
             <dt>
-              <Trans context="who receives an email or a message">Recipient</Trans>
+              {mail ? (
+                <Trans context="Gmail send confirmation">To</Trans>
+              ) : (
+                <Trans context="who receives an email or a message">Recipient</Trans>
+              )}
             </dt>
             <dd>
-              <b>{subject.detail}</b>
+              {mail ? (
+                <Addressee text={subject.detail} />
+              ) : (
+                <b>
+                  <bdi>{subject.detail}</bdi>
+                </b>
+              )}
+            </dd>
+          </div>
+        ) : null}
+        {mail?.cc ? (
+          <div>
+            <dt>
+              <Trans context="Gmail send confirmation">Cc</Trans>
+            </dt>
+            <dd>
+              <bdi>{mail.cc}</bdi>
+            </dd>
+          </div>
+        ) : null}
+        {mail?.bcc ? (
+          <div>
+            <dt>
+              <Trans context="Gmail send confirmation">Bcc</Trans>
+            </dt>
+            <dd>
+              <bdi>{mail.bcc}</bdi>
             </dd>
           </div>
         ) : null}
@@ -261,7 +367,13 @@ export function WholeRequest({
         {subject.text.split(/\n{2,}/).map((paragraph, index) => (
           <p key={index}>{paragraph}</p>
         ))}
+        {mail?.html ? (
+          <p>
+            <Trans>Read the formatted message on the request.</Trans>
+          </p>
+        ) : null}
       </div>
+      {mail ? <MailFiles key={`files-${card.id}`} mail={mail} card={card} /> : null}
       <OpenCard card={card} />
     </article>
   );

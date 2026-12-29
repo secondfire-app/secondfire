@@ -1,8 +1,10 @@
 import type { ConnectorTool } from "@secondfire/adapter-kit";
-import type { MessageBlock } from "@secondfire/contracts";
+import type { Actor, MessageBlock } from "@secondfire/contracts";
 import { CATALOG_APPROVAL_TOOL } from "@secondfire/contracts";
 import { ClientError, isRecord, redactSecrets } from "@secondfire/core";
 import { stableJsonValue } from "@secondfire/core/node/approval-effect-key";
+import type { PrismaClient } from "@secondfire/db";
+import { availableInSpace } from "@secondfire/db";
 import {
   approvalRequestRoute,
   approvalRoutesMatch,
@@ -100,23 +102,7 @@ const headers = (value: unknown) => {
   return values.join(", ");
 };
 
-export async function gmailReview(ctx: RunContext, args: Args, request: unknown) {
-  const m = await messagesFor({ prisma: ctx.deps.prisma, userId: ctx.run.userId });
-  if (
-    !ctx.source.ownerStartedRun ||
-    ctx.source.messagingChannelRun ||
-    ctx.thread.groupId ||
-    !["user", "follow_up", "routine"].includes(ctx.run.trigger)
-  )
-    return { error: m.x9ZQEF.translation };
-  const invalid = { error: m["3Fs4Ph"].translation };
-  const route = approvalRequestRoute(request, CATALOG_APPROVAL_TOOL);
-  if (route?.toolName !== "send_message") return invalid;
-  const server = await ctx.deps.prisma.mcpServer.findUnique({
-    where: { id: route.resourceId },
-    select: { userId: true },
-  });
-  if (!server?.userId || server.userId !== ctx.run.userId) return { error: m.nBpAyt.translation };
+function mailFields(args: Args, m: Awaited<ReturnType<typeof messagesFor>>) {
   const { replyThreadId, replyToMessageId } = args;
   const to = headers(args.to ?? []),
     cc = headers(args.cc ?? []),
@@ -139,12 +125,11 @@ export async function gmailReview(ctx: RunContext, args: Args, request: unknown)
     typeof htmlBody !== "string" ||
     !Array.isArray(attachments)
   )
-    return invalid;
+    return;
   const files = attachments.map((item) =>
     isRecord(item) ? (item.filename ?? item.fileName) : undefined,
   );
-  if (files.some((file) => typeof file !== "string" || !file.trim() || /[\r\n]/.test(file)))
-    return invalid;
+  if (files.some((file) => typeof file !== "string" || !file.trim() || /[\r\n]/.test(file))) return;
   const lines = [
     (replyThreadId || replyToMessageId) && m.exLugd.translation,
     replyThreadId && `${m._z8kVt.translation}: ${replyThreadId}`,
@@ -157,7 +142,72 @@ export async function gmailReview(ctx: RunContext, args: Args, request: unknown)
     `\n${m.O8yRkP.translation}\n${body}`,
     htmlBody && `\n${m.XsZbZl.translation}\n${htmlBody}`,
   ];
-  const detail = lines.filter(Boolean).join("\n");
+  return {
+    detail: lines.filter(Boolean).join("\n"),
+    to,
+    cc,
+    bcc,
+    subject,
+    body,
+    attachments,
+    reply: Boolean(replyThreadId || replyToMessageId),
+    html: Boolean(htmlBody),
+  };
+}
+
+/** An exact replay-only send. Refuse a different account, revision, or displayed proposal. */
+export async function savedMailForReview(
+  prisma: PrismaClient,
+  actor: Actor,
+  botId: string,
+  request: unknown,
+  detail: string,
+) {
+  const saved = savedSend(request);
+  if (!saved) return;
+  const { route, args } = saved;
+  if (
+    route.connectorId !== "mcp" ||
+    route.toolName !== "send_message" ||
+    typeof route.resourceRevision !== "number"
+  )
+    return;
+  const { spaceId, userId } = actor;
+  const server = await prisma.mcpServer.findFirst({
+    where: {
+      ...availableInSpace(actor),
+      id: route.resourceId,
+      enabled: true,
+      revision: route.resourceRevision,
+      AND: [{ OR: [{ allBots: true }, { assignments: { some: { spaceId, userId, botId } } }] }],
+    },
+    select: { endpoint: true },
+  });
+  if (!server || !isGmailSend(server.endpoint, route.toolName)) return;
+  const review = mailFields(args, await messagesFor({ prisma, userId }));
+  if (review?.detail === detail && review.attachments.length) return review;
+}
+
+export async function gmailReview(ctx: RunContext, args: Args, request: unknown) {
+  const m = await messagesFor({ prisma: ctx.deps.prisma, userId: ctx.run.userId });
+  if (
+    !ctx.source.ownerStartedRun ||
+    ctx.source.messagingChannelRun ||
+    ctx.thread.groupId ||
+    !["user", "follow_up", "routine"].includes(ctx.run.trigger)
+  )
+    return { error: m.x9ZQEF.translation };
+  const invalid = { error: m["3Fs4Ph"].translation };
+  const route = approvalRequestRoute(request, CATALOG_APPROVAL_TOOL);
+  if (route?.toolName !== "send_message") return invalid;
+  const server = await ctx.deps.prisma.mcpServer.findUnique({
+    where: { id: route.resourceId },
+    select: { userId: true },
+  });
+  if (!server?.userId || server.userId !== ctx.run.userId) return { error: m.nBpAyt.translation };
+  const review = mailFields(args, m);
+  if (!review) return invalid;
+  const { detail } = review;
   if (redactSecrets(detail, ctx.secrets) !== detail) return invalid;
   Object.assign(route, { gmailConfirmation: true });
   return {
