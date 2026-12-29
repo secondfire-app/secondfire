@@ -6,7 +6,9 @@ import type { LogoAvatarActivity } from "../logo-avatar-activity.js";
 import { flames, palette } from "./art.js";
 import { fold, jobTerms, objects, suggestedShape } from "./objects.js";
 
+export { suggestedTrade } from "./objects.js";
 export { flames };
+
 export const flameShapes = [...flames, ...objects];
 export const flameGroups = [
   {
