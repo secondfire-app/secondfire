@@ -1,12 +1,12 @@
 import type { BackgroundJob, JobPublisher } from "@secondfire/adapter-kit";
 import type { HomeSendInput } from "@secondfire/contracts";
 import type { PrismaClient, ThreadEvents } from "@secondfire/db";
-import { runAsTenant } from "@secondfire/db";
+import { dropHomeSend, runAsTenant } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
 import { pilotEnabled, pilotWorkspaceAppEnabled } from "@secondfire/secondfire/runtime";
 import { wakeRun } from "../../runs/wakeups/wake-run.js";
 import type { HeldSend, Viewer } from "./receipt.js";
-import { drop, publicReceipt, receipt, record, sameCard } from "./receipt.js";
+import { publicReceipt, receipt, record, sameCard } from "./receipt.js";
 import { liveSession, lockThread, readProposal } from "./review.js";
 
 type Services = {
@@ -58,8 +58,11 @@ export async function decideSend(
     const previous = await receipt(tx, version);
     if (previous) {
       if (!sameCard(previous, actor, input)) return;
-      if (action !== "cancel" || previous.state !== "held") return previous;
-      changed = await drop(tx, previous, "cancelled");
+      if (previous.state !== "held") return previous;
+      const overdue =
+        sendPhase(previous.serverTime.getTime(), previous.releaseAt.getTime()) === "invalid";
+      if (!overdue && action !== "cancel") return previous;
+      changed = await dropHomeSend(tx, previous, overdue ? "overdue" : "cancelled");
       if (changed) await jobs.cancelIn(tx, key(version));
       return receipt(tx, version);
     }
@@ -131,7 +134,7 @@ export async function releaseSend(deps: Services, job: { runId: string; version:
   }
   const changed = await prisma.$transaction(async (tx) => {
     await lockThread(tx, spaceId, threadId);
-    if (!(await drop(tx, row, "invalid"))) return false;
+    if (!(await dropHomeSend(tx, row, "invalid"))) return false;
     await jobs.cancelIn(tx, key(version));
     return true;
   });

@@ -8,12 +8,13 @@ import {
   createDb,
   createThreadEvents,
   createThreadMessage,
+  dropHomeSend,
   provisionMessagingIdentity,
   runAsSystem,
   runAsTenant,
 } from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { drop, receipt } from "./receipt.js";
+import { receipt } from "./receipt.js";
 import { readProposal } from "./review.js";
 import { decideSend, releaseSend } from "./send.js";
 
@@ -206,7 +207,6 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
         payload: { version: f.version, runId: f.target.runId },
       });
       expect(await f.ordinary()).toBe(false);
-      expect(await f.ordinary("deny")).toBe(false);
       // A rolling deployment might still run the old answer writer without the new hooks.
       await expect(
         system.externalEffect.update({
@@ -217,10 +217,80 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       await f.release();
       expect(await f.status()).toEqual(["waiting_input", "intended"]);
       await f.advance();
-      await Promise.all([f.release(), f.release()]);
+      await Promise.all([
+        f.release(),
+        f.release(),
+        f.release(),
+        f.decide("cancel"),
+        f.decide("cancel", f.devices[1]),
+      ]);
       expect(await f.status()).toEqual(["queued", "approved"]);
       expect(f.jobs.enqueue).toHaveBeenCalledOnce();
       expect((await f.decide("reserve"))?.state).toBe("authorized");
+    });
+    it.each(["during", "due"] as const)(
+      "an ordinary No closes the hold and denies the original card (%s)",
+      async (when) => {
+        const f = await fixture();
+        await f.decide("reserve");
+        if (when === "due") await f.advance();
+        // Another device can still have the ordinary card, without a receipt or a countdown.
+        expect(await f.ordinary("deny")).toBe(true);
+        expect((await f.decide("status", f.devices[1]))?.state).toBe("cancelled");
+        await f.advance();
+        await f.release();
+        expect(await f.status()).toEqual(["queued", "denied"]);
+        expect(f.jobs.enqueue).not.toHaveBeenCalled();
+      },
+    );
+    it("a No and an old Yes on two devices settle once as a refusal", async () => {
+      const f = await fixture();
+      await f.decide("reserve");
+      expect(await Promise.all([f.ordinary(), f.ordinary("deny")])).toEqual([false, true]);
+      expect((await f.decide("status"))?.state).toBe("cancelled");
+      expect(await f.status()).toEqual(["queued", "denied"]);
+    });
+    it("does not claim to cancel an authorization that has already committed", async () => {
+      const f = await fixture();
+      await f.decide("reserve");
+      await f.advance();
+      await f.release();
+      expect(await f.ordinary("deny")).toBe(false);
+      expect((await f.decide("status"))?.state).toBe("authorized");
+      expect(await f.status()).toEqual(["queued", "approved"]);
+    });
+    it.each(["status", "cancel", "reserve", "answer"] as const)(
+      "retires an overdue hold on %s without a timer or recovery job, then requires a fresh Yes",
+      async (action) => {
+        const f = await fixture();
+        await f.decide("reserve");
+        await f.advance(true);
+        if (action === "answer") {
+          expect(await f.ordinary()).toBe(false);
+          expect((await f.view())?.review?.version).not.toBe(f.version);
+        } else {
+          expect((await f.decide(action, f.devices[1]))?.state).toBe("invalid");
+        }
+        expect((await f.decide("reserve"))?.state).toBe("invalid");
+        const next = (await f.view())?.review;
+        expect(next?.version).toBeDefined();
+        expect(next?.version).not.toBe(f.version);
+        expect(next?.held).toBeUndefined();
+        await f.release();
+        expect(await f.status()).toEqual(["waiting_input", "intended"]);
+        expect(f.jobs.enqueue).not.toHaveBeenCalled();
+        expect(await f.ordinary()).toBe(true);
+        expect(await f.status()).toEqual(["queued", "approved"]);
+      },
+    );
+    it("stopping the original run during a hold prevents approval", async () => {
+      const f = await fixture();
+      await f.decide("reserve");
+      await system.run.update({ where: { id: f.target.runId }, data: { status: "cancelled" } });
+      await f.advance();
+      await f.release();
+      expect(await f.status()).toEqual(["cancelled", "intended"]);
+      expect((await f.decide("status"))?.state).toBe("invalid");
     });
     it("cancels from a second device, rotates the version and ignores a late backup", async () => {
       const f = await fixture();
@@ -341,7 +411,7 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
             accepted_at=transaction_timestamp()-${elapsed}*interval '1 millisecond',
             release_at=transaction_timestamp()+(5000-${elapsed})*interval '1 millisecond'
             WHERE id=${f.version}`;
-            return drop(tx, row, "cancelled");
+            return dropHomeSend(tx, row, "cancelled");
           }),
         );
         expect(cancelled).toBe(elapsed < 5000);

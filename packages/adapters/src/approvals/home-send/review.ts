@@ -102,12 +102,16 @@ export async function readProposal(
   if (mode === "lock" && route?.connectorId === "mcp") {
     await db.$queryRaw`SELECT id FROM mcp_servers WHERE id=${route.resourceId} AND "userId"=${userId} FOR SHARE`;
   }
-  const mail = await reviewedMail(db, actor, botId, effect.request, block.detail, preview);
-  if (!mail) return null;
-  mail.deadline = effect.approvalDeadline?.toISOString();
+  const reviewed = await reviewedMail(db, actor, botId, effect.request, block.detail, preview);
+  if (!reviewed) return null;
+  // Preserve the attachment-only response when the server cannot offer a hold.
+  const { account, ...original } = reviewed;
+  const fallback = original.attachments.length ? original : null;
+  const mail: HomeMail = { ...original, account, deadline: effect.approvalDeadline?.toISOString() };
   if (
     mode === "read" ||
-    (mode === "offer" && mail.attachments.some((file) => !file.preview)) ||
+    (mode === "offer" && preview !== 0 && !effect.homeSendId) ||
+    (mode === "offer" && !effect.homeSendId && mail.attachments.some((file) => !file.preview)) ||
     (effect.approvalDeadline &&
       !effect.homeSendId &&
       effect.approvalDeadline.getTime() <= Date.now() + 5000) ||
@@ -122,12 +126,12 @@ export async function readProposal(
     !["user", "follow_up", "routine"].includes(effect.run.trigger) ||
     (effect.run.trigger === "routine" && !effect.approvalDeadline)
   )
-    return mail;
+    return fallback;
   // A rolling upgrade can still have writers that predate Home. Wait for the database guard.
   const [guard] = await db.$queryRaw<{ ready: boolean }[]>`
     SELECT EXISTS (SELECT FROM pg_constraint c WHERE conrelid='external_effects'::regclass
       AND conname='home_send_before_approval' AND contype='c' AND (to_jsonb(c)->>'conenforced') IS DISTINCT FROM 'false') AS ready`;
-  if (!guard?.ready) return mail;
+  if (!guard?.ready) return fallback;
   const version = createHash("sha256")
     .update(
       stableJsonValue({
@@ -152,7 +156,7 @@ export async function readProposal(
   if (effect.homeSendId) {
     const row = await receipt(db, effect.homeSendId);
     if (row?.state !== "held" || row.version !== version || !sameCard(row, actor, input))
-      return mail;
+      return fallback;
     mail.review = { version, held: publicReceipt(row) };
   } else mail.review = { version };
   return mail;

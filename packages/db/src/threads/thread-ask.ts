@@ -482,7 +482,7 @@ async function commitAnswerRunInput(
     }
     const decided =
       approvalAnswer === "allow" || approvalAnswer === "always" ? "approved" : "denied";
-    if (approvalEffect?.homeSendId) await home.finishHold(tx, approvalEffect, expired); // SECONDFIRE: home-send
+    if (approvalEffect?.homeSendId) await home.finishHold(tx, approvalEffect, input); // SECONDFIRE: home-send
     const approvedEmailRecipients = approvedSendEmailRecipients(
       approvalEffect!,
       decided,

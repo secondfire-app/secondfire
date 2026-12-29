@@ -12,7 +12,7 @@ import {
   runAsSystem,
   runAsTenant,
 } from "@secondfire/db";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { listDashboardCards } from "./dashboard.js";
 import { listSpaceRuns } from "./runs.js";
 import { readHomeMail } from "./secondfire-home-mail.js";
@@ -47,6 +47,7 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
     });
   });
   afterEach(async () => {
+    vi.unstubAllEnvs();
     await system.messagingIdentity.deleteMany({ where: { userId: owner.userId } });
     await system.organization.deleteMany({ where: { id: owner.spaceId } });
     await system.user.deleteMany({ where: { id: { in: [owner.userId, member.userId] } } });
@@ -204,7 +205,9 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
     const open = (actor: Actor, changes: Partial<HomeMailRequest> = {}) =>
       runAsTenant(actor, () => readHomeMail(prisma, actor, { ...input, preview: 0, ...changes }));
     expect((await read(owner)).items[0]).toMatchObject({ canAnswer: true, messageId: message.id });
-    expect((await open(owner))?.attachments).toEqual([
+    const original = await open(owner);
+    for (const key of ["account", "deadline", "review"]) expect(original).not.toHaveProperty(key);
+    expect(original?.attachments).toEqual([
       {
         name: "note.png",
         mimeType: "image/png",
@@ -245,8 +248,37 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
     expect(await open(owner)).toBeNull();
     await system.bot.update({ where: { id: botId }, data: { archivedAt: null } });
     expect(await open(owner)).not.toBeNull();
-    await system.externalEffect.update({ where: { id: effect.id }, data: { status: "approved" } });
+
+    // A mail without files was never part of the ordinary Home read.
+    const { attachments: _files, ...plain } = args;
+    const letter = {
+      ...block,
+      detail: "To: a@example.test\nSubject: Review\n\nMessage\nPlease read",
+      actions: [
+        { id: "allow", label: "Once" },
+        { id: "deny", label: "No" },
+      ],
+    };
+    await system.externalEffect.update({
+      where: { id: effect.id },
+      data: { request: [CATALOG_APPROVAL_TOOL, "direct", { route, args: plain }] },
+    });
+    await system.message.update({ where: { id: message.id }, data: { blocks: [letter] } });
+    const expanded = (preview?: number) =>
+      runAsTenant(owner, () => readHomeMail(prisma, owner, { ...input, preview }, "session"));
+    vi.stubEnv("SECONDFIRE_PILOT", "0");
+    expect(await expanded(0)).toBeNull();
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
     expect(await open(owner)).toBeNull();
+    expect(await expanded()).toBeNull();
+    expect(await expanded(0)).toMatchObject({
+      to: "a@example.test",
+      account: "Mail",
+      attachments: [],
+      review: { version: expect.any(String) },
+    });
+    await system.externalEffect.update({ where: { id: effect.id }, data: { status: "approved" } });
+    expect(await expanded(0)).toBeNull();
   });
 
   it("finds my request behind fifty for a colleague and leaves the ordinary queue intact", async () => {

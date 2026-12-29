@@ -74,17 +74,3 @@ export async function record(
   });
   return receipt(db, input.version);
 }
-
-/** Use the start of the caller's transaction. Time spent checking the session must not eat the end of the window. */
-export async function drop(db: Db, row: HeldSend, state: "cancelled" | "invalid") {
-  const updated = await db.$executeRaw`
-    UPDATE pilot_home_sends SET state=${state}
-    WHERE id=${row.version} AND state='held' AND (${state === "invalid"} OR transaction_timestamp()<release_at)
-  `;
-  if (!updated) return false;
-  await db.externalEffect.updateMany({
-    where: { id: row.approvalEffectId, homeSendId: row.version },
-    data: { homeSendId: null, homeSendRevision: { increment: 1 } },
-  });
-  return true;
-}
