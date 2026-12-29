@@ -19,7 +19,7 @@ export async function receipt(db: Db, version: string) {
     SELECT id AS version,space_id AS "spaceId",user_id AS "userId",session_id AS "sessionId",
       bot_id AS "botId",thread_id AS "threadId",message_id AS "messageId",block_index AS "blockIndex",
       run_id AS "runId",effect_id AS "approvalEffectId",state,release_at AS "releaseAt",clock_timestamp() AS "serverTime"
-    FROM secondfire_home_sends WHERE id=${version}
+    FROM pilot_home_sends WHERE id=${version}
   `;
   return row;
 }
@@ -55,7 +55,7 @@ export async function record(
 ) {
   const count = await db.$executeRaw`
     WITH timing AS MATERIALIZED (SELECT clock_timestamp() AS at)
-    INSERT INTO secondfire_home_sends
+    INSERT INTO pilot_home_sends
       (id,space_id,user_id,session_id,bot_id,thread_id,message_id,block_index,run_id,effect_id,
         accepted_at,release_at,state)
     SELECT ${input.version},${spaceId},${userId},${sessionId},${input.botId},${input.threadId},
@@ -78,7 +78,7 @@ export async function record(
 /** Use the start of the caller's transaction. Time spent checking the session must not eat the end of the window. */
 export async function drop(db: Db, row: HeldSend, state: "cancelled" | "invalid") {
   const updated = await db.$executeRaw`
-    UPDATE secondfire_home_sends SET state=${state}
+    UPDATE pilot_home_sends SET state=${state}
     WHERE id=${row.version} AND state='held' AND (${state === "invalid"} OR transaction_timestamp()<release_at)
   `;
   if (!updated) return false;

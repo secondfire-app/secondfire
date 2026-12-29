@@ -47,7 +47,7 @@ export async function finishHold(
   if (!target.homeSendId) return;
   const state = expired ? "invalid" : "authorized";
   const claimed = await tx.$executeRaw`
-    UPDATE secondfire_home_sends SET state = ${state}
+    UPDATE pilot_home_sends SET state = ${state}
     WHERE id = ${target.homeSendId} AND effect_id = ${target.id} AND state = 'held'
       AND (${expired} OR (release_at <= clock_timestamp()
         AND clock_timestamp() < release_at + interval '30 seconds'

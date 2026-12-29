@@ -1986,7 +1986,7 @@ A person can reserve one approval for one complete, verified message. The server
 
 **Activation.** The Home client is optional. Only a signed-in session in a pilot installation with the dashboard enabled can request a reservation. The offer is limited to one named account, one recipient and plain text, with at most one supported inline attachment returned for review. A changed connection, card, recipient, file, session, membership or deadline prevents release. Unattended requests without a known deadline stay on the original card. Payments, hidden copies, permanent grants, group requests and batches stay there too.
 
-**Migration and rollback.** Additive. The previous application can read the effects and cannot approve an effect with a live hold. Apply the migration before new writers and update workers before exposing the new control. Withdrawing the control keeps the cancellation endpoint available. Stop accepting reservations and settle outstanding ones before withdrawing the release worker. No draft or token is copied into the receipt. The migration grants access to the existing database role, recorded in the reviewed name list. Separating approval fields removes the previous size allowance for `thread-ask.ts` from `scripts/secondfire/checks/limits.json`.
+**Migration and rollback.** Add the columns and receipt first. The database guard is deferred until the previous release has left its return window. Home withholds reservations and continues to show the original card until that check is in place and enforced. A remaining older process cannot approve an effect with a live hold. Update workers before exposing the new control. Withdrawing the control keeps the cancellation endpoint available. Stop accepting reservations and settle outstanding ones before withdrawing the release worker. No draft or token is copied into the receipt. The migration grants access to the existing database role, recorded in the reviewed name list. Separating approval fields removes the previous size allowance for `thread-ask.ts` from `scripts/secondfire/checks/limits.json`.
 
 **Recovery.** The revision binds the exact persisted proposal, account, author and source card. The same key works from another device of the same person. A cancellation can arrive before creation. Cancellation rotates the revision and the old receipt remains readable. PostgreSQL time at the start of the cancellation transaction decides the cutoff. The tests set its exact relationship to the deadline at 200, 4,999 and 5,000 milliseconds. The local process attempts release directly. A keyed Graphile job saved with the receipt recovers a crash. After thirty seconds of lateness a new decision is required.
 
@@ -1995,6 +1995,8 @@ A person can reserve one approval for one complete, verified message. The server
 ### Secondfire files
 
 - `packages/secondfire/migrations/20270329000000_secondfire_home_send/migration.sql`
+- `packages/secondfire/migrations/20270329000001_secondfire_home_send_guard/migration.sql`
+- `apps/api/src/cli/space-transfer/secondfire-transfer-tables.ts` stops exports and deletion during a hold. Settled receipts stay with the source.
 - `packages/adapters/src/approvals/home-send/`
 - `packages/db/src/threads/approval/secondfire-home-send.ts`
 - `packages/db/src/threads/approval/secondfire-visibility.ts`

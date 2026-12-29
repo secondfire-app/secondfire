@@ -174,7 +174,7 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
         (await system.externalEffect.findUniqueOrThrow({ where: { id: effect.id } })).status,
       ];
       const advance = (late = false) =>
-        system.$executeRaw`UPDATE secondfire_home_sends SET accepted_at=accepted_at - ${late ? 45 : 6}*interval '1 second',release_at=release_at-${late ? 45 : 6}*interval '1 second' WHERE id=${version}`;
+        system.$executeRaw`UPDATE pilot_home_sends SET accepted_at=accepted_at - ${late ? 45 : 6}*interval '1 second',release_at=release_at-${late ? 45 : 6}*interval '1 second' WHERE id=${version}`;
       return {
         devices,
         deps,
@@ -207,6 +207,13 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       });
       expect(await f.ordinary()).toBe(false);
       expect(await f.ordinary("deny")).toBe(false);
+      // A rolling deployment might still run the old answer writer without the new hooks.
+      await expect(
+        system.externalEffect.update({
+          where: { id: f.target.approvalEffectId },
+          data: { status: "approved" },
+        }),
+      ).rejects.toThrow(/home_send_before_approval/);
       await f.release();
       expect(await f.status()).toEqual(["waiting_input", "intended"]);
       await f.advance();
@@ -330,7 +337,7 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
           db.prisma.$transaction(async (tx) => {
             const row = await receipt(tx, f.version);
             if (!row) throw new Error("Missing hold");
-            await tx.$executeRaw`UPDATE secondfire_home_sends SET
+            await tx.$executeRaw`UPDATE pilot_home_sends SET
             accepted_at=transaction_timestamp()-${elapsed}*interval '1 millisecond',
             release_at=transaction_timestamp()+(5000-${elapsed})*interval '1 millisecond'
             WHERE id=${f.version}`;

@@ -123,6 +123,11 @@ export async function readProposal(
     (effect.run.trigger === "routine" && !effect.approvalDeadline)
   )
     return mail;
+  // A rolling upgrade can still have writers that predate Home. Wait for the database guard.
+  const [guard] = await db.$queryRaw<{ ready: boolean }[]>`
+    SELECT EXISTS (SELECT FROM pg_constraint c WHERE conrelid='external_effects'::regclass
+      AND conname='home_send_before_approval' AND contype='c' AND (to_jsonb(c)->>'conenforced') IS DISTINCT FROM 'false') AS ready`;
+  if (!guard?.ready) return mail;
   const version = createHash("sha256")
     .update(
       stableJsonValue({
