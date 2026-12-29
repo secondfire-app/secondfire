@@ -22,7 +22,8 @@ import {
   TooltipProvider,
 } from "@secondfire/ui-web";
 import { Search, SlidersHorizontal } from "lucide-react";
-import type { ReactNode, Ref, UIEvent } from "react";
+// SECONDFIRE: look
+import type { ComponentProps, ReactNode, Ref, UIEvent } from "react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { FeedbackDialog } from "../../../components/account/FeedbackDialog";
 import { PasskeyOffer } from "../../../components/account/PasskeyOffer";
@@ -518,6 +519,7 @@ export function ShellSidebar({
 
 export function ShellSidebarFooter({
   // SECONDFIRE: look
+  trigger,
   mini,
   logos,
   user,
@@ -535,6 +537,7 @@ export function ShellSidebarFooter({
   openTemplates,
   openSpaceChat,
 }: {
+  trigger?: ComponentProps<typeof SidebarFooter>["trigger"]; // SECONDFIRE: look
   mini: boolean;
   logos: Array<{ name: string; logo?: string | null }>;
   user: User | undefined;
@@ -598,6 +601,7 @@ export function ShellSidebarFooter({
   return (
     <>
       <SidebarFooter
+        trigger={trigger} // SECONDFIRE: look
         mini={mini}
         logos={logos}
         name={userName}

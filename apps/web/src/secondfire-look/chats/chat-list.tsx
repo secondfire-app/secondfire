@@ -12,30 +12,29 @@ import {
 import { useIsMobile } from "@secondfire/ui-web/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
 import type { KeyboardEvent } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { PasskeyOffer } from "../../components/account/PasskeyOffer";
-import { authClient } from "../../lib/auth/auth";
 import { usePagesForChat } from "../../lib/pages/pages";
 import { useQueryUserId } from "../../lib/query/query";
 import { rpcForSpace } from "../../lib/query/rpc";
 import { useEventListener } from "../../lib/use-event-listener";
-import { useLab, useWorkspaceApps } from "../../lib/use-lab";
+import { useLab } from "../../lib/use-lab";
 import { shouldIgnoreDismissEscape } from "../../pages/shell/shell-shortcuts";
 import { ArchivedChats } from "../../pages/shell/sidebar/archived-chats";
 import {
   useInboxScope,
   useWebInboxFilter,
 } from "../../pages/shell/sidebar/inbox-organization-scope";
-import { ShellSidebarFooter } from "../../pages/shell/sidebar/shell-sidebar";
 import { SidebarPins } from "../../pages/shell/sidebar/sidebar-pins";
 import type { SnoozedChat } from "../../pages/shell/sidebar/snoozed-chats";
 import { SnoozedChats } from "../../pages/shell/sidebar/snoozed-chats";
 import { useSnoozeClock } from "../../pages/shell/sidebar/use-snooze-clock";
-import { useOpenPanel, useOpenSettings } from "../frame/open-settings";
+import { useOpenPanel } from "../frame/open-settings";
 import { Icon } from "../icons";
 import { dialogsOnScreen, openNewBot, openNewSpace, openSearch } from "../look-dialogs";
 import { cardsQuery, rosterQuery, useLookQueries, useWindowSpaceId } from "../look-reads";
+import { watchScrollEdges } from "../scroll-edges";
+import { ChatActivity } from "./chat-activity";
 import { ChatListRow } from "./chat-list-row";
 import type { ChatFilter } from "./chat-list-state";
 import {
@@ -44,12 +43,15 @@ import {
   chatListScroll,
   closeChatList,
   filterChatList,
+  keepChatListRow,
   keepChatListScroll,
   pinChatList,
   searchChatList,
   showChatSearch,
+  showChats,
   useChatListState,
 } from "./chat-list-state";
+import { ChatNotices } from "./chat-notices";
 import { chatSections } from "./chat-rows";
 import { useChatActions } from "./use-chat-actions";
 
@@ -147,26 +149,62 @@ function ChatListPanel({ docked, wide }: { docked: boolean; wide: boolean }) {
   });
 
   const panel = useRef<HTMLElement>(null);
-  const scroller = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement | null>(null);
   const rows = () => [...(panel.current?.querySelectorAll<HTMLElement>("[data-chat-row]") ?? [])];
   const loaded = roster !== undefined;
+  const list = useCallback((element: HTMLDivElement | null) => {
+    scroller.current = element;
+    return watchScrollEdges(element);
+  }, []);
 
   useLayoutEffect(() => {
     if (loaded && scroller.current) scroller.current.scrollTop = chatListScroll();
   }, [loaded]);
+
+  /** The row to start the arrows from, without moving the list: the one left, if still in sight. */
+  function startingRow() {
+    const all = rows();
+    const view = scroller.current?.getBoundingClientRect();
+    const inSight = (row: HTMLElement) => {
+      const box = row.getBoundingClientRect();
+      return !view?.height || (box.bottom > view.top && box.top < view.bottom);
+    };
+    const wanted = [
+      all.find((row) => row.dataset.chatRow === state.row),
+      all.find((row) => row.getAttribute("aria-current") === "page"),
+    ];
+    return wanted.find((row) => row && inSight(row)) ?? all.find(inSight) ?? all[0];
+  }
 
   // Every request to open moves the keyboard here, once there is something to take it.
   const request = chatListFocus();
   useEffect(() => {
     if (!request || !loaded) return;
     const target =
-      (state.searching
-        ? panel.current?.querySelector<HTMLElement>("input")
-        : (panel.current?.querySelector<HTMLElement>('[data-chat-row][aria-current="page"]') ??
-          rows()[0])) ?? panel.current;
-    target?.focus();
+      (state.searching ? panel.current?.querySelector<HTMLElement>("input") : startingRow()) ??
+      panel.current;
+    target?.focus({ preventScroll: true });
     chatListFocused();
   }, [request, loaded, state.searching]);
+
+  // A row that leaves the list, read or filtered away, must not take the keyboard with it.
+  const held = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!held.current || held.current.isConnected || document.activeElement !== document.body)
+      return;
+    held.current = null;
+    (panel.current?.querySelector<HTMLElement>("input") ?? panel.current)?.focus();
+  });
+
+  // Over a page, Tab stays off the page behind the veil.
+  useEffect(() => {
+    const sheet = panel.current?.parentElement?.querySelector<HTMLElement>(":scope > .look-sheet");
+    if (docked || !sheet) return;
+    sheet.inert = true;
+    return () => {
+      sheet.inert = false;
+    };
+  }, [docked]);
 
   // Going to a chat puts away a list that lies over the page.
   const shownAt = useRef(pathname);
@@ -215,10 +253,8 @@ function ChatListPanel({ docked, wide }: { docked: boolean; wide: boolean }) {
     }
   }
 
-  const openSettings = useOpenSettings();
   const openPanel = useOpenPanel();
-  const session = authClient.useSession();
-  const workspaceApps = useWorkspaceApps();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const pages = usePagesForChat();
   const restricted = me?.webAliasRestricted === true;
   const filters: [ChatFilter, string][] = [
@@ -258,69 +294,104 @@ function ChatListPanel({ docked, wide }: { docked: boolean; wide: boolean }) {
         aria-label={t`Chats`}
         tabIndex={-1}
         onKeyDown={move}
+        onFocus={(event) => {
+          held.current = event.target;
+          const row = event.target.closest<HTMLElement>("[data-chat-row]")?.dataset.chatRow;
+          if (row) keepChatListRow(row);
+        }}
       >
         <header>
-          <h2>
-            <Trans>Chats</Trans>
-          </h2>
+          <h2>{state.activity ? <Trans>Activity</Trans> : <Trans>Chats</Trans>}</h2>
           <button
             type="button"
             className="look-chats-tool"
-            aria-label={t`Search chats`}
-            title={t`Search chats`}
+            aria-label={state.activity ? t`Search runs` : t`Search chats`}
+            title={state.activity ? t`Search runs` : t`Search chats`}
             aria-pressed={state.searching}
             onClick={() => showChatSearch(!state.searching)}
           >
             <Icon name="search" size={18} />
           </button>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              className="look-chats-tool"
-              aria-label={t({ message: "New chat", context: "chat list" })}
-              title={t({ message: "New chat", context: "chat list" })}
-            >
-              <Icon name="plus" size={18} />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="look-menu">
-              <DropdownMenuItem onClick={openNewBot}>
-                <Icon name="star" size={17} />
-                <Trans>New bot</Trans>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={newGroup}>
-                <Icon name="people" size={17} />
-                <Trans>New group</Trans>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => dialogs?.setNewSectionTarget({ kind: "empty" })}>
-                <Icon name="list" size={17} />
-                <Trans>New section</Trans>
-              </DropdownMenuItem>
-              {restricted ? null : (
-                <DropdownMenuItem onClick={openNewSpace}>
-                  <Icon name="layers" size={17} />
-                  <Trans>New Space</Trans>
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          {wide ? (
-            <button
-              type="button"
-              className="look-chats-tool"
-              aria-label={state.pinned ? t`Stop keeping the list open` : t`Keep the list open`}
-              title={state.pinned ? t`Stop keeping the list open` : t`Keep the list open`}
-              aria-pressed={state.pinned}
-              onClick={() => pinChatList(!state.pinned)}
-            >
-              <Icon name="pin" size={18} />
-            </button>
-          ) : null}
+          {state.activity ? (
+            <>
+              <button
+                type="button"
+                className="look-chats-tool"
+                aria-label={t`Filters`}
+                title={t`Filters`}
+                aria-expanded={filtersOpen}
+                onClick={() => setFiltersOpen((open) => !open)}
+              >
+                <Icon name="sliders" size={18} />
+              </button>
+              <button
+                type="button"
+                className="look-chats-tool"
+                aria-label={t`Back to chats`}
+                title={t`Back to chats`}
+                onClick={showChats}
+              >
+                <Icon name="chat" size={18} />
+              </button>
+            </>
+          ) : (
+            <>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  className="look-chats-tool"
+                  aria-label={t({ message: "New chat", context: "chat list" })}
+                  title={t({ message: "New chat", context: "chat list" })}
+                >
+                  <Icon name="plus" size={18} />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="look-menu">
+                  <DropdownMenuItem onClick={openNewBot}>
+                    <Icon name="star" size={17} />
+                    <Trans>New bot</Trans>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={newGroup}>
+                    <Icon name="people" size={17} />
+                    <Trans>New group</Trans>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => dialogs?.setNewSectionTarget({ kind: "empty" })}>
+                    <Icon name="list" size={17} />
+                    <Trans>New section</Trans>
+                  </DropdownMenuItem>
+                  {restricted ? null : (
+                    <DropdownMenuItem onClick={() => openPanel({ kind: "import" })}>
+                      <Icon name="folder" size={17} />
+                      <Trans>Import a bot</Trans>
+                    </DropdownMenuItem>
+                  )}
+                  {restricted ? null : (
+                    <DropdownMenuItem onClick={openNewSpace}>
+                      <Icon name="layers" size={17} />
+                      <Trans>New Space</Trans>
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              {wide ? (
+                <button
+                  type="button"
+                  className="look-chats-tool"
+                  aria-label={state.pinned ? t`Stop keeping the list open` : t`Keep the list open`}
+                  title={state.pinned ? t`Stop keeping the list open` : t`Keep the list open`}
+                  aria-pressed={state.pinned}
+                  onClick={() => pinChatList(!state.pinned)}
+                >
+                  <Icon name="pin" size={18} />
+                </button>
+              ) : null}
+            </>
+          )}
         </header>
         {state.searching ? (
           <input
             type="search"
             className="look-chats-search"
-            aria-label={t`Search chats`}
-            placeholder={t`Search chats`}
+            aria-label={state.activity ? t`Search runs` : t`Search chats`}
+            placeholder={state.activity ? t`Search runs` : t`Search chats`}
             autoComplete="off"
             value={state.query}
             onChange={(event) => searchChatList(event.target.value)}
@@ -333,128 +404,125 @@ function ChatListPanel({ docked, wide }: { docked: boolean; wide: boolean }) {
             }}
           />
         ) : null}
-        {/* biome-ignore lint/a11y/useSemanticElements: a group of filter buttons, not form fields. */}
-        <div className="look-chats-filters" role="group" aria-label={t`Filter chats`}>
-          {filters.map(([id, name]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={state.filter === id}
-              onClick={() => filterChatList(state.filter === id ? null : id)}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-        <div
-          ref={scroller}
-          className="look-chats-list"
-          onScroll={(event) => keepChatListScroll(event.currentTarget.scrollTop)}
-        >
-          {rosterRead.isError && !roster ? (
-            <p className="look-chats-empty" role="alert">
-              <Trans>The chats could not be read.</Trans>{" "}
-              <button type="button" onClick={() => void rosterRead.refetch()}>
-                <Trans>Retry</Trans>
-              </button>
-            </p>
-          ) : null}
-          {sections.map((section) => (
-            <section key={section.key}>
-              {section.title || (headed && section.kind !== "section") ? (
-                <h3>{section.title ?? headings[section.kind as "pinned" | "latest"]}</h3>
-              ) : null}
-              {section.rows.map((row) => (
-                <ChatListRow
-                  key={row.key}
-                  row={row}
-                  menu={menu}
-                  current={
-                    pathname ===
-                    (row.kind === "bot" ? `/app/${row.chat.id}` : `/app/g/${row.chat.id}`)
-                  }
-                  onOpen={() => {
-                    const path =
-                      row.kind === "bot" ? `/app/${row.chat.id}` : `/app/g/${row.chat.id}`;
-                    void openSpace(row.chat.spaceId, path);
-                    if (!docked) closeChatList();
-                  }}
-                />
+        {state.activity ? (
+          <ChatActivity
+            bots={roster?.current.bots ?? []}
+            groups={roster?.current.groups ?? []}
+            query={state.query}
+            filtersExpanded={filtersOpen}
+            onOpen={(path) => {
+              navigate(path);
+              if (!docked) closeChatList();
+            }}
+          />
+        ) : (
+          <>
+            {/* biome-ignore lint/a11y/useSemanticElements: a group of filter buttons, not form fields. */}
+            <div className="look-chats-filters" role="group" aria-label={t`Filter chats`}>
+              {filters.map(([id, name]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={state.filter === id}
+                  onClick={() => filterChatList(state.filter === id ? null : id)}
+                >
+                  {name}
+                </button>
               ))}
-              {section.kind === "pinned" && !restricted && me?.spaceId ? (
-                <SidebarPins
-                  rpc={rpcForSpace(me.spaceId)}
-                  queries={queries}
-                  enabled
-                  includeCollections
-                  onNavigate={navigate}
-                  onOpenPage={pages.open}
-                  onCloseMobileSidebar={() => {}}
-                />
-              ) : null}
-            </section>
-          ))}
-          {loaded && sections.length === 0 ? (
-            <p className="look-chats-empty">
-              {state.query.trim() ? (
-                <>
-                  <Trans>No chat matches</Trans>{" "}
-                  <button type="button" onClick={openSearch}>
-                    <Trans>Search messages</Trans>
+            </div>
+            <div
+              ref={list}
+              className="look-chats-list"
+              onScroll={(event) => keepChatListScroll(event.currentTarget.scrollTop)}
+            >
+              {rosterRead.isError && !roster ? (
+                <p className="look-chats-empty" role="alert">
+                  <Trans>The chats could not be read.</Trans>{" "}
+                  <button type="button" onClick={() => void rosterRead.refetch()}>
+                    <Trans>Retry</Trans>
                   </button>
-                </>
-              ) : state.filter ? (
-                empty[state.filter]
+                </p>
               ) : null}
-            </p>
-          ) : null}
-          {!state.filter ? (
-            <div className="look-chats-shelves">
-              <SnoozedChats
-                snoozed={snoozed}
-                showSpaceSearch={Boolean(state.query)}
-                now={now}
-                snooze={snooze}
-                openSpaceChat={(id, path) => void openSpace(id, path)}
-              />
-              <ArchivedChats
-                archivedBots={archivedBots ?? []}
-                archivedGroups={archivedGroups ?? []}
-                showSpaceSearch={Boolean(state.query)}
-                rpc={rpcForSpace(me?.spaceId ?? "")}
-                refreshBots={async () => {
-                  await refresh();
-                }}
-                setDeleteTarget={(bot) => dialogs?.setDeleteTarget(bot)}
-                setDeleteGroupTarget={(group) => dialogs?.setDeleteGroupTarget(group)}
-              />
+              {/* Pinned documents and collections stand on their own, pinned chats or not. */}
+              {!state.filter && !state.query.trim() && !restricted && me?.spaceId ? (
+                <div className="look-chats-pins">
+                  <SidebarPins
+                    rpc={rpcForSpace(me.spaceId)}
+                    queries={queries}
+                    enabled
+                    includeCollections
+                    onNavigate={navigate}
+                    onOpenPage={pages.open}
+                    onCloseMobileSidebar={() => {}}
+                  />
+                </div>
+              ) : null}
+              {sections.map((section) => (
+                <section key={section.key}>
+                  {section.title || (headed && section.kind !== "section") ? (
+                    <h3>{section.title ?? headings[section.kind as "pinned" | "latest"]}</h3>
+                  ) : null}
+                  {section.rows.map((row) => (
+                    <ChatListRow
+                      key={row.key}
+                      row={row}
+                      menu={menu}
+                      current={
+                        pathname ===
+                        (row.kind === "bot" ? `/app/${row.chat.id}` : `/app/g/${row.chat.id}`)
+                      }
+                      onOpen={() => {
+                        const path =
+                          row.kind === "bot" ? `/app/${row.chat.id}` : `/app/g/${row.chat.id}`;
+                        void openSpace(row.chat.spaceId, path);
+                        if (!docked) closeChatList();
+                      }}
+                    />
+                  ))}
+                </section>
+              ))}
+              {loaded && sections.length === 0 ? (
+                <p className="look-chats-empty">
+                  {state.query.trim() ? (
+                    <>
+                      <Trans>No chat matches</Trans>{" "}
+                      <button type="button" onClick={openSearch}>
+                        <Trans>Search messages</Trans>
+                      </button>
+                    </>
+                  ) : state.filter ? (
+                    empty[state.filter]
+                  ) : null}
+                </p>
+              ) : null}
+              {!state.filter ? (
+                <div className="look-chats-shelves">
+                  <SnoozedChats
+                    snoozed={snoozed}
+                    showSpaceSearch={Boolean(state.query)}
+                    now={now}
+                    snooze={snooze}
+                    openSpaceChat={(id, path) => void openSpace(id, path)}
+                  />
+                  <ArchivedChats
+                    archivedBots={archivedBots ?? []}
+                    archivedGroups={archivedGroups ?? []}
+                    showSpaceSearch={Boolean(state.query)}
+                    rpc={rpcForSpace(me?.spaceId ?? "")}
+                    refreshBots={async () => {
+                      await refresh();
+                    }}
+                    setDeleteTarget={(bot) => dialogs?.setDeleteTarget(bot)}
+                    setDeleteGroupTarget={(group) => dialogs?.setDeleteGroupTarget(group)}
+                  />
+                </div>
+              ) : null}
+              {state.filter || state.query ? null : (
+                <ChatNotices me={me} bots={roster?.current.bots ?? []} />
+              )}
             </div>
-          ) : null}
-          {state.filter || state.query ? null : (
-            <div className="look-chats-foot">
-              <PasskeyOffer />
-              <ShellSidebarFooter
-                mini={false}
-                logos={[]}
-                user={session.data?.user}
-                billingEnabled={me?.billingEnabled}
-                workspaceApps={workspaceApps}
-                navLinks={me?.navLinks ?? []}
-                activeSpaceId={me?.spaceId}
-                closeMobileSidebar={() => {}}
-                navigate={navigate}
-                openSettings={openSettings}
-                openIntegrations={
-                  restricted ? undefined : () => openPanel({ kind: "integrations" })
-                }
-                webAliasRestricted={restricted}
-                openSkills={restricted ? undefined : () => openPanel({ kind: "skills" })}
-                openTemplates={() => openPanel({ kind: "templates" })}
-                openSpaceChat={(id, path) => void openSpace(id, path)}
-              />
-            </div>
-          )}
-        </div>
+          </>
+        )}
       </aside>
     </>
   );

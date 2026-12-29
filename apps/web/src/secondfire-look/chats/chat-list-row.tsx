@@ -26,6 +26,7 @@ export function ChatListRow({
         className="look-chat"
         data-chat-row={row.key}
         data-unread={chat.unread || undefined}
+        data-muted={chat.muted || undefined}
         aria-current={current ? "page" : undefined}
         onClick={onOpen}
       >
@@ -52,19 +53,27 @@ export function ChatListRow({
         </span>
         <span className="look-chat-marks">
           <time dateTime={chat.updatedAt}>{formatRosterTime(chat.updatedAt)}</time>
+          {/* One mark is drawn. A screen reader hears every state the chat is in. */}
           {row.waiting ? (
-            <i
-              className="look-dot"
-              role="img"
-              aria-label={t({ message: "Needs you", context: "cards waiting for the person" })}
-            />
+            <i className="look-dot" aria-hidden="true" />
           ) : chat.unread ? (
-            <i className="look-chat-unread" role="img" aria-label={t`Unread`} />
+            <i className="look-chat-unread" aria-hidden="true" />
           ) : chat.muted ? (
-            <span role="img" aria-label={t`Muted`}>
+            <span aria-hidden="true">
               <Icon name="silent" size={14} />
             </span>
           ) : null}
+          <span className="sr-only">
+            {[
+              row.waiting
+                ? t({ message: "Needs you", context: "cards waiting for the person" })
+                : null,
+              chat.unread ? t`Unread` : null,
+              chat.muted ? t`Muted` : null,
+            ]
+              .filter(Boolean)
+              .join(", ")}
+          </span>
         </span>
       </ContextMenuTrigger>
     </ChatMenu>

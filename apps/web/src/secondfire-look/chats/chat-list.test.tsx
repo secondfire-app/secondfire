@@ -104,6 +104,72 @@ it("stays beside every page once pinned, after a reload too", async () => {
   expect(shown("bots-sidebar")).toBeNull();
 }, 20_000);
 
+const button = (name: string) => document.querySelector<HTMLElement>(`[aria-label="${name}"]`)!;
+
+it("keeps pinned documents with no pinned chat, and holds the page behind it out of reach", async () => {
+  standInServer({ bots: [agenda, site] });
+  await openApp("/app");
+  await part("look-bar");
+  toggle();
+  const list = await part("look-chats");
+  await shows("Moved the visit");
+  expect(list.querySelector(".look-chats-pins")).not.toBeNull();
+  expect(document.querySelector<HTMLElement>(".look-sheet")?.inert).toBe(true);
+  expect(list.querySelector('[data-chat-row="bot:agenda"] .sr-only')?.textContent).toContain(
+    "Unread",
+  );
+  button("Search chats").click();
+  await vi.waitFor(() =>
+    expect(document.activeElement).toBe(document.querySelector(".look-chats-search")),
+  );
+  toggle();
+  await vi.waitFor(() => expect(shown("look-chats")).toBeNull());
+  expect(document.querySelector<HTMLElement>(".look-sheet")?.inert).toBe(false);
+}, 20_000);
+
+it("comes back to the row left behind without scrolling to it", async () => {
+  standInServer({ bots: company });
+  await openApp("/app");
+  await part("look-bar");
+  toggle();
+  await part("look-chats");
+  await vi.waitFor(() => expect(document.activeElement?.textContent).toContain("Quotes"));
+  key("ArrowDown");
+  toggle();
+  await vi.waitFor(() => expect(shown("look-chats")).toBeNull());
+  const focus = vi.spyOn(HTMLElement.prototype, "focus");
+  toggle();
+  await part("look-chats");
+  await vi.waitFor(() => expect(document.activeElement?.textContent).toContain("Agenda"));
+  expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  focus.mockRestore();
+}, 20_000);
+
+it("opens the list, not the last chat, when Chat is chosen under More", async () => {
+  standInServer({ bots: company });
+  const address = await openApp("/app");
+  await part("look-bar");
+  press("More");
+  await vi.waitFor(() => expect(document.querySelector('[role="menu"]')).not.toBeNull());
+  press("Activity");
+  await part("look-chats");
+  await vi.waitFor(() => expect(button("Back to chats")).not.toBeNull());
+  expect(address()).toBe("/app");
+}, 20_000);
+
+it("keeps the whole account menu at the avatar beside the page", async () => {
+  standInServer({ bots: company });
+  await openApp("/app");
+  await part("look-bar");
+  const avatar = await vi.waitFor(() => {
+    const found = document.querySelector<HTMLElement>('.look-bar [aria-label$="your account"]');
+    expect(found).not.toBeNull();
+    return found!;
+  });
+  avatar.click();
+  await shows("Settings", "Log out");
+}, 20_000);
+
 it("leaves the chats' own sidebar in the look of today", async () => {
   startWindow("current");
   standInServer({ bots: company });

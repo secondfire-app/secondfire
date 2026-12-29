@@ -2026,6 +2026,14 @@
     "cJ4jwY": {
       "message": "The chats could not be read.",
       "translation": "The chats could not be read."
+    },
+    "p1P0MZ": {
+      "message": "{0}, your account",
+      "translation": "{0}, your account"
+    },
+    "2-eHYK": {
+      "message": "Import a bot",
+      "translation": "Import a bot"
     }
   },
   "es": {
@@ -7110,6 +7118,14 @@
     "cJ4jwY": {
       "message": "The chats could not be read.",
       "translation": "Non riesco a leggere le chat."
+    },
+    "p1P0MZ": {
+      "message": "{0}, your account",
+      "translation": "{0}, il tuo account"
+    },
+    "2-eHYK": {
+      "message": "Import a bot",
+      "translation": "Importa un bot"
     }
   },
   "ja": {

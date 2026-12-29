@@ -86,3 +86,115 @@ test("Home leads to the card that waits, and an unsent text outlives both change
   await settings.getByRole("button", { name: "Close user settings" }).click();
   await expect(composer).toHaveValue(longer);
 });
+
+for (const mode of ["over the page", "pinned"] as const) {
+  test(`with the list ${mode}, two drafts, their files and the place in a chat outlive A, B, A`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signup(page, `chat-list-${Date.now()}@secondfire.test`, "password12", "Robin Example");
+    await completeOnboarding(page);
+    const first = activeBotId(page);
+    const { id: second } = await rpc<{ id: string }>(page, "bots/create", {
+      name: "Second",
+      title: "",
+      description: "",
+      instructions: "",
+      notes: "",
+    });
+    // A long message, so the chat has a history to go back up.
+    const history = Array.from({ length: 80 }, (_, line) => `line ${line + 1}`).join("\n\n");
+    await rpc(page, "threads/send", { botId: first, text: history, clientNonce: "history" });
+    await expect
+      .poll(
+        async () =>
+          (await rpc<{ run?: { status: string } | null }>(page, "threads/get", { botId: first }))
+            .run?.status ?? "done",
+        { timeout: 30_000 },
+      )
+      .not.toMatch(/running|queued/);
+
+    await page.addInitScript((mark) => {
+      document.addEventListener(
+        "readystatechange",
+        () => {
+          document.documentElement.dataset[mark] = "true";
+        },
+        { once: true },
+      );
+    }, RENDERER_MARK);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const settings = await openUserSettings(page);
+    await settings.getByTestId("new-look-switch").click();
+    const bar = page.getByTestId("look-bar");
+    await expect(bar).toBeVisible();
+    await settings.getByRole("button", { name: "Close user settings" }).click();
+
+    const list = page.getByTestId("look-chats");
+    const composer = page.getByRole("combobox", { name: /^Message/ });
+    const transcript = page.getByTestId("transcript");
+    const chooseChat = async (id: string) => {
+      if (!(await list.isVisible())) {
+        await bar.getByRole("button", { name: "Chat", exact: true }).click();
+      }
+      await list.locator(`[data-chat-row="bot:${id}"]`).click();
+      await expect(page).toHaveURL(new RegExp(`/app/${id}$`));
+    };
+    const attach = async (name: string) => {
+      await page
+        .locator('input[type="file"]')
+        .setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(name) });
+      await expect(page.getByText(name, { exact: true })).toBeVisible();
+    };
+    if (mode === "pinned") {
+      await bar.getByRole("button", { name: "Chat", exact: true }).click();
+      await list.getByRole("button", { name: "Keep the list open" }).click();
+    }
+
+    const scrollTop = () => transcript.evaluate((element) => element.scrollTop);
+    const fromEnd = () =>
+      transcript.evaluate(
+        (element) => element.scrollHeight - element.scrollTop - element.clientHeight,
+      );
+    await chooseChat(first);
+    await expect(transcript.getByText("line 80").first()).toBeAttached();
+    await expect.poll(fromEnd).toBeLessThan(80);
+    await composer.fill("draft for the first");
+    await attach("first.txt");
+    await transcript.evaluate((element) => {
+      element.scrollTop = Math.round(element.scrollHeight / 3);
+      element.dispatchEvent(new Event("scroll"));
+    });
+    const place = await scrollTop();
+
+    // Opening the list, pinning it or closing it leaves the reader where they were.
+    if (mode === "over the page") {
+      await bar.getByRole("button", { name: "Chat", exact: true }).click();
+      await expect(list).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(list).toBeHidden();
+      expect(await scrollTop()).toBe(place);
+    } else {
+      await expect(list).toBeVisible();
+    }
+    await expect(composer).toHaveValue("draft for the first");
+
+    await chooseChat(second);
+    await composer.fill("draft for the second");
+    await attach("second.txt");
+
+    await chooseChat(first);
+    await expect(composer).toHaveValue("draft for the first");
+    await expect(page.getByText("first.txt", { exact: true })).toBeVisible();
+    await expect(page.getByText("second.txt", { exact: true })).toHaveCount(0);
+    // Another chat and back lands on the latest message, as it does without the new look.
+    await expect.poll(fromEnd).toBeLessThan(80);
+
+    // Narrower, a pinned list lies over the page. Nothing is lost on the way there and back.
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await chooseChat(second);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(composer).toHaveValue("draft for the second");
+    await expect(page.getByText("second.txt", { exact: true })).toBeVisible();
+  });
+}

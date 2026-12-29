@@ -27,7 +27,7 @@
       0 0 0 1px var(--look-line-strong),
       var(--look-shadow);
     color: var(--look-text);
-    animation: look-chats-enter var(--look-motion-menu, 0.2s) ease-out both;
+    animation: look-chats-enter var(--look-motion-list) both;
   }
 
   .look-chats[data-docked] {
@@ -43,12 +43,19 @@
   @keyframes look-chats-enter {
     from {
       opacity: 0;
-      transform: translateX(-8px);
+      transform: translateX(-14px);
+    }
+  }
+
+  @keyframes look-chats-veil {
+    from {
+      opacity: 0;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .look-chats {
+    .look-chats,
+    .look-chats-veil {
       animation: none;
     }
   }
@@ -57,8 +64,14 @@
     grid-area: sheet;
     z-index: 65;
     border: 0;
-    background: none;
+    border-radius: 12px;
+    background: rgb(0 0 0 / 20%);
     cursor: default;
+    animation: look-chats-veil var(--look-motion-list) both;
+  }
+
+  [data-theme="light"] .look-chats-veil {
+    background: rgb(24 24 34 / 7%);
   }
 
   .look-chats > header {
@@ -137,13 +150,17 @@
   .look-chats-list {
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
-    padding-bottom: 8px;
+    overflow: hidden auto;
+    scrollbar-width: none;
+    padding-bottom: 18px;
   }
 
   .look-chats h3 {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     padding: 4px 10px 2px;
-    color: var(--look-text-soft);
+    color: var(--look-text-faint);
     font-size: 0.8125rem;
   }
 
@@ -174,6 +191,14 @@
 
   [data-theme="light"] .look-chats[data-docked] .look-chat[aria-current="page"] {
     background: var(--look-tile);
+  }
+
+  .look-chat[data-muted] .look-chat-face {
+    opacity: 0.45;
+  }
+
+  .look-chat[data-muted] .look-chat-words b {
+    color: var(--look-text-soft);
   }
 
   .look-chat-words {
@@ -241,10 +266,15 @@
     text-decoration: underline;
   }
 
-  .look-chats-foot {
+  .look-chats-notices {
     display: flex;
     margin-top: 12px;
     flex-direction: column;
     gap: 4px;
+  }
+
+  .look-chats-notices:empty,
+  .look-chats-pins:empty {
+    display: none;
   }
 }

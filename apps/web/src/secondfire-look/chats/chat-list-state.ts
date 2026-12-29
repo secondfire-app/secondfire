@@ -11,6 +11,10 @@ type ChatListState = {
   query: string;
   searching: boolean;
   filter: ChatFilter;
+  /** The list shows what the bots are running instead of the chats. */
+  activity: boolean;
+  /** The row the keyboard was last on, so opening again returns to it. */
+  row: string | null;
 };
 
 const CLOSED: ChatListState = {
@@ -19,6 +23,8 @@ const CLOSED: ChatListState = {
   query: "",
   searching: false,
   filter: null,
+  activity: false,
+  row: null,
 };
 
 let state = CLOSED;
@@ -57,12 +63,22 @@ export function useChatListState(userId: string | undefined): ChatListState {
 }
 
 /** Opening takes the keyboard into the list; `search` puts it in the search box. */
-export function openChatList({ search = false } = {}) {
+export function openChatList({
+  search = false,
+  activity = false,
+  from,
+}: {
+  search?: boolean;
+  activity?: boolean;
+  /** What gets the keyboard back, where the focused element will not stay on the page. */
+  from?: HTMLElement | null;
+} = {}) {
   if (!state.open) {
-    opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    opener = from ?? focused;
   }
   focusAsked += 1;
-  set({ open: true, searching: state.searching || search });
+  set({ open: true, activity, searching: state.searching || search });
 }
 
 /** Closing gives the keyboard back to what opened the list. */
@@ -81,8 +97,15 @@ export function toggleChatList() {
 
 export const pinChatList = (pinned: boolean) => set({ pinned });
 export const searchChatList = (query: string) => set({ query });
-export const showChatSearch = (searching: boolean) =>
+/** The box takes the keyboard as it appears. */
+export function showChatSearch(searching: boolean) {
+  if (searching) focusAsked += 1;
   set(searching ? { searching } : { searching, query: "" });
+}
+export const showChats = () => set({ activity: false });
+export const keepChatListRow = (row: string) => {
+  if (row !== state.row) set({ row });
+};
 export const filterChatList = (filter: ChatFilter) => set({ filter });
 
 export const chatListScroll = () => scrolled;
