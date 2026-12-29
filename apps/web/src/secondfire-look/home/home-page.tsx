@@ -97,7 +97,14 @@ function Home() {
         <ManyBots {...parts} />
       )}
       {list ? (
-        <HomeListDialog list={list} home={home} now={now} day={day} onClose={closeList} />
+        <HomeListDialog
+          list={list}
+          home={home}
+          now={now}
+          day={day}
+          layout={layout}
+          onClose={closeList}
+        />
       ) : null}
     </main>
   );

@@ -18,7 +18,7 @@ import { botColor } from "./day-tile";
 import type { HomeParts } from "./home-page";
 import { FailedLine, ScreenRow, spacesWaiting, WaitingSpaces } from "./needs-you-tile";
 import { Bones, BotFace, chatPath, NotFresh, WorkingWords, workDuration } from "./parts";
-import { RequestCard, WholeRequest } from "./request";
+import { RequestCard, requestView, WholeRequest } from "./request";
 import type { HomeModel } from "./use-home";
 import { WriteTo } from "./write-to";
 
@@ -76,7 +76,7 @@ export function BotTile({
   const threadKey = chatThreadKey(`bot:${bot.id}`, bot.threadId);
   const card = placed && !first ? cards[0] : undefined;
   const amount = cards.length + screens.length - 1;
-  const Card = alone && layout !== "narrow" ? WholeRequest : RequestCard;
+  const Card = requestView(alone, layout) === "whole" ? WholeRequest : RequestCard;
   const write = (
     <WriteTo
       key={threadKey}

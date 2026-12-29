@@ -9,6 +9,7 @@ import { Icon } from "../icons";
 import { cardPath } from "../look-address";
 import { useOnline } from "../online";
 import { MailFiles, useReviewedMail } from "./mail-files";
+import type { Layout } from "./parts";
 import { BotFace, Dot } from "./parts";
 import { RequestFace } from "./request-face";
 import "./requests.css";
@@ -38,16 +39,29 @@ const waitsSince = (card: DashboardCardItem, now: Date) => (
   <time dateTime={card.createdAt}>{waitText(card.createdAt, now)}</time>
 );
 
-export function RequestRow({
-  card,
-  bot,
-  now,
-}: {
-  card: DashboardCardItem;
-  bot: Bot | undefined;
-  now: Date;
-}) {
-  const subject = cardSubject(card.block);
+/** The complete list observes exactly the version already open on Home. */
+export function requestView(alone: boolean, layout: Layout) {
+  return alone && layout !== "narrow" ? "whole" : "summary";
+}
+
+type RowProps = Pick<RequestProps, "card" | "bot" | "now">;
+
+export function RequestRow({ expanded, ...props }: RowProps & { expanded?: "whole" | "summary" }) {
+  return expanded ? (
+    <ReviewedRow {...props} preview={expanded === "whole" ? 0 : undefined} />
+  ) : (
+    <Brief {...props} mail={null} />
+  );
+}
+
+/** Use the same verified recipient and app mark without opening any other proposal. */
+function ReviewedRow({ preview, ...props }: RowProps & { preview?: number }) {
+  const { mail } = useReviewedMail(props.card, preview, "observe");
+  return <Brief {...props} mail={mail} />;
+}
+
+function Brief({ card, bot, now, mail }: RowProps & { mail: HomeMail | null }) {
+  const subject = about(card, mail);
   return (
     <Link className="look-ask-row" to={cardPath(card.id)}>
       <RequestFace card={card} subject={subject}>

@@ -7,7 +7,7 @@ import { Icon } from "../icons";
 import { useOpenSpace } from "../open-space";
 import type { Layout } from "./parts";
 import { BotFace, ChatFace, chatPath, Dot, Tile } from "./parts";
-import { RequestCard, RequestRow } from "./request";
+import { RequestCard, RequestRow, requestView } from "./request";
 import type { HomeModel } from "./use-home";
 import type { Room } from "./use-room";
 import { useRoom } from "./use-room";
@@ -151,15 +151,30 @@ export function RequestRows({
   rows,
   home,
   now,
+  layout,
 }: {
   rows: (DashboardCardItem | ScreenRequest)[];
+  /** The complete list also includes the cards already open on Home. */
+  layout?: Layout;
   home: HomeModel;
   now: Date;
 }) {
+  const expanded = (card: DashboardCardItem) => {
+    if (!layout) return;
+    const many = home.bots.length > 2;
+    const first = home.needs?.cards.find((other) => many || other.botId === card.botId);
+    if (card !== first) return;
+    return requestView(home.bots.length === 1, layout);
+  };
   return rows.map((item) =>
     "block" in item ? (
       <li key={item.id}>
-        <RequestRow card={item} bot={home.botById.get(item.botId)} now={now} />
+        <RequestRow
+          card={item}
+          bot={home.botById.get(item.botId)}
+          now={now}
+          expanded={expanded(item)}
+        />
       </li>
     ) : (
       <li key={`screen:${item.threadId}:${item.botId}`}>

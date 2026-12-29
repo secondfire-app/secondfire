@@ -193,6 +193,41 @@ it.each([0, 1])(
   15_000,
 );
 
+it("keeps the verified mail mark in the full list without opening other sends", async () => {
+  const bots = stopped.slice(0, 3);
+  const items = bots.map((bot, index) =>
+    card(bot, "Review", {
+      block: {
+        kind: "ask",
+        status: "pending",
+        text: "Review",
+        detailFormat: "text",
+        approvalEffectId: `effect-${index}`,
+        detail: "Long letter",
+      },
+    }),
+  );
+  const server = standInServer({ bots, cards: items });
+  server.answers["dashboard/homeMail"] = () => ({
+    to: "client@example.test",
+    cc: "",
+    bcc: "",
+    subject: "Work order",
+    body: "Review",
+    html: false,
+    reply: false,
+    attachments: [{ name: "order.pdf" }],
+  });
+  await openApp("/app");
+  await shows("order.pdf");
+  press("All requests");
+  const list = await part("home-list-requests");
+  await vi.waitFor(() => expect(list.querySelector(".look-app")).toBeTruthy());
+  expect(list.querySelector("a")?.textContent).toContain("client@example.test");
+  expect(list.querySelector("a")?.textContent).not.toContain("Long letter");
+  expect(server.requests.filter((path) => path === "dashboard/homeMail")).toHaveLength(1);
+});
+
 it("drops the attachment on loss of access and leaves the original request available", async () => {
   const author = bot("mail", "Mail");
   const proposal = card(author, "Read this letter", {

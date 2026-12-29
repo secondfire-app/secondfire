@@ -2,7 +2,7 @@ import { i18n } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Routine } from "@secondfire/contracts";
 import { canRetryRun, normalizeRunError, runErrorOffersRetry } from "@secondfire/core";
-import type { DayLane, HomeJob } from "@secondfire/core/secondfire-home";
+import type { HomeJob } from "@secondfire/core/secondfire-home";
 import { cronLabels } from "@secondfire/i18n/cron";
 import { translateRunError } from "@secondfire/i18n/run-error";
 import { endedText, jobTitle } from "@secondfire/i18n/secondfire-home";
@@ -18,6 +18,7 @@ import { BotDestinations } from "./bot-destinations";
 import { ComputerRows } from "./computer-tile";
 import { DayList } from "./day-list";
 import { HomeDialog } from "./home-dialog";
+import type { HomeParts } from "./home-page";
 import { RequestRows } from "./needs-you-tile";
 import { Bones, BotFace, ChatFace, chatName, chatPath, Dot, NotFresh, Row } from "./parts";
 import type { HomeModel } from "./use-home";
@@ -38,12 +39,10 @@ export function HomeListDialog({
   home,
   now,
   day,
+  layout,
   onClose,
-}: {
+}: Pick<HomeParts, "home" | "now" | "day" | "layout"> & {
   list: HomeListName;
-  home: HomeModel;
-  now: Date;
-  day: DayLane[];
   onClose: () => void;
 }) {
   const titles = {
@@ -63,7 +62,7 @@ export function HomeListDialog({
       onClose={onClose}
     >
       <div className="look-list-scroll" ref={watchScrollEdges}>
-        {list === "requests" ? <AllRequests home={home} now={now} /> : null}
+        {list === "requests" ? <AllRequests home={home} now={now} layout={layout} /> : null}
         {list === "working" ? <WorkingRows home={home} now={now} /> : null}
         {list === "finished" ? <FinishedRows home={home} now={now} /> : null}
         {list === "automations" ? <AllAutomations home={home} now={now} /> : null}
@@ -80,7 +79,7 @@ export function HomeListDialog({
   );
 }
 
-function AllRequests({ home, now }: { home: HomeModel; now: Date }) {
+function AllRequests({ home, now, layout }: Pick<HomeParts, "home" | "now" | "layout">) {
   const { needs, readings } = home;
   if (!needs)
     return readings.needs.missing === "waiting" ? (
@@ -97,7 +96,7 @@ function AllRequests({ home, now }: { home: HomeModel; now: Date }) {
   const rows = [...needs.cards.slice(0, 1), ...needs.screens, ...needs.cards.slice(1)];
   return (
     <ul>
-      <RequestRows rows={rows} home={home} now={now} />
+      <RequestRows rows={rows} home={home} now={now} layout={layout} />
     </ul>
   );
 }
