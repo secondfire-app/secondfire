@@ -11,7 +11,7 @@ DECLARE
   fn record;
 BEGIN
   FOR fn IN
-    SELECT p.oid::regprocedure AS signature, p.prorettype = 'trigger'::regtype AS is_trigger
+    SELECT p.oid, p.oid::regprocedure AS signature, p.prorettype = 'trigger'::regtype AS is_trigger
     FROM pg_proc p
     WHERE p.pronamespace = 'public'::regnamespace
       AND has_function_privilege('public', p.oid, 'EXECUTE')
@@ -58,6 +58,9 @@ BEGIN
     EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', fn.signature);
     IF NOT fn.is_trigger THEN
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO rakazo_app', fn.signature);
+    END IF;
+    IF has_function_privilege('public', fn.oid, 'EXECUTE') THEN
+      RAISE EXCEPTION 'Cannot restrict execution of %. Run migrations as the function owner.', fn.signature;
     END IF;
   END LOOP;
 END $$;

@@ -1,5 +1,7 @@
 # Update a server and go back
 
+After the database function permissions migration, restart every API and worker instance before reopening the site.
+
 For an ordinary update of an install whose Compose project is already called `secondfire`: from 0.41.0 (`1f5e0ea112`) directly to 0.43.0, and the ones after it. The move from another project name is in [install-and-rollback.md](install-and-rollback.md).
 
 The commands with a name after `bash` are the ones that `.github/workflows/secondfire-update.yml` runs, exactly as written, on an invented install as large as a real one.

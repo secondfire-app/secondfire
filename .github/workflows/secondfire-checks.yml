@@ -279,3 +279,5 @@ jobs:
       - name: Wait for Postgres
         run: bash .github/actions/start-postgres/wait.sh
       - run: pnpm test:integration --spec=secondfire- --spec=/caller-scoping.postgres.test.ts --spec=/media-video-poll.postgres.test.ts --spec=/secret-cleanup.postgres.test.ts
+      - name: Check function grants before provisioning and after both backup restores
+        run: pnpm exec tsx packages/testkit/src/cli/secondfire-function-permissions.ts

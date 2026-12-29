@@ -2916,8 +2916,14 @@ The migration owner keeps trigger execution and grants the runtime group access 
 
 The upstream row security test now includes trigger functions and requires explicit grants. The Secondfire suite checks current and future functions in the public schema and excludes extension members. Run `pnpm test:integration --spec=/secondfire-row-security.postgres --spec=/row-security.postgres`.
 
+Every deployment reapplies the function grants after migrations, including after a backup restore. The public schema is reserved for project functions. Extension functions keep their own grants. When adding an extension, explicitly grant the runtime group access to the functions it needs and test that access with the migration owner used in production.
+
+Run `pnpm exec tsx packages/testkit/src/cli/secondfire-function-permissions.ts` with `CI_POSTGRES_URL` pointing to a disposable cluster after generating Prisma. It checks grants before provisioning and reads messages after restoring a backup into both an empty and a migrated database. The Secondfire PostgreSQL job runs it on pull requests.
+
 ### Secondfire files
 
+- `packages/db/src/database/secondfire-function-permissions.ts`
+- `packages/testkit/src/cli/secondfire-function-permissions.ts`
 - `packages/secondfire/migrations/20270328000000_secondfire_function_permissions/migration.sql`
 
 ## `tests` — Product tests
