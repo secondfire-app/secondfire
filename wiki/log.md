@@ -476,3 +476,4 @@ Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e
 - Controllo 26/12/2026: Updated release notes through v0.43.0, Pilot approvals and history, and upgrade rehearsals with synthetic data.
 - Controllo 27/12/2026: Updated release and build numbers, automation permissions, upgrade checks and tests for web notifications, voice interruptions and Pilot approvals.
 - Controllo 28/12/2026: Updated development notes through v0.46.0, rollback checks, phone settings, avatars and Pilot sign-in tests.
+- Controllo 29/12/2026: Updated development notes with OpenAI voice retirement, Italian voice errors, workspace rename, CI checks, node-forge security update and Pilot browser and approval hardening (PRs 142–163).

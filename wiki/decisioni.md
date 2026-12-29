@@ -8,6 +8,14 @@ updated_at: 2026-12-19T03:05:00Z
 ---
 # Decisioni
 
+## 2026-12-28 — Retire OpenAI read-aloud before shutdown
+
+Remove OpenAI read-aloud ahead of the January 6, 2027 shutdown and remove retiring direct GPT-4o and GPT-4.1 models from the picker ahead of January 14, 2027. Existing users see a notice and choose another voice; text is never routed automatically to another provider. Dictation moves to GPT Transcribe while live and phone calls stay available (PR 147).
+
+## 2026-12-28 — Complete internal rename to Secondfire
+
+Replace remaining workspace references to the upstream name with Secondfire while preserving existing client installations (PR 143).
+
 ## 2026-12-28 — Returning to v0.44.1
 
 Keep the previous callback write order valid during the first v0.46.0 rollout. Restore the new constraints after backfilling runs and before retiring tasks. After retirement, a rollback requires restoring a backup (PR 140).

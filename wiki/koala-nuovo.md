@@ -32,7 +32,7 @@ Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. 
 | `koala-nuovo/pilota` | Prima copia e gruppi del 7/12 | `40fdaef597` (8/12) |
 | `koala-nuovo/unione-1` | Unioni e giri fino ai pacchetti telefono | `78c3365f72` (8/12) |
 | `koala-nuovo/unione-2` | Unioni fino alla v0.33.0 e Guida; fermo dal 18/12 | `96a771ef35` (18/12, solo sul Mac) |
-| `secondfire/linea-attiva` | Active development branch | Includes v0.46.0 (PR 140). |
+| `secondfire/linea-attiva` | Active development branch | Includes v0.46.0, OpenAI voice retirement, Pilot hardening and CI checks (through PR 163). |
 
 I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I documenti stanno sul ramo, in inglese, nella cartella `docs/secondfire/`:
 
@@ -77,6 +77,11 @@ Dal 19/12 le unioni entrano con le PR sulla linea attiva:
 - In v0.43.0, Account on iPhone and Android shows the Secondfire release separately from the native build number. An over-the-air update can change the release while the build number stays the same (PR 111).
 
 ### Changes after v0.43.0 on the development branch
+
+- OpenAI read-aloud is retired ahead of the January 6, 2027 shutdown, and direct GPT-4o and GPT-4.1 models leave the picker ahead of January 14, 2027; existing read-aloud choices show a notice without switching providers, dictation moves to GPT Transcribe, and calls keep working (PR 147).
+- ChatGPT voice call failures explain the problem in Italian and prompt for a fresh sign-in on rejection (PR 157).
+- Pilot browser traffic goes through a single passage, copied screen links are bound and unusable elsewhere, approved requests leave on a fresh connection, broken steps never continue, and standing approvals are released only on proof that the browser container is gone (PRs 142, 144, 145, 148–150, 152–156 and 158).
+- Workspace references to the upstream name are replaced with Secondfire while preserving existing clients, workspace type and lint checks run on every PR and active branch push, and `node-forge` is updated to 1.5.0 for two security advisories (PRs 143, 146, 151 and 162).
 
 - In v0.46.0, choosing a primary bot and allowing unsolicited suggestions are separate options. Both start off (PR 140).
 - Space settings let you manage blocked phone numbers. Booking calls can handle a confirmation spoken in parts and read the outcome aloud (PRs 133 and 134).

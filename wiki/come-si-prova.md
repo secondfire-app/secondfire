@@ -12,6 +12,10 @@ Tre prove: sul Mac, sul server di prova, sui telefoni. I clic e i comandi interi
 
 ## Testing changes after v0.43.0
 
+- Every pull request and push on `secondfire/linea-attiva` runs workspace typechecks and code rule checks automatically (PR 151).
+- Verify OpenAI voice retirement: existing read-aloud selections show a notice without silently switching providers, dictation uses GPT Transcribe, and voice error tests run offline without network calls (PRs 147, 157 and 163).
+- Pilot tests cover the single browser passage, bound screen links, fresh connections for approved sends, broken-step stops and Docker-verified approval release (PRs 142, 145, 149, 154–156 and 158).
+
 - Rehearse the upgrade with synthetic data and the migration list from the running image. Before retiring tasks, check for “Way back: open” and verify that the previous version can still write a callback before its run. Stop if either check fails.
 - In a test space, block a fictional number and reopen settings to verify the entry. Remove it and check again.
 - Test Pilot on a mock sign-in page. Cancel the manual step and verify that the bot cannot continue with a saved login without the required approval.
