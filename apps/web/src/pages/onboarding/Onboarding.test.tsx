@@ -486,6 +486,30 @@ it("opens the practice invite after creating the first bot for a new account", a
   expect(destination).toBe(invite);
 });
 
+// SECONDFIRE: web-alias-access
+it.each(["/onboarding", "/onboarding/survey", "/onboarding/model"])(
+  "opens the app from %s for an account that may not create bots",
+  async (page) => {
+    const create = vi.mocked(rpc.onboarding.firstBot).mockClear();
+    const root = mountRoot();
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={[page]}>
+          <Routes>
+            <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+            <Route path="/app" element="the app" />
+          </Routes>
+        </MemoryRouter>,
+      ),
+    );
+    await act(async () =>
+      account.resolve({ needsModel: true, needsSignupSurvey: true, webAliasRestricted: true }),
+    );
+    expect(document.body.textContent).toBe("the app");
+    expect(create).not.toHaveBeenCalled();
+  },
+);
+
 it("cleans up the account session before the browser globals are torn down", async () => {
   const removeListener = vi.spyOn(window, "removeEventListener");
   const root = mountRoot();
