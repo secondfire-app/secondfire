@@ -212,6 +212,12 @@ jobs:
           list_file="$(mktemp)"
           trap 'rm -f "$list_file"' EXIT
           pnpm exec vitest list --filesOnly "${projects[@]}" "${targets[@]}" > "$list_file"
+          if [[ -n "$REQUIRED" ]]; then
+            # Some of these are in a project that this job does not run otherwise.
+            read -r -a required <<< "$REQUIRED"
+            projects+=(--project shared-jsdom)
+            pnpm exec vitest list --filesOnly --project shared-jsdom "${required[@]}" >> "$list_file"
+          fi
           for file in $REQUIRED; do
             grep -qF "$file" "$list_file" || { echo "Vitest does not run $file"; exit 1; }
           done

@@ -28,5 +28,6 @@ test("the unit test job uses this selection and fails when Vitest leaves a file 
     workflow,
     /git diff --name-only HEAD\^1 HEAD \| node scripts\/secondfire\/checks\/unit-test-targets\.mjs/,
   );
+  assert.match(workflow, /vitest list --filesOnly --project shared-jsdom "\$\{required\[@\]\}"/);
   assert.match(workflow, /for file in \$REQUIRED; do/);
 });
