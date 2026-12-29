@@ -119,7 +119,7 @@ describe.runIf(postgresOnly)("the temporary agent of a call", { timeout: 40_000 
       status: "no_answer",
     });
     await gone();
-    expect(sim.waiting(callId)).toEqual([]);
+    await vi.waitFor(() => expect(sim.waiting(callId)).toEqual([]), soon);
   });
 
   it("goes before the account is disconnected, but not during its call", async () => {
@@ -154,7 +154,7 @@ describe.runIf(postgresOnly)("the temporary agent of a call", { timeout: 40_000 
     expect(await db.card(run, call.callId)).toMatchObject({
       outcome: expect.stringContaining("eliminalo"),
     });
-    expect(sim.waiting(call.callId)).toEqual([]);
+    await vi.waitFor(() => expect(sim.waiting(call.callId)).toEqual([]), soon);
   });
 
   it("is never looked for in an account connected later", async () => {

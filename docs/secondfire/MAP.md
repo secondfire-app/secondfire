@@ -3814,7 +3814,7 @@ An approved phone call can speak with an ElevenLabs voice: phone audio both ways
 - `secondfire-phone-watch.ts` ends a call whose introduction, voice or other side is gone, with longer limits on hold and while the owner is asked. The end is recorded before anything else, so nothing dials, redirects or makes another agent.
 - Timing is measured where the line meets the engine, for every provider while the setting is on, and holds durations only. Error codes are logged only when they are known numbers.
 
-**Tests.** `pnpm exec vitest run packages/adapters/src/providers/voice/elevenlabs packages/adapters/src/phone-calls/secondfire-phone`. Use the [disposable database](LOCAL-DATABASE.md) with `VERIFY_DATABASE=1` for the whole path: phone emulator in real time, real bridge and service, and a stand-in for ElevenLabs' API and conversation socket. The simulated line reads back the words it has played, so the tests check what the other person hears.
+**Tests.** `pnpm exec vitest run packages/adapters/src/providers/voice/elevenlabs packages/adapters/src/phone-calls/secondfire-phone`. Use the [disposable database](LOCAL-DATABASE.md) with `VERIFY_DATABASE=1` for the whole path: phone emulator in real time, real bridge and service, and a stand-in for ElevenLabs' API and conversation socket. The simulated line reads back the words it has played, so the tests check what the other person hears. On one database add `--no-file-parallelism`, because every file there sees the others' offer of these voices.
 
 ### Secondfire files
 
@@ -3850,4 +3850,3 @@ An approved phone call can speak with an ElevenLabs voice: phone audio both ways
 - `apps/web/src/pages/settings/VoiceSettingsOverlay.tsx` and `apps/mobile/app/(settings)/voice.tsx` show those names. `apps/web/src/components/phone-calls/PhoneCallCard.tsx` and `apps/mobile/components/cards/PhoneCallCard.tsx` translate the fixed notes. `packages/i18n/package.json` exports the texts.
 - `packages/adapters/src/phone-calls/phone-call.test-support.ts` — Accepts a secret store.
 - `infra/compose/docker-compose.yml`, `infra/compose/docker-compose.prod.yml`, `infra/compose/docker-compose.standalone.yml` and `infra/compose/docker-compose.images.yml` pass the setting. `docs/self-host-phone-calls.md` and `docs/voice-and-calls.md` document it.
-

@@ -22,13 +22,14 @@ describe.runIf(postgresOnly)("what someone hears first", { timeout: 40_000 }, ()
     "is both notices in full before any promise, after an interruption with %o",
     async ({ correction }) => {
       const { eleven } = sim;
-      eleven.cutsIntroductions = [{ afterMs: 700, correction }];
+      eleven.cutsIntroductions = [{ afterMs: 400, correction }];
       eleven.model = (heard) => (heard.includes("Aspetti") ? [{ say: PROMISE }] : []);
       const call = await sim.answered(await sim.owner());
       await call.line.say("Aspetti!");
       await vi.waitFor(() => expect(call.line.heard).toContain(PROMISE), soon);
       // The first attempt breaks off. What follows it is the whole introduction, then the promise.
       const [cut, after] = call.line.heard.split(INTRODUCTION);
+      expect(cut).toContain("Salve");
       expect(INTRODUCTION.startsWith(cut!)).toBe(true);
       expect(cut).not.toContain("trascritta");
       expect(after).toBe(PROMISE);

@@ -31,7 +31,7 @@ describe.runIf(postgresOnly)("a call nobody can use any more", { timeout: 40_000
       outcome: expect.stringContaining(outcome),
     });
     expect(sim.telephony.calls.get(call.externalId)).toMatchObject({ redirects: [] });
-    expect(sim.waiting(call.callId)).toEqual([]);
+    await vi.waitFor(() => expect(sim.waiting(call.callId)).toEqual([]), soon);
     const made = sim.eleven.requests.filter(({ path }) => path === "/convai/agents/create");
     expect(made).toHaveLength(1);
   }
