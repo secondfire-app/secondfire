@@ -19,6 +19,7 @@ import { useSpaceQueries } from "../../lib/query/query";
 import type { createSpaceRpc, RpcClient } from "../../lib/query/rpc";
 import { selectSpace } from "../../lib/query/rpc";
 import { SpaceRpcProvider, useBoundSpaceId } from "../../lib/query/space-rpc";
+import { useDialogsOnScreen } from "../../secondfire-look/look-dialogs"; // SECONDFIRE: look
 import type { CreateBotDialogInput } from "./bots/create-bot-dialog";
 import type { CommandPaletteAction } from "./command-palette";
 
@@ -67,6 +68,8 @@ export function useShellDialogs() {
   const [newSpaceOpen, setNewSpaceOpen] = useState<boolean | { spaceId: string }>(false);
   const [createBotOpen, setCreateBotOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  // SECONDFIRE: look
+  useDialogsOnScreen({ setCommandPaletteOpen, setCreateBotOpen, setNewSpaceOpen });
   return {
     deleteTarget,
     setDeleteTarget,

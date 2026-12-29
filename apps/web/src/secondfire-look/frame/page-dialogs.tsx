@@ -16,7 +16,6 @@ import { usePaletteActions } from "../../pages/shell/use-palette-actions";
 import { useShellAccount } from "../../pages/shell/use-shell-account-secondfire";
 import { useShellNavigation } from "../../pages/shell/use-shell-navigation";
 import { useSpaceActions } from "../../pages/shell/use-space-actions";
-import { useDialogsOnScreen } from "../look-dialogs";
 import { rosterQuery, updateMe, updateRoster } from "../look-reads";
 import { useOpenSpace } from "../open-space";
 import { AccountPrompts } from "./account-prompts";
@@ -37,7 +36,6 @@ export function PageDialogs(frame: Frame) {
   const dialogs = useShellDialogs();
   const navigation = useShellNavigation();
   const [shortcuts, setShortcuts] = useState(false);
-  useDialogsOnScreen(dialogs);
   useShellShortcuts({
     run: ({ type }) => {
       if (type === "command-menu") dialogs.setCommandPaletteOpen(true);

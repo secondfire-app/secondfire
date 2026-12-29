@@ -1890,6 +1890,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/api/src/threads/secondfire-home-jobs.test.ts`
 - `apps/api/src/threads/secondfire-home-requests.ts`
 - `apps/api/src/threads/secondfire-home-requests.postgres.test.ts`
+- `apps/web/src/lib/calls/secondfire-call-lifecycle.ts`
 - `apps/web/src/lib/composer/secondfire-draft-copies.ts`
 - `apps/web/src/lib/composer/secondfire-draft-copies.test.ts`
 - `apps/web/src/lib/composer/secondfire-draft-review.tsx`
@@ -1913,6 +1914,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `packages/adapters/src/runs/lifecycle/thread-stop.ts` — Scope the existing cancellation of one routine run to a selected job in the same chat. `packages/adapters/src/runs/tools/freefall/secondfire-pilot-stop.postgres.test.ts` checks the job, chat and caller.
 - `packages/contracts/src/threads/dashboard.ts` and `apps/api/src/threads/dashboard.ts` — Add optional paging and a viewer-specific list to the existing dashboard.
 - `apps/web/src/lib/query/rpc.ts` and `apps/web/src/components/call/CallLayout.tsx` — Follow the selection of this window, including the default Space.
+- `scripts/secondfire/checks/limits.json` — Retire the size allowance after separating sign-out from in-session call handling.
 - `apps/web/src/lib/calls/call-session.ts`, `apps/web/src/pages/shell/use-space-switch.ts` and `apps/web/src/lib/spaces/organizations.ts` — Confirm a switch during a call and let the existing call client close it before leaving.
 - `apps/web/src/pages/shell/create-delete-dialogs.tsx` — Use the Space label of the new look only when that look is on.
 - `apps/web/src/lib/composer/composer-draft.ts`, `apps/web/src/pages/shell/composer/composer.tsx` and `apps/web/src/pages/shell/composer/composer.test.tsx` — Follow draft changes in other windows, preserve a recovered send's identity and keep competing edits for review.
@@ -1926,7 +1928,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/lib/preferences/bots-sidebar-pref.ts` and `apps/web/src/pages/shell/resizable-side-panel.tsx` — Leave the chats the room the bar takes.
 - `apps/web/src/lib/preferences/ui-appearance.ts` — Gives the browser's own bar the color of the frame.
 - `apps/web/src/lib/spaces/last-chat.ts` — Exports the last chat for the bar and for the way back from Home.
-- `apps/web/src/pages/Shell.tsx` — Shares the chats' roster and dialogs with the frame.
+- `apps/web/src/pages/shell/sidebar/use-space-roster.ts` and `apps/web/src/pages/shell/shell-dialogs.tsx` — Share the chats' roster and dialogs with the frame.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the switch under Appearance.
 - `apps/web/src/pages/shell/app-rail.tsx` — Draws the frame in place of the rail around the same page element.
 - `apps/web/src/pages/space/Dashboard.tsx` — Opens the card named in the address.
