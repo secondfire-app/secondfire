@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "./client.js";
+import { RUNTIME_ROLE } from "./database-access.js";
 
 const migrationUrl = process.env.DATABASE_MIGRATION_URL;
 const describePostgres = process.env.VERIFY_DATABASE && migrationUrl ? describe : describe.skip;
@@ -231,6 +232,7 @@ describePostgres("Secondfire row-level security (PostgreSQL)", () => {
         SET LOCAL session_replication_role = origin;
         CREATE ROLE pilot_plain_owner NOSUPERUSER NOBYPASSRLS;
         GRANT USAGE, CREATE ON SCHEMA public TO pilot_plain_owner;
+        GRANT EXECUTE ON FUNCTION app_rls_bypass() TO pilot_plain_owner;
         ALTER TABLE pilot_sign_ins OWNER TO pilot_plain_owner;
         ALTER TABLE pilot_logins OWNER TO pilot_plain_owner;
         ALTER TABLE pilot_history OWNER TO pilot_plain_owner;
@@ -253,15 +255,21 @@ describePostgres("Secondfire row-level security (PostgreSQL)", () => {
     }
   });
 
-  it("lets nobody call an owner-rights function without a grant", async () => {
-    // A trigger function may keep PostgreSQL's default grant: it cannot be called directly.
-    const open = await owner.prisma.$queryRaw<Array<{ name: string }>>`
-      SELECT p.proname AS name FROM pg_proc p
-      WHERE p.prosecdef AND p.pronamespace = 'public'::regnamespace
-        AND p.proname LIKE 'secondfire\\_%' AND p.prorettype <> 'trigger'::regtype
-        AND has_function_privilege('public', p.oid, 'EXECUTE')`;
-    expect(open).toEqual([]);
+  it("requires explicit execution grants for project functions", async () => {
+    // The restore suite probes future grants as the migration owner, who can differ from the test login.
+    const [result] = await owner.prisma.$queryRaw<Array<{ grants: number }>>`
+      SELECT count(*)::int AS grants FROM pg_proc p
+      WHERE p.pronamespace = 'public'::regnamespace
+        AND p.proowner = (SELECT relowner FROM pg_class WHERE oid = 'public.messages'::regclass)
+        AND (has_function_privilege('public', p.oid, 'EXECUTE')
+          OR (p.prorettype = 'trigger'::regtype
+            AND has_function_privilege(${RUNTIME_ROLE}::name, p.oid, 'EXECUTE')))
+        AND NOT EXISTS (SELECT FROM pg_depend d WHERE d.classid = 'pg_proc'::regclass
+          AND d.objid = p.oid AND d.deptype = 'e')`;
+    expect(result?.grants).toBe(0);
+  });
 
+  it("keeps the temporary schema last for owner-rights functions", async () => {
     const searchPaths = await owner.prisma.$queryRaw<
       Array<{ name: string; config: string[] | null }>
     >`

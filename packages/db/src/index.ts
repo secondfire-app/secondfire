@@ -75,6 +75,7 @@ export * from "./database/read-cache.js";
 export * from "./database/row-id.js";
 export * from "./database/row-security.js";
 export * from "./database/scope.js";
+export { ownerOnlyFunctions } from "./database/secondfire-function-permissions.js"; // SECONDFIRE: function-permissions
 export * from "./database/transaction-retry.js";
 export * from "./encryption/content-crypto.js";
 export * from "./encryption/content-encryption.js";

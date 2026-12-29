@@ -1,5 +1,7 @@
 # Update a server and go back
 
+After the database function permissions migration, restart every API and worker instance before reopening the site.
+
 For an ordinary update of an install whose Compose project is already called `secondfire`: from 0.41.0 (`1f5e0ea112`) directly to 0.43.0, and the ones after it. The move from another project name is in [install-and-rollback.md](install-and-rollback.md).
 
 The commands with a name after `bash` are the ones that `.github/workflows/secondfire-update.yml` runs, exactly as written, on an invented install as large as a real one.
@@ -212,6 +214,8 @@ At the next update, what is `NEW` now becomes `OLD`.
 
 ## Go back
 
+**Restoring a backup after returning to 0.44.1.** Prefer the Secondfire backup that includes permissions. If a backup omits permissions, restore it into a new database. Do not use `pg_restore --clean` on the upgraded database with the 0.44.1 provisioning code. Keep access restricted until you have reapplied and verified the current function permissions.
+
 The same command from every point: after an interruption, during the test, and after the site opened. Prepare the shell with the same values first.
 
 ```bash return
@@ -246,6 +250,12 @@ The command goes on without you, and no second one can start: `apply`, `open` an
    | Another word after `from`            | It did not finish. [Go back](#go-back)                                                           |
 
 ## If something stops
+
+If the function permissions migration reports `Run migrations as the function owner`, verify the migration login and function ownership. The migration rolls back its changes together. After correcting ownership or selecting the right login, use the candidate checkout with `DATABASE_MIGRATION_URL` set to the affected database. For a failed entry in Prisma’s migration history, run this once, then retry the normal update with the same deferred migration list.
+
+```bash
+pnpm --dir packages/db exec prisma migrate resolve --rolled-back 20270328000000_secondfire_function_permissions
+```
 
 - **`is still working on`**: another script holds this install. See [If the connection drops](#if-the-connection-drops).
 - **`turned the worker on while the site is closed`**: something outside these scripts starts containers on this host. Find it and stop it, then start again.

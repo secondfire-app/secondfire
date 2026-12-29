@@ -2931,6 +2931,22 @@ The Add trigger menu of a routine keeps the entries it opened with until it clos
 
 - `apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx` — Reads the entries through the hook and reports when the menu opens or closes.
 
+## `function-permissions` — Database function permissions
+
+The migration owner keeps trigger execution and grants the runtime group access to helpers used by the app, API and worker. The migration changes no signatures or rows. New functions created by that owner in any schema require explicit grants because PostgreSQL sets the built-in default at role level.
+
+The upstream row security test now includes trigger functions and requires explicit grants. The row security suite checks current project functions in the public schema and excludes extension members. The restore suite also checks new functions created by the migration owner. Run `pnpm test:integration --spec=/secondfire-row-security.postgres --spec=/row-security.postgres`.
+
+Every deployment reapplies the function grants after migrations, including after a backup restore. Provisioning manages functions in the public schema owned by the owner of the messages table. Keep unrelated functions under a different owner or in a separate schema. Extension functions keep their own grants. When adding an extension, explicitly grant the runtime group access to the functions it needs and test that access with the migration owner used in production.
+
+Run `pnpm exec tsx packages/testkit/src/cli/secondfire-function-permissions.ts` with `CI_POSTGRES_URL` pointing to a disposable cluster after generating Prisma. It checks grants before provisioning and reads messages after restoring a backup into both an empty and a migrated database. The empty restore runs with a non-superuser owner. Both restores check that another owner’s function keeps its original permissions. The Secondfire PostgreSQL job runs it on pull requests.
+
+### Secondfire files
+
+- `packages/db/src/database/secondfire-function-permissions.ts`
+- `packages/testkit/src/cli/secondfire-function-permissions.ts`
+- `packages/secondfire/migrations/20270328000000_secondfire_function_permissions/migration.sql`
+
 ## `tests` — Product tests
 
 Whoever prepares an update can repeat locally the cases for permissions, models, practices, memory and Johnny with fake data.
