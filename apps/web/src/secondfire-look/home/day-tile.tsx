@@ -12,7 +12,7 @@ import { useId } from "react";
 import { Link } from "react-router-dom";
 import { useLab } from "../../lib/use-lab";
 import type { Layout } from "./parts";
-import { BotFace } from "./parts";
+import { BotFace, workDuration } from "./parts";
 import type { HomeModel } from "./use-home";
 
 /** Lets a sheet paint with the colour of a bot. */
@@ -43,6 +43,7 @@ export function DayTile({
   const id = useId();
   const calendar = useLab("calendar");
   const lanes = day.slice(0, lanesIn(layout));
+  const starts = new Map(home.jobs.working.map(({ run }) => [run.runId, run.home?.startedAt]));
   const { firstHour, lastHour } = dayHours(lanes, now);
   const nowMinute = now.getHours() * 60 + now.getMinutes();
   const at = (minute: number) =>
@@ -57,7 +58,7 @@ export function DayTile({
           {calendar ? (
             <Link to="/app/calendar">
               {title}
-              <Icon name="nextSmall" />
+              <Icon name="downSmall" />
             </Link>
           ) : (
             title
@@ -91,18 +92,21 @@ export function DayTile({
       <ul>
         {lanes.map(({ botId, marks }) => {
           const bot = home.botById.get(botId);
+          const active = marks.find(({ kind }) => kind === "running");
+          const duration = active && workDuration(starts.get(active.id), now);
           return (
             <li key={botId} style={botColor(bot)}>
               {bot ? (
                 <Link className="look-who" to={`/app/${bot.id}`}>
                   <BotFace bot={bot} size={20} />
-                  <b>{bot.name}</b>
+                  <b title={bot.name}>{bot.name}</b>
                 </Link>
               ) : (
                 <span />
               )}
               <Lane
                 marks={marks}
+                elapsed={duration ? t`for ${duration}` : null}
                 nowMinute={nowMinute}
                 at={at}
                 start={firstHour * 60}
@@ -175,6 +179,7 @@ export function useDayStatuses(): Partial<Record<DayMark["kind"], string>> {
 /** One bot's day. Only an observed time span can make a wider bar. */
 function Lane({
   marks,
+  elapsed,
   nowMinute,
   at,
   start: axisStart,
@@ -182,6 +187,7 @@ function Lane({
   least,
 }: {
   marks: readonly DayMark[];
+  elapsed: string | null;
   nowMinute: number;
   at: (minute: number) => number;
   /** The first and the last minute the axis shows. */
@@ -198,7 +204,7 @@ function Lane({
     <div className="look-axis">
       {marks.map((mark, index) => {
         const { id, kind, label, from } = mark;
-        const status = statuses[kind] ?? null;
+        const status = kind === "running" ? elapsed : (statuses[kind] ?? null);
         if (mark === open) {
           const room = firstPlanned - nowMinute;
           const right = percent(100 - at(nowMinute));
@@ -208,7 +214,7 @@ function Lane({
               key={id}
               data-kind={kind}
               data-open={from === null || undefined}
-              title={hidden ? markTitle(mark, status) : undefined}
+              title={markTitle(mark, status)}
             >
               <i
                 className="look-mark"
@@ -234,8 +240,10 @@ function Lane({
           );
         }
         const start = from ?? 0;
-        const next =
-          marks.slice(index + 1).find((item) => item.from !== null && item !== open)?.from ?? end;
+        const following = marks
+          .slice(index + 1)
+          .find((item) => item.from !== null && item !== open);
+        const next = following?.since ?? following?.from ?? end;
         const covered = openFrom !== null && start >= openFrom && start <= nowMinute;
         const limit =
           start < nowMinute
@@ -246,10 +254,15 @@ function Lane({
         const onLeft = kind === "planned" && room < least && !open && start - nowMinute > least;
         // A job that failed never shows its name alone, or it would read as done.
         const needed = kind === "failed" ? least * 2 : least;
-        // Leave one readable label by the present. The list includes every mark.
-        const hidden = covered || Boolean(open && start < nowMinute) || (room < needed && !onLeft);
+        // An earlier result can stay beside its bar until the next span begins.
+        const hidden = covered || (room < needed && !onLeft);
         return (
-          <span key={id} data-kind={kind} title={hidden ? markTitle(mark, status) : undefined}>
+          <span
+            key={id}
+            data-kind={kind}
+            data-span={mark.since !== undefined ? "" : undefined}
+            title={markTitle(mark, status)}
+          >
             <i
               className="look-mark"
               style={{

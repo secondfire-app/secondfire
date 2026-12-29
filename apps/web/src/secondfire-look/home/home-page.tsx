@@ -8,7 +8,7 @@ import { Navigate, useSearchParams } from "react-router-dom";
 import { useMinute } from "../clock";
 import { ANY_CHAT_PATH } from "../look-address";
 import { useWindowSpaceId } from "../look-reads";
-import { ComputerTile } from "./computer-tile";
+import { ComputerTile, computerActivity } from "./computer-tile";
 import { DayBones, DayTile, lanesIn } from "./day-tile";
 import { FewBots, NoBots } from "./few-bots";
 import { useHomeAlerts } from "./home-alerts";
@@ -129,7 +129,7 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
   const tiles = Number(working) + Number(finished) + Number(automations);
   const sideBySide = layout === "wide" || layout === "full" || layout === "snug";
   const computers =
-    layout === "wide" &&
+    (layout === "wide" || (sideBySide && computerActivity(home).count > 0)) &&
     tiles === 3 &&
     home.needs !== null &&
     !readings.working.missing &&

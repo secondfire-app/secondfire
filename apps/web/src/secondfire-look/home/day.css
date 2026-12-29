@@ -212,7 +212,7 @@
     padding-left: 25px;
   }
 
-  :is([data-kind="running"], [data-kind="waiting"]) > .look-name {
+  :is([data-kind="running"], [data-kind="waiting"], [data-span]) > .look-name {
     padding-left: 9px;
   }
 

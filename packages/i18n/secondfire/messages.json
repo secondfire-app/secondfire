@@ -1942,6 +1942,10 @@
       "message": "People",
       "context": "short name in section bar",
       "translation": "People"
+    },
+    "lAMgo9": {
+      "message": "for {duration}",
+      "translation": "for {duration}"
     }
   },
   "es": {
@@ -6372,7 +6376,7 @@
     "lF2Fec": {
       "message": "waits for you",
       "context": "a bot in the day",
-      "translation": "ti aspetta"
+      "translation": "aspetta te"
     },
     "Jpc5up": {
       "message": "Waits for you",
@@ -6786,6 +6790,10 @@
       "message": "People",
       "context": "short name in section bar",
       "translation": "Persone"
+    },
+    "lAMgo9": {
+      "message": "for {duration}",
+      "translation": "da {duration}"
     }
   },
   "ja": {

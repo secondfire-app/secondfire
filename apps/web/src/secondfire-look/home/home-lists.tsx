@@ -16,6 +16,7 @@ import { useLookQueries, useWindowSpaceId } from "../look-reads";
 import { useOnline } from "../online";
 import { watchScrollEdges } from "../scroll-edges";
 import { BotDestinations } from "./bot-destinations";
+import { ComputerRows } from "./computer-tile";
 import { DayList } from "./day-list";
 import { RequestRows } from "./needs-you-tile";
 import { Bones, BotFace, ChatFace, chatName, chatPath, Dot, NotFresh, Row } from "./parts";
@@ -65,7 +66,12 @@ export function HomeListDialog({
           {list === "working" ? <WorkingRows home={home} now={now} /> : null}
           {list === "finished" ? <FinishedRows home={home} now={now} /> : null}
           {list === "automations" ? <AllAutomations home={home} now={now} /> : null}
-          {list === "computers" ? <BotDestinations home={home} section="computers" /> : null}
+          {list === "computers" ? (
+            <>
+              <ComputerRows home={home} />
+              <BotDestinations home={home} section="computers" />
+            </>
+          ) : null}
           {list === "failed" ? <FailedJobs home={home} now={now} /> : null}
           {list === "day" ? <DayList home={home} now={now} day={day} /> : null}
         </div>

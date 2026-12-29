@@ -5,7 +5,7 @@ import type { Bot } from "@secondfire/contracts";
 import { chatThreadKey } from "@secondfire/core";
 import type { HomeJob } from "@secondfire/core/secondfire-home";
 import { isOpening, waitsFor } from "@secondfire/core/secondfire-home";
-import { endedText, jobResult, jobTitle, waitText } from "@secondfire/i18n/secondfire-home";
+import { endedText, jobResult, jobTitle } from "@secondfire/i18n/secondfire-home";
 import { cn } from "@secondfire/ui-web";
 import { Link } from "react-router-dom";
 import { stopPilotChat } from "../../components/computers/secondfire-pilot";
@@ -17,7 +17,7 @@ import { VoiceWave } from "../voice-wave";
 import { botColor } from "./day-tile";
 import type { HomeParts } from "./home-page";
 import { FailedLine, ScreenRow, spacesWaiting, WaitingSpaces } from "./needs-you-tile";
-import { Bones, BotFace, chatPath, NotFresh, WorkingWords } from "./parts";
+import { Bones, BotFace, chatPath, NotFresh, WorkingWords, workDuration } from "./parts";
 import { RequestCard, WholeRequest } from "./request";
 import type { HomeModel } from "./use-home";
 import { WriteTo } from "./write-to";
@@ -208,9 +208,7 @@ function Status({
   /** It waits, but the app does not know for whom. */
   stopped: boolean;
 }) {
-  const started = job?.run.home?.startedAt;
-  const duration =
-    started && now.getTime() - Date.parse(started) >= 60_000 ? waitText(started, now) : null;
+  const duration = workDuration(job?.run.home?.startedAt, now);
   return (
     <p className="look-status" data-status={waits ? "waiting" : job ? "working" : "free"}>
       <i aria-hidden="true" />

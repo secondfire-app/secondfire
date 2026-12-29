@@ -46,7 +46,7 @@
     grid-template-columns: 31rem repeat(2, minmax(0, 1fr)) 23.25rem;
   }
 
-  .look-computers {
+  [data-layout="wide"] .look-computers {
     grid-column: 2 / -1;
   }
 

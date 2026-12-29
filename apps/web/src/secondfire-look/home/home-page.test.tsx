@@ -67,6 +67,35 @@ it("shows who waits, who works and what is done, and opens no chat to know it", 
   expect(server.requests.filter((path) => path.startsWith("routines/"))).toHaveLength(1);
 }, 15_000);
 
+it("keeps earlier work visible and opens all computer jobs without starting a screen", async () => {
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1300);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(200);
+  const server = standInServer({
+    bots: company,
+    active: [
+      { ...run(agenda, "running", "Book the visit"), home: { startedAt: at(14), computer: true } },
+      { ...run(site, "running", "New prices"), home: { startedAt: at(14), computer: false } },
+    ],
+    recent: [
+      { ...run(agenda, "completed", "Checked times", at(11)), runId: "earlier" },
+      { ...run(site, "completed", "Almost touching", at(13, 55)), runId: "later" },
+    ],
+    routines: { post: [routine("sort", "Sorts the afternoon mail", at(17))] },
+  });
+  await openApp("/app");
+  await shows("At the computer", "Checked times", "Almost touching");
+  const drawn = [...document.querySelectorAll('.look-day [data-kind="done"] .look-name b')];
+  expect(drawn.map((el) => el.textContent)).toEqual(["Checked times"]);
+  const tile = document.querySelector(".look-computers");
+  expect(tile?.textContent).toContain("Book the visit");
+  expect(tile?.textContent).not.toContain("New prices");
+  tile?.querySelector("button")?.click();
+  const list = await part("home-list-computers");
+  expect(list.querySelector("a")?.getAttribute("href")).toBe("/app/agenda");
+  expect(list.querySelector('a[href="/app/site?computers=site"]')).not.toBeNull();
+  expect(server.requests.some((path) => /^(bootstrap|threads|computer)\b/.test(path))).toBe(false);
+}, 15_000);
+
 it("opens the very request the person chose", async () => {
   standInServer({
     bots: company,

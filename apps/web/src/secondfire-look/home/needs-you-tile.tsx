@@ -13,7 +13,7 @@ import type { Room } from "./use-room";
 import { useRoom } from "./use-room";
 
 /** Heights in the design's points, beside the ones in home.css. */
-const REQUEST_ROW = 56;
+export const REQUEST_ROW = 56;
 const CARD_GAP = 5;
 const MORE_LINE = 28;
 
