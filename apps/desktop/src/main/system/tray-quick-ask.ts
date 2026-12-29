@@ -10,6 +10,7 @@ import { desktop } from "../desktop-state.js";
 import { onDesktopLocaleChange, t } from "../i18n.js";
 import { handleIpc } from "../ipc/ipc.js";
 import { installMiniChat } from "../mini-chat/install.js";
+import { installDesktopActivity } from "../secondfire-activity/activity-host.js"; // SECONDFIRE: look
 import { desktopDisplayName, developmentIcons } from "../secondfire-desktop.js"; // SECONDFIRE: brand
 import { navigateWindowToDeepLink } from "../windows/deep-link.js";
 import { revealSecondInstanceWindow, secondInstanceWindow } from "../windows/second-instance.js";
@@ -200,9 +201,20 @@ export function registerDesktopTrayQuickAsk(
     }
   }
 
+  // SECONDFIRE: look
+  const activity = installDesktopActivity({
+    platform,
+    changed: () => {
+      updateUnreadTitle();
+      refreshMenu();
+    },
+    reveal: (win) => reveal(false, win),
+  });
+
   function updateUnreadTitle() {
     if (covered) return;
-    tray?.setTitle(unreadCount > 99 ? "99+" : unreadCount ? String(unreadCount) : "");
+    const count = activity.waiting() ?? unreadCount; // SECONDFIRE: look
+    tray?.setTitle(count > 99 ? "99+" : count ? String(count) : "");
   }
 
   function currentContents() {
@@ -306,6 +318,7 @@ export function registerDesktopTrayQuickAsk(
         { type: "separator" },
       );
     }
+    menu.unshift(...activity.menuItems()); // SECONDFIRE: look
     const contextMenu = Menu.buildFromTemplate(menu);
     const settings = contextMenu.getMenuItemById("tray-settings");
     if (settings) {

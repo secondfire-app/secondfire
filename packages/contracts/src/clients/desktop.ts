@@ -15,6 +15,7 @@ import type {
   SecondfireDesktopPointAskSettings,
 } from "./desktop-point-ask.js";
 import type { SecondfireDesktopPhoneAccess } from "./phone-pairing.js";
+import type { DesktopActivityBridge } from "./secondfire-activity.js"; // SECONDFIRE: look
 
 /**
  * `unsupported` covers an unpackaged build and a repository with no published releases, which is
@@ -380,6 +381,8 @@ export interface SecondfireDesktop {
     setRecentBots: (bots: DesktopRecentBot[]) => Promise<void>;
     onOpenBot: (listener: (botId: string) => void) => () => void;
   };
+  /** SECONDFIRE: look. Activity in the macOS menu bar and around the camera housing. */
+  activity?: DesktopActivityBridge;
   window: {
     close: () => Promise<void>;
     minimize: () => Promise<void>;

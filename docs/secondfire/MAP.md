@@ -1905,6 +1905,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - The new bar grows from four entries to six after the first job and eight with the third bot. The person can pin sections in More or choose them there and in Settings. Enlarging the type scales More with the bar and keeps the switches inside the scrolling panel. Sections, growth and the symbols-only option are local to the person and Space. Available apps open their pages. A lab that can be enabled opens its settings. The phone leads to Voice. The computer and automation lists point to the selected bot's existing panels.
 - A bot's drawing sets the tint behind its portrait. Home and the complete lists fade only at edges where scrolling reveals more. A visible dot between details also separates them when read aloud. The day beside the first two bots omits the opening question. When only one bot has begun work, a suggestion can open the same creation dialog with an editable name. Hiding suggestions is local to the person and Space.
 - The existing avatar catalog also exports the shared job and expression selection. A connection request prefers the supplied app logo on white and falls back to a drawn mark. Icon-only controls have hover and spoken names. The shared brand package exports 24-unit line icons and 16-unit app marks as drawing data. The new frame and Home paint those shapes locally. A mark in a request comes only from the action type or a connection in the shared catalog.
+- On a Mac the page tells the desktop app what waits and who is at work, already translated. The app lists it in the menu bar menu, puts the number beside the icon and, on a Mac whose screen has a camera housing, draws a strip around it that opens the first request. There is no yes there: **Open** leads to the card. Nothing is kept: it is dropped when the screen locks or sleeps and when the page is loaded again or closed. Where the housing is comes from AppKit through `osascript`, and when that says nothing the menu alone is used. `Show activity in the notch` turns the strip off. `apps/desktop/src/main/secondfire-activity` holds it, and its tests run with `pnpm exec vitest run apps/desktop/src/main/secondfire-activity apps/web/src/secondfire-look/desktop-activity.test.tsx`.
 - With the new look on, the frame shares its existing roster with all avatar placements, including chat and groups. Job names and descriptions select one of the shared drawings locally. Unknown jobs keep a simple drawing chosen by bot ID. A saved Secondfire choice or a personal picture wins. Display choices never update the bot.
 
 ### Secondfire files
@@ -1926,6 +1927,8 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/lib/composer/secondfire-draft-review.tsx`
 - `apps/web/e2e/shell/secondfire-look.spec.ts`
 - `apps/web/src/secondfire-look/`
+- `apps/desktop/src/main/secondfire-activity/`
+- `packages/contracts/src/clients/secondfire-activity.ts`
 - `docs/secondfire/look/` — Screenshots of Home, a proposed document and two bots in the new look. The people, company and work are fictional.
 - `packages/adapters/src/routines/secondfire-home-jobs.test.ts`
 - `packages/contracts/src/threads/secondfire-home-requests.ts`
@@ -1975,6 +1978,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/pages/space/Dashboard.tsx` — Opens the card named in the address. In the new frame it shares Home’s request badges and reviewed attachments, keeping the original answer controls.
 - `apps/web/src/pages/shell/chat/message-view.tsx` and `apps/web/src/components/messages/AskCard.tsx` — A pending question in chat can show the same files as Home. It must match the thread, message, run, effect and displayed detail already in the frame’s list. The original block index comes from that list, never the filtered transcript. When files arrive, a shared event listener applies the follow rules only to the containing chat so the buttons stay in view without moving a reader who scrolled back.
 - `apps/web/src/styles.css` — Loads the shared values.
+- `apps/desktop/src/main/system/tray-quick-ask.ts`, `apps/desktop/src/main/ipc/ipc-channels.ts`, `apps/desktop/src/preload/preload.cjs`, `packages/contracts/src/clients/desktop.ts` and `packages/contracts/src/index.ts` — Add the activity rows and number to the menu bar and carry the page's summary to the Mac app.
 
 ## `database-rename` — Offline database cutover
 

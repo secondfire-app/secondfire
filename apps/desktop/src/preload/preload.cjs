@@ -97,6 +97,12 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
       setRecentBots: (bots) => ipcRenderer.invoke("desktop.tray.setRecentBots", bots),
       onOpenBot: subscribePayload("desktop.tray.openBot"),
     },
+    // SECONDFIRE: look
+    activity: {
+      set: (activity) => ipcRenderer.invoke("desktop.activity.set", activity),
+      onOpen: subscribePayload("desktop.activity.open"),
+      onRead: queuedSignal("desktop.activity.read"),
+    },
   }),
   bots: {
     quitAndStopAvailable: () => ipcRenderer.invoke("desktop.bots.quitAndStopAvailable"),
