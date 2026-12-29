@@ -1911,7 +1911,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/lib/composer/secondfire-draft-review.tsx`
 - `apps/web/e2e/shell/secondfire-look.spec.ts`
 - `apps/web/src/secondfire-look/`
-- `docs/secondfire/look/`
+- `docs/secondfire/look/` — Screenshots of Home, a proposed document and two bots in the new look. The people, company and work are fictional.
 - `packages/adapters/src/routines/secondfire-home-jobs.test.ts`
 - `packages/contracts/src/threads/secondfire-home-requests.ts`
 - `packages/contracts/src/threads/secondfire-home-stop.ts`
