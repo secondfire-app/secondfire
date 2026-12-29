@@ -190,10 +190,15 @@ it("uses the bot's calendar grant for suggestions, independently of meeting invi
   expect(box().value).toContain("Find a free hour");
 }, 15_000);
 
-it.each(["app", "mailbox"])(
-  "keeps the first mail task from a connected %s when its checklist is dismissed",
-  async (source) => {
-    const server = setup([], "Mail");
+it.each([
+  ["Mail", "app", "Which emails from today"],
+  ["Mail", "mailbox", "Help me write an email"],
+  ["Accounting", "mailbox", "Help me sort my invoices"],
+  ["Accounting", "app", "Look in my emails for invoices"],
+])(
+  "offers a task for %s based only on app access with a connected %s, even after dismissal",
+  async (name, source, expected) => {
+    const server = setup([], name);
     server.answers["dashboard/homeSources"] = () => ({
       mail: source === "app",
       calendar: false,
@@ -203,7 +208,8 @@ it.each(["app", "mailbox"])(
     await openApp("/app");
     await shows("Calendar connected", "Your first task is ready");
     const task = box().value;
-    expect(task).toContain("Which emails from today");
+    expect(task).toContain(expected);
+    if (source === "mailbox") expect(text()).toContain("Mail connected");
     press("Do not show the first steps again");
     await vi.waitFor(() => expect(shown("look-first-steps")).toBeNull());
     expect(box().value).toBe(task);
@@ -254,7 +260,7 @@ it("keeps the box empty after the first suggestion is taken to chat and cleared 
   expect(server.requests.some((path) => /send|answer/i.test(path))).toBe(false);
 }, 15_000);
 
-it("keeps only the rewarded tasks even when the example can use an existing mailbox", async () => {
+it("keeps only rewarded tasks and does not infer a mail app from the bot’s address", async () => {
   const server = setup([], "Mail");
   server.answers["onboarding/checklist"] = () => ({
     eligible: true,
@@ -269,7 +275,8 @@ it("keeps only the rewarded tasks even when the example can use an existing mail
   });
   await openApp("/app");
   await shows("Your first task is ready", "Write a message");
-  expect(box().value).toContain("Which emails from today");
+  expect(box().value).toContain("Help me write an email");
+  expect(server.requests).not.toContain("mail/mailboxes");
   const steps = await part("look-first-steps");
   expect(steps.textContent).toContain("0 of 4");
   expect(steps.textContent).not.toContain("Mail connected");

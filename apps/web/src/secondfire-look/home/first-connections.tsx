@@ -24,7 +24,7 @@ export function useFirstConnections(bot: Bot | undefined, checklist: boolean, fi
   const trade = bot && first ? suggestedTrade(bot.name, bot.description) : undefined;
   const usesMail = trade === "envelope" || trade === "calculator" || trade === "price-tag";
   const checkApps = usesMail || trade === "calendar";
-  const mail = useLab("mail") && (checklist || usesMail);
+  const mail = useLab("mail") && checklist;
   const calendar = useLab("calendar") && checklist;
   const [dialog, show] = useState<"calendar" | "meetings" | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -59,11 +59,11 @@ export function useFirstConnections(bot: Bot | undefined, checklist: boolean, fi
   const connected = calendar && status.data?.available ? status.data.connected : undefined;
   const waiting = (mail && boxes.isLoading) || (calendar && status.isLoading);
   const sources: HomeSources | null =
-    (usesMail && mail && boxes.isLoading) || (checkApps && apps.isLoading)
+    checkApps && apps.isLoading
       ? null
       : {
-          mail: !!address || !!(checkApps && apps.data?.mail),
-          // A meeting invitation connection cannot read the person's appointments.
+          // The bot’s mailbox and meeting invitations only inform the checklist.
+          mail: !!(checkApps && apps.data?.mail),
           calendar: !!(checkApps && apps.data?.calendar),
           invoices: !!(checkApps && apps.data?.invoices),
         };
