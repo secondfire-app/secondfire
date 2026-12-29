@@ -1923,6 +1923,8 @@ Both the active call and a late handover review use `callback/store.ts` to publi
 
 **Record progress.** When a tool updates multiple collection rows, count the completed items in its own save loop. Fast batches do not write progress. The server samples slow ones at most once every 400 ms and removes the sample even on a partial failure. The table contains counts and identifiers, never record values. Only report an unambiguous active operation on a visible, unrestricted job belonging to the viewer and the current worker lease. Discard a sample on a new attempt or after 30 seconds. On the web only the new frame subscribes to this member's content-free `homeProgress` signal. Show elapsed time when the count is missing, old or uncertain. Never extrapolate from the clock.
 
+The working row uses a compact bar. A bot with a tile of its own uses the available width. See the [synthetic example](look/home-progress.webp). The count expires together in the tile, day, and full list.
+
 **Deployment and tests.** Apply `20270330000000_secondfire_record_progress` before starting the API and worker. The additive table is safe to leave on rollback. Do not copy ephemeral counts during Space transfers. With the local test database run `pnpm exec vitest run apps/api/src/threads/secondfire-record-progress.postgres.test.ts packages/adapters/src/runs/tools/secondfire-record-progress.postgres.test.ts apps/web/src/secondfire-look/home/row-progress.test.tsx`. Recheck that the saved prefix increments only after a successful save or archive when the tool loop changes.
 
 ### Secondfire files
