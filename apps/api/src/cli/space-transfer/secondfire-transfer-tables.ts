@@ -71,7 +71,10 @@ export const REQUIRED_CONTENT: Readonly<Record<string, Readonly<Record<string, s
     phone_callback_claims:
       'ends > now() AND call_id IN (SELECT id FROM phone_calls WHERE "spaceId" = ANY($1))',
   },
-  "messages waiting to be sent": { secondfire_chat_send_queue: SPACE },
+  "messages waiting to be sent": {
+    secondfire_chat_send_queue: SPACE,
+    pilot_home_sends: `${SPACE} AND state = 'held'`,
+  },
   // Encrypted copies that exist nowhere else, kept even after the organization memory is off.
   "archived copies of the organization memory": {
     secondfire_organization_memory_archives: ORGANIZATION,
@@ -93,6 +96,8 @@ export const SECONDFIRE_TABLE_PLANS: Readonly<Record<string, SkippedTable>> = {
       Object.keys(tables).map((table) => [table, { skip: `${label} stop the export` }]),
     ),
   ),
+  // Only a live reservation stops the move. Settled receipts never carry sessions to another host.
+  pilot_home_sends: { skip: ENDED, ...leftWith(`${SPACE} AND state <> 'held'`) },
   secondfire_appearance: { skip: AGAIN, count: "user_id = ANY($2)" },
   secondfire_program_keys: {
     skip: "these keys work only on this install, and delete-source removes them: make new ones on the destination and give them to each program",
