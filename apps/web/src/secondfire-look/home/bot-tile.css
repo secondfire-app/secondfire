@@ -147,6 +147,12 @@
     text-wrap: pretty;
   }
 
+  .look-work > .look-progress {
+    margin-top: -10px;
+    color: var(--look-text-soft);
+    font: 450 0.875rem / 1.25rem var(--font-sans);
+  }
+
   .look-work > .look-actions {
     justify-content: space-between;
   }

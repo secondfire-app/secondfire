@@ -5,7 +5,7 @@ import type { Bot } from "@secondfire/contracts";
 import { chatThreadKey } from "@secondfire/core";
 import type { HomeJob } from "@secondfire/core/secondfire-home";
 import { isOpening, waitsFor } from "@secondfire/core/secondfire-home";
-import { endedText, jobResult, jobTitle } from "@secondfire/i18n/secondfire-home";
+import { endedText, jobResult, jobTitle, waitText } from "@secondfire/i18n/secondfire-home";
 import { cn } from "@secondfire/ui-web";
 import { Link } from "react-router-dom";
 import { stopPilotChat } from "../../components/computers/secondfire-pilot";
@@ -115,7 +115,7 @@ export function BotTile({
             </h2>
             {bot.description ? <p>{bot.description}</p> : null}
             {known || waits ? (
-              <Status waits={waits} works={job !== undefined} stopped={stopped !== null} />
+              <Status waits={waits} job={job} now={now} stopped={stopped !== null} />
             ) : null}
           </div>
         </header>
@@ -198,20 +198,27 @@ function Finished({ jobs, now }: { jobs: readonly HomeJob[]; now: Date }) {
 
 function Status({
   waits,
-  works,
+  job,
+  now,
   stopped,
 }: {
   waits: boolean;
-  works: boolean;
+  job?: HomeJob;
+  now: Date;
   /** It waits, but the app does not know for whom. */
   stopped: boolean;
 }) {
+  const started = job?.run.home?.startedAt;
+  const duration =
+    started && now.getTime() - Date.parse(started) >= 60_000 ? waitText(started, now) : null;
   return (
-    <p className="look-status" data-status={waits ? "waiting" : works ? "working" : "free"}>
+    <p className="look-status" data-status={waits ? "waiting" : job ? "working" : "free"}>
       <i aria-hidden="true" />
       {waits ? (
         <Trans context="a bot">Waits for you</Trans>
-      ) : works ? (
+      ) : duration ? (
+        <Trans>At work for {duration}</Trans>
+      ) : job ? (
         <Trans context="a bot">At work</Trans>
       ) : stopped ? (
         <Trans context="a bot">Waits for an answer</Trans>
@@ -236,9 +243,19 @@ function AtWork({ job }: { job: HomeJob }) {
   });
   return (
     <div className="look-work">
-      <b>
-        <WorkingWords text={jobTitle(job)} /> <VoiceWave runId={run.runId} />
-      </b>
+      <b>{jobTitle(job)}</b>
+      <span className="look-progress">
+        <WorkingWords
+          text={
+            run.status === "queued"
+              ? t`Waiting to start`
+              : run.status === "leased"
+                ? t`Getting ready`
+                : t`Work is underway`
+          }
+        />{" "}
+        <VoiceWave runId={run.runId} />
+      </span>
       <div className="look-actions">
         <Link className="look-button" to={chatPath(run)}>
           <Trans>Watch</Trans>

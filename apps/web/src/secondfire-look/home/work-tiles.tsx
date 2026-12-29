@@ -6,6 +6,7 @@ import {
   jobResult,
   jobTitle,
   startText,
+  waitText,
 } from "@secondfire/i18n/secondfire-home";
 import type { ReactNode } from "react";
 import { Icon } from "../icons";
@@ -26,8 +27,16 @@ import {
 } from "./parts";
 import type { HomeModel } from "./use-home";
 
-/** Who is at work and on what. The server does not say since when, so no time shows. */
-export function WorkingTile({ home, onAll }: { home: HomeModel; onAll: () => void }) {
+/** A duration is available only when this job has actually started. */
+export function WorkingTile({
+  home,
+  now,
+  onAll,
+}: {
+  home: HomeModel;
+  now: Date;
+  onAll: () => void;
+}) {
   const { t } = useLingui();
   const jobs = home.jobs.working;
   return (
@@ -46,12 +55,12 @@ export function WorkingTile({ home, onAll }: { home: HomeModel; onAll: () => voi
         </button>
       }
     >
-      {(room) => <WorkingRows home={home} limit={rowsIn(room)} />}
+      {(room) => <WorkingRows home={home} now={now} limit={rowsIn(room)} />}
     </Tile>
   );
 }
 
-export function WorkingRows({ home, limit }: { home: HomeModel; limit?: number }) {
+export function WorkingRows({ home, now, limit }: { home: HomeModel; now: Date; limit?: number }) {
   return (
     <ul>
       {home.jobs.working.slice(0, limit).map((job) => (
@@ -61,7 +70,16 @@ export function WorkingRows({ home, limit }: { home: HomeModel; limit?: number }
           face={<ChatFace run={job.run} chats={home} size={26} activity="working" />}
           title={chatName(job.run, home)}
           detail={<WorkingWords text={jobTitle(job)} />}
-          end={<VoiceWave runId={job.run.runId} />}
+          end={
+            <span className="look-work-time">
+              {job.run.home?.startedAt && Date.parse(job.run.home.startedAt) <= now.getTime() ? (
+                <time dateTime={job.run.home.startedAt}>
+                  {waitText(job.run.home.startedAt, now)}
+                </time>
+              ) : null}
+              <VoiceWave runId={job.run.runId} />
+            </span>
+          }
         />
       ))}
     </ul>

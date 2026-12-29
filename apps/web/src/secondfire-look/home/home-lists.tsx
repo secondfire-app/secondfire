@@ -62,7 +62,7 @@ export function HomeListDialog({
         </DialogHeader>
         <div className="look-list-scroll" ref={watchScrollEdges}>
           {list === "requests" ? <AllRequests home={home} now={now} /> : null}
-          {list === "working" ? <WorkingRows home={home} /> : null}
+          {list === "working" ? <WorkingRows home={home} now={now} /> : null}
           {list === "finished" ? <FinishedRows home={home} now={now} /> : null}
           {list === "automations" ? <AllAutomations home={home} now={now} /> : null}
           {list === "computers" ? <BotDestinations home={home} section="computers" /> : null}

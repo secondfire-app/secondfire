@@ -8,6 +8,7 @@ import { Navigate, useSearchParams } from "react-router-dom";
 import { useMinute } from "../clock";
 import { ANY_CHAT_PATH } from "../look-address";
 import { useWindowSpaceId } from "../look-reads";
+import { ComputerTile } from "./computer-tile";
 import { DayBones, DayTile, lanesIn } from "./day-tile";
 import { FewBots, NoBots } from "./few-bots";
 import { useHomeAlerts } from "./home-alerts";
@@ -127,6 +128,13 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
   );
   const tiles = Number(working) + Number(finished) + Number(automations);
   const sideBySide = layout === "wide" || layout === "full" || layout === "snug";
+  const computers =
+    layout === "wide" &&
+    tiles === 3 &&
+    home.needs !== null &&
+    !readings.working.missing &&
+    !readings.working.old &&
+    jobs.working.every(({ run }) => !!run.home);
   const dayKnown = [
     ...(cardPage ? [readings.needs] : []),
     readings.working,
@@ -144,6 +152,7 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
       <div
         className="look-grid"
         data-tiles={tiles}
+        data-computers={computers || undefined}
         data-alone={cardPage ? undefined : ""}
         // How many bots there are decides the page, so its frame waits for them a moment.
         data-unknown={roster ? undefined : ""}
@@ -159,16 +168,17 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
             onFailed={() => onList("failed")}
           />
         ) : null}
-        {working ? <WorkingTile home={home} onAll={() => onList("working")} /> : null}
+        {working ? <WorkingTile home={home} now={now} onAll={() => onList("working")} /> : null}
         {finished ? <FinishedTile home={home} now={now} onAll={() => onList("finished")} /> : null}
         {automations ? (
           <AutomationsTile
             home={home}
             now={now}
-            wide={tiles === 3 && sideBySide}
+            wide={tiles === 3 && sideBySide && !computers}
             onAll={() => onList("automations")}
           />
         ) : null}
+        {computers ? <ComputerTile home={home} onAll={() => onList("computers")} /> : null}
         {!dayKnown ? (
           <DayBones lanes={Math.min(lanesIn(layout), bots.length || lanesIn(layout))} />
         ) : day.length > 0 ? (

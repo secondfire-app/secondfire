@@ -32,6 +32,8 @@ import {
   waitingCardMessages,
 } from "@secondfire/db";
 
+import { homeActivity } from "./secondfire-home-activity.js"; // SECONDFIRE: look
+
 const RECENT_LIMIT = 20;
 // Background ticket work belongs on the board, not in the activity list. A background helper and
 // the turn passing on its result show in the chat, on the helper's card.
@@ -141,6 +143,7 @@ export async function listSpaceRuns(
   filter: "active" | "recent",
   status?: RunStatus,
   chats?: RunActivityChatFilter,
+  home?: true, // SECONDFIRE: look
 ): Promise<RunActivityRow[]> {
   const sectionStatuses: readonly RunStatus[] =
     filter === "active" ? ACTIVE_RUN_STATUSES : TERMINAL_STATUSES;
@@ -232,7 +235,10 @@ export async function listSpaceRuns(
     const read = row.thread.reads[0];
     return card && read && card.seq > read.lastReadSeq;
   });
+  // SECONDFIRE: look
+  const details = home && (await homeActivity(prisma, actor.spaceId, actionable));
   return actionable.map((row) => ({
+    ...(details && { home: details(row) }), // SECONDFIRE: look
     waitingMessageId: cards.get(row.id)?.id,
     runId: row.id,
     botId: row.botId,

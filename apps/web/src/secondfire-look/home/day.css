@@ -92,6 +92,7 @@
     position: absolute;
     top: 0.4375rem;
     width: 9px;
+    min-width: 6px;
     height: 1.3125rem;
     border-radius: 5px;
     background: color-mix(in srgb, var(--bot) 20%, var(--look-tile));

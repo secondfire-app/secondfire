@@ -14,6 +14,7 @@ import {
 } from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { listDashboardCards } from "./dashboard.js";
+import { listSpaceRuns } from "./runs.js";
 import { readHomeMail } from "./secondfire-home-mail.js";
 
 const url = process.env.DATABASE_URL;
@@ -82,6 +83,51 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
     });
     return { botId, threadId, groupId: null };
   };
+
+  it("reports real times and active computer leases only on the visible jobs Home asked for", async () => {
+    const { threadId, botId, spaceId, userId } = identity;
+    const startedAt = new Date(Date.UTC(2026, 0, 12, 14));
+    const run = await system.run.create({
+      data: {
+        threadId,
+        botId,
+        spaceId,
+        userId,
+        prompt: "Check quotes",
+        status: "running",
+        trigger: "user",
+        startedAt,
+      },
+    });
+    const key = randomUUID();
+    const machine = await system.computer.create({
+      data: { spaceId, userId, scopeKey: key, homeKey: key, kind: "fake", state: "running" },
+    });
+    const lease = await system.computerExecutionLease.create({
+      data: {
+        botId,
+        computerId: machine.id,
+        runId: run.id,
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    const list = (home?: true) =>
+      runAsTenant(owner, () => listSpaceRuns(prisma, owner, "active", undefined, undefined, home));
+    expect((await list())[0]).not.toHaveProperty("home");
+    expect((await list(true))[0]?.home).toEqual({
+      startedAt: startedAt.toISOString(),
+      computer: true,
+    });
+    await system.computerExecutionLease.update({
+      where: { id: lease.id },
+      data: { expiresAt: new Date(0) },
+    });
+    expect((await list(true))[0]?.home?.computer).toBe(false);
+    await system.run.update({ where: { id: run.id }, data: { status: "queued" } });
+    expect((await list(true))[0]?.home?.startedAt).toBeUndefined();
+    await system.bot.update({ where: { id: botId }, data: { conversationMode: "private" } });
+    expect(await list(true)).toEqual([]);
+  });
 
   it("shows a proposed attachment only to the person still able to approve this exact send", async () => {
     const { threadId, botId, spaceId, userId } = identity;

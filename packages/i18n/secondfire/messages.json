@@ -1913,6 +1913,30 @@
     "Hfe2fU": {
       "message": "Add a file",
       "translation": "Add a file"
+    },
+    "wsW5JZ": {
+      "message": "At the computer",
+      "translation": "At the computer"
+    },
+    "XD2xlo": {
+      "message": "No one at the computer",
+      "translation": "No one at the computer"
+    },
+    "uCTL3-": {
+      "message": "It turns on when a job needs it.",
+      "translation": "It turns on when a job needs it."
+    },
+    "zYU4Vq": {
+      "message": "At work for {duration}",
+      "translation": "At work for {duration}"
+    },
+    "s9bGNV": {
+      "message": "Waiting to start",
+      "translation": "Waiting to start"
+    },
+    "Jjbjpc": {
+      "message": "Work is underway",
+      "translation": "Work is underway"
     }
   },
   "es": {
@@ -6728,6 +6752,30 @@
     "Hfe2fU": {
       "message": "Add a file",
       "translation": "Aggiungi un file"
+    },
+    "wsW5JZ": {
+      "message": "At the computer",
+      "translation": "Al computer"
+    },
+    "XD2xlo": {
+      "message": "No one at the computer",
+      "translation": "Nessuno al computer"
+    },
+    "uCTL3-": {
+      "message": "It turns on when a job needs it.",
+      "translation": "Si accende quando un lavoro lo chiede."
+    },
+    "zYU4Vq": {
+      "message": "At work for {duration}",
+      "translation": "Al lavoro da {duration}"
+    },
+    "s9bGNV": {
+      "message": "Waiting to start",
+      "translation": "In attesa di iniziare"
+    },
+    "Jjbjpc": {
+      "message": "Work is underway",
+      "translation": "Sta andando avanti"
     }
   },
   "ja": {

@@ -172,7 +172,7 @@ export function useDayStatuses(): Partial<Record<DayMark["kind"], string>> {
   };
 }
 
-/** One bot's day. What reaches the present is a bar, and the rest is a point: its end is unknown. */
+/** One bot's day. Only an observed time span can make a wider bar. */
 function Lane({
   marks,
   nowMinute,
@@ -250,7 +250,13 @@ function Lane({
         const hidden = covered || Boolean(open && start < nowMinute) || (room < needed && !onLeft);
         return (
           <span key={id} data-kind={kind} title={hidden ? markTitle(mark, status) : undefined}>
-            <i className="look-mark" style={{ left: percent(at(start)) }} />
+            <i
+              className="look-mark"
+              style={{
+                left: percent(at(mark.since ?? start)),
+                width: mark.since !== undefined ? percent(at(start) - at(mark.since)) : undefined,
+              }}
+            />
             <Name
               label={label}
               status={status}
