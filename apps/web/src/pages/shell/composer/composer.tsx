@@ -322,7 +322,7 @@ const ComposerBody = memo(function Composer({
   const showReplacedDraft = useRef((_text: string) => {});
   showReplacedDraft.current = (text) => {
     // An edit like typing: a send still in flight must not restore its older text over it.
-    markEdited(true); // SECONDFIRE: look — keep a saved retry identity.
+    markEdited(true); // SECONDFIRE: look
     const bindings = readComposerDraftBindings(draftKey);
     commitComposition({ text, bindings }, false);
     // The pickers follow the new text, as after an edit, with the caret at its end.
@@ -450,7 +450,7 @@ const ComposerBody = memo(function Composer({
     onDraftEdited?.();
     editRevision.current += 1;
     retryNonce.current = restored && nonceRecoverable ? readComposerRetryNonce(draftKey) : null;
-    if (!restored) writeComposerRetryNonce(draftKey, null);
+    if (!restored) writeComposerRetryNonce(draftKey, null); // SECONDFIRE: look
   }
 
   const draftKeyRef = useRef(draftKey);
