@@ -60,6 +60,11 @@ export function questionFor(
     : `${when[0]!.toUpperCase()}${when.slice(1)}, va bene?`;
 }
 
+/** A line that only fills the wait for a tool still running. */
+export function isWaiting(result: string) {
+  return result.startsWith('{"waiting":');
+}
+
 export function silenceInstruction(result: string) {
   if (result.startsWith("Correct ")) return result;
   const { outcome, waiting } = JSON.parse(result);

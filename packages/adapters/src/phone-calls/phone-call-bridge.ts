@@ -31,7 +31,7 @@ import {
 } from "./call-agent.prompt.js";
 import { CALL_AGENT_TOOLS } from "./call-agent.tool-definition.js";
 import type { CalendarDeps } from "./callback/calendar.js"; // SECONDFIRE: phone-callbacks
-import { silenceInstruction } from "./callback/readback.prompt.js"; // SECONDFIRE: phone-callbacks
+import { isWaiting, silenceInstruction } from "./callback/readback.prompt.js"; // SECONDFIRE: phone-callbacks
 import type { Reviewer } from "./callback/review.js"; // SECONDFIRE: phone-callbacks
 import { openCallback } from "./callback/session.js"; // SECONDFIRE: phone-callbacks
 import { phoneCallTokenMatches } from "./phone-call-identity.js";
@@ -46,6 +46,7 @@ import {
 import type { PhoneCallService } from "./phone-call-service.js";
 import { PHONE_CALL_ROUTES, phoneCallTopic } from "./phone-call-service.js";
 import { PhoneModelError } from "./secondfire-phone-model.js"; // SECONDFIRE: phone-model
+import { PhoneTiming } from "./secondfire-phone-timing.js"; // SECONDFIRE: phone-agent-voices
 
 /** The call's owner, whose voice connection the call agent speaks through. */
 // SECONDFIRE: local-voice
@@ -396,12 +397,14 @@ export class PhoneCallBridge {
       if ((call.status === "ended" && !call.wakePending) || signal.aborted) return false;
     }
     const { service } = this.deps;
+    let { agent } = start.parameters; // SECONDFIRE: phone-agent-voices
+    const timing = new PhoneTiming(); // SECONDFIRE: phone-agent-voices
     const redirect = async () => {
       if (finishingMedia || stopped.aborted || lease.signal.aborted) return false;
       return (
         (await bestEffort(
           "hand over a phone call",
-          service.redirect(call.id, externalId, { stopped, lease }),
+          service.redirect(call.id, externalId, { stopped, lease, agent }), // SECONDFIRE: phone-agent-voices
         )) === true
       );
     };
@@ -430,7 +433,11 @@ export class PhoneCallBridge {
       call,
       lease,
       AbortSignal.any([signal, done.signal, stopped]),
-      (result) => session?.instruct(silenceInstruction(result)), // SECONDFIRE: phone-callbacks
+      (result) => {
+        // SECONDFIRE: phone-agent-voices
+        if (session?.quietDuringTools && isWaiting(result)) return;
+        session?.instruct(silenceInstruction(result)); // SECONDFIRE: phone-callbacks
+      },
     );
     const stop = () => {
       if (done.signal.aborted) return;
@@ -531,6 +538,7 @@ export class PhoneCallBridge {
     const clearPlayback = () => {
       interruptReplies();
       send(codec.clear(streamId));
+      timing.cleared(); // SECONDFIRE: phone-agent-voices
     };
     const onEvent = (event: RealtimeVoiceEvent) => {
       if (finishingMedia || done.signal.aborted || stopped.aborted) {
@@ -553,6 +561,7 @@ export class PhoneCallBridge {
           ) {
             callback?.agentAudio(); // SECONDFIRE: phone-callbacks
             send(codec.audio(streamId, event.payload));
+            timing.agent(event.payload); // SECONDFIRE: phone-agent-voices
             sentAudio.add(event.itemId);
           } else droppedAudio.add(event.itemId);
           return;
@@ -723,6 +732,12 @@ export class PhoneCallBridge {
     const cancelOpen = () => opening.abort();
     done.signal.addEventListener("abort", cancelOpen, { once: true });
     try {
+      // SECONDFIRE: phone-agent-voices
+      const prepared = await service.agents.session(call, agent, {
+        name: owner?.name,
+        opens: !earlier.length && !onHold,
+      });
+      agent = prepared.phoneAgent?.id;
       session = await this.deps.openRealtime(
         // SECONDFIRE: local-voice
         { userId: call.userId, spaceId: call.spaceId, botId: call.botId, threadId: call.threadId },
@@ -746,8 +761,10 @@ export class PhoneCallBridge {
           language: call.language ?? undefined,
           onEvent,
           signal: AbortSignal.any([opening.signal, lease.signal]),
+          ...prepared, // SECONDFIRE: phone-agent-voices
         },
       );
+      timing.opened(); // SECONDFIRE: phone-agent-voices
     } catch (error) {
       await writing;
       // The line dropped or the call moved while the agent connected: nothing failed here.
@@ -824,6 +841,7 @@ export class PhoneCallBridge {
         if (signal.aborted || (done.signal.aborted && lifecycle.phase !== "handover")) return;
         if (event.type === "audio") {
           callback.input(event.payload); // SECONDFIRE: phone-callbacks
+          if (!replay) timing.caller(event.payload); // SECONDFIRE: phone-agent-voices
           const bytes = Buffer.byteLength(event.payload, "base64");
           if (session?.appendAudio(event.payload, replay)) {
             heardAudio = true;
@@ -895,6 +913,7 @@ export class PhoneCallBridge {
       await Promise.allSettled(toolCalls);
       if (redirected) await callback.finish(false); // SECONDFIRE: phone-callbacks
       interruptReplies();
+      timing.finish(); // SECONDFIRE: phone-agent-voices
       // Closing can deliver final lines. Keep the lease until the next owner can read them.
       await writing;
       if (!redirected && socket.readyState === socket.OPEN) socket.close(1000, "done");

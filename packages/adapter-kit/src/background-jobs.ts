@@ -1,6 +1,8 @@
 import { LifecycleEmailKind } from "@secondfire/contracts";
 import { z } from "zod";
 import type { DevSandboxTemplateTarget, UnreferencedMachine } from "./computers.js";
+import type { PhoneCallAgentOwner } from "./jobs/secondfire-phone-agents.js"; // SECONDFIRE: phone-agent-voices
+import { phoneCallAgentOwner } from "./jobs/secondfire-phone-agents.js"; // SECONDFIRE: phone-agent-voices
 import type { TransactionalEmail } from "./notifications.js";
 import type { PilotClosing, PilotClosingOfBefore } from "./secondfire-pilot-closing.js"; // SECONDFIRE: freefall-engine
 import { PilotClosingOfBeforeSchema, PilotClosingSchema } from "./secondfire-pilot-closing.js"; // SECONDFIRE: freefall-engine
@@ -42,7 +44,9 @@ export interface BackgroundJobPayloads {
    * process, or settle it when the call already ended.
    */
   /** `hold`: only renew the call's credit hold, or end the call when it cannot. */
-  "phone_call.recover": { callId: string; hold?: boolean };
+  // SECONDFIRE: phone-agent-voices
+  /** `agent`: only remove the voice agents made for the call once it is over. */
+  "phone_call.recover": { callId: string; hold?: boolean; agent?: PhoneCallAgentOwner };
   /** Retry termination independently of the media lease, which postpones recovery. */
   "phone_call.hangup": { callId: string };
   /** Wake the thread once the media holder finishes writing the final transcript. */
@@ -353,7 +357,11 @@ const payloadSchemas = {
     callId: z.string().min(1),
     releaseAnswerKey: z.uuid().optional(),
   }),
-  "phone_call.recover": z.object({ callId: z.uuid(), hold: z.boolean().optional() }),
+  "phone_call.recover": z.object({
+    callId: z.uuid(),
+    hold: z.boolean().optional(),
+    agent: phoneCallAgentOwner.optional(), // SECONDFIRE: phone-agent-voices
+  }),
   "phone_call.hangup": z.object({ callId: z.uuid() }),
   "phone_call.wake": z.object({ callId: z.uuid(), threadId: z.string().min(1) }),
   // The member whose turn asked for it, who pays; older jobs name only the thread.

@@ -141,6 +141,13 @@ export interface RealtimeVoiceSessionRequest {
     render: () => Promise<string | undefined>,
   ) => Promise<string | undefined>;
   botName?: string; // SECONDFIRE: continuous-voice
+  // SECONDFIRE: phone-agent-voices
+  /** The agent stored for this phone call. `opening` is said word for word as the line opens. */
+  phoneAgent?: {
+    id: string;
+    language: string;
+    opening?: { text: string; notice: string };
+  };
   apiKey: string;
   /** Without one, the adapter uses its default realtime model. */
   model?: string;
@@ -173,6 +180,8 @@ export interface RealtimeVoiceSessionRequest {
 export interface RealtimeVoiceSession {
   readonly waitClip?: Promise<string | undefined>; // SECONDFIRE: live-speed
   readonly stopWorkOnEnd?: boolean; // SECONDFIRE: continuous-voice
+  /** It says nothing until a pending tool call is answered. */
+  readonly quietDuringTools?: boolean; // SECONDFIRE: phone-agent-voices
   // SECONDFIRE: call-answer
   /** Nothing but the one answer to a tool call makes it speak. */
   readonly speaksOncePerCall?: boolean;

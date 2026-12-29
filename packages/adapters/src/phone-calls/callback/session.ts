@@ -20,6 +20,34 @@ import { review, SpeechWindow, suppressionReview } from "./review.js";
 import type { Change } from "./store.js";
 import { callbackStore, withoutClaims } from "./store.js";
 
+function callbackState(facts: unknown) {
+  return (
+    (callbacksEnabled() ? PlanState.safeParse(facts).data : undefined) ??
+    PlanState.parse({
+      facts: [],
+      plan: { fields: [] },
+      answers: [],
+      human: false,
+      optedOut: false,
+    })
+  );
+}
+
+/** The tools a call's plan adds, known before anyone is dialed. */
+export function callbackToolsFor(facts: unknown) {
+  return callbackTools(callbackState(facts).plan);
+}
+
+/** A voice engine without mixed types sends every answer as text. */
+function plainAnswer(value: unknown, type: string | undefined) {
+  if (typeof value !== "string") return value;
+  const text = value.trim();
+  if (text === "null") return null;
+  if (type === "number" && /^-?\d+(\.\d+)?$/.test(text)) return Number(text);
+  if (type === "boolean" && (text === "true" || text === "false")) return text === "true";
+  return value;
+}
+
 export function openCallback(
   deps: CalendarDeps & { review?: Reviewer },
   call: {
@@ -34,15 +62,7 @@ export function openCallback(
   signal: AbortSignal,
   notify: (result: string) => void,
 ) {
-  const state =
-    (callbacksEnabled() ? PlanState.safeParse(call.facts).data : undefined) ??
-    PlanState.parse({
-      facts: [],
-      plan: { fields: [] },
-      answers: [],
-      human: false,
-      optedOut: false,
-    });
+  const state = callbackState(call.facts);
   const reviewer = deps.review;
   return new CallbackSession(
     state,
@@ -596,7 +616,9 @@ export class CallbackSession {
       if (name === "save_answer") {
         this.reset();
         const index = this.state.plan.fields.findIndex((f) => f.name === args.field);
-        const value = args.value;
+        const value = args.asText
+          ? plainAnswer(args.value, this.state.plan.fields[index]?.type)
+          : args.value;
         if (
           index < 0 ||
           (value !== null &&

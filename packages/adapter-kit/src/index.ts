@@ -18,6 +18,7 @@ export * from "./ingress.js";
 export * from "./interfaces.js";
 export * from "./jobs/messaging.js";
 export * from "./jobs/phone-calls.js";
+export * from "./jobs/secondfire-phone-agents.js"; // SECONDFIRE: phone-agent-voices
 export * from "./mail/index.js";
 export * from "./media-generation.js";
 export * from "./meeting-calendar.js";

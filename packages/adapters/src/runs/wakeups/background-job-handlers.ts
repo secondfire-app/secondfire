@@ -522,8 +522,13 @@ export function createBackgroundJobHandlers(deps: {
     "phone_call.wake": async ({ callId, threadId }) => {
       await phoneCalls().wakeAfterMedia(callId, threadId);
     },
-    "phone_call.recover": async ({ callId, hold }) =>
-      hold ? phoneCalls().checkHold(callId) : phoneCalls().recover(callId, "recover"),
+    "phone_call.recover": async ({ callId, hold, agent }) =>
+      // SECONDFIRE: phone-agent-voices
+      agent
+        ? phoneCalls().agents.sweep(callId, agent)
+        : hold
+          ? phoneCalls().checkHold(callId)
+          : phoneCalls().recover(callId, "recover"),
     "phone_call.hangup": async ({ callId }) => phoneCalls().recover(callId, "hangup"),
     "call.expire": asOwner(
       thread,

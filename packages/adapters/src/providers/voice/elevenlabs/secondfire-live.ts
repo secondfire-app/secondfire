@@ -8,18 +8,23 @@ import { getLogger } from "@secondfire/logging";
 import { isLoud } from "../../../voice/pcm-loudness.js";
 import { openRealtimeSocket } from "../../../voice/realtime-ws.js";
 import {
-  readVoiceJson,
   VoiceProviderRefusedError,
   VoiceProviderUnavailableError,
-  voiceErrorDetail,
   voiceLanguageHint,
-  voiceRequestError,
 } from "../../../voice/voice-http.js";
+import {
+  conversationUrl,
+  deleteElevenAgent,
+  ElevenAgentError,
+  elevenAgentRequest,
+  isElevenAgentId,
+  isRetentionPlanRefusal,
+  signedUrlPath,
+} from "./secondfire-agent-api.js";
 import { ELEVEN_AGENT_PROMPT, REPORT_PREFIX } from "./secondfire-live.prompt.js";
 import { prepareWait } from "./secondfire-live-wait.js";
 import { ReportReader } from "./secondfire-report-reader.js";
 
-const API = "https://api.elevenlabs.io/v1/convai";
 const FORMAT = "pcm_24000";
 
 const DEFAULT_LANGUAGE = "it";
@@ -62,155 +67,36 @@ function agentConfig(request: RealtimeVoiceSessionRequest) {
   };
 }
 
-const fields = new Set([
-  "name",
-  "platform_settings",
-  "auth",
-  "enable_auth",
-  "privacy",
-  "zero_retention_mode",
-  "record_voice",
-  "retention_days",
-  "delete_audio",
-  "delete_transcript_and_pii",
-  "conversation_config",
-  "agent",
-  "language",
-  "first_message",
-  "prompt",
-  "asr",
-  "user_input_audio_format",
-  "tts",
-  "model_id",
-  "voice_id",
-  "agent_output_audio_format",
-  "conversation",
-  "client_events",
-  "agent_id",
-  "dynamic_variables",
-]);
-const codes = new Set([
-  "invalid_parameters",
-  "invalid_request",
-  "missing_required_field",
-  "validation_error",
-  "invalid_voice_id",
-  "invalid_voice_settings",
-  "invalid_model_id",
-  "voice_not_found",
-  "feature_not_available",
-  "subscription_required",
-  "missing_permissions",
-  "invalid_api_key",
-  "quota_exceeded",
-  "value_error",
-  "literal_error",
-  "enum",
-  "missing",
-  "extra_forbidden",
-  "string_type",
-  "string_too_short",
-  "string_too_long",
-  "int_parsing",
-  "bool_parsing",
-  "dict_type",
-  "model_type",
-  "union_tag_invalid",
-  "less_than",
-  "greater_than",
-  "greater_than_equal",
-]);
-
-// ElevenLabs returns either a single API error or a list of validation issues.
-function refusalDetails(payload: unknown) {
-  const detail = (payload as { detail?: unknown } | null)?.detail;
-  return Array.isArray(detail)
-    ? { issues: detail.slice(0, 5).map(refusalIssue) }
-    : refusalIssue(detail);
-}
-
-function refusalIssue(value: unknown) {
-  const issue = value as Record<string, unknown> | null;
-  const code = [issue?.code, issue?.status, issue?.type].find(
-    (item) => typeof item === "string" && codes.has(item),
-  );
-  const path = Array.isArray(issue?.loc)
-    ? issue.loc
-    : typeof issue?.param === "string"
-      ? issue.param.split(".")
-      : [];
-  const field = path.findLast((item: unknown) => typeof item === "string" && fields.has(item));
-  return { code: code ?? "unknown", field: field ?? "unknown" };
-}
-
-function isRetentionPlanRefusal(status: number, payload: unknown) {
-  if (status !== 401 && status !== 403) return false;
-  const { field, code } = refusalIssue((payload as { detail?: unknown } | null)?.detail);
-  if (
-    field === "zero_retention_mode" &&
-    (code === "feature_not_available" || code === "subscription_required")
-  )
-    return true;
-  const detail = voiceErrorDetail(payload).toLowerCase().replaceAll("_", " ");
-  return (
-    detail.includes("zero retention") &&
-    (detail.includes("plan") || detail.includes("enterprise") || detail.includes("tier"))
-  );
-}
-
 async function agentRequest(
   request: RealtimeVoiceSessionRequest,
   path: string,
   signal: AbortSignal,
   body?: ReturnType<typeof agentConfig>,
 ): Promise<{ agent_id?: unknown; signed_url?: unknown } | null> {
-  const response = await fetch(API + path, {
-    method: body ? "POST" : "GET",
-    headers: { "xi-api-key": request.apiKey, "content-type": "application/json" },
-    redirect: "error",
-    body: JSON.stringify(body),
-    signal,
-  }).catch(() => {
-    throw new VoiceProviderUnavailableError();
-  });
-  if (!response.ok) {
-    const payload = await readVoiceJson(response).catch(() => null);
-    getLogger().warn("ElevenLabs live request failed", {
+  try {
+    return await elevenAgentRequest(request.apiKey, path, {
       step: body ? "create" : "sign",
-      status: response.status,
-      ...refusalDetails(payload),
+      signal,
+      body,
     });
-    const error = voiceRequestError(response.status, "ElevenLabs", "starting a call", null);
-    const refused = error instanceof VoiceProviderRefusedError && error.status !== 429;
-    if (!refused && !(body && isRetentionPlanRefusal(response.status, payload))) throw error;
+  } catch (error) {
+    if (!(error instanceof ElevenAgentError)) throw error;
+    const { shown, status, payload } = error;
+    const refused = shown instanceof VoiceProviderRefusedError && shown.status !== 429;
+    if (!refused && !(body && isRetentionPlanRefusal(status, payload))) throw shown;
     const { default: catalog } = await import("@secondfire/i18n/secondfire-catalog", {
       with: { type: "json" },
     });
     const copy = catalog.it.qWe11E;
     throw new VoiceProviderRefusedError(
       callLanguage(request) === "it" ? copy.translation : copy.message,
-      response.status,
+      status,
     );
   }
-  return (await readVoiceJson(response, { requireValid: true })) as {
-    agent_id?: unknown;
-    signed_url?: unknown;
-  } | null;
 }
 
 async function removeAgent(apiKey: string, id: string) {
-  try {
-    const response = await fetch(`${API}/agents/${id}`, {
-      method: "DELETE",
-      redirect: "error",
-      headers: { "xi-api-key": apiKey },
-      signal: deadlineSignal(10_000),
-    });
-    await response.body?.cancel();
-    if (response.ok || response.status === 404) return;
-  } catch {
-    // A transport failure can contain credentials. Never forward the original error.
-  }
+  if (await deleteElevenAgent(apiKey, id, deadlineSignal(10_000))) return;
   getLogger().warn("Could not remove the temporary ElevenLabs voice agent");
 }
 
@@ -251,28 +137,13 @@ export async function openElevenLive(
     agentConfig(request),
   );
   const id = agent?.agent_id;
-  if (typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(id))
-    throw new VoiceProviderUnavailableError();
+  if (!isElevenAgentId(id)) throw new VoiceProviderUnavailableError();
   let removing: Promise<void> | undefined;
   const remove = () => (removing ??= removeAgent(apiKey, id));
   try {
     signal.throwIfAborted();
-    const signed = await agentRequest(
-      request,
-      `/conversation/get-signed-url?agent_id=${id}`,
-      deadlineSignal(15_000, signal),
-    );
-    const url = typeof signed?.signed_url === "string" ? URL.parse(signed.signed_url) : null;
-    if (
-      url?.origin !== "wss://api.elevenlabs.io" ||
-      url.pathname !== "/v1/convai/conversation" ||
-      url.username ||
-      url.password ||
-      url.searchParams.get("agent_id") !== id ||
-      !(url.searchParams.get("token") || url.searchParams.get("conversation_signature"))
-    ) {
-      throw new VoiceProviderUnavailableError();
-    }
+    const signed = await agentRequest(request, signedUrlPath(id), deadlineSignal(15_000, signal));
+    const url = conversationUrl(signed?.signed_url, id);
     let ready = false;
     let lastTurn = -1;
     let turn = 0;
