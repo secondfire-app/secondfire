@@ -78,6 +78,7 @@ import { scheduleHeldPendingSteering } from "../lifecycle/secondfire-pending-ste
 import { locationInputRefusal, refusal } from "../turn/tool-refusal.js";
 import { connectorReads, personalActionsInScope } from "./connector-reads.js";
 import { approvalBlock, notifyApproval } from "./freefall/card.js"; // SECONDFIRE: command-lab
+import { refuseUnshowable } from "./freefall/complete-card.js"; // SECONDFIRE: command-lab
 import * as mandatory from "./freefall/mandatory-actions.js"; // SECONDFIRE: command-lab
 import { refuseUnreadCall } from "./interrupted-actions/secondfire-interrupted-actions.js"; // SECONDFIRE: interrupted-actions
 import { writeReachesCommandControlFile } from "./run-file-links.js";
@@ -330,7 +331,9 @@ export async function gateToolCall(
   const macRead = await macReadGate(ctx, name, args, approvalResolved); // SECONDFIRE: mac-reads
   if (macRead) ({ args, effectRequest } = macRead); // SECONDFIRE: mac-reads
   // SECONDFIRE: command-lab
-  const mandatoryActions = mandatory.mandatoryActions(name, connectorTool, batch);
+  const mandatoryActions = mandatory.mandatoryActions(name, connectorTool, args, (action) =>
+    Boolean(declaredReadOnlyFor(action ?? approvalName) || vettedReadFor(action ?? approvalName)),
+  );
   const freefallOnce = mandatoryActions.length > 0;
   const freefallState = await freefallGate.forRequest(
     ctx,
@@ -755,7 +758,8 @@ export async function gateToolCall(
         if (current?.status === "waiting_input") {
           return { result: pauseForApproval(ctx) };
         }
-        return { result: await requestApproval(ctx, call, card) };
+        const unshowable = await refuseUnshowable(ctx, call, card); // SECONDFIRE: command-lab
+        return { result: unshowable ?? (await requestApproval(ctx, call, card)) }; // SECONDFIRE: command-lab
       }
     } else if (gate.action === "uncertain") {
       return {
@@ -773,7 +777,8 @@ export async function gateToolCall(
       if (freefall) await freefallGate.setFreefallRedirect(ctx, false); // SECONDFIRE: command-lab
     }
   } else if (needsApproval && applied) {
-    return { result: await requestApproval(ctx, call, card) };
+    const unshowable = await refuseUnshowable(ctx, call, card); // SECONDFIRE: command-lab
+    return { result: unshowable ?? (await requestApproval(ctx, call, card)) }; // SECONDFIRE: command-lab
   } else if ((call.bypassApproval || attachesScreenshot) && applied) {
     const early = await call.claimOrReturn("intended");
     if (early !== undefined) return { result: early, replayed: true };

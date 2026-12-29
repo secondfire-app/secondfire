@@ -2026,6 +2026,16 @@
       "message": "run an action Secondfire cannot identify",
       "context": "Mandatory confirmation",
       "translation": "run an action Secondfire cannot identify"
+    },
+    "B-bdFG": {
+      "message": "Allow these {count} actions?",
+      "context": "Mandatory confirmation",
+      "translation": "Allow these {count} actions?"
+    },
+    "8iQcKX": {
+      "message": "[Only the first {shown} of {total} characters are shown.]",
+      "context": "Mandatory confirmation",
+      "translation": "[Only the first {shown} of {total} characters are shown.]"
     }
   },
   "es": {
@@ -7110,6 +7120,16 @@
       "message": "run an action Secondfire cannot identify",
       "context": "Mandatory confirmation",
       "translation": "eseguire un’azione che Secondfire non riconosce"
+    },
+    "B-bdFG": {
+      "message": "Allow these {count} actions?",
+      "context": "Mandatory confirmation",
+      "translation": "Permettere queste {count} azioni?"
+    },
+    "8iQcKX": {
+      "message": "[Only the first {shown} of {total} characters are shown.]",
+      "context": "Mandatory confirmation",
+      "translation": "[Sono mostrati solo i primi {shown} caratteri su {total}.]"
     }
   },
   "ja": {

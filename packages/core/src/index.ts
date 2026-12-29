@@ -117,6 +117,7 @@ export * from "./computers/page-lists.js";
 export * from "./computers/page-source-feed.js";
 export * from "./computers/private-surface.js";
 export * from "./computers/screen-reconnect.js";
+export { COMMON_OPERATIONS, KNOWN_APPS } from "./computers/secondfire-app-operations.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-command-lease.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-delicate-names.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-freefall.js"; // SECONDFIRE: command-lab

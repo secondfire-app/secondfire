@@ -35,6 +35,16 @@ The table holds when `update-check.mjs` prints `Way back: open`. When it prints 
 
 **The list of migrations.** A migration that removes something marks itself with `-- deferred` and waits for a later update, so that the version before it still works. Without `RAKAZO_DEPLOYED_MIGRATIONS` it waits only once, and every start of the api runs the migrations: the second start removes the data. In 0.42.0 it is `20270313000000_drop_trial_model_picker`, and 0.41.0 cannot sign anybody in without that column. So the list of the version in use goes in the new environment file, where every later start finds it. The scripts refuse an environment file without it.
 
+**Confirmations that old permissions no longer cover.** From the version that adds [mandatory confirmations](mandatory-confirmations.md), every bot asks for a person's yes each time it sends an email or a Mac message, pays or refunds, asks for or forgets a secret, deletes mail, a memory or a skill, or removes an MCP server. This also holds with Pilot off, and in the connected mail and payment apps that the product knows. **Always allow** and **Never ask** no longer cover these actions. A routine that reaches one stops, tells its owner and waits, by default for 30 minutes. If nobody answers, the action is refused.
+
+Before you update:
+
+- List the routines and the other work without a person, such as webhooks, that send mail, delete mail or pay. Tell their owners, and decide who answers. Turn off those that nobody can follow.
+- Check that these people receive notifications, or that they open the product within the wait. `UNATTENDED_APPROVAL_EXPIRE_AFTER_MS` changes the wait, from one minute to 30 days.
+- Look for apps outside the list of that page, generic API calls and code written by the bot. They keep the ordinary permissions, so set **Always ask** on the connections that need it.
+
+Cards that already wait for an answer keep working. A permanent yes on one of them counts once for an app's action and is refused for the built-in actions above. After going back to an older version, the old permissions work again, because the update removes none.
+
 **Direct update from 0.44.1 to 0.47.0.** Use the actual migration list from the running image. On the active 0.44.1 line, 18 migrations run and six wait. The two additional deferred migrations preserve the old computer allowance grants and the earlier Pilot sign-in data until the return window closes. Keep the legacy AI decisions, routine triggers and tasks, and defer `20270320000002_secondfire_callback_rule` together with task retirement. The first upgrade verifies both legacy references to tasks before removing the new callback reference to runs and its unique index. The old and new writers share the instruction triggers. Confirm `Way back: open` on a copy before opening. If the check reports another change, stop and investigate it. In particular, a build with saved Pilot sign-ins but without the updated Pilot login key can report a change to `pilot_sign_ins`. Do not bypass the check.
 
 Before closing the return window, drain older writers and check for duplicate task IDs, unpaired tasks and invalid routine filters. The next update rebuilds the unique index while blocking writes to runs. The callback rule sorts after `20270320000002_backfill_run_instructions` and before `20270320000003_retire_tasks`, which validates it and removes the old table. After that, returning to 0.44.1 requires a restore. A fresh install runs the whole sequence and keeps the original schema.
@@ -88,7 +98,7 @@ The site closes without stopping bot computers. Chromium can remove temporary fi
 
 ## Prepare, with the site open
 
-1. Read the changelog between the two versions. Get the owner's approval for the window, and pause the image cleanup until the owner no longer needs the way back.
+1. Read the changelog between the two versions, and [what old permissions no longer cover](#until-when-you-can-go-back). Get the owner's approval for the window, and pause the image cleanup until the owner no longer needs the way back.
 2. Get the new version in its own checkout, and keep the one in use. Build the images from it, and pull the helper image:
 
    ```bash

@@ -1,4 +1,10 @@
-import { displayName } from "@secondfire/core";
+import type { MessageBlock } from "@secondfire/contracts";
+import {
+  approvalCardExpires,
+  displayName,
+  isSecondfirePilot,
+  unattendedApprovalExpireAfterMs,
+} from "@secondfire/core";
 import { freefallAccess, organizationPolicyForSpace } from "@secondfire/db";
 import type { ApprovalCardOptions } from "../../../approvals/approval-ask.js";
 import { approvalActionName, buildApprovalAskBlock } from "../../../approvals/approval-ask.js";
@@ -7,6 +13,8 @@ import { notifyRun } from "../../lifecycle/run-notifications.js";
 import { proposalNotice } from "../../lifecycle/secondfire-proposal-notice.js";
 import { warnOfEarlierActions } from "../interrupted-actions/secondfire-interrupted-actions.js";
 import type { ToolCall } from "../run-tool-gate.js";
+import { freefallExpiryMs } from "../secondfire-freefall-gate.js";
+import { completeCard } from "./complete-card.js";
 import { waitNote, withWaitNote } from "./mandatory-actions.js";
 
 export async function approvalBlock(ctx: RunContext, call: ToolCall, card: ApprovalCardOptions) {
@@ -15,19 +23,57 @@ export async function approvalBlock(ctx: RunContext, call: ToolCall, card: Appro
   const allowPermanentApprovals =
     (!card.onceOnly || card.freefallAllowAlways) &&
     (await organizationPolicyForSpace(ctx.deps.prisma, ctx.run.spaceId)).allowPermanentApprovals;
-  const block = buildApprovalAskBlock(
-    applied!.effect.id,
-    name,
-    name === "update_bot" && "previousInstructions" in args ? { ...args, botId: ctx.bot.id } : args,
-    ctx.secrets,
-    {
-      ...card,
-      freefallAllowAlways: card.freefallAllowAlways && allowPermanentApprovals,
-      onceOnly: card.onceOnly || !allowPermanentApprovals,
-    },
-  );
+  const shown =
+    name === "update_bot" && "previousInstructions" in args ? { ...args, botId: ctx.bot.id } : args;
+  const options = {
+    ...card,
+    freefallAllowAlways: card.freefallAllowAlways && allowPermanentApprovals,
+    onceOnly: card.onceOnly || !allowPermanentApprovals,
+  };
+  const block = await mandatoryBlock(ctx, call, options);
   const note = await waitNote(ctx, card.mandatoryActions);
-  return warnOfEarlierActions(ctx, applied!.effect.kind, withWaitNote(note, block));
+  return warnOfEarlierActions(
+    ctx,
+    applied!.effect.kind,
+    withWaitNote(
+      note,
+      stamped(
+        ctx,
+        card,
+        block ?? buildApprovalAskBlock(applied!.effect.id, name, shown, ctx.secrets, options),
+      ),
+    ),
+  );
+}
+
+async function mandatoryBlock(ctx: RunContext, call: ToolCall, options: ApprovalCardOptions) {
+  if (!options.mandatoryActions?.length) return;
+  const complete = await completeCard(ctx, call.applied!.effect.id, call, options);
+  if ("problem" in complete) throw new Error(`This card cannot be shown: ${complete.problem}`);
+  return complete.block;
+}
+
+/**
+ * Tells the apps to show a mandatory card whole, and the server until when an answer counts. A card
+ * without the stamp comes from an older version, which could offer a permanent yes to anything.
+ */
+function stamped(ctx: RunContext, card: ApprovalCardOptions, block: MessageBlock): MessageBlock {
+  if (!isSecondfirePilot() || block.kind !== "ask") return block;
+  const mandatory = Boolean(card.mandatoryActions?.length);
+  const wait =
+    freefallExpiryMs(card.freefallProposal) ??
+    (approvalCardExpires(ctx.run.trigger) ? unattendedApprovalExpireAfterMs() : undefined);
+  return {
+    ...block,
+    // Without a format the apps fold what follows the first line of a card about a site.
+    ...(mandatory && block.site && block.detail && !block.detailFormat
+      ? { detailFormat: "text" as const }
+      : {}),
+    secondfireGate: {
+      ...(mandatory ? { mandatory: true as const } : {}),
+      ...(wait === undefined ? {} : { expiresAt: Date.now() + wait }),
+    },
+  };
 }
 
 export async function notifyApproval(

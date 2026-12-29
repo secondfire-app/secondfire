@@ -1,5 +1,4 @@
 import type { ConnectorTool } from "@secondfire/adapter-kit";
-import { batchActions } from "@secondfire/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { composioSessionToolBatch } from "../../../providers/integration/composio/composio-batch.js";
 import { declaredRead } from "../../../routines/routine-watch.js";
@@ -50,17 +49,23 @@ it("trusts the server's own description of an outgoing email over the tool's nam
     source: "Mail",
     keys: { to: "to", subject: "subject", body: "body" },
   } as const;
-  expect(mandatoryActions("acme_dispatch", tool({ outgoingDraft }), undefined)).toEqual([
-    "send_email",
-  ]);
-  expect(mandatoryActions("acme_dispatch", tool({}), undefined)).toEqual([]);
+  expect(mandatoryActions("acme_dispatch", tool({ outgoingDraft }), {})).toEqual(["send_email"]);
+  expect(mandatoryActions("acme_dispatch", tool({}), {})).toEqual([]);
+});
+
+it("reads an operation from any of the names its tool carries", () => {
+  const route = { connectorId: "mcp", resourceId: "server-1", toolName: "get_message" };
+  const listed = tool({ name: "mcp__my_gmail__get_message_7", route });
+  expect(mandatoryActions(listed.name, listed, {})).toEqual([]);
+  const send = tool({ name: "mcp__my_gmail__x", route: { ...route, toolName: "send_message" } });
+  expect(mandatoryActions(send.name, send, {})).toEqual(["send_email"]);
 });
 
 it("names each kind once for a group and flags entries that name nothing", () => {
   const batch = composioSessionToolBatch("COMPOSIO_MULTI_EXECUTE_TOOL")!;
   const asked = (...slugs: (string | undefined)[]) => {
     const tools = slugs.map((tool_slug) => ({ tool_slug }));
-    return mandatoryActions("group", tool({ batch }), batchActions(batch, { tools }));
+    return mandatoryActions("group", tool({ batch }), { tools });
   };
   expect(asked("GMAIL_SEND_EMAIL", "OUTLOOK_SEND_EMAIL", "GMAIL_DELETE_MESSAGE")).toEqual([
     "send_email",

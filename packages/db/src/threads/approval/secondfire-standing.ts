@@ -6,6 +6,7 @@ import {
   matchesFreefallCard,
 } from "@secondfire/contracts";
 import {
+  approvalCardExpires,
   ClientError,
   freefallCompany,
   freefallOnceOnly,
@@ -13,6 +14,10 @@ import {
   isApprovalAskBlock,
   isFreefallEnabled,
   isRecord,
+  isSecondfirePilot,
+  toolAllowsStandingApproval,
+  toolRequiresApproval,
+  unattendedApprovalExpireAfterMs,
 } from "@secondfire/core";
 import {
   enrollment,
@@ -35,6 +40,7 @@ import {
 import { answerPilotWork, pilotCardOpen } from "../../computers/secondfire-pilot-work.js";
 import type { Prisma } from "../../database/client.js";
 import { accountPreferencesChangesScope, publishSpaceChange } from "../../spaces/space-changes.js";
+import { outgoingDraftAnswerWantsAlways } from "../outgoing-draft.js";
 import type { AnswerRunInput, PauseRunForInput } from "../thread-ask.js";
 
 export const runFields = {
@@ -48,6 +54,18 @@ export const runFields = {
 
 type Card = Extract<MessageBlock, { kind: "ask" }>;
 type Effect = Parameters<typeof saveTemporaryGrant>[3];
+
+/** Whether the card's time is over, which the job that closes the card may not have noticed yet. */
+function pastDeadline(card: Card, trigger: string, askedAt: Date | undefined): boolean {
+  if (!isSecondfirePilot()) return false;
+  if (card.secondfireGate) {
+    const { expiresAt } = card.secondfireGate;
+    return expiresAt !== undefined && Date.now() >= expiresAt;
+  }
+  // A card of an older version does not say when it ends, but its work does.
+  if (card.computerProposal || !askedAt || !approvalCardExpires(trigger)) return false;
+  return Date.now() >= askedAt.getTime() + unattendedApprovalExpireAfterMs();
+}
 
 // A card can outlive a change of computer or company. Check again in the
 // answer transaction, but always let the owner stop a stale proposal.
@@ -72,7 +90,22 @@ export function forAnswer(
     get saved() {
       return Boolean(temporary || actionKind || login);
     },
+    /**
+     * An older card could offer a permanent yes to an app's action without knowing what it does, so
+     * for an app that yes counts once. A tool of the product is judged by its name.
+     */
+    mayStand(tool: string | { path: string }) {
+      const name = typeof tool === "string" ? tool : tool.path;
+      return (
+        toolAllowsStandingApproval(name) &&
+        (!isSecondfirePilot() || Boolean(card.secondfireGate) || toolRequiresApproval(name, false))
+      );
+    },
     async valid(effect: Effect & { createdAt?: Date }) {
+      // The owner can still stop a proposal of the screen, which acts on nothing.
+      const stops = answer === "deny" && Boolean(computer);
+      if (!input.expired && !stops && pastDeadline(card, run.trigger, effect.createdAt))
+        return false;
       if (answer === "deny") return true;
       // A card asked under an earlier Pilot activation grants nothing. The lock
       // keeps the activation until this answer commits.
@@ -84,7 +117,11 @@ export function forAnswer(
         )
           return false;
       }
-      if (sensitive && answer !== "allow") return false;
+      // "Send" on an editable email carries the text the person saw, and says when it is for good.
+      const once = card.outgoingDraft
+        ? !outgoingDraftAnswerWantsAlways(answer)
+        : answer === "allow";
+      if (sensitive && !once) return false;
       // Pilot works for the person who asked, so nobody else gives it the bot's screen.
       const { request } = effect;
       if (effect.kind === "pilot_work") {

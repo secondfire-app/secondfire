@@ -3,7 +3,12 @@ import type { ActionApprovalRule } from "@secondfire/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mcpToolFields } from "../../integrations/mcp-tool-metadata.js";
 
-type Card = { actions: { id: string }[]; detail?: string };
+type Card = {
+  text: string;
+  actions: { id: string }[];
+  detail?: string;
+  secondfireGate?: { mandatory?: true; expiresAt?: number };
+};
 type MandatoryFixture = (options: {
   name: string;
   route?: ConnectorTool["route"];
@@ -21,6 +26,7 @@ type MandatoryFixture = (options: {
   setCalls(calls: { args: Record<string, unknown>; executionId: string }[]): void;
   run(): Promise<void>;
   effects: { status: string }[];
+  results: unknown[];
   execute: { mock: { calls: unknown[] } };
   pauseRunForInput: { mock: { calls: unknown[] } };
   prisma: {
@@ -70,10 +76,12 @@ const DELICATE = [
     args: group("GMAIL_FETCH_EMAILS", "GMAIL_SEND_EMAIL"),
   },
   {
-    label: "a group that hides what it runs",
-    name: BATCH,
-    batch: shape,
-    args: { tools: JSON.stringify(group("GMAIL_SEND_EMAIL").tools) },
+    label: "an operation of a known app that no list names",
+    name: "stripe_api_write",
+    route: { connectorId: "mcp", resourceId: "server-1", toolName: "stripe_api_write" },
+    fields: mcp("stripe_api_write", "https://mcp.stripe.com"),
+    readOnly: false,
+    args: { path: "/v1/anything" },
   },
 ];
 
@@ -133,6 +141,11 @@ export function mandatoryActionTests(fixture: MandatoryFixture) {
             declaredReads: ["GMAIL_FETCH_EMAILS"],
             args: group("GMAIL_FETCH_EMAILS"),
           },
+          {
+            name: "stripe_something_new",
+            fields: { ...mcp("stripe_something_new", "https://mcp.stripe.com"), readOnly: true },
+            args: {},
+          },
         ];
         for (const { args, ...tool } of reads) {
           const f = start(place, { ...tool, skipApprovals: true });
@@ -142,6 +155,121 @@ export function mandatoryActionTests(fixture: MandatoryFixture) {
           expect(f.execute).toHaveBeenCalledOnce();
         }
       });
+    });
+
+    const addresses = (count: number, domain = "example.test") =>
+      Array.from({ length: count }, (_, index) => `person-${index}@${domain}`);
+    const send = (args: Record<string, unknown>) => ({
+      tool_slug: "GMAIL_REPLY_TO_THREAD",
+      arguments: args,
+    });
+    const ask = async (tools: unknown, options: Partial<Parameters<MandatoryFixture>[0]> = {}) => {
+      const f = fixture({ name: BATCH, batch: shape, skipApprovals: true, ...options });
+      f.setCalls([{ args: { tools }, executionId: "call-1" }]);
+      await f.run();
+      expect(f.execute).not.toHaveBeenCalled();
+      return f;
+    };
+
+    it.each([
+      [
+        "71 actions with a payment last",
+        [
+          ...Array.from({ length: 70 }, (_, index) => ({
+            tool_slug: "GOOGLECALENDAR_CREATE_EVENT",
+            arguments: { title: `Appointment number ${index}`, room: "A long enough room name" },
+          })),
+          { tool_slug: "STRIPE_CREATE_REFUND", arguments: { charge: "ch_1", amount: 900 } },
+        ],
+        /too large/,
+      ],
+      [
+        "a long list in the first of two actions",
+        [send({ to: addresses(400), body: "Hello" }), send({ to: ["last@example.test"] })],
+        /too large/,
+      ],
+      ["an entry without a name", [send({}), { arguments: {} }], /does not name an action/],
+      ["an entry with a name nobody can read", [{ tool_slug: "…" }], /does not name an action/],
+      ["entries it cannot read", JSON.stringify([send({})]), /does not name an action/],
+      [
+        "a group inside the group",
+        [{ tool_slug: BATCH, arguments: { tools: [send({})] } }],
+        /runs another group/,
+      ],
+      [
+        "a group hidden in the arguments",
+        [{ tool_slug: "ANY_WRAPPER", arguments: JSON.stringify({ calls: [{ path: "a.b" }] }) }],
+        /runs another group/,
+      ],
+      ["arguments it cannot read", [{ ...send({}), arguments: "to: ann" }], /cannot be shown/],
+      ["an email in one encoded field", [send({ raw: "VG86IGFubg==" })], /cannot be shown/],
+    ])("refuses a group with %s and asks nobody", async (_, tools, reason) => {
+      const f = await ask(tools);
+      expect(f.pauseRunForInput).not.toHaveBeenCalled();
+      expect(f.results).toEqual([{ error: expect.stringMatching(reason) }]);
+      // It counts as no denial, so the bot can send the same work in smaller requests.
+      expect(f.effects.map(({ status }) => status)).toEqual(["completed"]);
+      f.setCalls([
+        { args: { tools: [send({ to: ["last@example.test"] })] }, executionId: "call-2" },
+      ]);
+      await f.run();
+      expect(cards(f)).toHaveLength(1);
+    });
+
+    it("refuses a single action whose recipients do not fit", async () => {
+      const f = fixture({ name: "gmail-reply-to-thread", skipApprovals: true });
+      f.setCalls([{ args: { to: addresses(400) }, executionId: "call-1" }]);
+      await f.run();
+      expect(f.pauseRunForInput).not.toHaveBeenCalled();
+      expect(f.results).toEqual([{ error: expect.stringMatching(/too large/) }]);
+    });
+
+    it("shows every action whole and says how much of a long text it shows", async () => {
+      const to = addresses(30);
+      const f = await ask([
+        send({ to, subject: "Offer", body: "word ".repeat(2_000) }),
+        { tool_slug: "GMAIL_DELETE_MESSAGE", arguments: { message_id: "message-9" } },
+        { tool_slug: "STRIPE_CREATE_REFUND", arguments: { charge: "ch_1", amount: 900 } },
+      ]);
+      const [card] = cards(f);
+      for (const shown of [to.join(", "), "Offer", "message-9", "ch_1", "900"])
+        expect(card!.detail).toContain(shown);
+      expect(card!.detail).toContain("[Only the first 1000 of 10000 characters are shown.]");
+      expect(card!.detail!.length).toBeLessThanOrEqual(4_000);
+      expect(card!.detail).not.toContain("…");
+      expect(card!.secondfireGate).toEqual({ mandatory: true });
+    });
+
+    it("counts the actions when their names make too long a title", async () => {
+      const f = await ask(
+        Array.from({ length: 30 }, (_, index) => ({
+          tool_slug: `GMAIL_SEND_EMAIL_TO_CUSTOMER_${index}`,
+          arguments: { to: `person-${index}@example.test` },
+        })),
+      );
+      expect(cards(f)[0]!.text).toBe("Allow these 30 actions?");
+      for (const address of addresses(30)) expect(cards(f)[0]!.detail).toContain(address);
+    });
+
+    it("says on the card until when an answer counts", async () => {
+      vi.stubEnv("UNATTENDED_APPROVAL_EXPIRE_AFTER_MS", "60000");
+      const f = await ask([send({ to: ["ann@example.test"] })], {
+        trigger: "routine",
+        routineId: "routine-1",
+      });
+      const left = cards(f)[0]!.secondfireGate!.expiresAt! - Date.now();
+      expect(left).toBeGreaterThan(0);
+      expect(left).toBeLessThanOrEqual(60_000);
+    });
+
+    it("keeps the original cards without Secondfire", async () => {
+      vi.stubEnv("SECONDFIRE_PILOT", "");
+      const tools = [send({ to: addresses(400) }), { arguments: {} }];
+      const f = await ask(tools, { skipApprovals: false });
+      const [card] = cards(f);
+      expect(card!.text).toContain("…");
+      expect(card!.detail).toHaveLength(4_001);
+      expect(card).not.toHaveProperty("secondfireGate");
     });
 
     it("runs once after a yes, then asks again", async () => {

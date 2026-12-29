@@ -104,6 +104,11 @@ export function buildApprovalAskBlock(...input: Parameters<typeof approvalAskBlo
   };
 }
 
+// SECONDFIRE: command-lab
+// `completeCard` shows a mandatory confirmation whole or refuses it.
+const cardText = (options?: ApprovalCardOptions) =>
+  options?.mandatoryActions?.length ? (value: string, _max: number) => value : truncate;
+
 function approvalAskBlock(
   effectId: string,
   toolName: string,
@@ -112,6 +117,7 @@ function approvalAskBlock(
   options?: ApprovalCardOptions,
 ): Extract<MessageBlock, { kind: "ask" }> {
   if (options?.ownCard) return options.ownCard(effectId); // SECONDFIRE: gmail-send
+  const truncate = cardText(options); // SECONDFIRE: command-lab
   const onceOnly = !toolAllowsStandingApproval(toolName) || Boolean(options?.onceOnly);
   if (toolName === "send_email" && options?.emailPreview) {
     const { blocked, to, cc, subject, text } = options.emailPreview;

@@ -1,16 +1,18 @@
 import type { ConnectorTool } from "@secondfire/adapter-kit";
 import type { MessageBlock } from "@secondfire/contracts";
-import type { batchActions, MandatoryAppAction } from "@secondfire/core";
+import type { MandatoryAppAction } from "@secondfire/core";
 import {
   approvalCardExpires,
   freefallOnceOnly,
   isSecondfirePilot,
-  mandatoryAppAction,
   mcpCatalogApp,
   unattendedApprovalExpireAfterMs,
 } from "@secondfire/core";
 import { messagesFor } from "../../../mcp/secondfire-gmail.js";
 import type { RunContext } from "../../assembly/run-context.js";
+import type { UnlistedAction } from "./app-operations.js";
+import { appAction } from "./app-operations.js";
+import { groupEntries, unclearGroup } from "./groups.js";
 
 const mcpApp = Symbol("App at an MCP address");
 
@@ -25,41 +27,55 @@ function toolApp(tool: Partial<ConnectorTool>): string | undefined {
   return typeof app === "string" ? app : tool.route?.resourceId;
 }
 
-function appActions(tool: Partial<ConnectorTool>): MandatoryAppAction[] {
-  const app = toolApp(tool);
-  const names = [tool.name, tool.providerName, tool.previousName, tool.route?.toolName];
-  const found = names.flatMap((name) => (name && mandatoryAppAction(name, app)) || []);
+type Action = MandatoryAppAction | UnlistedAction;
+
+/** One tool can carry several names; the one a list knows says what it does. */
+function toolActions(
+  tool: Partial<ConnectorTool>,
+  call: { args?: unknown; readOnly?: boolean },
+): Action[] {
   // The server builds this only for a tool that sends the email it describes.
-  return tool.outgoingDraft?.kind === "email" ? ["send_email", ...found] : found;
+  if (tool.outgoingDraft?.kind === "email") return ["send_email"];
+  // A connected server's own name can say which app it is.
+  const server = /(?:^|\.)mcp__(.+?)__/i.exec(tool.name ?? "")?.[1];
+  const app = [toolApp(tool), server].filter(Boolean).join(" ");
+  const names = [tool.route?.toolName, tool.providerName, tool.name, tool.previousName];
+  const found = names.flatMap((name) => (name ? [appAction(name, app, call)] : []));
+  const sure = found.filter((action) => action && action !== "unlisted");
+  if (sure.length) return sure as Action[];
+  return found.length && found.every((action) => action === "unlisted") ? ["unlisted"] : [];
 }
 
 /**
  * The confirmations this call needs from a person in every mode: a built-in by its name, an app
- * action by what it does, and a group by each action it runs. A group with an entry that names no
- * action can hide one of them, so it needs its own.
+ * action by what it does, and a group by each action it runs. `isRead` tells whether an action, or
+ * the tool itself, is declared a read. A group nobody can be asked about is "unidentified": the
+ * gate refuses it once it reaches the card.
  */
 export function mandatoryActions(
   name: string,
   tool: ConnectorTool | undefined,
-  batch: ReturnType<typeof batchActions> | undefined,
+  args: Record<string, unknown>,
+  isRead: (action?: string) => boolean = () => tool?.readOnly === true,
 ): readonly string[] {
   if (!isSecondfirePilot()) return [];
   if (freefallOnceOnly(name)) return [name];
   if (!tool) return [];
-  if (!batch) return [...new Set(appActions(tool))];
-  const app = toolApp(tool);
-  const drafts = tool.batch?.outgoingDrafts ?? {};
-  const found = batch.actions.flatMap((action) =>
+  const { batch } = tool;
+  if (!batch) return [...new Set(toolActions(tool, { args, readOnly: isRead() }))];
+  if (unclearGroup(name, batch, args)) return ["unidentified"];
+  const drafts = batch.outgoingDrafts ?? {};
+  const found = groupEntries(batch, args).flatMap(({ action, args: own }) =>
     Object.hasOwn(drafts, action) && drafts[action]!.kind === "email"
       ? "send_email"
-      : (mandatoryAppAction(action, app) ?? []),
+      : (appAction(action, toolApp(tool), { args: own, readOnly: isRead(action) }) ?? []),
   );
-  return [...new Set(batch.complete ? found : [...found, "unidentified"])];
+  return [...new Set(found)];
 }
 
 /** A page or a routine check runs its tool without asking, so it can never use one of these. */
 export function runsOnlyWithConsent(tool: ConnectorTool): boolean {
-  return isSecondfirePilot() && appActions(tool).length > 0;
+  return isSecondfirePilot() && toolActions(tool, { readOnly: tool.readOnly }).length > 0;
 }
 
 /** Message ids of what a person is asked for, in `packages/i18n/secondfire/messages.json`. */
@@ -74,7 +90,7 @@ const ASKED = {
   forget_memory: "fHMD7D",
   skill_delete: "iKFLDZ",
   remove_mcp_server: "Qm7qrR",
-  unidentified: "ma0dHj",
+  unlisted: "ma0dHj",
 } as const;
 
 /**

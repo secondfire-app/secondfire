@@ -68,7 +68,7 @@ function detailPreClassName(
 /**
  * Renders an AskCard's detail inline without an internal vertical scroll box that clips lines
  * on macOS/web. Very long details collapse on a clean line boundary behind an explicit "Show all"
- * / "Show less" button, except computer proposals which always render in full.
+ * / "Show less" button, except computer proposals and mandatory confirmations, which always render in full.
  */
 export function SecondfireAskDetail({
   detail,

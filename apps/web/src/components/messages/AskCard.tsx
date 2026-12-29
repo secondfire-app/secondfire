@@ -631,7 +631,7 @@ function PromptAskCard({
           detailFormat={block.detailFormat}
           markdown={askDetailIsMarkdown(block)}
           compact={compactDetail}
-          neverCollapse={Boolean(block.computerProposal)}
+          neverCollapse={Boolean(block.computerProposal || block.secondfireGate?.mandatory)}
         />
       ) : null}
       {/* SECONDFIRE: look */}
