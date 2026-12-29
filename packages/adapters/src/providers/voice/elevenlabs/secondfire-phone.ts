@@ -29,8 +29,12 @@ const LAST_WORDS_OVER_INTRODUCTION_MS = 4_000;
 const INTRODUCTION_TRIES = 3;
 /** How long the service has to answer by itself what was said over the introduction. */
 const OWN_ANSWER_MS = 1_500;
+/** What shows that the service took up what was said. The end of a reply alone does not. */
+const ANSWERS = new Set(["audio", "agent_response", "client_tool_call"]);
 /** Sound from the other person kept while the conversation opens again. */
 const BACKLOG_FRAMES = 1_000;
+/** Of that, what was said to a conversation that was given up before it wrote it down. */
+const UNHEARD_FRAMES = 500;
 const TRAILING_SILENCE = Buffer.alloc(BYTES_PER_MS * 1_000, 0xff).toString("base64");
 
 interface PhoneEvent {
@@ -103,6 +107,8 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
   private introduction?: Introduction;
   /** Set while the conversation opens again. */
   private backlog?: string[];
+  /** Sound over the introduction, from the first voice, that has not become words yet. */
+  private unheard: string[] = [];
   private closed = false;
   failure?: string;
 
@@ -248,7 +254,7 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
     this.tools.clear();
     this.cut = this.lastTurn = -1;
     this.playingUntil = 0;
-    this.backlog = [];
+    this.backlog = [...this.unheard];
     this.request.onEvent({ type: "speech_started", itemId: randomUUID() });
     const old = this.handle;
     this.handle = undefined;
@@ -276,12 +282,13 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
     const introduction = this.introduction;
     if (introduction?.sent === undefined || introduction.sent !== text) return;
     this.introduction = undefined;
+    this.unheard = [];
     this.playingUntil = 0;
     this.answerBy = Date.now() + ANSWER_MS;
     const { later, missed, said } = introduction;
     for (const event of later) this.receive(event);
     if (missed.length) this.recap([...missed, ...said]);
-    else if (said.length && !later.length)
+    else if (said.length && !later.some(({ type }) => type && ANSWERS.has(type)))
       this.recapTimer = setTimeout(() => this.recap(said), OWN_ANSWER_MS);
     this.deliver();
   }
@@ -363,9 +370,11 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
       this.lastTurn = line.event_id;
     }
     clearTimeout(this.recapTimer);
-    if (this.introduction) this.introduction.said.push(text);
-    // A short "yes" over a reply leaves it playing, so it must not clear the line either.
-    else if (Date.now() >= this.playingUntil) {
+    if (this.introduction) {
+      this.introduction.said.push(text);
+      this.unheard = [];
+    } else if (Date.now() >= this.playingUntil) {
+      // A short "yes" over a reply leaves it playing, so it must not clear the line either.
       this.settle();
       if (!this.speech?.told) this.tellSpeech();
     }
@@ -420,7 +429,12 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
     } else if (!this.handle?.send({ user_audio_chunk: payload }, { dropIfBackedUp: !replay }))
       return false;
     const frame = Buffer.from(payload, "base64");
-    if (mulawLoudness(frame) >= VOICE_LEVEL) {
+    const voiced = mulawLoudness(frame) >= VOICE_LEVEL;
+    if (this.introduction && (voiced || this.unheard.length)) {
+      this.unheard.push(payload);
+      if (this.unheard.length > UNHEARD_FRAMES) this.unheard.shift();
+    }
+    if (voiced) {
       const at = this.heardBytes / BYTES_PER_MS;
       if (!this.speech && at - this.lastVoice >= WORD_GAP_MS)
         this.speech = { id: randomUUID(), startMs: Math.round(at), told: false };

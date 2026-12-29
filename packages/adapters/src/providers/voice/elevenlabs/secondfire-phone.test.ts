@@ -357,6 +357,29 @@ describe("before the introduction has been heard", () => {
     expect(call.of("audio")).toHaveLength(before + 1);
   });
 
+  it("answers what was said over it when the service only ends its own reply", async () => {
+    const call = await opened();
+    call.line.transcript("Chi parla?");
+    await introduced(call);
+    call.line.send({
+      type: "agent_response_complete",
+      agent_response_complete_event: { event_id: 1 },
+    });
+    // Another round trip, so that the end of the reply has arrived.
+    call.line.transcript("Pronto?");
+    await vi.waitFor(() =>
+      expect(call.of("transcript")).toContainEqual(expect.objectContaining({ text: "Pronto?" })),
+    );
+    call.session.played!(opening.text);
+    await vi.waitFor(
+      () =>
+        expect(call.line.frames).toContainEqual(
+          expect.objectContaining({ text: expect.stringContaining('"Chi parla?"') }),
+        ),
+      { timeout: 3_000 },
+    );
+  });
+
   it("obeys a request never to be called again at once", async () => {
     const call = await opened();
     call.calls("stop_callbacks", "stop", {});
