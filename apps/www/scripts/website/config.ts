@@ -8,6 +8,7 @@ import type { AstroIntegration } from "astro";
 import { defineConfig } from "astro/config";
 import { BRAND_LOGOS, WORDMARK_SVG_PATH } from "../../src/brand";
 import { SITE_URL } from "../../src/site";
+import { appFiles, checkAppFiles } from "./app-files";
 import { legacySite } from "./edition";
 
 export function website(port: number) {
@@ -18,6 +19,7 @@ export function website(port: number) {
     BRAND_LOGOS[1].file.slice(1),
     "secondfire/favicon.svg",
     "secondfire/og-image.png",
+    ...appFiles,
   ]);
   return defineConfig({
     site: SITE_URL,
@@ -34,7 +36,10 @@ export function website(port: number) {
           "astro:server:setup": ({ server }) => {
             server.middlewares.use(art.serve);
           },
-          "astro:build:done": ({ dir }) => art.publish(fileURLToPath(dir), files),
+          "astro:build:done": async ({ dir }) => {
+            await art.publish(fileURLToPath(dir), files);
+            checkAppFiles(dir);
+          },
         },
       },
     ],

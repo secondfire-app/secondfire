@@ -52,6 +52,7 @@ export function OnboardingPage() {
     void Promise.all([rpc.me(undefined, { signal }), loadCatalog()])
       .then(([me]) => {
         if (signal.aborted) return;
+        if (me.webAliasRestricted) return openApp(); // SECONDFIRE: web-alias-access
         setBillingEnabled(me.billingEnabled);
         setStarterCredits(Boolean(me.starterCredits));
         const next = me.needsModel || me.starterCredits ? "model" : "bot";
@@ -114,6 +115,19 @@ export function OnboardingPage() {
     );
   }
 
+  function openApp(botId?: string | null) {
+    // SECONDFIRE: practices
+    const practice = practiceInviteDestination(
+      new URLSearchParams(currentSearch.current).get("next"),
+    );
+    navigate(
+      practice ?? {
+        pathname: botId ? `/app/${botId}` : "/app",
+        search: linkedPlanSearch(currentSearch.current),
+      },
+    );
+  }
+
   async function createFirstBot() {
     if (createStartedRef.current) return;
     createStartedRef.current = true;
@@ -122,16 +136,7 @@ export function OnboardingPage() {
       // The server creates and greets Chief only in a Space that never held a chat; otherwise
       // the app shows the Space as it is.
       const { botId } = await rpc.onboarding.firstBot();
-      // SECONDFIRE: practices
-      const practice = practiceInviteDestination(
-        new URLSearchParams(currentSearch.current).get("next"),
-      );
-      navigate(
-        practice ?? {
-          pathname: botId ? `/app/${botId}` : "/app",
-          search: linkedPlanSearch(currentSearch.current),
-        },
-      );
+      openApp(botId); // SECONDFIRE: web-alias-access
     } catch (err) {
       createStartedRef.current = false;
       setError(errorText(err, t`Could not create your bot`));
