@@ -23,3 +23,22 @@ test("the public front door serves every page of the website, with and without t
     .filter((page) => !open.includes(page));
   assert.deepEqual(missing, [], "Add the pages to @public in infra/secondfire-app/Caddyfile");
 });
+
+test("the public front door serves the files the app loads outside its bundle", () => {
+  const read = (file) => readFileSync(new URL(file, root), "utf8");
+  const door = read("infra/secondfire-app/Caddyfile");
+  const open = door.match(/^\s*@app path (.+)$/m)[1].split(/\s+/);
+  const files = [
+    ...read("apps/web/index.html").matchAll(/(?:rel="manifest" href|<script src)="([^"]+)"/g),
+    ...read("packages/contracts/src/clients/content-security-policy.ts").matchAll(
+      /_VIEWER_PATH = "([^"]+)"/g,
+    ),
+  ].map(([, file]) => file);
+  assert.equal(files.length, 4);
+  assert.deepEqual(
+    files.filter((file) => !open.includes(file)),
+    [],
+    "Add the files to @app in infra/secondfire-app/Caddyfile",
+  );
+  assert.ok(!open.includes("/sw.js"), "/sw.js would also control the public pages");
+});

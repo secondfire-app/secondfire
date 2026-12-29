@@ -746,18 +746,18 @@ export function isWebAliasHttpPathAllowed(
   ) {
     return true;
   }
-  // Confined Pratiche & shell bootstrap read/send endpoints (excluding async chat-queue and out-of-scope writes)
+  // Client settings, confined Pratiche & shell bootstrap read/send endpoints (excluding async chat-queue and out-of-scope writes)
   if (
     upper === "GET" &&
-    (pathname === "/api/secondfire/appearance" ||
+    (pathname === "/api/monitoring/config" ||
+      pathname === "/api/secondfire/appearance" ||
       pathname === "/api/secondfire/menu" ||
       pathname === "/api/secondfire/workspace" ||
       pathname === "/api/secondfire/chats" ||
       pathname === "/api/secondfire/projects" ||
       pathname === "/api/secondfire/teams" ||
       pathname === "/api/secondfire/sources" ||
-      /^\/api\/secondfire\/chats\/[^/]+$/.test(pathname) ||
-      /^\/api\/secondfire\/chats\/[^/]+\/messages$/.test(pathname) ||
+      /^\/api\/secondfire\/chats\/[^/]+(?:\/messages)?$/.test(pathname) ||
       /^\/api\/secondfire\/source-versions\/[^/]+$/.test(pathname))
   ) {
     return true;

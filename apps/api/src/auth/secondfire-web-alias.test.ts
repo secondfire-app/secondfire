@@ -26,6 +26,7 @@ import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
 import { createRouter as buildRouter } from "../router-test-support.js";
 import { handleRpcError } from "../rpc-errors.js";
+import { monitoringRoutes } from "../telemetry/monitoring.js";
 import { mountAuthCapabilities } from "./auth-capabilities.js";
 import { requestSessions } from "./request-session.js";
 import {
@@ -201,6 +202,7 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
       billing: undefined,
       prisma: {} as never,
     });
+    app.route("/", monitoringRoutes(undefined));
     app.get("/api/shared-pages/:token", (c) => c.json({ ok: true }));
     app.get("/api/account/export", (c) => c.json({ ok: true }));
     app.post("/api/v1/bots/:botId/tasks", (c) => c.json({ ok: true }));
@@ -243,6 +245,13 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
       emailCode: true,
       passkeyRpId: "canonical.example.test",
     });
+
+    // The desktop app reads this without an Origin, and stops asking once it is answered.
+    const monitoring = await app.request("/api/monitoring/config", {
+      headers: { "x-forwarded-host": "alias.example.test", host: "api:3001" },
+    });
+    expect(monitoring.status).toBe(200);
+    await expect(monitoring.json()).resolves.toEqual({ dsn: null });
 
     // Excluded surfaces (including async chat queue) denied on alias, open on canonical
     for (const [method, path] of [

@@ -31,7 +31,13 @@
             file_server
         }
 
-        @app path /app /app/* /sign-in /sign-in/email /forgot-password /reset-password /join/* /invite/* /mcp/oauth/callback /assets/* /api/* /rpc/* /computer-screen/* /novnc/* /downloads/desktop/* /downloads/mobile/*
+        # Addresses people guess. The query is dropped, so no code or token travels with it.
+        @signIn path /login /login/ /signin /signin/ /setup /setup/
+        redir @signIn /sign-in 302
+
+        # Each address is listed only when the app on this host uses it. /sw.js stays out: its scope
+        # is the whole host, so it would also control the public pages and cache "/" as the app.
+        @app path /app /app/* /sign-in /sign-in/email /forgot-password /reset-password /onboarding /onboarding/* /join/* /invite/* /mcp/oauth/callback /assets/* /avatar-custom/* /theme.js /instance-theme.css /site.webmanifest /build-id /html-viewer.html /mcp-app-viewer.html /web-push/worker.js /api/* /rpc/* /computer-screen/* /novnc/* /downloads/desktop/* /downloads/mobile/*
         handle @app {
             reverse_proxy stack-caddy:5173 {
                 header_up Host secondfire.app

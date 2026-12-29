@@ -36,11 +36,23 @@ const files = ["/_astro/a.css", "/fonts/a.woff2", "/secondfire/a.svg"].concat([
 const app = ["/app", "/app/chat", "/sign-in", "/sign-in/email", "/forgot-password"].concat(
   ["/reset-password", "/join/a", "/invite/a", "/mcp/oauth/callback", "/assets/a.js", "/api/a"],
   ["/rpc/a", "/computer-screen/a", "/novnc/a", "/downloads/desktop/a", "/downloads/mobile/a"],
+  ["/onboarding", "/onboarding/model", "/onboarding/a.webp", "/avatar-custom/a.webp"],
+  ["/theme.js", "/instance-theme.css", "/site.webmanifest", "/build-id"],
+  ["/html-viewer.html", "/mcp-app-viewer.html", "/web-push/worker.js"],
 );
+const signIn = ["/login", "/login/", "/signin", "/signin/", "/setup", "/setup/"];
 const closed = ["/integrations/callback", "/computers/sign-in/callback"].concat([
   "/messaging/slack/callback",
   "/sso/callback",
   "/internal/health",
+  // Its scope is the whole host, so it would control the public pages too.
+  "/sw.js",
+  // Closed on purpose: sign-up, administration, public links and what this host does not offer.
+  ...["/sign-up", "/admin", "/admin/access", "/p/a", "/page/a", "/review", "/redeem/a"],
+  ...["/integrations/setup", "/account/export", "/account/import"],
+  // Files this build does not use, and neighbors of the open ones.
+  ...["/app-icons/a.webp", "/icon-192.png", "/instance-theme/font/0.woff2", "/web-push/a"],
+  ...["/html-viewer.html/a", "/theme.js.map", "/onboarding-a", "/login/a", "/setup/a"],
   "/health",
   "/other",
 ]);
@@ -102,13 +114,17 @@ try {
   for (const url of ["/", "/prezzi/"])
     assert.equal((await ask(url, { method: "POST" })).status, 405, url);
   for (const url of app) assert.equal((await ask(url)).body, `app secondfire.app ${url}`, url);
+  for (const url of signIn) {
+    const { status, location } = await ask(`${url}?next=%2F%2Fexample.com&token=a`);
+    assert.deepEqual({ status, location }, { status: 302, location: "/sign-in" }, url);
+  }
   for (const url of [...closed, "/private.txt"]) assert.equal((await ask(url)).status, 404, url);
   assert.equal(
     (await ask("/sso/callback", { host: "doctorbed.secondfire.app" })).body,
     "app doctorbed.secondfire.app /sso/callback",
   );
   assert.equal((await ask("/", { host: "example.com" })).status, 404);
-  const asked = pages.length * 2 - 1 + files.length + app.length + closed.length;
+  const asked = pages.length * 2 - 1 + files.length + app.length + signIn.length + closed.length;
   console.log(`The front door answers as it must on ${asked} paths.`);
 } finally {
   for (const args of [

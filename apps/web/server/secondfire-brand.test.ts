@@ -25,9 +25,9 @@ it.each(["ico", "png"])("rejects a missing or ambiguous %s favicon", (extension)
 });
 
 it("keeps the installed web app identity while serving separate full-bleed maskable icons", () => {
-  const { id, scope, start_url } = webManifest();
+  const { id, scope } = webManifest();
   const manifest = secondfireManifest();
-  expect(manifest).toMatchObject({ id, scope, start_url });
+  expect(manifest).toMatchObject({ id, scope, start_url: "/app" });
   const urls = new Set<string>();
   for (const { src, sizes, purpose } of manifest.icons) {
     const png = readFileSync(
