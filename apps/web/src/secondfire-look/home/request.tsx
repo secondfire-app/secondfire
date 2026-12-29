@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import type { Bot, DashboardCardItem, HomeMail } from "@secondfire/contracts";
-import { hasReversingMarks } from "@secondfire/core";
+import { askHasReversingMarks, showReversingMarksIn } from "@secondfire/core";
 import type { CardSubject } from "@secondfire/i18n/secondfire-home";
 import { cardAction, cardSubject, cardTitle, waitText } from "@secondfire/i18n/secondfire-home";
 import { spaceLabel } from "@secondfire/secondfire-brand/look";
@@ -135,7 +135,8 @@ type RequestProps = {
   alone?: boolean;
 };
 
-function about(card: DashboardCardItem, mail: HomeMail | null): CardSubject | null {
+function about(card: DashboardCardItem, stored: HomeMail | null): CardSubject | null {
+  const mail = showReversingMarksIn(stored); // SECONDFIRE: reversing-marks
   return mail
     ? { kind: "email", title: mail.subject, detail: mail.to, text: mail.body }
     : cardSubject(card.block);
@@ -194,12 +195,14 @@ function Summary({
   spaceName,
   own = false,
   alone = false,
-  mail,
+  mail: stored, // SECONDFIRE: reversing-marks
 }: RequestProps & { mail: HomeMail | null }) {
-  const subject = about(card, mail);
+  const mail = showReversingMarksIn(stored); // SECONDFIRE: reversing-marks
+  const subject = about(card, stored);
   return (
-    <article className={cn("look-ask", alone && "look-ask-alone")}>
-      <ReversingMarksNotice show={hasReversingMarks([mail, card.title, card.block])} />
+    // SECONDFIRE: reversing-marks
+    <article className={cn("look-ask", alone && "look-ask-alone")} data-marks-scope="">
+      <ReversingMarksNotice show={askHasReversingMarks([stored, card.title, card.block])} />
       {alone ? null : (
         <RequestFace card={card} subject={subject}>
           <BotFace bot={bot} size={28} activity="waiting" />
@@ -245,7 +248,8 @@ function Summary({
         </p>
       ) : null}
       {mail ? (
-        <MailFiles key={`files-${card.id}`} mail={mail} card={card} />
+        // SECONDFIRE: reversing-marks
+        <MailFiles key={`files-${card.id}`} mail={stored!} card={card} />
       ) : subject ? (
         <Subject subject={subject} />
       ) : null}
@@ -284,12 +288,14 @@ function fitLetter(letter: HTMLDivElement | null) {
 /** The request read whole, for a page that has the room: it still opens its card to decide. */
 export function WholeRequest(props: RequestProps) {
   const { card, now, spaceName } = props;
-  const { mail } = useReviewedMail(card, 0);
-  const subject = about(card, mail);
-  if (!subject || (!subject.text && !mail)) return <Summary {...props} mail={mail} own alone />;
+  const { mail: stored } = useReviewedMail(card, 0); // SECONDFIRE: reversing-marks
+  const mail = showReversingMarksIn(stored); // SECONDFIRE: reversing-marks
+  const subject = about(card, stored);
+  // SECONDFIRE: reversing-marks
+  if (!subject || (!subject.text && !mail)) return <Summary {...props} mail={stored} own alone />;
   return (
     <article className="look-ask look-ask-whole">
-      <ReversingMarksNotice show={hasReversingMarks([mail, card.title, card.block])} />
+      <ReversingMarksNotice show={askHasReversingMarks([stored, card.title, card.block])} />
       <header>
         <b>{mail ? <MailAction mail={mail} card={card} /> : cardAction(card)}</b>
         {waitsSince(card, now)}
@@ -364,7 +370,8 @@ export function WholeRequest(props: RequestProps) {
           </p>
         ) : null}
       </div>
-      {mail ? <MailFiles key={`files-${card.id}`} mail={mail} card={card} /> : null}
+      {/* SECONDFIRE: reversing-marks */}
+      {stored ? <MailFiles key={`files-${card.id}`} mail={stored} card={card} /> : null}
       <OpenCard card={card} />
     </article>
   );

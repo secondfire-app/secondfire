@@ -3044,6 +3044,7 @@ Left out: ordinary chat messages and copied or exported text, which are not requ
 - `packages/core/src/secondfire-marks/reversing-marks-edit.test.ts`
 - `apps/web/src/components/messages/secondfire-marks.test.tsx`
 - `apps/web/src/components/messages/secondfire-marks-review.test.tsx`
+- `apps/web/src/secondfire-look/home/secondfire-marks-files.test.tsx`
 - `apps/desktop/src/main/mini-chat/secondfire-marks.test.ts`
 - `apps/mobile/lib/cards/secondfire-marks.test.tsx`
 - `apps/web/src/components/messages/secondfire-marks-notice.tsx`
