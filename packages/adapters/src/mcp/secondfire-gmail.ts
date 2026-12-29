@@ -17,7 +17,7 @@ function googleScope(scope: string) {
   return scope;
 }
 
-type Actor = { prisma: PrismaClient; userId: string };
+type Actor = { prisma: Pick<PrismaClient, "user">; userId: string };
 
 export async function messagesFor(actor?: Actor) {
   const { default: catalog } = await import("@secondfire/i18n/secondfire-catalog", {

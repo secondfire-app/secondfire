@@ -30,14 +30,18 @@ test("valid literal secrets need no optional service credentials and print nothi
   assert.equal(result.stdout + result.stderr, "");
 });
 
-test("only the single transactional space security block qualifies for a retry", () => {
-  const name = "20270318000000_space_tables_row_security";
-  const sql = readFileSync(
-    new URL(`../../packages/db/prisma/migrations/${name}/migration.sql`, import.meta.url),
-    "utf8",
-  );
-  assert.ok(isAtomicSpaceMigration(name, sql));
-  assert.ok(!isAtomicSpaceMigration("other", sql));
-  assert.ok(!isAtomicSpaceMigration(name, `${sql}SELECT 1;`));
-  assert.ok(!isAtomicSpaceMigration(name, sql.replace("BEGIN", "BEGIN COMMIT;")));
+test("only the reviewed single transactional blocks qualify for a retry", () => {
+  for (const [dir, name] of [
+    ["db/prisma", "20270318000000_space_tables_row_security"],
+    ["secondfire", "20270329000000_secondfire_home_send"],
+  ]) {
+    const sql = readFileSync(
+      new URL(`../../packages/${dir}/migrations/${name}/migration.sql`, import.meta.url),
+      "utf8",
+    );
+    assert.ok(isAtomicSpaceMigration(name, sql));
+    assert.ok(!isAtomicSpaceMigration("other", sql));
+    assert.ok(!isAtomicSpaceMigration(name, `${sql}SELECT 1;`));
+    assert.ok(!isAtomicSpaceMigration(name, sql.replace("BEGIN", "BEGIN COMMIT;")));
+  }
 });

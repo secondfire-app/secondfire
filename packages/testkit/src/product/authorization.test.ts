@@ -376,21 +376,20 @@ describeWithDatabase("API authorization and resource isolation", () => {
   });
 
   it("rejects unauthenticated calls to every protected RPC family", async () => {
+    // SECONDFIRE: home-send
+    const target = {
+      botId: "bot",
+      threadId: "thread",
+      messageId: "message",
+      blockIndex: 0,
+      runId: "run",
+      approvalEffectId: "send",
+    };
     const calls = exhaustiveProtectedCalls([
       ["me"],
       ["dashboard/list"],
-      // SECONDFIRE: look
-      [
-        "dashboard/homeMail",
-        {
-          botId: "bot",
-          threadId: "thread",
-          messageId: "message",
-          blockIndex: 0,
-          runId: "run",
-          approvalEffectId: "send",
-        },
-      ],
+      ["dashboard/homeMail", target], // SECONDFIRE: look
+      ["dashboard/homeSend", { ...target, version: "0".repeat(64), action: "reserve" }], // SECONDFIRE: home-send
       ["feedback/submit", { kind: "feedback", description: "Test" }],
       ["apiKeys/list"],
       ["apiKeys/settingsPage"],

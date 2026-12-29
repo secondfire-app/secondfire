@@ -31,6 +31,7 @@ export interface BackgroundJobPayloads {
   /** Release pending steering held behind a private-chat waiting_input card once CHAT_WAIT_MS elapses. */
   "steering.release": { spaceId: string; threadId: string; botId: string }; // SECONDFIRE: single-turn-chat
   "approval.expire": { runId: string; effectId: string };
+  "approval.release": { runId: string; version: string }; // SECONDFIRE: home-send
   "pilot.turn-off": PilotClosing; // SECONDFIRE: freefall-engine
   "pilot.close-browser": PilotClosingOfBefore; // SECONDFIRE: freefall-engine
   /** A paired device did not answer an invocation by its deadline. */
@@ -345,6 +346,11 @@ const payloadSchemas = {
     botId: z.string().min(1),
   }),
   "approval.expire": z.object({ runId: z.string().min(1), effectId: z.string().min(1) }),
+  // SECONDFIRE: home-send
+  "approval.release": z.object({
+    runId: z.string().min(1),
+    version: z.string().regex(/^[a-f0-9]{64}$/),
+  }),
   "pilot.turn-off": PilotClosingSchema, // SECONDFIRE: freefall-engine
   "pilot.close-browser": PilotClosingOfBeforeSchema, // SECONDFIRE: freefall-engine
   "device.invocation-expire": z.object({ invocationId: z.string().min(1) }),
