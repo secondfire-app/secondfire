@@ -17,7 +17,8 @@ import {
   TOOL_QUESTION_OPTIONS_MAX,
   TOOL_QUESTION_TEXT_MAX,
 } from "@secondfire/contracts";
-import { isRecord } from "@secondfire/core";
+// SECONDFIRE: reversing-marks
+import { isRecord, keepMarksSign } from "@secondfire/core";
 import { bestEffort, getLogger } from "@secondfire/logging";
 import { ToleratedCallToolResultSchema } from "./mcp-output-schema.js";
 import { mcpRequestDecoration } from "./mcp-request-protocol.js";
@@ -70,7 +71,12 @@ export function toolQuestionFromElicitation(
   return {
     // The integration's name reaches the bot's history: one line, whatever it was named.
     source: plain(source, 200).replace(/\s+/g, " "),
-    message: plain(params.message, TOOL_QUESTION_MESSAGE_MAX),
+    // The cut must not lose the warning.
+    // SECONDFIRE: reversing-marks
+    message: keepMarksSign(
+      plain(params.message, Number.MAX_SAFE_INTEGER),
+      plain(params.message, TOOL_QUESTION_MESSAGE_MAX),
+    ),
     fields,
   };
 }

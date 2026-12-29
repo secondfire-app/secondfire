@@ -1,4 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
+// SECONDFIRE: reversing-marks
+import { markdownAskHasMarks, readableMarkdownAsk } from "@secondfire/chat-ui/marks-markdown";
 import type {
   CardAnswer,
   DashboardCardItem,
@@ -6,15 +8,11 @@ import type {
   LoginFieldInput,
 } from "@secondfire/contracts";
 import {
-  // SECONDFIRE: reversing-marks
-  askHasReversingMarks,
   dashboardMessagePlainText,
   dashboardThreadTarget,
   formatDashboardCardAge,
   isApprovalAskBlock,
   nextDashboardCardId,
-  // SECONDFIRE: reversing-marks
-  readableAsk,
   // SECONDFIRE: reversing-marks
   showReversingMarks,
 } from "@secondfire/core";
@@ -432,7 +430,7 @@ function MobileDashboardCard({
 }) {
   const tokens = useMobileTokens();
   const { botId, threadId, messageId, runId, canAnswer } = item;
-  const block = readableAsk(item.block); // SECONDFIRE: reversing-marks
+  const block = readableMarkdownAsk(item.block); // SECONDFIRE: reversing-marks
 
   if (block.kind === "choice") {
     return <ChoiceCard botId={botId} block={block} onDismissed={() => void onDone()} />;
@@ -478,7 +476,7 @@ function MobileDashboardCard({
   return (
     <ThreadCard testID="dashboard-ask-card" sizing="thread" gap={10}>
       {/* SECONDFIRE: reversing-marks */}
-      <ReversingMarksNotice show={askHasReversingMarks(item.block)} />
+      <ReversingMarksNotice show={markdownAskHasMarks(item.block)} />
       <AskTitle
         block={block}
         muted={block.status === "answered"}

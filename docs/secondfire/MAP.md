@@ -3027,7 +3027,7 @@ On web and Electron desktop, question card details, settled approval details, an
 
 U+202A–U+202E and U+2066–U+2069 draw the letters after them backwards, so a recipient, subject or file name can read as something else. Wherever a person reads a request before answering it, those characters show as `\u{202e}`-style codes, with a short warning in Italian or English above the text and the buttons. Ordinary Hebrew and Arabic, including U+200E, U+200F and U+061C, stay as written and raise no warning. Display only: stored blocks, drafts, approval matching and the email sent keep their bytes.
 
-A draft or instructions field shows the code too. Only the span the person edited is taken from the field, so untouched marks stay marks and a code written as text stays text. A written code raises no warning, except on approval cards, where the server has already drawn real marks as codes and tells the two apart. Notifications and one-line previews share one format, `readablePreview`: a bilingual warning line before the content. Text is never cut inside a code. On the web the notice itself links the controls around it to the warning.
+A field a person can edit (recipients, subject, message, instructions, values a tool filled in) is editable only while it holds no mark, and then sends exactly what it holds; a mark pasted or dictated into it is removed and the field says so. A field that starts with a mark is read-only and shows codes, and left alone it sends the original bytes. **Remove the marks and edit** strips the nine marks and unlocks it; **Undo the edit** brings the original back. A field never rebuilds a mark from a code, because the two look the same. A written code raises no warning, except on approval cards, where the server has already drawn real marks as codes and tells the two apart. Markdown is checked after character references are decoded. A text the server shortens keeps the sign of a mark it cut off. Notifications and one-line previews share one format, `readablePreview`: a bilingual warning line before the content. Text is never cut inside a code. On the web the notice itself links the controls around it to the warning.
 
 Covered on web and Electron: chat card (pending and answered), secret and question cards, draft card, Dashboard list and detail, computer command previews, Point and Ask, MCP and tool questions, browser and desktop notifications, web push, the floating mini chat, and Home with its mail files in the new look. On the phone: chat cards, answered rows, draft card, login and question cards, Dashboard list and card, MCP and tool questions. On the server: phone and desktop push, and chat apps, which warn in both languages.
 
@@ -3035,13 +3035,17 @@ Left out: ordinary chat messages and copied or exported text, which are not requ
 
 **Activation and migrations.** Always on. No setting, no migration, no native module.
 
-**Tests.** `pnpm exec vitest run secondfire-marks reversing-marks browser-notifications expo-push web-push/transport`.
+**Tests.** `pnpm exec vitest run secondfire-marks reversing-marks approval-ask run-notifications mcp-elicitation browser-notifications expo-push web-push/transport`.
 
 ### Secondfire files
 
 - `packages/core/src/secondfire-marks/reversing-marks.ts`
 - `packages/core/src/secondfire-marks/reversing-marks.test.ts`
-- `packages/core/src/secondfire-marks/reversing-marks-edit.test.ts`
+- `packages/core/src/secondfire-marks/reversing-marks-field.test.ts`
+- `packages/chat-ui/src/secondfire/marks-markdown.ts`
+- `packages/chat-ui/src/secondfire/marks-markdown.test.tsx`
+- `packages/adapters/src/mcp/secondfire-gmail-send-marks.test.ts`
+- `apps/web/src/components/messages/secondfire-marks-field.test.tsx`
 - `apps/web/src/components/messages/secondfire-marks.test.tsx`
 - `apps/web/src/components/messages/secondfire-marks-review.test.tsx`
 - `apps/web/src/secondfire-look/home/secondfire-marks-files.test.tsx`
@@ -3057,12 +3061,15 @@ Left out: ordinary chat messages and copied or exported text, which are not requ
 - `packages/adapters/src/notifications/expo-push.ts` — Warns, marks and cuts push titles and bodies.
 - `packages/adapters/src/providers/notifications/web-push/channel.ts` — Same, for the web push title.
 - `packages/core/src/runs/approval/settled-approval.ts` — Never cuts a code in an email preview.
+- `packages/adapters/src/approvals/approval-ask.ts`, `packages/adapters/src/runs/lifecycle/run-notifications.ts` and `packages/adapters/src/mcp/mcp-elicitation.ts` — A shortened text keeps the warning.
+- `packages/chat-ui/package.json` — Exports the Markdown helpers.
+- `packages/adapters/src/approvals/approval-ask.test.ts`, `packages/adapters/src/runs/lifecycle/run-notifications.test.ts` and `packages/adapters/src/mcp/mcp-elicitation.test.ts` — Cases for those cuts.
 - `apps/web/src/components/messages/SecretAskCard.tsx` — Display copy and warning on secret cards.
 - `apps/web/src/pages/shell/use-browser-notifications.ts` — Same format for alerts.
 - `apps/desktop/src/main/mini-chat/transcript.ts` — Marks questions in the mini chat.
 - `apps/web/src/components/messages/AskCard.tsx`, `OutgoingDraftCard.tsx` and `ToolQuestionCard.tsx` — Display copies and warning.
 - `apps/web/src/pages/space/Dashboard.tsx`, `apps/web/src/lib/platform/browser-notifications.ts`, `apps/web/src/pages/shell/chat/message-cards.tsx` and `apps/web/src/pages/shell/point-ask/point-live.tsx` — Same, for lists, alerts, MCP and Point and Ask.
-- `apps/mobile/app/dashboard/index.tsx`, `apps/mobile/components/thread/message-bubble.tsx` and `ask-block.tsx`, and `apps/mobile/components/cards/AskActions.tsx`, `McpApprovalCard.tsx`, `OutgoingDraftCard.tsx` and `ToolQuestionCard.tsx` — Same, on the phone.
+- `apps/mobile/app/dashboard/index.tsx`, `apps/mobile/components/thread/message-bubble.tsx` and `ask-block.tsx`, and `apps/mobile/components/cards/AskActions.tsx`, `AskTitle.tsx`, `McpApprovalCard.tsx`, `OutgoingDraftCard.tsx` and `ToolQuestionCard.tsx` — Same, on the phone.
 
 ## `routine-menu` — Steady trigger menu
 

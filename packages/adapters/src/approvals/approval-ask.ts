@@ -14,6 +14,8 @@ import {
   CARD_TITLE_ESCAPED_CHARACTERS,
   connectionToolActionLabel,
   instructionUpdateDiff,
+  // SECONDFIRE: reversing-marks
+  keepMarksSign,
   markHiddenCharacters,
   messagingProviderName,
   redactSecrets,
@@ -668,7 +670,9 @@ function pickScopeLabel(args: Record<string, unknown>): string | undefined {
 }
 
 export function truncate(value: string, maxLength: number): string {
-  return value.length > maxLength ? `${sliceWellFormed(value, maxLength)}…` : value;
+  if (value.length <= maxLength) return value;
+  // SECONDFIRE: reversing-marks
+  return keepMarksSign(value, `${sliceWellFormed(value, maxLength)}…`);
 }
 
 const SEND_EMAIL_OUTGOING_DRAFT: OutgoingDraftDescriptor = {

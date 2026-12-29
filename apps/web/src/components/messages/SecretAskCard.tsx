@@ -1,12 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+// SECONDFIRE: reversing-marks
+import { markdownAskHasMarks, readableMarkdownAsk } from "@secondfire/chat-ui/marks-markdown";
 import { ChatMarkdown } from "@secondfire/chat-ui/web";
 import type { LoginFieldInput } from "@secondfire/contracts";
 import { loginCardFields, normalizeOneTimeCode, vaultKind } from "@secondfire/contracts";
 import {
-  // SECONDFIRE: reversing-marks
-  askHasReversingMarks,
-  // SECONDFIRE: reversing-marks
-  readableAsk,
   // SECONDFIRE: reversing-marks
   reversingMarksWarning,
   siteHost,
@@ -55,8 +53,8 @@ export function SecretAskCard({
   onDismiss,
 }: AskCardProps) {
   // SECONDFIRE: reversing-marks
-  const block = readableAsk(stored);
-  const marked = askHasReversingMarks(stored); // SECONDFIRE: reversing-marks
+  const block = readableMarkdownAsk(stored);
+  const marked = markdownAskHasMarks(stored); // SECONDFIRE: reversing-marks
   const { i18n, t } = useLingui();
   const [answer, setAnswer] = useState("");
   const [accepted, setAccepted] = useState(false);

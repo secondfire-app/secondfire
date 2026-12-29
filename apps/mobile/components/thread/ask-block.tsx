@@ -1,16 +1,10 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
+// SECONDFIRE: reversing-marks
+import { markdownAskHasMarks, readableMarkdownAsk } from "@secondfire/chat-ui/marks-markdown";
 import type { LoginFieldInput } from "@secondfire/contracts";
 import { normalizeOneTimeCode, vaultKind } from "@secondfire/contracts";
-import {
-  // SECONDFIRE: reversing-marks
-  askHasReversingMarks,
-  isQuestionAskBlock,
-  isSecretAskBlock,
-  // SECONDFIRE: reversing-marks
-  readableAsk,
-  siteHost,
-} from "@secondfire/core";
+import { isQuestionAskBlock, isSecretAskBlock, siteHost } from "@secondfire/core";
 import { secretAnswerErrorText } from "@secondfire/i18n/vault";
 import { fontWeight, typeScale } from "@secondfire/ui-tokens";
 import { useRef, useState } from "react";
@@ -55,8 +49,8 @@ export function AskBlock({
 }) {
   const tokens = useMobileTokens();
   const { t } = useLingui();
-  const ask = readableAsk(stored); // SECONDFIRE: reversing-marks
-  const marked = askHasReversingMarks(stored); // SECONDFIRE: reversing-marks
+  const ask = readableMarkdownAsk(stored); // SECONDFIRE: reversing-marks
+  const marked = markdownAskHasMarks(stored); // SECONDFIRE: reversing-marks
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);

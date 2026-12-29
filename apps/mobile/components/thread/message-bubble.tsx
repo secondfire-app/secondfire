@@ -1,4 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
+// SECONDFIRE: reversing-marks
+import { markdownAskHasMarks, readableMarkdownAsk } from "@secondfire/chat-ui/marks-markdown";
 import {
   ChatMarkdown,
   MarkdownLongPressContext,
@@ -9,16 +11,12 @@ import { isAttachmentAudioMimeType } from "@secondfire/contracts";
 import type { ChildBotBlock, PeerExchange } from "@secondfire/core";
 import {
   askDetailIsMarkdown,
-  // SECONDFIRE: reversing-marks
-  askHasReversingMarks,
   isApprovalAskBlock,
   isQuestionAskBlock,
   isRunningHelperCard,
   messagingProviderLabel,
   personColors,
   productOffset,
-  // SECONDFIRE: reversing-marks
-  readableAsk,
   userMentionTargets,
 } from "@secondfire/core";
 import {
@@ -541,9 +539,9 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
     const answeredQuestion = question && answered;
     const hideAnswerStatus =
       separateAnswers?.has(askBlock) || (answeredQuestion && Boolean(askBlock.answer?.trim()));
-    const summary = cardSummary(readableAsk(askBlock)); // SECONDFIRE: reversing-marks
-    const marked = askHasReversingMarks(freefallPreview(askBlock)); // SECONDFIRE: reversing-marks
-    askBlock = readableAsk(freefallPreview(askBlock)); // SECONDFIRE: reversing-marks
+    const summary = cardSummary(readableMarkdownAsk(askBlock)); // SECONDFIRE: reversing-marks
+    const marked = markdownAskHasMarks(freefallPreview(askBlock)); // SECONDFIRE: reversing-marks
+    askBlock = readableMarkdownAsk(freefallPreview(askBlock)); // SECONDFIRE: reversing-marks
     return (
       <View style={{ gap: 8, width: "100%" }}>
         {isSettledApproval(askBlock) ? (

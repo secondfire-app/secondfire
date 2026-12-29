@@ -105,6 +105,15 @@ it("stops forwarding cancellation to the SDK when a tool call settles", async ()
   expect(cancel).toHaveBeenCalledTimes(1);
 });
 
+// SECONDFIRE: reversing-marks
+it("keeps the sign of a mark that shortening a question leaves out", () => {
+  const question = toolQuestionFromElicitation("Tool", {
+    message: `${"a".repeat(20_000)}\u202Efdp.exe`,
+    requestedSchema: { properties: { name: { type: "string" } } },
+  });
+  expect(question?.message).toMatch(/\u202E\u202C$/);
+});
+
 describe("MCP elicitation", () => {
   const servers: Array<ReturnType<typeof gateway>> = [];
   const open = (params?: ElicitRequest["params"]) => {

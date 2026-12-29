@@ -16,6 +16,14 @@ describe("truncate", () => {
   });
 });
 
+// SECONDFIRE: reversing-marks
+describe("truncate and reversing marks", () => {
+  it("keeps the sign of a mark that the cut leaves out", () => {
+    const cut = truncate(`${"a".repeat(20)}\u202Efdp.exe`, 10);
+    expect(cut).toBe(`${"a".repeat(10)}…\u202E\u202C`);
+  });
+});
+
 describe("buildApprovalAskBlock", () => {
   const scopedBatch = {
     items: "calls",

@@ -3,7 +3,12 @@ import type { ToolAnswer } from "@secondfire/chat-ui/tool-question";
 import { useToolQuestion } from "@secondfire/chat-ui/tool-question";
 import type { MessageBlock, ToolQuestionDraft, ToolQuestionField } from "@secondfire/contracts";
 import { toolApprovalText } from "@secondfire/contracts";
-import { hasReversingMarks, showReversingMarks, showReversingMarksIn } from "@secondfire/core"; // SECONDFIRE: reversing-marks
+import {
+  hasReversingMarks,
+  readableQuestionField,
+  showReversingMarks,
+  showReversingMarksIn,
+} from "@secondfire/core"; // SECONDFIRE: reversing-marks
 import { toolApprovalLabel, toolApprovalSource } from "@secondfire/i18n/approval-action";
 import { fontWeight, typeScale } from "@secondfire/ui-tokens";
 import { StyleSheet, Text, TextInput, View } from "react-native";
@@ -15,7 +20,7 @@ import { useThreadReadOnly } from "../../lib/thread/thread-read-only";
 import { NativeActionButton } from "../native/native-action-button";
 import { NativeSwitch } from "../native/native-switch";
 import { MenuPicker } from "../ui/menu-picker";
-import { ReversingMarksNotice } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
+import { MarkedField, ReversingMarksNotice } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 import { ThreadCard, ThreadCardActions } from "./ThreadCard";
 
 type ToolQuestionBlock = Extract<MessageBlock, { kind: "tool_question" }>;
@@ -48,11 +53,13 @@ function QuestionField({
   field,
   value,
   disabled,
+  initial, // SECONDFIRE: reversing-marks
   onChange,
 }: {
   field: ToolQuestionField;
   value: ToolQuestionDraft[string];
   disabled: boolean;
+  initial: string; // SECONDFIRE: reversing-marks
   onChange: (value: ToolQuestionDraft[string]) => void;
 }) {
   const { t } = useLingui();
@@ -104,27 +111,36 @@ function QuestionField({
   return (
     <View style={styles.field}>
       {label}
-      <TextInput
-        accessibilityLabel={field.label}
-        value={value === undefined ? "" : String(value)}
+      {/* SECONDFIRE: reversing-marks */}
+      <MarkedField
+        value={String(value ?? "")}
+        original={initial}
         editable={!disabled}
-        autoCapitalize={field.type === "text" && !field.format ? "sentences" : "none"}
-        keyboardType={
-          field.type === "number"
-            ? // The number pads have no minus key on iOS.
-              field.minimum === undefined || field.minimum < 0
-              ? "numbers-and-punctuation"
-              : field.integer
-                ? "number-pad"
-                : "decimal-pad"
-            : field.format
-              ? KEYBOARDS[field.format]
-              : "default"
-        }
-        maxLength={field.type === "text" ? field.maxLength : undefined}
-        onChangeText={onChange}
-        style={[styles.input, { borderColor: tokens.border, color: tokens.foreground }]}
-      />
+        onChange={onChange}
+      >
+        {/* SECONDFIRE: reversing-marks */}
+        {(input) => (
+          <TextInput
+            accessibilityLabel={field.label}
+            {...input}
+            autoCapitalize={field.type === "text" && !field.format ? "sentences" : "none"}
+            keyboardType={
+              field.type === "number"
+                ? // The number pads have no minus key on iOS.
+                  field.minimum === undefined || field.minimum < 0
+                  ? "numbers-and-punctuation"
+                  : field.integer
+                    ? "number-pad"
+                    : "decimal-pad"
+                : field.format
+                  ? KEYBOARDS[field.format]
+                  : "default"
+            }
+            maxLength={field.type === "text" ? field.maxLength : undefined}
+            style={[styles.input, { borderColor: tokens.border, color: tokens.foreground }]}
+          />
+        )}
+      </MarkedField>
       {description}
     </View>
   );
@@ -206,12 +222,8 @@ export function ToolQuestionCard({
                 <QuestionField
                   key={field.name}
                   {...fieldProps(field)}
-                  // SECONDFIRE: reversing-marks
-                  field={{
-                    ...field,
-                    label: showReversingMarks(field.label),
-                    description: field.description && showReversingMarks(field.description),
-                  }}
+                  initial={String(field.default ?? "")} // SECONDFIRE: reversing-marks
+                  field={readableQuestionField(field)} // SECONDFIRE: reversing-marks
                 />
               ))}
               <ThreadCardActions>

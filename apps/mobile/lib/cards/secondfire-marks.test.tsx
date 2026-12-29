@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { i18n } from "@lingui/core";
+import type { MessageBlock } from "@secondfire/contracts";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -8,7 +9,10 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type { MobileMessage } from "../api/mobile-types";
 
 const RLO = "\u202E";
-const shared = vi.hoisted(() => ({ items: [] as unknown[], sent: [] as { answer: string }[] }));
+const shared = vi.hoisted(() => ({
+  items: [] as unknown[],
+  sent: [] as { answer: string; values?: unknown }[],
+}));
 
 vi.mock("react-native", async () => {
   const { createElement } = await import("react");
@@ -45,15 +49,18 @@ vi.mock("react-native", async () => {
     TextInput: ({
       accessibilityLabel,
       value,
+      editable,
       onChangeText,
     }: {
       accessibilityLabel?: string;
       value?: string;
+      editable?: boolean;
       onChangeText?: (next: string) => void;
     }) =>
       createElement("textarea", {
         "aria-label": accessibilityLabel,
         value: value ?? "",
+        readOnly: editable === false,
         onChange: (event: { target: { value: string } }) => onChangeText?.(event.target.value),
       }),
     View: element("div"),
@@ -114,11 +121,11 @@ vi.mock("../../components/native/native-action-button", () => ({
 vi.mock("../query/query", () => ({
   rpcQuery: (path: string) => path,
   refreshRpcQueries: async () => undefined,
-  useSave: ({ save }: { save: (input: never, send: unknown) => Promise<unknown> }) => ({
+  useSave: ({ save }: { save: (input: never, send: unknown) => unknown }) => ({
     pending: false,
     error: null,
     run: (input: never) =>
-      void save(input, async (_: string, body: { answer: string }) => shared.sent.push(body)),
+      void save(input, async (_: string, body: never) => shared.sent.push(body)),
   }),
 }));
 vi.mock("../query/screen-query", () => ({
@@ -139,7 +146,12 @@ vi.mock("expo-clipboard", () => ({ setStringAsync: vi.fn() }));
 vi.mock("../../components/cards/AppConnectCard", () => ({ AppConnectCard: () => null }));
 vi.mock("../../components/cards/ChoiceCard", () => ({ ChoiceCard: () => null }));
 vi.mock("../../components/cards/McpApprovalCard", () => ({ McpApprovalCard: () => null }));
-vi.mock("../../components/cards/ToolQuestionCard", () => ({ ToolQuestionCard: () => null }));
+vi.mock("../../components/native/native-switch", () => ({ NativeSwitch: () => null }));
+vi.mock("../../components/ui/menu-picker", () => ({
+  MenuPicker: ({ choices }: { choices: { label: string }[] }) => (
+    <span>{choices.map((choice) => choice.label).join()}</span>
+  ),
+}));
 vi.mock("../../components/cards/PhoneCallCard", () => ({ PhoneCallCard: () => null }));
 vi.mock("../../components/cards/ImportSetupCard", () => ({ ImportSetupCard: () => null }));
 vi.mock("../../components/cards/ComputerCard", () => ({ ComputerCard: () => null }));
@@ -168,6 +180,7 @@ vi.mock("../../components/ui/loading-indicator", () => ({ LoadingIndicator: () =
 
 import DashboardScreen from "../../app/dashboard/index";
 import { OutgoingDraftCard } from "../../components/cards/OutgoingDraftCard";
+import { ToolQuestionCard } from "../../components/cards/ToolQuestionCard";
 import { AskBlock } from "../../components/thread/ask-block";
 import { MessageBubble } from "../../components/thread/message-bubble";
 
@@ -283,51 +296,76 @@ it("warns above an answered approval in the chat", async () => {
   warnsBefore("\\u{202e}fdp.exe");
 });
 
-it.each([false, true])("sends a draft byte for byte, edited: %s", async (edit) => {
-  const values = {
-    kind: "email" as const,
-    to: "ab@example.com",
-    subject: `Invoice ${RLO}fdp.exe`,
-    body: `See ${RLO}txt`,
-  };
-  shared.sent = [];
-  await render(
-    <OutgoingDraftCard
-      block={{
-        kind: "ask",
-        text: "Mail",
-        status: "pending",
-        outgoingDraft: {
-          source: "Mail",
-          values,
-          keys: { to: "to", subject: "subject", body: "body" },
-        },
-      }}
-      messageId="message-1"
-      runId="run-1"
-      target={{ botId: "bot-1" }}
-      canAnswer
-    />,
-  );
-  const body = container.querySelector<HTMLTextAreaElement>('[aria-label="Message"]')!;
-  expect(body.value).toBe("See \\u{202e}txt");
-  warnsBefore("Send");
-  if (edit) {
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(
-        body,
-        `${body.value}!`,
-      );
-      body.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-  }
-  await act(async () =>
-    [...container.querySelectorAll("button")].find((b) => b.textContent === "Send")!.click(),
-  );
-  expect(JSON.parse(shared.sent[0]!.answer)).toEqual({
-    outgoingDraft: { ...values, body: edit ? `${values.body}!` : values.body },
+const field = (label: string) =>
+  container.querySelector<HTMLTextAreaElement>(`[aria-label="${label}"]`)!;
+/** A keyboard, dictation or a late composition: the control takes a value and reports it. */
+const put = (label: string, value: string) =>
+  act(async () => {
+    const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+    set.call(field(label), value);
+    field(label).dispatchEvent(new Event("input", { bubbles: true }));
   });
-});
+
+it.each(["Subject", "To", "Cc", "Bcc", "Message"])(
+  "keeps a marked %s read-only until asked, and sends what the field holds",
+  async (label) => {
+    const key = { Subject: "subject", To: "to", Cc: "cc", Bcc: "bcc", Message: "body" }[label]!;
+    const clean = {
+      kind: "email" as const,
+      to: "a@example.com",
+      cc: "c@example.com",
+      bcc: "b@example.com",
+      subject: "Invoice",
+      body: "See",
+    };
+    const written = "\\u{202e}";
+    const original = clean[key as "to"];
+    const values = { ...clean, [key]: `${original}${RLO}${written}` };
+    shared.sent = [];
+    await render(
+      <OutgoingDraftCard
+        block={{
+          kind: "ask",
+          text: "Mail",
+          status: "pending",
+          outgoingDraft: {
+            source: "Mail",
+            values,
+            keys: { to: "to", cc: "cc", bcc: "bcc", subject: "subject", body: "text" },
+          },
+        }}
+        messageId="message-1"
+        runId="run-1"
+        target={{ botId: "bot-1" }}
+        canAnswer
+      />,
+    );
+    const sent = () => JSON.parse(shared.sent.at(-1)!.answer).outgoingDraft;
+    expect(field(label).value).toBe(`${original}${written}${written}`);
+    expect(field(label).readOnly).toBe(true);
+    warnsBefore("Send");
+    await put(label, "something else");
+    expect(field(label).value).toBe(`${original}${written}${written}`);
+    if (
+      ![...container.querySelectorAll("button")].find((b) => b.textContent === "Send")!.disabled
+    ) {
+      await press("Send");
+      expect(sent()).toEqual(values);
+    }
+
+    await press("Remove the marks and edit");
+    expect(field(label).readOnly).toBe(false);
+    expect(field(label).value).toBe(`${original}${written}`);
+    await press("Undo the edit");
+    expect(field(label).value).toBe(`${original}${written}${written}`);
+    await press("Remove the marks and edit");
+    await put(label, `${original}\u2066`);
+    expect(field(label).value).toBe(original);
+    expect(container.textContent).toContain("reverses text was removed");
+    await press("Send");
+    expect(sent()).toEqual(clean);
+  },
+);
 
 const bubble = (blocks: unknown[]) => (
   <MessageBubble
@@ -353,7 +391,7 @@ const press = (label: string) =>
     [...container.querySelectorAll("button")].find((b) => b.textContent === label)!.click(),
   );
 
-it("shows codes in editable instructions and keeps written codes as text", async () => {
+it("keeps marked instructions read-only until asked, and Cancel goes back", async () => {
   const written = "\\u{202e}";
   const after = `Be kind ${RLO}txt. Write ${written}.`;
   shared.sent = [];
@@ -370,17 +408,23 @@ it("shows codes in editable instructions and keeps written codes as text", async
     ]),
   );
   await press("Edit");
-  const field = container.querySelector<HTMLTextAreaElement>('[aria-label="Instructions"]')!;
-  expect(field.value).toBe(`Be kind ${written}txt. Write ${written}.`);
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(
-      field,
-      `${field.value}!`,
-    );
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-  });
+  expect(field("Instructions").readOnly).toBe(true);
+  expect(field("Instructions").value).toBe(`Be kind ${written}txt. Write ${written}.`);
   await press("Apply");
-  expect(JSON.parse(shared.sent[0]!.answer)).toEqual({ instructions: `${after}!` });
+  expect(JSON.parse(shared.sent[0]!.answer)).toEqual({ instructions: after });
+  await press("Remove the marks and edit");
+  await put("Instructions", "Other");
+  await press("Cancel");
+  await press("Edit");
+  expect(field("Instructions").value).toBe(`Be kind ${written}txt. Write ${written}.`);
+});
+
+it("draws a mark written as a reference before Markdown can produce it", async () => {
+  await render(
+    bubble([{ kind: "ask", text: "Open &#x202e;fdp.exe?", actions: [{ id: "a", label: "A" }] }]),
+  );
+  expect(notice()).not.toBeNull();
+  expect(container.textContent).not.toContain("&#x202e;");
 });
 
 it("does not warn in the chat for a code that is only written", async () => {
@@ -388,4 +432,53 @@ it("does not warn in the chat for a code that is only written", async () => {
     bubble([{ kind: "ask", text: "Type \\u{202e}?", actions: [{ id: "a", label: "A" }] }]),
   );
   expect(notice()).toBeNull();
+});
+
+it("keeps a value a tool filled in read-only, and answers with the original", async () => {
+  const value = `report ${RLO}fdp.exe`;
+  await render(
+    <ToolQuestionCard
+      messageId="m"
+      target={{ botId: "b" }}
+      canAnswer
+      block={
+        {
+          kind: "tool_question",
+          status: "pending",
+          expiresAt: new Date(Date.now() + 60_000).toISOString(),
+          question: {
+            source: "Tool",
+            message: "Which file?",
+            fields: [
+              {
+                name: "file",
+                label: "File",
+                type: "text",
+                required: true,
+                maxLength: 200,
+                default: value,
+              },
+              {
+                name: "kind",
+                label: "Kind",
+                type: "choice",
+                required: true,
+                options: [{ value: `v${RLO}`, label: `Label ${RLO}fdp` }],
+                default: `v${RLO}`,
+              },
+            ],
+          },
+        } as Extract<MessageBlock, { kind: "tool_question" }>
+      }
+    />,
+  );
+  const input = container.querySelector("textarea")!;
+  expect(input.value).toBe("report \\u{202e}fdp.exe");
+  expect(input.readOnly).toBe(true);
+  expect(container.textContent).toContain("Label \\u{202e}fdp");
+  expect(container.textContent).not.toContain(RLO);
+  await act(async () =>
+    [...container.querySelectorAll("button")].find((b) => b.textContent === "Accept")!.click(),
+  );
+  expect(shared.sent.at(-1)!.values).toEqual({ file: value, kind: `v${RLO}` });
 });

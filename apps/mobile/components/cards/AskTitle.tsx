@@ -2,7 +2,14 @@ import { MenuView } from "@expo/ui/community/menu";
 import { useLingui } from "@lingui/react/macro";
 import type { MessageBlock } from "@secondfire/contracts";
 import { ALLOW_ANY_SITE_ANSWER } from "@secondfire/contracts";
-import { approvalMenuAnswers, isApprovalAskBlock } from "@secondfire/core";
+import {
+  approvalMenuAnswers,
+  // SECONDFIRE: reversing-marks
+  askHasReversingMarks,
+  isApprovalAskBlock,
+  // SECONDFIRE: reversing-marks
+  reversingMarksWarning,
+} from "@secondfire/core";
 import { allowEverySiteLabel } from "@secondfire/i18n/approval-action";
 import { routineApprovalActionLabel } from "@secondfire/i18n/routine-approval";
 import { bestEffort } from "@secondfire/logging/best-effort";
@@ -84,7 +91,10 @@ function ApprovalMenu({
   block: Extract<MessageBlock, { kind: "ask" }>;
   onAnswer: (answer: string) => Promise<void>;
 }) {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
+  // A native menu opens away from the card, so it carries the warning itself.
+  // SECONDFIRE: reversing-marks
+  const warning = askHasReversingMarks(block) ? reversingMarksWarning(i18n.locale) : undefined;
   const router = useRouter();
   const appearance = useResolvedAppearance();
   const tokens = useMobileTokens();
@@ -102,6 +112,7 @@ function ApprovalMenu({
   ];
   return (
     <MenuView
+      title={warning} // SECONDFIRE: reversing-marks
       actions={items}
       colorScheme={appearance}
       onPressAction={({ nativeEvent }) =>
@@ -116,6 +127,7 @@ function ApprovalMenu({
         accessible
         accessibilityRole="button"
         accessibilityLabel={t`More approval options`}
+        accessibilityHint={warning} // SECONDFIRE: reversing-marks
         style={{
           alignItems: "center",
           justifyContent: "center",

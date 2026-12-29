@@ -27,7 +27,7 @@ import { errorText } from "../../lib/query/user-error";
 import { Notice } from "../Notice";
 import { ChatCard, ChatCardActions, ChatCardHeader } from "./ChatCard";
 import { ChatCardStatus } from "./ChatCardStatus";
-import { ReversingMarksNotice, useMarkedField } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
+import { MarkedField, ReversingMarksNotice } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 
 export function OutgoingDraftCard({
   block,
@@ -39,6 +39,8 @@ export function OutgoingDraftCard({
   canAnswer: boolean;
 }) {
   const draft = block.outgoingDraft!;
+  // SECONDFIRE: reversing-marks
+  const initial: Partial<Record<"to" | "cc" | "bcc" | "subject" | "body", string>> = draft.values;
   const { t } = useLingui();
   const id = useId();
   const source = showReversingMarks(draft.source); // SECONDFIRE: reversing-marks
@@ -57,7 +59,6 @@ export function OutgoingDraftCard({
   const marked =
     hasReversingMarks([open ? values : shown, draft.source]) || askHasReversingMarks(block);
   const read = showReversingMarks; // SECONDFIRE: reversing-marks
-  const field = useMarkedField(); // SECONDFIRE: reversing-marks
   const toLabel = t`To`;
   const Icon = isEmail ? Mail : isPost ? Globe : MessageSquare;
   const [copying, setCopying] = useState(false);
@@ -135,13 +136,22 @@ export function OutgoingDraftCard({
       <fieldset disabled={answer.pending} className="mt-3 min-w-0">
         {shown.kind === "email" ? (
           open && values.kind === "email" ? (
-            <Input
-              aria-label={t`Subject`}
-              placeholder={t`Subject`}
-              className={`${inlineField} mb-1 font-semibold text-heading3 md:text-heading3`}
-              // SECONDFIRE: reversing-marks
-              {...field(values.subject, (subject) => setValues({ ...values, subject }))}
-            />
+            // SECONDFIRE: reversing-marks
+            <MarkedField
+              value={values.subject}
+              original={initial.subject ?? ""}
+              disabled={answer.pending}
+              onChange={(subject) => setValues({ ...values, subject })}
+            >
+              {(field) => (
+                <Input
+                  aria-label={t`Subject`}
+                  placeholder={t`Subject`}
+                  className={`${inlineField} mb-1 font-semibold text-heading3 md:text-heading3`}
+                  {...field}
+                />
+              )}
+            </MarkedField>
           ) : shown.subject ? (
             <p className="mb-1 break-words py-1 text-body-lg font-semibold">
               {/* SECONDFIRE: reversing-marks */}
@@ -163,16 +173,25 @@ export function OutgoingDraftCard({
                 <span className="shrink-0 text-body-sm text-muted-foreground">{toLabel}</span>
               )}
               {open ? (
-                <Textarea
-                  id={`${id}-to`}
-                  rows={1}
-                  inputMode={isEmail ? "email" : "text"}
-                  spellCheck={false}
-                  autoCapitalize="none"
-                  className={`${inlineField} min-h-0 resize-none break-all`}
-                  // SECONDFIRE: reversing-marks
-                  {...field(values.to, (to) => setValues({ ...values, to }))}
-                />
+                // SECONDFIRE: reversing-marks
+                <MarkedField
+                  value={values.to}
+                  original={initial.to ?? ""}
+                  disabled={answer.pending}
+                  onChange={(to) => setValues({ ...values, to })}
+                >
+                  {(field) => (
+                    <Textarea
+                      id={`${id}-to`}
+                      rows={1}
+                      inputMode={isEmail ? "email" : "text"}
+                      spellCheck={false}
+                      autoCapitalize="none"
+                      className={`${inlineField} min-h-0 resize-none break-all`}
+                      {...field}
+                    />
+                  )}
+                </MarkedField>
               ) : (
                 <p className="min-w-0 break-all text-body">
                   {/* SECONDFIRE: reversing-marks */}
@@ -195,16 +214,25 @@ export function OutgoingDraftCard({
                   </span>
                 )}
                 {open ? (
-                  <Textarea
-                    id={`${id}-cc`}
-                    rows={1}
-                    inputMode="email"
-                    spellCheck={false}
-                    autoCapitalize="none"
-                    className={`${inlineField} min-h-0 resize-none break-all`}
-                    // SECONDFIRE: reversing-marks
-                    {...field(values.cc ?? "", (cc) => setValues({ ...values, cc }))}
-                  />
+                  // SECONDFIRE: reversing-marks
+                  <MarkedField
+                    value={values.cc ?? ""}
+                    original={initial.cc ?? ""}
+                    disabled={answer.pending}
+                    onChange={(cc) => setValues({ ...values, cc })}
+                  >
+                    {(field) => (
+                      <Textarea
+                        id={`${id}-cc`}
+                        rows={1}
+                        inputMode="email"
+                        spellCheck={false}
+                        autoCapitalize="none"
+                        className={`${inlineField} min-h-0 resize-none break-all`}
+                        {...field}
+                      />
+                    )}
+                  </MarkedField>
                 ) : (
                   <p className="min-w-0 break-all text-body">
                     {/* SECONDFIRE: reversing-marks */}
@@ -228,16 +256,25 @@ export function OutgoingDraftCard({
                   </span>
                 )}
                 {open ? (
-                  <Textarea
-                    id={`${id}-bcc`}
-                    rows={1}
-                    inputMode="email"
-                    spellCheck={false}
-                    autoCapitalize="none"
-                    className={`${inlineField} min-h-0 resize-none break-all`}
-                    // SECONDFIRE: reversing-marks
-                    {...field(values.bcc ?? "", (bcc) => setValues({ ...values, bcc }))}
-                  />
+                  // SECONDFIRE: reversing-marks
+                  <MarkedField
+                    value={values.bcc ?? ""}
+                    original={initial.bcc ?? ""}
+                    disabled={answer.pending}
+                    onChange={(bcc) => setValues({ ...values, bcc })}
+                  >
+                    {(field) => (
+                      <Textarea
+                        id={`${id}-bcc`}
+                        rows={1}
+                        inputMode="email"
+                        spellCheck={false}
+                        autoCapitalize="none"
+                        className={`${inlineField} min-h-0 resize-none break-all`}
+                        {...field}
+                      />
+                    )}
+                  </MarkedField>
                 ) : (
                   <p className="min-w-0 break-all text-body">
                     {/* SECONDFIRE: reversing-marks */}
@@ -250,14 +287,23 @@ export function OutgoingDraftCard({
         )}
         <div className={isEmail ? "mt-3" : "mt-1"}>
           {open ? (
-            <Textarea
-              aria-label={t`Message`}
-              placeholder={t`Message`}
-              rows={isPost ? 1 : 3}
-              className={`${inlineField} ${isPost ? "field-sizing-content min-h-6" : "min-h-20"} resize-none leading-relaxed`}
-              // SECONDFIRE: reversing-marks
-              {...field(values.body, (body) => setValues({ ...values, body }))}
-            />
+            // SECONDFIRE: reversing-marks
+            <MarkedField
+              value={values.body}
+              original={initial.body ?? ""}
+              disabled={answer.pending}
+              onChange={(body) => setValues({ ...values, body })}
+            >
+              {(field) => (
+                <Textarea
+                  aria-label={t`Message`}
+                  placeholder={t`Message`}
+                  rows={isPost ? 1 : 3}
+                  className={`${inlineField} ${isPost ? "field-sizing-content min-h-6" : "min-h-20"} resize-none leading-relaxed`}
+                  {...field}
+                />
+              )}
+            </MarkedField>
           ) : (
             <p className="whitespace-pre-wrap break-words text-body leading-relaxed">
               {/* SECONDFIRE: reversing-marks */}

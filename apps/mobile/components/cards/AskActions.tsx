@@ -5,8 +5,6 @@ import {
   approvalMenuAnswers,
   askOptionLetter,
   askSelection,
-  // SECONDFIRE: reversing-marks
-  hasReversingMarks,
   inlineCustomAskAnswer,
   resolveAskChoice,
   // SECONDFIRE: reversing-marks
@@ -26,7 +24,7 @@ import { NativeActionButton } from "../native/native-action-button";
 import { NativeSymbol } from "../native/native-symbol";
 import { AskOptionRow } from "./AskOptionRow";
 // SECONDFIRE: reversing-marks
-import { ReversingMarksNotice, useMarkedField } from "./secondfire-marks-notice";
+import { MarkedField } from "./secondfire-marks-notice";
 
 const styles = StyleSheet.create({
   optionLabel: { ...typeScale.body, flex: 1 },
@@ -74,7 +72,6 @@ export function AskActions({
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(instructions ?? "");
-  const field = useMarkedField(); // SECONDFIRE: reversing-marks
   const [customOpen, setCustomOpen] = useState(false);
   const [customDraft, setCustomDraft] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
@@ -107,6 +104,13 @@ export function AskActions({
 
   const inlineActions = displayActions.filter((action) => !menuAnswers.includes(action.id));
 
+  // Cancelling goes back to the original text.
+  // SECONDFIRE: reversing-marks
+  function toggleEditing() {
+    setDraft(instructions ?? "");
+    setEditing((value) => !value);
+  }
+
   async function submit(answer: CardAnswer["answer"]) {
     if (disabled || submitting) return;
     setPendingAction(typeof answer === "string" ? answer : "");
@@ -121,20 +125,19 @@ export function AskActions({
 
   return (
     <View style={{ marginTop: 12, gap: 6 }}>
-      {/* The card warns already when the original holds a mark. */}
-      {/* SECONDFIRE: reversing-marks */}
-      <ReversingMarksNotice
-        show={editing && hasReversingMarks(draft) && !hasReversingMarks(instructions)}
-      />
       {editing ? (
-        <TextInput
-          accessibilityLabel={t`Instructions`}
-          multiline
-          // SECONDFIRE: reversing-marks
-          maxLength={showReversingMarks(draft) === draft ? BOT_INSTRUCTIONS_MAX_LENGTH : undefined}
-          {...field(draft, setDraft)} // SECONDFIRE: reversing-marks
-          style={{ color: tokens.foreground, backgroundColor: native.fill, padding: 12 }}
-        />
+        // SECONDFIRE: reversing-marks
+        <MarkedField value={draft} original={instructions ?? ""} onChange={setDraft}>
+          {(field) => (
+            <TextInput
+              accessibilityLabel={t`Instructions`}
+              multiline
+              maxLength={BOT_INSTRUCTIONS_MAX_LENGTH}
+              {...field}
+              style={{ color: tokens.foreground, backgroundColor: native.fill, padding: 12 }}
+            />
+          )}
+        </MarkedField>
       ) : null}
       <View
         style={{
@@ -162,16 +165,11 @@ export function AskActions({
                 }
                 prominence={emphasized ? "primary" : "secondary"}
                 fill={false}
-                // SECONDFIRE: reversing-marks
-                disabled={
-                  disabled ||
-                  submitting ||
-                  (editing && action.id === "allow" && draft.length > BOT_INSTRUCTIONS_MAX_LENGTH)
-                }
+                disabled={disabled || submitting}
                 busy={pendingAction === action.id || (action.id === "allow" && submitting)}
                 onPress={() =>
                   action.id === "edit"
-                    ? setEditing((value) => !value)
+                    ? toggleEditing() // SECONDFIRE: reversing-marks
                     : void submit(
                         editing && action.id === "allow"
                           ? JSON.stringify({ instructions: draft })

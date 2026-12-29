@@ -23,7 +23,6 @@ const RLO = "\u202E";
 const LITERAL = "\\u{202e}";
 const container = document.createElement("div");
 let root: ReturnType<typeof createRoot>;
-const answers: unknown[] = [];
 
 beforeAll(() => {
   i18n.load("en", {});
@@ -33,7 +32,6 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   document.body.append(container); // A form only submits while connected.
   root = createRoot(container);
-  answers.length = 0;
 });
 afterEach(() => act(() => root.unmount()));
 
@@ -49,41 +47,9 @@ const described = (control: Element) =>
 const props = {
   canAnswer: true,
   canDismiss: true,
-  onAnswer: async (answer: unknown) => void answers.push(answer),
+  onAnswer: async () => undefined,
   onDismiss: async () => undefined,
 };
-
-function input(field: HTMLTextAreaElement, value: string) {
-  const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
-  return act(async () => {
-    set.call(field, value);
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-}
-
-it("shows codes in editable instructions before Apply and sends the chosen characters", async () => {
-  const after = `Be kind ${RLO}txt. Write ${LITERAL} as text.`;
-  const block: Ask = {
-    kind: "ask",
-    text: "Update instructions?",
-    status: "pending",
-    approvalEffectId: "effect-1",
-    instructionUpdate: { botId: "bot-1", before: "Be", after, reason: "r" },
-    actions: [
-      { id: "allow", label: "Allow once" },
-      { id: "deny", label: "Deny" },
-    ],
-  };
-  await render(<AskCard block={block} {...props} />);
-  await act(async () => button("Edit").click());
-  const field = container.querySelector("textarea")!;
-  expect(field.value).toBe(`Be kind ${LITERAL}txt. Write ${LITERAL} as text.`);
-  expect(before(notice()!, button("Apply"))).toBe(true);
-  expect(described(button("Apply"))).toBe(true);
-  await input(field, `${field.value}!`);
-  await act(async () => button("Apply").click());
-  expect(answers).toEqual([JSON.stringify({ instructions: `${after}!` })]);
-});
 
 it("does not warn on a card where a code is only written", async () => {
   await render(<AskCard block={{ kind: "ask", text: `Type ${LITERAL}?` }} {...props} />);
@@ -121,6 +87,30 @@ it("describes every control with the warning, including ones that appear later",
   await render(card(true));
   expect(described(button("More"))).toBe(true);
   expect(described(button("Later"))).toBe(true);
+});
+
+it("describes the items of a menu that opens outside the card", async () => {
+  const card = (open: boolean) => (
+    <>
+      <div>
+        <ReversingMarksNotice show />
+        <button type="button" aria-controls={open ? "menu-1" : undefined}>
+          More
+        </button>
+      </div>
+      {open ? (
+        <div id="menu-1" role="menu">
+          <button type="button" role="menuitem">
+            Always allow
+          </button>
+        </div>
+      ) : null}
+    </>
+  );
+  await render(card(false));
+  await render(card(true));
+  await act(async () => Promise.resolve());
+  expect(described(button("Always allow"))).toBe(true);
 });
 
 it("never shows half a code in a collapsed detail", async () => {

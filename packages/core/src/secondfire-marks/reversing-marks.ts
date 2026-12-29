@@ -13,70 +13,44 @@ export function showReversingMarks(text: string): string {
   return text.replace(REVERSING, (mark) => `\\u{${mark.charCodeAt(0).toString(16)}}`);
 }
 
-/** The selection a field had before an edit, in the positions of what it showed. */
-type FieldSelection = { start: number; end: number };
-
-/** How much of the start and of the end an edit left alone. */
-function editedSpan(shown: string, next: string, before?: FieldSelection, caret?: number) {
-  // A selection that was replaced says it all, even when the new text repeats the old.
-  if (
-    before &&
-    before.end > before.start &&
-    next.length >= before.start + shown.length - before.end &&
-    next.startsWith(shown.slice(0, before.start)) &&
-    next.endsWith(shown.slice(before.end))
-  )
-    return [before.start, shown.length - before.end] as const;
-  const shortest = Math.min(shown.length, next.length);
-  let prefix = 0;
-  while (prefix < shortest && shown[prefix] === next[prefix]) prefix++;
-  let suffix = 0;
-  while (suffix < shortest && shown[shown.length - 1 - suffix] === next[next.length - 1 - suffix])
-    suffix++;
-  if (prefix + suffix <= shortest) return [prefix, suffix] as const;
-  // The edit can be read at several places, as in a run of the same letter.
-  const hint =
-    caret === undefined ? before?.start : caret - Math.max(0, next.length - shown.length);
-  const start = Math.min(prefix, Math.max(shortest - suffix, hint ?? prefix));
-  return [start, shortest - start] as const;
+/** The text without the nine marks. Only for what a person asks to edit, or pastes. */
+export function stripReversingMarks(text: string): string {
+  return text.replace(REVERSING, "");
 }
 
 /**
- * The new value of a field displayed through `showReversingMarks(current)`. Only the edited span
- * is taken from the field, so every character the person did not touch keeps its bytes: a real
- * mark stays real and a code written as text stays text. What was typed or pasted is kept as it
- * is. `before` and `caret` (the cursor after the edit) say which span changed when the text alone
- * cannot, as between two identical codes. A field may report them late, so they only choose
- * between readings the text allows.
+ * The next value of an editable field. A field that holds a mark is read-only, because a mark and
+ * the same code written out look alike there, so it keeps its bytes. Any other field takes what
+ * the control holds, without the marks a paste or dictation brought: what it shows is what is sent.
  */
-export function editedWithMarks(
-  current: string,
-  next: string,
-  before?: FieldSelection,
-  caret?: number,
-): string {
-  const shown = showReversingMarks(current);
-  if (shown === current) return next;
-  const [prefix, suffix] = editedSpan(shown, next, before, caret);
-  const inserted = next.slice(prefix, next.length - suffix);
-  const removedEnd = shown.length - suffix;
+export function editMarkedField(stored: string, incoming: string) {
+  if (hasReversingMarks(stored)) return { value: stored, removed: false };
+  const value = stripReversingMarks(incoming);
+  return { value, removed: value !== incoming };
+}
 
-  // Map the replaced span back to the stored text. A mark touched at all goes as a whole.
-  let start = current.length;
-  let end = current.length;
-  let position = 0;
-  for (let index = 0; index < current.length; index++) {
-    const width = showReversingMarks(current[index]!).length;
-    if (start === current.length && position + width > prefix) start = index;
-    if (position >= removedEnd) {
-      end = index;
-      break;
-    }
-    position += width;
-  }
-  // Typing inside a code moves past its mark instead of replacing it.
-  if (prefix === removedEnd) start = end;
-  return current.slice(0, start) + inserted + current.slice(end);
+/** A form field as it reads. Values, the choices' included, stay as sent. */
+export function readableQuestionField<
+  F extends { label: string; description?: string; options?: { label: string }[] },
+>(field: F): F {
+  return {
+    ...field,
+    label: showReversingMarks(field.label),
+    description: field.description && showReversingMarks(field.description),
+    ...(field.options && {
+      options: field.options.map((option) => ({
+        ...option,
+        label: showReversingMarks(option.label),
+      })),
+    }),
+  };
+}
+
+/** A shortened copy still shows that the part left out held a mark. */
+export function keepMarksSign(full: string, cut: string): string {
+  const mark = full.match(REVERSING)?.[0];
+  // The closing mark keeps the sign from reversing anything itself.
+  return mark && !hasReversingMarks(cut) ? `${cut}${mark}\u202C` : cut;
 }
 
 /** Whether a value holds a mark itself. A code written as text is only text. */
@@ -178,4 +152,22 @@ const WARNINGS = {
 
 export function reversingMarksWarning(locale: string): string {
   return locale.toLowerCase().startsWith("it") ? WARNINGS.it : WARNINGS.en;
+}
+
+const FIELD_WORDS = {
+  en: {
+    unlock: "Remove the marks and edit",
+    restore: "Undo the edit",
+    removed: "An invisible character that reverses text was removed.",
+  },
+  it: {
+    unlock: "Togli i segni e modifica",
+    restore: "Annulla la modifica",
+    removed: "Ho tolto un segno invisibile che rovescia il testo.",
+  },
+};
+
+/** What a field holding marks offers and says. */
+export function markedFieldWords(locale: string) {
+  return locale.toLowerCase().startsWith("it") ? FIELD_WORDS.it : FIELD_WORDS.en;
 }

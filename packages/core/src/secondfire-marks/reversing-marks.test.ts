@@ -2,7 +2,6 @@ import type { MessageBlock } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import {
   askHasReversingMarks,
-  editedWithMarks,
   hasReversingMarks,
   readableAsk,
   reversingMarksWarning,
@@ -29,13 +28,6 @@ describe("reversing marks", () => {
     expect(askHasReversingMarks(card)).toBe(true);
     expect(askHasReversingMarks({ ...card, detail: "file\\u{5c}u{202e}" })).toBe(false);
     expect(hasReversingMarks(card.detail)).toBe(false);
-  });
-
-  it("keeps the bytes of an edited field", () => {
-    const stored = `Fattura ${RLO}fdp.exe`;
-    expect(editedWithMarks(stored, showReversingMarks(stored))).toBe(stored);
-    expect(editedWithMarks(stored, `${showReversingMarks(stored)}!`)).toBe(`${stored}!`);
-    expect(editedWithMarks("plain", "typed \\u{202e}")).toBe("typed \\u{202e}");
   });
 
   it("copies a card for display and leaves what is sent back alone", () => {
