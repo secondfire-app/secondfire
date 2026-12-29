@@ -29,13 +29,17 @@ export function useLookQueries(): SpaceQueries {
 
 /** Every Space with its bots and groups: one read, however many there are. */
 export function rosterQuery(queries: SpaceQueries) {
-  return queries.spaces.list.queryOptions({ input: { avatarFiles: true, inbox: true } });
+  return queries.spaces.list.queryOptions({
+    input: { avatarFiles: true, inbox: true },
+  });
 }
 
 /** Home and a linked card share a query so every card on Home is also in the queue it opens. */
 export function cardsQuery(queries: SpaceQueries) {
   return {
-    ...queries.dashboard.list.queryOptions({ input: { status: "pending", home: {} } }),
+    ...queries.dashboard.list.queryOptions({
+      input: { status: "pending", home: {} },
+    }),
     // Surface a stalled page immediately. Other transient failures keep the usual single retry.
     retry: (failures: number, error: Error) =>
       failures < 1 && !isTimeoutError(error) && isRetryableError(error),
@@ -99,6 +103,11 @@ export function lookSignalled(queries: SpaceQueries, signal: string): Promise<vo
     void refreshQueriesAfterSignal<QueryFilters>(queryClient, {
       queryKey: queries.calendar.range.key(),
       predicate: (query) => query.meta?.homeAppointments === true,
+    });
+  }
+  if (roster || signal === "runs" || signal === "capabilities") {
+    void refreshQueriesAfterInFlight<QueryFilters>(queryClient, {
+      queryKey: queries.dashboard.companyRequests.key(),
     });
   }
   if (!roster && signal !== "runs") return;

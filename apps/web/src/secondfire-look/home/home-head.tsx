@@ -3,6 +3,7 @@ import { firstName } from "@secondfire/core/secondfire-home";
 import { clockText, dateText, greetingText, minuteText } from "@secondfire/i18n/secondfire-home";
 import type { ReactNode } from "react";
 import { authClient } from "../../lib/auth/auth";
+import { CompanyStatus } from "../company/other-requests";
 import { useCreditsOut } from "../credits";
 import { useOpenSettings } from "../frame/open-settings";
 import { Icon } from "../icons";
@@ -51,7 +52,7 @@ export function HomeHead({
   const { needs, jobs, readings } = home;
   const credits = useCreditsOut();
   const openSettings = useOpenSettings();
-  const waiting = needs?.count ?? 0;
+  const waiting = (needs?.count ?? 0) + home.company.links.length;
   const minute = now.getHours() * 60 + now.getMinutes();
   const next = home.appointments?.items.find(
     (item) => item.from !== null && item.from > minute && !item.done,
@@ -72,7 +73,9 @@ export function HomeHead({
             <i />
           </span>
         ) : null}
-        {needs === null ? null : waiting > 0 ? (
+        {home.company.pending || home.company.failed ? (
+          <CompanyStatus company={home.company} />
+        ) : needs === null ? null : waiting > 0 ? (
           <button type="button" onClick={() => onList("requests")}>
             <i className="look-dot" aria-hidden="true" />
             <span>

@@ -91,7 +91,7 @@ function Home() {
   return (
     <main ref={page} className="look-home" data-layout={layout} data-testid="look-home">
       {count === 0 ? (
-        <NoBots home={home} now={now} />
+        <NoBots home={home} now={now} onList={setList} />
       ) : count === 1 || count === 2 ? (
         <FewBots {...parts} />
       ) : home.readings.roster.missing === "failed" ? (

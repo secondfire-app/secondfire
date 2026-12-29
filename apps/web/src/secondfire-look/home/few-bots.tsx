@@ -1,3 +1,4 @@
+import { OtherRequestsButton } from "../company/other-requests";
 import { useBarGrowth } from "../frame/bar-preferences";
 import { Icon } from "../icons";
 import { OtherJobs } from "./other-jobs";
@@ -56,6 +57,7 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
         </Greeting>
         <p>
           <DataTime home={home} />
+          <OtherRequestsButton company={home.company} open={() => onList("requests")} />
         </p>
         {settled && !first ? <NewBotButton home={home} /> : null}
       </header>
@@ -97,7 +99,7 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
 
 /** What the greeting adds: the bot that waits, else the one at work. */
 function News({
-  home: { needs, jobs, bots, botById, readings },
+  home: { needs, jobs, bots, botById, readings, company },
   now,
   first,
 }: {
@@ -117,7 +119,11 @@ function News({
   if (readings.bot.missing) return dateText(now);
   const working = jobs.working[0] && botById.get(jobs.working[0].run.botId)?.name;
   if (working) return <Trans>{working} is at work.</Trans>;
-  return needs ? <Trans>Nothing waits for you.</Trans> : dateText(now);
+  return needs && !company.failed && !company.pending && !company.links.length ? (
+    <Trans>Nothing waits for you.</Trans>
+  ) : (
+    dateText(now)
+  );
 }
 
 function NewBotButton({ home }: { home: HomeModel }) {
@@ -303,14 +309,15 @@ function DayLine({
 }
 
 /** A Space without bots beside others that are used. */
-export function NoBots({ home, now }: Pick<HomeParts, "home" | "now">) {
-  const elsewhere = spacesWaiting(home.spaces, home.roster?.current.id);
+export function NoBots({ home, now, onList }: Pick<HomeParts, "home" | "now" | "onList">) {
+  const elsewhere = home.cardPage ? [] : spacesWaiting(home.spaces, home.roster?.current.id);
   return (
     <>
       <header className="look-head look-head-few">
         <Greeting now={now}>{dateText(now)}</Greeting>
         <p>
           <DataTime home={home} />
+          <OtherRequestsButton company={home.company} open={() => onList("requests")} />
         </p>
       </header>
       <section className="look-tile look-empty">

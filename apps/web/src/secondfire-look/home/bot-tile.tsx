@@ -145,6 +145,7 @@ export function BotTile({
 }
 
 function Elsewhere({ home }: { home: HomeModel }) {
+  if (home.cardPage) return null;
   const spaces = spacesWaiting(home.spaces, home.roster?.current.id);
   return spaces.length > 0 ? (
     <div className="look-nothing">

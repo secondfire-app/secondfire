@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  at,
+  bot,
+  card,
+  endWindow,
+  OTHER_SPACE,
+  openApp,
+  part,
+  press,
+  shows,
+  standInServer,
+  startWindow,
+  text,
+} from "../look.test-support";
+
+beforeEach(() => startWindow());
+afterEach(endWindow);
+const kit = bot("kit", "Orders");
+const company = [kit, bot("plan", "Plan"), bot("tour", "Tour")];
+const other = (id: string, title: string) => ({
+  kind: "card",
+  id,
+  botId: "off-site",
+  title,
+  createdAt: at(13),
+});
+const page = (...requests: unknown[]) => ({
+  sources: [{ spaceId: OTHER_SPACE, name: "Shop", requests }],
+});
+const path = "dashboard/companyRequests";
+
+it("shares the paged queue with the frame, counts only once and opens a card at its source", async () => {
+  const server = standInServer({
+    bots: company,
+    cards: [card(kit, "Check delivery")],
+    otherSpace: "Shop",
+  });
+  server.answers[path] = ({ cursor }) =>
+    cursor
+      ? page(other("q:0", "Check cost"), other("q:1", "Check color"))
+      : {
+          ...page(other("q:0", "Check cost")),
+          next: { spaceId: OTHER_SPACE, scope: "example" },
+        };
+  const address = await openApp("/app");
+  await shows("3 wait for you", "Check delivery", "Check cost", "Check color", "from all Spaces");
+  expect(server.requests.filter((name) => name === path)).toHaveLength(2);
+  press("All requests");
+  const list = await part("home-list-requests");
+  const review = [...list.querySelectorAll("button")].find((item) =>
+    item.textContent?.includes("Check color"),
+  );
+  expect(review?.textContent).toContain("Shop");
+  server.answers["dashboard/list"] = ({ home }) => ({
+    items: [],
+    pendingCount: 0,
+    bots: [],
+    ...(home && { home: { takeovers: [] } }),
+  });
+  server.answers[path] = () => ({ sources: [] });
+  review?.click();
+  await vi.waitFor(() => expect(address()).toBe("/app/dashboard?card=q%3A1"));
+  await vi.waitFor(() =>
+    expect(
+      server.calls.some((call) => call.space === OTHER_SPACE && call.path === "dashboard/list"),
+    ).toBe(true),
+  );
+  expect(
+    server.requests.some((name) => ["threads/answer", "dashboard/homeSend"].includes(name)),
+  ).toBe(false);
+  expect(text()).not.toContain("Check delivery");
+}, 15_000);
+
+it("does not keep another Space’s title or report an empty company after a refusal", async () => {
+  const server = standInServer({ bots: company, otherSpace: "Shop" });
+  server.answers[path] = () => page(other("q:3", "Open the workshop"));
+  await openApp("/app");
+  await shows("Open the workshop", "1 waits for you");
+  server.answers[path] = () => {
+    throw new Error("Permission changed");
+  };
+  server.signal({ type: "roster" });
+  await shows("Other Spaces unavailable. Try again");
+  expect(text()).not.toMatch(/Open the workshop|Nothing waits for you|Nothing to confirm/);
+  server.answers[path] = () => ({ sources: [] });
+  press("Other Spaces unavailable");
+  await shows("Nothing to confirm");
+}, 15_000);
+
+it("lists an authorized screen with one bot and opens the chat without starting the computer", async () => {
+  const server = standInServer({ bots: [kit], otherSpace: "Shop" });
+  server.answers[path] = () =>
+    page({
+      kind: "screen",
+      botId: "off-site",
+      threadId: "test",
+      groupId: null,
+    });
+  const address = await openApp("/app");
+  await shows("1 request in another Space");
+  expect(text()).not.toContain("Nothing waits for you.");
+  press("1 request");
+  await shows("Needs you at its computer", "Shop");
+  press("Needs you at its computer");
+  await vi.waitFor(() => expect(address()).toBe("/app/off-site"));
+  expect(server.requests.some((name) => name.startsWith("computer/"))).toBe(false);
+}, 15_000);
+
+it.each([false, true])(
+  "avoids a company read without an eligible sibling, dashboard enabled %s",
+  async (cards) => {
+    const server = standInServer({
+      bots: company,
+      otherSpace: cards ? undefined : "Shop",
+      labsAvailable: cards ? ["dashboard"] : [],
+    });
+    await openApp("/app");
+    await part("look-home");
+    await vi.waitFor(() => expect(server.requests).toContain("spaces/list"));
+    expect(server.requests).not.toContain(path);
+  },
+  15_000,
+);
