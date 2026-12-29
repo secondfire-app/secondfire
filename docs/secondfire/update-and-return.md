@@ -108,6 +108,8 @@ The site closes without stopping bot computers. Chromium can remove temporary fi
    The first number must be the same. If it is not, stop and ask the owner. After a return the older Chrome opens the profiles that the newer one used, and it can replace `Web Data` with an empty one, without a warning. That file holds the browser's own Google sign-in, form entries and search engines. In a trial from 160 back to 159, the logins to sites, cookies, bookmarks, history and settings stayed.
 
 3. Copy the environment file in use to a new one, mode `0600`, outside the checkout. Set `GIT_SHA`, `RAKAZO_IMAGE_TAG` and `RAKAZO_COMPUTER_IMAGE_TAG` to the new commit. Keep every other value: without the same keys nobody can read the data.
+
+   In the new file set `POSTGRES_IMAGE` to the exact image digest in use, even when the previous checkout supplied it by default. Check the reference with `docker inspect -f '{{.Config.Image}}' secondfire-postgres-1` and verify the image ID against the running container. Keep that pin through the return window. Going back from PostgreSQL 18.7 to 18.6 after migrations can break the next backup restore. Schedule the engine update separately, with a verified backup, after the window closes.
 4. Open one `bash` session inside `tmux` or `screen`, so that a lost connection does not end it. Write the values of this host, from `/`:
 
    ```bash
@@ -255,7 +257,7 @@ The command goes on without you, and no second one can start: `apply`, `open` an
 - **`were not checked on this database`**: run `update-check.mjs` again.
 - **`cannot be undone once the site is open`**: tell the owner what `update-check.mjs` listed. Do not add `--accept-no-return` by yourself.
 - **`must keep their value`**: the new environment file has another key, secret or database address. Copy it from the one in use.
-- **`mounts these volumes in another way`**, **`changes the networks`** or **`brings PostgreSQL`**: this update needs a procedure of its own. Do not go on.
+- **`mounts these volumes in another way`**, **`changes the networks`** or **`brings PostgreSQL`**: stop. For a database image change, pin the image in use as in step 3 and repeat the check. Other changes need a procedure of their own.
 - **`failed on a copy of your database`**: the new version has a problem with your data. Nothing was changed. Ask for help with the message.
 - **`changed ... files from before`**: see [Why the files are not copied](#why-the-files-are-not-copied).
 - **`Not enough free space`**: free space on the disk that it names, never by removing a volume.
