@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   launch:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -14,6 +14,12 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup-workspace
+      - name: Choose Xcode with the macOS 26 SDK
+        run: |
+          set -eu
+          dev=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          test -d "$dev/Contents/Developer"
+          echo "DEVELOPER_DIR=$dev/Contents/Developer" >> "$GITHUB_ENV"
       - name: Build both versions
         run: bash trial/build.sh
       - name: Launch and update
