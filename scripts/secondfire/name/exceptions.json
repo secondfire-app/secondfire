@@ -754,6 +754,7 @@
   "apps/secondfire/check-mobile-package.py": "13 3424b0670aeaa3b11b46dac4203e1a3a253c0adfb4f906aa41b6143c18a7f45e source spelling for brand substitution or detection",
   "apps/secondfire/check-mobile-package.test.py": "24 6022805e4e6dfc6e831601785ad01b083815d1a8e32978097d1e613af23fd55e existing client or data fixture",
   "apps/secondfire/deployment.sh": "4 8dea7963b646fe5fcdc0480df3f68b2fcce0218ae6a9e728fb676bb52e79ee47 existing configuration or constant",
+  "apps/secondfire/docker-compose.freefall-update.yml": "5 c7fd86cd5857b72407ee44daf5df2d8d35664553888764e4d352c1d9f6f69d55 database grants and policies, existing configuration or constant",
   "apps/secondfire/docker-compose.pilot.yml": "16 a65d05f2bb137c172f1b13ef84f30e2132f19299a0a28cd8335955c928be8885 existing configuration or constant",
   "apps/secondfire/electron-builder.mjs": "12 d45120e0deafc9112886f9d7c7ccca76c11ec21e470777b74f290f0e824f1eb1 existing configuration or constant, persisted identifier or shared protocol",
   "apps/secondfire/johnny-client.ts": "1 ae47ee3b5c89217c65a6636799264fb8e40e226e70c82e07ac23d2f701681c0a cross-version headers",
