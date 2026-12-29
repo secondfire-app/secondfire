@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { mkdir, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import macHelperName from "./secondfire-mac-helper.cjs"; // SECONDFIRE: distribution
 
 // The macOS helpers ship as extra resources, outside asar, so they can run. Each is one universal
 // binary: the universal app build keeps a file that is already universal as is. Other platforms
@@ -33,7 +34,7 @@ function runTool(cmd, args) {
 await Promise.all(
   HELPERS.map(async ({ folder, embedInfo, macOS = "12", swift = "5" }) => {
     // SECONDFIRE: distribution
-    const binary = folder === "mini-chat" ? "secondfire-mini-chat" : `rakazo-${folder}`;
+    const binary = macHelperName(folder);
     const source = path.join(root, "native", folder);
     const out = path.join(root, "build", folder);
     const helper = path.join(out, binary);

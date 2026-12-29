@@ -2411,6 +2411,7 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `apps/desktop/native/mac-apps/secondfire-Info.plist`
 - `apps/desktop/scripts/secondfire-build.mjs`
 - `apps/desktop/scripts/secondfire-build.test.mjs`
+- `apps/desktop/scripts/secondfire-mac-helper.cjs` — Read each helper name from the desktop package manifest.
 - `apps/desktop/scripts/secondfire-verify-mac-release.mjs`
 - `apps/desktop/src/main/secondfire-desktop.ts`
 - `apps/desktop/src/main/secondfire-mac-profile-problem.ts` asks what to do when the previous Mac profile was not copied. The previous profile always stays in place.
@@ -2467,7 +2468,7 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 
 - `apps/desktop/src/main/setup/probe-server.ts` and `apps/desktop/src/main/windows/app-window.ts` — Probe and load `/app` on Secondfire, including reconnects. Profiles and health checks keep the origin.
 - `apps/desktop/scripts/build.mjs` — Wraps the two Electron bundles with the desktop preset and keeps only the Italian catalog in a Secondfire package.
-- `apps/desktop/scripts/build-helpers.mjs` — Links Secondfire permission prompts into the dictation and Mac apps helpers in the preset. The Electron builder includes all three helpers and verifies their architectures.
+- `apps/desktop/scripts/build-helpers.mjs` — Links Secondfire permission prompts into the dictation and Mac apps helpers in the preset. The Electron builder includes all four helpers. `apps/desktop/scripts/verify-mac-helpers.cjs` checks the same packaged names and architectures, including the menu chat.
 - `apps/desktop/scripts/copy-static.mjs` — Leaves the original setup page out of the pilot package.
 - `apps/desktop/src/main/i18n.ts` — Uses the Secondfire English messages when the Secondfire build flag is on.
 - `apps/desktop/src/main/auth/sso-browser.ts` — Sends the registered scheme's SSO URL with the attempt.
