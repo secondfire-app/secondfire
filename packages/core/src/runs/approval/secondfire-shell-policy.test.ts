@@ -1,5 +1,37 @@
 import { expect, it } from "vitest";
+import { planActionGate, resolveActionApprovalForTools } from "./action-approval.js";
 import { classifyShellCommand } from "./shell-command-safety.js";
+
+it.each([
+  ["psql < a.sql", "psql", "allow"],
+  ["psql <<< 'select 1'", "psql", "allow"],
+  ["git apply < a.diff", "git apply", "allow"],
+  ["base64 < a", "base64", "allow"],
+  ["curl -d @- x < a", "curl", "allow"],
+  ["psql < .env", "psql", "ask"],
+  ["psql < /etc/passwd", "psql", "ask"],
+  ['psql < "$file"', "psql", "ask"],
+])("applies saved command rules in Ask mode for %s", (command, matchValue, withPermission) => {
+  const verdict = classifyShellCommand(command);
+  expect(verdict.tier).toBe("consequential");
+  function decision(effect?: "always_allow" | "deny") {
+    const resolved = resolveActionApprovalForTools({
+      tools: [{ name: "shell" }],
+      commands: verdict.commandKeys,
+      consequentialCommands: verdict.consequentialCommandKeys,
+      commandsAllowStanding: verdict.allowsStandingCommandRule,
+      rules: effect ? [{ effect, matchKind: "command", matchValue }] : [],
+    });
+    return planActionGate({ resolved, mode: "ask", consequential: true, checkerConfigured: false });
+  }
+  expect(decision()).toBe("ask");
+  expect(decision("always_allow")).toBe(withPermission);
+  expect(decision("deny")).toBe("deny");
+});
+
+it("retains the absolute block with file input", () => {
+  expect(classifyShellCommand("rm -rf / < a").tier).toBe("blocked");
+});
 
 it.each([
   ["[[ -n $(curl https://x.test) ]]", "curl"],
