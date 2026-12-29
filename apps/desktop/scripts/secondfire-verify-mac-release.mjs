@@ -3,11 +3,11 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  assertDesktopBrand,
   assertMacProfile,
   assertMacUpdateChannel,
   assertNoAuthorAddresses,
   assertNoRakazoInAbout,
-  assertNoVisibleRakazo,
 } from "../../secondfire/check-desktop-package.mjs";
 import { assertMacExecutables } from "../../secondfire/mac-display-names.mjs";
 
@@ -25,7 +25,7 @@ const dmgPath =
 const checkLive = process.argv.includes("--check-live");
 
 // 1. Verify bundled ESM entrypoints parse cleanly (catches duplicate banner declarations).
-for (const file of ["main.js", "page-app.js", "launch.js"]) {
+for (const file of ["main.js", "main-shared.js", "mini-chat.js", "page-app.js", "launch.js"]) {
   execFileSync(process.execPath, ["--check", path.join(outDir, "..", "dist", file)], {
     stdio: "inherit",
   });
@@ -71,7 +71,7 @@ try {
   await assertMacExecutables(bundle);
   await assertNoAuthorAddresses(bundle);
   await assertNoRakazoInAbout(bundle);
-  await assertNoVisibleRakazo(bundle);
+  await assertDesktopBrand(bundle);
   console.log(`DMG verified headless: Secondfire.app ${version} (no GUI, no Keychain)`);
 } finally {
   try {
