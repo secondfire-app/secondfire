@@ -2910,6 +2910,16 @@ The Add trigger menu of a routine keeps the entries it opened with until it clos
 
 - `apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx` — Reads the entries through the hook and reports when the menu opens or closes.
 
+## `function-permissions` — Database function permissions
+
+The migration owner keeps trigger execution and grants the runtime group access to helpers used by the app, API and worker. The migration changes no signatures or rows. New functions created by that owner in any schema require explicit grants because PostgreSQL sets the built-in default at role level.
+
+The upstream row security test now includes trigger functions and requires explicit grants. The Secondfire suite checks current and future functions in the public schema and excludes extension members. Run `pnpm test:integration --spec=/secondfire-row-security.postgres --spec=/row-security.postgres`.
+
+### Secondfire files
+
+- `packages/secondfire/migrations/20270328000000_secondfire_function_permissions/migration.sql`
+
 ## `tests` — Product tests
 
 Whoever prepares an update can repeat locally the cases for permissions, models, practices, memory and Johnny with fake data.
