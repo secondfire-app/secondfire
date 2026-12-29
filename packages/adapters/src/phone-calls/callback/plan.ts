@@ -63,6 +63,7 @@ export const PlanState = z.object({
   answers: z.array(z.union([z.string().max(200), z.number(), z.boolean(), z.null()])),
   doubts: z.number().int().min(0).max(2).optional(),
   human: z.boolean(),
+  handledAt: z.iso.datetime().optional(),
   optedOut: z.boolean(),
   unchecked: z.boolean().optional(),
   booking: z
