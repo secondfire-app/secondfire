@@ -492,6 +492,23 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     });
   });
 
+  it("takes a permanent yes to an app's send on an old card for that one call only", async () => {
+    const { scope, answer } = await ordinaryCard("gmail-send-email");
+    expect(await answer("always")).toBe(true);
+    await runAsTenant(scope, async () => {
+      expect(await listApprovalRules(db.prisma, scope)).toEqual([]);
+      await expect(
+        db.prisma.$transaction((tx) =>
+          saveApprovalRule(tx, scope, {
+            effect: "always_allow",
+            matchKind: "tool",
+            matchValue: "GMAIL_SEND_EMAIL",
+          }),
+        ),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    });
+  });
+
   it("rejects a pending send after switching Pilot off and back on", async () => {
     const { scope, card, answer } = await ordinaryCard("send_email");
     selectBot(scope);

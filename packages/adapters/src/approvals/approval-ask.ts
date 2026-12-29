@@ -86,6 +86,7 @@ export type ApprovalCardOptions = {
   // SECONDFIRE: command-lab
   freefallProposal?: boolean | { expiresAt: number }; // SECONDFIRE: freefall-engine
   freefallAllowAlways?: boolean;
+  mandatoryActions?: readonly string[];
   freefallCard?: import("../runs/tools/secondfire-freefall-card.js").FreefallCard; // SECONDFIRE: freefall-engine
   elementLabels?: ReadonlyMap<string, string>;
 };

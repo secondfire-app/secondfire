@@ -121,6 +121,7 @@ export * from "./computers/secondfire-command-lease.js"; // SECONDFIRE: command-
 export * from "./computers/secondfire-delicate-names.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-freefall.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-lost-stop.js"; // SECONDFIRE: freefall-engine
+export * from "./computers/secondfire-mandatory-actions.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-pilot-gesture.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/secondfire-pilot-runs.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/table-document.js";

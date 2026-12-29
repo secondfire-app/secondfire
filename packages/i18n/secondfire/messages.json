@@ -1735,6 +1735,66 @@
     "zObl99": {
       "message": "Using Secondfire credits. Free plan ends {freeUntil}.",
       "translation": "Using Secondfire credits. Free plan ends {freeUntil}."
+    },
+    "kwMsME": {
+      "message": "This work is waiting for your yes to {action}. If nobody answers within {time}, the action is refused.",
+      "context": "Mandatory confirmation",
+      "translation": "This work is waiting for your yes to {action}. If nobody answers within {time}, the action is refused."
+    },
+    "grbJpt": {
+      "message": "send an email",
+      "context": "Mandatory confirmation",
+      "translation": "send an email"
+    },
+    "R8MOE-": {
+      "message": "send a message from the Mac",
+      "context": "Mandatory confirmation",
+      "translation": "send a message from the Mac"
+    },
+    "vp8gwz": {
+      "message": "make a payment",
+      "context": "Mandatory confirmation",
+      "translation": "make a payment"
+    },
+    "wlWNez": {
+      "message": "use a saved secret",
+      "context": "Mandatory confirmation",
+      "translation": "use a saved secret"
+    },
+    "3RUvWk": {
+      "message": "delete a saved secret",
+      "context": "Mandatory confirmation",
+      "translation": "delete a saved secret"
+    },
+    "nJglNn": {
+      "message": "delete an email",
+      "context": "Mandatory confirmation",
+      "translation": "delete an email"
+    },
+    "Z1z3XG": {
+      "message": "delete a shared memory",
+      "context": "Mandatory confirmation",
+      "translation": "delete a shared memory"
+    },
+    "fHMD7D": {
+      "message": "delete one of the bot’s memories",
+      "context": "Mandatory confirmation",
+      "translation": "delete one of the bot’s memories"
+    },
+    "iKFLDZ": {
+      "message": "delete a skill",
+      "context": "Mandatory confirmation",
+      "translation": "delete a skill"
+    },
+    "Qm7qrR": {
+      "message": "remove an MCP server",
+      "context": "Mandatory confirmation",
+      "translation": "remove an MCP server"
+    },
+    "ma0dHj": {
+      "message": "run an action Secondfire cannot identify",
+      "context": "Mandatory confirmation",
+      "translation": "run an action Secondfire cannot identify"
     }
   },
   "es": {
@@ -6528,6 +6588,66 @@
     "2XMDdu": {
       "message": "What can this {spaceLabel} use?",
       "translation": "Che cosa può usare questo {spaceLabel}?"
+    },
+    "kwMsME": {
+      "message": "This work is waiting for your yes to {action}. If nobody answers within {time}, the action is refused.",
+      "context": "Mandatory confirmation",
+      "translation": "Questo lavoro aspetta il tuo sì per {action}. Se nessuno risponde entro {time}, l’azione viene rifiutata."
+    },
+    "grbJpt": {
+      "message": "send an email",
+      "context": "Mandatory confirmation",
+      "translation": "inviare un’email"
+    },
+    "R8MOE-": {
+      "message": "send a message from the Mac",
+      "context": "Mandatory confirmation",
+      "translation": "inviare un messaggio dal Mac"
+    },
+    "vp8gwz": {
+      "message": "make a payment",
+      "context": "Mandatory confirmation",
+      "translation": "fare un pagamento"
+    },
+    "wlWNez": {
+      "message": "use a saved secret",
+      "context": "Mandatory confirmation",
+      "translation": "usare un segreto salvato"
+    },
+    "3RUvWk": {
+      "message": "delete a saved secret",
+      "context": "Mandatory confirmation",
+      "translation": "eliminare un segreto salvato"
+    },
+    "nJglNn": {
+      "message": "delete an email",
+      "context": "Mandatory confirmation",
+      "translation": "eliminare un’email"
+    },
+    "Z1z3XG": {
+      "message": "delete a shared memory",
+      "context": "Mandatory confirmation",
+      "translation": "eliminare una memoria condivisa"
+    },
+    "fHMD7D": {
+      "message": "delete one of the bot’s memories",
+      "context": "Mandatory confirmation",
+      "translation": "eliminare una memoria del bot"
+    },
+    "iKFLDZ": {
+      "message": "delete a skill",
+      "context": "Mandatory confirmation",
+      "translation": "eliminare una skill"
+    },
+    "Qm7qrR": {
+      "message": "remove an MCP server",
+      "context": "Mandatory confirmation",
+      "translation": "rimuovere un server MCP"
+    },
+    "ma0dHj": {
+      "message": "run an action Secondfire cannot identify",
+      "context": "Mandatory confirmation",
+      "translation": "eseguire un’azione che Secondfire non riconosce"
     }
   },
   "ja": {

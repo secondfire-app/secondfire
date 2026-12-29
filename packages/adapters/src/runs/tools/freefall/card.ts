@@ -7,6 +7,7 @@ import { notifyRun } from "../../lifecycle/run-notifications.js";
 import { proposalNotice } from "../../lifecycle/secondfire-proposal-notice.js";
 import { warnOfEarlierActions } from "../interrupted-actions/secondfire-interrupted-actions.js";
 import type { ToolCall } from "../run-tool-gate.js";
+import { waitNote, withWaitNote } from "./mandatory-actions.js";
 
 export async function approvalBlock(ctx: RunContext, call: ToolCall, card: ApprovalCardOptions) {
   const { name, args, applied } = call;
@@ -25,7 +26,8 @@ export async function approvalBlock(ctx: RunContext, call: ToolCall, card: Appro
       onceOnly: card.onceOnly || !allowPermanentApprovals,
     },
   );
-  return warnOfEarlierActions(ctx, applied!.effect.kind, block);
+  const note = await waitNote(ctx, card.mandatoryActions);
+  return warnOfEarlierActions(ctx, applied!.effect.kind, withWaitNote(note, block));
 }
 
 export async function notifyApproval(
@@ -47,7 +49,9 @@ export async function notifyApproval(
       title: `${displayName(bot.name, "Bot")} needs approval`,
       // Only the action, with no verb: the card's title can name a recipient or subject, and a call
       // can decline rather than allow, so both stay on the card.
-      body: approvalActionName(name, args, card.batch, ctx.secrets),
+      body:
+        (await waitNote(ctx, card.mandatoryActions)) ??
+        approvalActionName(name, args, card.batch, ctx.secrets),
       botId: bot.id,
       threadId: thread.id,
     });

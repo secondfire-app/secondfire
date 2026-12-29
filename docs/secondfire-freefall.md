@@ -105,6 +105,8 @@ Dopo la riaccensione restano i file nella cartella personale e il profilo del br
 
 ## Before turning Pilot on
 
+The confirmations that do not depend on Pilot are in [mandatory-confirmations.md](secondfire/mandatory-confirmations.md).
+
 Limiti noti dello Stop, da chiudere o accettare prima di accendere Pilot:
 
 - **Risposta persa.** Se la rete cade durante lo Stop, l'app conserva l'identificativo solo in memoria: chiudendo l'app o ricaricando la pagina prima che la rete torni, l'avviso con l'esito si perde. Lo Stop resta valido.

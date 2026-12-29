@@ -7,8 +7,7 @@ import {
   classifyShellCommand,
   connectorKindFromToolName,
   connectorToolApprovalIdentity,
-  decisiveActionApprovalRules,
-  freefallOnceOnly, // SECONDFIRE: command-lab
+  decisiveActionApprovalRules, // SECONDFIRE: command-lab
   lastingWriteKind,
   planActionGate,
   repeatsDeniedAction,
@@ -79,6 +78,7 @@ import { scheduleHeldPendingSteering } from "../lifecycle/secondfire-pending-ste
 import { locationInputRefusal, refusal } from "../turn/tool-refusal.js";
 import { connectorReads, personalActionsInScope } from "./connector-reads.js";
 import { approvalBlock, notifyApproval } from "./freefall/card.js"; // SECONDFIRE: command-lab
+import * as mandatory from "./freefall/mandatory-actions.js"; // SECONDFIRE: command-lab
 import { refuseUnreadCall } from "./interrupted-actions/secondfire-interrupted-actions.js"; // SECONDFIRE: interrupted-actions
 import { writeReachesCommandControlFile } from "./run-file-links.js";
 import { auditToolCall } from "./run-tool-audit.js";
@@ -330,7 +330,8 @@ export async function gateToolCall(
   const macRead = await macReadGate(ctx, name, args, approvalResolved); // SECONDFIRE: mac-reads
   if (macRead) ({ args, effectRequest } = macRead); // SECONDFIRE: mac-reads
   // SECONDFIRE: command-lab
-  const freefallOnce = freefallOnceOnly(name);
+  const mandatoryActions = mandatory.mandatoryActions(name, connectorTool, batch);
+  const freefallOnce = mandatoryActions.length > 0;
   const freefallState = await freefallGate.forRequest(
     ctx,
     request,
@@ -697,6 +698,7 @@ export async function gateToolCall(
       !ctx.source.messagingChannelRun &&
       !ctx.thread.groupId,
     ...freefallGate.freefallCardOptions(freefallState, ctx), // SECONDFIRE: command-lab
+    mandatoryActions,
   };
 
   if (applied?.duplicate) {

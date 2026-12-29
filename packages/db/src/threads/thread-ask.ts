@@ -377,7 +377,10 @@ async function commitAnswerRunInput(
           ];
           tools = await currentBatchStandingApproval(
             tx,
-            actions.filter((tool) => typeof tool !== "string" || toolAllowsStandingApproval(tool)),
+            // SECONDFIRE: command-lab
+            actions.filter((tool) =>
+              toolAllowsStandingApproval(typeof tool === "string" ? tool : tool.path),
+            ),
           );
         } catch (error) {
           if (!(error instanceof JsonColumnMismatchError)) throw error;
