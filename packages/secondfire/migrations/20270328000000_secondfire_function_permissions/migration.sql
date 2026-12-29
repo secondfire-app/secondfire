@@ -1,15 +1,13 @@
-BEGIN;
-SET LOCAL search_path = pg_catalog, public, pg_temp;
-
--- PostgreSQL's built-in EXECUTE grant can only be removed at the creator level.
-ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
-
 -- Limit the change to project signatures. Deferred migrations can retire some
 -- of these functions before or after this migration runs.
 DO $$
 DECLARE
   fn record;
 BEGIN
+  SET LOCAL search_path = pg_catalog, public, pg_temp;
+  -- Keep defaults and existing grants in the same atomic statement.
+  ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+
   FOR fn IN
     SELECT p.oid, p.oid::regprocedure AS signature, p.prorettype = 'trigger'::regtype AS is_trigger
     FROM pg_proc p
@@ -64,4 +62,3 @@ BEGIN
     END IF;
   END LOOP;
 END $$;
-COMMIT;

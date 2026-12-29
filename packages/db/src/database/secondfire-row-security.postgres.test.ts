@@ -241,21 +241,18 @@ describePostgres("Secondfire row-level security (PostgreSQL)", () => {
     }
   });
 
-  it("requires explicit execution grants for existing and future functions", async () => {
-    await owner.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`CREATE FUNCTION public.secondfire_grant_probe() RETURNS int
-        LANGUAGE sql AS 'SELECT 1'`;
-      const [result] = await tx.$queryRaw<Array<{ grants: number }>>`
-        SELECT count(*)::int AS grants FROM pg_proc p
-        WHERE p.pronamespace = 'public'::regnamespace
-          AND (has_function_privilege('public', p.oid, 'EXECUTE')
-            OR (p.prorettype = 'trigger'::regtype
-              AND has_function_privilege(${RUNTIME_ROLE}::name, p.oid, 'EXECUTE')))
-          AND NOT EXISTS (SELECT FROM pg_depend d WHERE d.classid = 'pg_proc'::regclass
-            AND d.objid = p.oid AND d.deptype = 'e')`;
-      expect(result?.grants).toBe(0);
-      await tx.$executeRaw`DROP FUNCTION public.secondfire_grant_probe()`;
-    });
+  it("requires explicit execution grants for project functions", async () => {
+    // The restore suite probes future grants as the migration owner, who can differ from the test login.
+    const [result] = await owner.prisma.$queryRaw<Array<{ grants: number }>>`
+      SELECT count(*)::int AS grants FROM pg_proc p
+      WHERE p.pronamespace = 'public'::regnamespace
+        AND p.proowner = (SELECT relowner FROM pg_class WHERE oid = 'public.messages'::regclass)
+        AND (has_function_privilege('public', p.oid, 'EXECUTE')
+          OR (p.prorettype = 'trigger'::regtype
+            AND has_function_privilege(${RUNTIME_ROLE}::name, p.oid, 'EXECUTE')))
+        AND NOT EXISTS (SELECT FROM pg_depend d WHERE d.classid = 'pg_proc'::regclass
+          AND d.objid = p.oid AND d.deptype = 'e')`;
+    expect(result?.grants).toBe(0);
   });
 
   it("keeps the temporary schema last for owner-rights functions", async () => {
