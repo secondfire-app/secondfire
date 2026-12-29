@@ -13,7 +13,9 @@ export const ANY_CHAT_PATH = "/app?chat";
 export function isHomeAddress(pathname: string, params: URLSearchParams): boolean {
   if (pathname !== "/app") return false;
   const panel = new URLSearchParams(shellOverlaySearch(params));
-  return !params.has("plans") && [...params.keys()].every((key) => panel.has(key));
+  return (
+    !params.has("plans") && [...params.keys()].every((key) => key === "requests" || panel.has(key))
+  );
 }
 
 /** The card page, open on one card. Home and the frame come here to read and decide. */
@@ -21,7 +23,8 @@ export const cardPath = (cardId: string) => `/app/dashboard?card=${encodeURIComp
 
 /** The card the address asks for. */
 export function useAskedCard(): string | null {
-  return useSearchParams()[0].get("card");
+  const [params] = useSearchParams();
+  return newLookShown() ? params.get("card") : null;
 }
 
 /** Whether the page being loaded opens Home, before the router and the session exist. */

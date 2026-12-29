@@ -118,6 +118,13 @@ export function homeDay({
     }));
 }
 
+/** Marks with no start time go beside the present in the text views. */
+export function orderedDay(day: readonly DayLane[], nowMinute: number) {
+  return day
+    .flatMap(({ botId, marks }) => marks.map((mark) => ({ ...mark, botId })))
+    .sort((a, b) => (a.from ?? nowMinute) - (b.from ?? nowMinute));
+}
+
 /** The hours to draw for the lanes on screen: a working day, wider when something falls outside. */
 export function dayHours(
   lanes: readonly DayLane[],

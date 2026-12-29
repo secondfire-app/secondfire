@@ -42,6 +42,8 @@ import { WindowChrome } from "../../components/WindowChrome";
 import { useSpaceQueries } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
 import { useAskedCard } from "../../secondfire-look/look-address"; // SECONDFIRE: look
+import { cardsQuery } from "../../secondfire-look/look-reads"; // SECONDFIRE: look
+import { MissingCard } from "../../secondfire-look/missing-card"; // SECONDFIRE: look
 import { useAppRail } from "../shell/app-rail";
 import { AppConnectCard, ChoiceCard, McpApprovalCard } from "../shell/chat/message-cards";
 
@@ -49,7 +51,13 @@ function chatHref(item: DashboardCardItem): string {
   return item.groupId ? `/app/g/${item.groupId}` : `/app/${item.botId}`;
 }
 
+// SECONDFIRE: look
 export function DashboardPage() {
+  const asked = useAskedCard();
+  return <DashboardQueue key={asked} asked={asked} />;
+}
+
+function DashboardQueue({ asked }: { asked: string | null }) {
   const { t } = useLingui();
   const rail = useAppRail();
   const queries = useSpaceQueries();
@@ -57,7 +65,6 @@ export function DashboardPage() {
 
   const [status, setStatus] = useState<DashboardCardStatus>("pending");
   const [botIdFilter, setBotIdFilter] = useState<string>("all");
-  const asked = useAskedCard(); // SECONDFIRE: look
   const [selectedId, setSelectedId] = useState<string | null>(asked); // SECONDFIRE: look
   const [mobileDetailOpen, setMobileDetailOpen] = useState(asked !== null); // SECONDFIRE: look
 
@@ -69,13 +76,20 @@ export function DashboardPage() {
     [status, botIdFilter],
   );
 
+  // SECONDFIRE: look
+  const fromHome = asked !== null && status === "pending";
   const dashboardQuery = useQuery({
-    ...queries.dashboard.list.queryOptions({ input: listInput }),
+    ...(fromHome ? cardsQuery(queries) : queries.dashboard.list.queryOptions({ input: listInput })),
     refetchOnWindowFocus: "always",
   });
 
-  const items = dashboardQuery.data?.items ?? [];
-  const pendingCount = dashboardQuery.data?.pendingCount ?? 0;
+  // SECONDFIRE: look
+  const queue = fromHome && dashboardQuery.isError ? undefined : dashboardQuery.data;
+  const items =
+    fromHome && listInput.botId
+      ? (queue?.items.filter((item) => item.botId === listInput.botId) ?? [])
+      : (queue?.items ?? []);
+  const pendingCount = queue?.pendingCount ?? 0;
 
   // Built from the server's unfiltered bot list for this status so switching bots stays one click.
   const botOptions = useMemo(() => {
@@ -92,8 +106,9 @@ export function DashboardPage() {
       const match = items.find((item) => item.id === selectedId);
       if (match) return match;
     }
-    return items[0] ?? null;
-  }, [items, selectedId]);
+    // SECONDFIRE: look
+    return asked === null ? (items[0] ?? null) : null;
+  }, [items, selectedId, asked]);
 
   const refresh = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: queries.dashboard.list.key() });
@@ -113,12 +128,12 @@ export function DashboardPage() {
 
   const handleAnswered = useCallback(
     async (answeredId: string) => {
-      const nextId = nextDashboardCardId(items, answeredId);
+      const nextId = asked === null ? nextDashboardCardId(items, answeredId) : null; // SECONDFIRE: look
       setSelectedId(nextId);
       if (!nextId) setMobileDetailOpen(false);
       await refresh();
     },
-    [items, refresh],
+    [items, refresh, asked], // SECONDFIRE: look
   );
 
   return (
@@ -285,6 +300,13 @@ export function DashboardPage() {
               onAnswered={() => handleAnswered(selectedItem.id)}
               onRefresh={refresh}
             />
+          ) : asked !== null && selectedId !== null ? (
+            // SECONDFIRE: look
+            <MissingCard
+              loading={dashboardQuery.isPending}
+              failed={dashboardQuery.isError}
+              onBack={() => setMobileDetailOpen(false)}
+            />
           ) : (
             <div className="flex flex-1 items-center justify-center p-6">
               <Empty>
@@ -293,12 +315,18 @@ export function DashboardPage() {
                     <LayoutDashboard />
                   </EmptyMedia>
                   <EmptyTitle>
-                    {status === "pending" ? t`All caught up` : t`Select a card`}
+                    {/* SECONDFIRE: look */}
+                    {status === "pending" && items.length === 0
+                      ? t`All caught up`
+                      : t`Select a card`}
                   </EmptyTitle>
                   <EmptyDescription>
-                    {status === "pending"
-                      ? t`When a bot asks for your approval, its conversation context and card appear here.`
-                      : t`Pick a resolved card on the left to review its context.`}
+                    {/* SECONDFIRE: look */}
+                    {status === "pending" && items.length > 0
+                      ? null
+                      : status === "pending"
+                        ? t`When a bot asks for your approval, its conversation context and card appear here.`
+                        : t`Pick a resolved card on the left to review its context.`}
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>

@@ -24,7 +24,8 @@ export const at = (hour: number, minute = 0) => new Date(2027, 0, 12, hour, minu
 
 export const USER = "user-1";
 export const SPACE = "space-office";
-const OTHER_SPACE = "space-other";
+export const OTHER_SPACE = "space-other";
+export const SPACE_KEY = "rakazo:space-id";
 
 export const bot = (id: string, name: string, values: Partial<Bot> = {}) =>
   ({
@@ -192,7 +193,12 @@ export function standInServer({
   const answers: Record<string, (input: Record<string, string>) => unknown> = {
     me: () => me,
     "spaces/list": () => ({ current: space, spaces, firstBotDue: newcomer }),
-    "dashboard/list": () => ({ items: cards, pendingCount: cards.length, bots: [] }),
+    "dashboard/list": ({ home }) => ({
+      items: cards,
+      pendingCount: cards.length,
+      bots: [],
+      ...(home && { home: { takeovers: [] } }),
+    }),
     "runs/list": ({ filter }) => ({ runs: filter === "active" ? active : recent }),
     "routines/listForMentions": () =>
       bots.map(({ id }) => ({ botId: id, routines: routines[id] ?? [] })),
@@ -225,6 +231,7 @@ export function standInServer({
     }),
   };
   const requests: string[] = [];
+  const calls: { path: string; space: string | null }[] = [];
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>();
   serve = async (target, init) => {
     const { pathname } = new URL(target instanceof Request ? target.url : target, location.href);
@@ -246,8 +253,12 @@ export function standInServer({
     if (!pathname.startsWith("/rpc/")) return Response.json({}, { status: 404 });
     const path = pathname.slice("/rpc/".length);
     requests.push(path);
-    const headers = new Headers(target instanceof Request ? target.headers : init?.headers);
-    if (headers.get("x-rakazo-space-id") === OTHER_SPACE) return new Promise(() => {});
+    const headers = new Headers(
+      init?.headers ?? (target instanceof Request ? target.headers : undefined),
+    );
+    const scope = headers.get("x-rakazo-space-id");
+    calls.push({ path, space: scope });
+    if (scope === OTHER_SPACE) return new Promise(() => {});
     if (path === "notifications/subscribe")
       return new Response(new ReadableStream({ start: (stream) => void streams.add(stream) }), {
         headers: { "content-type": "text/event-stream" },
@@ -267,6 +278,7 @@ export function standInServer({
   return {
     answers,
     requests,
+    calls,
     /** Tells every open page that something changed, as the server does after a write. */
     signal(frame: { type: string; alert?: ChatAlert }) {
       const event = `event: message\ndata: ${JSON.stringify({ json: frame })}\n\n`;

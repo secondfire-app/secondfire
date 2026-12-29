@@ -617,3 +617,16 @@
     }
   }
 }
+
+@media screen {
+  .look-list :is(.look-row, .look-ask-row) {
+    height: auto;
+    min-height: 3.5rem;
+    padding-block: 9px;
+  }
+
+  .look-list .look-row-text > :is(b, span) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

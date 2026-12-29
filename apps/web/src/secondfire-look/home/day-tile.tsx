@@ -5,7 +5,7 @@ import type { DayLane, DayMark } from "@secondfire/core/secondfire-home";
 import { dayHours } from "@secondfire/core/secondfire-home";
 import { clockText, hourText } from "@secondfire/i18n/secondfire-home";
 import { resolvePersonaColorDef } from "@secondfire/secondfire-brand/bot-colors";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, List } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useId } from "react";
 import { Link } from "react-router-dom";
@@ -28,12 +28,15 @@ export function DayTile({
   home,
   layout,
   now,
+  onAll,
 }: {
+  onAll: () => void;
   day: readonly DayLane[];
   home: HomeModel;
   layout: Layout;
   now: Date;
 }) {
+  const { t } = useLingui();
   const id = useId();
   const calendar = useLab("calendar");
   const lanes = day.slice(0, lanesIn(layout));
@@ -56,6 +59,15 @@ export function DayTile({
           ) : (
             title
           )}
+          <button
+            type="button"
+            className="look-day-list"
+            aria-label={t`Today's schedule`}
+            title={t`Today's schedule`}
+            onClick={onAll}
+          >
+            <List aria-hidden="true" />
+          </button>
         </h2>
         <div className="look-axis" aria-hidden="true">
           {hours.map((hour, index) =>
@@ -137,13 +149,21 @@ export function DayBones({ lanes }: { lanes: number }) {
   );
 }
 
-const minuteText = (minute: number) => clockText(new Date(2000, 0, 1, 0, minute));
+export const minuteText = (minute: number) => clockText(new Date(2000, 0, 1, 0, minute));
 
 /** What a mark says on hover when its name has no room beside it. */
 const markTitle = ({ label, from }: DayMark, status: string | null) => {
   const name = from === null ? label : `${minuteText(from)} ${label}`;
   return status ? `${name}, ${status}` : name;
 };
+
+export function useDayStatuses(): Partial<Record<DayMark["kind"], string>> {
+  const { t } = useLingui();
+  return {
+    waiting: t({ message: "waits for you", context: "a bot in the day" }),
+    failed: t({ message: "did not succeed", context: "a job in the day" }),
+  };
+}
 
 /** One bot's day. What reaches the present is a bar, and the rest is a point: its end is unknown. */
 function Lane({
@@ -163,11 +183,7 @@ function Lane({
   /** The minutes of room a name needs before it can be read. */
   least: number;
 }) {
-  const { t } = useLingui();
-  const statuses: Partial<Record<DayMark["kind"], string>> = {
-    waiting: t({ message: "waits for you", context: "a bot in the day" }),
-    failed: t({ message: "did not succeed", context: "a job in the day" }),
-  };
+  const statuses = useDayStatuses();
   const open = marks.find(({ kind }) => kind === "waiting" || kind === "running");
   const openFrom = open ? (open.from ?? 0) : null;
   const firstPlanned = marks.find(({ kind }) => kind === "planned")?.from ?? end;

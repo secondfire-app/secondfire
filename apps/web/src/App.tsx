@@ -16,7 +16,7 @@ import { Button } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react"; // SECONDFIRE: look
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
 import { LoadingState } from "./components/ai/primitives";
 import { SubscriptionGate } from "./components/billing/SubscriptionGate";
 import { AiDataConsentPrompt } from "./components/call/AiDataConsentPrompt";
@@ -67,6 +67,7 @@ import { readShellOverlay, shellOverlayAnalyticsScreen } from "./pages/shell/she
 import { homeRoute } from "./secondfire-look/home/home-route";
 import { isHomeAddress } from "./secondfire-look/look-address";
 import { useNewLookOnPage } from "./secondfire-look/look-choice";
+import { Workspace } from "./secondfire-look/workspace"; // SECONDFIRE: look
 
 const IntegrationSetupPage = lazyComponent(() =>
   import("./pages/integrations/IntegrationSetup").then((module) => module.IntegrationSetupPage),
@@ -241,6 +242,7 @@ function SessionApp() {
   const { pathname, search } = useLocation();
   const look = useNewLookOnPage(session, pathname); // SECONDFIRE: look
   const workspaceApps = useWorkspaceApps();
+  const calls = <CallLayout />; // SECONDFIRE: look
   const dashboardEnabled = workspaceApps.some((app) => app.id === "dashboard");
   const mailEnabled = workspaceApps.some((app) => app.id === "mail");
   const calendarEnabled = workspaceApps.some((app) => app.id === "calendar");
@@ -558,7 +560,8 @@ function SessionApp() {
                 element={
                   user ? (
                     <SubscriptionGate fallback={<PageLoading />}>
-                      <Outlet />
+                      {/* SECONDFIRE: look */}
+                      <Workspace />
                     </SubscriptionGate>
                   ) : (
                     <Navigate
@@ -614,15 +617,7 @@ function SessionApp() {
                 </Route>
                 {/* SECONDFIRE: look */}
                 <Route
-                  element={
-                    look ? (
-                      <WorkspaceAppRailLayout>
-                        <CallLayout />
-                      </WorkspaceAppRailLayout>
-                    ) : (
-                      <CallLayout />
-                    )
-                  }
+                  element={look ? <WorkspaceAppRailLayout>{calls}</WorkspaceAppRailLayout> : calls}
                 >
                   <Route path="/onboarding/:step?" element={<OnboardingPage />} />
                   <Route path="/app/artifacts" element={<ArtifactsPage />} />

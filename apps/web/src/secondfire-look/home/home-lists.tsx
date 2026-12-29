@@ -2,7 +2,7 @@ import { i18n } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Routine } from "@secondfire/contracts";
 import { canRetryRun, normalizeRunError, runErrorOffersRetry } from "@secondfire/core";
-import type { HomeJob } from "@secondfire/core/secondfire-home";
+import type { DayLane, HomeJob } from "@secondfire/core/secondfire-home";
 import { cronLabels } from "@secondfire/i18n/cron";
 import { translateRunError } from "@secondfire/i18n/run-error";
 import { endedText, jobTitle } from "@secondfire/i18n/secondfire-home";
@@ -14,43 +14,72 @@ import { spaceChanged } from "../../lib/query/space-changes";
 import { routineTriggerSummary } from "../../pages/routines/RoutineList";
 import { useLookQueries, useWindowSpaceId } from "../look-reads";
 import { useOnline } from "../online";
-import { BotFace, ChatFace, chatName, chatPath, Dot, Row } from "./parts";
+import { DayList } from "./day-list";
+import { RequestRows } from "./needs-you-tile";
+import { Bones, BotFace, ChatFace, chatName, chatPath, Dot, NotFresh, Row } from "./parts";
 import type { HomeModel } from "./use-home";
-import { FinishedRows, routinePath, StartRow } from "./work-tiles";
+import { FinishedRows, routinePath, StartRow, WorkingRows } from "./work-tiles";
 
-export type HomeListName = "finished" | "automations" | "failed";
+export type HomeListName = "requests" | "working" | "finished" | "automations" | "failed" | "day";
 
 /** The whole of a list that a tile shows only in part, from what Home has already read. */
 export function HomeListDialog({
   list,
   home,
   now,
+  day,
   onClose,
 }: {
   list: HomeListName;
   home: HomeModel;
   now: Date;
+  day: DayLane[];
   onClose: () => void;
 }) {
+  const titles = {
+    requests: <Trans context="cards waiting for the person">Needs you</Trans>,
+    working: <Trans>At work now</Trans>,
+    finished: <Trans>Last finished chats</Trans>,
+    automations: <Trans>Automations</Trans>,
+    failed: <Trans>Jobs that did not succeed today</Trans>,
+    day: <Trans>Today's schedule</Trans>,
+  };
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogContent className="look-list" data-testid={`home-list-${list}`}>
         <DialogHeader>
-          <DialogTitle>
-            {list === "finished" ? (
-              <Trans>Last finished chats</Trans>
-            ) : list === "automations" ? (
-              <Trans>Automations</Trans>
-            ) : (
-              <Trans>Jobs that did not succeed today</Trans>
-            )}
-          </DialogTitle>
+          <DialogTitle>{titles[list]}</DialogTitle>
         </DialogHeader>
+        {list === "requests" ? <AllRequests home={home} now={now} /> : null}
+        {list === "working" ? <WorkingRows home={home} /> : null}
         {list === "finished" ? <FinishedRows home={home} now={now} /> : null}
         {list === "automations" ? <AllAutomations home={home} now={now} /> : null}
         {list === "failed" ? <FailedJobs home={home} now={now} /> : null}
+        {list === "day" ? <DayList home={home} now={now} day={day} /> : null}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function AllRequests({ home, now }: { home: HomeModel; now: Date }) {
+  const { needs, readings } = home;
+  if (!needs)
+    return readings.needs.missing === "waiting" ? (
+      <Bones rows={3} />
+    ) : (
+      <NotFresh reading={readings.needs} />
+    );
+  if (!needs.count)
+    return (
+      <p className="look-quiet">
+        <Trans>Nothing to confirm</Trans>
+      </p>
+    );
+  const rows = [...needs.cards.slice(0, 1), ...needs.screens, ...needs.cards.slice(1)];
+  return (
+    <ul>
+      <RequestRows rows={rows} home={home} now={now} />
+    </ul>
   );
 }
 

@@ -4,7 +4,7 @@ import type { DayLane } from "@secondfire/core/secondfire-home";
 import { homeDay } from "@secondfire/core/secondfire-home";
 import { cardInDay, jobTitle } from "@secondfire/i18n/secondfire-home";
 import { useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { useMinute } from "../clock";
 import { ANY_CHAT_PATH } from "../look-address";
 import { useWindowSpaceId } from "../look-reads";
@@ -50,7 +50,17 @@ function Home() {
   const now = useMinute();
   const home = useHome(now);
   const [page, room] = useRoom();
-  const [list, setList] = useState<HomeListName | null>(null);
+  const [params, setParams] = useSearchParams();
+  const [opened, setList] = useState<HomeListName | null>(null);
+  const fromBar = params.has("requests") && home.cardPage;
+  const list = fromBar ? "requests" : opened;
+  const closeList = () => {
+    setList(null);
+    if (!fromBar) return;
+    const next = new URLSearchParams(params);
+    next.delete("requests");
+    setParams(next, { replace: true });
+  };
   useHomeAlerts({ ...home, now });
   if (isNew(home)) return <Navigate to={ANY_CHAT_PATH} replace />;
   const layout = layoutOf(room);
@@ -74,22 +84,22 @@ function Home() {
       ) : count === 1 || count === 2 ? (
         <FewBots {...parts} />
       ) : home.readings.roster.missing === "failed" ? (
-        <Unread home={home} now={now} />
+        <Unread home={home} now={now} onList={setList} />
       ) : (
         <ManyBots {...parts} />
       )}
       {list ? (
-        <HomeListDialog list={list} home={home} now={now} onClose={() => setList(null)} />
+        <HomeListDialog list={list} home={home} now={now} day={day} onClose={closeList} />
       ) : null}
     </main>
   );
 }
 
 /** Not even the list of the bots could be read, so the page says it once. */
-function Unread({ home, now }: Pick<HomeParts, "home" | "now">) {
+function Unread({ home, now, onList }: Pick<HomeParts, "home" | "now" | "onList">) {
   return (
     <>
-      <HomeHead home={home} now={now} onFailed={null} />
+      <HomeHead home={home} now={now} onList={onList} onFailed={null} />
       <section className="look-tile look-unread">
         <NotFresh reading={home.readings.roster} />
       </section>
@@ -118,7 +128,12 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
   ].every(({ missing }) => missing !== "waiting");
   return (
     <>
-      <HomeHead home={home} now={now} onFailed={cardPage ? null : () => onList("failed")} />
+      <HomeHead
+        home={home}
+        now={now}
+        onList={onList}
+        onFailed={cardPage ? null : () => onList("failed")}
+      />
       <div
         className="look-grid"
         data-tiles={tiles}
@@ -130,13 +145,14 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
           <NeedsYouTile
             home={home}
             needs={needs}
+            onAll={() => onList("requests")}
             spaceName={spaceName}
             layout={layout}
             now={now}
             onFailed={() => onList("failed")}
           />
         ) : null}
-        {working ? <WorkingTile home={home} /> : null}
+        {working ? <WorkingTile home={home} onAll={() => onList("working")} /> : null}
         {finished ? <FinishedTile home={home} now={now} onAll={() => onList("finished")} /> : null}
         {automations ? (
           <AutomationsTile
@@ -149,7 +165,7 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
         {!dayKnown ? (
           <DayBones lanes={Math.min(lanesIn(layout), bots.length || lanesIn(layout))} />
         ) : day.length > 0 ? (
-          <DayTile day={day} home={home} layout={layout} now={now} />
+          <DayTile day={day} home={home} layout={layout} now={now} onAll={() => onList("day")} />
         ) : null}
       </div>
     </>

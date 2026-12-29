@@ -1,6 +1,7 @@
 import * as z from "zod";
 import { Id, IsoDate } from "../ids.js";
 import { MessageBlock } from "./message-blocks.js";
+import { HomeRequestPage, HomeRequests } from "./secondfire-home-requests.js"; // SECONDFIRE: look
 
 export const DASHBOARD_CARD_KINDS = [
   "ask",
@@ -47,12 +48,14 @@ export const DashboardListInputSchema = z
   .object({
     status: DashboardCardStatusSchema.default("pending"),
     botId: Id.optional(),
+    home: HomeRequestPage.optional(), // SECONDFIRE: look
     limit: z.number().int().min(1).max(100).default(50),
   })
   .optional();
 export type DashboardListInput = z.infer<typeof DashboardListInputSchema>;
 
 export const DashboardListOutputSchema = z.object({
+  home: HomeRequests.optional(), // SECONDFIRE: look
   items: z.array(DashboardCardItemSchema),
   pendingCount: z.number().int().nonnegative(),
   bots: z.array(z.object({ id: Id, name: z.string() })),

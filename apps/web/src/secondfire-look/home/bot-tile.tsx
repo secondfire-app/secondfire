@@ -16,6 +16,7 @@ import { ArrowUp, Check } from "lucide-react";
 import { useId, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { stopPilotChat } from "../../components/computers/secondfire-pilot";
+import { DraftReview } from "../../lib/composer/secondfire-draft-review";
 import { useSave } from "../../lib/query/query";
 import { spaceChanged } from "../../lib/query/space-changes";
 import { isComposingKey } from "../../pages/shell/shell-shortcuts";
@@ -56,7 +57,8 @@ export function BotTile({
   placed,
   first,
   onFailed,
-}: Pick<HomeParts, "home" | "now" | "layout" | "room"> & {
+  onList,
+}: Pick<HomeParts, "home" | "now" | "layout" | "room" | "onList"> & {
   bot: Bot;
   alone: boolean;
   /** Alone, where the bot stands depends on what there is to say about it. */
@@ -67,19 +69,20 @@ export function BotTile({
   const own = ({ run }: HomeJob) => run.botId === bot.id;
   const reading = home.readings.bot;
   const cards = home.needs?.cards.filter((card) => card.botId === bot.id) ?? [];
-  const atScreen = home.needs?.screens.some((screen) => screen.id === bot.id) ?? false;
+  const screens = home.needs?.screens.filter((screen) => screen.botId === bot.id) ?? [];
+  const screen = screens[0];
   const job = home.jobs.working.find(own);
   const failed = home.jobs.failed.filter(own);
   const stopped = waitsFor(bot, home.space);
   // Without the card page nothing says what a bot asks, but in the person's own chat it asks them.
-  const waits = cards.length > 0 || atScreen || (!home.cardPage && stopped === "you");
-  const known = !reading.missing;
+  const waits = cards.length > 0 || !!screen || (!home.cardPage && stopped === "you");
+  const known = !reading.missing && !reading.old;
   // With nothing to read about it, the bot stands in the middle with the place to write below it.
   const centred = first || (alone && known && !waits && !job);
   const spaceName = home.spaces.length > 1 ? (home.roster?.current.name ?? null) : null;
   const threadKey = chatThreadKey(`bot:${bot.id}`, bot.threadId);
   const card = placed && !first ? cards[0] : undefined;
-  const amount = cards.length - 1;
+  const amount = cards.length + screens.length - 1;
   const Card = alone && layout !== "narrow" ? WholeRequest : RequestCard;
   const size = first ? 132 : !alone ? 68 : !centred && room && room.height < 760 ? 98 : 118;
   return (
@@ -115,21 +118,23 @@ export function BotTile({
         <Bones rows={3} />
       )}
       <div className="look-bot-now">
-        {card ? (
+        {card || screen ? (
           <>
-            <Card card={card} bot={bot} now={now} spaceName={spaceName} own />
+            {card ? (
+              <Card card={card} bot={bot} now={now} spaceName={spaceName} own />
+            ) : screen ? (
+              <ScreenRow screen={screen} home={home} />
+            ) : null}
             {amount > 0 ? (
-              <Link className="look-more" to="/app/dashboard">
+              <button type="button" className="look-more" onClick={() => onList("requests")}>
                 {amount === 1 ? (
                   <Trans context="requests not shown">One more</Trans>
                 ) : (
                   <Trans context="requests not shown">{amount} more</Trans>
                 )}
-              </Link>
+              </button>
             ) : null}
           </>
-        ) : atScreen ? (
-          <ScreenRow bot={bot} />
         ) : job && placed && !first ? (
           <AtWork job={job} />
         ) : placed && reading.missing === "waiting" ? (
@@ -281,6 +286,7 @@ function WriteTo({
           {opening ? cardTitle(opening) : <Trans>The first job, in your own words</Trans>}
         </FieldLabel>
       ) : null}
+      <DraftReview threadKey={threadKey} />
       <textarea
         ref={box}
         id={id}

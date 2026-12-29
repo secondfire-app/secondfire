@@ -9,9 +9,6 @@ import {
 } from "@secondfire/i18n/secondfire-home";
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
-import { lastChatPath } from "../../lib/spaces/last-chat";
-import { ANY_CHAT_PATH } from "../look-address";
 import {
   BotFace,
   ChatFace,
@@ -28,7 +25,7 @@ import {
 import type { HomeModel } from "./use-home";
 
 /** Who is at work and on what. The server does not say since when, so no time shows. */
-export function WorkingTile({ home }: { home: HomeModel }) {
+export function WorkingTile({ home, onAll }: { home: HomeModel; onAll: () => void }) {
   const { t } = useLingui();
   const jobs = home.jobs.working;
   return (
@@ -37,30 +34,35 @@ export function WorkingTile({ home }: { home: HomeModel }) {
       count={jobs.length > 0 ? <b>{jobs.length}</b> : null}
       reading={home.readings.working}
       action={
-        <Link
+        <button
+          type="button"
           className="look-all"
-          to={lastChatPath() ?? ANY_CHAT_PATH}
-          aria-label={t`All, in the chats`}
+          onClick={onAll}
+          aria-label={t`All jobs in progress`}
         >
           <Trans context="all the bots at work">All</Trans>
-        </Link>
+        </button>
       }
     >
-      {(room) => (
-        <ul>
-          {jobs.slice(0, rowsIn(room)).map((job) => (
-            <Row
-              key={job.run.runId}
-              to={chatPath(job.run)}
-              face={<ChatFace run={job.run} chats={home} size={26} activity="working" />}
-              title={chatName(job.run, home)}
-              detail={jobTitle(job)}
-              working
-            />
-          ))}
-        </ul>
-      )}
+      {(room) => <WorkingRows home={home} limit={rowsIn(room)} />}
     </Tile>
+  );
+}
+
+export function WorkingRows({ home, limit }: { home: HomeModel; limit?: number }) {
+  return (
+    <ul>
+      {home.jobs.working.slice(0, limit).map((job) => (
+        <Row
+          key={job.run.runId}
+          to={chatPath(job.run)}
+          face={<ChatFace run={job.run} chats={home} size={26} activity="working" />}
+          title={chatName(job.run, home)}
+          detail={jobTitle(job)}
+          working
+        />
+      ))}
+    </ul>
   );
 }
 
@@ -119,7 +121,7 @@ export function FinishedTile({
 }
 
 /** Opens an automation where it is edited today: beside its bot's chat. */
-export const routinePath = ({ botId, routine }: Pick<HomeStart, "botId" | "routine">) =>
+export const routinePath = ({ botId, routine }: { botId: string; routine: { id: string } }) =>
   `/app/${botId}?routine=${encodeURIComponent(routine.id)}`;
 
 export function StartRow({

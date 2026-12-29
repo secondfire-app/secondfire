@@ -166,6 +166,9 @@ export function getSnapshot(): CallState | null {
   return state;
 }
 
+export const activeCallId = () => (state ? callId : null); // SECONDFIRE: look
+export const waitForCallClose = callSends.closesSettled; // SECONDFIRE: look
+
 export const callClock = {
   subscribe,
   startedAt: (id: string) => (id === callId ? (state?.connectedAt ?? null) : null),

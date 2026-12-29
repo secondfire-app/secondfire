@@ -1,12 +1,12 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { Bot, DashboardCardItem, Space } from "@secondfire/contracts";
-import type { HomeJob, NeedsYou } from "@secondfire/core/secondfire-home";
+import type { DashboardCardItem, Space } from "@secondfire/contracts";
+import type { HomeJob, NeedsYou, ScreenRequest } from "@secondfire/core/secondfire-home";
 import { waitsInSpace } from "@secondfire/core/secondfire-home";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useOpenSpace } from "../open-space";
 import type { Layout } from "./parts";
-import { BotFace, ChatFace, Tile } from "./parts";
+import { BotFace, ChatFace, chatPath, Dot, Tile } from "./parts";
 import { RequestCard, RequestRow } from "./request";
 import type { HomeModel } from "./use-home";
 import type { Room } from "./use-room";
@@ -29,9 +29,11 @@ export function NeedsYouTile({
   layout,
   now,
   onFailed,
+  onAll,
 }: {
+  onAll: () => void;
   home: HomeModel;
-  needs: NeedsYou<Bot> | null;
+  needs: NeedsYou | null;
   spaceName: string | null;
   layout: Layout;
   now: Date;
@@ -45,19 +47,12 @@ export function NeedsYouTile({
       className="look-needs"
       title={<Trans context="cards waiting for the person">Needs you</Trans>}
       reading={home.readings.needs}
-      count={
-        count > 0 ? (
-          <b className="look-amber">
-            {count}
-            {needs?.more ? "+" : null}
-          </b>
-        ) : null
-      }
+      count={count > 0 ? <b className="look-amber">{count}</b> : null}
       action={
-        needs && needs.cards.length > 0 ? (
-          <Link className="look-all" to="/app/dashboard" aria-label={t`All requests`}>
+        count > 0 ? (
+          <button className="look-all" type="button" onClick={onAll} aria-label={t`All requests`}>
             <Trans context="all the requests">All</Trans>
-          </Link>
+          </button>
         ) : null
       }
     >
@@ -66,6 +61,7 @@ export function NeedsYouTile({
           {needs && count > 0 ? (
             <Requests
               home={home}
+              onAll={onAll}
               needs={needs}
               spaceName={spaceName}
               // On a narrow page the tile grows with its rows, so its height says nothing.
@@ -73,9 +69,9 @@ export function NeedsYouTile({
               reserved={failed.length > 0 ? REQUEST_ROW : 0}
               now={now}
             />
-          ) : (
+          ) : needs ? (
             <NothingWaits home={home} />
-          )}
+          ) : null}
           {failed.length > 0 ? <FailedLine failed={failed} home={home} onOpen={onFailed} /> : null}
         </>
       )}
@@ -84,25 +80,28 @@ export function NeedsYouTile({
 }
 
 function Requests({
-  home: { botById },
-  needs: { cards, screens, more },
+  home,
+  onAll,
+  needs: { cards, screens },
   spaceName,
   room,
   reserved,
   now,
 }: {
   home: HomeModel;
-  needs: NeedsYou<Bot>;
+  needs: NeedsYou;
+  onAll: () => void;
   spaceName: string | null;
   room: Room | null;
   /** Room kept for what stays below the list. */
   reserved: number;
   now: Date;
 }) {
+  const { botById } = home;
   const [card, cardRoom] = useRoom();
   const first: DashboardCardItem | undefined = cards[0];
   // A bot stopped at a screen has no card, so it stays near the top, where it cannot be missed.
-  const rows: (DashboardCardItem | Bot)[] = [...screens, ...cards.slice(1)];
+  const rows: (DashboardCardItem | ScreenRequest)[] = [...screens, ...cards.slice(1)];
   const left = room
     ? room.height - reserved - (first ? (cardRoom?.height ?? 0) + CARD_GAP : 0)
     : null;
@@ -112,8 +111,8 @@ function Requests({
     left === null ? 3 : fitting(left) < rows.length ? fitting(left - MORE_LINE) : rows.length;
   const hidden = rows.slice(shown);
   const roomForMore = left === null || left - shown * REQUEST_ROW >= MORE_LINE;
-  const hiddenBots = [...new Set(hidden.map((item) => ("botId" in item ? item.botId : item.id)))];
-  const amount = `${hidden.length}${more ? "+" : ""}`;
+  const hiddenBots = [...new Set(hidden.map((item) => item.botId))];
+  const amount = hidden.length;
   return (
     <ul className="look-asks">
       {first ? (
@@ -126,43 +125,65 @@ function Requests({
           />
         </li>
       ) : null}
-      {rows.slice(0, shown).map((item) => (
-        <li key={item.id}>
-          {"botId" in item ? (
-            <RequestRow card={item} bot={botById.get(item.botId)} now={now} />
-          ) : (
-            <ScreenRow bot={item} />
-          )}
-        </li>
-      ))}
+      <RequestRows rows={rows.slice(0, shown)} home={home} now={now} />
       {hidden.length > 0 && roomForMore ? (
         <li>
-          <Link className="look-more" to="/app/dashboard">
+          <button type="button" className="look-more" onClick={onAll}>
             <span className="look-faces">
               {hiddenBots.slice(0, 5).map((id) => (
                 <BotFace key={id} bot={botById.get(id)} size={18} />
               ))}
             </span>
-            {hidden.length === 1 && !more ? (
+            {hidden.length === 1 ? (
               <Trans context="requests not shown">One more</Trans>
             ) : (
               <Trans context="requests not shown">{amount} more</Trans>
             )}
-          </Link>
+          </button>
         </li>
       ) : null}
     </ul>
   );
 }
 
-/** A bot stopped at a screen: the person takes over from its chat. */
-export function ScreenRow({ bot }: { bot: Bot }) {
+/** Each decision opens that card. Each screen opens the chat that requested help. */
+export function RequestRows({
+  rows,
+  home,
+  now,
+}: {
+  rows: (DashboardCardItem | ScreenRequest)[];
+  home: HomeModel;
+  now: Date;
+}) {
+  return rows.map((item) =>
+    "block" in item ? (
+      <li key={item.id}>
+        <RequestRow card={item} bot={home.botById.get(item.botId)} now={now} />
+      </li>
+    ) : (
+      <li key={`screen:${item.threadId}:${item.botId}`}>
+        <ScreenRow screen={item} home={home} />
+      </li>
+    ),
+  );
+}
+
+export function ScreenRow({ screen, home }: { screen: ScreenRequest; home: HomeModel }) {
+  const bot = home.botById.get(screen.botId);
+  const group = screen.groupId ? home.groupById.get(screen.groupId) : undefined;
   return (
-    <Link className="look-ask-row" to={`/app/${bot.id}`}>
+    <Link className="look-ask-row" to={chatPath(screen)}>
       <BotFace bot={bot} size={28} activity="waiting" />
       <span className="look-row-text">
-        <b>{bot.name}</b>
+        <b>{bot?.name}</b>
         <span>
+          {group ? (
+            <>
+              {group.name}
+              <Dot />
+            </>
+          ) : null}
           <Trans>Needs you at its computer</Trans>
         </span>
       </span>

@@ -5,6 +5,7 @@ import type { AppContract, ProductEvent } from "@secondfire/contracts";
 import { displayIdentityEvent, displayIdentityResult } from "@secondfire/core";
 import { identityLabels } from "@secondfire/i18n/identity-display";
 import { clientCorrelationHeaders, responseCorrelation } from "@secondfire/logging/monitoring";
+import { bindWindowSpace, windowSpace } from "../../secondfire-look/window-space"; // SECONDFIRE: look
 import { authClient } from "../auth/auth";
 import { i18n } from "../locale/i18n";
 import { CLIENT_BUILD_HEADERS } from "../platform/client-build";
@@ -23,6 +24,7 @@ type RpcClientContext = {
 
 export function selectedSpaceId(): string | null {
   if (typeof window === "undefined") return null;
+  if (windowSpace !== undefined) return windowSpace; // SECONDFIRE: look
   try {
     return window.localStorage.getItem(SPACE_STORAGE_KEY);
   } catch {
@@ -46,11 +48,13 @@ export function selectSpace(id: string): boolean {
       selected = false;
     }
   }
+  if (selected && windowSpace !== undefined) bindWindowSpace(id); // SECONDFIRE: look
   if (selected) window.dispatchEvent(new Event(SPACE_SELECTED_EVENT));
   return selected;
 }
 
 export function clearSpaceSelection(): void {
+  bindWindowSpace(undefined); // SECONDFIRE: look
   try {
     window.localStorage.removeItem(SPACE_STORAGE_KEY);
     window.localStorage.removeItem(ORGANIZATION_SPACES_STORAGE_KEY);
@@ -153,7 +157,10 @@ export function leaveUnavailableSpace(
       )
         return;
       try {
-        window.localStorage.removeItem(SPACE_STORAGE_KEY);
+        // SECONDFIRE: look
+        bindWindowSpace(undefined);
+        if (window.localStorage.getItem(SPACE_STORAGE_KEY) === spaceId)
+          window.localStorage.removeItem(SPACE_STORAGE_KEY);
       } catch {
         // Without storage the reload keeps asking without a Space.
       }

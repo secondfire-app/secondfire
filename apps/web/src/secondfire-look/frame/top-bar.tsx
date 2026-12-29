@@ -21,7 +21,7 @@ export function TopBar({
   currentSpaceId: string | null;
   canCreateSpace: boolean;
   /** Set where the page itself does not already show who waits. */
-  waiting: NeedsYou<unknown> | null;
+  waiting: NeedsYou | null;
 }) {
   const { t } = useLingui();
   const online = useOnline();
@@ -59,17 +59,13 @@ export function TopBar({
           </span>
         )}
         {waiting && waiting.count > 0 ? (
-          <Link
-            // A bot stopped at a screen has no card, and Home is where it shows.
-            to={waiting.cards.length > 0 ? "/app/dashboard" : "/app"}
-            className="look-waiting app-no-drag"
-          >
+          <Link to="/app?requests" className="look-waiting app-no-drag">
             <i className="look-dot" aria-hidden="true" />
             <span>
               <Trans context="cards waiting for the person">Needs you</Trans>
             </span>
             <b>
-              {waiting.more ? <>{waiting.count}+</> : waiting.count}
+              {waiting.count}
               <span className="sr-only">
                 {" "}
                 <Plural value={waiting.count} one="request" other="requests" />

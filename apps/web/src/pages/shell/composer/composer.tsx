@@ -45,6 +45,7 @@ import {
   writeComposerRetryNonce,
 } from "../../../lib/composer/composer-draft";
 import { isFilePaste } from "../../../lib/composer/pending-attachments";
+import { DraftReview } from "../../../lib/composer/secondfire-draft-review"; // SECONDFIRE: look
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
 import { usePageSession } from "../../../lib/pages/pages";
 import { hasOpenDialog } from "../../../lib/platform/has-open-dialog";
@@ -516,7 +517,7 @@ const ComposerBody = memo(function Composer({
       replyTarget ? undefined : (openPageId ?? undefined),
     );
     const mentions = composerMentionsForPrompt(submitted.text, selectedSkills, submitted.bindings);
-    const submission = beginComposerDraftSubmission(draftKey, draft);
+    const submission = beginComposerDraftSubmission(draftKey, draft, submitted); // SECONDFIRE: look
     commitComposition({ text: "", bindings: [] }, false);
     setMentionQuery(null);
     setMentionHighlightKey(null);
@@ -662,6 +663,8 @@ const ComposerBody = memo(function Composer({
       className={`@container/composer relative z-30 m-0 min-w-0 border-0 ${docked || point === "pill" ? "p-0" : point ? "px-2.5 pb-2.5 pt-0" : "px-3 pb-4 pt-0 md:px-[max(1.5rem,calc((100%_-_60rem)/2))] md:pb-6"} [&>*]:pointer-events-auto ${fileDragActive ? "pointer-events-auto" : "pointer-events-none"}`}
     >
       {fileDropOverlay}
+      {/* SECONDFIRE: look */}
+      <DraftReview key={draftKey} threadKey={draftKey} />
       <div role="status" data-testid="composer-announcement" className="sr-only">
         {replyAnnouncement}
       </div>

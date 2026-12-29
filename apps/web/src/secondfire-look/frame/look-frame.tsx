@@ -7,16 +7,8 @@ import { useEffect, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { authClient } from "../../lib/auth/auth";
 import { applyAccountCapabilities } from "../../lib/bootstrap";
-import { selectedSpaceId, selectSpace } from "../../lib/query/rpc";
-import { useEventListener } from "../../lib/use-event-listener";
 import { useLab } from "../../lib/use-lab";
-import {
-  cardsQuery,
-  rosterQuery,
-  useBotsAtScreen,
-  useLookQueries,
-  useWindowSpaceId,
-} from "../look-reads";
+import { cardsQuery, rosterQuery, useLookQueries, useWindowSpaceId } from "../look-reads";
 import { CreditsNotice } from "./credits-notice";
 import { PageDialogs } from "./page-dialogs";
 import { sectionAt, showsChats } from "./section";
@@ -35,20 +27,16 @@ export function LookFrame() {
   const spaceId = useWindowSpaceId();
   const me = useQuery(queries.me.queryOptions()).data;
   // The chats follow the roster themselves and leave it here (useShellInFrame).
-  const roster = useQuery({ ...rosterQuery(queries), enabled: !chats }).data;
+  const rosterRead = useQuery({ ...rosterQuery(queries), enabled: !chats });
+  const roster = rosterRead.data;
   const cardPage = useLab("dashboard");
-  const cards = useQuery({ ...cardsQuery(queries), enabled: cardPage }).data;
-  // Home says itself what waits for the person, so there the bar above neither reads it nor shows it.
-  const outsideHome = section === "home" ? undefined : roster;
-  const screens = useBotsAtScreen(queries, outsideHome);
+  const cards = useQuery({ ...cardsQuery(queries), enabled: cardPage });
+  const showCount =
+    section !== "home" && cardPage && !cards.isError && roster && !rosterRead.isError;
   useEffect(() => {
     // The chats apply the account their own first read brings.
     if (me && !chats) applyAccountCapabilities(me);
   }, [me, chats]);
-  // The pages inside ask for the selected Space, which another tab may have changed meanwhile.
-  useEventListener(window, "focus", () => {
-    if (spaceId && selectedSpaceId() !== spaceId) selectSpace(spaceId);
-  });
   // The names stay up while the Space just opened is read, or the bar would go blank.
   const [spaces, setSpaces] = useState(roster?.spaces ?? NO_SPACES);
   if (roster && roster.spaces !== spaces) setSpaces(roster.spaces);
@@ -60,7 +48,7 @@ export function LookFrame() {
         spaces={spaces}
         currentSpaceId={currentSpaceId}
         canCreateSpace={me !== undefined && !me.webAliasRestricted}
-        waiting={cardPage && cards && outsideHome ? needsYou(cards, screens) : null}
+        waiting={showCount && cards.data ? needsYou(cards.data) : null}
       />
       <SectionBar
         section={section}

@@ -5,7 +5,7 @@ import { homeJobs, homeStarts, needsYou } from "@secondfire/core/secondfire-home
 import type { UseQueryResult } from "@tanstack/react-query";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLab } from "../../lib/use-lab";
-import { cardsQuery, rosterQuery, useBotsAtScreen, useLookQueries } from "../look-reads";
+import { cardsQuery, rosterQuery, useLookQueries } from "../look-reads";
 
 /** Whether what a tile shows was read, and when. */
 export type Reading = {
@@ -51,7 +51,6 @@ export function useHome(now: Date) {
   const me = useQuery(queries.me.queryOptions());
   const roster = useQuery({ ...rosterQuery(queries), ...inFrame });
   const cards = useQuery({ ...cardsQuery(queries), ...inFrame, enabled: cardPage });
-  const screens = useBotsAtScreen(queries, roster.data);
   const active = useQuery({
     ...queries.runs.list.queryOptions({ input: { filter: "active" } }),
     ...live,
@@ -102,7 +101,10 @@ export function useHome(now: Date) {
     groupById: new Map(groups.map((group) => [group.id, group])),
     routines,
     /** Null where the install or the account has no card page, so nothing here may stand in for it. */
-    needs: cardPage && cards.data && roster.data ? needsYou(cards.data, screens) : null,
+    needs:
+      cardPage && cards.data && roster.data && !cards.isError && !roster.isError
+        ? needsYou(cards.data)
+        : null,
     // Until the jobs under way are read, one that failed may already be running again.
     jobs: active.data ? jobs : { ...jobs, failed: NO_JOBS },
     starts: homeStarts(routines, now),

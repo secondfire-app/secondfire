@@ -63,8 +63,8 @@ it("tells who waits on the pages where Home is not on screen", async () => {
   await openApp("/app/artifacts");
   await shows("Needs you1 request");
   press("Needs you1");
-  await part("dashboard-page");
-  expect(text()).not.toContain("Needs you1");
+  expect((await part("home-list-requests")).textContent).toContain("Send quote 14");
+  expect(document.querySelector(".look-top .look-waiting")).toBeNull();
 }, 15_000);
 
 it("says below any page that the credits are over, until the person closes it", async () => {

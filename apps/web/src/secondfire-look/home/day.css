@@ -262,3 +262,34 @@
     }
   }
 }
+
+@media screen {
+  .look-hours h2 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .look-day-list {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: 8px;
+  }
+
+  .look-day-list:hover {
+    background: var(--look-sheen);
+  }
+
+  .look-day-list:hover svg {
+    color: var(--look-text);
+  }
+
+  .look-schedule time {
+    width: 3.5rem;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+}

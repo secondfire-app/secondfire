@@ -101,6 +101,7 @@ it("reads the requests again when the server says that a job changed", async () 
     items: [card(quotes, "Send quote 14")],
     pendingCount: 1,
     bots: [],
+    home: { takeovers: [] },
   });
   server.signal({ type: "runs" });
   await shows("Send quote 14", "1 waits for you");
@@ -144,7 +145,7 @@ it("says what could not be read, and never shows a zero for it", async () => {
   const server = standInServer({ bots: company });
   server.answers["dashboard/list"] = () => {
     if (down) throw new Error("down");
-    return { items: [], pendingCount: 0, bots: [] };
+    return { items: [], pendingCount: 0, bots: [], home: { takeovers: [] } };
   };
   await openApp("/app");
   await shows("Not up to date");
@@ -377,19 +378,25 @@ it("counts a bot stopped at a screen only for the person it asked", async () => 
       post,
     ],
   });
-  const asked: string[] = [];
-  server.answers["threads/get"] = ({ botId = "" }) => {
-    asked.push(botId);
-    return { computer: { takeoverRequested: botId === "agenda" } };
-  };
+  server.answers["dashboard/list"] = () => ({
+    items: [],
+    pendingCount: 0,
+    bots: [],
+    home: {
+      takeovers: [quotes, agenda].map(({ id, threadId }) => ({
+        botId: id,
+        threadId,
+        groupId: null,
+      })),
+    },
+  });
   await openApp("/app");
   await shows("2 wait for you");
   const rows = [...document.querySelectorAll("main li")]
     .map((row) => row.textContent ?? "")
     .filter((row) => row.includes("Needs you at its computer"));
   expect(rows).toEqual([expect.stringContaining("Quotes"), expect.stringContaining("Agenda")]);
-  // Only a chat that others share has to say whom its bot asked.
-  expect(asked.sort()).toEqual(["agenda", "site"]);
+  expect(server.requests).not.toContain("threads/get");
 }, 15_000);
 
 it("does not say that a bot waits for this person when it may wait for a colleague", async () => {
@@ -441,4 +448,43 @@ it("lists the jobs that failed today, with the reason and a retry only where the
   expect(list.textContent).toContain("Your model provider is rate limiting requests.");
   press("Retry");
   await vi.waitFor(() => expect(server.requests).toContain("threads/retry"));
+}, 15_000);
+
+it("follows another window's draft changes and catches missed changes on focus", async () => {
+  standInServer({ bots: [quotes], recent: [run(quotes, "completed", "Quote 13")] });
+  await openApp("/app");
+  const place = await writingPlace();
+  const { composerDraftStorageKey } = await import("../../lib/composer/composer-draft");
+  const key = composerDraftStorageKey(quotesChat);
+  localStorage.setItem(key, "First version");
+  window.dispatchEvent(
+    new StorageEvent("storage", { key, newValue: "First version", storageArea: localStorage }),
+  );
+  await vi.waitFor(() => expect(place.value).toBe("First version"));
+  localStorage.setItem(key, "Second version");
+  window.dispatchEvent(new Event("focus"));
+  await vi.waitFor(() => expect(place.value).toBe("Second version"));
+  localStorage.removeItem(key);
+  window.dispatchEvent(new StorageEvent("storage", { key, storageArea: localStorage }));
+  await vi.waitFor(() => expect(place.value).toBe(""));
+}, 15_000);
+
+it("preserves both edits when typing before the other window's storage event", async () => {
+  standInServer({ bots: [quotes], recent: [run(quotes, "completed", "Quote 13")] });
+  await openApp("/app");
+  const place = await writingPlace();
+  write(place, "A");
+  writeComposerDraft(quotesChat, "B");
+  write(place, "A2");
+  await vi.waitFor(() => expect(place.value).toContain("A2"));
+  await openApp("/app");
+  const again = await writingPlace();
+  expect(again.value).toBe("A2");
+  press("Review saved drafts");
+  const dialog = await part("draft-copies");
+  expect(dialog.textContent).toContain("B");
+  press("Use this draft");
+  await vi.waitFor(() => expect(again.value).toBe("B"));
+  press("Review saved drafts");
+  expect((await part("draft-copies")).textContent).toContain("A2");
 }, 15_000);

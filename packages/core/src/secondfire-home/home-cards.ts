@@ -23,28 +23,50 @@ export function waitsFor(
 export const waitsInSpace = (space: Pick<Space, "shared" | "bots">) =>
   space.bots.some((bot) => waitsFor(bot, space) === "you");
 
-/** What waits for this person: the cards they may answer, and the bots stopped at a screen. */
-export type NeedsYou<TBot> = {
+type HomePage = NonNullable<DashboardListOutput["home"]>;
+export type ScreenRequest = HomePage["takeovers"][number];
+
+/** Read every page before publishing the list. Older servers return the general queue without
+ * the viewer's computer requests. It cannot provide a reliable count, even when it is empty. */
+export async function readHomeRequests(
+  read: (before?: HomePage["next"]) => Promise<DashboardListOutput>,
+): Promise<DashboardListOutput> {
+  const items: DashboardCardItem[] = [];
+  const bots = new Map<string, string>();
+  let takeovers: ScreenRequest[] | undefined;
+  let next: HomePage["next"];
+  do {
+    const page = await read(next);
+    if (!page.home || page.pendingCount !== page.items.length) {
+      throw new Error("Incomplete Home requests");
+    }
+    takeovers ??= page.home.takeovers;
+    for (const card of page.items) {
+      if (!card.canAnswer) continue;
+      items.push(card);
+      bots.set(card.botId, card.botName);
+    }
+    next = page.home.next;
+  } while (next);
+  return {
+    items,
+    pendingCount: items.length,
+    bots: [...bots].map(([id, name]) => ({ id, name })),
+    home: { takeovers },
+  };
+}
+
+/** What waits for this person: the cards they may answer and the bots stopped at a screen. */
+export type NeedsYou = {
   cards: DashboardCardItem[];
-  /** Bots that asked the person to take over their computer. That request has no card. */
-  screens: readonly TBot[];
+  screens: ScreenRequest[];
   count: number;
-  /** The server holds more cards than it sent, so the count is a floor. */
-  more: boolean;
 };
 
-export function needsYou<TBot>(
-  list: DashboardListOutput,
-  screens: readonly TBot[],
-): NeedsYou<TBot> {
-  // The server also lists the cards that only a colleague can answer.
-  const cards = list.items.filter((card) => card.canAnswer);
-  return {
-    cards,
-    screens,
-    count: cards.length + screens.length,
-    more: list.pendingCount > list.items.length,
-  };
+export function needsYou(list: DashboardListOutput): NeedsYou | null {
+  if (!list.home || list.home.next || list.pendingCount !== list.items.length) return null;
+  const screens = list.home.takeovers;
+  return { cards: list.items, screens, count: list.items.length + screens.length };
 }
 
 /**

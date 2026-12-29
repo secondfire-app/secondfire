@@ -10,6 +10,7 @@ import {
   initials,
   isOpening,
   needsYou,
+  readHomeRequests,
   waitingFor,
   waitsFor,
   waitsInSpace,
@@ -63,12 +64,51 @@ const chats = (...ids: string[]) => ids.map((id) => chat(id));
 const jobs = (values: Partial<Parameters<typeof homeJobs>[0]>) =>
   homeJobs({ active: [], recent: [], bots: [], groups: [], routines: [], now, ...values });
 
-it("counts only what this person can answer, and says when the server holds more", () => {
-  const items = [card("quotes"), card("buyer", { canAnswer: false })];
-  const all = needsYou({ items, pendingCount: 2, bots: [] }, [{ id: "site" }]);
-  expect(all.cards.map((item) => item.botId)).toEqual(["quotes"]);
-  expect(all).toMatchObject({ count: 2, more: false });
-  expect(needsYou({ items, pendingCount: 7, bots: [] }, []).more).toBe(true);
+it("keeps the first page's computer requests while looking past other people's cards", async () => {
+  const takeovers = [{ botId: "site", threadId: "chat-site", groupId: null }];
+  const next = { createdAt: at(14), seq: 1, threadId: "chat-buyer" };
+  const page = {
+    items: [card("buyer", { canAnswer: false })],
+    pendingCount: 1,
+    bots: [],
+    home: { takeovers, next },
+  };
+  expect(needsYou(page)).toBeNull();
+  const result = await readHomeRequests(async (before) =>
+    before
+      ? {
+          items: [card("quotes")],
+          pendingCount: 1,
+          bots: [],
+          home: { takeovers: [] },
+        }
+      : page,
+  );
+  expect(needsYou(result)).toMatchObject({
+    cards: [{ botId: "quotes" }],
+    screens: takeovers,
+    count: 2,
+  });
+});
+
+it("never publishes a count from a truncated or failed last page", async () => {
+  const first = {
+    items: [card("quotes")],
+    pendingCount: 1,
+    bots: [],
+    home: { takeovers: [], next: { createdAt: at(11), seq: 2, threadId: "chat-quotes" } },
+  };
+  await expect(
+    readHomeRequests(async (before) =>
+      before ? { items: [], pendingCount: 1, bots: [], home: { takeovers: [] } } : first,
+    ),
+  ).rejects.toThrow();
+  await expect(
+    readHomeRequests(async (before) => {
+      if (before) throw new Error("offline");
+      return first;
+    }),
+  ).rejects.toThrow("offline");
 });
 
 it("says that a bot waits for this person only where nobody else can be the one it asked", () => {

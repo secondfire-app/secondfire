@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { queryClient } from "../lib/query/query";
 import type { ShellDialogsState } from "../pages/shell/shell-dialogs";
 import { useDialogsOnScreen } from "./look-dialogs";
-import { rosterQuery, useLookQueries } from "./look-reads";
+import { rosterQuery, useLookQueries, useWindowSpaceId } from "./look-reads";
 import { newLookShown } from "./look-shown";
 
 /**
@@ -28,9 +28,10 @@ export function useShellInFrame({
   useDialogsOnScreen(dialogs);
   const queries = useLookQueries();
   const shown = newLookShown();
+  const selected = useWindowSpaceId();
   const name = spaces.find((space) => space.id === spaceId)?.name;
   useEffect(() => {
-    if (!shown || !spaceId || name === undefined) return;
+    if (!shown || !spaceId || name === undefined || (selected && selected !== spaceId)) return;
     queryClient.setQueryData(rosterQuery(queries).queryKey, (previous) => ({
       current: {
         id: spaceId,
@@ -43,5 +44,5 @@ export function useShellInFrame({
       spaces,
       firstBotDue: previous?.firstBotDue ?? false,
     }));
-  }, [shown, queries, spaceId, name, bots, groups, botSections, spaces]);
+  }, [shown, queries, selected, spaceId, name, bots, groups, botSections, spaces]);
 }

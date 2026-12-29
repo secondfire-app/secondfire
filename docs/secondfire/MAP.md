@@ -1859,22 +1859,24 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 
 ## `look` — New look and Home
 
-On the web and in the Mac app a person can turn on **New look** in Settings, General, below Appearance. It adds a bar with named sections, a top bar with the Space and the search, and a Home page. Home shows who waits for the person, who is at work, the chats finished last, the automations still to come and the day of each bot. With one or two bots each bot has its own tile, and on the first day Home suggests a first job. Every other page keeps its content in the new colors and type. With the switch off the app is the same as before.
+On the web and in the Mac app a person can turn on **New look** in Settings, General, below Appearance. It adds a bar with named sections, a top bar with the Space and the search, and a Home page. Home shows who waits for the person, who is at work, the chats finished last, the automations still to come and the day of each bot. With one or two bots each bot has its own tile, and on the first day Home suggests a first job. Every other page keeps its content in the new colors and type. With the switch off, the existing pages and wording stay in place. Both looks keep Space selection in the window, confirm before a Space change ends a call, and follow changes to the same draft across windows.
 
-**Activation and migrations.** Off until the person turns it on, in the web and Electron renderer built with `SECONDFIRE_PILOT=1`. No migration and no server change. The choice belongs to one account in one window, and a new window starts from the last choice on that device. It lives in the browser storage under `secondfire.look`. `apps/web/public/theme.js` reads it before the first paint. The small Point and Ask window, sign-in, invitations, onboarding, the admin pages and shared pages keep their look. The iPhone and Android apps do not change.
+**Activation and migrations.** Off until the person turns it on, in the web and Electron renderer built with `SECONDFIRE_PILOT=1`. No migration. The optional Home view of `dashboard.list` returns the viewer’s requests. Older clients still get the ordinary queue. An older API cannot supply the count, so Home offers a retry. The choice belongs to one account in one window, and a new window starts from the last choice on that device. It lives in the browser storage under `secondfire.look`. `apps/web/public/theme.js` reads it before the first paint. The small Point and Ask window, sign-in, invitations, onboarding, the admin pages and shared pages keep their look. The iPhone and Android apps do not change.
 
-**Test.** `pnpm exec vitest run apps/web/src/secondfire-look packages/core/src/secondfire-home packages/i18n/src/secondfire/home.test.ts packages/i18n/src/secondfire/home-words.test.ts packages/secondfire-brand/src/look apps/api/src/threads/secondfire-home-jobs.test.ts packages/adapters/src/routines/secondfire-home-jobs.test.ts`. The last two build what a job was asked with the server's own functions, so a new wording there fails here first. The browser test `apps/web/e2e/shell/secondfire-look.spec.ts` runs on every pull request against the real API. It follows a request from Home to its card and changes look twice around an unsent text.
+**Test.** `pnpm exec vitest run apps/web/src/secondfire-look packages/core/src/secondfire-home packages/i18n/src/secondfire/home.test.ts packages/i18n/src/secondfire/home-words.test.ts packages/secondfire-brand/src/look apps/api/src/threads/secondfire-home-jobs.test.ts packages/adapters/src/routines/secondfire-home-jobs.test.ts`. The last two build what a job was asked with the server's own functions, so a new wording there fails here first. With the PostgreSQL test database configured and `VERIFY_DATABASE=1`, run `pnpm exec vitest run apps/api/src/threads/secondfire-home-requests.postgres.test.ts` for permissions and paging. The browser test `apps/web/e2e/shell/secondfire-look.spec.ts` runs on every pull request against the real API. It follows a request from Home to its card and changes look twice around an unsent text.
 
 **Shared values.** `packages/secondfire-brand/src/look/look.ts` holds the colors, type, radii, heights and motion for web and phone. After a change run `pnpm tsx packages/secondfire-brand/src/look/generate-look-css.ts`, which writes the stylesheet the web loads. A test compares the two and checks the contrast of every text color. `packages/core/src/secondfire-home` decides what Home shows. `packages/i18n/src/secondfire/home.ts` writes its times and `home-words.ts` its titles. The phone can reuse all of them.
 
 **Decisions.** Approved by the owner on 28 December 2026.
 
-- Home never opens a chat, so nothing becomes read. The roster, the runs, the cards and the automations take five requests, whatever the number of bots. Home reads them again on the signals of the stream the account preferences already keep open. One more read goes to each chat shared with others whose bot stopped at a screen, because only the chat says whom the bot asked.
+- Opening Home or a list of active jobs never marks a chat as read. Only a selected row opens its own chat or card. The day has a keyboard-accessible text view with every title and known time.
+- The roster, two run lists, requests and automations usually take five reads. The server reads computer requests for the viewer in one query across visible threads. It scans pending messages in pages of 100, filters their cards before returning them and never splits a message. The client follows the cursor to the end before publishing any count. Large automation lists also use batches. The account preference stream signals changes.
+- A window resolves its default Space once. Its frame, pages, reads and decisions share the same selection. A link to an unavailable card never selects a different one. The old look ignores the Home card parameter.
 - The card page stays the only place for a yes. Home only links to it. The card page comes with the look even for an account that left the Dashboard lab off. When the install turned that page off, Home shows no requests at all.
 - A number appears only after its read succeeded. A failed read says so and offers a retry. A part with nothing to show is left out.
 - A job goes by the name of its automation or by the words of the person who asked. The product starts some jobs with a text for the model: `jobRequest` recognizes those, and Home names them itself. A finished chat shows the bot's last message.
 - The amber color and the words «waits for you» appear only when the bot can be waiting for this person alone. Otherwise the bot waits for an answer.
-- The box where Home lets a person write to a bot holds the draft of that bot's chat, saved at every key. Only the chat sends it.
+- The box where Home lets a person write to a bot holds the draft of that bot's chat, saved at every key. Only the chat sends it. Concurrent edits remain separate in the same browser under `secondfire.composerCopies.` with the thread key. Chat deletion and sign-out remove the saved copies.
 - A job that did not succeed shows the reason the app already gives in the chat. **Retry** appears only where the server says the run can be retried.
 - On pages other than the chats the frame hosts the search, the settings and the other dialogs, so they open without loading a chat. If the new look cannot load, a notice offers the way back.
 - A person can spend the day without opening a chat, so the frame also does there what the chats do for an account. It settles the language, the time zone and the computer of the bots, and says when the credits are over. Both use what the app has already read.
@@ -1883,10 +1885,16 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 ### Secondfire files
 
 - `apps/api/src/threads/secondfire-home-jobs.test.ts`
+- `apps/api/src/threads/secondfire-home-requests.ts`
+- `apps/api/src/threads/secondfire-home-requests.postgres.test.ts`
+- `apps/web/src/lib/composer/secondfire-draft-copies.ts`
+- `apps/web/src/lib/composer/secondfire-draft-copies.test.ts`
+- `apps/web/src/lib/composer/secondfire-draft-review.tsx`
 - `apps/web/e2e/shell/secondfire-look.spec.ts`
 - `apps/web/src/secondfire-look/`
 - `docs/secondfire/look/`
 - `packages/adapters/src/routines/secondfire-home-jobs.test.ts`
+- `packages/contracts/src/threads/secondfire-home-requests.ts`
 - `packages/core/src/secondfire-home/`
 - `packages/i18n/src/secondfire/home.ts`
 - `packages/i18n/src/secondfire/home.test.ts`
@@ -1897,6 +1905,10 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 ### Upstream hooks
 
+- `packages/contracts/src/threads/dashboard.ts` and `apps/api/src/threads/dashboard.ts` — Add optional paging and a viewer-specific list to the existing dashboard.
+- `apps/web/src/lib/query/rpc.ts` and `apps/web/src/components/call/CallLayout.tsx` — Follow the selection of this window, including the default Space.
+- `apps/web/src/lib/calls/call-session.ts`, `apps/web/src/pages/shell/use-space-switch.ts` and `apps/web/src/lib/spaces/organizations.ts` — Confirm a switch during a call and let the existing call client close it before leaving.
+- `apps/web/src/lib/composer/composer-draft.ts` and `apps/web/src/pages/shell/composer/composer.tsx` — Follow draft changes in other windows and keep competing edits for review.
 - `apps/web/playwright.config.ts` — Runs the browser test on every pull request.
 - `apps/web/public/theme.js` — Sets the look before the first paint.
 - `apps/web/src/App.tsx` — Gives the app's bare address to Home and keeps the frame around every app page. The chats stay mounted when the look changes.

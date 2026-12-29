@@ -7,6 +7,7 @@ import {
 } from "@secondfire/core";
 import type { QueryFilters } from "@tanstack/react-query";
 import { queryOptions, useQuery } from "@tanstack/react-query";
+import { canLeaveCall } from "../../secondfire-look/switch-call"; // SECONDFIRE: look
 import { queryClient, spaceQueries, useQueryUserId } from "../query/query";
 import { ORGANIZATION_SPACES_STORAGE_KEY, rpc, selectedSpaceId, selectSpace } from "../query/rpc";
 
@@ -146,6 +147,7 @@ export async function openOrganizationSpace(
     return true;
   }
   await leaveOrganization(userId, selectedSpaceId(), spaceId);
+  if (!(await canLeaveCall())) return false; // SECONDFIRE: look
   if (!selectSpace(spaceId)) return false;
   window.location.assign(path);
   return true;

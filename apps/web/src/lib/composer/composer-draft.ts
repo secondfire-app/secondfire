@@ -6,6 +6,14 @@ import {
   validateComposerMentionBindings,
 } from "@secondfire/core";
 
+// SECONDFIRE: look
+import {
+  DRAFT_COPIES_PREFIX,
+  draftWrites,
+  followWindowDraft,
+  preserveOtherDraft,
+} from "./secondfire-draft-copies.js";
+
 export const COMPOSER_DRAFT_STORAGE_PREFIX = "rakazo.composerDraft.";
 const COMPOSER_BINDINGS_STORAGE_PREFIX = "rakazo.composerBindings.";
 const COMPOSER_NONCE_STORAGE_PREFIX = "rakazo.composerNonce.";
@@ -52,7 +60,20 @@ export function writeDraftCitations(key: string, quotes: PageCitation[]) {
 const replacedDrafts = createKeyedListeners<string>();
 
 /** The composer showing a chat follows its saved draft when something else rewrites it. */
-export const subscribeComposerDraftReplaced = replacedDrafts.subscribe;
+// SECONDFIRE: look
+export function subscribeComposerDraftReplaced(key: string, listener: (text: string) => void) {
+  const local = replacedDrafts.subscribe(key, listener);
+  const other = followWindowDraft(
+    key,
+    [composerDraftStorageKey(key), composerDraftBindingsKey(key)],
+    () => ({ text: readComposerDraft(key), bindings: readComposerDraftBindings(key) }),
+    listener,
+  );
+  return () => {
+    local();
+    other();
+  };
+}
 
 function savedDraftOf(submission: ComposerDraftSubmission): string {
   return submission.appended ? `${submission.text} ${submission.appended}` : submission.text;
@@ -114,8 +135,10 @@ export function replaceComposerDraft(
 export function beginComposerDraftSubmission(
   threadKey: string,
   text: string,
+  editing?: Draft, // SECONDFIRE: look
 ): ComposerDraftSubmission {
-  if (unsavedDrafts.get(threadKey)?.text !== text) writeComposerDraft(threadKey, text);
+  if (unsavedDrafts.get(threadKey)?.text !== text)
+    writeComposerDraft(threadKey, text, undefined, editing?.bindings, editing);
   // The send that begins now carries its own nonce; a stored one is consumed.
   writeComposerRetryNonce(threadKey, null);
   const submission = {
@@ -215,6 +238,7 @@ export function hasUnsentComposerDraft(storage: Storage | null = null): boolean 
     const drafts = storage ?? localStorage;
     for (let index = 0; index < drafts.length; index++) {
       const key = drafts.key(index);
+      if (key?.startsWith(DRAFT_COPIES_PREFIX) && drafts.getItem(key)) return true; // SECONDFIRE: look
       if (key?.startsWith(COMPOSER_DRAFT_STORAGE_PREFIX) && drafts.getItem(key)) return true;
     }
   } catch {
@@ -301,6 +325,7 @@ export function clearComposerDrafts(): void {
 
 function removeStoredDrafts(matches: (threadKey: string, prefix: string) => boolean) {
   const prefixes = [
+    DRAFT_COPIES_PREFIX, // SECONDFIRE: look
     COMPOSER_DRAFT_STORAGE_PREFIX,
     COMPOSER_BINDINGS_STORAGE_PREFIX,
     COMPOSER_NONCE_STORAGE_PREFIX,
@@ -512,6 +537,21 @@ export function writeComposerDraft(
   if (!storage) return;
   let textWritten = false;
   try {
+    // SECONDFIRE: look
+    if (editing)
+      preserveOtherDraft(
+        storage,
+        threadKey,
+        {
+          text: readStoredDraft(threadKey, storage),
+          bindingRecord: readBindingRecord(threadKey, storage),
+        },
+        editing,
+        memory,
+        pending && !pending.memory
+          ? { text: savedDraftOf(pending), bindingRecord: pending.bindingRecord }
+          : previous?.superseded,
+      );
     // Plain-text callers preserve bindings only when they are resubmitting the
     // unchanged draft. New text without bindings cannot inherit old identities,
     // and a changed draft no longer matches the nonce its predecessor left.
@@ -549,6 +589,8 @@ export function writeComposerDraft(
     ) {
       memory.superseded = { text: stored, bindingRecord };
     }
+  } finally {
+    draftWrites.emit(threadKey, memory); // SECONDFIRE: look
   }
 }
 

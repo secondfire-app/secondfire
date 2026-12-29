@@ -1,6 +1,7 @@
 import "./few-bots.css";
 import { Trans } from "@lingui/react/macro";
 import type { Bot } from "@secondfire/contracts";
+import { orderedDay } from "@secondfire/core/secondfire-home";
 import { clockText, dateText } from "@secondfire/i18n/secondfire-home";
 import { Plus } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
@@ -54,6 +55,7 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
             placed={settled}
             first={first}
             onFailed={() => onList("failed")}
+            onList={onList}
           />
         ))}
         {hasDay || steps ? (
@@ -83,7 +85,8 @@ function News({
   const asks = card?.botName;
   if (card?.block.kind === "ask" && card.block.approvalEffectId)
     return <Trans>{asks} waits for your yes.</Trans>;
-  const waiting = asks ?? needs?.screens[0]?.name;
+  const screen = needs?.screens[0];
+  const waiting = asks ?? (screen && botById.get(screen.botId)?.name);
   if (waiting) return <Trans>{waiting} waits for you.</Trans>;
   if (readings.bot.missing) return dateText(now);
   const working = jobs.working[0] && botById.get(jobs.working[0].run.botId)?.name;
@@ -104,10 +107,7 @@ function NewBotButton({ home }: { home: HomeModel }) {
 /** The day from top to bottom, with the line of the present in its place, then tomorrow. */
 function SideDay({ home, day, now }: Pick<HomeParts, "home" | "day" | "now">) {
   const nowMinute = now.getHours() * 60 + now.getMinutes();
-  const marks = day
-    .flatMap(({ botId, marks }) => marks.map((mark) => ({ ...mark, botId })))
-    // What began at an unknown time is still going on, so it stands beside the present.
-    .sort((a, b) => (a.from ?? nowMinute) - (b.from ?? nowMinute));
+  const marks = orderedDay(day, nowMinute);
   const isPast = (mark: (typeof marks)[number]) => (mark.from ?? nowMinute) <= nowMinute;
   const line = ({ id, botId, from, label, kind }: (typeof marks)[number]) => (
     <DayLine

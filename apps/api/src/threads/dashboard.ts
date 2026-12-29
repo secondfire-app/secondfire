@@ -16,6 +16,8 @@ import {
   storedMessageBlocks,
   visibleBotWhere,
 } from "@secondfire/db";
+import type { PendingRow } from "./secondfire-home-requests.js";
+import { homeRequests, homeScan } from "./secondfire-home-requests.js"; // SECONDFIRE: look
 import { canReadThreadBlocks } from "./thread-message-pages.js";
 
 const PENDING_MESSAGE_SCAN = 500;
@@ -241,15 +243,20 @@ export async function listDashboardCards(
   const openableThreads = threads.filter(
     (row) => row.groupId === null || (row.group?.members.length ?? 0) >= GROUP_MEMBER_MIN,
   );
-  if (openableThreads.length === 0) return { items: [], pendingCount: 0, bots: [] };
+  // SECONDFIRE: look
+  const page = statusFilter === "pending" && !botIdFilter ? input?.home : undefined;
+  if (openableThreads.length === 0)
+    return { items: [], pendingCount: 0, bots: [], ...(page && { home: { takeovers: [] } }) };
 
   const threadIds = openableThreads.map((row) => row.id);
   const kinds = [...DASHBOARD_CARD_KINDS];
 
   // Query pending candidates directly by unencrypted JSONB kind/status so older pending cards
   // are never crowded out by newer answered cards, then load through Prisma for decryption/RLS.
-  const pendingRows = await prisma.$queryRaw<Array<{ id: string }>>`
-    SELECT m.id
+  // SECONDFIRE: look
+  const scan = homeScan(page, PENDING_MESSAGE_SCAN);
+  const scanned = await prisma.$queryRaw<PendingRow[]>`
+    SELECT m.id${scan.columns}
     FROM messages m
     WHERE m."threadId" = ANY(${threadIds}::text[])
       AND m.role = 'bot'
@@ -263,8 +270,10 @@ export async function listDashboardCards(
           AND COALESCE(blk->>'expired', 'false') <> 'true'
           AND COALESCE(blk->>'dismissed', 'false') <> 'true'
       )
-    ORDER BY m."createdAt" DESC, m.seq DESC
-    LIMIT ${PENDING_MESSAGE_SCAN}
+    -- SECONDFIRE: look
+    ${scan.before}
+    ORDER BY m."createdAt" DESC, m.seq DESC${scan.tieBreak}
+    LIMIT ${scan.limit}
   `;
 
   const resolvedRows =
@@ -285,8 +294,17 @@ export async function listDashboardCards(
         `
       : [];
 
+  // SECONDFIRE: look
+  const { pendingRows, requests } = await homeRequests(
+    prisma,
+    actor,
+    visibleBot,
+    openableThreads,
+    scanned,
+    page,
+  );
   const candidateIds = [...new Set([...pendingRows, ...resolvedRows].map((row) => row.id))];
-  if (candidateIds.length === 0) return { items: [], pendingCount: 0, bots: [] };
+  if (candidateIds.length === 0) return { items: [], pendingCount: 0, bots: [], ...requests }; // SECONDFIRE: look
 
   const messages = await prisma.message.findMany({
     where: { id: { in: candidateIds } },
@@ -313,14 +331,15 @@ export async function listDashboardCards(
     const run = message.runId ? (runById.get(message.runId) ?? null) : null;
     const cards = extractDashboardCardsFromMessage({ ...message, run }, actor.userId);
     for (const card of cards) {
+      if (page && !card.canAnswer) continue; // SECONDFIRE: look
       if (card.status === "pending") pendingCount += 1;
       if (card.status !== statusFilter) continue;
       if (!botsById.has(card.botId)) botsById.set(card.botId, card.botName);
       if (botIdFilter && card.botId !== botIdFilter) continue;
-      if (items.length < limit) items.push(card);
+      if (page || items.length < limit) items.push(card); // SECONDFIRE: look
     }
   }
 
   const bots = [...botsById.entries()].map(([id, name]) => ({ id, name }));
-  return { items, pendingCount, bots };
+  return { items, pendingCount, bots, ...requests }; // SECONDFIRE: look
 }
