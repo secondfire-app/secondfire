@@ -166,6 +166,7 @@
   .look-now i {
     position: absolute;
     top: 1.75rem;
+    left: var(--look-time);
     bottom: 1px;
     width: 2px;
     margin-left: -1px;
@@ -174,8 +175,8 @@
 
   .look-now b {
     position: absolute;
-    top: -1.28125rem;
-    left: 50%;
+    top: 0.46875rem;
+    left: clamp(2rem, var(--look-time), 100% - 2rem);
     height: 1.3125rem;
     padding: 0 8px;
     border-radius: 7px;
@@ -256,7 +257,7 @@
     border-radius: 6px;
   }
 
-  @media (width < 36rem) {
+  @container home-grid (width < 36rem) {
     .look-hours,
     .look-day li {
       grid-template-columns: 7rem minmax(0, 1fr);

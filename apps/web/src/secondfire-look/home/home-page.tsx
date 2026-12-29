@@ -126,15 +126,15 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
     readings.automations,
     starts.late.length + starts.today.length + starts.tomorrow.length + starts.later.length,
   );
-  const tiles = Number(working) + Number(finished) + Number(automations);
+  const others = Number(working) + Number(finished) + Number(automations);
   const sideBySide = layout === "wide" || layout === "full" || layout === "snug";
   const computers =
-    (layout === "wide" || (sideBySide && computerActivity(home).count > 0)) &&
-    tiles === 3 &&
     home.needs !== null &&
+    ((layout === "wide" && others === 3) || computerActivity(home).count > 0) &&
     !readings.working.missing &&
     !readings.working.old &&
     jobs.working.every(({ run }) => !!run.home);
+  const tiles = others + Number(computers);
   const dayKnown = [
     ...(cardPage ? [readings.needs] : []),
     readings.working,
@@ -152,7 +152,6 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
       <div
         className="look-grid"
         data-tiles={tiles}
-        data-computers={computers || undefined}
         data-alone={cardPage ? undefined : ""}
         // How many bots there are decides the page, so its frame waits for them a moment.
         data-unknown={roster ? undefined : ""}

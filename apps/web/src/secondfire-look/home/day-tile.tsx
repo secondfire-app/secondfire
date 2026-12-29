@@ -14,6 +14,7 @@ import { useLab } from "../../lib/use-lab";
 import type { Layout } from "./parts";
 import { BotFace, workDuration } from "./parts";
 import type { HomeModel } from "./use-home";
+import { useRoom } from "./use-room";
 
 /** Lets a sheet paint with the colour of a bot. */
 export const botColor = (bot: Bot | undefined) =>
@@ -50,6 +51,11 @@ export function DayTile({
     ((minute / 60 - firstHour) / Math.max(1, lastHour - firstHour)) * 100;
   const tight = layout !== "wide" && layout !== "full";
   const hours = Array.from({ length: lastHour - firstHour }, (_, index) => firstHour + index);
+  // The number of hours grows too, for example after a job that started at midnight.
+  const [measureAxis, axis] = useRoom();
+  const perHour = axis ? Math.max(1, axis.width / hours.length) : 100;
+  const stride = Math.max(layout === "narrow" ? 2 : 1, Math.ceil(55 / perHour));
+  const besideTime = Math.max(tight ? 45 : 26, (48 * 60) / perHour);
   const title = <Trans context="the day on Home">Today</Trans>;
   return (
     <section className="look-tile look-day" aria-labelledby={id}>
@@ -73,11 +79,10 @@ export function DayTile({
             <Icon name="list" />
           </button>
         </h2>
-        <div className="look-axis" aria-hidden="true">
+        <div ref={measureAxis} className="look-axis" aria-hidden="true">
           {hours.map((hour, index) =>
             // The line of the present carries its own time, so the hours near it step aside.
-            Math.abs(hour * 60 - nowMinute) < (tight ? 45 : 26) ||
-            (layout === "narrow" && index % 2 === 1) ? null : (
+            Math.abs(hour * 60 - nowMinute) < besideTime || index % stride !== 0 ? null : (
               <span
                 key={hour}
                 data-first={index === 0 || undefined}
@@ -111,7 +116,7 @@ export function DayTile({
                 at={at}
                 start={firstHour * 60}
                 end={lastHour * 60}
-                least={tight ? 70 : 45}
+                least={Math.max(tight ? 70 : 45, (72 * 60) / perHour)}
               />
             </li>
           );
@@ -126,10 +131,12 @@ export function DayTile({
         </div>
       </div>
       <div className="look-now" aria-hidden="true">
-        <div className="look-axis">
-          <i style={{ left: percent(at(nowMinute)) }}>
-            <b>{clockText(now)}</b>
-          </i>
+        <div
+          className="look-axis"
+          style={{ "--look-time": percent(at(nowMinute)) } as CSSProperties}
+        >
+          <i />
+          <b>{clockText(now)}</b>
         </div>
       </div>
     </section>

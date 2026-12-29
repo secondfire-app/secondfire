@@ -24,6 +24,7 @@
 
   /* The tiles. */
   .look-grid {
+    container: home-grid / inline-size;
     display: grid;
     flex: 1 0 auto;
     grid-template-columns: 32rem minmax(0, 1fr) 21rem;
@@ -42,11 +43,11 @@
     grid-template-rows: minmax(11.8125rem, 139fr) minmax(12.1875rem, 143fr);
   }
 
-  [data-layout="wide"] > .look-grid[data-computers] {
+  [data-layout="wide"] > .look-grid[data-tiles="4"] {
     grid-template-columns: 31rem repeat(2, minmax(0, 1fr)) 23.25rem;
   }
 
-  [data-layout="wide"] .look-computers {
+  [data-layout="wide"] > .look-grid[data-tiles="4"] > .look-computers {
     grid-column: 2 / -1;
   }
 
@@ -402,6 +403,9 @@
   }
 
   /* As many tiles as have something to say, and no hole where one is missing. */
+  :is([data-layout="wide"], [data-layout="full"], [data-layout="snug"])
+    > .look-grid[data-tiles="3"]
+    > .look-computers,
   .look-two {
     grid-column: span 2;
   }
@@ -473,8 +477,12 @@
     grid-template-rows: minmax(11.8125rem, 214fr) minmax(12.1875rem, 221fr) auto;
   }
 
-  [data-layout="medium"] > .look-grid > .look-tile:not(.look-needs, .look-day):nth-of-type(n + 4) {
+  [data-layout="medium"] > .look-grid[data-tiles="3"] > .look-tile:nth-of-type(4) {
     grid-column: 1 / -1;
+  }
+
+  [data-layout="medium"] > .look-grid[data-tiles="2"] > .look-tile:not(.look-needs, .look-day) {
+    grid-row: auto;
   }
 
   [data-layout="medium"] > .look-grid[data-tiles="1"] > .look-tile:not(.look-needs, .look-day) {
@@ -521,11 +529,13 @@
     min-height: 11rem;
   }
 
-  @media (width < 36rem) {
+  @container home-grid (width < 36rem) {
     .look-home[data-layout="narrow"] > .look-grid > .look-tile.look-tile {
       grid-column: 1 / -1;
     }
+  }
 
+  @media (width < 36rem) {
     .look-head h1 {
       padding-right: 0;
       font-size: 1.5rem;
