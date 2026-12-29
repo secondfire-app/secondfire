@@ -185,7 +185,9 @@ export async function savedMailForReview(
   });
   if (!server || !isGmailSend(server.endpoint, route.toolName)) return;
   const review = mailFields(args, await messagesFor({ prisma, userId }));
-  if (review?.detail === detail) return { ...review, account: server.name };
+  // A routine's card starts with what the work waits for and until when (`withWaitNote`).
+  if (review && (detail === review.detail || detail.endsWith(`\n\n${review.detail}`)))
+    return { ...review, account: server.name };
 }
 
 export async function gmailReview(ctx: RunContext, args: Args, request: unknown) {

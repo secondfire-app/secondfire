@@ -12,6 +12,7 @@ import {
   provisionMessagingIdentity,
   runAsSystem,
   runAsTenant,
+  storedMessageBlocks,
 } from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { receipt } from "./receipt.js";
@@ -356,6 +357,23 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       expect((await f.view())?.review).toBeUndefined();
       expect(await f.decide("reserve")).toBeNull();
       expect(await f.status()).toEqual(["waiting_input", "intended"]);
+    });
+    it("offers the hold on a routine's card that starts with its deadline", async () => {
+      const f = await fixture();
+      await system.run.update({ where: { id: f.target.runId }, data: { trigger: "routine" } });
+      await system.externalEffect.update({
+        where: { id: f.target.approvalEffectId },
+        data: { approvalDeadline: new Date(Date.now() + 600_000) },
+      });
+      const where = { id: f.target.messageId };
+      const [card] = storedMessageBlocks(await system.message.findUniqueOrThrow({ where }));
+      if (card?.kind !== "ask") throw new Error("Missing card");
+      const show = (detail: string) =>
+        system.message.update({ where, data: { blocks: [{ ...card, detail }] } });
+      await show(`This work is waiting for your yes.\n\n${card.detail}`);
+      expect((await f.view())?.review?.version).toBeDefined();
+      await show(`${card.detail}\n\nSomething else`);
+      expect(await f.view()).toBeNull();
     });
     it("requires the attachment preview and refuses another signed-in member both the offer and receipt", async () => {
       const f = await fixture();
