@@ -240,12 +240,12 @@ export class PhoneCallService {
       this.hourMicros(),
     );
     if (funded !== null && funded < START_MIN_SECONDS) return { error: CREDITS_REFUSAL };
-    const maxSeconds = this.deps.limits.maxCallMinutes * 60;
-    await using agent = await this.agents.prepare({ ...run, id: callId, maxSeconds }, input); // SECONDFIRE: phone-agent-voices
-    if (agent.error) return { error: agent.error };
     const line = await userPhoneLine(this.deps, run, this.inboundUrl());
     if ("error" in line) return line;
     const token = randomBytes(32).toString("base64url");
+    const maxSeconds = this.deps.limits.maxCallMinutes * 60;
+    await using agent = await this.agents.prepare({ ...run, id: callId, maxSeconds }, input); // SECONDFIRE: phone-agent-voices
+    if (agent.error) return { error: agent.error };
     const block: PhoneCallBlock = {
       kind: "phone_call",
       callId,
