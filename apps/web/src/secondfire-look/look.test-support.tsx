@@ -193,6 +193,7 @@ export function standInServer({
   const answers: Record<string, (input: Record<string, string>) => unknown> = {
     me: () => me,
     "spaces/list": () => ({ current: space, spaces, firstBotDue: newcomer }),
+    "dashboard/homeSources": () => ({ mail: false, calendar: false, invoices: false }),
     "dashboard/list": ({ home }) => ({
       items: cards,
       pendingCount: cards.length,

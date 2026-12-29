@@ -2,6 +2,7 @@ import { i18n } from "@lingui/core";
 import { ph, t } from "@lingui/core/macro";
 import { partOfDay, sameDay, waitingFor } from "@secondfire/core/secondfire-home";
 
+export * from "./home-first.js";
 export * from "./home-words.js";
 
 const locale = () => i18n.locale || "en";

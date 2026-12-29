@@ -1896,6 +1896,9 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - The Space label for this look lives in `packages/secondfire-brand/src/look/look.ts`. On narrow windows the bottom bar keeps the current section and moves the others into More. Bot names open their chats. In an active bot's tile, finished jobs follow the current card and the writing field stays at the bottom. A free bot alone keeps its recent work next to the field. Wide tiles show the recipient and the message side by side. Long messages scroll in a whole number of lines and fade toward the rest of the text.
 - Stop on Home names the displayed run. Its own endpoint checks the same chat and caller under the thread lock, so it cannot cancel a later run. A server without that endpoint rejects the request. Stop in the chat itself keeps its chat-wide scope.
 - The amber color and the words «waits for you» appear only when the bot can be waiting for this person alone. Otherwise the bot waits for an answer.
+- On the first day an opening question takes precedence over an example. A choice, edit or explicit handoff accepts it. Attaching a file does not. Clearing the box hides the example for this account, Space and chat in the current window. Cancelling dictation restores the untouched example.
+- The same first steps and completion count apply before and after the first message. A working mailbox adds a completed row only when the steps have no rewards. A linked meeting calendar can complete the app step. A separate message step remains until the first message is sent. Credit-bearing tasks use only the account checklist. On a failed refresh, the last confirmed state stays on the page.
+- Suggested jobs that read mail or calendars require an app grant available to the viewer and bot, including after the checklist is dismissed. The bot’s mailbox and a meeting connection count only towards the checklist. Wait before showing or counting the last connection step. An example transferred to chat stays dismissed for that chat and window after the draft is cleared. The optional source read checks saved grants and policies locally. It never requests mail, events or provider data. Restricted tool assignments and unknown providers get a self-contained suggestion. A remote revocation becomes visible when the saved status changes.
 - The box where Home lets a person write to a bot holds the draft of that bot's chat, saved at every key. Only the chat sends it. Dictation appends to that draft with the chat's own voice restrictions. Files picked on Home reach the same chat's picker in memory for review, without being uploaded or saved in history. Concurrent edits remain separate in the same browser under `secondfire.composerCopies.` with the thread key. A restored, unedited draft keeps the original retry nonce. Chat deletion and sign-out remove the saved copies.
 - A job that did not succeed shows the reason the app already gives in the chat. **Retry** appears only where the server says the run can be retried.
 - On pages other than the chats the frame hosts the search, the settings and the other dialogs, so they open without loading a chat. If the new look cannot load, a notice offers the way back.
@@ -1916,6 +1919,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 - `apps/desktop/src/main/secondfire-activity/`
 - `packages/contracts/src/clients/secondfire-activity.ts`
+- `apps/api/src/threads/secondfire-home-sources.ts`, `packages/adapters/src/integrations/secondfire-home-sources.ts` and `packages/contracts/src/threads/secondfire-home-sources.ts`
 - `apps/api/src/threads/secondfire-home-activity.ts`
 - `packages/contracts/src/runs/secondfire-home.ts`
 - `apps/api/src/threads/secondfire-home-mail.ts`
@@ -1940,6 +1944,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `packages/core/src/secondfire-home/`
 - `packages/i18n/src/secondfire/home.ts`
 - `packages/i18n/src/secondfire/home.test.ts`
+- `packages/i18n/src/secondfire/home-first.ts`
 - `packages/i18n/src/secondfire/home-words.ts`
 - `packages/i18n/src/secondfire/home-words.test.ts`
 - `packages/secondfire-brand/assets/look/`
@@ -1949,14 +1954,16 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 - `apps/desktop/src/main/system/tray-quick-ask.ts`, `apps/desktop/src/main/ipc/ipc-channels.ts`, `apps/desktop/src/preload/preload.cjs`, `packages/contracts/src/clients/desktop.ts` and `packages/contracts/src/index.ts` — Add the activity rows and number to the menu bar, let the guard fill and empty the recent bots and the unread count, and carry the page's report to the Mac app.
 - `apps/web/src/pages/shell/sidebar/use-sidebar-view.ts` — Leave the desktop menu and the Dock to the report in the new look, and take them back when it is turned off (`apps/web/src/secondfire-look/frame/desktop-roster.ts`).
+- `packages/contracts/src/threads/threads-rpc.ts`, `packages/contracts/src/index.ts` and `apps/api/src/routes/threads.ts` register a read-only summary of sources for a visible bot.
+- `packages/contracts/src/meetings/calendar.ts` and `apps/api/src/meetings/calendar/calendar-routes.ts` — A request for connection status can include a single boolean for the signed-in person after the existing bot access check. Earlier callers still receive just availability.
 - `packages/ui-web/src/group-avatar.tsx` draws the first two members when the frame provides portraits.
 - `apps/web/src/pages/shell/bots/create-bot-dialog.tsx` reads the shared Italian Space label without loading Settings, previews the drawing chosen for a new job and accepts an initial name from `apps/web/src/pages/shell/shell-dialogs.tsx`. `apps/web/src/pages/shell/sidebar/archived-chats.tsx` handles bots outside the live roster.
 - `apps/web/src/lib/platform/notification-icon.ts`, `apps/web/src/pages/shell/use-browser-notifications.ts` and `apps/web/src/pages/shell/sidebar/use-desktop-recent-bots.ts` refresh local artwork when switching looks. In the new look the desktop menu shows names immediately. It adds a 32-pixel copy of a saved photo when it arrives and discards late results after a roster or account change. The portrait test uses the installed desktop bridge key to simulate the tray. Its single reference is recorded in the reviewed name list.
 
 - `apps/web/src/components/call/CallCard.tsx` uses the new wave only in the new frame. `apps/web/src/lib/calls/call-session.ts` and `apps/web/src/lib/calls/call-session.test.ts` expose and check the existing playback signal.
-- `packages/adapters/src/index.ts` exports the reviewed fields and attachments for the Home read.
+- `packages/adapters/src/index.ts` exports the reviewed fields and attachments for the Home read and the first job source check.
 - `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/threads.ts` — Register the separate Stop endpoint for a single job and a read for one pending mail proposal.
-- `packages/testkit/src/product/authorization.test.ts` — Checks access to Stop and the mail read, and compares the exact automations visible to the owner and a peer without assuming a bot order.
+- `packages/testkit/src/product/authorization.test.ts` — Checks access to Stop, the mail read and first-job sources, and compares the exact automations visible to the owner and a peer without assuming a bot order.
 - `packages/adapters/src/runs/lifecycle/thread-stop.ts` — Scope the existing cancellation of one routine run to a selected job in the same chat. `packages/adapters/src/runs/tools/freefall/secondfire-pilot-stop.postgres.test.ts` checks the job, chat and caller.
 - `packages/contracts/src/runs/runs.ts`, `packages/contracts/src/runs/runs-rpc.ts`, `apps/api/src/routes/content.ts` and `apps/api/src/threads/runs.ts` — Add optional Home details to the existing list of visible jobs.
 - `packages/contracts/src/threads/dashboard.ts` and `apps/api/src/threads/dashboard.ts` — Add optional paging and a viewer-specific list to the existing dashboard. Share thread visibility with the read for one mail proposal.

@@ -48,6 +48,12 @@ export function meetingCalendarRoutes(ctx: RouterContext) {
       status: authed.meetingCalendar.status.handler(async ({ context: { actor }, input }) => {
         const available = deps.meetingCalendar?.available(actor.spaceId) ?? false;
         if (available) await repos.getBot(actor, input.botId);
+        // SECONDFIRE: look
+        if (available && input.includeConnection && isSecondfirePilot()) {
+          const saved = await configured().authorization.connection(actor);
+          const connected = Boolean(saved?.externalCalendarId && !saved.disconnecting);
+          return { available, connected };
+        }
         return { available };
       }),
       upcoming: authed.meetingCalendar.upcoming.handler(async ({ context: { actor }, input }) => {
