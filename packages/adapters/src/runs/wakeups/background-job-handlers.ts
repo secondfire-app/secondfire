@@ -31,6 +31,7 @@ import {
 } from "@secondfire/db";
 import { enrichLogContext, getLogger } from "@secondfire/logging";
 import { expireApprovalCard } from "../../approvals/approval-expiry.js";
+import { releaseSend } from "../../approvals/home-send/send.js"; // SECONDFIRE: home-send
 import { expireTaughtSkillTeaching } from "../../bots/teaching-session.js";
 import { settleCallRequest } from "../../calls/call-request.js";
 import type {
@@ -494,6 +495,7 @@ export function createBackgroundJobHandlers(deps: {
       await holdForSpaceOf(async () => ({ spaceId: payload.spaceId }));
       await releaseDuePendingSteering(deps, payload, { reschedule: true });
     },
+    "approval.release": spaceWork(run, (payload) => releaseSend(deps, payload)), // SECONDFIRE: home-send
     "approval.expire": spaceWork(run, async (payload) => {
       await expireApprovalCard(deps, payload);
     }),

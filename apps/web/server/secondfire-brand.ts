@@ -36,6 +36,8 @@ export function secondfireManifest() {
     name: "Secondfire",
     short_name: "Secondfire",
     description: "Work with your team and AI agents in Secondfire.",
+    // "/" is the public website on secondfire.app; an installed app must open the app.
+    start_url: "/app",
     background_color: "#FFFFFF",
     theme_color: "#4F5BD5",
     icons: manifest.icons.map((icon) => ({

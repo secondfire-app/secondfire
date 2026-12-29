@@ -1,4 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { createRouterClient } from "@orpc/server";
+import type { MeetingCalendarOptions } from "@secondfire/adapters";
+import { MeetingCalendarService } from "@secondfire/adapters";
 import type { Actor, HomeMailRequest } from "@secondfire/contracts";
 import { CATALOG_APPROVAL_TOOL } from "@secondfire/contracts";
 import { readHomeRequests } from "@secondfire/core/secondfire-home";
@@ -12,7 +15,9 @@ import {
   runAsSystem,
   runAsTenant,
 } from "@secondfire/db";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { RouterDeps } from "../router.js";
+import { createRouter } from "../router.js";
 import { listDashboardCards } from "./dashboard.js";
 import { listSpaceRuns } from "./runs.js";
 import { readHomeMail } from "./secondfire-home-mail.js";
@@ -47,6 +52,7 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
     });
   });
   afterEach(async () => {
+    vi.unstubAllEnvs();
     await system.messagingIdentity.deleteMany({ where: { userId: owner.userId } });
     await system.organization.deleteMany({ where: { id: owner.spaceId } });
     await system.user.deleteMany({ where: { id: { in: [owner.userId, member.userId] } } });
@@ -83,6 +89,116 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
     });
     return { botId, threadId, groupId: null };
   };
+
+  it("reports only the current person's calendar link on request, without fetching events", async () => {
+    const { spaceId, userId, botId } = identity;
+    const provider = "test-calendar";
+    const meetingCalendar = new MeetingCalendarService({
+      prisma,
+      provider: { id: provider },
+      enabled: () => true,
+    } as unknown as MeetingCalendarOptions);
+    const router = createRouter({ prisma, meetingCalendar, env: {} } as unknown as RouterDeps);
+    const read = (input: { botId: string; includeConnection?: true }) =>
+      runAsTenant(owner, () =>
+        createRouterClient(router, { context: { actor: owner } }).meetingCalendar.status(input),
+      );
+    const link = { id: randomUUID(), spaceId, userId, provider, externalCalendarId: randomUUID() };
+    const input = { botId, includeConnection: true } as const;
+    try {
+      await system.meetingCalendarConnection.create({
+        data: {
+          ...link,
+          id: randomUUID(),
+          userId: member.userId,
+          externalCalendarId: randomUUID(),
+        },
+      });
+      vi.stubEnv("SECONDFIRE_PILOT", "1");
+      await expect(read(input)).resolves.toEqual({ available: true, connected: false });
+      await system.meetingCalendarConnection.create({ data: link });
+      await expect(read({ botId })).resolves.toEqual({ available: true });
+      await expect(read(input)).resolves.toEqual({ available: true, connected: true });
+      await expect(read({ ...input, botId: randomUUID() })).rejects.toThrow();
+      vi.stubEnv("SECONDFIRE_PILOT", "0");
+      await expect(read(input)).resolves.toEqual({ available: true });
+      vi.stubEnv("SECONDFIRE_PILOT", "1");
+      await system.meetingCalendarConnection.update({
+        where: { id: link.id },
+        data: { disconnecting: true },
+      });
+      await expect(read(input)).resolves.toEqual({ available: true, connected: false });
+    } finally {
+      vi.unstubAllEnvs();
+      await system.meetingCalendarConnection.deleteMany({ where: { spaceId } });
+    }
+  });
+
+  it("bases Home suggestions on available connections and bot assignments, never on a name", async () => {
+    const { userId, spaceId, botId } = identity;
+    const source = {
+      userId,
+      spaceId,
+      connectorId: "test",
+      displayName: "Gmail",
+      status: "connected",
+    };
+    const empty = { mail: false, calendar: false, invoices: false };
+    const router = createRouter({
+      prisma,
+      env: {},
+      connectors: { managed: (id: string) => (id === "test" ? {} : undefined) },
+      mcpOAuth: { summaryFor: async () => ({ status: "connected" }) },
+    } as unknown as RouterDeps);
+    const read = (id = botId) =>
+      runAsTenant(owner, () =>
+        createRouterClient(router, { context: { actor: owner } }).dashboard.homeSources({
+          botId: id,
+        }),
+      );
+    try {
+      vi.stubEnv("SECONDFIRE_PILOT", "1");
+      await system.connection.createMany({
+        data: [
+          { ...source, provider: "other" },
+          { ...source, userId: member.userId, provider: "gmail" },
+          { ...source, provider: "googlecalendar", status: "revoked" },
+          { ...source, provider: "quickbooks", connectorId: "missing" },
+        ],
+      });
+      await expect(read()).resolves.toEqual(empty);
+      await system.connection.create({ data: { ...source, provider: "googlecalendar" } });
+      await expect(read()).resolves.toEqual({ ...empty, calendar: true });
+      const mail = await system.mcpServer.create({
+        data: {
+          userId,
+          spaceId,
+          slug: "inbox",
+          name: "Post",
+          transport: "http",
+          endpoint: "https://gmailmcp.googleapis.com/mcp/v1",
+          allBots: false,
+        },
+      });
+      await expect(read()).resolves.toEqual({ ...empty, calendar: true });
+      const assigned = await system.botMcpServer.create({
+        data: { spaceId, userId, serverId: mail.id, botId, allowAllTools: true },
+      });
+      await expect(read()).resolves.toEqual({ ...empty, calendar: true, mail: true });
+      await system.botMcpServer.update({
+        where: { id: assigned.id },
+        data: { allowAllTools: false, allowedTools: ["send_message"] },
+      });
+      await expect(read()).resolves.toEqual({ ...empty, calendar: true });
+      await system.connection.updateMany({ where: { spaceId }, data: { status: "revoked" } });
+      await expect(read()).resolves.toEqual(empty);
+      await expect(read(randomUUID())).rejects.toThrow();
+      vi.stubEnv("SECONDFIRE_PILOT", "0");
+      await expect(read()).rejects.toThrow();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 
   it("reports real times and active computer leases only on the visible jobs Home asked for", async () => {
     const { threadId, botId, spaceId, userId } = identity;
@@ -204,7 +320,9 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
     const open = (actor: Actor, changes: Partial<HomeMailRequest> = {}) =>
       runAsTenant(actor, () => readHomeMail(prisma, actor, { ...input, preview: 0, ...changes }));
     expect((await read(owner)).items[0]).toMatchObject({ canAnswer: true, messageId: message.id });
-    expect((await open(owner))?.attachments).toEqual([
+    const original = await open(owner);
+    for (const key of ["account", "deadline", "review"]) expect(original).not.toHaveProperty(key);
+    expect(original?.attachments).toEqual([
       {
         name: "note.png",
         mimeType: "image/png",
@@ -245,8 +363,37 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
     expect(await open(owner)).toBeNull();
     await system.bot.update({ where: { id: botId }, data: { archivedAt: null } });
     expect(await open(owner)).not.toBeNull();
-    await system.externalEffect.update({ where: { id: effect.id }, data: { status: "approved" } });
+
+    // A mail without files was never part of the ordinary Home read.
+    const { attachments: _files, ...plain } = args;
+    const letter = {
+      ...block,
+      detail: "To: a@example.test\nSubject: Review\n\nMessage\nPlease read",
+      actions: [
+        { id: "allow", label: "Once" },
+        { id: "deny", label: "No" },
+      ],
+    };
+    await system.externalEffect.update({
+      where: { id: effect.id },
+      data: { request: [CATALOG_APPROVAL_TOOL, "direct", { route, args: plain }] },
+    });
+    await system.message.update({ where: { id: message.id }, data: { blocks: [letter] } });
+    const expanded = (preview?: number) =>
+      runAsTenant(owner, () => readHomeMail(prisma, owner, { ...input, preview }, "session"));
+    vi.stubEnv("SECONDFIRE_PILOT", "0");
+    expect(await expanded(0)).toBeNull();
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
     expect(await open(owner)).toBeNull();
+    expect(await expanded()).toBeNull();
+    expect(await expanded(0)).toMatchObject({
+      to: "a@example.test",
+      account: "Mail",
+      attachments: [],
+      review: { version: expect.any(String) },
+    });
+    await system.externalEffect.update({ where: { id: effect.id }, data: { status: "approved" } });
+    expect(await expanded(0)).toBeNull();
   });
 
   it("finds my request behind fifty for a colleague and leaves the ordinary queue intact", async () => {
