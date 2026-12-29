@@ -15,13 +15,21 @@ import { routineTriggerSummary } from "../../pages/routines/RoutineList";
 import { useLookQueries, useWindowSpaceId } from "../look-reads";
 import { useOnline } from "../online";
 import { watchScrollEdges } from "../scroll-edges";
+import { BotDestinations } from "./bot-destinations";
 import { DayList } from "./day-list";
 import { RequestRows } from "./needs-you-tile";
 import { Bones, BotFace, ChatFace, chatName, chatPath, Dot, NotFresh, Row } from "./parts";
 import type { HomeModel } from "./use-home";
 import { FinishedRows, routinePath, StartRow, WorkingRows } from "./work-tiles";
 
-export type HomeListName = "requests" | "working" | "finished" | "automations" | "failed" | "day";
+export type HomeListName =
+  | "requests"
+  | "working"
+  | "finished"
+  | "automations"
+  | "failed"
+  | "day"
+  | "computers";
 
 /** The whole of a list that a tile shows only in part, from what Home has already read. */
 export function HomeListDialog({
@@ -42,6 +50,7 @@ export function HomeListDialog({
     working: <Trans>At work now</Trans>,
     finished: <Trans>Last finished chats</Trans>,
     automations: <Trans>Automations</Trans>,
+    computers: <Trans>Bot computers</Trans>,
     failed: <Trans>Jobs that did not succeed today</Trans>,
     day: <Trans>Today's schedule</Trans>,
   };
@@ -56,6 +65,7 @@ export function HomeListDialog({
           {list === "working" ? <WorkingRows home={home} /> : null}
           {list === "finished" ? <FinishedRows home={home} now={now} /> : null}
           {list === "automations" ? <AllAutomations home={home} now={now} /> : null}
+          {list === "computers" ? <BotDestinations home={home} section="computers" /> : null}
           {list === "failed" ? <FailedJobs home={home} now={now} /> : null}
           {list === "day" ? <DayList home={home} now={now} day={day} /> : null}
         </div>
@@ -87,6 +97,17 @@ function AllRequests({ home, now }: { home: HomeModel; now: Date }) {
 }
 
 function AllAutomations({ home, now }: { home: HomeModel; now: Date }) {
+  if (home.readings.automations.missing === "waiting") return <Bones rows={3} />;
+  return (
+    <>
+      <NotFresh reading={home.readings.automations} />
+      <RoutineRows home={home} now={now} />
+      <BotDestinations home={home} section="automations" />
+    </>
+  );
+}
+
+function RoutineRows({ home, now }: { home: HomeModel; now: Date }) {
   const { late, today, tomorrow, later } = home.starts;
   const timed = [...today, ...tomorrow, ...later];
   const listed = new Set([...late, ...timed].map(({ routine }) => routine.id));

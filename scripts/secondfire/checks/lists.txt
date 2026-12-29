@@ -75,6 +75,7 @@
       "apps/web/src/lib/auth/session-gate.ts:SessionGateInput",
       "apps/web/src/lib/calls/dictation.ts:DictationMode",
       "apps/web/src/lib/calls/tts.ts:SpeechSnapshot",
+      "apps/web/src/lib/preferences/stored-preference.ts:StoredPreference",
       "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx:AvatarStudioPopoverProps",
       "packages/adapters/src/computers/host/user-device-protocol.ts:UserComputerSummary",
       "packages/adapters/src/memory/memory-provider-factory.ts:EffectiveMemoryProvider",

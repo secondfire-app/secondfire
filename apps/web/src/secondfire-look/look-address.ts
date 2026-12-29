@@ -14,7 +14,10 @@ export function isHomeAddress(pathname: string, params: URLSearchParams): boolea
   if (pathname !== "/app") return false;
   const panel = new URLSearchParams(shellOverlaySearch(params));
   return (
-    !params.has("plans") && [...params.keys()].every((key) => key === "requests" || panel.has(key))
+    !params.has("plans") &&
+    [...params.keys()].every(
+      (key) => key === "requests" || key === "automations" || key === "computers" || panel.has(key),
+    )
   );
 }
 

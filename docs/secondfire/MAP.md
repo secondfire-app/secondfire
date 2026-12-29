@@ -1884,6 +1884,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - A person can spend the day without opening a chat, so the frame also does there what the chats do for an account. It settles the language, the time zone and the computer of the bots, and says when the credits are over. Both use what the app has already read.
 - Only the frame and Home use the classes named `look-*`. The rules that touch other pages are scoped by `[data-look="new"]`, because a loaded stylesheet stays after the switch goes off.
 
+- The new bar grows from four entries to six after the first job and eight with the third bot. The person can pin sections in More or choose them in Settings. Sections, growth and the symbols-only option are local to the person and Space. Available apps open their pages. A lab that can be enabled opens its settings. The phone leads to Voice. The computer and automation lists point to the selected bot's existing panels.
 - A bot's drawing sets the tint behind its portrait. Home and the complete lists fade only at edges where scrolling reveals more. The day beside the first two bots omits the opening question. When only one bot has begun work, a suggestion can open the same creation dialog with an editable name. Hiding suggestions is local to the person and Space.
 - The shared brand package exports 24-unit line icons and 16-unit app marks as drawing data. The new frame and Home paint those shapes locally. A mark in a request comes only from the action type.
 - With the new look on, the frame shares its existing roster with all avatar placements, including chat and groups. Job names and descriptions select one of the shared drawings locally. Unknown jobs keep a simple drawing chosen by bot ID. A saved Secondfire choice or a personal picture wins. Display choices never update the bot.
@@ -1940,7 +1941,8 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/lib/preferences/ui-appearance.ts` — Gives the browser's own bar the color of the frame.
 - `apps/web/src/lib/spaces/last-chat.ts` — Exports the last chat for the bar and for the way back from Home.
 - `apps/web/src/pages/shell/sidebar/use-space-roster.ts` and `apps/web/src/pages/shell/shell-dialogs.tsx` — Share the chats' roster and dialogs with the frame.
-- `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the switch under Appearance.
+- `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the look and bar settings under Appearance and opens the account name editor from the profile.
+- `apps/web/src/pages/Shell.tsx` — Honors a request from the bar to open the selected bot's automation list or its settings with the computer card.
 - `apps/web/src/pages/settings/settings-nav.ts` and `apps/web/src/pages/settings/SpacesSettingsPanel.tsx` — Use the same Italian Space label in the menu, title, description and creation button as in the new bar.
 - `apps/web/src/pages/shell/app-rail.tsx` — Draws the frame in place of the rail around the same page element.
 - `apps/web/src/pages/space/Dashboard.tsx` — Opens the card named in the address.

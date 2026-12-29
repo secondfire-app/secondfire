@@ -52,13 +52,20 @@ function Home() {
   const [page, room] = useRoom(true);
   const [params, setParams] = useSearchParams();
   const [opened, setList] = useState<HomeListName | null>(null);
-  const fromBar = params.has("requests") && home.cardPage;
-  const list = fromBar ? "requests" : opened;
+  const fromBar =
+    params.has("requests") && home.cardPage
+      ? "requests"
+      : params.has("automations")
+        ? "automations"
+        : params.has("computers")
+          ? "computers"
+          : null;
+  const list = fromBar ?? opened;
   const closeList = () => {
     setList(null);
     if (!fromBar) return;
     const next = new URLSearchParams(params);
-    next.delete("requests");
+    next.delete(fromBar);
     setParams(next, { replace: true });
   };
   useHomeAlerts({ ...home, now });

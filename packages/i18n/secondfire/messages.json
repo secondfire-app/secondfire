@@ -1754,6 +1754,133 @@
       "message": "Prepares quotes",
       "context": "example job for a bot",
       "translation": "Prepares quotes"
+    },
+    "xcEs5a": {
+      "message": "Who needs you and what's happening now",
+      "translation": "Who needs you and what's happening now"
+    },
+    "2wF_5u": {
+      "message": "Talk to a bot or a group",
+      "translation": "Talk to a bot or a group"
+    },
+    "6o_O7Y": {
+      "message": "Jobs that start by themselves",
+      "translation": "Jobs that start by themselves"
+    },
+    "LJAUOs": {
+      "message": "Bots that work on a site or in an app",
+      "translation": "Bots that work on a site or in an app"
+    },
+    "7guXLq": {
+      "message": "Calls",
+      "context": "phone section",
+      "translation": "Calls"
+    },
+    "dufI7o": {
+      "message": "Phone",
+      "context": "phone section",
+      "translation": "Phone"
+    },
+    "RPs5Ry": {
+      "message": "Set up the voice for calls",
+      "translation": "Set up the voice for calls"
+    },
+    "Z_cWVW": {
+      "message": "Email bots read and draft",
+      "translation": "Email bots read and draft"
+    },
+    "d8lwhL": {
+      "message": "Turn on Mail in Settings",
+      "translation": "Turn on Mail in Settings"
+    },
+    "m0OK20": {
+      "message": "Turn on Calendar in Settings",
+      "translation": "Turn on Calendar in Settings"
+    },
+    "HLYogJ": {
+      "message": "Appointments, commitments and bookings",
+      "translation": "Appointments, commitments and bookings"
+    },
+    "XHNFu6": {
+      "message": "Documents, tables and photos",
+      "translation": "Documents, tables and photos"
+    },
+    "2Cw-8q": {
+      "message": "Your own tables, such as job sites",
+      "translation": "Your own tables, such as job sites"
+    },
+    "6YvjvS": {
+      "message": "Open the linked page",
+      "translation": "Open the linked page"
+    },
+    "SxMCsY": {
+      "message": "What bots remember between chats",
+      "translation": "What bots remember between chats"
+    },
+    "Z6pfAN": {
+      "message": "People and permissions",
+      "translation": "People and permissions"
+    },
+    "pSfP2O": {
+      "message": "Who's here and what they can decide",
+      "translation": "Who's here and what they can decide"
+    },
+    "iMs1vn": {
+      "message": "Other sections",
+      "translation": "Other sections"
+    },
+    "p4X7pc": {
+      "message": "Keep {name} in the bar",
+      "translation": "Keep {name} in the bar"
+    },
+    "7oBooO": {
+      "message": "Choose sections for the bar",
+      "translation": "Choose sections for the bar"
+    },
+    "okRPtW": {
+      "message": "Your profile",
+      "translation": "Your profile"
+    },
+    "Kjj6cs": {
+      "message": "Symbols only",
+      "translation": "Symbols only"
+    },
+    "C4R9Qf": {
+      "message": "Point to the bar or use the keyboard to see the names.",
+      "translation": "Point to the bar or use the keyboard to see the names."
+    },
+    "8A-Ckb": {
+      "message": "The bar on the left",
+      "translation": "The bar on the left"
+    },
+    "hjJ4Sy": {
+      "message": "Sections in the bar",
+      "translation": "Sections in the bar"
+    },
+    "XFLCos": {
+      "message": "Up to eight. The others stay in More.",
+      "translation": "Up to eight. The others stay in More."
+    },
+    "JE3Klw": {
+      "message": "As before",
+      "context": "restore automatic bar",
+      "translation": "As before"
+    },
+    "t4rqhy": {
+      "message": "Bar full",
+      "translation": "Bar full"
+    },
+    "x88VmF": {
+      "message": "Computer settings",
+      "translation": "Computer settings"
+    },
+    "XJ1eSY": {
+      "message": "Open the bot's computer settings",
+      "translation": "Open the bot's computer settings"
+    },
+    "BnPJgG": {
+      "message": "Manage or create automations",
+      "translation": "Manage or create automations"
     }
   },
   "es": {
@@ -6410,6 +6537,133 @@
       "message": "Prepares quotes",
       "context": "example job for a bot",
       "translation": "Prepara i preventivi"
+    },
+    "xcEs5a": {
+      "message": "Who needs you and what's happening now",
+      "translation": "Chi ti aspetta e che cosa succede adesso"
+    },
+    "2wF_5u": {
+      "message": "Talk to a bot or a group",
+      "translation": "Parla con un bot o con un gruppo"
+    },
+    "6o_O7Y": {
+      "message": "Jobs that start by themselves",
+      "translation": "I lavori che partono da soli"
+    },
+    "LJAUOs": {
+      "message": "Bots that work on a site or in an app",
+      "translation": "I bot che lavorano su un sito o un programma"
+    },
+    "7guXLq": {
+      "message": "Calls",
+      "context": "phone section",
+      "translation": "Telefonate"
+    },
+    "dufI7o": {
+      "message": "Phone",
+      "context": "phone section",
+      "translation": "Telefono"
+    },
+    "RPs5Ry": {
+      "message": "Set up the voice for calls",
+      "translation": "Imposta la voce per le telefonate"
+    },
+    "Z_cWVW": {
+      "message": "Email bots read and draft",
+      "translation": "Le e-mail lette e preparate dai bot"
+    },
+    "d8lwhL": {
+      "message": "Turn on Mail in Settings",
+      "translation": "Attiva Posta nelle impostazioni"
+    },
+    "m0OK20": {
+      "message": "Turn on Calendar in Settings",
+      "translation": "Attiva Calendario nelle impostazioni"
+    },
+    "HLYogJ": {
+      "message": "Appointments, commitments and bookings",
+      "translation": "Appuntamenti, promesse e prenotazioni"
+    },
+    "XHNFu6": {
+      "message": "Documents, tables and photos",
+      "translation": "Documenti, tabelle e foto"
+    },
+    "2Cw-8q": {
+      "message": "Your own tables, such as job sites",
+      "translation": "Tabelle tue, per esempio i cantieri"
+    },
+    "6YvjvS": {
+      "message": "Open the linked page",
+      "translation": "Apri la pagina collegata"
+    },
+    "SxMCsY": {
+      "message": "What bots remember between chats",
+      "translation": "Cosa ricordano i bot tra una chat e l’altra"
+    },
+    "Z6pfAN": {
+      "message": "People and permissions",
+      "translation": "Persone e permessi"
+    },
+    "pSfP2O": {
+      "message": "Who's here and what they can decide",
+      "translation": "Chi c’è e che cosa può decidere"
+    },
+    "iMs1vn": {
+      "message": "Other sections",
+      "translation": "Altre sezioni"
+    },
+    "p4X7pc": {
+      "message": "Keep {name} in the bar",
+      "translation": "Tieni {name} nella barra"
+    },
+    "7oBooO": {
+      "message": "Choose sections for the bar",
+      "translation": "Scegli le voci della barra"
+    },
+    "okRPtW": {
+      "message": "Your profile",
+      "translation": "Il tuo profilo"
+    },
+    "Kjj6cs": {
+      "message": "Symbols only",
+      "translation": "Solo simboli"
+    },
+    "C4R9Qf": {
+      "message": "Point to the bar or use the keyboard to see the names.",
+      "translation": "Per vedere i nomi, passa sulla barra o usa la tastiera."
+    },
+    "8A-Ckb": {
+      "message": "The bar on the left",
+      "translation": "La barra a sinistra"
+    },
+    "hjJ4Sy": {
+      "message": "Sections in the bar",
+      "translation": "Le voci della barra"
+    },
+    "XFLCos": {
+      "message": "Up to eight. The others stay in More.",
+      "translation": "Al massimo otto. Le altre restano in «Altro»."
+    },
+    "JE3Klw": {
+      "message": "As before",
+      "context": "restore automatic bar",
+      "translation": "Come prima"
+    },
+    "t4rqhy": {
+      "message": "Bar full",
+      "translation": "Barra piena"
+    },
+    "x88VmF": {
+      "message": "Computer settings",
+      "translation": "Impostazioni del computer"
+    },
+    "XJ1eSY": {
+      "message": "Open the bot's computer settings",
+      "translation": "Apri le impostazioni del computer del bot"
+    },
+    "BnPJgG": {
+      "message": "Manage or create automations",
+      "translation": "Gestisci o crea automazioni"
     }
   },
   "ja": {

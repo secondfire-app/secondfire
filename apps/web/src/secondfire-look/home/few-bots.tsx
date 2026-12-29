@@ -1,3 +1,4 @@
+import { useBarGrowth } from "../frame/bar-preferences";
 import { Icon } from "../icons";
 import { OtherJobs } from "./other-jobs";
 import "./few-bots.css";
@@ -24,6 +25,12 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
   const alone = bots.length === 1;
   const settled = !alone || knowsFirstDay(home);
   const first = alone && bot !== undefined && isFirstDay(bot, home);
+  useBarGrowth(
+    home.me?.userId,
+    home.roster?.current.id,
+    home.bots.length,
+    settled && !first && !readings.bot.missing,
+  );
   const checklist = useFirstSteps(alone && home.me !== undefined && !home.me.webAliasRestricted);
   const steps = settled ? checklist : null;
   const hasDay =

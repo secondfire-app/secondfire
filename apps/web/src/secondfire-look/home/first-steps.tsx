@@ -20,10 +20,10 @@ import {
 import { useBilling } from "../../components/billing/SubscriptionGate";
 import { useQueryUserId } from "../../lib/query/query";
 import { isOnboardingChecklistIncomplete } from "../../lib/query/space-changes";
-import { rightPanelStorageKey, writeRightPanelState } from "../../pages/shell/right-panel-state";
+import { botPanelPath } from "../bot-panel";
 import { useOpenPanel, useOpenSettings } from "../frame/open-settings";
 import { openNewBot } from "../look-dialogs";
-import { useLookQueries, useWindowSpaceId } from "../look-reads";
+import { useLookQueries } from "../look-reads";
 
 type Steps = NonNullable<ReturnType<typeof useFirstSteps>>;
 
@@ -73,8 +73,7 @@ export function FirstSteps({
   const id = useId();
   const navigate = useNavigate();
   const openPanel = useOpenPanel();
-  const userId = useQueryUserId();
-  const spaceId = useWindowSpaceId();
+
   const openChat = () => navigate(`/app/${bot.id}`);
   const what: Record<
     OnboardingChecklistStepId,
@@ -99,12 +98,7 @@ export function FirstSteps({
       title: t`Create an automation`,
       why: t`A job that starts by itself`,
       action: <Trans context="starts a first step">Create</Trans>,
-      go: () => {
-        // The chat opens with the panel it last had, so this asks for its automations.
-        if (userId && spaceId)
-          writeRightPanelState(rightPanelStorageKey(userId, spaceId, "bot", bot.id), "routines");
-        openChat();
-      },
+      go: () => navigate(botPanelPath(bot.id, "automations")),
     },
     second_bot: {
       icon: "star",

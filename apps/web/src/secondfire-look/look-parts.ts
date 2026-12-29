@@ -6,6 +6,7 @@ const pieces = () => import("./look-pieces");
 
 /** The new look's own code, which someone who never turns it on does not download. */
 export const LookFrame = lazyComponent(() => pieces().then((module) => module.LookFrame));
+export const BarSetting = lazyComponent(() => pieces().then((module) => module.BarSetting));
 export const HomePage = lazyComponent(() => pieces().then((module) => module.HomePage));
 
 /** Downloads it ahead of the switch, so turning the look on never shows an empty window. */

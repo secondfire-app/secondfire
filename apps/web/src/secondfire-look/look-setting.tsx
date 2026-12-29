@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { toast } from "@secondfire/ui-web";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { SettingsSwitchRow } from "../components/settings/SettingsRows";
 import { useQueryUserId } from "../lib/query/query";
@@ -8,7 +8,11 @@ import { errorText } from "../lib/query/user-error";
 import { lastChatPath } from "../lib/spaces/last-chat";
 import { isHomeAddress } from "./look-address";
 import { hasTwoLooks, setNewLook, useNewLook } from "./look-choice";
-import { loadLook } from "./look-parts";
+import { BarSetting, loadLook } from "./look-parts";
+import { newLookShown } from "./look-shown";
+
+/** The profile button opens the account's own name editor. */
+export const profileRequested = () => newLookShown() && window.location.hash === "#profile";
 
 /** The switch between the two looks, where there are two. */
 export function LookSetting() {
@@ -42,13 +46,20 @@ function LookSwitch({ userId }: { userId: string }) {
     }
   };
   return (
-    <SettingsSwitchRow
-      label={t`New look`}
-      description={t`Adds a Home page and a bar with names. You can go back at any time.`}
-      checked={on}
-      disabled={loading}
-      onCheckedChange={(next) => void change(next)}
-      data-testid="new-look-switch"
-    />
+    <>
+      <SettingsSwitchRow
+        label={t`New look`}
+        description={t`Adds a Home page and a bar with names. You can go back at any time.`}
+        checked={on}
+        disabled={loading}
+        onCheckedChange={(next) => void change(next)}
+        data-testid="new-look-switch"
+      />
+      {on ? (
+        <Suspense fallback={null}>
+          <BarSetting />
+        </Suspense>
+      ) : null}
+    </>
   );
 }

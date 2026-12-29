@@ -73,7 +73,7 @@ import { useQueryUserId, useSave, useSpaceQueries } from "../../lib/query/query"
 import type { RpcClient } from "../../lib/query/rpc";
 import { authErrorText } from "../../lib/query/user-error";
 import { useOrganizations } from "../../lib/spaces/organizations";
-import { LookSetting } from "../../secondfire-look/look-setting"; // SECONDFIRE: look
+import { LookSetting, profileRequested } from "../../secondfire-look/look-setting"; // SECONDFIRE: look
 import { AvatarPackPicker } from "../shell/bots/avatar-pack-picker";
 import { CustomAvatarsOption } from "../shell/bots/custom-avatars-option";
 import { AppearancePicker } from "./AppearancePicker";
@@ -111,8 +111,9 @@ export function GeneralSettingsPanels({
 }: SettingsGeneralProps) {
   const { t } = useLingui();
   const account = accountDisplay({ name, email }, t`You`);
-  const [editingName, setEditingName] = useState(false);
-  const [nameDraft, setNameDraft] = useState("");
+  // SECONDFIRE: look
+  const [editingName, setEditingName] = useState(profileRequested);
+  const [nameDraft, setNameDraft] = useState(() => (editingName ? displayName(name, "") : ""));
   const [nameError, setNameError] = useState<string | null>(null);
   const nameSave = useSave({
     save: async (nextName: string) => {

@@ -8,11 +8,13 @@ import {
   openApp,
   part,
   press,
+  SPACE,
   shown,
   shows,
   standInServer,
   startWindow,
   text,
+  USER,
 } from "../look.test-support";
 
 beforeEach(() => startWindow());
@@ -151,4 +153,49 @@ it("takes away all of a Space as soon as another one is chosen", async () => {
   await vi.waitFor(() => expect(text()).not.toMatch(/Send quote 14|waits for you/));
   expect(shown("look-home")).not.toBeNull();
   expect(shown("look-space-menu")?.textContent).toContain("Shop");
+}, 15_000);
+
+it("opens the Space automation list and computer choices without opening a chat or a screen", async () => {
+  const server = standInServer({ bots: company });
+  const address = await openApp("/app");
+  await part("look-bar");
+  press("Automations");
+  const auto = await part("home-list-automations");
+  expect(auto.querySelector("a")?.getAttribute("href")).toBe("/app/quotes?automations=quotes");
+  expect(address()).toBe("/app?automations");
+  press("Close");
+  await vi.waitFor(() => expect(address()).toBe("/app"));
+  press("Bot computers");
+  const computers = await part("home-list-computers");
+  expect(computers.querySelector("a")?.getAttribute("href")).toBe("/app/quotes?computers=quotes");
+  expect(server.requests.some((path) => /^(bootstrap|threads|computer)\b/.test(path))).toBe(false);
+}, 15_000);
+
+it("remembers a pin for this person and Space only, and can restore automatic growth", async () => {
+  standInServer({
+    bots: [quotes],
+    firstDay: true,
+    labsAvailable: ["mail", "calendar", "dashboard"],
+  });
+  await openApp("/app");
+  const bar = await part("look-bar");
+  const { barPreference } = await import("./bar-preferences");
+  await shows("Mail");
+  press("More");
+  await vi.waitFor(() => press("Keep Bot computers in the bar"));
+  await vi.waitFor(() => expect(bar.querySelector('a[href="/app?computers"]')).not.toBeNull());
+  expect(barPreference(USER, SPACE).get().chosen).toEqual([
+    "home",
+    "chat",
+    "automations",
+    "mail",
+    "computer",
+  ]);
+  expect(barPreference(USER, "elsewhere").get().chosen).toBeUndefined();
+  expect(barPreference("another-person", SPACE).get().chosen).toBeUndefined();
+  press("More");
+  await vi.waitFor(() => press("Choose sections for the bar"));
+  await vi.waitFor(() => press("As before"));
+  await vi.waitFor(() => expect(bar.querySelector('a[href="/app?computers"]')).toBeNull());
+  expect(barPreference(USER, SPACE).get().chosen).toBeUndefined();
 }, 15_000);

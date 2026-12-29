@@ -17,5 +17,10 @@ const FRAME_WIDTH = 104;
 
 /** What the frame takes from the window's width, for panels that share the rest. */
 export function frameWidth(): number {
-  return shown ? FRAME_WIDTH : 0;
+  if (!shown) return 0;
+  if (typeof document === "undefined") return FRAME_WIDTH;
+  const bar = document.querySelector<HTMLElement>(".look-bar");
+  if (bar && window.innerWidth < 768) return 0;
+  if (bar?.hasAttribute("data-symbols")) return 58 + 8;
+  return bar?.offsetWidth ? bar.offsetWidth + 8 : FRAME_WIDTH;
 }

@@ -51,13 +51,7 @@ export function LookFrame() {
         canCreateSpace={me !== undefined && !me.webAliasRestricted}
         waiting={showCount && cards.data ? needsYou(cards.data) : null}
       />
-      <SectionBar
-        section={section}
-        links={me?.navLinks ?? []}
-        spaceId={currentSpaceId}
-        botCount={roster?.current.bots.length}
-        person={user ?? {}}
-      />
+      <SectionBar section={section} person={user ?? {}} />
       <CreditsNotice silent={chats} />
       {chats ? null : (
         <PageDialogs me={me} roster={roster} queries={queries} spaceId={currentSpaceId} />

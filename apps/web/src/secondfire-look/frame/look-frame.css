@@ -193,8 +193,7 @@
 
   .look-item {
     display: flex;
-    flex: 1 1 calc(1.5rem + 26px);
-    max-height: calc(2rem + 32px);
+    flex: 0 1 calc(1.5rem + 26px);
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -278,6 +277,51 @@
 
   .look-bar > .look-me:focus-visible {
     outline-offset: 2px;
+  }
+
+  /* The compact bar opens over the sheet. Reading a name never resizes the page. */
+  .look-bar[data-symbols] {
+    position: relative;
+    z-index: 20;
+    width: 58px;
+    padding: 1px 9px 0;
+    gap: 3px;
+    border-radius: 0 14px 14px 0;
+    transition: width 0.22s cubic-bezier(0.3, 1, 0.4, 1);
+  }
+  .look-bar[data-symbols] .look-item {
+    flex: 0 1 40px;
+    min-height: 36px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 13px;
+    padding-left: 10px;
+    overflow: hidden;
+  }
+  .look-bar[data-symbols] > hr {
+    margin-left: 5px;
+  }
+  .look-bar[data-symbols] .look-me {
+    align-self: flex-start;
+    margin-left: 4px;
+  }
+  :where(.look-bar[data-symbols]) .look-item > span {
+    font: 530 0.84375rem / 1.125rem var(--font-sans);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.16s;
+  }
+  .look-bar[data-symbols]:is(:hover, :focus-within, :has([data-popup-open])) {
+    width: calc(8rem + 56px);
+    background: var(--look-tile-top);
+    box-shadow:
+      inset 0 0 0 1px var(--look-line-strong),
+      var(--look-shadow);
+  }
+  :where(.look-bar[data-symbols]:is(:hover, :focus-within, :has([data-popup-open])))
+    .look-item
+    > span {
+    opacity: 1;
   }
 
   /* Below: what stops the bots. The page gets shorter, so nothing of it is covered. */
@@ -436,15 +480,66 @@
     padding: 6px;
   }
 
+  .look-more-section {
+    position: relative;
+  }
+
   .look-menu-more [role="menuitem"] {
     gap: 14px;
     min-height: 3.375rem;
-    padding: 7px 12px;
+    padding: 7px 44px 7px 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .look-menu-more .look-menu-text {
+    letter-spacing: -0.012em;
+  }
+  .look-menu-more [role="menuitem"] > span {
+    text-wrap: pretty;
+  }
+  .look-menu-more .look-more-section > [role="menuitem"]:first-child {
+    padding-right: 34px;
+  }
+  .look-menu-more .look-more-section > [role="menuitem"]:only-child {
+    padding-right: 12px;
+  }
+
+  .look-menu-more .look-choose[role="menuitem"] {
+    min-height: 2.625rem;
+    padding: 5px 12px;
+  }
+
+  .look-menu-more .look-pin[role="menuitem"] {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    width: 32px;
+    min-height: 32px;
+    padding: 0;
+    margin-top: -16px;
+    justify-content: center;
+    border-radius: 50%;
+    color: var(--look-text-soft);
+  }
+
+  .look-menu-more [role="menuitem"]:focus-visible {
+    outline: 2px solid var(--look-focus);
+    outline-offset: -2px;
+  }
+  .look-menu-more [role="separator"] {
+    margin: 5px 12px;
+    background: var(--look-line);
   }
 
   .look-menu-more [role="menuitem"] > svg:first-child {
     width: 19px;
     height: 19px;
+  }
+
+  .look-menu-more .look-pin[role="menuitem"] > svg:first-child {
+    width: 16px;
+    height: 16px;
   }
 
   /* What is behind a panel stays readable, only dimmer. */
