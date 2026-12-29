@@ -43,6 +43,7 @@ import {
   currentWebAliasAccess,
   resolveWebAliasSpaceInviteUrl,
   webAliasConfinesToDesignatedSpace,
+  webAliasRestrictedFor,
 } from "@secondfire/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
 import { hasChatHistory } from "../account/first-bot.js";
 import { rosterAvatarFile } from "../bots/bot-avatar-file.js";
@@ -693,7 +694,10 @@ async function memberSpaceNavigation(
 
   // Only an account with nothing in sight is worth the wider look at its own Spaces.
   const firstBotDue =
-    ownsDefault && spacesWithContent.size === 0 && !(await hasChatHistory(deps.prisma, actor));
+    !webAliasRestrictedFor(webAlias, actor.userId) && // SECONDFIRE: web-alias-access
+    ownsDefault &&
+    spacesWithContent.size === 0 &&
+    !(await hasChatHistory(deps.prisma, actor));
 
   const membershipCounts = new Map<string, number>();
   for (const { organizationId } of memberships) {

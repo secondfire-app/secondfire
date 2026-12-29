@@ -2,6 +2,7 @@ const entrances = new Set([
   "look-in",
   "look-arrive",
   "look-list-in",
+  "look-tiles-in",
   "look-rise",
   "look-menu-in",
   "look-dialog-in",

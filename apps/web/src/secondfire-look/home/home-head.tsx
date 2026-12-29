@@ -39,7 +39,9 @@ export function HomeHead({
   now,
   onFailed,
   onList,
+  children,
 }: {
+  children?: ReactNode;
   onList: HomeParts["onList"];
   home: HomeModel;
   now: Date;
@@ -112,6 +114,7 @@ export function HomeHead({
           </button>
         ) : null}
       </p>
+      {children}
     </header>
   );
 }
