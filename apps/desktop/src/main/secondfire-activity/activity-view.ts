@@ -163,7 +163,7 @@ main::after{right:-${EAR}px;background:radial-gradient(circle at 100% 100%,trans
 main[data-open]{height:100vh;border-radius:0 0 26px 26px;display:flex;flex-direction:column;overflow:hidden}
 .top{display:flex;flex:none;align-items:center;justify-content:space-between;padding:0 15px}
 .faces{display:flex}
-.faces>*+*{margin-left:-8px}
+.faces>*+*{margin-left:-4px}
 .count{min-width:24px;height:19px;padding:0 7px;border-radius:10px;background:rgba(242,183,110,.2);color:#f2b76e;font-weight:650;font-size:12px;text-align:center;line-height:19px}
 .dots{display:flex;gap:5px}
 .dots i{width:6px;height:6px;border-radius:50%;background:#9d8cff;animation:pulse 1.8s infinite}
@@ -328,7 +328,7 @@ export function panelHeight(activity: DesktopActivity) {
   const jobs = Math.min(activity.working.length, 3);
   return (
     12 +
-    (first ? 122 + (first.detail ? 62 : 0) + (first.from ? 26 : 0) : 0) +
+    (first ? 110 + (first.detail ? 52 : 0) + (first.from ? 26 : 0) : 0) +
     others * 40 +
     (activity.waiting > 0 ? 34 : 0) +
     (jobs ? 36 + jobs * 40 : 0) +

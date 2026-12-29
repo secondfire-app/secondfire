@@ -1,5 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
-import type { Bot, DesktopActivity, DesktopActivityBridge } from "@secondfire/contracts";
+import type {
+  Bot,
+  DashboardCardItem,
+  DesktopActivity,
+  DesktopActivityBridge,
+} from "@secondfire/contracts";
 import { DESKTOP_ACTIVITY_JOBS, DESKTOP_ACTIVITY_REQUESTS } from "@secondfire/contracts";
 import { homeJobs, needsYou } from "@secondfire/core/secondfire-home";
 import { cardSubject, cardTitle } from "@secondfire/i18n/secondfire-home";
@@ -141,7 +146,7 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
               id: card.id,
               title: cut(cardTitle(card)),
               bot: cut(card.botName),
-              detail: cut(cardSubject(card.block)?.title ?? ""),
+              detail: cut(inBox(card)),
               from: cut(spaceName ? t`From the ${spaceName} Space` : ""),
               since: Date.parse(card.createdAt),
               icon: await icon(botById.get(card.botId)),
@@ -187,6 +192,17 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
     i18n.locale,
   ]);
   return null;
+}
+
+/**
+ * What the card's box says: the subject, or what a plain question asks when the headline does
+ * not already say it all.
+ */
+function inBox(card: DashboardCardItem) {
+  const subject = cardSubject(card.block)?.title;
+  if (subject) return subject;
+  if (card.block.kind !== "ask" || card.block.text.trim() === cardTitle(card).trim()) return "";
+  return card.block.text;
 }
 
 /** One readable line within the contract's length, cut between characters and never inside one. */
