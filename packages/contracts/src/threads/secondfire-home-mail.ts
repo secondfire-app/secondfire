@@ -1,6 +1,6 @@
 import { oc } from "@orpc/contract";
 import * as z from "zod";
-import { Id } from "../ids.js";
+import { Id, IsoDate } from "../ids.js";
 
 /** Only a particular pending request. A file name or an artifact ID never selects the document. */
 const Request = z.object({
@@ -28,7 +28,27 @@ const Attachment = z.object({
     .optional(),
 });
 
+const version = z.string().regex(/^[a-f0-9]{64}$/);
+const Receipt = z.object({
+  version,
+  state: z.enum(["held", "cancelled", "authorized", "invalid"]),
+  releaseAt: IsoDate,
+  serverTime: IsoDate,
+});
+export type HomeSendReceipt = z.infer<typeof Receipt>;
+const Target = Request.omit({ preview: true });
+export type HomeSendTarget = z.infer<typeof Target>;
+const SendInput = Target.extend({
+  version,
+  action: z.enum(["reserve", "cancel", "status"]),
+}).strict();
+export type HomeSendInput = z.infer<typeof SendInput>;
+export const homeSend = oc.input(SendInput).output(Receipt.nullable());
+
 const Mail = z.object({
+  account: z.string().optional(),
+  deadline: IsoDate.optional(),
+  review: z.object({ version, held: Receipt.optional() }).optional(),
   to: z.string(),
   cc: z.string(),
   bcc: z.string(),

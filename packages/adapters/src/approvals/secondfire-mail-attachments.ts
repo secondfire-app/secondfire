@@ -80,8 +80,8 @@ export function mailAttachments(items: readonly unknown[], preview: number | und
 }
 
 export async function reviewedMail(
-  prisma: PrismaClient,
-  actor: Actor,
+  prisma: Pick<PrismaClient, "user" | "mcpServer">,
+  actor: Pick<Actor, "userId" | "spaceId">,
   botId: string,
   request: unknown,
   detail: string,
@@ -92,5 +92,5 @@ export async function reviewedMail(
   const attachments = mailAttachments(saved.attachments, preview);
   if (!attachments) return null;
   const { to, cc, bcc, subject, body, reply, html } = saved;
-  return { to, cc, bcc, subject, body, reply, html, attachments };
+  return { to, cc, bcc, subject, body, reply, html, attachments, account: saved.account };
 }

@@ -2008,6 +2008,7 @@
   "packages/secondfire/migrations/20270131020000_secondfire_freefall_allow_rules/migration.sql": "1 3e5e6b3a29b390464edd86e09ea3dd50e5329a39975429aae1b90b4bc3deef84 applied migration checksum",
   "packages/secondfire/migrations/20270131040000_secondfire_freefall_temporary/migration.sql": "1 f27cc79e5cf0c76bbca52b898c1a91d393baf9e599e1f5cb503745dbfc6276ef applied migration checksum",
   "packages/secondfire/migrations/20270328000000_secondfire_function_permissions/migration.sql": "1 4132c24a53359631b41edd8cec6e00c8571b22b72d239b04ce857734dbce67a3 applied migration checksum",
+  "packages/secondfire/migrations/20270329000000_secondfire_home_send/migration.sql": "1 49590b9d53fab35689b7be4c826bc5af9ef84c66da70e22da0e07b85a5083f7e applied migration checksum",
   "packages/secondfire/src/chat/http.ts": "2 156cef73209a4a129bc5e377c23690fc35dca814b63e948bf120cb4f45b936af cross-version headers, installed app, origin or deep link",
   "packages/secondfire/src/model-grants.ts": "2 806c697cc96b0d9e8c290a13cb2dd717504291a06d60e554ee7160ea74f65e22 existing configuration or constant, installed app, origin or deep link",
   "packages/secondfire/src/models/config.ts": "3 cc675d667384bd6fa367a3d38501b241b2b76114316a9b91ca6a7ded44535652 existing configuration or constant",

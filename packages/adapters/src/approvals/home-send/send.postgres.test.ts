@@ -1,0 +1,365 @@
+import { randomUUID } from "node:crypto";
+import type { JobPublisher } from "@secondfire/adapter-kit";
+import type { HomeSendInput } from "@secondfire/contracts";
+import { CATALOG_APPROVAL_TOOL } from "@secondfire/contracts";
+import type { PrismaClient } from "@secondfire/db";
+import {
+  asSystem,
+  createDb,
+  createThreadEvents,
+  createThreadMessage,
+  provisionMessagingIdentity,
+  runAsSystem,
+  runAsTenant,
+} from "@secondfire/db";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { drop, receipt } from "./receipt.js";
+import { readProposal } from "./review.js";
+import { decideSend, releaseSend } from "./send.js";
+
+const url = process.env.DATABASE_URL;
+describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
+  "one-time Home sends (PostgreSQL)",
+  () => {
+    let db: ReturnType<typeof createDb>, system: PrismaClient;
+    let person: Awaited<ReturnType<typeof provisionMessagingIdentity>>;
+    beforeAll(() => {
+      db = createDb(url!);
+      system = asSystem(db.prisma);
+    });
+    beforeEach(async () => {
+      vi.stubEnv("SECONDFIRE_PILOT", "1");
+      person = await runAsSystem("Fictional mail", () =>
+        provisionMessagingIdentity(db.prisma, {
+          provider: "test",
+          address: `send-${randomUUID()}`,
+        }),
+      );
+    });
+    afterEach(async () => {
+      vi.unstubAllEnvs();
+      await system.messagingIdentity.deleteMany({ where: { userId: person.userId } });
+      await system.organization.deleteMany({ where: { id: person.spaceId } });
+      await system.user.deleteMany({ where: { id: person.userId } });
+    });
+    afterAll(async () => {
+      await db.prisma.$disconnect();
+      await db.pool.end();
+    });
+    async function fixture() {
+      const { spaceId, userId, botId, threadId } = person;
+      const devices = [randomUUID(), randomUUID()];
+      await system.session.createMany({
+        data: devices.map((id) => ({
+          id,
+          userId,
+          expiresAt: new Date(Date.now() + 3600000),
+          token: randomUUID(),
+        })),
+      });
+      const connection = await system.mcpServer.create({
+        data: {
+          userId,
+          spaceId,
+          name: "Example Mail",
+          slug: "mail",
+          transport: "http",
+          allBots: true,
+          endpoint: "https://gmailmcp.googleapis.com/mcp/v1",
+        },
+      });
+      const run = await system.run.create({
+        data: {
+          spaceId,
+          userId,
+          botId,
+          threadId,
+          prompt: "Prepare",
+          status: "waiting_input",
+          trigger: "user",
+        },
+      });
+      const route = {
+        connectorId: "mcp",
+        resourceId: connection.id,
+        resourceRevision: connection.revision,
+        toolName: "send_message",
+        gmailConfirmation: true,
+      };
+      const file =
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+      const request = (data: string) => [
+        CATALOG_APPROVAL_TOOL,
+        "direct",
+        {
+          route,
+          args: {
+            to: ["a@example.test"],
+            subject: "Review",
+            body: "Please read",
+            attachments: [{ filename: "note.png", data }],
+          },
+        },
+      ];
+      const effect = await system.externalEffect.create({
+        data: {
+          spaceId,
+          runId: run.id,
+          kind: "mcp__mail__send_message",
+          status: "intended",
+          idempotencyKey: randomUUID(),
+          request: request(file),
+        },
+      });
+      const message = await createThreadMessage(system, {
+        threadId,
+        botId,
+        role: "bot",
+        runId: run.id,
+        blocks: [
+          {
+            kind: "ask",
+            approvalEffectId: effect.id,
+            text: "Send?",
+            status: "pending",
+            detailFormat: "text",
+            detail:
+              "To: a@example.test\nSubject: Review\nAttachments: note.png\n\nMessage\nPlease read",
+            actions: [
+              { id: "allow", label: "Once" },
+              { id: "deny", label: "No" },
+            ],
+          },
+        ],
+      });
+      const target = {
+        botId,
+        threadId,
+        runId: run.id,
+        messageId: message.id,
+        approvalEffectId: effect.id,
+        blockIndex: 0,
+      };
+      const { prisma } = db,
+        events = createThreadEvents(prisma);
+      const jobs = {
+        enqueue: vi.fn<JobPublisher["enqueue"]>(async () => {}),
+        enqueueIn: vi.fn<JobPublisher["enqueueIn"]>(async () => {}),
+        cancel: vi.fn(async () => {}),
+        cancelIn: vi.fn(async () => {}),
+        enqueueManyIn: vi.fn(async () => {}),
+        close: vi.fn(async () => {}),
+      } satisfies JobPublisher;
+      const deps = { prisma, jobs, events };
+      const view = () =>
+        runAsTenant(person, () => readProposal(prisma, person, { ...target, preview: 0 }, "offer"));
+      const version = (await view())?.review?.version;
+      if (!version) throw new Error("Missing offer");
+      const decide = (
+        action: HomeSendInput["action"],
+        device = devices[0]!,
+        change: Partial<HomeSendInput> = {},
+      ) =>
+        runAsTenant(person, () =>
+          decideSend(deps, person, device, { ...target, version, action, ...change }),
+        );
+      const release = () =>
+        runAsTenant(person, () => releaseSend(deps, { runId: run.id, version }));
+      const ordinary = (answer = "allow") =>
+        runAsTenant(person, () =>
+          events.answerRunInput({ ...target, spaceId, answeredByUserId: userId, answer }),
+        );
+      const status = async () => [
+        (await system.run.findUniqueOrThrow({ where: { id: run.id } })).status,
+        (await system.externalEffect.findUniqueOrThrow({ where: { id: effect.id } })).status,
+      ];
+      const advance = (late = false) =>
+        system.$executeRaw`UPDATE secondfire_home_sends SET accepted_at=accepted_at - ${late ? 45 : 6}*interval '1 second',release_at=release_at-${late ? 45 : 6}*interval '1 second' WHERE id=${version}`;
+      return {
+        devices,
+        deps,
+        target,
+        version,
+        view,
+        decide,
+        release,
+        ordinary,
+        status,
+        advance,
+        jobs,
+        connectionId: connection.id,
+        swapFile: () =>
+          system.externalEffect.update({
+            where: { id: effect.id },
+            data: { request: request(file.replace("Nk+", "Nk/")) },
+          }),
+      };
+    }
+    it("holds the exact proposal once, blocks an old client and releases only one answer across two attempts", async () => {
+      const f = await fixture();
+      const [first, again] = await Promise.all(f.devices.map((id) => f.decide("reserve", id)));
+      expect(first?.state).toBe("held");
+      expect(again).toMatchObject({ state: "held", releaseAt: first!.releaseAt });
+      expect(f.jobs.enqueueIn).toHaveBeenCalledOnce();
+      expect(f.jobs.enqueueIn.mock.calls[0]?.[1]).toMatchObject({
+        name: "approval.release",
+        payload: { version: f.version, runId: f.target.runId },
+      });
+      expect(await f.ordinary()).toBe(false);
+      expect(await f.ordinary("deny")).toBe(false);
+      await f.release();
+      expect(await f.status()).toEqual(["waiting_input", "intended"]);
+      await f.advance();
+      await Promise.all([f.release(), f.release()]);
+      expect(await f.status()).toEqual(["queued", "approved"]);
+      expect(f.jobs.enqueue).toHaveBeenCalledOnce();
+      expect((await f.decide("reserve"))?.state).toBe("authorized");
+    });
+    it("cancels from a second device, rotates the version and ignores a late backup", async () => {
+      const f = await fixture();
+      await f.decide("reserve");
+      expect((await f.decide("cancel", f.devices[1]))?.state).toBe("cancelled");
+      expect(f.jobs.cancelIn).toHaveBeenCalledOnce();
+      await f.advance();
+      await f.release();
+      expect(await f.status()).toEqual(["waiting_input", "intended"]);
+      expect((await f.decide("reserve"))?.state).toBe("cancelled");
+      expect((await f.view())?.review?.version).not.toBe(f.version);
+    });
+    it("remembers a cancellation delivered before a slow reserve", async () => {
+      const f = await fixture();
+      expect((await f.decide("cancel"))?.state).toBe("cancelled");
+      expect((await f.decide("reserve"))?.state).toBe("cancelled");
+      expect(f.jobs.enqueueIn).not.toHaveBeenCalled();
+      expect(await f.status()).toEqual(["waiting_input", "intended"]);
+    });
+    it("rejects a stale card, an unrelated device and a different file under the same name", async () => {
+      const f = await fixture();
+      expect(await f.decide("reserve", randomUUID())).toBeNull();
+      expect(await f.decide("reserve", undefined, { messageId: randomUUID() })).toBeNull();
+      await f.swapFile();
+      expect(await f.decide("reserve")).toBeNull();
+      expect(f.jobs.enqueueIn).not.toHaveBeenCalled();
+    });
+    it.each(["session", "revision", "access", "bytes", "deadline", "late", "disabled"] as const)(
+      "fails closed after a change to %s",
+      async (cause) => {
+        const f = await fixture();
+        await f.decide("reserve");
+        if (cause === "session") await system.session.delete({ where: { id: f.devices[0] } });
+        if (cause === "access")
+          await system.mcpServer.update({
+            where: { id: f.connectionId },
+            data: { allBots: false },
+          });
+        if (cause === "revision")
+          await system.mcpServer.update({ where: { id: f.connectionId }, data: { revision: 2 } });
+        if (cause === "bytes") await f.swapFile();
+        if (cause === "deadline")
+          await system.externalEffect.update({
+            where: { id: f.target.approvalEffectId },
+            data: { approvalDeadline: new Date(0) },
+          });
+        if (cause === "disabled") vi.stubEnv("SECONDFIRE_PILOT", "0");
+        await f.advance(cause === "late");
+        await f.release();
+        expect(await f.status()).toEqual(["waiting_input", "intended"]);
+        expect((await f.decide("status", f.devices[1]))?.state).toBe("invalid");
+        expect(f.jobs.enqueue).not.toHaveBeenCalled();
+      },
+    );
+    it("refuses a deadline inside the cancellation window and old automatic cards lacking one", async () => {
+      const f = await fixture();
+      await system.run.update({ where: { id: f.target.runId }, data: { trigger: "routine" } });
+      expect((await f.view())?.review).toBeUndefined();
+      await system.externalEffect.update({
+        where: { id: f.target.approvalEffectId },
+        data: { approvalDeadline: new Date(Date.now() + 3000) },
+      });
+      expect((await f.view())?.review).toBeUndefined();
+      expect(await f.decide("reserve")).toBeNull();
+      expect(await f.status()).toEqual(["waiting_input", "intended"]);
+    });
+    it("requires the attachment preview and refuses another signed-in member both the offer and receipt", async () => {
+      const f = await fixture();
+      expect(
+        (await runAsTenant(person, () => readProposal(db.prisma, person, f.target, "offer")))
+          ?.review,
+      ).toBeUndefined();
+      await f.decide("reserve");
+      const userId = randomUUID(),
+        id = randomUUID(),
+        member = { spaceId: person.spaceId, userId };
+      await system.user.create({
+        data: { id: userId, email: `${userId}@example.test`, name: "Second reader" },
+      });
+      try {
+        await system.member.create({
+          data: {
+            id: randomUUID(),
+            organizationId: person.spaceId,
+            userId,
+            role: "owner",
+            createdAt: new Date(),
+          },
+        });
+        await system.session.create({
+          data: { userId, id, expiresAt: new Date(Date.now() + 3600000), token: randomUUID() },
+        });
+        await runAsTenant(member, async () => {
+          expect(
+            await readProposal(db.prisma, member, { ...f.target, preview: 0 }, "offer"),
+          ).toBeNull();
+          for (const action of ["cancel", "status", "reserve"] as const)
+            expect(
+              await decideSend(f.deps, member, id, { ...f.target, version: f.version, action }),
+            ).toBeNull();
+        });
+        expect((await f.decide("status"))?.state).toBe("held");
+        expect((await f.decide("cancel"))?.state).toBe("cancelled");
+      } finally {
+        await system.user.delete({ where: { id: userId } });
+      }
+    });
+    it.each([200, 4999, 5000])(
+      "uses database time at %i ms even if the request takes longer to check",
+      async (elapsed) => {
+        const f = await fixture();
+        await f.decide("reserve");
+        const cancelled = await runAsTenant(person, () =>
+          db.prisma.$transaction(async (tx) => {
+            const row = await receipt(tx, f.version);
+            if (!row) throw new Error("Missing hold");
+            await tx.$executeRaw`UPDATE secondfire_home_sends SET
+            accepted_at=transaction_timestamp()-${elapsed}*interval '1 millisecond',
+            release_at=transaction_timestamp()+(5000-${elapsed})*interval '1 millisecond'
+            WHERE id=${f.version}`;
+            return drop(tx, row, "cancelled");
+          }),
+        );
+        expect(cancelled).toBe(elapsed < 5000);
+        await f.advance();
+        await f.release();
+        expect(await f.status()).toEqual(
+          elapsed < 5000 ? ["waiting_input", "intended"] : ["queued", "approved"],
+        );
+      },
+    );
+    it("refuses a late cancellation without authorizing before the normal transaction", async () => {
+      const f = await fixture();
+      await f.decide("reserve");
+      await f.advance();
+      expect((await f.decide("cancel"))?.state).toBe("held");
+      expect(await f.status()).toEqual(["waiting_input", "intended"]);
+      await f.release();
+      expect((await f.decide("cancel"))?.state).toBe("authorized");
+    });
+    it("never promises a reservation if its durable backup could not commit", async () => {
+      const f = await fixture();
+      f.jobs.enqueueIn.mockRejectedValueOnce(new Error("Fixture failure"));
+      await expect(f.decide("reserve")).rejects.toThrow("Fixture failure");
+      expect(await f.decide("status")).toBeNull();
+      expect(await f.ordinary()).toBe(true);
+    });
+  },
+);
