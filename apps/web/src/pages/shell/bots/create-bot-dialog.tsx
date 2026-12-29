@@ -47,6 +47,7 @@ export interface CreateBotDialogInput {
 
 /** Mounted only while open; the parent unmounts it from `onCancel` or after `onCreate`. */
 export function CreateBotDialog({
+  initialName = "", // SECONDFIRE: look
   avatarSet,
   bots = [],
   spaces,
@@ -56,6 +57,7 @@ export function CreateBotDialog({
 }: {
   /** The account's set: the server gives it to the new bot, so the preview draws it too. */
   avatarSet: BotAvatarSet;
+  initialName?: string; // SECONDFIRE: look
   bots?: readonly ExistingBotLook[];
   spaces: readonly Space[];
   currentSpaceId: string | null;
@@ -65,7 +67,7 @@ export function CreateBotDialog({
   const { t } = useLingui();
   const spaceSelectId = useId();
   const nameRef = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName); // SECONDFIRE: look
   const [spaceId, setSpaceId] = useState(() => chooseSpaceId(null, spaces, currentSpaceId));
   useEffect(() => {
     if (spaces.length === 0) return;

@@ -1,4 +1,5 @@
 import { Icon } from "../icons";
+import { OtherJobs } from "./other-jobs";
 import "./few-bots.css";
 import { Trans } from "@lingui/react/macro";
 import type { Bot } from "@secondfire/contracts";
@@ -25,9 +26,11 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
   const first = alone && bot !== undefined && isFirstDay(bot, home);
   const checklist = useFirstSteps(alone && home.me !== undefined && !home.me.webAliasRestricted);
   const steps = settled ? checklist : null;
-  // What a bot asks, does and has done is in its own tile. The day adds what starts by itself.
-  const today = day.some(({ marks }) => marks.some(({ routineId }) => routineId !== undefined));
-  const hasDay = Boolean(readings.automations.missing) || today || starts.tomorrow.length > 0;
+  const hasDay =
+    !first &&
+    settled &&
+    (Boolean(readings.automations.missing) || day.length > 0 || starts.tomorrow.length > 0);
+  const suggest = alone && settled && !first && !steps && !home.me?.webAliasRestricted;
   return (
     <>
       <header className="look-head look-head-few">
@@ -58,6 +61,7 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
         {hasDay || steps ? (
           <div className="look-side">
             {hasDay ? <SideDay home={home} day={day} now={now} /> : null}
+            {suggest && bot && home.me ? <OtherJobs bot={bot} userId={home.me.userId} /> : null}
             {steps && bot ? <FirstSteps bot={bot} first={steps} brief={!first} /> : null}
           </div>
         ) : null}
@@ -120,6 +124,7 @@ function SideDay({ home, day, now }: Pick<HomeParts, "home" | "day" | "now">) {
   return (
     <Tile
       className="look-side-day"
+      scrollable
       title={<Trans context="the day on Home">Today</Trans>}
       reading={home.readings.automations}
     >

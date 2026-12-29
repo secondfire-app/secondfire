@@ -51,7 +51,7 @@ export function WorkingTile({ home, onAll }: { home: HomeModel; onAll: () => voi
 
 export function WorkingRows({ home, limit }: { home: HomeModel; limit?: number }) {
   return (
-    <ul className="look-jobs">
+    <ul>
       {home.jobs.working.slice(0, limit).map((job) => (
         <Row
           key={job.run.runId}
@@ -68,7 +68,7 @@ export function WorkingRows({ home, limit }: { home: HomeModel; limit?: number }
 
 export function FinishedRows({ home, now, limit }: { home: HomeModel; now: Date; limit?: number }) {
   return (
-    <ul className="look-jobs">
+    <ul>
       {home.jobs.finished.slice(0, limit).map((job) => (
         <Row
           key={job.run.runId}

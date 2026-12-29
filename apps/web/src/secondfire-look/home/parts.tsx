@@ -104,6 +104,7 @@ export function Tile({
   reading,
   className,
   style,
+  scrollable,
   children,
 }: {
   title: ReactNode;
@@ -112,10 +113,11 @@ export function Tile({
   reading: Reading;
   className?: string;
   style?: CSSProperties;
+  scrollable?: boolean;
   children: (room: Room | null) => ReactNode;
 }) {
   const id = useId();
-  const [body, room] = useRoom();
+  const [body, room] = useRoom(scrollable);
   return (
     <section className={cn("look-tile", className)} style={style} aria-labelledby={id}>
       <header>

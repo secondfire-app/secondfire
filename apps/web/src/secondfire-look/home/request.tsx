@@ -130,7 +130,7 @@ function OpenCard({ card }: { card: DashboardCardItem }) {
           <Trans>Without a network you can read, not decide</Trans>
         </span>
       )}
-      <Link className="look-button" data-tone="decide" to={cardPath(card.id)}>
+      <Link className="look-button" data-tone="open" to={cardPath(card.id)}>
         {online ? <Trans>Read and decide</Trans> : <Trans>Open</Trans>}
       </Link>
     </div>

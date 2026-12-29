@@ -1715,6 +1715,45 @@
       "message": "You used Pilot's browser yourself",
       "context": "Pilot history",
       "translation": "You used Pilot's browser yourself"
+    },
+    "-UOWZu": {
+      "message": "Another trade?",
+      "context": "ideas for a second bot",
+      "translation": "Another trade?"
+    },
+    "6O8ARb": {
+      "message": "Hide these suggestions",
+      "translation": "Hide these suggestions"
+    },
+    "1CKu40": {
+      "message": "Accounting",
+      "context": "name of a suggested bot",
+      "translation": "Accounting"
+    },
+    "fItUNJ": {
+      "message": "Records invoices",
+      "context": "example job for a bot",
+      "translation": "Records invoices"
+    },
+    "AhiteF": {
+      "message": "Calendar",
+      "context": "name of a suggested bot",
+      "translation": "Calendar"
+    },
+    "dQZwLW": {
+      "message": "Schedules site visits",
+      "context": "example job for a bot",
+      "translation": "Schedules site visits"
+    },
+    "laglYl": {
+      "message": "Quotes",
+      "context": "name of a suggested bot",
+      "translation": "Quotes"
+    },
+    "ePeCDX": {
+      "message": "Prepares quotes",
+      "context": "example job for a bot",
+      "translation": "Prepares quotes"
     }
   },
   "es": {
@@ -6032,7 +6071,7 @@
     "0CTOEU": {
       "message": "Needs you",
       "context": "cards waiting for the person",
-      "translation": "Richieste per te"
+      "translation": "Serve te"
     },
     "5-xzDW": {
       "message": "Needs you at its computer",
@@ -6150,7 +6189,7 @@
     "Jpc5up": {
       "message": "Waits for you",
       "context": "a bot",
-      "translation": "Ti aspetta"
+      "translation": "Aspetta te"
     },
     "AlfqgK": {
       "message": "Watch",
@@ -6332,6 +6371,45 @@
     "2XMDdu": {
       "message": "What can this {spaceLabel} use?",
       "translation": "Che cosa può usare questo {spaceLabel}?"
+    },
+    "-UOWZu": {
+      "message": "Another trade?",
+      "context": "ideas for a second bot",
+      "translation": "Un altro mestiere?"
+    },
+    "6O8ARb": {
+      "message": "Hide these suggestions",
+      "translation": "Non mostrare più queste proposte"
+    },
+    "1CKu40": {
+      "message": "Accounting",
+      "context": "name of a suggested bot",
+      "translation": "Contabilità"
+    },
+    "fItUNJ": {
+      "message": "Records invoices",
+      "context": "example job for a bot",
+      "translation": "Registra le fatture"
+    },
+    "AhiteF": {
+      "message": "Calendar",
+      "context": "name of a suggested bot",
+      "translation": "Agenda"
+    },
+    "dQZwLW": {
+      "message": "Schedules site visits",
+      "context": "example job for a bot",
+      "translation": "Fissa i sopralluoghi"
+    },
+    "laglYl": {
+      "message": "Quotes",
+      "context": "name of a suggested bot",
+      "translation": "Preventivi"
+    },
+    "ePeCDX": {
+      "message": "Prepares quotes",
+      "context": "example job for a bot",
+      "translation": "Prepara i preventivi"
     }
   },
   "ja": {

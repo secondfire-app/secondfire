@@ -1,16 +1,14 @@
 /* One bot in its own colour: what it asks or does, where to write to it, what it has finished. */
 @media screen {
   .look-tile.look-bot {
-    /* Keep a warm bot's own face distinct from the amber reserved for requests. */
     container: bot / inline-size;
-    --halo: color-mix(in srgb, var(--look-focus) 78%, var(--bot));
     --glow: 17%;
     --glow-at: 420px 220px at 74px 26px;
     padding: 16px 14px 14px;
     background:
       radial-gradient(
         var(--glow-at),
-        color-mix(in srgb, var(--halo) var(--glow), transparent),
+        color-mix(in srgb, var(--bot) var(--glow), transparent),
         transparent 72%
       ),
       linear-gradient(to bottom, var(--look-tile-top), var(--look-tile));
@@ -130,22 +128,20 @@
 
   .look-work {
     display: grid;
-    gap: 16px;
-    padding: 18px 16px 14px;
+    gap: 14px;
+    padding: 14px 14px 12px 16px;
     border-radius: 12px;
-    background:
-      radial-gradient(
-        420px 140px at 12% 0,
-        color-mix(in srgb, var(--bot) 10%, transparent),
-        transparent
-      ),
-      var(--look-field);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bot) 28%, var(--look-line));
+    background: var(--look-sheen);
+    box-shadow: inset 0 0 0 1px var(--look-line-soft);
+  }
+
+  [data-theme="light"] .look-work {
+    background: var(--look-field);
   }
 
   .look-work > b {
     max-width: 46ch;
-    font: 590 1.0625rem / 1.4375rem var(--font-sans);
+    font: 570 0.9375rem / 1.25rem var(--font-sans);
     overflow-wrap: anywhere;
     letter-spacing: -0.01em;
     text-wrap: pretty;
@@ -235,6 +231,10 @@
     }
   }
 
+  .look-offers li {
+    min-width: 0;
+  }
+
   .look-done h3 {
     height: auto;
     padding: 0 6px 4px;
@@ -244,10 +244,11 @@
   .look-done .look-row {
     grid-template-columns: 18px minmax(0, 1fr) auto;
     gap: 10px;
-    min-height: 2.5rem;
+    min-height: 2.875rem;
     height: auto;
     margin: 0;
     padding: 0 6px;
+    border-radius: 10px;
   }
 
   .look-done .look-row-text > b {
@@ -275,7 +276,7 @@
   }
 
   .look-bot-alone:has(.look-ask-whole) {
-    --reading-width: 78rem;
+    --reading-width: 80.5rem;
   }
 
   /* Even without a day beside it, keep the bot, request, results and field aligned. */
@@ -321,6 +322,19 @@
     li {
     flex: 1 1 0;
     min-width: 0;
+  }
+
+  @container bot (width >= 52rem) {
+    .look-bot-alone .look-done .look-row {
+      grid-template-columns: 18px minmax(0, max-content) auto;
+    }
+
+    .look-bot-alone .look-done time {
+      align-self: start;
+      justify-self: start;
+      margin-top: 0.375rem;
+      line-height: 1.25rem;
+    }
   }
 
   /* Nothing asked and nothing under way: the bot in the middle, and the place to write to it. */
@@ -393,7 +407,7 @@
   .look-bot-first > .look-write {
     grid-template-columns: minmax(0, 1fr);
     justify-items: end;
-    gap: 8px;
+    gap: 6px;
     margin-top: 26px;
     padding: 14px 12px 11px 18px;
     border-radius: 20px;
@@ -408,8 +422,8 @@
 
   .look-bot-first > .look-write > .look-write-title {
     justify-self: start;
-    color: var(--look-text);
-    font: 560 1.0625rem / 1.5rem var(--font-sans);
+    color: var(--look-text-soft);
+    font: 400 0.84375rem / 1.125rem var(--font-sans);
     text-wrap: pretty;
   }
 
@@ -430,26 +444,12 @@
 
   /* The first jobs the bot proposes. A press puts the words in the box above. */
   .look-offers {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    width: min(38.75rem, 100%);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+    max-width: 100%;
     margin-top: 14px;
-  }
-
-  .look-offers:where(:has(> :last-child:nth-child(3))) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .look-offers li:only-child {
-    grid-column: 1 / -1;
-    justify-self: center;
-  }
-
-  @container bot (width < 32rem) {
-    .look-offers {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 
   .look-offers button {
@@ -459,7 +459,7 @@
     padding: 6px 13px;
     border-radius: 1.0625rem;
     background: var(--look-sheen);
-    box-shadow: inset 0 0 0 1px var(--look-line-soft);
+    box-shadow: inset 0 0 0 1px var(--look-line);
     font: 500 0.84375rem / 1.125rem var(--font-sans);
     overflow-wrap: anywhere;
     text-wrap: balance;

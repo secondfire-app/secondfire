@@ -107,7 +107,7 @@ export function FirstSteps({
       },
     },
     second_bot: {
-      icon: "plus",
+      icon: "star",
       title: t`Add a second bot`,
       why: t`One for each trade`,
       action: <Trans context="starts a first step">Add</Trans>,

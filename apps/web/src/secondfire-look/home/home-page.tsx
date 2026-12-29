@@ -49,7 +49,7 @@ export type HomeParts = {
 function Home() {
   const now = useMinute();
   const home = useHome(now);
-  const [page, room] = useRoom();
+  const [page, room] = useRoom(true);
   const [params, setParams] = useSearchParams();
   const [opened, setList] = useState<HomeListName | null>(null);
   const fromBar = params.has("requests") && home.cardPage;

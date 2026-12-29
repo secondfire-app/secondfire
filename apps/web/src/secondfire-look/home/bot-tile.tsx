@@ -182,17 +182,22 @@ function Finished({ jobs, now }: { jobs: readonly HomeJob[]; now: Date }) {
         <Trans>Finished jobs</Trans>
       </h3>
       <ul>
-        {jobs.map((job) => (
-          <li key={job.run.runId}>
-            <Link className="look-row" to={chatPath(job.run)}>
-              <Icon name="check" />
-              <span className="look-row-text">
-                <b>{jobResult(job)}</b>
-              </span>
-              <time dateTime={job.run.updatedAt}>{endedText(job.run.updatedAt, now)}</time>
-            </Link>
-          </li>
-        ))}
+        {jobs.map((job) => {
+          const requested = jobTitle(job);
+          const result = jobResult(job);
+          return (
+            <li key={job.run.runId}>
+              <Link className="look-row" to={chatPath(job.run)}>
+                <Icon name="check" />
+                <span className="look-row-text">
+                  <b>{requested}</b>
+                  {requested !== result ? <span>{result}</span> : null}
+                </span>
+                <time dateTime={job.run.updatedAt}>{endedText(job.run.updatedAt, now)}</time>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

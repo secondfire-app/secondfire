@@ -27,7 +27,7 @@
     display: grid;
     flex: 1 0 auto;
     grid-template-columns: 32rem minmax(0, 1fr) 21rem;
-    grid-template-rows: minmax(11.8125rem, 204fr) minmax(12.1875rem, 180fr);
+    grid-template-rows: minmax(11.8125rem, 214fr) minmax(12.1875rem, 221fr);
     grid-auto-rows: auto;
     gap: 12px;
     margin-top: 11px;
@@ -148,34 +148,6 @@
     margin: 0 -8px;
     padding: 0 8px;
     border-radius: var(--look-radius-row);
-  }
-
-  /* A longer job uses two lines only when there is room for every row in the tile. */
-  .look-grid .look-jobs {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-  }
-
-  :where(.look-grid) .look-jobs > li {
-    container: job / size;
-    flex: 1;
-    max-height: 4rem;
-  }
-
-  :where(.look-grid) .look-jobs .look-row {
-    height: 100%;
-  }
-
-  @container job (height >= 3.375rem) {
-    .look-jobs .look-row-text > :is(.look-shine, b:not(:has(+ .look-shine))) {
-      display: -webkit-box;
-      line-height: 1.125rem;
-      white-space: normal;
-      overflow-wrap: anywhere;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
-    }
   }
 
   .look-row:hover,
@@ -314,6 +286,8 @@
 
   .look-head h1 > span {
     display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     color: var(--look-text-faint);
     text-wrap: balance;
   }
@@ -481,7 +455,7 @@
   }
 
   [data-layout="medium"] > .look-grid:has(> .look-day) {
-    grid-template-rows: minmax(11.8125rem, 204fr) minmax(12.1875rem, 180fr) auto;
+    grid-template-rows: minmax(11.8125rem, 214fr) minmax(12.1875rem, 221fr) auto;
   }
 
   [data-layout="medium"] > .look-grid > .look-tile:not(.look-needs, .look-day):nth-of-type(n + 4) {
@@ -614,14 +588,14 @@
     letter-spacing: var(--look-tracking-row);
   }
 
-  .look-list > ul {
+  .look-list-scroll {
     max-height: min(32rem, 70vh);
     padding: 0 8px;
     margin: 0 -8px;
     overflow: auto;
   }
 
-  .look-list > ul :focus-visible {
+  .look-list-scroll :focus-visible {
     outline: 2px solid var(--look-focus);
     outline-offset: -2px;
   }

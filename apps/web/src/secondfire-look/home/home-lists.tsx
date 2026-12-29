@@ -14,6 +14,7 @@ import { spaceChanged } from "../../lib/query/space-changes";
 import { routineTriggerSummary } from "../../pages/routines/RoutineList";
 import { useLookQueries, useWindowSpaceId } from "../look-reads";
 import { useOnline } from "../online";
+import { watchScrollEdges } from "../scroll-edges";
 import { DayList } from "./day-list";
 import { RequestRows } from "./needs-you-tile";
 import { Bones, BotFace, ChatFace, chatName, chatPath, Dot, NotFresh, Row } from "./parts";
@@ -50,12 +51,14 @@ export function HomeListDialog({
         <DialogHeader className="pr-7">
           <DialogTitle>{titles[list]}</DialogTitle>
         </DialogHeader>
-        {list === "requests" ? <AllRequests home={home} now={now} /> : null}
-        {list === "working" ? <WorkingRows home={home} /> : null}
-        {list === "finished" ? <FinishedRows home={home} now={now} /> : null}
-        {list === "automations" ? <AllAutomations home={home} now={now} /> : null}
-        {list === "failed" ? <FailedJobs home={home} now={now} /> : null}
-        {list === "day" ? <DayList home={home} now={now} day={day} /> : null}
+        <div className="look-list-scroll" ref={watchScrollEdges}>
+          {list === "requests" ? <AllRequests home={home} now={now} /> : null}
+          {list === "working" ? <WorkingRows home={home} /> : null}
+          {list === "finished" ? <FinishedRows home={home} now={now} /> : null}
+          {list === "automations" ? <AllAutomations home={home} now={now} /> : null}
+          {list === "failed" ? <FailedJobs home={home} now={now} /> : null}
+          {list === "day" ? <DayList home={home} now={now} day={day} /> : null}
+        </div>
       </DialogContent>
     </Dialog>
   );
