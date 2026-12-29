@@ -15,10 +15,12 @@ const BYTES_PER_MS = 8;
 const VOICE_LEVEL = 400;
 const CHUNK_MS = 200;
 
-type AgentConfig = ReturnType<typeof phoneAgentConfig>;
+type AgentConfig = ReturnType<typeof phoneAgentConfig> & { created_at_unix_secs?: number };
 type Frame = Record<string, unknown> & { type?: string };
-/** What the stand-in's model does with what it heard. */
-export type Step = { say: string } | { tool: string; args?: Record<string, unknown> };
+/** What the stand-in's model does with what it heard. A tool can be sent `twice`, by mistake. */
+export type Step =
+  | { say: string }
+  | { tool: string; args?: Record<string, unknown>; twice?: boolean };
 
 /** One mu-law sound, loud enough to count as a voice. */
 export function voiceSound(ms: number) {
@@ -27,10 +29,33 @@ export function voiceSound(ms: number) {
   );
 }
 
-export const speechMs = (text: string) => Math.max(400, text.length * 45);
+/** Twice as fast as people speak, to keep the tests short. */
+const LETTER_MS = 20;
+export const speechMs = (text: string) => Math.max(400, text.length * LETTER_MS);
+
+const LETTER = [1, 2, 3];
+/** The sound of a sentence. Each letter is in its own stretch of it, for `lettersIn` to read. */
+function sentenceSound(text: string) {
+  const sound = voiceSound(speechMs(text));
+  for (const [index, letter] of [...text].entries())
+    sound.set(
+      [...LETTER, letter.charCodeAt(0) >> 8, letter.charCodeAt(0) & 255],
+      index * LETTER_MS * BYTES_PER_MS,
+    );
+  return sound;
+}
+
+/** The letters that begin in a stretch of sound: what someone listening to it has heard. */
+export function lettersIn(sound: Buffer) {
+  let text = "";
+  const mark = Buffer.from(LETTER);
+  for (let at = sound.indexOf(mark); at >= 0; at = sound.indexOf(mark, at + 1))
+    if (at + 5 <= sound.length) text += String.fromCharCode(sound.readUInt16BE(at + 3));
+  return text;
+}
 
 /** Times a real account would add. Invented, so tests can subtract them. */
-const DELAYS = { rest: 0, transcript: 60, think: 80 };
+const DELAYS = { rest: 0, open: 0, transcript: 60, think: 80 };
 
 /**
  * A stand-in for ElevenLabs' agent API and conversation socket, in the documented message format.
@@ -38,7 +63,8 @@ const DELAYS = { rest: 0, transcript: 60, think: 80 };
  */
 export class FakeElevenLabs {
   readonly agents = new Map<string, AgentConfig>();
-  readonly requests: { method: string; path: string; body?: AgentConfig }[] = [];
+  readonly requests: { method: string; path: string; key?: string | null; body?: AgentConfig }[] =
+    [];
   readonly conversations: FakeConversation[] = [];
   /** The words of the next phrases on the line. */
   readonly spoken: string[] = [];
@@ -48,9 +74,19 @@ export class FakeElevenLabs {
     { voice_id: "voice_third", name: "Terza" },
   ];
   retention: "allowed" | "refused" | "ignored" = "allowed";
+  /** The model the account stores instead of the one asked for. */
+  forcedModel?: string;
+  /** Status of every signed address, and how often one is refused once it was given. */
+  signStatus = 200;
   /** A new agent is not in the account's list yet. */
   listLags = false;
+  /** An agent is made, but its id never arrives. */
+  losesAnswer = false;
   deleteStatus = 200;
+  /** What the account accepts as its key. */
+  key: string | null = FAKE_KEY;
+  /** Stops an introduction after this long, as a service that ignored our setting would. */
+  cutsIntroductions: { afterMs: number; correction?: boolean }[] = [];
   delays = { ...DELAYS };
   /** Answers a phrase, a message (`message:`) or a tool's result (`tool:name:`). */
   model: (heard: string) => Step[] = () => [];
@@ -86,9 +122,10 @@ export class FakeElevenLabs {
     const method = init.method ?? "GET";
     const path = url.pathname.replace("/v1", "");
     const body = typeof init.body === "string" ? JSON.parse(init.body) : undefined;
-    this.requests.push({ method, path, body });
+    const key = new Headers(init.headers).get("xi-api-key");
+    this.requests.push({ method, path, key, body });
     if (url.origin !== "https://api.elevenlabs.io") throw new Error("Only ElevenLabs is faked");
-    if (new Headers(init.headers).get("xi-api-key") !== FAKE_KEY)
+    if (key !== this.key)
       return Response.json({ detail: { status: "invalid_api_key" } }, { status: 401 });
     if (this.delays.rest) await abortableDelay(this.delays.rest);
     if (path === "/voices") return Response.json({ voices: this.voices });
@@ -108,19 +145,31 @@ export class FakeElevenLabs {
       const stored = structuredClone(body as AgentConfig);
       if (this.retention === "ignored")
         stored.platform_settings.privacy.zero_retention_mode = false;
-      this.agents.set(id, stored);
+      if (this.forcedModel) stored.conversation_config.agent.prompt.llm = this.forcedModel;
+      this.agents.set(id, { ...stored, created_at_unix_secs: Math.floor(Date.now() / 1_000) });
+      if (this.losesAnswer) throw new TypeError("fetch failed");
       return Response.json({ agent_id: id });
     }
     if (path === "/convai/agents") {
-      const search = url.searchParams.get("search") ?? "";
+      const wanted = url.searchParams.getAll("tags");
       const agents = [...this.agents]
-        .filter(([, agent]) => !this.listLags && agent.name.includes(search))
-        .map(([agent_id, { name }]) => ({ agent_id, name }));
+        .filter(
+          ([, agent]) =>
+            !this.listLags && (!wanted.length || agent.tags.some((tag) => wanted.includes(tag))),
+        )
+        .map(([agent_id, { name, tags, created_at_unix_secs }]) => ({
+          agent_id,
+          name,
+          tags,
+          created_at_unix_secs,
+        }));
       return Response.json({ agents, has_more: false, next_cursor: null });
     }
     if (path === "/convai/conversation/get-signed-url") {
       const id = url.searchParams.get("agent_id")!;
       if (!this.agents.has(id)) return Response.json({ detail: "not found" }, { status: 404 });
+      if (this.signStatus !== 200)
+        return Response.json({ detail: "refused" }, { status: this.signStatus });
       const signed_url = `wss://api.elevenlabs.io/v1/convai/conversation?agent_id=${id}&token=fake`;
       return Response.json({ signed_url });
     }
@@ -148,6 +197,7 @@ class FakeConversation {
   private loudMs = 0;
   private quietMs = 0;
   private readonly tools = new Map<string, string>();
+  private readonly again = new Map<string, object>();
 
   constructor(
     private readonly fake: FakeElevenLabs,
@@ -175,20 +225,8 @@ class FakeConversation {
     if (typeof frame.user_audio_chunk === "string")
       return this.hear(Buffer.from(frame.user_audio_chunk, "base64"));
     this.frames.push(frame);
-    if (frame.type === "conversation_initiation_client_data") {
-      const { asr, tts } = this.agent.conversation_config;
-      this.send({
-        type: "conversation_initiation_metadata",
-        conversation_initiation_metadata_event: {
-          conversation_id: "conv_fake",
-          user_input_audio_format: asr.user_input_audio_format,
-          agent_output_audio_format: tts.agent_output_audio_format,
-        },
-      });
-      this.send({ type: "ping", ping_event: { event_id: 1 } });
-      const say = this.opening?.conversation_config_override.agent.first_message;
-      if (say) void this.reply([{ say }]);
-    }
+    if (frame.type === "conversation_initiation_client_data")
+      setTimeout(() => this.begin(), this.fake.delays.open);
     if (frame.type === "user_message") {
       // The service reports a message as if it had been said.
       this.transcript(String(frame.text));
@@ -197,8 +235,25 @@ class FakeConversation {
     if (frame.type === "client_tool_result") {
       const name = this.tools.get(String(frame.tool_call_id));
       this.tools.delete(String(frame.tool_call_id));
+      const again = this.again.get(String(frame.tool_call_id));
+      if (again) this.send(again);
       void this.answer(`tool:${name}:${frame.result}`);
     }
+  }
+
+  private begin() {
+    const { asr, tts } = this.agent.conversation_config;
+    this.send({
+      type: "conversation_initiation_metadata",
+      conversation_initiation_metadata_event: {
+        conversation_id: "conv_fake",
+        user_input_audio_format: asr.user_input_audio_format,
+        agent_output_audio_format: tts.agent_output_audio_format,
+      },
+    });
+    this.send({ type: "ping", ping_event: { event_id: 1 } });
+    const say = this.opening?.conversation_config_override.agent.first_message;
+    if (say) void this.introduce(say);
   }
 
   private hear(audio: Buffer) {
@@ -208,7 +263,7 @@ class FakeConversation {
       if (mulawLoudness(frame) >= VOICE_LEVEL) {
         this.loudMs += ms;
         this.quietMs = 0;
-        if (this.loudMs >= 100 && !this.ignored()) this.interrupt();
+        if (this.loudMs >= 100 && !this.protected && !this.ignored()) this.interrupt();
         continue;
       }
       this.quietMs += ms;
@@ -219,14 +274,59 @@ class FakeConversation {
     }
   }
 
+  /** The first message still plays and the agent was set not to be interrupted during it. */
+  private get protected() {
+    return (
+      this.introducing &&
+      this.agent.conversation_config.agent.disable_first_message_interruptions &&
+      performance.now() < this.playingUntil
+    );
+  }
+
+  /**
+   * What is documented: an utterance made only of listed terms, repeated or combined in any case.
+   * The default terms of a language are acknowledgements and are published in part, so none of
+   * them counts here.
+   */
   private ignored() {
-    const next = this.fake.spoken[0]?.toLowerCase().replace(/[^\p{L} ]/gu, "") ?? "";
-    const terms = this.agent.conversation_config.turn.interruption_ignore_terms ?? [];
-    return terms.includes(next);
+    const plain = (text: string) =>
+      text
+        .toLowerCase()
+        .match(/[\p{L}\p{N}]+/gu)
+        ?.join(" ") ?? "";
+    const terms = (this.agent.conversation_config.turn.interruption_ignore_terms ?? [])
+      .map(plain)
+      .toSorted((a, b) => b.length - a.length);
+    let rest = plain(this.fake.spoken[0] ?? "");
+    while (rest) {
+      const term = terms.find((listed) => rest === listed || rest.startsWith(`${listed} `));
+      if (!term) return false;
+      rest = rest.slice(term.length).trimStart();
+    }
+    return true;
+  }
+
+  private introducing = false;
+
+  private async introduce(say: string) {
+    this.introducing = true;
+    const cut = this.fake.cutsIntroductions.shift();
+    if (cut)
+      setTimeout(() => {
+        this.introducing = false;
+        this.interrupt(cut.correction);
+      }, cut.afterMs);
+    await this.reply([{ say }]);
   }
 
   private async phrase() {
     const words = this.fake.spoken.shift() ?? "...";
+    if (this.protected) {
+      // The documentation promises these words for the next turn, not a turn of their own.
+      if (!this.agent.conversation_config.turn.transcribe_on_disabled_interruptions) return;
+      await abortableDelay(this.fake.delays.transcript);
+      return this.transcript(words);
+    }
     await abortableDelay(this.fake.delays.transcript);
     const over = performance.now() < this.playingUntil;
     this.transcript(words);
@@ -243,6 +343,7 @@ class FakeConversation {
   }
 
   private async answer(heard: string) {
+    this.introducing = false;
     await this.reply(this.fake.model(heard), this.fake.delays.think);
   }
 
@@ -265,7 +366,7 @@ class FakeConversation {
         if (turn.signal.aborted) return;
         this.tools.set(id, step.tool);
         waits = true;
-        this.send({
+        const call = {
           type: "client_tool_call",
           client_tool_call: {
             tool_name: step.tool,
@@ -274,7 +375,9 @@ class FakeConversation {
             event_id: this.event,
             expects_response: true,
           },
-        });
+        };
+        if (step.twice) this.again.set(id, call);
+        this.send(call);
       } else await this.speak(step.say, turn.signal);
     }
     if (!waits && !turn.signal.aborted)
@@ -289,6 +392,7 @@ class FakeConversation {
   private async speak(text: string, signal: AbortSignal) {
     const event_id = ++this.event;
     const total = speechMs(text);
+    const sound = sentenceSound(text);
     const from = Math.max(performance.now(), this.playingUntil);
     this.speaking = { text, from };
     for (let sent = 0; sent < total; sent += CHUNK_MS) {
@@ -299,7 +403,9 @@ class FakeConversation {
       this.send({
         type: "audio",
         audio_event: {
-          audio_base_64: voiceSound(ms).toString("base64"),
+          audio_base_64: sound
+            .subarray(sent * BYTES_PER_MS, (sent + ms) * BYTES_PER_MS)
+            .toString("base64"),
           event_id,
           is_final: sent + ms >= total,
         },
@@ -313,7 +419,7 @@ class FakeConversation {
     }
   }
 
-  private interrupt() {
+  private interrupt(correction = true) {
     const said = this.speaking;
     if (!said || performance.now() >= this.playingUntil) return;
     this.turn?.abort();
@@ -321,6 +427,7 @@ class FakeConversation {
     this.playingUntil = 0;
     this.sentAt.push({ type: "interruption", at: performance.now() });
     this.send({ type: "interruption", interruption_event: { event_id: this.event } });
+    if (!correction) return;
     const heard = (performance.now() - said.from) / speechMs(said.text);
     this.send({
       type: "agent_response_correction",

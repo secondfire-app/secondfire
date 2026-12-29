@@ -3742,49 +3742,6 @@ A signed-in browser or installed Home Screen site can receive and test private b
 
 Run `pnpm exec vitest run packages/adapters/src/providers/notifications/web-push apps/web/src/pwa/secondfire-web-push.test.ts packages/adapters/src/notifications/expo-push.test.ts apps/web/src/pages/shell/use-browser-notifications.test.tsx` with the [local test database](LOCAL-DATABASE.md) and `VERIFY_DATABASE=1`. No test contacts a push service.
 
-## `phone-agent-voices` — Phone calls with an ElevenLabs voice
-
-An approved phone call can speak with an ElevenLabs voice: phone audio both ways, live transcript, interruptions, menu keys, hold, questions to the owner and hangup, as with the other engines. The introduction in Italian and English is fixed text that says who is calling, that an AI speaks and that the call is transcribed. Setup, limits and removal are in [Calls with an ElevenLabs voice](../self-host-phone-calls.md#calls-with-an-elevenlabs-voice).
-
-**Activation and migrations.** `SECONDFIRE_PHONE_AGENT_VOICES=1` on the API and the worker, off by default. No migration. The cleanup job reuses `phone_call.recover` with an extra `agent` field: a worker of the previous release drops the field and runs an ordinary, harmless recovery.
-
-**Decisions.**
-
-- The agent is made before dialing, so its cost falls before the phone rings and a refusal never reaches the person called. Its id travels with the media stream, so a handover keeps it.
-- Zero retention is requested, then read back from the stored agent. A refusal or a different stored value stops the call. The owner decides what to do; there is no fallback.
-- The stored agent holds the voice, the language and the call tools. The goal, facts and instructions go with the conversation, which the stored settings do not retain.
-- ElevenLabs decides when to speak and answers every tool. `secondfire-phone.ts` mutes answers nobody asked for, drops audio of an interrupted reply and hands over the owner's messages between turns behind a mark that is new for each call.
-- Short Italian answers such as «pronto» do not stop the introduction. If the transcription notice was cut off, the voice is told to repeat it.
-- The end of a call removes its agents at once. The durable job always looks again by id and by name, and waits while the call or its media is live.
-- Timing is measured where the line meets the engine, for every provider, and holds durations only.
-
-**Tests.** `pnpm exec vitest run packages/adapters/src/providers/voice/elevenlabs packages/adapters/src/phone-calls/secondfire-phone`. Use the [disposable database](LOCAL-DATABASE.md) with `VERIFY_DATABASE=1` for the whole path: phone emulator in real time, real bridge and service, and a stand-in for ElevenLabs' API and conversation socket.
-
-### Secondfire files
-
-- `packages/adapter-kit/src/jobs/secondfire-phone-agents.ts` — The cleanup job and whose connection it uses.
-- `packages/adapters/src/voice/secondfire-phone-agent.ts` — What a provider with its own phone agents implements.
-- `packages/adapters/src/voice/secondfire-mulaw.ts` — Loudness of phone audio.
-- `packages/adapters/src/phone-calls/secondfire-phone-agents.ts` — Voice and language choice, refusals, creation, removal and the later check.
-- `packages/adapters/src/phone-calls/secondfire-phone-opening.prompt.ts` — The fixed introduction.
-- `packages/adapters/src/phone-calls/secondfire-phone-timing.ts` and `packages/adapters/src/phone-calls/secondfire-phone-timing.test.ts` — The measures.
-- `packages/adapters/src/phone-calls/secondfire-phone-agents.test.ts`, `packages/adapters/src/phone-calls/secondfire-phone-agents.postgres.test.ts`, `packages/adapters/src/phone-calls/secondfire-phone-agents.test-support.ts` and `packages/adapters/src/phone-calls/secondfire-phone-line.test-support.ts` — Whole calls with the simulated line.
-- `packages/adapters/src/providers/voice/elevenlabs/secondfire-agent-api.ts` — Requests shared with the calls in the app.
-- `packages/adapters/src/providers/voice/elevenlabs/secondfire-phone-agent.ts` — The agent's settings, the retention check and removal by name.
-- `packages/adapters/src/providers/voice/elevenlabs/secondfire-phone.ts` and `packages/adapters/src/providers/voice/elevenlabs/secondfire-phone.prompt.ts` — The conversation on the line.
-- `packages/adapters/src/providers/voice/elevenlabs/secondfire-phone.test.ts` and `packages/adapters/src/providers/voice/elevenlabs/secondfire-phone.test-support.ts` — Its tests and the stand-in for ElevenLabs.
-
-### Upstream hooks
-
-- `packages/adapters/src/phone-calls/phone-call-service.ts` — Makes the agent before a line is bought, passes its id to the stream and releases it when the call ends.
-- `packages/adapters/src/phone-calls/phone-call-bridge.ts` — Gives the session its agent and feeds the measures.
-- `packages/adapters/src/phone-calls/phone-call-tool-access.ts` — Offers phone calls with ElevenLabs only when the installation allows them.
-- `packages/adapters/src/voice/voice-provider-descriptor.ts` and `packages/adapters/src/providers/voice/elevenlabs/elevenlabs-voice.ts` — Declare the phone agents and choose the phone or app conversation.
-- `packages/adapter-kit/src/voice.ts`, `packages/adapter-kit/src/index.ts` and `packages/adapter-kit/src/background-jobs.ts` — Carry the agent in the session request and the job.
-- `packages/adapters/src/runs/wakeups/background-job-handlers.ts` and `apps/worker/src/index.ts` — Run the later check with the secret store.
-- `packages/adapters/src/phone-calls/phone-call.test-support.ts` — Accepts a secret store.
-- `infra/compose/docker-compose.yml`, `infra/compose/docker-compose.prod.yml`, `infra/compose/docker-compose.standalone.yml` and `infra/compose/docker-compose.images.yml` pass the setting. `docs/self-host-phone-calls.md` documents it.
-
 ## `phone-model` — Outbound voice selection
 
 ### Secondfire files
@@ -3800,3 +3757,59 @@ An approved phone call can speak with an ElevenLabs voice: phone audio both ways
 - `packages/adapters/src/runs/tools/run-tools-phone-calls.ts` checks before approval. `packages/adapters/src/phone-calls/phone-call-bridge.ts` preserves only the safe model refusal if the choice changes at answer or handover. `docs/voice-and-calls.md` lists compatible choices.
 - `packages/adapters/src/phone-calls/phone-call-service.ts` checks the current choice after replay detection. `packages/adapters/src/phone-calls/phone-call.test-support.ts` seeds a compatible preference through the credential relation.
 - `packages/adapters/src/index.ts` and `apps/api/src/phone-calls/phone-call-voice.ts` recheck the loaded connection and pass its model.
+## `phone-agent-voices` — Phone calls with an ElevenLabs voice
+
+An approved phone call can speak with an ElevenLabs voice: phone audio both ways, live transcript, interruptions, menu keys, hold, questions to the owner and hangup, as with the other engines. Nothing is proposed, asked or done before the phone line has played the fixed introduction in full: that an AI speaks, for whom, and that the call is transcribed. Setup, limits, turning it off and going back a release are in [Calls with an ElevenLabs voice](../self-host-phone-calls.md#calls-with-an-elevenlabs-voice).
+
+**Activation and migrations.** `SECONDFIRE_PHONE_AGENT_VOICES=1` on every API and worker, off by default. No migration: a call's agent is recorded in the existing `secrets` table under `phone_agent:<call>`, sealed, with a job of its own, `phone_call.agent`. A worker of an earlier release does not know that job and leaves it queued.
+
+**Decisions.**
+
+- Everything that can refuse is asked before a line is bought: the saved key, the voice, the language, an API that offers these voices (a lease each API renews), the stored agent's privacy and language model, and the conversation's address. The connection chosen there is the one the call opens with, also after a handover. A refusal after the answer ends with a sentence read out by the phone network.
+- Zero retention and the language model are requested, then read back from the stored agent. A refusal or a different stored value stops the call. The owner decides what to do; there is no fallback. A bot's voice that is gone also stops the call.
+- The introduction counts as heard only when the phone network confirms it was played. Until then the session holds back later speech and tools, and passes on only the other person's words and a request never to be called again. An introduction that is cut off starts over in a new conversation of the same agent, three times at most. After a handover the transcript decides whether it starts over. Without a checked text for the language there is no call.
+- What is said while the voice opens or introduces itself is transcribed, kept, and handed to the conversation when it did not answer it by itself.
+- The stored agent holds the voice, the language and the call tools. The goal, facts and instructions go with the conversation, which the stored settings do not retain.
+- ElevenLabs decides when to speak and answers every tool. `secondfire-phone.ts` mutes answers nobody asked for, drops audio of an interrupted reply, drops a repeated tool call before it counts as pending, and hands over the owner's messages between turns behind a mark that is new for each call.
+- ElevenLabs ignores an utterance made only of listed terms. The short Italian and English answers are listed in full, because its own lists are published only in part. The stand-in knows only the listed ones.
+- An agent is removed by its recorded id, with the key it was made with. If its id never arrived, only an agent with that attempt's random tag and creation time is ours, and an empty list is believed after an hour. When the key no longer works, the call card names the agent to delete by hand.
+- `secondfire-phone-watch.ts` ends a call whose introduction, voice or other side is gone, with longer limits on hold and while the owner is asked. The end is recorded before anything else, so nothing dials, redirects or makes another agent.
+- Timing is measured where the line meets the engine, for every provider while the setting is on, and holds durations only. Error codes are logged only when they are known numbers.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/providers/voice/elevenlabs packages/adapters/src/phone-calls/secondfire-phone`. Use the [disposable database](LOCAL-DATABASE.md) with `VERIFY_DATABASE=1` for the whole path: phone emulator in real time, real bridge and service, and a stand-in for ElevenLabs' API and conversation socket. The simulated line reads back the words it has played, so the tests check what the other person hears.
+
+### Secondfire files
+
+- `packages/adapter-kit/src/jobs/secondfire-phone-agents.ts` — The cleanup job of one attempt.
+- `packages/adapters/src/voice/secondfire-phone-agent.ts` — What a provider with its own phone agents implements.
+- `packages/adapters/src/voice/secondfire-mulaw.ts` — Loudness of phone audio.
+- `packages/adapters/src/phone-calls/secondfire-phone-agents.ts` — Checks before dialing, creation, the session's agent, removal and the later check.
+- `packages/adapters/src/phone-calls/secondfire-phone-agent-ledger.ts` — The sealed record of each attempt and its job.
+- `packages/adapters/src/phone-calls/secondfire-phone-voices-offer.ts` — How an API says it offers these voices.
+- `packages/adapters/src/phone-calls/secondfire-phone-opening.prompt.ts`, `packages/adapters/src/phone-calls/secondfire-phone-language.ts` and `packages/adapters/src/phone-calls/secondfire-phone-language.test.ts` — The fixed introduction, its languages and the closing sentence.
+- `packages/adapters/src/phone-calls/secondfire-phone-texts.ts` and `packages/adapters/src/phone-calls/secondfire-phone-ending.ts` — The reasons the owner reads and the way a call is closed.
+- `packages/adapters/src/phone-calls/secondfire-phone-watch.ts` and `packages/adapters/src/phone-calls/secondfire-phone-watch.test.ts` — When a call is over although nobody hung up.
+- `packages/adapters/src/phone-calls/secondfire-phone-timing.ts` and `packages/adapters/src/phone-calls/secondfire-phone-timing.test.ts` — The measures.
+- `packages/adapters/src/phone-calls/secondfire-phone-agents.postgres.test.ts`, `packages/adapters/src/phone-calls/secondfire-phone-introduction.postgres.test.ts`, `packages/adapters/src/phone-calls/secondfire-phone-ending.postgres.test.ts`, `packages/adapters/src/phone-calls/secondfire-phone-cleanup.postgres.test.ts`, `packages/adapters/src/phone-calls/secondfire-phone-agents.test-support.ts` and `packages/adapters/src/phone-calls/secondfire-phone-line.test-support.ts` — Whole calls with the simulated line.
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-agent-api.ts` — Requests shared with the calls in the app.
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-phone-agent.ts` — The agent's settings, the checks on the stored agent, its removal by id and the search for one whose id was lost.
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-phone.ts` and `packages/adapters/src/providers/voice/elevenlabs/secondfire-phone.prompt.ts` — The conversation on the line.
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-phone.test.ts` and `packages/adapters/src/providers/voice/elevenlabs/secondfire-phone.test-support.ts` — Its tests and the stand-in for ElevenLabs.
+- `packages/i18n/src/secondfire/phone-texts.ts` — Translates the fixed notes on a call and names agents left behind.
+
+### Upstream hooks
+
+- `packages/adapters/src/phone-calls/phone-call-service.ts` — Makes the agent before a line is bought and releases it when the call ends.
+- `packages/adapters/src/phone-calls/phone-call-bridge.ts` — Gives the session its agent, confirms what was played, feeds the watch and closes the call.
+- `packages/adapters/src/phone-calls/phone-call-tool-access.ts` — Offers phone calls with ElevenLabs only when the installation allows them.
+- `packages/adapters/src/phone-calls/callback/session.ts` — Reads an answer sent as text.
+- `packages/adapters/src/voice/voice-provider-descriptor.ts` and `packages/adapters/src/providers/voice/elevenlabs/elevenlabs-voice.ts` — Declare the phone agents and choose the phone or app conversation.
+- `packages/adapter-kit/src/voice.ts`, `packages/adapter-kit/src/index.ts` and `packages/adapter-kit/src/background-jobs.ts` — Carry the agent in the session request and declare the job. The handler fixtures in `packages/adapter-kit/src/background-jobs.test.ts`, `packages/adapters/src/runs/wakeups/wakeup-graphile-host.test-support.ts`, `packages/adapters/src/runs/wakeups/wakeup.postgres.test.ts` and `packages/adapters/src/runs/wakeups/wakeup.test.ts` include it.
+- `packages/adapter-kit/src/telephony.ts`, `packages/adapters/src/providers/telephony/twilio/twilio-telephony.ts` and `packages/adapters/src/providers/telephony/emulator/telephony-emulator.ts` — Read a sentence out with the network's own voice.
+- `packages/adapters/src/runs/wakeups/background-job-handlers.ts`, `apps/worker/src/index.ts` and `packages/adapters/src/index.ts` — Run the later check with the secret store.
+- `apps/api/src/phone-calls/app-phone-calls.ts` and `apps/api/src/phone-calls/phone-call-voice.ts` — Offer these voices while the API runs and open the call's own connection.
+- `apps/api/src/routes/account.ts` and `packages/contracts/src/models/models-rpc.ts` — Remove the agents before their key goes and name those that stay.
+- `apps/web/src/pages/settings/VoiceSettingsOverlay.tsx` and `apps/mobile/app/(settings)/voice.tsx` show those names. `apps/web/src/components/phone-calls/PhoneCallCard.tsx` and `apps/mobile/components/cards/PhoneCallCard.tsx` translate the fixed notes. `packages/i18n/package.json` exports the texts.
+- `packages/adapters/src/phone-calls/phone-call.test-support.ts` — Accepts a secret store.
+- `infra/compose/docker-compose.yml`, `infra/compose/docker-compose.prod.yml`, `infra/compose/docker-compose.standalone.yml` and `infra/compose/docker-compose.images.yml` pass the setting. `docs/self-host-phone-calls.md` and `docs/voice-and-calls.md` document it.
+

@@ -22,6 +22,16 @@ export async function openPhoneCallRealtime(
   return runAsTenant(actor, async () => {
     // SECONDFIRE: local-voice
     await assertPilotThreadExportAllowed(deps.prisma, actor, owner.threadId);
+    // SECONDFIRE: phone-agent-voices
+    // The connection was chosen and checked before dialing. What Settings says now is for later calls.
+    const { phoneAgent } = request;
+    if (phoneAgent) {
+      const voice = await voiceProviderFor(deps, phoneAgent.provider);
+      return voice.openRealtimeSession!(
+        { ...request, apiKey: phoneAgent.apiKey },
+        voiceContext(actor, request.signal),
+      );
+    } // SECONDFIRE: phone-agent-voices
     const loaded = await loadDefaultVoiceCredential(deps, actor, undefined, request.signal);
     // SECONDFIRE: phone-model
     const error = await phoneModelError(

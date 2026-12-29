@@ -11,6 +11,7 @@ import {
   meetingCalendarScope,
   nativeCalendarScope,
   PushSessionEndedError,
+  releasePhoneAgents, // SECONDFIRE: phone-agent-voices
   validateCreditOfferingChoice,
 } from "@secondfire/adapters";
 import type { ActionApprovalRule, Actor, Me, SettingsScope } from "@secondfire/contracts";
@@ -771,6 +772,7 @@ export function accountRoutes(ctx: RouterContext) {
         });
       }),
       connect: authed.voice.connect.handler(async ({ context, input }) => {
+        await releasePhoneAgents(deps, context.actor.userId, input.provider); // SECONDFIRE: phone-agent-voices
         const credential = await persistVoiceCredential(deps, context.actor, {
           provider: input.provider,
           plaintext: input.apiKey,
@@ -791,11 +793,12 @@ export function accountRoutes(ctx: RouterContext) {
         return credential;
       }),
       disconnect: authed.voice.disconnect.handler(async ({ context, input }) => {
+        const leftAgents = await releasePhoneAgents(deps, context.actor.userId, input.provider); // SECONDFIRE: phone-agent-voices
         const result = await disconnectVoiceCredential(deps, context.actor, {
           provider: input.provider,
         });
         await preferencesChanged(context.actor.userId);
-        return result;
+        return { ...result, ...(leftAgents.length && { leftAgents }) }; // SECONDFIRE: phone-agent-voices
       }),
       setVoice: authed.voice.setVoice.handler(async ({ context, input }) => {
         const status = await selectVoice(deps, context.actor, input);

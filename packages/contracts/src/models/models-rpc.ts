@@ -310,9 +310,14 @@ export const modelsRpc = {
           }),
       )
       .output(VoiceCredentialSchema),
-    disconnect: oc
-      .input(z.object({ provider: z.string().min(1) }))
-      .output(z.object({ ok: z.literal(true) })),
+    disconnect: oc.input(z.object({ provider: z.string().min(1) })).output(
+      z.object({
+        ok: z.literal(true),
+        // SECONDFIRE: phone-agent-voices
+        /** Temporary agents of phone calls that the person has to delete in that account. */
+        leftAgents: z.array(z.string()).optional(),
+      }),
+    ),
     setVoice: oc
       .input(
         settingsScopeInput

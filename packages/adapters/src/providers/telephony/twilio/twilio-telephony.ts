@@ -124,6 +124,19 @@ export class TwilioTelephonyProvider implements TelephonyProvider {
     cancelResponseBody(response);
   }
 
+  // SECONDFIRE: phone-agent-voices
+  async say(
+    externalId: string,
+    { text, language }: { text: string; language: "it" | "en" },
+    signal: AbortSignal,
+  ) {
+    const response = await this.call(`Calls/${sid(externalId, CALL_SID)}.json`, signal, "POST", {
+      Twiml: `<Response><Say language="${language === "it" ? "it-IT" : "en-US"}">${escapeXml(text)}</Say><Hangup/></Response>`,
+    });
+    if (!response.ok) await this.fail(response, signal);
+    cancelResponseBody(response);
+  }
+
   async hangUp(externalId: string, signal: AbortSignal) {
     const response = await this.call(`Calls/${sid(externalId, CALL_SID)}.json`, signal, "POST", {
       Status: "completed",

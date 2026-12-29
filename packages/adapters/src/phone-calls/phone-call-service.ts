@@ -91,7 +91,7 @@ export const PHONE_CALL_ROUTES = {
 export const PHONE_LINE_INBOUND_MESSAGE =
   "This number only places calls for an assistant and cannot take calls. Goodbye.";
 
-type MediaHolder = { stopped?: AbortSignal; lease: HeldLease; agent?: { agent: string } }; // SECONDFIRE: phone-agent-voices
+type MediaHolder = { stopped?: AbortSignal; lease: HeldLease };
 
 const RING_SECONDS = 45;
 /** A call is placed only when this much of it can be funded. */
@@ -354,7 +354,7 @@ export class PhoneCallService {
         {
           from: line.number,
           to: input.to,
-          stream: { url: this.streamUrl(), parameters: { callId, token, ...agent.parameters } }, // SECONDFIRE: phone-agent-voices
+          stream: { url: this.streamUrl(), parameters: { callId, token } },
           statusUrl: this.statusUrl(),
           timeLimitSeconds: maxSeconds,
           ringSeconds: RING_SECONDS,
@@ -375,7 +375,7 @@ export class PhoneCallService {
       );
       throw error;
     });
-    agent.keep(); // SECONDFIRE: phone-agent-voices
+    await agent.keep(); // SECONDFIRE: phone-agent-voices
     return { ok: true, callId, status: "dialing" };
   }
 
@@ -1038,7 +1038,7 @@ export class PhoneCallService {
     if (!rotated || holder.stopped?.aborted) return false;
     await this.deps.telephony.redirectCall(
       externalId,
-      { url: this.streamUrl(), parameters: { callId, token, ...holder.agent } }, // SECONDFIRE: phone-agent-voices
+      { url: this.streamUrl(), parameters: { callId, token } },
       deadlineSignal(15_000, holder.lease.signal),
     );
     return true;

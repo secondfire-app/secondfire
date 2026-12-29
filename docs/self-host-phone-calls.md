@@ -63,18 +63,26 @@ Set `TELEPHONY_PROVIDER=emulator` in a development process. The emulator buys nu
 <!-- SECONDFIRE: phone-agent-voices -->
 ## Calls with an ElevenLabs voice
 
-ElevenLabs carries live calls in the app only. Set `SECONDFIRE_PHONE_AGENT_VOICES=1` on the API and the worker and restart both to let it carry phone calls too. Without it nothing changes, and other voice providers are never affected.
+ElevenLabs carries live calls in the app only. Set `SECONDFIRE_PHONE_AGENT_VOICES=1` on every API and worker and restart them to let it carry phone calls too. A call is placed only while a running API says it offers these voices, so a worker with the setting and an API without it place nothing. Give the setting to every API, because any of them can receive the audio. Without it nothing changes, and other voice providers are never affected.
 
-- **Key.** The user's key needs access to voices and read and write access to ElevenAgents.
-- **Voice.** The call uses the bot's own voice, then the one chosen in Voice settings, then the first voice in the account. A chosen voice that is no longer in the account stops the call before dialing.
-- **Zero retention.** Every call asks ElevenLabs for zero data retention with recording off and checks what the account stored. If the account does not allow it, the call is not placed and the user reads why. No setting skips this.
-- **Temporary agent.** ElevenLabs needs an agent in the account for each call. Secondfire makes it before dialing and removes it when the call ends. It holds the voice, the language and the call tools. The goal and the approved facts go only to the conversation. A durable job on the worker checks again a few minutes later and removes what a restart or an error left behind. If the user disconnects ElevenLabs during a call, remove the agent named `Secondfire call …` by hand.
-- **Introduction.** In Italian and English the first sentence is fixed: who the call is for, that an AI is speaking and that the call is transcribed. In other languages the voice introduces itself in its own words.
+- **Key.** The user's key needs access to voices and read and write access to ElevenAgents. The call keeps the connection it was prepared with, whatever is chosen in Settings while the phone rings.
+- **Voice.** The call uses the bot's own voice, then the one chosen in Voice settings, then the first voice in the account. A bot's voice or a chosen voice that is no longer in the account stops the call before dialing, and the user reads which one. It is never replaced by another.
+- **Zero retention.** Every call asks ElevenLabs for zero data retention with recording off and names its own language model and its backup, both on [ElevenLabs' list for zero retention](https://elevenlabs.io/docs/eleven-agents/customization/privacy/zrm). It then reads the stored agent back. If the privacy settings or the model differ, the call is not placed and the user reads why. No setting skips this.
+- **Before dialing.** The agent is made and checked and the conversation's address is obtained before a line is bought or a phone rings. ElevenLabs can still refuse the conversation itself after the answer. The phone network then reads out a short apology and the call card says what happened.
+- **Temporary agent.** ElevenLabs needs an agent in the account for each call. Secondfire makes it before dialing and removes it when the call ends, always by its id. It holds the voice, the language and the call tools. The goal and the approved facts go only to the conversation. A durable job on the worker looks again until the agent is gone. If ElevenLabs' answer to the creation is lost, only an agent with that attempt's random tag, made at that moment, is treated as ours.
+- **Disconnecting.** Disconnecting ElevenLabs, or giving it another key, first removes the agents made with the old key. It is refused while one of their calls is live. If the old key no longer works, the call card and the result name the agent to delete by hand. An account connected later is never searched.
+- **Introduction.** The first sentence is fixed: that an AI is speaking, for whom, and that the call is transcribed. No proposal, question or tool gets through before the phone line confirms it has played both parts. If it is cut off, or another server takes over, it starts again. What the other person says meanwhile is transcribed and answered afterwards. Only Italian and English have this sentence, so calls in other languages are not placed.
+- **Ending.** A call closes by itself when the introduction is not complete after 40 seconds, when the voice has not answered for 20 seconds, when nobody has spoken for 45 seconds, or after 2 minutes of silence on hold or while the user is asked something. It also closes when the connection to ElevenLabs drops.
 - **Costs.** Conversation minutes, the language model and the phone line are charged separately.
 
-To turn it off, clear the setting on the API only after live calls have ended. Keep it on the worker until no `Secondfire call …` agent is left.
+To turn it off:
 
-The logs carry `phone_call.timing` for every voice provider: `agent_ready`, `opened`, `first_sound`, `reply` (end of the other person's phrase to the first sound of the answer), `stop` (start of an interruption to the emptied line) and a `summary` for each call. They hold durations only.
+1. Clear the setting on every API and worker and restart them. No new call can start. A call already placed goes on to its end.
+2. Keep the workers of this release running until the agents are gone. They clean up with the setting off too. This query must return 0: `SELECT count(*) FROM secrets WHERE kind LIKE 'phone_agent:%';`
+
+To go back to an earlier release, do both steps first. An earlier worker does not know the cleanup job and leaves it in the queue, so agents that are still on record stay in the account until this release runs again.
+
+With the setting on, the logs carry `phone_call.timing` for every voice provider: `agent_ready`, `opened`, `first_sound`, `reply` (end of the other person's phrase to the first sound of the answer), `stop` (start of an interruption to the emptied line) and a `summary` for each call. They hold durations only.
 
 <!-- SECONDFIRE: phone-callbacks -->
 ## Requested callbacks and number blocks

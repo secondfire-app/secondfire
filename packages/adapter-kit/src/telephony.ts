@@ -69,6 +69,13 @@ export interface TelephonyProvider {
   placeCall(request: PlacePhoneCallRequest, signal: AbortSignal): Promise<{ externalId: string }>;
   /** Points a live call's audio at a new stream without hanging up, e.g. after a process stops. */
   redirectCall(externalId: string, stream: PhoneStreamTarget, signal: AbortSignal): Promise<void>;
+  // SECONDFIRE: phone-agent-voices
+  /** Reads a sentence out on a live call with the network's own voice, then hangs up. */
+  say?(
+    externalId: string,
+    message: { text: string; language: "it" | "en" },
+    signal: AbortSignal,
+  ): Promise<void>;
   hangUp(externalId: string, signal: AbortSignal): Promise<void>;
   /** What a live call is doing now, or null once the provider no longer knows it. */
   getCall(externalId: string, signal: AbortSignal): Promise<PhoneCallObservation | null>;

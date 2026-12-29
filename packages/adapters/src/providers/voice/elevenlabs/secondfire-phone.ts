@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import type {
   AdapterContext,
+  PhoneAgentSession,
   RealtimeVoiceSession,
   RealtimeVoiceSessionRequest,
 } from "@secondfire/adapter-kit";
@@ -9,14 +10,10 @@ import { getLogger } from "@secondfire/logging";
 import type { RealtimeSocketHandle } from "../../../voice/realtime-ws.js";
 import { openRealtimeSocket } from "../../../voice/realtime-ws.js";
 import { mulawLoudness } from "../../../voice/secondfire-mulaw.js";
-import {
-  conversationUrl,
-  ElevenAgentError,
-  elevenAgentRequest,
-  signedUrlPath,
-} from "./secondfire-agent-api.js";
-import { elevenNoticeCutOff, elevenPhoneInstructions } from "./secondfire-phone.prompt.js";
-import { flattenedTools, PHONE_FORMAT } from "./secondfire-phone-agent.js";
+import { saysAll, spokenWords } from "../../../voice/secondfire-phone-agent.js";
+import { conversationUrl, ElevenAgentError, knownErrorCode } from "./secondfire-agent-api.js";
+import { elevenPhoneInstructions, elevenSaidMeanwhile } from "./secondfire-phone.prompt.js";
+import { flattenedTools, PHONE_FORMAT, phoneAddress } from "./secondfire-phone-agent.js";
 
 const BYTES_PER_MS = 8;
 /** Loud enough to be a voice on the line, only used to tell when words began. */
@@ -27,6 +24,13 @@ const REPLY_GAP_MS = 1_200;
 /** A turn the service never answers must not hold back the owner's messages. */
 const ANSWER_MS = 8_000;
 const LAST_WORDS_MS = 1_500;
+/** Words said over the introduction may only be written down once it is over. */
+const LAST_WORDS_OVER_INTRODUCTION_MS = 4_000;
+const INTRODUCTION_TRIES = 3;
+/** How long the service has to answer by itself what was said over the introduction. */
+const OWN_ANSWER_MS = 1_500;
+/** Sound from the other person kept while the conversation opens again. */
+const BACKLOG_FRAMES = 1_000;
 const TRAILING_SILENCE = Buffer.alloc(BYTES_PER_MS * 1_000, 0xff).toString("base64");
 
 interface PhoneEvent {
@@ -47,22 +51,35 @@ interface PhoneEvent {
     tool_call_id?: string;
     parameters?: Record<string, unknown>;
   };
-  error_event?: { code?: number };
+  agent_tool_response?: { tool_name?: string };
+  error_event?: { code?: unknown };
 }
 
 type Reply = { id: string; text: string; heard: boolean; final: boolean; muted: boolean };
-type PhoneAgent = NonNullable<RealtimeVoiceSessionRequest["phoneAgent"]>;
 
-const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+/** The introduction, from the moment the line opens until the line has played all of it. */
+type Introduction = NonNullable<PhoneAgentSession["opening"]> & {
+  tries: number;
+  eventId?: number;
+  /** Its words, once all of its sound is with the line. */
+  sent?: string;
+  /** What the service sent after it. Nobody hears it or acts on it before the introduction. */
+  later: PhoneEvent[];
+  /** What the other person said to this conversation, and to earlier ones. */
+  said: string[];
+  missed: string[];
+};
 
 /**
- * Turns one ElevenLabs conversation into the events every phone engine sends. ElevenLabs decides
+ * Turns ElevenLabs' conversation into the events every phone engine sends. ElevenLabs decides
  * when to speak: this session holds back what the call must not hear and hands over the owner's
- * messages only between turns.
+ * messages only between turns. Nothing passes before the line has played the introduction, except
+ * the other person's words and their request never to be called again.
  */
 class ElevenPhoneSession implements RealtimeVoiceSession {
   readonly quietDuringTools = true;
   private readonly flattened: Set<string>;
+  private handle?: RealtimeSocketHandle;
   private reply?: Reply;
   private replyTimer?: ReturnType<typeof setTimeout>;
   /** Audio up to this event was cut off by the caller. */
@@ -74,35 +91,54 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
   private speech?: { id: string; startMs?: number; told: boolean };
   /** The next reply answers something that needed no answer. */
   private hush = false;
+  /** Tools waiting for their result, and every tool ever asked for. */
   private readonly tools = new Set<string>();
+  private readonly asked = new Set<string>();
   private answerWanted = false;
   private readonly messages: string[] = [];
   private answerBy = 0;
   private messageTimer?: ReturnType<typeof setTimeout>;
+  private recapTimer?: ReturnType<typeof setTimeout>;
   private lastWords?: () => void;
-  /** The part of the introduction that must be heard, until it was. */
-  private notice?: string;
-  private noticeCut = false;
+  private introduction?: Introduction;
+  /** Set while the conversation opens again. */
+  private backlog?: string[];
   private closed = false;
+  failure?: string;
 
   constructor(
-    private readonly handle: RealtimeSocketHandle,
     private readonly request: RealtimeVoiceSessionRequest,
-    agent: PhoneAgent,
+    { opening }: PhoneAgentSession,
     private readonly mark: string,
+    private readonly dial: () => Promise<unknown>,
   ) {
     this.flattened = flattenedTools(request.tools);
-    this.notice = agent.opening?.notice;
-    if (agent.opening) this.answerBy = Date.now() + ANSWER_MS;
+    if (opening)
+      this.introduction = {
+        ...opening,
+        tries: 1,
+        later: [],
+        said: [],
+        missed: [...(opening.heard ?? [])],
+      };
+  }
+
+  /** From here on only this socket's events count. */
+  use(handle: RealtimeSocketHandle) {
+    this.handle = handle;
+  }
+
+  uses(handle: RealtimeSocketHandle) {
+    return this.handle === handle;
   }
 
   receive(event: PhoneEvent) {
+    if (this.introduction && this.introducing(this.introduction, event)) return;
     switch (event.type) {
       case "interruption": {
         const id = event.interruption_event?.event_id;
         if (typeof id === "number") this.cut = Math.max(this.cut, id);
         this.drop();
-        this.noticeCut = !!this.notice;
         this.playingUntil = 0;
         // Their words are on the way and will get a reply of their own.
         this.answerBy = Date.now() + ANSWER_MS;
@@ -114,14 +150,13 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
       case "agent_response": {
         const { agent_response: text, event_id: id } = event.agent_response_event ?? {};
         if (typeof text !== "string" || !text.trim() || this.wasCut(id)) return;
+        clearTimeout(this.recapTimer);
         const reply = this.current();
         reply.text = `${reply.text} ${text.trim()}`.trim();
         if (reply.final) this.settle();
         else this.watch();
         return;
       }
-      case "agent_response_correction":
-        return this.corrected(event.agent_response_correction_event?.corrected_agent_response);
       case "agent_response_complete":
         if (this.wasCut(event.agent_response_complete_event?.event_id)) return;
         this.settle();
@@ -132,9 +167,129 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
         return this.heard(event.user_transcription_event);
       case "client_tool_call":
         return this.toolCall(event.client_tool_call);
+      case "agent_tool_response":
+        if (event.agent_tool_response?.tool_name !== "skip_turn") return;
+        clearTimeout(this.recapTimer);
+        return this.request.onEvent({ type: "turn_skipped" });
       case "client_error":
-        getLogger().warn("ElevenLabs reported a call error", { code: event.error_event?.code });
+        getLogger().warn("ElevenLabs reported a call error", {
+          code: knownErrorCode(event.error_event?.code),
+        });
     }
+  }
+
+  /** True when the introduction took the event, so nothing else may happen because of it. */
+  private introducing(introduction: Introduction, event: PhoneEvent): boolean {
+    switch (event.type) {
+      case "client_error":
+        return false;
+      case "user_transcript":
+        this.heard(event.user_transcription_event);
+        return true;
+      case "client_tool_call":
+        if (event.client_tool_call?.tool_name === "stop_callbacks") return false;
+        introduction.later.push(event);
+        return true;
+      case "interruption":
+      case "agent_response_correction": {
+        if (introduction.sent === undefined) {
+          const heard = event.agent_response_correction_event?.corrected_agent_response;
+          if (typeof heard !== "string" || !saysAll(heard, introduction.required))
+            this.introduceAgain();
+          return true;
+        }
+        // The line still plays the whole introduction. Only a reply nobody has heard is over.
+        const id = event.interruption_event?.event_id;
+        if (typeof id === "number" && id !== introduction.eventId)
+          this.cut = Math.max(this.cut, id);
+        introduction.later = introduction.later.filter(({ type }) => type === "client_tool_call");
+        return true;
+      }
+      case "audio": {
+        const id = event.audio_event?.event_id;
+        if (introduction.sent === undefined) {
+          introduction.eventId ??= id;
+          if (id === introduction.eventId) return false;
+          // The next reply has begun, so this one is all here.
+          this.settle();
+        }
+        // Sound of a conversation that has just been given up is dropped with it.
+        if (this.introduction?.sent !== undefined) introduction.later.push(event);
+        return true;
+      }
+      case "agent_response_complete":
+        if (introduction.sent === undefined) this.settle();
+        else introduction.later.push(event);
+        return true;
+      default:
+        if (introduction.sent === undefined) return false;
+        introduction.later.push(event);
+        return true;
+    }
+  }
+
+  /** All of the introduction is with the line, unless a part of it is missing. */
+  private introduced(introduction: Introduction, reply: Reply | undefined) {
+    const text = reply?.text || introduction.text;
+    if (!reply?.heard || !saysAll(text, introduction.required)) return this.introduceAgain();
+    introduction.sent = text;
+    this.request.onEvent({ type: "transcript", speaker: "agent", text, itemId: reply.id });
+  }
+
+  /** An introduction that was cut off starts over, in a new conversation that begins with it. */
+  private introduceAgain() {
+    const introduction = this.introduction!;
+    this.drop();
+    if (++introduction.tries > INTRODUCTION_TRIES)
+      return this.fail("The introduction could not be completed.");
+    introduction.missed.push(...introduction.said.splice(0));
+    introduction.later = [];
+    introduction.eventId = undefined;
+    this.tools.clear();
+    this.cut = this.lastTurn = -1;
+    this.playingUntil = 0;
+    this.backlog = [];
+    this.request.onEvent({ type: "speech_started", itemId: randomUUID() });
+    const old = this.handle;
+    this.handle = undefined;
+    void old?.close();
+    this.dial().then(
+      () => {
+        if (this.closed) return void this.handle?.close();
+        for (const payload of this.backlog ?? []) this.handle?.send({ user_audio_chunk: payload });
+        this.backlog = undefined;
+      },
+      () => this.fail("The voice could not be reached again."),
+    );
+  }
+
+  private fail(error: string) {
+    if (this.closed) return;
+    this.failure = error;
+    const { handle } = this;
+    if (handle) return void handle.close();
+    this.end();
+    this.request.onEvent({ type: "closed", error });
+  }
+
+  played(text: string) {
+    const introduction = this.introduction;
+    if (introduction?.sent === undefined || introduction.sent !== text) return;
+    this.introduction = undefined;
+    this.playingUntil = 0;
+    this.answerBy = Date.now() + ANSWER_MS;
+    const { later, missed, said } = introduction;
+    for (const event of later) this.receive(event);
+    if (missed.length) this.recap([...missed, ...said]);
+    else if (said.length && !later.length)
+      this.recapTimer = setTimeout(() => this.recap(said), OWN_ANSWER_MS);
+    this.deliver();
+  }
+
+  private recap(said: string[]) {
+    this.messages.unshift(elevenSaidMeanwhile(said));
+    this.answerBy = 0;
+    this.deliver();
   }
 
   private wasCut(id: number | undefined) {
@@ -153,6 +308,7 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
 
   private audio(audio: PhoneEvent["audio_event"]) {
     if (this.wasCut(audio?.event_id)) return;
+    clearTimeout(this.recapTimer);
     const reply = this.current();
     const payload = audio?.audio_base_64;
     if (payload && !reply.muted) {
@@ -169,7 +325,7 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
   private watch() {
     clearTimeout(this.replyTimer);
     this.replyTimer = setTimeout(() => {
-      if (this.reply?.text) this.settle();
+      if (this.reply?.text || this.introduction) this.settle();
     }, REPLY_GAP_MS);
   }
 
@@ -177,6 +333,8 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
   private settle() {
     const reply = this.reply;
     this.drop();
+    if (this.introduction && this.introduction.sent === undefined)
+      return this.introduced(this.introduction, reply);
     if (reply?.heard && reply.text)
       this.request.onEvent({
         type: "transcript",
@@ -184,17 +342,6 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
         text: reply.text,
         itemId: reply.id,
       });
-  }
-
-  private corrected(spoken: string | undefined) {
-    const notice = this.notice;
-    this.notice = undefined;
-    if (!notice || typeof spoken !== "string") return;
-    if (words(spoken).join(" ").includes(words(notice).join(" "))) return;
-    this.handle.send({
-      type: "contextual_update",
-      text: `${this.mark} ${elevenNoticeCutOff(notice)}`,
-    });
   }
 
   private tellSpeech() {
@@ -210,15 +357,16 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
   private heard(line: PhoneEvent["user_transcription_event"]) {
     const text = line?.user_transcript?.trim() ?? "";
     // Messages come back as the caller's words, and silence as dots.
-    if (text.startsWith(this.mark) || !words(text).length) return;
+    if (text.startsWith(this.mark) || !spokenWords(text).length) return;
     if (typeof line?.event_id === "number") {
       if (line.event_id <= this.lastTurn) return;
       this.lastTurn = line.event_id;
     }
+    clearTimeout(this.recapTimer);
+    if (this.introduction) this.introduction.said.push(text);
     // A short "yes" over a reply leaves it playing, so it must not clear the line either.
-    if (Date.now() >= this.playingUntil) {
+    else if (Date.now() >= this.playingUntil) {
       this.settle();
-      if (!this.noticeCut) this.notice = undefined;
       if (!this.speech?.told) this.tellSpeech();
     }
     this.hush = false;
@@ -232,7 +380,12 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
   private toolCall(call: PhoneEvent["client_tool_call"]) {
     const { tool_name: name, tool_call_id: callId, parameters } = call ?? {};
     if (typeof name !== "string" || typeof callId !== "string") return;
-    if (this.reply?.text || this.reply?.muted) this.settle();
+    // A repeated call gets no second result, so it must not count as one that is waited for.
+    if (this.asked.has(callId)) return;
+    this.asked.add(callId);
+    clearTimeout(this.recapTimer);
+    if (this.introduction) this.hush = false;
+    else if (this.reply?.text || this.reply?.muted) this.settle();
     this.tools.add(callId);
     this.request.onEvent({
       type: "tool_call",
@@ -248,7 +401,7 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
   /** The owner's messages would talk over a reply, or be lost under a pending tool. */
   private deliver() {
     clearTimeout(this.messageTimer);
-    if (this.closed || !this.messages.length || this.tools.size) return;
+    if (this.closed || this.introduction || !this.messages.length || this.tools.size) return;
     const wait = Math.max(this.answerBy, this.playingUntil) - Date.now();
     if (wait > 0) {
       this.messageTimer = setTimeout(() => this.deliver(), wait);
@@ -256,14 +409,16 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
     }
     this.hush = false;
     this.answerBy = Date.now() + ANSWER_MS;
-    this.handle.send({ type: "user_message", text: `${this.mark} ${this.messages.shift()}` });
+    this.handle?.send({ type: "user_message", text: `${this.mark} ${this.messages.shift()}` });
     this.deliver();
   }
 
   appendAudio(payload: string, replay?: boolean) {
-    // What was said while the line opened would interrupt the introduction that answers it.
-    if (replay && this.request.phoneAgent?.opening) return false;
-    if (!this.handle.send({ user_audio_chunk: payload }, { dropIfBackedUp: !replay })) return false;
+    if (this.backlog) {
+      if (this.backlog.length >= BACKLOG_FRAMES) return false;
+      this.backlog.push(payload);
+    } else if (!this.handle?.send({ user_audio_chunk: payload }, { dropIfBackedUp: !replay }))
+      return false;
     const frame = Buffer.from(payload, "base64");
     if (mulawLoudness(frame) >= VOICE_LEVEL) {
       const at = this.heardBytes / BYTES_PER_MS;
@@ -283,9 +438,10 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
     const spoke = this.heardBytes / BYTES_PER_MS - this.lastVoice < LAST_WORDS_MS;
     if (!this.speech && !spoke) return;
     // There is no request to end the turn. Silence ends it as it does on a live line.
-    if (!this.handle.send({ user_audio_chunk: TRAILING_SILENCE })) return;
+    if (!this.handle?.send({ user_audio_chunk: TRAILING_SILENCE })) return;
+    const wait = this.introduction ? LAST_WORDS_OVER_INTRODUCTION_MS : LAST_WORDS_MS;
     await new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, LAST_WORDS_MS);
+      const timer = setTimeout(resolve, wait);
       this.lastWords = () => {
         clearTimeout(timer);
         resolve();
@@ -299,8 +455,9 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
   }
 
   toolResult(callId: string, output: string, respond: boolean) {
-    this.tools.delete(callId);
-    this.handle.send({
+    // A conversation that was opened again does not know what the one before it asked for.
+    if (!this.tools.delete(callId)) return;
+    this.handle?.send({
       type: "client_tool_result",
       tool_call_id: callId,
       result: output,
@@ -315,15 +472,19 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
   }
 
   end() {
+    if (this.closed) return;
     this.closed = true;
-    this.settle();
+    // Only a line that was all sent can still be reported.
+    if (!this.introduction) this.settle();
+    this.drop();
     this.lastWords?.();
     clearTimeout(this.messageTimer);
+    clearTimeout(this.recapTimer);
   }
 
   async close() {
     this.end();
-    await this.handle.close();
+    await this.handle?.close();
   }
 }
 
@@ -334,68 +495,84 @@ export async function openElevenPhone(
 ): Promise<RealtimeVoiceSession> {
   const agent = request.phoneAgent;
   if (!agent) throw new Error("An ElevenLabs phone call needs its agent");
-  const signed = await elevenAgentRequest<{ signed_url?: unknown }>(
-    request.apiKey,
-    signedUrlPath(agent.id),
-    { step: "sign", signal: deadlineSignal(15_000, request.signal ?? context.signal) },
-  ).catch((error: unknown) => {
-    throw error instanceof ElevenAgentError ? error.shown : error;
-  });
   const mark = `[system ${randomBytes(9).toString("base64url")}]`;
-  let session: ElevenPhoneSession;
-  let ready = false;
-  return connect(
-    {
-      providerName: "ElevenLabs",
-      headers: {},
-      url: conversationUrl(signed?.signed_url, agent.id),
-      signal: request.signal,
-      onOpen(handle) {
-        handle.send({
-          type: "conversation_initiation_client_data",
-          conversation_config_override: {
-            agent: {
-              first_message: agent.opening?.text ?? "",
-              prompt: { prompt: elevenPhoneInstructions(request.instructions, agent, mark) },
+  let { address } = agent;
+  const ask = async () => {
+    const signal = deadlineSignal(15_000, request.signal ?? context.signal);
+    address = await phoneAddress(request.apiKey, agent.id, signal).catch((error: unknown) => {
+      throw error instanceof ElevenAgentError ? error.shown : error;
+    });
+  };
+  /** Resolves once the conversation takes sound. */
+  const converse = () => {
+    let ready = false;
+    let own: RealtimeSocketHandle;
+    return connect(
+      {
+        providerName: "ElevenLabs",
+        headers: {},
+        url: conversationUrl(address?.url, agent.id),
+        signal: request.signal,
+        onOpen(handle) {
+          handle.send({
+            type: "conversation_initiation_client_data",
+            conversation_config_override: {
+              agent: {
+                first_message: agent.opening?.text ?? "",
+                prompt: { prompt: elevenPhoneInstructions(request.instructions, agent, mark) },
+              },
             },
-          },
-        });
+          });
+        },
+        onMessage(raw, handle) {
+          let event: PhoneEvent | null;
+          try {
+            event = JSON.parse(raw);
+          } catch {
+            return;
+          }
+          if (!event || !session.uses(handle)) return;
+          if (event.type === "ping") {
+            handle.send({ type: "pong", event_id: event.ping_event?.event_id });
+          } else if (ready) {
+            session.receive(event);
+          } else if (event.type === "conversation_initiation_metadata") {
+            const formats = event.conversation_initiation_metadata_event;
+            if (
+              formats?.user_input_audio_format !== PHONE_FORMAT ||
+              formats.agent_output_audio_format !== PHONE_FORMAT
+            )
+              return handle.failBeforeOpen("Unexpected voice audio format.");
+            ready = true;
+            handle.markOpened();
+          }
+        },
+        onClose(intentional) {
+          if (!session.uses(own)) return;
+          session.end();
+          const error = session.failure ?? (intentional ? undefined : "ElevenLabs ended the call.");
+          request.onEvent({ type: "closed", ...(error && { error }) });
+        },
       },
-      onMessage(raw, handle) {
-        let event: PhoneEvent | null;
-        try {
-          event = JSON.parse(raw);
-        } catch {
-          return;
-        }
-        if (!event) return;
-        if (event.type === "ping") {
-          handle.send({ type: "pong", event_id: event.ping_event?.event_id });
-        } else if (ready) {
-          session.receive(event);
-        } else if (event.type === "conversation_initiation_metadata") {
-          const formats = event.conversation_initiation_metadata_event;
-          if (
-            formats?.user_input_audio_format !== PHONE_FORMAT ||
-            formats.agent_output_audio_format !== PHONE_FORMAT
-          )
-            return handle.failBeforeOpen("Unexpected voice audio format.");
-          ready = true;
-          handle.markOpened();
-        }
+      context,
+      (handle) => {
+        own = handle;
+        session.use(handle);
+        return session;
       },
-      onClose(intentional) {
-        session.end();
-        request.onEvent({
-          type: "closed",
-          ...(!intentional && { error: "ElevenLabs ended the call." }),
-        });
-      },
-    },
-    context,
-    (handle) => {
-      session = new ElevenPhoneSession(handle, request, agent, mark);
-      return session;
-    },
-  );
+    );
+  };
+  const dial = async () => {
+    const kept = !!address && address.expiresAt > Date.now();
+    if (!kept) await ask();
+    await converse().catch(async (error: unknown) => {
+      // An address asked for before the phone rang may have been withdrawn since.
+      if (!kept || request.signal?.aborted || context.signal.aborted) throw error;
+      await ask();
+      await converse();
+    });
+  };
+  const session = new ElevenPhoneSession(request, agent, mark, dial);
+  await dial();
+  return session;
 }

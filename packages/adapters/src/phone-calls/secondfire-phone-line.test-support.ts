@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import { deferred } from "@secondfire/core/test-async";
 import {
+  lettersIn,
   speechMs,
   voiceSound,
 } from "../providers/voice/elevenlabs/secondfire-phone.test-support.js";
@@ -24,9 +25,10 @@ export class PhoneLine extends EventEmitter {
   readonly OPEN = 1;
   readyState = 1;
   readonly keys: string[] = [];
+  private readonly played: Buffer[] = [];
   /** When the line's speaker started and stopped making sound. */
   readonly sounds: { started: number; stopped?: number; cleared?: boolean }[] = [];
-  private queue: ({ bytes: number } | { mark: string })[] = [];
+  private queue: ({ sound: Buffer } | { mark: string })[] = [];
   private talking = 0;
   private talked = deferred<number>();
   private readonly timer = setInterval(() => this.tick(), FRAME_MS);
@@ -35,6 +37,11 @@ export class PhoneLine extends EventEmitter {
 
   constructor(private readonly words: string[]) {
     super();
+  }
+
+  /** The words that came out of the speaker, cut where the sound was cut. */
+  get heard() {
+    return lettersIn(Buffer.concat(this.played));
   }
 
   get playing() {
@@ -77,9 +84,9 @@ export class PhoneLine extends EventEmitter {
   send(raw: string) {
     const message = JSON.parse(raw) as Outgoing;
     if (message.event === "media") {
-      const bytes = Buffer.byteLength(message.media.payload, "base64");
+      const sound = Buffer.from(message.media.payload, "base64");
       if (!this.playing) this.sounds.push({ started: performance.now() });
-      this.queue.push({ bytes });
+      this.queue.push({ sound });
     } else if (message.event === "mark") {
       this.queue.push({ mark: message.mark.name });
       this.echo();
@@ -128,10 +135,11 @@ export class PhoneLine extends EventEmitter {
     while (left > 0) {
       const next = this.queue[0];
       if (!next || "mark" in next) break;
-      const played = Math.min(left, next.bytes);
-      next.bytes -= played;
+      const played = Math.min(left, next.sound.length);
+      this.played.push(next.sound.subarray(0, played));
+      next.sound = next.sound.subarray(played);
       left -= played;
-      if (!next.bytes) {
+      if (!next.sound.length) {
         this.queue.shift();
         this.echo();
       }

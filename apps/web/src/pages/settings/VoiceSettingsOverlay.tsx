@@ -22,6 +22,7 @@ import {
 } from "@secondfire/contracts";
 import { fetchFresh, writeSaved } from "@secondfire/core/query";
 import { speechRetirementNotice } from "@secondfire/i18n/secondfire-openai-retirement"; // SECONDFIRE: local-voice
+import { leftPhoneAgentsText } from "@secondfire/i18n/secondfire-phone-texts"; // SECONDFIRE: phone-agent-voices
 import { includedVoiceOption } from "@secondfire/i18n/voice";
 import { bestEffort } from "@secondfire/logging/best-effort";
 import {
@@ -422,8 +423,9 @@ export function VoiceSettingsOverlay({
     setError(null);
     markPending("disconnect");
     try {
+      let left: string | null = null; // SECONDFIRE: phone-agent-voices
       try {
-        await rpc.voice.disconnect({ provider: providerId });
+        left = leftPhoneAgentsText(await rpc.voice.disconnect({ provider: providerId })); // SECONDFIRE: phone-agent-voices
       } catch (err) {
         setError(errorText(err, t`Could not disconnect this voice provider`));
         return;
@@ -440,6 +442,7 @@ export function VoiceSettingsOverlay({
       await refresh(providerId).catch((err: unknown) =>
         setError(errorText(err, t`Could not load voice settings`)),
       );
+      if (left) setError(left); // SECONDFIRE: phone-agent-voices
     } finally {
       markPending(null);
     }

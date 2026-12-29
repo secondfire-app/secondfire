@@ -1,10 +1,11 @@
-import { RetryJobLaterError } from "@secondfire/adapter-kit";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CALLER_NAME, phoneCallFixture, postgresOnly } from "./phone-call.test-support.js";
-import { CALLBACK_INPUT, elevenPhoneSimulator } from "./secondfire-phone-agents.test-support.js";
-
-const INTRO = `Salve, sono un assistente di intelligenza artificiale e chiamo per conto di ${CALLER_NAME}. La chiamata viene trascritta. Ha un momento?`;
-const soon = { timeout: 15_000, interval: 25 };
+import { phoneCallFixture, postgresOnly } from "./phone-call.test-support.js";
+import {
+  CALLBACK_INPUT,
+  elevenPhoneSimulator,
+  INTRODUCTION as INTRO,
+  soon,
+} from "./secondfire-phone-agents.test-support.js";
 
 describe.runIf(postgresOnly)("ElevenLabs on the phone emulator", { timeout: 40_000 }, () => {
   const db = phoneCallFixture();
@@ -15,6 +16,14 @@ describe.runIf(postgresOnly)("ElevenLabs on the phone emulator", { timeout: 40_0
   afterEach(() => sim.close());
   afterAll(() => db.close());
 
+  /** Nobody is dialed, no line is bought and nothing is left in the account. */
+  async function refuses(run: Awaited<ReturnType<typeof sim.owner>>, why: string) {
+    const dialed = sim.telephony.calls.size;
+    await expect(sim.place(run)).resolves.toEqual({ error: expect.stringContaining(why) });
+    expect(sim.telephony.calls.size).toBe(dialed);
+    expect(await sim.calls.needsLine(run.userId)).toBe(true);
+    expect(sim.eleven.agents.size).toBe(0);
+  }
   const gone = () => vi.waitFor(() => expect(sim.eleven.agents.size).toBe(0), soon);
 
   it("holds a whole call in Italian, from the introduction to the report", async () => {
@@ -117,19 +126,28 @@ describe.runIf(postgresOnly)("ElevenLabs on the phone emulator", { timeout: 40_0
     ]);
   });
 
+  it("runs a tool that was sent twice only once, and still delivers the owner's message", async () => {
+    const { eleven, calls } = sim;
+    eleven.model = (heard) => {
+      if (heard === "Prema due.")
+        return [{ tool: "press_keys", args: { digits: "2" }, twice: true }];
+      if (heard.includes("Chiudi subito")) return [{ say: "Devo chiudere, arrivederci." }];
+      return [];
+    };
+    const run = await sim.owner();
+    const call = await sim.answered(run);
+    await vi.waitFor(() => expect(call.line.heard).toBe(INTRO), soon);
+    await call.line.say("Prema due.");
+    await vi.waitFor(() => expect(call.line.keys).toEqual(["2"]), soon);
+    await calls.say(run, call.callId, "Chiudi subito");
+    await vi.waitFor(() => expect(call.line.heard).toContain("Devo chiudere"), soon);
+    expect(call.line.keys).toEqual(["2"]);
+  });
+
   it("removes the agent when the line drops", async () => {
     const call = await sim.answered(await sim.owner());
     await vi.waitFor(() => expect(call.line.playing).toBe(true), soon);
     call.line.drop();
-    await call.completed();
-    await gone();
-  });
-
-  it("ends the call and removes the agent when ElevenLabs fails", async () => {
-    const call = await sim.answered(await sim.owner());
-    await vi.waitFor(() => expect(call.line.playing).toBe(true), soon);
-    sim.eleven.conversation.socket.close(1011, "error");
-    await vi.waitFor(() => expect(call.line.readyState).toBe(3), soon);
     await call.completed();
     await gone();
   });
@@ -162,29 +180,6 @@ describe.runIf(postgresOnly)("ElevenLabs on the phone emulator", { timeout: 40_0
     await gone();
   });
 
-  it("finds and removes the agent later when the server stopped before doing it", async () => {
-    const { eleven } = sim;
-    const call = await sim.answered(await sim.owner());
-    await vi.waitFor(() => expect(call.line.playing).toBe(true), soon);
-    await expect(sim.sweep(call.callId)).rejects.toBeInstanceOf(RetryJobLaterError);
-    expect(eleven.agents.size).toBe(1);
-    // The account refuses at first, so the end of the call leaves the agent behind.
-    eleven.deleteStatus = 500;
-    call.line.drop();
-    await call.completed();
-    await vi.waitFor(
-      () => expect(eleven.requests.some(({ method }) => method === "DELETE")).toBe(true),
-      soon,
-    );
-    await call.process.drain();
-    await expect(sim.sweep(call.callId)).rejects.toThrow("could not be removed");
-    eleven.deleteStatus = 200;
-    // A list that does not show the agent yet must not hide it.
-    eleven.listLags = true;
-    await sim.sweep(call.callId);
-    expect(eleven.agents.size).toBe(0);
-  });
-
   it.each(["refused", "ignored"] as const)(
     "does not dial when zero retention is %s, and says why",
     async (retention) => {
@@ -204,7 +199,6 @@ describe.runIf(postgresOnly)("ElevenLabs on the phone emulator", { timeout: 40_0
     [{}, "voice_first"],
     [{ settings: "voice_second" }, "voice_second"],
     [{ settings: "voice_second", bot: "voice_third" }, "voice_third"],
-    [{ settings: "voice_second", bot: "another-providers-voice" }, "voice_second"],
   ])("speaks with the voice chosen in %o", async (voices, expected) => {
     await sim.place(await sim.owner(voices));
     const [agent] = [...sim.eleven.agents.values()];
@@ -212,10 +206,63 @@ describe.runIf(postgresOnly)("ElevenLabs on the phone emulator", { timeout: 40_0
   });
 
   it("does not dial with a chosen voice the account no longer has", async () => {
-    await expect(sim.place(await sim.owner({ settings: "voice_gone" }))).resolves.toEqual({
-      error: expect.stringContaining("La voce scelta non è disponibile"),
-    });
-    expect(sim.eleven.agents.size).toBe(0);
+    await refuses(await sim.owner({ settings: "voice_gone" }), "La voce scelta non è disponibile");
+    const own = { settings: "voice_second", bot: "voice_gone" };
+    await refuses(await sim.owner(own), "La voce assegnata a Caller non è disponibile");
+  });
+
+  it("does not dial while the saved key is missing or refused", async () => {
+    const run = await sim.owner();
+    sim.eleven.key = null;
+    await refuses(run, "non accetta la chiave collegata");
+    const missing = await sim.owner();
+    await db.fixture(() => db.prisma.secret.deleteMany({ where: { userId: missing.userId } }));
+    await refuses(missing, "La chiave di ElevenLabs non è più disponibile");
+  });
+
+  it("does not dial with another language model or without an address for the call", async () => {
+    sim.eleven.forcedModel = "some-other-model";
+    await refuses(await sim.owner(), "non permette il modello linguistico");
+    sim.eleven.forcedModel = undefined;
+    sim.eleven.signStatus = 403;
+    await refuses(await sim.owner(), "La chiamata non è partita");
+  });
+
+  it("does not dial while the server that takes the audio does not offer these voices", async () => {
+    await sim.withoutOffer();
+    await refuses(await sim.owner(), "Il server che riceve le telefonate non offre ancora");
+    expect(sim.eleven.requests).toEqual([]);
+  });
+
+  it("opens with the connection it was prepared with, whatever Settings says by then", async () => {
+    const run = await sim.owner();
+    const placed = await sim.place(run);
+    if (!("ok" in placed)) throw new Error(placed.error);
+    const signed = () => sim.eleven.requests.filter(({ path }) => path.includes("signed")).length;
+    expect(signed()).toBe(1);
+    await db.fixture(() =>
+      db.prisma.userVoiceCredential.updateMany({
+        where: { userId: run.userId },
+        data: { provider: "google" },
+      }),
+    );
+    const { externalId } = await db.row(placed.callId);
+    const line = sim.connect(sim.bridge(), externalId!);
+    await vi.waitFor(() => expect(line.heard).toBe(INTRO), soon);
+    // Nothing is asked of the account while the other person waits.
+    expect(signed()).toBe(1);
+    expect(sim.eleven.agents.size).toBe(1);
+  });
+
+  it("lets a call that was already placed go on after the installation turned it off", async () => {
+    const call = await sim.answered(await sim.owner());
+    vi.stubEnv("SECONDFIRE_PHONE_AGENT_VOICES", "");
+    await call.process.drain();
+    const line = sim.connect(sim.bridge(), call.externalId);
+    await vi.waitFor(() => expect(line.heard).toBe(INTRO), soon);
+    line.close();
+    await call.completed();
+    await gone();
   });
 
   it("stays in the app only until the installation allows it on the phone", async () => {

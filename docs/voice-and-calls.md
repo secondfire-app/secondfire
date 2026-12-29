@@ -61,7 +61,8 @@ automatically. GPT Live (including ChatGPT), Gemini Live Duplex 1 and ElevenLabs
 calls only. Change providers if you use ElevenLabs, unless the operator
 [allows it on the phone](./self-host-phone-calls.md#calls-with-an-elevenlabs-voice). The server checks before approval and again
 when opening the voice session. If the call moves to another server process, it uses your latest
-selection. An incompatible selection ends the call and the call card explains why.
+selection. An incompatible selection ends the call and the call card explains why. An ElevenLabs
+call keeps the connection it was prepared with.
 
 Voice settings apply to every [space](./spaces.md). A space can customize them in its settings.
 

@@ -25,6 +25,8 @@ const fields = new Set([
   "language",
   "first_message",
   "prompt",
+  "llm",
+  "backup_llm_config",
   "asr",
   "user_input_audio_format",
   "tts",
@@ -163,6 +165,15 @@ export function isElevenAgentId(id: unknown): id is string {
 
 /** True once the account no longer has the agent. */
 export async function deleteElevenAgent(apiKey: string, id: string, signal: AbortSignal) {
+  return (await removeElevenAgent(apiKey, id, signal)) === "removed";
+}
+
+/** `denied` when the key no longer opens the account, so asking again cannot help. */
+export async function removeElevenAgent(
+  apiKey: string,
+  id: string,
+  signal: AbortSignal,
+): Promise<"removed" | "denied" | "failed"> {
   try {
     const response = await fetch(`${API}/agents/${id}`, {
       method: "DELETE",
@@ -171,15 +182,27 @@ export async function deleteElevenAgent(apiKey: string, id: string, signal: Abor
       signal,
     });
     await response.body?.cancel();
-    return response.ok || response.status === 404;
+    if (response.ok || response.status === 404) return "removed";
+    return response.status === 401 || response.status === 403 ? "denied" : "failed";
   } catch {
     // A transport failure can contain credentials. Never forward the original error.
-    return false;
+    return "failed";
   }
 }
 
 export function signedUrlPath(agentId: string) {
   return `/conversation/get-signed-url?agent_id=${agentId}`;
+}
+
+/** WebSocket close codes and HTTP statuses. Anything else a service sends is never written down. */
+export function knownErrorCode(code: unknown) {
+  const known =
+    typeof code === "number" &&
+    Number.isInteger(code) &&
+    ((code >= 400 && code < 600) ||
+      (code >= 1_000 && code < 1_016) ||
+      (code >= 3_000 && code < 5_000));
+  return known ? code : undefined;
 }
 
 /** Accepts only the agent's own conversation address, so audio cannot be sent elsewhere. */

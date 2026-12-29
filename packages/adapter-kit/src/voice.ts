@@ -121,6 +121,8 @@ export type RealtimeVoiceEvent =
    * `toolResult`. It follows the `transcript` of those words, when there were any.
    */
   | { type: "delegation"; callId: string }
+  /** The model chose to say nothing this turn. */
+  | { type: "turn_skipped" } // SECONDFIRE: phone-agent-voices
   /**
    * The session ended; `error` says why when it was not closed on purpose, and `renewable` that a
    * new session, told what was said so far in `delegation.context`, can go on with the call.
@@ -132,6 +134,22 @@ export type RealtimeVoiceEvent =
    */
   | { type: "time_limit"; endsAt?: string };
 
+// SECONDFIRE: phone-agent-voices
+export interface PhoneAgentSession {
+  id: string;
+  provider: string;
+  apiKey: string;
+  language: string;
+  /** Where its conversation opens, when that was asked for before dialing. */
+  address?: { url: string; expiresAt: number };
+  /**
+   * Said word for word as the line opens. Nothing else is heard or done until the session's
+   * `played` confirms it. `required` are the parts it cannot do without, and `heard` what the
+   * other person said to an introduction that was never finished.
+   */
+  opening?: { text: string; required: string[]; heard?: string[] };
+}
+
 export interface RealtimeVoiceSessionRequest {
   // SECONDFIRE: live-speed
   cacheWait?: (
@@ -142,12 +160,8 @@ export interface RealtimeVoiceSessionRequest {
   ) => Promise<string | undefined>;
   botName?: string; // SECONDFIRE: continuous-voice
   // SECONDFIRE: phone-agent-voices
-  /** The agent stored for this phone call. `opening` is said word for word as the line opens. */
-  phoneAgent?: {
-    id: string;
-    language: string;
-    opening?: { text: string; notice: string };
-  };
+  /** The agent stored for this phone call, and the connection it was made with. */
+  phoneAgent?: PhoneAgentSession;
   apiKey: string;
   /** Without one, the adapter uses its default realtime model. */
   model?: string;
@@ -180,8 +194,11 @@ export interface RealtimeVoiceSessionRequest {
 export interface RealtimeVoiceSession {
   readonly waitClip?: Promise<string | undefined>; // SECONDFIRE: live-speed
   readonly stopWorkOnEnd?: boolean; // SECONDFIRE: continuous-voice
+  // SECONDFIRE: phone-agent-voices
   /** It says nothing until a pending tool call is answered. */
-  readonly quietDuringTools?: boolean; // SECONDFIRE: phone-agent-voices
+  readonly quietDuringTools?: boolean;
+  /** The line has played this whole line of the agent's to the other person. */
+  played?(text: string): void;
   // SECONDFIRE: call-answer
   /** Nothing but the one answer to a tool call makes it speak. */
   readonly speaksOncePerCall?: boolean;
