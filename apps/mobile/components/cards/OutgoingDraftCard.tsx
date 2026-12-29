@@ -1,23 +1,18 @@
-import { MenuView } from "@expo/ui/community/menu";
 import { useLingui } from "@lingui/react/macro";
+import { useStateFrom } from "@secondfire/chat-ui/state-from"; // SECONDFIRE: reversing-marks
 import type { MessageBlock } from "@secondfire/contracts";
 import {
   isValidOutgoingDraftValues,
   outgoingDraftAnswer,
   outgoingDraftPresentation,
 } from "@secondfire/contracts";
-import {
-  askHasReversingMarks,
-  hasReversingMarks,
-  reversingMarksWarning,
-  showReversingMarks,
-} from "@secondfire/core"; // SECONDFIRE: reversing-marks // SECONDFIRE: reversing-marks
+import { askHasReversingMarks, hasReversingMarks, showReversingMarks } from "@secondfire/core"; // SECONDFIRE: reversing-marks
 import { typeScale } from "@secondfire/ui-tokens";
-import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
 import type { MobileArtifactTarget } from "../../lib/artifacts/artifact-open";
-import { useMobileTokens, useResolvedAppearance } from "../../lib/native/native";
+// SECONDFIRE: reversing-marks
+import { useMobileTokens } from "../../lib/native/native";
 import { openExternalUrl } from "../../lib/platform/open-url";
 import { useSave } from "../../lib/query/query";
 import { useThreadReadOnly } from "../../lib/thread/thread-read-only";
@@ -42,11 +37,11 @@ export function OutgoingDraftCard({
   const draft = block.outgoingDraft!;
   // SECONDFIRE: reversing-marks
   const initial: Partial<Record<"to" | "cc" | "bcc" | "subject" | "body", string>> = draft.values;
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
   const tokens = useMobileTokens();
-  const appearance = useResolvedAppearance();
   const readOnly = useThreadReadOnly();
-  const [values, setValues] = useState(draft.values);
+  // SECONDFIRE: reversing-marks
+  const [values, setValues] = useStateFrom(draft.values, () => draft.values);
   const answer = useSave({
     save: (input: { runId: string; answer: string }, send) =>
       send("threads/answer", { ...target, messageId, ...input }),
@@ -102,36 +97,7 @@ export function OutgoingDraftCard({
               color={tokens.mutedForeground}
             />
           </Pressable>
-        ) : open && runId && hasAlways ? (
-          <View style={styles.menuWrap}>
-            <MenuView
-              // A native menu opens away from the card.
-              // SECONDFIRE: reversing-marks
-              title={marked ? reversingMarksWarning(i18n.locale) : undefined}
-              actions={[{ id: "always", title: t`Allow recipients for this bot` }]}
-              colorScheme={appearance}
-              onPressAction={({ nativeEvent }) => {
-                if (nativeEvent.event === "always" && valid && !answer.pending) {
-                  answer.run({ runId, answer: outgoingDraftAnswer(values, { always: true }) });
-                }
-              }}
-            >
-              <View
-                accessible
-                accessibilityRole="button"
-                accessibilityLabel={t`More approval options`}
-                accessibilityHint={marked ? reversingMarksWarning(i18n.locale) : undefined} // SECONDFIRE: reversing-marks
-                style={styles.menuButton}
-              >
-                <NativeSymbol
-                  ios="ellipsis"
-                  android="ellipsis-horizontal"
-                  size={18}
-                  color={tokens.mutedForeground}
-                />
-              </View>
-            </MenuView>
-          </View>
+          // SECONDFIRE: reversing-marks
         ) : null}
       </View>
       {open && block.detail ? (
@@ -303,6 +269,18 @@ export function OutgoingDraftCard({
             disabled={answer.pending}
             onPress={() => answer.run({ runId, answer: "deny" })}
           />
+          {/* A standing answer too comes after what it approves. */}
+          {/* SECONDFIRE: reversing-marks */}
+          {hasAlways ? (
+            <NativeActionButton
+              label={t`Allow recipients for this bot`}
+              prominence="secondary"
+              disabled={answer.pending || !valid}
+              onPress={() =>
+                answer.run({ runId, answer: outgoingDraftAnswer(values, { always: true }) })
+              }
+            />
+          ) : null}
         </ThreadCardActions>
       ) : (
         <Text style={caption}>
@@ -328,15 +306,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 6 },
   headerLabel: { fontWeight: "500" },
   replyLink: { marginStart: "auto", flexDirection: "row", alignItems: "center", gap: 3 },
-  menuWrap: { marginStart: "auto" },
-  menuButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    minWidth: 36,
-    minHeight: 36,
-    marginVertical: -10,
-    marginEnd: -10,
-  },
+  // SECONDFIRE: reversing-marks
   pressed: { opacity: 0.6 },
   warning: { ...typeScale.secondary, borderStartWidth: 2, paddingStart: 10 },
   input: { padding: 0 },

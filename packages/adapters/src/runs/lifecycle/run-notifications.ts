@@ -584,7 +584,11 @@ export function notificationChat(
 
 // SECONDFIRE: reversing-marks
 const keptPreview = (text: string) =>
-  keepMarksSign(text, truncatePlainText(text, COMPLETION_NOTIFICATION_MAX_CHARS));
+  keepMarksSign(
+    text,
+    truncatePlainText(text, COMPLETION_NOTIFICATION_MAX_CHARS),
+    COMPLETION_NOTIFICATION_MAX_CHARS,
+  );
 
 /** Start the live broadcast alongside phone delivery. A failed broadcast needs desktop push. */
 export async function publishChatAlert(

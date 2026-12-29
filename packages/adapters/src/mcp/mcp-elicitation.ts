@@ -33,7 +33,10 @@ function plain(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
   // biome-ignore lint/suspicious/noControlCharactersInRegex: stripping them is the point
   const text = value.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").replace(/[ \t]+/g, " ");
-  return text.trim().slice(0, max);
+  const trimmed = text.trim();
+  // One cut for every bounded word of the form.
+  // SECONDFIRE: reversing-marks
+  return keepMarksSign(trimmed, trimmed, max);
 }
 
 type FormParams = {
@@ -71,12 +74,7 @@ export function toolQuestionFromElicitation(
   return {
     // The integration's name reaches the bot's history: one line, whatever it was named.
     source: plain(source, 200).replace(/\s+/g, " "),
-    // The cut must not lose the warning.
-    // SECONDFIRE: reversing-marks
-    message: keepMarksSign(
-      plain(params.message, Number.MAX_SAFE_INTEGER),
-      plain(params.message, TOOL_QUESTION_MESSAGE_MAX),
-    ),
+    message: plain(params.message, TOOL_QUESTION_MESSAGE_MAX),
     fields,
   };
 }

@@ -479,6 +479,7 @@ function MobileDashboardCard({
       <ReversingMarksNotice show={markdownAskHasMarks(item.block)} />
       <AskTitle
         block={block}
+        marked={markdownAskHasMarks(item.block)} // SECONDFIRE: reversing-marks
         muted={block.status === "answered"}
         textProps={{ accessibilityRole: "header" }}
         onAnswer={canAnswer ? (answer) => onAnswerAsk(answer) : undefined}

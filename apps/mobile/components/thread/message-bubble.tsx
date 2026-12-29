@@ -591,6 +591,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
                 {!summary && askBlock.text ? (
                   <AskTitle
                     block={askBlock}
+                    marked={marked} // SECONDFIRE: reversing-marks
                     muted={answeredQuestion}
                     textProps={actionProps}
                     onAnswer={

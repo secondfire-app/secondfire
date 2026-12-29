@@ -2,6 +2,7 @@ import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 // SECONDFIRE: reversing-marks
 import { markdownAskHasMarks, readableMarkdownAsk } from "@secondfire/chat-ui/marks-markdown";
+import { useStateFrom } from "@secondfire/chat-ui/state-from"; // SECONDFIRE: reversing-marks
 import { majorityDirection } from "@secondfire/chat-ui/text-direction";
 import { ChatMarkdown } from "@secondfire/chat-ui/web";
 import type { AskReceipt, CardAnswer, LoginFieldInput, ThreadMessage } from "@secondfire/contracts";
@@ -252,11 +253,19 @@ function PromptAskCard({
   const block = readableMarkdownAsk(freefallPreview(rawBlock)); // SECONDFIRE: reversing-marks
   const { t } = useLingui();
   const [expanded, setExpanded] = useState(false);
-  const email = block.emailEnvelope ? emailApprovalContent(block.detail ?? "", expanded) : null;
   const [editing, setEditing] = useState(false);
-  const [answer, setAnswer] = useState(block.instructionUpdate?.after ?? "");
+  // SECONDFIRE: reversing-marks
+  const [answer, setAnswer] = useStateFrom(
+    block.instructionUpdate?.after,
+    () => block.instructionUpdate?.after ?? "",
+  );
   // SECONDFIRE: reversing-marks
   const marked = markdownAskHasMarks(freefallPreview(rawBlock)) || hasReversingMarks(answer);
+  // A warned card hides none of its text behind a button.
+  // SECONDFIRE: reversing-marks
+  const email = block.emailEnvelope
+    ? emailApprovalContent(block.detail ?? "", expanded || marked)
+    : null;
   const [customOpen, setCustomOpen] = useState(false);
   const [customDraft, setCustomDraft] = useState("");
   const [acceptedAnswer, setAcceptedAnswer] = useState<CardAnswer["answer"]>();
@@ -593,7 +602,8 @@ function PromptAskCard({
             <div dir="auto" className="whitespace-pre-wrap break-words leading-relaxed">
               {email?.body}
             </div>
-            {email?.long ? (
+            {/* SECONDFIRE: reversing-marks */}
+            {email?.long && !marked ? (
               <Button
                 variant="link"
                 size="sm"
@@ -615,7 +625,8 @@ function PromptAskCard({
           <div className="break-all font-mono text-body-sm leading-[1.5] text-muted-foreground">
             {collapsibleDetail.lead}
           </div>
-          <Collapsible>
+          {/* SECONDFIRE: reversing-marks */}
+          <Collapsible defaultOpen={marked}>
             <CollapsibleTrigger className="group flex min-h-6 w-fit cursor-pointer items-center gap-1 rounded-md py-0.5 pe-1.5 text-label font-medium text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
               <ChevronRight
                 aria-hidden
@@ -634,6 +645,7 @@ function PromptAskCard({
                 markdown={false}
                 compact={false}
                 variant="site-detail"
+                neverCollapse={marked} // SECONDFIRE: reversing-marks
                 omitTestId
               />
             </CollapsibleContent>
@@ -647,7 +659,7 @@ function PromptAskCard({
           detailFormat={block.detailFormat}
           markdown={askDetailIsMarkdown(block)}
           compact={compactDetail}
-          neverCollapse={Boolean(block.computerProposal)}
+          neverCollapse={Boolean(block.computerProposal) || marked} // SECONDFIRE: reversing-marks
         />
       ) : null}
       {/* SECONDFIRE: look */}

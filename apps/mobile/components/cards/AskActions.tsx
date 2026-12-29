@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { useStateFrom } from "@secondfire/chat-ui/state-from"; // SECONDFIRE: reversing-marks
 import type { CardAnswer } from "@secondfire/contracts";
 import { BOT_INSTRUCTIONS_MAX_LENGTH } from "@secondfire/contracts";
 import {
@@ -71,7 +72,8 @@ export function AskActions({
   const tokens = useMobileTokens();
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(instructions ?? "");
+  // SECONDFIRE: reversing-marks
+  const [draft, setDraft] = useStateFrom(instructions, () => instructions ?? "");
   const [customOpen, setCustomOpen] = useState(false);
   const [customDraft, setCustomDraft] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
@@ -179,6 +181,8 @@ export function AskActions({
               />
             );
           const label =
+            // SECONDFIRE: reversing-marks
+            (action.id === "always" && emailEnvelope && t`Allow recipients for this bot`) ||
             (action.id === "allow" && loginConfirm) || // SECONDFIRE: freefall-engine
             (routineUpdate && routineApprovalActionLabel(action.id)) ||
             askActionLabel(action, { approval, site, computerProposal }); // SECONDFIRE: command-lab

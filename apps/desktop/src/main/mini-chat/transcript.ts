@@ -4,6 +4,10 @@ import { isAttachmentImageMimeType, visibleTranscriptBlock } from "@secondfire/c
 import {
   activeThreadRuns,
   channelMessageSender,
+  // SECONDFIRE: reversing-marks
+  hasDrawnCode,
+  // SECONDFIRE: reversing-marks
+  hasReversingMarks,
   isComposingProgress,
   isDurableMessage,
   isLiveMessage,
@@ -44,7 +48,13 @@ function miniRow(message: ThreadMessage, userId: string): Row | undefined {
       // SECONDFIRE: reversing-marks
       if (block.text)
         lines.push(
-          block.kind === "ask" ? readablePreview({ title: "", body: block.text }).body : block.text,
+          block.kind === "ask"
+            ? // A code the server drew warns like the mark it stands for.
+              readablePreview(
+                { title: "", body: block.text },
+                hasReversingMarks(block.text) || hasDrawnCode(block.text),
+              ).body
+            : block.text,
         );
     } else if (block.kind === "feedback_receipt") {
       lines.push(block.description);

@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useStateFrom } from "@secondfire/chat-ui/state-from"; // SECONDFIRE: reversing-marks
 import type { MessageBlock } from "@secondfire/contracts";
 import {
   isValidOutgoingDraftValues,
@@ -9,17 +10,14 @@ import { askHasReversingMarks, hasReversingMarks, showReversingMarks } from "@se
 import {
   Button,
   buttonVariants,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
   Input,
   Label,
   Textarea,
   toast,
   writeClipboard,
 } from "@secondfire/ui-web";
-import { ArrowUpRight, Copy, Globe, Mail, MessageSquare, MoreHorizontal } from "lucide-react";
+// SECONDFIRE: reversing-marks
+import { ArrowUpRight, Copy, Globe, Mail, MessageSquare } from "lucide-react";
 import { useId, useState } from "react";
 import { useSave } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
@@ -44,7 +42,8 @@ export function OutgoingDraftCard({
   const { t } = useLingui();
   const id = useId();
   const source = showReversingMarks(draft.source); // SECONDFIRE: reversing-marks
-  const [values, setValues] = useState(draft.values);
+  // SECONDFIRE: reversing-marks
+  const [values, setValues] = useStateFrom(draft.values, () => draft.values);
   const answer = useSave({ save: onAnswer });
   const { status, open, shown, isEmail, isPost, isReply, showCc, showBcc, hasAlways } =
     outgoingDraftPresentation(
@@ -100,30 +99,7 @@ export function OutgoingDraftCard({
               <Trans>View post</Trans>
               <ArrowUpRight aria-hidden="true" className="size-3.5" />
             </a>
-          ) : open && hasAlways ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                aria-label={t`More approval options`}
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="-me-2 -my-1 shrink-0 text-muted-foreground"
-                    disabled={answer.pending}
-                  />
-                }
-              >
-                <MoreHorizontal aria-hidden="true" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  disabled={answer.pending || !valid}
-                  onClick={() => answer.run(outgoingDraftAnswer(values, { always: true }))}
-                >
-                  <Trans>Allow recipients for this bot</Trans>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            // SECONDFIRE: reversing-marks
           ) : null
         }
       />
@@ -329,6 +305,18 @@ export function OutgoingDraftCard({
           >
             <Trans>Discard</Trans>
           </Button>
+          {/* A standing answer too comes after what it approves. */}
+          {/* SECONDFIRE: reversing-marks */}
+          {hasAlways ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={answer.pending || !valid}
+              onClick={() => answer.run(outgoingDraftAnswer(values, { always: true }))}
+            >
+              <Trans>Allow recipients for this bot</Trans>
+            </Button>
+          ) : null}
           {isEmail ? (
             <Button
               type="button"

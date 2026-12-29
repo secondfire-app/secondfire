@@ -15,7 +15,6 @@ describe("marks written as character references", () => {
     "# Open &#X0202E;fdp.exe",
     "**a `b` &#x2066;c**",
     "[Open &#x202e;fdp](https://example.com/a)",
-    "[Open](https://example.com/&#x202e;fdp)",
     "` unmatched &#x202e;",
   ])("never reach the screen as characters: %s", (source) => {
     const html = render(readableMarkdownAsk(ask(source)).text);
@@ -31,4 +30,15 @@ describe("marks written as character references", () => {
       expect(render(source)).not.toContain(RLO);
     },
   );
+});
+
+it.each([
+  "[Open](https://example.com/&#x202e;fdp)",
+  '![Chart](https://example.com/&#8238;.png "title")',
+  "<https://example.com/&#x202e;>",
+  "[Open][ref]\n\n[ref]: https://example.com/&#x202e;",
+])("leaves a link going where it went: %s", (source) => {
+  const shown = readableMarkdownAsk(ask(source)).text;
+  expect(shown).toBe(source);
+  expect(render(shown)).toBe(render(source));
 });

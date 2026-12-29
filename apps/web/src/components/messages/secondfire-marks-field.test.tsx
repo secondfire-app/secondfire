@@ -2,12 +2,14 @@
 
 import { i18n } from "@lingui/core";
 import type { MessageBlock } from "@secondfire/contracts";
+import { showReversingMarks } from "@secondfire/core";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 
 const sent = vi.hoisted(() => [] as string[]);
+const saved = vi.hoisted(() => [] as unknown[]);
 vi.mock("@secondfire/chat-ui/web", () => ({
   ChatMarkdown: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   useLinkFavicon: () => ({ icon: null, unusable: () => undefined }),
@@ -16,7 +18,10 @@ vi.mock("../../lib/query/query", () => ({
   useSave: ({ save }: { save: (input: never, rpc: unknown) => unknown }) => ({
     pending: false,
     error: null,
-    run: (input: never) => void save(input, {}),
+    run: (input: never) => {
+      saved.push(input);
+      void save(input, { threads: { answerToolQuestion: async () => undefined } });
+    },
   }),
 }));
 
@@ -64,12 +69,13 @@ const clean = {
   subject: "Invoice",
   body: "See",
 };
-const draft = (values: typeof clean) => (
+const draft = (values: typeof clean, always = false) => (
   <OutgoingDraftCard
     block={{
       kind: "ask",
       text: "Mail",
       status: "pending",
+      actions: always ? [{ id: "always", label: "Allow recipients for this bot" }] : undefined,
       outgoingDraft: {
         source: "Mail",
         values,
@@ -254,4 +260,142 @@ it.each(["ask", "secret"])("draws a mark written as a reference on a %s card", a
   );
   await vi.waitFor(() => expect(container.textContent).toContain(`Open ${LITERAL}fdp.exe?`));
   expect(container.querySelector('[data-testid="reversing-marks-notice"]')).not.toBeNull();
+});
+
+const emailAsk = (detail: string): Extract<MessageBlock, { kind: "ask" }> => ({
+  kind: "ask",
+  text: "Send email?",
+  status: "pending",
+  approvalEffectId: "effect-1",
+  detail,
+  emailEnvelope: {
+    to: Array.from({ length: 30 }, (_, at) => `person${at}@example.com`),
+    cc: ["last@example.com"],
+  },
+  actions: [
+    { id: "allow", label: "Allow once" },
+    { id: "always", label: "Allow recipients for this bot" },
+    { id: "deny", label: "Deny" },
+  ],
+});
+const ask = (block: Extract<MessageBlock, { kind: "ask" }>) => (
+  <AskCard block={block} {...props} onAnswer={async (a) => void sent.push(String(a))} />
+);
+const follows = (before: string, control: Element) =>
+  Boolean(
+    [...container.querySelectorAll("*")]
+      .find((node) => !node.childElementCount && node.textContent?.includes(before))!
+      .compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+const standing = () =>
+  [...container.querySelectorAll("button")].filter((b) =>
+    /always|recipients/i.test(b.textContent!),
+  );
+
+it("puts a standing answer after a long list of recipients", async () => {
+  await render(ask(emailAsk("Invoice\n\nSee")));
+  expect(standing()).toHaveLength(1);
+  expect(follows("last@example.com", standing()[0]!)).toBe(true);
+  expect(follows("See", standing()[0]!)).toBe(true);
+});
+
+it("puts a draft's standing answer after its fields, sending what they show", async () => {
+  await render(draft(clean, true));
+  const [button] = standing();
+  expect(fields().at(-1)!.compareDocumentPosition(button!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  await put(fields()[0]!, "Changed");
+  await act(async () => button!.click());
+  expect(sentValues().subject).toBe("Changed");
+});
+
+it("hides none of a warned card's text behind a button", async () => {
+  const end = "the very end";
+  await render(ask(emailAsk(`Invoice\n\n${"line\n".repeat(60)}${LITERAL} ${end}`)));
+  expect(container.textContent).toContain(end);
+  expect(buttons("Show more")).toHaveLength(0);
+  const { emailEnvelope, ...plain } = emailAsk(`${"line\n".repeat(60)}${LITERAL} ${end}`);
+  await render(ask({ ...plain, detailFormat: "text" }));
+  expect(container.textContent).toContain(end);
+  expect(buttons("Show all")).toHaveLength(0);
+});
+
+const toolForm = (value: string) => (
+  <ToolQuestionCard
+    messageId="m"
+    target={{ botId: "b" }}
+    canAnswer
+    block={
+      {
+        kind: "tool_question",
+        status: "pending",
+        expiresAt: "2030-01-01T00:00:00Z",
+        question: {
+          source: "Tool",
+          message: "Which file?",
+          fields: [{ name: "file", label: "File", type: "text", required: true, default: value }],
+        },
+      } as Extract<MessageBlock, { kind: "tool_question" }>
+    }
+  />
+);
+const instructions = (after: string): Extract<MessageBlock, { kind: "ask" }> => ({
+  kind: "ask",
+  text: "Update instructions?",
+  status: "pending",
+  approvalEffectId: "effect-1",
+  instructionUpdate: { botId: "bot-1", before: "Be", after, reason: "r" },
+  actions: [{ id: "allow", label: "Allow once" }],
+});
+
+it.each([
+  ["a draft", (value: string) => draft({ ...clean, subject: value }), async () => undefined],
+  ["a tool form", toolForm, async () => undefined],
+  ["instructions", (value: string) => ask(instructions(value)), () => press("Edit")],
+])(
+  "starts again when %s is replaced while open, and keeps typing otherwise",
+  async (_, card, open) => {
+    await render(card("first"));
+    await open();
+    const field = () => fields()[0]!;
+    await put(field(), "typed");
+    await render(card("first"));
+    expect(field().value).toBe("typed");
+    await render(card(`second${RLO}`));
+    expect(field().value).toBe(`second${LITERAL}`);
+    expect(field().readOnly).toBe(true);
+  },
+);
+
+// One rule over every kind of request: what is read, in a field or on the card, is what leaves.
+const mail = `Report ${RLO}fdp.exe`;
+it.each([
+  {
+    kind: "a draft",
+    card: () => draft({ ...clean, subject: mail }),
+    steps: ["Send"],
+    shown: () => fields()[0]!.value,
+    left: () => sentValues().subject,
+  },
+  {
+    kind: "a tool form",
+    card: () => toolForm(mail),
+    steps: ["Accept"],
+    shown: () => fields()[0]!.value,
+    left: () => (saved[0] as { values: { file: string } }).values.file,
+  },
+  {
+    kind: "instructions",
+    card: () => ask(instructions(mail)),
+    steps: ["Edit", "Apply"],
+    shown: () => fields()[0]!.value,
+    left: () => JSON.parse(sent[0]!).instructions,
+  },
+])("shows what leaves for $kind", async ({ card, steps, shown, left }) => {
+  saved.length = 0;
+  await render(card());
+  for (const step of steps.slice(0, -1)) await press(step);
+  const read = shown();
+  await press(steps.at(-1)!);
+  expect(left()).toBe(mail);
+  expect(read).toBe(showReversingMarks(left()));
 });

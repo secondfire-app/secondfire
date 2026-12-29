@@ -29,9 +29,16 @@ export function editMarkedField(stored: string, incoming: string) {
   return { value, removed: value !== incoming };
 }
 
+// A mark only in the value would be chosen unread, so its code goes beside the label.
+function choiceLabel({ label, value }: { label: string; value?: string }): string {
+  return value && hasReversingMarks(value) && !hasReversingMarks(label)
+    ? `${label} (${showReversingMarks(value)})`
+    : showReversingMarks(label);
+}
+
 /** A form field as it reads. Values, the choices' included, stay as sent. */
 export function readableQuestionField<
-  F extends { label: string; description?: string; options?: { label: string }[] },
+  F extends { label: string; description?: string; options?: { label: string; value?: string }[] },
 >(field: F): F {
   return {
     ...field,
@@ -40,17 +47,28 @@ export function readableQuestionField<
     ...(field.options && {
       options: field.options.map((option) => ({
         ...option,
-        label: showReversingMarks(option.label),
+        label: choiceLabel(option),
       })),
     }),
   };
 }
 
-/** A shortened copy still shows that the part left out held a mark. */
-export function keepMarksSign(full: string, cut: string): string {
+/**
+ * `cut`, a shortening of `full`, in at most `max` characters. A code or a surrogate pair is never
+ * split, and when every mark was left out one is appended, so the reader is still warned.
+ */
+export function keepMarksSign(full: string, cut: string, max: number): string {
+  const whole = (end: number) => cutWholeMarks(cut, end).replace(/[\uD800-\uDBFF]$/, "");
   const mark = full.match(REVERSING)?.[0];
+  const head = whole(max);
+  if (!mark || hasReversingMarks(head)) return head;
   // The closing mark keeps the sign from reversing anything itself.
-  return mark && !hasReversingMarks(cut) ? `${cut}${mark}\u202C` : cut;
+  return `${whole(max - 2)}${mark}\u202C`;
+}
+
+/** Whether a text holds a code the server drew for a mark. */
+export function hasDrawnCode(text: string): boolean {
+  return DRAWN.test(text);
 }
 
 /** Whether a value holds a mark itself. A code written as text is only text. */
@@ -67,7 +85,7 @@ function hasDrawnMarks(value: unknown): boolean {
   const { approvalEffectId, text, detail } = value as Record<string, unknown>;
   if (
     approvalEffectId &&
-    [text, detail].some((part) => typeof part === "string" && DRAWN.test(part))
+    [text, detail].some((part) => typeof part === "string" && hasDrawnCode(part))
   )
     return true;
   return Object.values(value).some(hasDrawnMarks);

@@ -10,6 +10,14 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import type { ToolAsk } from "@secondfire/adapter-kit";
 import type { ToolQuestion, ToolQuestionAnswer } from "@secondfire/contracts";
+// SECONDFIRE: reversing-marks
+import {
+  checkToolQuestionValues,
+  TOOL_QUESTION_DESCRIPTION_MAX,
+  TOOL_QUESTION_LABEL_MAX,
+  TOOL_QUESTION_MESSAGE_MAX,
+  ToolQuestionSchema,
+} from "@secondfire/contracts";
 import { deferred } from "@secondfire/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -113,6 +121,36 @@ it("keeps the sign of a mark that shortening a question leaves out", () => {
   });
   expect(question?.message).toMatch(/\u202E\u202C$/);
 });
+
+// SECONDFIRE: reversing-marks
+it.each([-3, -2, -1, 0, 1, 2])(
+  "writes a form the answer path can read back, with a mark %i from each limit",
+  (offset) => {
+    const long = (max: number) => `${"a".repeat(max + offset)}\u202Efdp.exe`;
+    const paired = `${"a".repeat(TOOL_QUESTION_LABEL_MAX - 3)}😀\u202E`;
+    const question = toolQuestionFromElicitation("Tool", {
+      message: long(TOOL_QUESTION_MESSAGE_MAX),
+      requestedSchema: {
+        properties: {
+          file: {
+            type: "string",
+            title: long(TOOL_QUESTION_LABEL_MAX),
+            description: long(TOOL_QUESTION_DESCRIPTION_MAX),
+          },
+          kind: { type: "string", title: paired, enum: ["a"], enumNames: [long(120)] },
+        },
+      },
+    });
+    const read = ToolQuestionSchema.parse(question);
+    const [file, kind] = read.fields;
+    const words = [read.message, file!.label, file!.description!, kind!.label];
+    for (const word of [...words, kind!.type === "choice" ? kind!.options[0]!.label : ""]) {
+      expect(word).toContain("\u202E");
+      expect(() => encodeURIComponent(word)).not.toThrow();
+    }
+    expect(checkToolQuestionValues(read.fields, { kind: "a" }).ok).toBe(true);
+  },
+);
 
 describe("MCP elicitation", () => {
   const servers: Array<ReturnType<typeof gateway>> = [];

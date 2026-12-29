@@ -17,6 +17,7 @@
     "./in-person-meeting": "./src/in-person-meeting.ts",
     "./mermaid": "./src/mermaid.ts",
     "./marks-markdown": "./src/secondfire/marks-markdown.ts",
+    "./state-from": "./src/secondfire/use-state-from.ts",
     "./model-discovery": "./src/use-compatible-model-discovery.ts",
     "./native": "./src/markdown.native.tsx",
     "./tool-question": "./src/use-tool-question.ts",

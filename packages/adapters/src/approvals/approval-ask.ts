@@ -93,7 +93,9 @@ export type ApprovalCardOptions = {
 };
 
 // A typed `\u{` shows its backslash as a marker too, so input cannot pass for a marked character.
-const markCardText = (text: string) => markHiddenCharacters(text.replace(/\\(?=u\{)/g, "\\u{5c}"));
+// SECONDFIRE: reversing-marks
+export const markCardText = (text: string) =>
+  markHiddenCharacters(text.replace(/\\(?=u\{)/g, "\\u{5c}"));
 
 /** The card a person reads. Only its title and detail are marked, never the arguments that run. */
 export function buildApprovalAskBlock(...input: Parameters<typeof approvalAskBlock>): MessageBlock {
@@ -672,7 +674,7 @@ function pickScopeLabel(args: Record<string, unknown>): string | undefined {
 export function truncate(value: string, maxLength: number): string {
   if (value.length <= maxLength) return value;
   // SECONDFIRE: reversing-marks
-  return keepMarksSign(value, `${sliceWellFormed(value, maxLength)}…`);
+  return `${keepMarksSign(value, sliceWellFormed(value, maxLength), maxLength)}…`;
 }
 
 const SEND_EMAIL_OUTGOING_DRAFT: OutgoingDraftDescriptor = {

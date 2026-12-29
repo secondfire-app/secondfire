@@ -82,7 +82,19 @@ vi.mock("react-native-safe-area-context", () => ({
 }));
 vi.mock("react-native-webview", () => ({ WebView: () => null }));
 vi.mock("@expo/ui/community/menu", () => ({
-  MenuView: ({ children }: { children: ReactNode }) => children,
+  MenuView: ({
+    children,
+    title,
+    actions,
+  }: {
+    children: ReactNode;
+    title?: string;
+    actions: { id: string }[];
+  }) => (
+    <span data-menu={actions.map((action) => action.id).join()} data-menu-title={title ?? ""}>
+      {children}
+    </span>
+  ),
 }));
 vi.mock("@secondfire/chat-ui/native", async () => {
   const { createContext } = await import("react");
@@ -481,4 +493,90 @@ it("keeps a value a tool filled in read-only, and answers with the original", as
     [...container.querySelectorAll("button")].find((b) => b.textContent === "Accept")!.click(),
   );
   expect(shared.sent.at(-1)!.values).toEqual({ file: value, kind: `v${RLO}` });
+});
+
+it("puts a standing answer about recipients after them, out of the menu above", async () => {
+  await render(
+    bubble([
+      {
+        kind: "ask",
+        text: "Send email?",
+        status: "pending",
+        approvalEffectId: "effect-1",
+        detail: "Invoice\n\nSee",
+        emailEnvelope: { to: ["a@example.com"], cc: ["last@example.com"] },
+        actions: [
+          { id: "allow", label: "Allow once" },
+          { id: "always", label: "Always allow" },
+          { id: "deny", label: "Deny" },
+        ],
+      },
+    ]),
+  );
+  expect(container.querySelector("[data-menu]")!.getAttribute("data-menu")).toBe(
+    "approval-settings",
+  );
+  const button = [...container.querySelectorAll("button")].find(
+    (b) => b.textContent === "Allow recipients for this bot",
+  )!;
+  const address = [...container.querySelectorAll("span")].find(
+    (node) => node.textContent === "last@example.com",
+  )!;
+  expect(address.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
+it("warns on the menu from the card as stored, as the card does", async () => {
+  await render(
+    bubble([
+      {
+        kind: "ask",
+        text: "Change routine?",
+        status: "pending",
+        approvalEffectId: "effect-1",
+        detail: "Daily",
+        routineUpdate: {
+          kind: "update",
+          routineName: `Report ${RLO}`,
+          changes: [{ field: "name", before: "a", after: "b" }],
+        } as never,
+        actions: [
+          { id: "allow", label: "Allow once" },
+          { id: "always", label: "Always allow" },
+          { id: "deny", label: "Deny" },
+        ],
+      },
+    ]),
+  );
+  expect(notice()).not.toBeNull();
+  expect(container.querySelector("[data-menu]")!.getAttribute("data-menu-title")).toContain(
+    "Warning",
+  );
+});
+
+it("starts a draft again when it is replaced while open, and keeps typing otherwise", async () => {
+  const card = (body: string) => (
+    <OutgoingDraftCard
+      block={{
+        kind: "ask",
+        text: "Mail",
+        status: "pending",
+        outgoingDraft: {
+          source: "Mail",
+          values: { kind: "email", to: "a@example.com", subject: "S", body },
+          keys: { to: "to", subject: "subject", body: "text" },
+        },
+      }}
+      messageId="message-1"
+      runId="run-1"
+      target={{ botId: "bot-1" }}
+      canAnswer
+    />
+  );
+  await render(card("first"));
+  await put("Message", "typed");
+  await render(card("first"));
+  expect(field("Message").value).toBe("typed");
+  await render(card(`second${RLO}`));
+  expect(field("Message").value).toBe("second\\u{202e}");
+  expect(field("Message").readOnly).toBe(true);
 });

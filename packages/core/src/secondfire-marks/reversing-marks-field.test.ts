@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { approvalMenuAnswers } from "../runs/action-approval.js";
 import { emailApprovalContent } from "../runs/approval/settled-approval.js";
 import {
   askHasReversingMarks,
   editMarkedField,
   hasReversingMarks,
   keepMarksSign,
+  readableQuestionField,
   showReversingMarks,
   stripReversingMarks,
 } from "./reversing-marks.js";
@@ -76,13 +78,45 @@ describe("when to warn", () => {
 describe("shortened text", () => {
   it("keeps the sign of a mark that was cut off", () => {
     const full = `${"a".repeat(20)}${RLO}fdp`;
-    expect(keepMarksSign(full, "aaaa…")).toBe(`aaaa…${RLO}\u202C`);
-    expect(keepMarksSign(full, full)).toBe(full);
-    expect(keepMarksSign("plain text", "plain…")).toBe("plain…");
+    expect(keepMarksSign(full, "aaaa…", 100)).toBe(`aaaa…${RLO}\u202C`);
+    expect(keepMarksSign(full, full, 100)).toBe(full);
+    expect(keepMarksSign("plain text", "plain…", 100)).toBe("plain…");
+  });
+
+  it("stays within the bound, the sign included, and splits no code or pair", () => {
+    for (const full of [`${"a".repeat(10)}${RLO}`, `${"😀".repeat(6)}${RLO}`, `${LITERAL}${RLO}`])
+      for (let max = 2; max <= full.length + 1; max++) {
+        const cut = keepMarksSign(full, full, max);
+        expect(cut.length).toBeLessThanOrEqual(max);
+        expect(hasReversingMarks(cut)).toBe(true);
+        expect(() => encodeURIComponent(cut)).not.toThrow();
+        expect(cut.replace(LITERAL, "")).not.toContain("\\u{");
+      }
   });
 
   it("never cuts a code in half", () => {
     const { body } = emailApprovalContent(`S\n\n${"a".repeat(598)}${LITERAL}Z`, false);
     expect(body).toBe(`${"a".repeat(598)}…`);
   });
+});
+
+it("shows the code beside a choice whose value alone holds a mark", () => {
+  const field = readableQuestionField({
+    label: "File",
+    options: [
+      { value: `a${RLO}`, label: "Report" },
+      { value: "b", label: `Plan ${RLO}` },
+    ],
+  });
+  expect(field.options.map((option) => option.label)).toEqual([
+    `Report (a${LITERAL})`,
+    `Plan ${LITERAL}`,
+  ]);
+  expect(field.options[0]!.value).toBe(`a${RLO}`);
+});
+
+it("keeps a standing answer about recipients out of the menu above them", () => {
+  const actions = [{ id: "allow" }, { id: "always" }, { id: "deny" }];
+  expect(approvalMenuAnswers({ emailEnvelope: {}, actions })).toEqual([]);
+  expect(approvalMenuAnswers({ routineUpdate: {}, actions })).toEqual(["always"]);
 });
