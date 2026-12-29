@@ -9,7 +9,7 @@ import { useObjectUrl } from "../../lib/pages/use-object-url";
 import { Icon } from "../icons";
 import { cardsQuery, useLookQueries } from "../look-reads";
 import { HomeDialog } from "./home-dialog";
-import { Dot } from "./parts";
+import { Dot, PaperIcon } from "./parts";
 import "./mail-files.css";
 
 type File = HomeMail["attachments"][number];
@@ -124,12 +124,7 @@ function FileLabel({ file: { name, mimeType, pages } }: { file: File }) {
   const length = pages === 1 ? t`1 page` : pages && t`${ph({ pages })} pages`;
   return (
     <>
-      <span className="look-paper" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-      </span>
+      <PaperIcon />
       <span className="look-row-text">
         <b>
           <bdi>{name}</bdi>

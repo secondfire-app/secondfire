@@ -196,8 +196,8 @@
     flex: 1;
   }
 
-  .look-subject b {
-    font: 560 0.8125rem / 1.125rem var(--font-sans);
+  [data-theme="light"] .look-subject {
+    background: #fff;
   }
 
   .look-subject strong {
@@ -226,7 +226,8 @@
       0 3px 8px rgba(24, 24, 34, 0.12);
   }
 
-  .look-paper > i {
+  .look-paper > i,
+  .look-paper::after {
     display: block;
     height: 2px;
     margin-bottom: 3px;
@@ -235,12 +236,26 @@
   }
 
   .look-paper > i:first-child {
+    width: 46%;
     margin-bottom: 5px;
     background: #3a3a40;
   }
 
+  .look-paper > i:nth-child(2) {
+    width: 78%;
+  }
+
+  .look-paper > i:nth-child(3) {
+    width: 70%;
+  }
+
   .look-paper > i:last-child {
+    width: 74%;
+  }
+
+  .look-paper::after {
     width: 44%;
+    content: "";
     height: 3px;
     margin: 5px 0 0 auto;
     background: #3a3a40;
@@ -469,6 +484,11 @@
     .look-ask-whole > .look-actions {
       grid-column: 1;
     }
+  }
+
+  .look-subject > .look-row-text > b {
+    font: 560 0.8125rem / 1.125rem var(--font-sans);
+    letter-spacing: var(--look-tracking-second);
   }
 
   /* The request to read first says all it asks, not only its first line. */

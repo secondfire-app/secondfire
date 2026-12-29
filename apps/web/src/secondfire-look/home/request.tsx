@@ -10,7 +10,7 @@ import { cardPath } from "../look-address";
 import { useOnline } from "../online";
 import { MailFiles, useReviewedMail } from "./mail-files";
 import type { Layout } from "./parts";
-import { BotFace, Dot } from "./parts";
+import { BotFace, Dot, PaperIcon } from "./parts";
 import { RequestFace } from "./request-face";
 import "./requests.css";
 
@@ -90,12 +90,7 @@ function Subject({ subject }: { subject: CardSubject }) {
           <i />
         </span>
       ) : (
-        <span className="look-paper" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
-        </span>
+        <PaperIcon />
       )}
       <span className="look-row-text">
         <b>{payment ? subject.detail || <Trans>Payment</Trans> : subject.title}</b>

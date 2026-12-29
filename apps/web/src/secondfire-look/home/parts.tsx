@@ -176,6 +176,18 @@ export function NotFresh({ reading }: { reading: Reading }) {
   );
 }
 
+/** A document symbol, separate from the preview of the actual file. */
+export function PaperIcon() {
+  return (
+    <span className="look-paper" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
 /** Leave a pause between adjacent names, values and dates in the accessible name. */
 export const Dot = () => (
   <i className="look-sep">
