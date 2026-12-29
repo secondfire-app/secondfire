@@ -13,6 +13,7 @@ import {
 import { messageReplyPreview } from "@secondfire/core/message-quote";
 import type { PrismaClient } from "@secondfire/db";
 import {
+  canReadThreadBlocks, // SECONDFIRE: home-send
   currentDbContext,
   loadMessageAuthors,
   Prisma,
@@ -26,15 +27,7 @@ import { exportBatches } from "../http/export-budget.js";
 type MessageDb = PrismaClient | Prisma.TransactionClient;
 
 /** Connection cards are standalone messages. Apply the same audience to history and live updates. */
-export function canReadThreadBlocks(blocks: unknown, viewerId: string | undefined) {
-  if (!Array.isArray(blocks)) return true;
-  return !blocks.some(
-    (block) =>
-      block?.kind === "app_connect" &&
-      block.requestedByUserId &&
-      block.requestedByUserId !== viewerId,
-  );
-}
+export { canReadThreadBlocks } from "@secondfire/db"; // SECONDFIRE: home-send
 
 const replySelection = {
   threadId: true,

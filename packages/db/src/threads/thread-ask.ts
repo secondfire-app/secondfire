@@ -52,6 +52,7 @@ import {
 } from "../runs/run-turn-checkpoint.js";
 import { isQueuedPeerMessage } from "../runs/secondfire-single-turn.js"; // SECONDFIRE: single-turn-chat
 import { publishSpaceChange } from "../spaces/space-changes.js";
+import * as home from "./approval/secondfire-home-send.js"; // SECONDFIRE: home-send
 import * as grants from "./approval/secondfire-standing.js"; // SECONDFIRE: freefall-engine
 import { choiceAskCheckpoint, multiSelectAnswer, resumeChoiceLabel } from "./choice-ask.js";
 import { notifyCommittedEvent, notifyRealtime } from "./event-stream.js";
@@ -116,8 +117,8 @@ function resumePrompt(
   return [run.prompt.trim(), `${question.trim()}\nAnswer: ${answer}`].filter(Boolean).join("\n\n");
 }
 
-export interface AnswerRunInput {
-  approvalEffectId?: string;
+// SECONDFIRE: home-send
+export interface AnswerRunInput extends home.ApprovalAnswer {
   /** A composer message already accepted in this transaction, never client-supplied. */
   answerMessageId?: string;
   spaceId: string;
@@ -136,9 +137,7 @@ export interface AnswerRunInput {
   /** Only for a login card: false uses the login for this run only instead of saving it. */
   remember?: false;
   /** Turns down a pending secret request; only the run's user can, and nothing is stored. */
-  dismiss?: boolean;
-  /** Ends an approval card nobody answered in time, as a deny the run is told expired. */
-  expired?: boolean;
+  dismiss?: boolean; // SECONDFIRE: home-send
 }
 
 /** What a call whose approval card expired unanswered returns to the bot. */
@@ -299,12 +298,7 @@ async function commitAnswerRunInput(
   if (input.remember !== undefined && !loginAsk) return null;
   if (secretAsk && input.answer.length > BOT_SECRET_VALUE_MAX_LENGTH)
     throw new AnswerTooLongError();
-  let approvalEffect: {
-    id: string;
-    kind: string;
-    request: Prisma.JsonValue;
-    batchActions: Prisma.JsonValue;
-  } | null = null;
+  let approvalEffect: home.ApprovalTarget | null = null; // SECONDFIRE: home-send
   let editedInstructions: string | undefined;
   let editedDraft: ReturnType<typeof editOutgoingDraft>;
   let { grant, approvalAnswer } = grants.forAnswer(tx, input, run, pendingAsk); // SECONDFIRE: freefall-engine
@@ -339,6 +333,7 @@ async function commitAnswerRunInput(
       },
     });
     if (!approvalEffect || !(await grant.valid(approvalEffect))) return null; // SECONDFIRE: freefall-engine
+    if (!(await home.acceptsAnswer(tx, input, approvalEffect))) return null; // SECONDFIRE: home-send
     if (pendingAsk.outgoingDraft && (approvalAnswer === "allow" || approvalAnswer === "always")) {
       editedDraft = editOutgoingDraft(approvalEffect, pendingAsk.outgoingDraft, input.answer);
       if (!editedDraft) return null;
@@ -486,6 +481,7 @@ async function commitAnswerRunInput(
     }
     const decided =
       approvalAnswer === "allow" || approvalAnswer === "always" ? "approved" : "denied";
+    if (approvalEffect?.homeSendId) await home.finishHold(tx, approvalEffect, input); // SECONDFIRE: home-send
     const approvedEmailRecipients = approvedSendEmailRecipients(
       approvalEffect!,
       decided,

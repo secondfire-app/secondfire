@@ -25,6 +25,7 @@ import {
 } from "@secondfire/core/node/approval-effect-key";
 import type { Prisma } from "@secondfire/db";
 import { readJsonColumn, runSecretKind } from "@secondfire/db"; // SECONDFIRE: command-lab
+import { pilotEnabled } from "@secondfire/secondfire/runtime"; // SECONDFIRE: home-send
 import { z } from "zod";
 import type { ApprovalCardOptions } from "../../approvals/approval-ask.js";
 import { MAX_FETCH_URL_LENGTH, outgoingDraftForApproval } from "../../approvals/approval-ask.js";
@@ -915,12 +916,19 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
     onPaused: async (tx) => {
       await scheduleRunSecretsExpiry(deps.jobs, runId)(tx);
       await scheduleHeldPendingSteering(deps.jobs, run)(tx); // SECONDFIRE: single-turn-chat
-      await scheduleApprovalExpiry(deps.jobs, tx, {
+      const deadline = await scheduleApprovalExpiry(deps.jobs, tx, {
+        // SECONDFIRE: home-send
         trigger: run.trigger,
         runId,
         effectId: applied!.effect.id,
         expiresAt, // SECONDFIRE: command-lab
       });
+      // SECONDFIRE: home-send
+      if (deadline && pilotEnabled())
+        await tx.externalEffect.update({
+          where: { id: applied!.effect.id },
+          data: { approvalDeadline: deadline },
+        });
     },
     blocks: [await approvalBlock(ctx, call, card, expiresAt)], // SECONDFIRE: command-lab
   });

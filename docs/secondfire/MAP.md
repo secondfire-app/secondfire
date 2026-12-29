@@ -1999,6 +1999,44 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/pages/shell/chat/message-view.tsx` and `apps/web/src/components/messages/AskCard.tsx` — A pending question in chat can show the same files as Home. It must match the thread, message, run, effect and displayed detail already in the frame’s list. The original block index comes from that list, never the filtered transcript. When files arrive, a shared event listener applies the follow rules only to the containing chat so the buttons stay in view without moving a reader who scrolled back.
 - `apps/web/src/styles.css` — Loads the shared values.
 
+## `home-send` — Five seconds to cancel a reviewed email
+
+A person can reserve one approval for one complete, verified message. The server holds the ordinary card open for five seconds. The reservation cannot send mail itself. The ordinary answer transaction still checks the run, user and pending action and the existing executor still checks the saved arguments and claims the approved effect once. An approval is not delivery.
+
+**Activation.** The Home client is optional. Only a signed-in session in a pilot installation with the dashboard enabled can request a reservation. The offer is limited to one named account, one recipient and plain text, with at most one supported inline attachment returned for review. A changed connection, card, recipient, file, session, membership or deadline prevents release. Unattended requests without a known deadline stay on the original card. Payments, hidden copies, permanent grants, group requests and batches stay there too.
+
+**Migration.** The columns, receipt and permissions live in one transactional block so the migration runner can retry a lock conflict. The database guard is deferred until the previous release has left its return window. Without an enforced guard Home never offers reservations. The regular read returns the same attachment-only response, without the account or deadline. Update workers before exposing the new control. The receipt contains no draft or token. The migration grants access to the existing database role, recorded in the reviewed name list. Separating approval fields removes the previous size allowance for `thread-ask.ts` from `scripts/secondfire/checks/limits.json`.
+
+**Rollback.** First stop accepting reservations. Keep the current API, cancellation route and release worker running until outstanding holds have settled. Before reverting any of them, check as the database owner that both `SELECT count(*) FROM pilot_home_sends WHERE state = 'held'` and `SELECT count(*) FROM external_effects WHERE "homeSendId" IS NOT NULL` return zero. Do not remove the guard to unlock an approval. With an open hold and the guard present, the previous writer fails to approve and can deny without settling the receipt. Rehearsed against `d6ae667a86`.
+
+**Recovery.** The revision binds the exact persisted proposal, account, author and source card. The same key works from another device of the same person. A cancellation can arrive before creation. Cancellation rotates the revision and the old receipt remains readable. PostgreSQL time at the start of the cancellation transaction decides the cutoff. The tests set its exact relationship to the deadline at 200, 4,999 and 5,000 milliseconds. The local process attempts release directly. A keyed Graphile job saved with the receipt recovers a crash. An ordinary refusal cancels the receipt and denies the action in the same transaction, up to the point where authorization commits. Thirty seconds after the release time, a status check, another reservation, a cancellation or an ordinary approval attempt can retire the hold even if both release paths stopped. An old tap cannot authorize the stale request. A new approval is required.
+
+**Upstream changes.** Compare changes to `canReadThreadBlocks` in `apps/api/src/threads/thread-message-pages.ts` and `dashboardVisibility` in `apps/api/src/threads/dashboard.ts` with `packages/db/src/threads/approval/secondfire-visibility.ts` on every update. Keep one implementation in the database package because both the API and the independent release worker enforce it. Preserve the requesting user on connection blocks, bot visibility, private member and business threads, archived groups and the external conversation and side chat exclusions. Also reconcile the thread lock, run owner, pending ask, effect status and answer transaction in `packages/db/src/threads/thread-ask.ts`.
+
+**Test.** Run `pnpm exec vitest run packages/adapters/src/approvals/home-send packages/adapter-kit/src/background-jobs.test.ts` with the disposable PostgreSQL database and `VERIFY_DATABASE=1`. Also run the protected RPC, dashboard, thread answer and job handler tests. Check a double gesture, simultaneous devices, a cancellation overtaking creation, changed bytes under one name, revoked access, expiry and recovery with a stopped worker. Run `pnpm exec vitest run --project processes packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts` to check that the paused effect stores the same deadline as its scheduled expiry for both a shortened confirmation and a regular Pilot card.
+
+### Secondfire files
+
+- `packages/secondfire/migrations/20270329000000_secondfire_home_send/migration.sql`
+- `packages/db/src/database/secondfire-space-migration.ts` and `scripts/checks/secondfire-install.test.mjs` — Retry only a reviewed single block after a lock timeout.
+- `packages/secondfire/migrations/20270329000001_secondfire_home_send_guard/migration.sql`
+- `apps/api/src/cli/space-transfer/secondfire-transfer-tables.ts` stops exports and deletion during a hold. Settled receipts stay with the source.
+- `packages/adapters/src/approvals/home-send/`
+- `apps/api/src/threads/secondfire-home-requests.postgres.test.ts` covers the original read, a disabled pilot and a full review.
+- `packages/db/src/threads/approval/secondfire-home-send.ts`
+- `packages/db/src/threads/approval/secondfire-visibility.ts`
+
+### Upstream hooks
+
+- `packages/db/prisma/schema.prisma` — Optional hold, revision and expiry on the original effect.
+- `packages/db/src/index.ts`, `apps/api/src/threads/dashboard.ts` and `apps/api/src/threads/thread-message-pages.ts` — Share the existing card visibility rules with release.
+- `packages/db/src/threads/thread-ask.ts` — Check the current hold and settle it in the answer transaction.
+- `packages/adapters/src/approvals/approval-expiry.ts` and `packages/adapters/src/runs/tools/run-tool-gate.ts` — Keep the actual expiry scheduled when the card is created.
+- `packages/adapter-kit/src/background-jobs.ts` and `packages/adapters/src/runs/wakeups/background-job-handlers.ts` — One keyed backup that acts for the run owner.
+- `packages/adapter-kit/src/background-jobs.test.ts`, `packages/adapters/src/runs/wakeups/wakeup.test.ts`, `packages/adapters/src/runs/wakeups/wakeup.postgres.test.ts` and `packages/adapters/src/runs/wakeups/wakeup-graphile-host.test-support.ts` — Include the release handler in the complete job fixtures.
+- `packages/contracts/src/threads/dashboard.ts`, `packages/contracts/src/threads/threads-rpc.ts`, `packages/adapters/src/index.ts` and `apps/api/src/routes/threads.ts` — Register review, reservation, cancellation and status next to the Home document read.
+- `packages/testkit/src/product/authorization.test.ts` — Require authentication for the new call.
+
 ## `database-rename` — Offline database cutover
 
 **Activation.** Owner-approved downtime only. Drain requests, stop every API and worker, back up and rehearse a restore. Run the previous revision's memory preflight before the rename (from commit `614346b99d` when Stage 4 is not already installed) and this revision's afterwards. Apply `20270309000000_secondfire_database` through the usual migration command, then start only matching binaries. Do not mix versions: the SQL names, transaction settings and advisory locks change together. No data copies, duplicate triggers or compatibility views. If the migration fails, inspect PostgreSQL logs for the real error, fix the cause, verify the old table names remain intact, run `prisma migrate resolve --rolled-back 20270309000000_secondfire_database`, and retry. Do not add new `secondfire_` database objects while the rollback window is open; open-branch migrations must carry a timestamp after `20270309000000` and use the new names.

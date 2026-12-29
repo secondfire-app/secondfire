@@ -10,13 +10,7 @@ import type {
 import { DASHBOARD_CARD_KINDS, GROUP_MEMBER_MIN } from "@secondfire/contracts";
 import { resolveInteractiveCardState } from "@secondfire/core";
 import type { Prisma, PrismaClient } from "@secondfire/db";
-import {
-  businessVisibleWhere,
-  memberVisibleWhere,
-  safeIsSpaceOwner,
-  storedMessageBlocks,
-  visibleBotWhere,
-} from "@secondfire/db";
+import { dashboardVisibility, storedMessageBlocks } from "@secondfire/db"; // SECONDFIRE: look
 import type { PendingRow } from "./secondfire-home-requests.js";
 import { homeRequests, homeScan } from "./secondfire-home-requests.js"; // SECONDFIRE: look
 import { canReadThreadBlocks } from "./thread-message-pages.js";
@@ -189,37 +183,6 @@ const RUN_SELECT = {
   userId: true,
   bot: { select: { id: true, name: true, color: true } },
 } as const satisfies Prisma.RunSelect;
-
-export async function dashboardVisibility(prisma: PrismaClient, actor: Actor) {
-  // SECONDFIRE: look
-  const spaceOwner = await safeIsSpaceOwner(prisma, actor);
-  const visibleBot = visibleBotWhere(actor.userId, spaceOwner);
-  return {
-    visibleBot,
-    where: {
-      spaceId: actor.spaceId,
-      externalConversationId: null,
-      sideChatOfMessageId: null,
-      AND: [
-        memberVisibleWhere(actor.userId),
-        businessVisibleWhere(actor.userId),
-        {
-          OR: [
-            { groupId: { not: null }, group: { archivedAt: null } },
-            {
-              memberUserId: null,
-              bot: { archivedAt: null, conversationMode: { not: "private" }, AND: [visibleBot] },
-            },
-            {
-              memberUserId: actor.userId,
-              memberBot: { archivedAt: null, conversationMode: "private", AND: [visibleBot] },
-            },
-          ],
-        },
-      ],
-    } satisfies Prisma.ThreadWhereInput,
-  };
-}
 
 export async function listDashboardCards(
   prisma: PrismaClient,

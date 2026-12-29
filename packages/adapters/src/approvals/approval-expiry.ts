@@ -14,13 +14,17 @@ export async function scheduleApprovalExpiry(
   tx: JobTransaction,
   card: { trigger: string; runId: string; effectId: string; expiresAt?: number }, // SECONDFIRE: command-lab
   now = Date.now(),
-): Promise<void> {
+): Promise<Date | undefined> {
+  // SECONDFIRE: home-send
   // SECONDFIRE: command-lab
   const expireMs =
     (card.expiresAt && card.expiresAt - now) ??
     (approvalCardExpires(card.trigger) ? unattendedApprovalExpireAfterMs() : undefined);
   if (expireMs === undefined) return;
-  await jobs.enqueueIn(tx, approvalExpireJob(card.runId, card.effectId, new Date(now + expireMs)));
+  // SECONDFIRE: home-send
+  const deadline = new Date(now + expireMs);
+  await jobs.enqueueIn(tx, approvalExpireJob(card.runId, card.effectId, deadline));
+  return deadline;
 }
 
 /**

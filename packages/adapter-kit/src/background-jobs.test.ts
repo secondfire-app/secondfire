@@ -42,6 +42,7 @@ function handlers(): BackgroundJobHandlers {
     "run.forget-secrets": vi.fn(async () => undefined),
     "steering.release": vi.fn(async () => undefined), // SECONDFIRE: single-turn-chat
     "approval.expire": vi.fn(async () => undefined),
+    "approval.release": vi.fn(async () => undefined), // SECONDFIRE: home-send
     "pilot.close-browser": vi.fn(async () => undefined), // SECONDFIRE: freefall-engine
     "pilot.turn-off": vi.fn(async () => undefined), // SECONDFIRE: freefall-engine
     "device.invocation-expire": vi.fn(async () => undefined),
