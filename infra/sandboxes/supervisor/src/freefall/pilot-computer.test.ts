@@ -1,5 +1,5 @@
 import { mkdtempSync } from "node:fs";
-import { cp, rm } from "node:fs/promises";
+import { cp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -188,6 +188,7 @@ afterAll(() => rm(data, { recursive: true, force: true }));
 const {
   dropPilotBrowser,
   endPilotBrowser,
+  holdPilot,
   resolvePilotComputerLimit,
   startPilotBrowser,
   stopPilotBrowser,
@@ -582,7 +583,22 @@ describe("whose computer is turned off", () => {
   );
 });
 
+it("keeps the supervisor lock exclusive without leaving a journal for the next update", async () => {
+  const folder = mkdtempSync(path.join(tmpdir(), "pilot-lock-"));
+  vi.stubEnv("DATA_DIR", folder);
+  const first = await another();
+  const lock = await first.holdPilot();
+  try {
+    expect(await readdir(folder)).toEqual(["pilot-supervisor.lock"]);
+    await expect((await another()).holdPilot()).rejects.toThrow("Another supervisor");
+  } finally {
+    lock.close();
+    await rm(folder, { recursive: true, force: true });
+  }
+});
+
 it("does nothing of Pilot's where another supervisor of the installation has it, and says why", async () => {
+  await holdPilot();
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const one = bot("bot-1");
   await one.begin("job-1");

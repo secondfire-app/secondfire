@@ -331,7 +331,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/supervisor/src/freefall/stop-gate.ts`
 - `infra/sandboxes/supervisor/src/freefall/stop-gate.test.ts`
 - `infra/sandboxes/supervisor/src/freefall/pilot-work.ts`
-- `infra/sandboxes/supervisor/src/freefall/pilot-computer.ts` — Turns Pilot's own computer on for a job, and off whatever happens.
+- `infra/sandboxes/supervisor/src/freefall/pilot-computer.ts` — Turns Pilot's own computer on for a job, and off whatever happens. Only its empty SQLite lock uses an in-memory journal. The file stays exclusively locked across processes without a sidecar that changes when the supervisor restarts.
 - `infra/sandboxes/supervisor/src/freefall/pilot-computer.test.ts`
 - `infra/sandboxes/supervisor/src/freefall/pilot-files.ts` — Passes the downloads of a job to the bot's computer.
 - `infra/sandboxes/supervisor/src/freefall/pilot-files.test.ts`
