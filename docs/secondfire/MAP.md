@@ -484,7 +484,7 @@ The official engine proposes opening a document in an enrolled test application.
 
 ## `command-lab` — Computer command preview
 
-**Shell review.** Outside Pilot as well, the classifier checks side effects and saved rules before a command runs. Literal file checks stay read-only. Run `pnpm exec vitest run packages/core/src/runs/approval/ packages/adapters/src/runs/executor/executor-readonly-approval.test.ts`.
+**Shell review.** Outside Pilot as well, the classifier checks side effects and saved rules before a command runs. Literal file checks stay read-only. In Ask mode, saved command rules also cover literal input. Protected files and variable input paths still require confirmation. Run `pnpm exec vitest run packages/core/src/runs/approval/ packages/adapters/src/runs/executor/executor-readonly-approval.test.ts`.
 
 **Routine commands.** Only a routine trigger with a routine ID can skip the default shell question for a consequential command. The registered, planned and opened computers must agree on the assigned non-native sandbox, either the bot’s own or the same Space’s Team Computer. Dispatch reuses that reference. An explicit away Ask, stricter away mode, external trigger, check-in, chat, personal computer or uncertain destination retains the upstream gate. Explicit rules, blocked commands, Pilot, Gmail and Mac reads keep their checks. Run the two approval suites named above, including `routine shell destination`, and the PostgreSQL rule suite.
 
