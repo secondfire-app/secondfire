@@ -298,18 +298,26 @@ it("removes the file in chat when a different proposal replaces the pending card
     },
   };
   server.answers["threads/get"] = () => thread;
-  server.answers["dashboard/homeMail"] = () => ({
-    to: "client@example.test",
-    cc: "",
-    bcc: "",
-    subject: "Work",
-    body: "Details",
-    html: false,
-    reply: false,
-    attachments: [{ name: "quote.pdf" }],
-  });
+  const file = deferred();
+  server.answers["dashboard/homeMail"] = () =>
+    file.promise.then(() => ({
+      to: "client@example.test",
+      cc: "",
+      bcc: "",
+      subject: "Work",
+      body: "Details",
+      html: false,
+      reply: false,
+      attachments: [{ name: "quote.pdf" }],
+    }));
   await openApp("/app/quotes");
+  await shows(block.text);
+  const list = await part("transcript");
+  const follow = vi.spyOn(list, "scrollTo");
+  Object.defineProperty(list, "scrollHeight", { value: 950 });
+  file.resolve();
   await shows(block.text, "quote.pdf");
+  expect(follow).toHaveBeenCalledWith({ top: 950, behavior: "auto" });
   cards[0] = { ...proposal, block: { ...block, detail: "A different proposal" } };
   server.signal({ type: "runs" });
   await vi.waitFor(() => expect(text()).not.toContain("quote.pdf"));

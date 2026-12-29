@@ -204,10 +204,16 @@ export function MailFiles({ mail, card }: { mail: HomeMail; card: DashboardCardI
 }
 
 /** The original card keeps its own text and actions. Open the reviewed file here as well. */
-export function ReviewFiles({ card }: { card: DashboardCardItem }) {
+export function ReviewFiles({
+  card,
+  onReady,
+}: {
+  card: DashboardCardItem;
+  onReady?: (node: HTMLElement | null) => void;
+}) {
   const { mail } = useReviewedMail(card);
-  return mail ? (
-    <div className="look-file-review">
+  return mail?.attachments.length ? (
+    <div className="look-file-review" ref={onReady}>
       <MailFiles key={card.id} mail={mail} card={card} />
     </div>
   ) : null;
@@ -218,10 +224,12 @@ export function MessageFiles({
   message,
   effect,
   detail,
+  onReady,
 }: {
   message: ThreadMessage;
   effect: string;
   detail: string;
+  onReady: (node: HTMLElement | null) => void;
 }) {
   const queries = useLookQueries();
   const queue = useQuery({ ...cardsQuery(queries), enabled: false });
@@ -236,5 +244,5 @@ export function MessageFiles({
         item.block.approvalEffectId === effect &&
         item.block.detail === detail,
     );
-  return card ? <ReviewFiles card={card} /> : null;
+  return card ? <ReviewFiles card={card} onReady={onReady} /> : null;
 }
