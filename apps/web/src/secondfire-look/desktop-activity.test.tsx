@@ -3,6 +3,11 @@ import type { DesktopActivity } from "@secondfire/contracts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { bot, card, endWindow, openApp, standInServer, startWindow } from "./look.test-support";
 
+const desktop = vi.hoisted(() => ({ bridge: undefined as object | undefined }));
+vi.mock("../lib/platform/desktop", async (actual) => ({
+  ...(await actual<object>()),
+  desktopBridge: () => desktop.bridge,
+}));
 // jsdom never loads an image, so no avatar would ever be drawn.
 vi.mock("../lib/platform/notification-icon.js", () => ({ trayIcon: async () => undefined }));
 
@@ -13,7 +18,7 @@ let follow: (target: string) => void;
 beforeEach(() => {
   startWindow();
   sent = [];
-  window.rakazoDesktop = {
+  desktop.bridge = {
     platform: "darwin",
     activity: {
       set: async (activity: DesktopActivity | null) => {
@@ -25,11 +30,11 @@ beforeEach(() => {
       },
       onRead: () => () => {},
     },
-  } as unknown as typeof window.rakazoDesktop;
+  };
 });
 afterEach(() => {
   endWindow();
-  delete window.rakazoDesktop;
+  desktop.bridge = undefined;
 });
 
 it("tells the Mac app what waits, and opens what it asks for without loading the page again", async () => {
