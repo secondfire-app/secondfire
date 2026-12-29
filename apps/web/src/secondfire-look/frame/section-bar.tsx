@@ -3,6 +3,7 @@ import type { NavLink } from "@secondfire/contracts";
 import { accountDisplay } from "@secondfire/core";
 import { initials } from "@secondfire/core/secondfire-home";
 import { workspaceAppLabel } from "@secondfire/i18n/workspace-apps";
+import type { IconName } from "@secondfire/secondfire-brand/look-icons";
 import type { MenuStatus } from "@secondfire/secondfire-brand/menu";
 import { hasPixelMenu, pixelMenu } from "@secondfire/secondfire-brand/menu";
 import {
@@ -17,32 +18,30 @@ import {
   DropdownMenuTrigger,
 } from "@secondfire/ui-web";
 import { useIsMobile } from "@secondfire/ui-web/hooks/use-mobile";
-import type { LucideIcon } from "lucide-react";
-import {
-  Bolt,
-  Book,
-  Calendar,
-  Ellipsis,
-  Folder,
-  LayoutGrid,
-  Link2,
-  Mail,
-  MessageSquare,
-  Table2,
-} from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { lastChatPath } from "../../lib/spaces/last-chat";
 import { useCollectionsEnabled, useLab } from "../../lib/use-lab";
-import { menuIcons, useMenuStatus } from "../../pages/shell/sidebar/secondfire-menu";
+import { useMenuStatus } from "../../pages/shell/sidebar/secondfire-menu";
+import { Icon } from "../icons";
 import { ANY_CHAT_PATH } from "../look-address";
 import { useOpenSettings } from "./open-settings";
 import type { SectionId } from "./section";
 import { arrangeSections } from "./section";
 
-type Section = { id: SectionId; name: string; icon: LucideIcon; path: string; line?: string };
+const sectionIcons: Record<string, IconName> = {
+  "secondfire-projects": "briefcase",
+  "secondfire-chats": "chat",
+  "secondfire-teams": "people",
+  "secondfire-memoria": "book",
+  "secondfire-permissions": "shield",
+  "secondfire-news": "bell",
+  guida: "help",
+};
+
+type Section = { id: SectionId; name: string; icon: IconName; path: string; line?: string };
 
 /** The company's pages this person can open, in the order of the bar. */
 function useSections(
@@ -70,25 +69,25 @@ function useSections(
   );
   return [
     ...(mail
-      ? [{ id: "mail", name: workspaceAppLabel("mail"), icon: Mail, path: "/app/mail" }]
+      ? [{ id: "mail", name: workspaceAppLabel("mail"), icon: "mail" as const, path: "/app/mail" }]
       : []),
     ...(calendar
       ? [
           {
             id: "calendar",
             name: workspaceAppLabel("calendar"),
-            icon: Calendar,
+            icon: "calendar" as const,
             path: "/app/calendar",
           },
         ]
       : []),
-    { id: "files", name: t`Files`, icon: Folder, path: "/app/artifacts" },
+    { id: "files", name: t`Files`, icon: "folder", path: "/app/artifacts" },
     ...(collections
       ? [
           {
             id: "collections",
             name: workspaceAppLabel("collections"),
-            icon: Table2,
+            icon: "table" as const,
             path: "/app/collections",
             line: t`Your own tables`,
           },
@@ -99,10 +98,7 @@ function useSections(
       return {
         id,
         name: link.label,
-        icon:
-          id === "secondfire-memoria"
-            ? Book
-            : (menuIcons[link.id as keyof typeof menuIcons] ?? Link2),
+        icon: sectionIcons[id] ?? "link",
         path: navLinkPath(link.id, spaceId ?? undefined),
         line: lines[id],
       };
@@ -148,13 +144,13 @@ export function SectionBar({
   return (
     <nav className="look-bar" aria-label={t`Sections`} data-testid="look-bar">
       <SectionLink
-        icon={LayoutGrid}
+        icon="dashboard"
         name={<Trans context="app section">Home</Trans>}
         path="/app"
         current={section === "home"}
       />
       <SectionLink
-        icon={MessageSquare}
+        icon="chat"
         name={<Trans>Chat</Trans>}
         path={lastChatPath() ?? ANY_CHAT_PATH}
         current={section === "chat"}
@@ -166,7 +162,7 @@ export function SectionBar({
       {waiting.length > 0 ? (
         <DropdownMenu open={moreOpen} onOpenChange={setMoreOpen}>
           <DropdownMenuTrigger className="look-item">
-            <Ellipsis aria-hidden="true" />
+            <Icon name="more" />
             <span>
               <Trans context="more app sections">More</Trans>
             </span>
@@ -177,9 +173,9 @@ export function SectionBar({
             align="center"
             sideOffset={9}
           >
-            {waiting.map(({ id, name, icon: Icon, path, line }) => (
+            {waiting.map(({ id, name, icon, path, line }) => (
               <DropdownMenuItem key={id} onClick={() => navigate(path)}>
-                <Icon />
+                <Icon name={icon} size={19} />
                 <span className="look-menu-text">
                   <b>{name}</b>
                   {line}
@@ -191,7 +187,7 @@ export function SectionBar({
       ) : null}
       <span className="look-bar-gap" />
       <button type="button" className="look-item" onClick={() => openSettings("general")}>
-        <Bolt aria-hidden="true" />
+        <Icon name="settings" />
         <span>
           <Trans>Settings</Trans>
         </span>
@@ -213,19 +209,19 @@ export function SectionBar({
 }
 
 function SectionLink({
-  icon: Icon,
+  icon,
   name,
   path,
   current,
 }: {
-  icon: LucideIcon;
+  icon: IconName;
   name: ReactNode;
   path: string;
   current: boolean;
 }) {
   return (
     <Link to={path} className="look-item" aria-current={current ? "page" : undefined}>
-      <Icon aria-hidden="true" />
+      <Icon name={icon} />
       <span>{name}</span>
     </Link>
   );

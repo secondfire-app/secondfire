@@ -84,11 +84,15 @@
     margin-right: 4px;
   }
 
+  .look-space > svg:first-child > rect {
+    rx: 15px;
+  }
+
   .look-space > svg:last-child {
     flex: none;
-    width: 14px;
-    height: 14px;
-    margin-left: -2px;
+    width: 16px;
+    height: 16px;
+    margin-left: -3px;
     color: var(--look-text-soft);
     stroke-width: 1.65;
   }

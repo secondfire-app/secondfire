@@ -1,3 +1,4 @@
+import { Icon } from "../icons";
 import "./day.css";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot } from "@secondfire/contracts";
@@ -6,7 +7,6 @@ import type { DayLane, DayMark } from "@secondfire/core/secondfire-home";
 import { dayHours } from "@secondfire/core/secondfire-home";
 import { clockText, hourText } from "@secondfire/i18n/secondfire-home";
 import { resolvePersonaColorDef } from "@secondfire/secondfire-brand/bot-colors";
-import { ChevronRight, List } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useId } from "react";
 import { Link } from "react-router-dom";
@@ -57,7 +57,7 @@ export function DayTile({
           {calendar ? (
             <Link to="/app/calendar">
               {title}
-              <ChevronRight aria-hidden="true" />
+              <Icon name="nextSmall" />
             </Link>
           ) : (
             title
@@ -69,7 +69,7 @@ export function DayTile({
             title={t`Today's schedule`}
             onClick={onAll}
           >
-            <List aria-hidden="true" />
+            <Icon name="list" />
           </button>
         </h2>
         <div className="look-axis" aria-hidden="true">

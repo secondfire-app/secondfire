@@ -7,8 +7,8 @@ import {
   jobTitle,
   startText,
 } from "@secondfire/i18n/secondfire-home";
-import { Check } from "lucide-react";
 import type { ReactNode } from "react";
+import { Icon } from "../icons";
 import {
   BotFace,
   ChatFace,
@@ -82,7 +82,7 @@ export function FinishedRows({ home, now, limit }: { home: HomeModel; now: Date;
               <time dateTime={job.run.updatedAt}>{endedText(job.run.updatedAt, now)}</time>
             </>
           }
-          end={<Check aria-hidden="true" />}
+          end={<Icon name="check" />}
         />
       ))}
     </ul>

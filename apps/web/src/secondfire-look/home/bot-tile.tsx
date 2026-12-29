@@ -1,3 +1,4 @@
+import { Icon } from "../icons";
 import "./bot-tile.css";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, DashboardCardItem } from "@secondfire/contracts";
@@ -12,7 +13,6 @@ import {
   openingOffers,
 } from "@secondfire/i18n/secondfire-home";
 import { cn, FieldLabel } from "@secondfire/ui-web";
-import { Check } from "lucide-react";
 import { useId, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { stopPilotChat } from "../../components/computers/secondfire-pilot";
@@ -185,7 +185,7 @@ function Finished({ jobs, now }: { jobs: readonly HomeJob[]; now: Date }) {
         {jobs.map((job) => (
           <li key={job.run.runId}>
             <Link className="look-row" to={chatPath(job.run)}>
-              <Check aria-hidden="true" />
+              <Icon name="check" />
               <span className="look-row-text">
                 <b>{jobResult(job)}</b>
               </span>

@@ -79,22 +79,21 @@
 
   .look-app {
     position: absolute;
-    right: -6px;
-    bottom: -4px;
-    display: grid;
-    place-items: center;
+    right: -7px;
+    bottom: -7px;
+    display: block;
     width: 17px;
     height: 17px;
-    border-radius: 5px;
+    padding: 1.5px;
+    border-radius: 5.5px;
     background: #fff;
     box-shadow: 0 0 0 2px var(--look-tile);
-    color: #26262a;
   }
 
-  .look-app > svg {
-    width: 12px;
-    height: 12px;
-    stroke-width: 2;
+  [data-theme="light"] .look-app {
+    box-shadow:
+      0 0 0 1px rgb(24 24 34 / 12%),
+      0 0 0 2.5px var(--look-tile);
   }
 
   .look-ask {

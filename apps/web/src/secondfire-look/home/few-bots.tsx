@@ -1,8 +1,8 @@
+import { Icon } from "../icons";
 import "./few-bots.css";
 import { Trans } from "@lingui/react/macro";
 import type { Bot } from "@secondfire/contracts";
 import { clockText, dateText } from "@secondfire/i18n/secondfire-home";
-import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { openNewBot } from "../look-dialogs";
@@ -95,7 +95,7 @@ function NewBotButton({ home }: { home: HomeModel }) {
   if (!home.me || home.me.webAliasRestricted) return null;
   return (
     <button type="button" className="look-button" data-tone="page" onClick={openNewBot}>
-      <Plus aria-hidden="true" />
+      <Icon name="plus" />
       <Trans>New bot</Trans>
     </button>
   );

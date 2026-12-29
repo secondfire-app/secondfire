@@ -1,3 +1,5 @@
+import type { AppMarkName } from "@secondfire/secondfire-brand/look-app-marks";
+import { AppMark, Icon } from "../icons";
 import "./requests.css";
 import { Trans } from "@lingui/react/macro";
 import type { Bot, DashboardCardItem } from "@secondfire/contracts";
@@ -5,32 +7,35 @@ import type { CardSubject } from "@secondfire/i18n/secondfire-home";
 import { cardAction, cardSubject, cardTitle, waitText } from "@secondfire/i18n/secondfire-home";
 import { spaceLabel } from "@secondfire/secondfire-brand/look";
 import { cn } from "@secondfire/ui-web";
-import type { LucideIcon } from "lucide-react";
-import { Layers, Mail, MessageCircle, Send, WalletCards, WifiOff } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cardPath } from "../look-address";
 import { useOnline } from "../online";
 import { BotFace, Dot } from "./parts";
 
-const SUBJECT_ICONS: Record<CardSubject["kind"], LucideIcon | null> = {
-  email: Mail,
-  message: MessageCircle,
-  post: Send,
-  payment: WalletCards,
+const marks: Record<CardSubject["kind"], AppMarkName | null> = {
+  email: "mail",
+  message: "message",
+  post: "website",
+  payment: "bank",
   note: null,
 };
 
-/** The bot that asks, with what it wants to use in the corner. */
-function AskingFace({ bot, subject }: { bot: Bot | undefined; subject: CardSubject | null }) {
-  const Icon = subject ? SUBJECT_ICONS[subject.kind] : null;
+/** Only a structured action names its app. Free text is never used to guess a destination. */
+function AskingFace({
+  bot,
+  card,
+  subject,
+}: {
+  bot: Bot | undefined;
+  card: DashboardCardItem;
+  subject: CardSubject | null;
+}) {
+  const connecting = card.block.kind === "app_connect" || card.block.kind === "mcp_approval";
+  const mark = connecting ? "key" : subject && marks[subject.kind];
   return (
     <span className="look-face">
       <BotFace bot={bot} size={28} activity="waiting" />
-      {Icon ? (
-        <span className="look-app">
-          <Icon aria-hidden="true" />
-        </span>
-      ) : null}
+      {mark ? <AppMark name={mark} /> : null}
     </span>
   );
 }
@@ -72,7 +77,7 @@ export function RequestRow({
   const subject = cardSubject(card.block);
   return (
     <Link className="look-ask-row" to={cardPath(card.id)}>
-      <AskingFace bot={bot} subject={subject} />
+      <AskingFace bot={bot} card={card} subject={subject} />
       <span className="look-row-text">
         <b>{subject?.kind === "email" ? subject.title || cardAction(card) : cardTitle(card)}</b>
         <RequestLine
@@ -121,7 +126,7 @@ function OpenCard({ card }: { card: DashboardCardItem }) {
     <div className="look-actions">
       {online ? null : (
         <span className="look-off">
-          <WifiOff aria-hidden="true" />
+          <Icon name="offline" />
           <Trans>Without a network you can read, not decide</Trans>
         </span>
       )}
@@ -154,7 +159,7 @@ export function RequestCard({
   const subject = cardSubject(card.block);
   return (
     <article className={cn("look-ask", alone && "look-ask-alone")}>
-      {alone ? null : <AskingFace bot={bot} subject={subject} />}
+      {alone ? null : <AskingFace bot={bot} card={card} subject={subject} />}
       <div className="look-row-text">
         <b>{subject?.kind === "email" ? cardAction(card) : cardTitle(card)}</b>
         <RequestLine card={card} named={!own} />
@@ -171,7 +176,7 @@ export function RequestCard({
       {subject ? <Subject subject={subject} /> : null}
       {spaceName ? (
         <p className="look-from">
-          <Layers aria-hidden="true" />
+          <Icon name="layers" />
           <span>
             {subject && subject.kind !== "note" ? (
               <Trans>

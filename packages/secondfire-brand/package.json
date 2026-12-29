@@ -13,6 +13,8 @@
     "./menu": "./src/menu.ts",
     "./guide": "./src/guide.ts",
     "./look": "./src/look/look.ts",
+    "./look-icons": "./src/look/icons.ts",
+    "./look-app-marks": "./src/look/app-marks.ts",
     "./look.css": "./src/look/look.css",
     "./voice": "./src/voice.ts",
     "./mobile-mark.png": "./assets/mobile/app-mark.png",

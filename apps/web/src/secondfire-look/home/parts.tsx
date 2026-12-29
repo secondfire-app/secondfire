@@ -2,10 +2,10 @@ import { Trans } from "@lingui/react/macro";
 import type { Bot, Group, RunActivityRow } from "@secondfire/contracts";
 import { clockText } from "@secondfire/i18n/secondfire-home";
 import { BotAvatar, cn, GroupAvatar } from "@secondfire/ui-web";
-import { CircleAlert, WifiOff } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { useId } from "react";
 import { Link } from "react-router-dom";
+import { Icon } from "../icons";
 import type { HomeModel, Reading } from "./use-home";
 import type { Room } from "./use-room";
 import { useRoom } from "./use-room";
@@ -159,7 +159,7 @@ export function NotFresh({ reading }: { reading: Reading }) {
   const time = clockText(new Date(reading.at));
   return (
     <p className="look-stale" role="status">
-      <WifiOff aria-hidden="true" />
+      <Icon name="offline" />
       <span>
         {reading.missing ? (
           <Trans>Not up to date</Trans>
@@ -207,4 +207,4 @@ export function Row({
   );
 }
 
-export const Warning = () => <CircleAlert className="look-warning" aria-hidden="true" />;
+export const Warning = () => <Icon name="alert" className="look-warning" />;

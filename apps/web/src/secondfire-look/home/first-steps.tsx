@@ -1,3 +1,5 @@
+import type { IconName } from "@secondfire/secondfire-brand/look-icons";
+import { Icon } from "../icons";
 import "./first-steps.css";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, OnboardingChecklistStepId } from "@secondfire/contracts";
@@ -6,8 +8,6 @@ import { formatCredits } from "@secondfire/i18n/billing";
 import { SecondfireMark } from "@secondfire/secondfire-brand/web";
 import { cn } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import type { LucideIcon } from "lucide-react";
-import { Check, MessageSquare, Plug, Repeat, Star, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -78,24 +78,24 @@ export function FirstSteps({
   const openChat = () => navigate(`/app/${bot.id}`);
   const what: Record<
     OnboardingChecklistStepId,
-    { icon: LucideIcon; title: string; why: string; action: ReactNode; go: () => void }
+    { icon: IconName; title: string; why: string; action: ReactNode; go: () => void }
   > = {
     first_message: {
-      icon: MessageSquare,
+      icon: "chat",
       title: t`Write a message`,
       why: t`Ask for a first job`,
       action: <Trans context="starts a first step">Write</Trans>,
       go: openChat,
     },
     connect_app: {
-      icon: Plug,
+      icon: "plug",
       title: t`Connect an app`,
       why: t`Email, calendar, files and more`,
       action: <Trans context="starts a first step">Connect</Trans>,
       go: () => openPanel({ kind: "integrations" }),
     },
     create_routine: {
-      icon: Repeat,
+      icon: "repeat",
       title: t`Create an automation`,
       why: t`A job that starts by itself`,
       action: <Trans context="starts a first step">Create</Trans>,
@@ -107,7 +107,7 @@ export function FirstSteps({
       },
     },
     second_bot: {
-      icon: Star,
+      icon: "plus",
       title: t`Add a second bot`,
       why: t`One for each trade`,
       action: <Trans context="starts a first step">Add</Trans>,
@@ -135,7 +135,7 @@ export function FirstSteps({
           title={t`Do not show again`}
           onClick={dismiss}
         >
-          <X aria-hidden="true" />
+          <Icon name="close" />
         </button>
       </header>
       <ul>
@@ -143,11 +143,11 @@ export function FirstSteps({
           .filter((step) => !brief || !step.completed)
           .map((step) => {
             const { icon, title, why, action, go } = what[step.id];
-            const Icon = step.completed ? Check : icon;
+            const drawing = step.completed ? "check" : icon;
             return (
               <li key={step.id} data-done={step.completed || undefined}>
                 <i>
-                  <Icon aria-hidden="true" />
+                  <Icon name={drawing} size={17} />
                 </i>
                 <span>
                   <b>

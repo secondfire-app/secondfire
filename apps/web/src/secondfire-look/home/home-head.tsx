@@ -1,11 +1,11 @@
 import { Plural, Trans } from "@lingui/react/macro";
 import { firstName } from "@secondfire/core/secondfire-home";
 import { clockText, dateText, greetingText } from "@secondfire/i18n/secondfire-home";
-import { TriangleAlert, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { authClient } from "../../lib/auth/auth";
 import { useCreditsOut } from "../credits";
 import { useOpenSettings } from "../frame/open-settings";
+import { Icon } from "../icons";
 import { useOnline } from "../online";
 import type { HomeParts } from "./home-page";
 import type { HomeModel } from "./use-home";
@@ -28,7 +28,7 @@ export function DataTime({ home }: { home: HomeModel }) {
   const time = clockText(new Date(Math.min(...read.map(({ at }) => at))));
   return (
     <span className="look-data-time">
-      <WifiOff aria-hidden="true" />
+      <Icon name="offline" />
       <Trans>Data from {time}</Trans>
     </span>
   );
@@ -103,7 +103,7 @@ export function HomeHead({
             className="look-credits-out"
             onClick={() => openSettings("billing")}
           >
-            <TriangleAlert aria-hidden="true" />
+            <Icon name="alert" />
             {credits.what === "plan" ? (
               <Trans>Out of AI usage</Trans>
             ) : (

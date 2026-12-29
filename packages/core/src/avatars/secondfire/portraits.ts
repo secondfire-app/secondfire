@@ -18,10 +18,10 @@ const profiles: readonly [terms: string, drawing: number, swatch?: number][] = [
   ["traduzioni, traduttore, traduce, translation, translations, translator", 8],
   ["sito, fotografie, website, photos, photography", 0],
   ["detrazioni, deductions", 7],
-  ["novita, notizie, news", 5],
+  ["novità, notizie, news", 5],
   ["formazione, corsi, training", 2, 1],
   ["turni, shifts", 1, 3],
-  ["qualita, quality", 4, 2],
+  ["qualità, quality", 4, 2],
   ["fiere, eventi, exhibitions, events", 3, 10],
   ["spese, expenses", 0, 6],
   ["customer service, customer support, client support", 23],
@@ -33,7 +33,7 @@ const roles = new Map(
 );
 for (const [terms, shape, swatch = shape] of profiles) {
   const value = flameValue(shape, flameShapes[swatch]!.hex);
-  for (const word of terms.split(", ")) roles.set(word, value);
+  for (const word of fold(terms).split(", ")) roles.set(word, value);
 }
 
 function roleIn(text: string) {

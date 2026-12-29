@@ -2,8 +2,8 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { DashboardCardItem, Space } from "@secondfire/contracts";
 import type { HomeJob, NeedsYou, ScreenRequest } from "@secondfire/core/secondfire-home";
 import { waitsInSpace } from "@secondfire/core/secondfire-home";
-import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { Icon } from "../icons";
 import { useOpenSpace } from "../open-space";
 import type { Layout } from "./parts";
 import { BotFace, ChatFace, chatPath, Dot, Tile } from "./parts";
@@ -264,7 +264,7 @@ export function FailedLine({
         </b>
         <span>{names}</span>
       </span>
-      <ChevronRight aria-hidden="true" />
+      <Icon name="nextSmall" />
     </button>
   );
 }

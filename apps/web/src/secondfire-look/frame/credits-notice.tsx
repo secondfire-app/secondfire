@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { TriangleAlert, X } from "lucide-react";
 import { useState } from "react";
 import { useCreditsOut } from "../credits";
+import { Icon } from "../icons";
 import { useOpenSettings } from "./open-settings";
 
 /**
@@ -19,7 +19,7 @@ export function CreditsNotice({ silent }: { silent: boolean }) {
   const plan = credits.what === "plan";
   return (
     <section className="look-notice" role="status" data-testid="look-credits-notice">
-      <TriangleAlert aria-hidden="true" />
+      <Icon name="alert" />
       <b>
         {plan
           ? t`You're out of this month's included AI usage.`
@@ -46,7 +46,7 @@ export function CreditsNotice({ silent }: { silent: boolean }) {
         title={t`Dismiss notice`}
         onClick={() => setClosed(true)}
       >
-        <X aria-hidden="true" />
+        <Icon name="close" />
       </button>
     </section>
   );
