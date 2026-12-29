@@ -1,4 +1,11 @@
-const entrances = new Set(["look-in", "look-arrive", "look-list-in", "look-rise", "look-menu-in"]);
+const entrances = new Set([
+  "look-in",
+  "look-arrive",
+  "look-list-in",
+  "look-rise",
+  "look-menu-in",
+  "look-dialog-in",
+]);
 
 /** The frame is mounted only in the new look. Include its menus and dialogs in portals. */
 export function watchLookMotion() {

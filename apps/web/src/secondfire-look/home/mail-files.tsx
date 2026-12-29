@@ -110,6 +110,7 @@ function ReadFile({
       }}
     >
       <DialogContent
+        overlayClassName="look-dialog-veil"
         className="look-file-dialog"
         showCloseButton={false}
         initialFocus={closeButton}

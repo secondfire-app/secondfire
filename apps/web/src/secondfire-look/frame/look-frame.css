@@ -13,6 +13,15 @@
     outline-offset: 2px;
   }
 
+  .look-dialog-veil {
+    background: rgb(8 8 10 / 42%);
+    backdrop-filter: none;
+  }
+
+  [data-theme="light"] .look-dialog-veil {
+    background: rgb(120 120 140 / 24%);
+  }
+
   /* Above: where you are, the search, what waits. */
   .look-top {
     grid-area: top;

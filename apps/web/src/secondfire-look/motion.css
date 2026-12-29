@@ -12,6 +12,12 @@
   .look-menu:not([data-ending-style]) {
     animation: look-menu-in var(--look-motion-menu);
   }
+  .look-dialog-veil[data-open] {
+    animation: look-in var(--look-motion-menu);
+  }
+  :is(.look-file-dialog, .look-bar-chooser)[data-open] {
+    animation: look-dialog-in var(--look-motion-dialog);
+  }
   .look-frame
     :is(.look-all, .look-more, .look-search, .look-write button, .look-me, .look-offers button):not(
       .look-button
@@ -51,7 +57,13 @@
   @keyframes look-menu-in {
     from {
       opacity: 0;
-      translate: 0 4px;
+      translate: 0 -10px;
+    }
+  }
+  @keyframes look-dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
     }
   }
   @keyframes look-blink {
