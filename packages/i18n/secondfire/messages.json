@@ -1982,6 +1982,14 @@
     "C483H1": {
       "message": "From the {spaceName} Space",
       "translation": "From the {spaceName} Space"
+    },
+    "Q6L_vt": {
+      "message": "Open Secondfire",
+      "translation": "Open Secondfire"
+    },
+    "sQoLn0": {
+      "message": "Quit",
+      "translation": "Quit"
     }
   },
   "es": {
@@ -7022,6 +7030,14 @@
     "C483H1": {
       "message": "From the {spaceName} Space",
       "translation": "Dallo Space {spaceName}"
+    },
+    "Q6L_vt": {
+      "message": "Open Secondfire",
+      "translation": "Apri Secondfire"
+    },
+    "sQoLn0": {
+      "message": "Quit",
+      "translation": "Esci"
     }
   },
   "ja": {

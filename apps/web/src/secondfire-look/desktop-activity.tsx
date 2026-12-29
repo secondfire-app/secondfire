@@ -6,12 +6,13 @@ import { cardSubject, cardTitle } from "@secondfire/i18n/secondfire-home";
 import { bestEffort } from "@secondfire/logging/best-effort";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useReducer, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { desktopBridge } from "../lib/platform/desktop";
+import { useQueryUserId } from "../lib/query/query";
 import { useLab } from "../lib/use-lab";
 import { chatName, chatPath } from "./home/parts";
 import { cardPath } from "./look-address";
-import { cardsQuery, rosterQuery, useLookQueries } from "./look-reads";
+import { cardsQuery, rosterQuery, useLookQueries, useWindowSpaceId } from "./look-reads";
 
 /** Tells the Mac app what to show in its menu bar and around the camera housing. */
 export function DesktopActivityReport() {
@@ -23,6 +24,11 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
   const { t, i18n } = useLingui();
   const navigate = useNavigate();
   const queries = useLookQueries();
+  const userId = useQueryUserId();
+  const spaceId = useWindowSpaceId();
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const me = useQuery(queries.me.queryOptions());
   const cardPage = useLab("dashboard");
   const roster = useQuery(rosterQuery(queries));
   const cards = useQuery({ ...cardsQuery(queries), enabled: cardPage });
@@ -32,19 +38,30 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
   const paths = useRef(new Map<string, string>());
   const icons = useRef(new Map<string, Promise<string | undefined>>());
   const sent = useRef<string | null>(null);
+  /** Only what was read from this moment on is shown: older may be another account's or stale. */
+  const since = useRef(0);
   const [round, again] = useReducer((n: number) => n + 1, 0);
 
   const open = useEffectEvent((target: string) => {
     const path = paths.current.get(target);
     if (path) void navigate(path);
   });
-  const read = useEffectEvent(() => {
+  const forget = () => {
     sent.current = null;
-    for (const query of [roster, cards, active]) if (query.data !== undefined) void query.refetch();
+    paths.current.clear();
+    icons.current = new Map();
+    void bestEffort("clear desktop activity", bridge.set(null));
+  };
+  const startOver = useEffectEvent(() => {
+    since.current = Date.now();
+    forget();
+    for (const query of [me, roster, active, ...(cardPage ? [cards] : [])]) void query.refetch();
     again();
   });
   useEffect(() => bridge.onOpen(open), [bridge]);
-  useEffect(() => bridge.onRead(read), [bridge]);
+  useEffect(() => bridge.onRead(() => startOver()), [bridge]);
+  // The mark in the menu bar empties before anything is asked for the Space or account now open.
+  useEffect(() => startOver(), [userId, spaceId]);
   useEffect(
     () => () => {
       sent.current = null;
@@ -71,9 +88,19 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
         }).working
       : null;
 
+  const reads = [me, roster, active, ...(cardPage ? [cards] : [])];
+  const ready = () =>
+    reads.every((query) => !query.isError && query.dataUpdatedAt >= since.current) &&
+    (!spaceId || roster.data?.current.id === spaceId);
+  const failed = reads.some((query) => query.isError);
+  const home = pathname === "/app" && !params.has("requests");
+
   useEffect(() => {
-    // Nothing is said until something is read, so a slow start does not read as "nothing".
-    if (!roster.data || (!needs && !jobs)) return;
+    // Nothing is said until everything is read, so a slow start does not read as "nothing".
+    if (!roster.data || !jobs || !ready()) {
+      if (failed && sent.current !== null) forget();
+      return;
+    }
     let cancelled = false;
     const previous = icons.current;
     const next = new Map<string, Promise<string | undefined>>();
@@ -86,6 +113,7 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
     const count = needs?.count ?? 0;
     // The number is that of every request, not only of those listed.
     const all = t`All requests (${count})`;
+    const onScreen = params.get("card") ?? (home ? requests[0]?.id : undefined);
     void bestEffort(
       "describe desktop activity",
       (async () => {
@@ -101,14 +129,21 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
             notNow: t`Not now`,
             close: t`Close`,
             showInNotch: t`Show activity in the notch`,
+            openApp: t`Open Secondfire`,
+            quit: t`Quit`,
+            minutes: t`min`,
           },
           waiting: count,
+          quiet: !home,
+          ...(onScreen && { shown: onScreen }),
           requests: await Promise.all(
             requests.map(async (card) => ({
               id: card.id,
               title: cut(cardTitle(card)),
-              detail: cut(cardSubject(card.block)?.title ?? card.botName),
+              bot: cut(card.botName),
+              detail: cut(cardSubject(card.block)?.title ?? ""),
               from: cut(spaceName ? t`From the ${spaceName} Space` : ""),
+              since: Date.parse(card.createdAt),
               icon: await icon(botById.get(card.botId)),
             })),
           ),
@@ -117,6 +152,7 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
               id: run.runId,
               name: cut(chatName(run, chats)),
               detail: cut(run.promptSnippet),
+              ...(run.home?.startedAt && { since: Date.parse(run.home.startedAt) }),
               icon: await icon(botById.get(run.botId)),
             })),
           ),
@@ -127,14 +163,43 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
         if (sent.current === snapshot) return;
         sent.current = snapshot;
         await bridge.set(message);
-      })(),
+      })().catch((error: unknown) => {
+        // What could not be redrawn does not stay, and the next change tries again.
+        if (!cancelled) forget();
+        throw error;
+      }),
     );
     icons.current = next;
     return () => {
       cancelled = true;
     };
-  }, [bridge, round, roster.data, cards.data, cards.isError, active.data, cardPage, i18n.locale]);
+  }, [
+    bridge,
+    round,
+    roster.data,
+    cards.data,
+    active.data,
+    failed,
+    me.data,
+    cardPage,
+    pathname,
+    params,
+    i18n.locale,
+  ]);
   return null;
 }
 
-const cut = (text: string) => (text.length > 200 ? `${text.slice(0, 199)}…` : text);
+/** One readable line within the contract's length, cut between characters and never inside one. */
+function cut(text: string) {
+  const line = text
+    .replace(/\p{Cs}/gu, "\uFFFD")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (line.length <= 200) return line;
+  let kept = "";
+  for (const { segment } of new Intl.Segmenter().segment(line)) {
+    if (kept.length + segment.length > 199) break;
+    kept += segment;
+  }
+  return `${kept}…`;
+}

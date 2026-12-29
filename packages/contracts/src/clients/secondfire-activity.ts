@@ -15,6 +15,8 @@ const icon = z
   .regex(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/)
   .optional();
 
+const since = z.number().int().min(0).optional();
+
 export const desktopActivitySchema = z.object({
   labels: z.object({
     needsYou: text,
@@ -25,17 +27,27 @@ export const desktopActivitySchema = z.object({
     notNow: text,
     close: text,
     showInNotch: text,
+    openApp: text,
+    quit: text,
+    /** The unit after the minutes something has waited or worked. */
+    minutes: text,
   }),
   waiting: z.number().int().min(0).max(9999),
+  /** The page is one that holds back a request of its own accord while it is in front. */
+  quiet: z.boolean(),
+  /** The request already open on the page, not to be repeated beside it. */
+  shown: id.optional(),
   requests: z
-    .array(z.object({ id, title: text, detail: text, from: text, icon }))
+    .array(z.object({ id, title: text, bot: text, detail: text, from: text, since, icon }))
     .max(DESKTOP_ACTIVITY_REQUESTS),
-  working: z.array(z.object({ id, name: text, detail: text, icon })).max(DESKTOP_ACTIVITY_JOBS),
+  working: z
+    .array(z.object({ id, name: text, detail: text, since, icon }))
+    .max(DESKTOP_ACTIVITY_JOBS),
 });
 
 export type DesktopActivity = z.infer<typeof desktopActivitySchema>;
 
-/** What a click asks the page to open: `all`, `request:<id>` or `job:<id>`. */
+/** What a click asks the page to open: `app`, `all`, `request:<id>` or `job:<id>`. */
 export type DesktopActivityTarget = string;
 
 export type DesktopActivityBridge = {

@@ -326,8 +326,28 @@ export function registerDesktopTrayQuickAsk(
         settings.enabled = settingsAvailable();
       });
     }
-    manualMenu = mini?.ready ? contextMenu : undefined;
+    // SECONDFIRE: look
+    // With a panel to open, the click is ours and the menu stays on the right button.
+    const panel = activity.hasPanel();
+    if (panel) listenForClicks();
+    manualMenu = mini?.ready || panel ? contextMenu : undefined;
     tray.setContextMenu(manualMenu ? null : contextMenu);
+  }
+
+  // SECONDFIRE: look
+  let clicksHeard = false;
+  function listenForClicks() {
+    if (clicksHeard || !tray) return;
+    clicksHeard = true;
+    const showMenu = () => {
+      if (manualMenu) tray?.popUpContextMenu(manualMenu);
+    };
+    tray.on("right-click", showMenu);
+    tray.on("click", (event, bounds) => {
+      if (!manualMenu) return;
+      if (!event.ctrlKey && activity.togglePanel(bounds)) return;
+      if (event.ctrlKey || !mini?.toggle()) showMenu();
+    });
   }
 
   pointAsk?.onChange(refreshMenu);
@@ -382,16 +402,9 @@ export function registerDesktopTrayQuickAsk(
         if (mini) {
           trayIcon = image;
           iconSlotWidth = tray.getBounds().width || undefined;
-          const showMenu = () => {
-            if (manualMenu) tray?.popUpContextMenu(manualMenu);
-          };
           // Electron otherwise drops the second of two quick clicks, so the chat would not close.
           tray.setIgnoreDoubleClickEvents(true);
-          tray.on("right-click", showMenu);
-          tray.on("click", (event) => {
-            if (!manualMenu) return;
-            if (event.ctrlKey || !mini.toggle()) showMenu();
-          });
+          listenForClicks(); // SECONDFIRE: look
         }
         const detachLocale = onDesktopLocaleChange(() => {
           void bestEffort("translate desktop tray menu", (async () => refreshMenu())());

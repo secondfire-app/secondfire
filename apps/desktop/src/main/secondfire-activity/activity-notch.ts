@@ -1,20 +1,21 @@
 import { execFile } from "node:child_process";
 import type { DesktopActivity, DesktopActivityTarget } from "@secondfire/contracts";
 import { bestEffort } from "@secondfire/logging";
-import { app, BrowserWindow, screen } from "electron";
+import { screen } from "electron";
 import { desktop } from "../desktop-state.js";
-import { pointWindows } from "../windows/app-lifetime.js";
 import type { Notch } from "./activity-view.js";
 import {
-  actionOf,
   COLLAPSE,
   EXPAND,
   hasSomething,
   notchBounds,
+  notchHeight,
   notchPage,
-  openHeight,
+  offered,
   parseNotches,
 } from "./activity-view.js";
+import type { ActivityWindow } from "./activity-window.js";
+import { createActivityWindow } from "./activity-window.js";
 
 // AppKit says where the housing is; Electron does not. Reading it needs no permission.
 const READ_SCREENS = `ObjC.import("AppKit");
@@ -46,7 +47,7 @@ const readScreens = () =>
 
 /**
  * The window around the camera housing. It exists only while there is something to show on
- * a screen that has one; on any other screen the menu bar menu is the way.
+ * a screen that has one; on any other screen the menu bar symbol is the way.
  */
 export function createNotch({
   show,
@@ -59,9 +60,11 @@ export function createNotch({
 }) {
   let notches: Map<number, Notch> | undefined;
   let reading = false;
-  let window: BrowserWindow | null = null;
+  let surface: ActivityWindow | null = null;
   let expanded = false;
   let drawn = "";
+  /** What was last animated in, so a redraw of the same thing stays still. */
+  let entered = "";
 
   function read() {
     if (reading) return;
@@ -96,9 +99,10 @@ export function createNotch({
   }
 
   function close() {
-    const closing = window;
-    window = null;
+    const closing = surface?.win;
+    surface = null;
     drawn = "";
+    entered = "";
     expanded = false;
     if (closing && !closing.isDestroyed()) closing.destroy();
   }
@@ -107,7 +111,7 @@ export function createNotch({
     if (action === EXPAND || action === COLLAPSE) {
       expanded = action === EXPAND;
       render();
-      if (expanded) window?.focus();
+      if (expanded) surface?.win.focus();
     } else if (action) {
       expanded = false;
       render();
@@ -116,89 +120,55 @@ export function createNotch({
   }
 
   function create() {
-    const win = new BrowserWindow({
-      show: false,
-      frame: false,
-      transparent: true,
-      backgroundColor: "#00000000",
-      hasShadow: false,
-      resizable: false,
-      movable: false,
-      minimizable: false,
-      maximizable: false,
-      fullscreenable: false,
-      skipTaskbar: true,
-      roundedCorners: false,
-      // Lets the window sit over the menu bar.
-      enableLargerThanScreen: true,
-      type: "panel",
-      // The first click opens it, without one spent on focus.
-      acceptFirstMouse: true,
-      title: "Activity",
-      webPreferences: {
-        javascript: false,
-        nodeIntegration: false,
-        contextIsolation: true,
-        sandbox: true,
-        devTools: !app.isPackaged,
-        partition: "secondfire-activity",
-      },
-    });
-    // It never keeps the app open by itself.
-    pointWindows.add(win);
-    win.setAlwaysOnTop(true, "screen-saver");
-    // An unpackaged build stays visible to screenshots, so it can be checked.
-    win.setContentProtection(app.isPackaged);
-    win.setVisibleOnAllWorkspaces(true, {
-      visibleOnFullScreen: true,
-      skipTransformProcessType: true,
-    });
-    const contents = win.webContents;
-    contents.setWindowOpenHandler(() => ({ action: "deny" }));
-    contents.on("will-navigate", (event) => {
-      event.preventDefault();
-      follow(actionOf(event.url));
-    });
-    contents.on("before-input-event", (event, input) => {
-      if (input.type !== "keyDown" || input.key !== "Escape") return;
-      event.preventDefault();
-      follow(COLLAPSE);
-    });
-    contents.on("render-process-gone", close);
-    win.on("blur", () => {
+    const created = createActivityWindow({ follow, closed: close });
+    created.win.on("blur", () => {
       if (expanded) follow(COLLAPSE);
     });
-    return win;
+    return created;
   }
 
-  function render() {
+  /** The screen's housing, if there is something to show there. */
+  function place() {
     const activity = show();
-    if (!activity || !hasSomething(activity)) return close();
+    if (!activity || !hasSomething(activity)) return null;
     if (!watching) {
       watching = true;
       watchScreens();
     }
     const screenShown = display();
     const notch = notches?.get(screenShown.id);
-    if (!notch) return close();
-    window ??= create();
-    const win = window;
-    const bounds = notchBounds(
-      screenShown.bounds,
-      notch,
-      expanded ? openHeight(activity, notch) : undefined,
-    );
-    const page = notchPage(activity, notch, expanded);
-    const next = JSON.stringify([bounds, page]);
+    return notch ? { activity, screenShown, notch } : null;
+  }
+
+  function render() {
+    const placed = place();
+    if (!placed) return close();
+    const { activity, screenShown, notch } = placed;
+    const inFront = !!desktop.mainWindow?.isFocused?.();
+    surface ??= create();
+    const shown = surface;
+    const state = {
+      open: expanded,
+      request: offered(activity, inFront),
+      focused: shown.focused(),
+    };
+    const height = notchHeight(activity, notch, state);
+    const bounds = notchBounds(screenShown.bounds, notch, { open: expanded, height });
+    const still = notchPage(activity, notch, state);
+    const next = JSON.stringify([bounds, still]);
     if (next === drawn) return;
     drawn = next;
-    win.setBounds(bounds);
-    void bestEffort(
-      "draw the activity around the camera housing",
-      win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(page)}`).then(() => {
-        if (window === win && !win.isDestroyed() && !win.isVisible()) win.showInactive();
-      }),
-    );
+    const arrival = `${expanded}:${height > notch.height}:${state.request?.id ?? ""}`;
+    const entering = arrival !== entered;
+    entered = arrival;
+    shown.win.setBounds(bounds);
+    shown.win.setHasShadow(expanded);
+    void shown.load(notchPage(activity, notch, { ...state, entering })).then((loaded) => {
+      if (surface !== shown) return;
+      // A page that failed must not stay: the next change draws from nothing.
+      if (!loaded) close();
+      else if (!shown.win.isVisible()) shown.win.showInactive();
+    });
   }
 
   return {
@@ -206,5 +176,7 @@ export function createNotch({
     close,
     /** Whether any screen has a housing, so the choice to use it is worth offering. */
     available: () => !!notches?.size,
+    /** Whether the screen in use has one and it is showing, so no other panel is needed. */
+    shown: () => !!surface,
   };
 }
