@@ -45,11 +45,11 @@ import {
   writeComposerRetryNonce,
 } from "../../../lib/composer/composer-draft";
 import { isFilePaste } from "../../../lib/composer/pending-attachments";
-import { DraftReview } from "../../../lib/composer/secondfire-draft-review"; // SECONDFIRE: look
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
 import { usePageSession } from "../../../lib/pages/pages";
 import { hasOpenDialog } from "../../../lib/platform/has-open-dialog";
 import { useEventListener } from "../../../lib/use-event-listener";
+import { ChatDraft } from "../../../secondfire-look/home-files"; // SECONDFIRE: look
 import { ComposerReplyPreview } from "../chat/chat-context";
 import type { PendingAttachment } from "../chat/chat-shared";
 import { previewMessageText } from "../chat/chat-shared";
@@ -665,7 +665,7 @@ const ComposerBody = memo(function Composer({
     >
       {fileDropOverlay}
       {/* SECONDFIRE: look */}
-      <DraftReview key={draftKey} threadKey={draftKey} />
+      <ChatDraft key={draftKey} id={draftKey} pick={disabled ? null : pickAttachments} />
       <div role="status" data-testid="composer-announcement" className="sr-only">
         {replyAnnouncement}
       </div>

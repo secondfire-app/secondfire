@@ -66,7 +66,8 @@ export function useShellDialogs() {
   const [renameSectionTarget, setRenameSectionTarget] = useState<SectionTarget | null>(null);
   const [deleteSectionTarget, setDeleteSectionTarget] = useState<SectionTarget | null>(null);
   const [newSpaceOpen, setNewSpaceOpen] = useState<boolean | { spaceId: string }>(false);
-  const [createBotOpen, setCreateBotOpen] = useState(false);
+  // SECONDFIRE: look
+  const [createBotOpen, setCreateBotOpen] = useState<boolean | { name: string }>(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   // SECONDFIRE: look
   useDialogsOnScreen({ setCommandPaletteOpen, setCreateBotOpen, setNewSpaceOpen });
@@ -303,6 +304,8 @@ export function ShellDialogs({
         <ErrorBoundary fallback={null}>
           <Suspense fallback={null}>
             <CreateBotDialog
+              // SECONDFIRE: look
+              initialName={createBotOpen === true ? undefined : createBotOpen.name}
               avatarSet={me?.botAvatarSet ?? DEFAULT_NEW_BOT_AVATAR_SET}
               bots={bots}
               spaces={spaces}

@@ -36,7 +36,7 @@ export function useMenuStatus(open: boolean, space: string | undefined) {
 }
 
 /** One drawing for each of our pages, wherever a menu lists them. */
-export const menuIcons = {
+const menuIcons = {
   "koala-projects": FolderKanban,
   "koala-chats": MessagesSquare,
   "koala-teams": Users,

@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DependencyList, RefObject } from "react";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import { useSpaceQueries } from "../../../lib/query/query";
+import { useChatFileLayout } from "../../../secondfire-look/chat-files";
 
 type WorkStatusProps = {
   botId: string;
@@ -62,6 +63,7 @@ export function useSecondfireAlignedTranscript(
 ) {
   useLayoutEffect(align, deps);
   useSecondfireWorkViewport(scrollRef, align);
+  useChatFileLayout(scrollRef, align);
 }
 
 /** The footer can appear or wrap without a new message. Keep the transcript's own follow rules. */

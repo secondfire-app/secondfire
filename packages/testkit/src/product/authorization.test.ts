@@ -379,6 +379,18 @@ describeWithDatabase("API authorization and resource isolation", () => {
     const calls = exhaustiveProtectedCalls([
       ["me"],
       ["dashboard/list"],
+      // SECONDFIRE: look
+      [
+        "dashboard/homeMail",
+        {
+          botId: "bot",
+          threadId: "thread",
+          messageId: "message",
+          blockIndex: 0,
+          runId: "run",
+          approvalEffectId: "send",
+        },
+      ],
       ["feedback/submit", { kind: "feedback", description: "Test" }],
       ["apiKeys/list"],
       ["apiKeys/settingsPage"],

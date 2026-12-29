@@ -4,6 +4,15 @@
     persist_config off
 }
 
+(app) {
+    reverse_proxy stack-caddy:5173 {
+        header_up Host secondfire.app
+        header_up X-Forwarded-Host secondfire.app
+        header_up X-Forwarded-Proto https
+        header_up -Forwarded
+    }
+}
+
 :8080 {
     @secondfire host secondfire.app
     handle @secondfire {
@@ -31,14 +40,25 @@
             file_server
         }
 
+        # Addresses people guess. The query is dropped, so no code or token travels with it.
+        @signIn {
+            method GET HEAD
+            path /login /login/ /signin /signin/ /setup /setup/
+        }
+        redir @signIn /sign-in 302
+
+        # Files and pages the app on this host uses, by exact name and only for reading. /sw.js stays
+        # out: its scope is the whole host, so it would control the public pages and cache "/" as the app.
+        @appFiles path /onboarding /onboarding/survey /onboarding/model /onboarding/account-manager.webp /onboarding/chief-of-staff.webp /onboarding/coding-agent.webp /onboarding/inbox-manager.webp /onboarding/sales-outbound.webp /avatar-custom/pixar.webp /avatar-custom/anime.webp /avatar-custom/pixel.webp /theme.js /instance-theme.css /site.webmanifest /build-id /html-viewer.html /mcp-app-viewer.html /web-push/worker.js
+        handle @appFiles {
+            @write not method GET HEAD
+            respond @write 405
+            import app
+        }
+
         @app path /app /app/* /sign-in /sign-in/email /forgot-password /reset-password /join/* /invite/* /mcp/oauth/callback /assets/* /api/* /rpc/* /computer-screen/* /novnc/* /downloads/desktop/* /downloads/mobile/*
         handle @app {
-            reverse_proxy stack-caddy:5173 {
-                header_up Host secondfire.app
-                header_up X-Forwarded-Host secondfire.app
-                header_up X-Forwarded-Proto https
-                header_up -Forwarded
-            }
+            import app
         }
 
         respond 404

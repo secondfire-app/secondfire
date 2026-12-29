@@ -1,10 +1,11 @@
 import { useLayoutEffect, useState } from "react";
+import { watchScrollEdges } from "../scroll-edges";
 
 /** What an element measures in the design's points, which grow with the person's text size. */
 export type Room = { width: number; height: number };
 
 /** Lets a page draw only the rows that fit whole, whatever the window and the text size. */
-export function useRoom(): [(element: HTMLElement | null) => void, Room | null] {
+export function useRoom(scrollable = false): [(element: HTMLElement | null) => void, Room | null] {
   const [element, setElement] = useState<HTMLElement | null>(null);
   const [room, setRoom] = useState<Room | null>(null);
   useLayoutEffect(() => {
@@ -21,7 +22,11 @@ export function useRoom(): [(element: HTMLElement | null) => void, Room | null] 
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    return () => observer.disconnect();
-  }, [element]);
+    const unwatch = scrollable && watchScrollEdges(element);
+    return () => {
+      observer.disconnect();
+      if (unwatch) unwatch();
+    };
+  }, [element, scrollable]);
   return [setElement, room];
 }

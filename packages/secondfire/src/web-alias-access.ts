@@ -765,7 +765,7 @@ export function isWebAliasHttpPathAllowed(
   if (upper === "POST" && /^\/api\/secondfire\/chats\/[^/]+\/messages$/.test(pathname)) {
     return true;
   }
-  return false;
+  return upper === "GET" && pathname === "/api/monitoring/config";
 }
 
 const FULL_ACCESS_AUTH_PATHS = new Set([

@@ -8,6 +8,7 @@ import { Navigate, useSearchParams } from "react-router-dom";
 import { useMinute } from "../clock";
 import { ANY_CHAT_PATH } from "../look-address";
 import { useWindowSpaceId } from "../look-reads";
+import { ComputerTile, computerActivity } from "./computer-tile";
 import { DayBones, DayTile, lanesIn } from "./day-tile";
 import { FewBots, NoBots } from "./few-bots";
 import { useHomeAlerts } from "./home-alerts";
@@ -49,16 +50,23 @@ export type HomeParts = {
 function Home() {
   const now = useMinute();
   const home = useHome(now);
-  const [page, room] = useRoom();
+  const [page, room] = useRoom(true);
   const [params, setParams] = useSearchParams();
   const [opened, setList] = useState<HomeListName | null>(null);
-  const fromBar = params.has("requests") && home.cardPage;
-  const list = fromBar ? "requests" : opened;
+  const fromBar =
+    params.has("requests") && home.cardPage
+      ? "requests"
+      : params.has("automations")
+        ? "automations"
+        : params.has("computers")
+          ? "computers"
+          : null;
+  const list = fromBar ?? opened;
   const closeList = () => {
     setList(null);
     if (!fromBar) return;
     const next = new URLSearchParams(params);
-    next.delete("requests");
+    next.delete(fromBar);
     setParams(next, { replace: true });
   };
   useHomeAlerts({ ...home, now });
@@ -89,7 +97,14 @@ function Home() {
         <ManyBots {...parts} />
       )}
       {list ? (
-        <HomeListDialog list={list} home={home} now={now} day={day} onClose={closeList} />
+        <HomeListDialog
+          list={list}
+          home={home}
+          now={now}
+          day={day}
+          layout={layout}
+          onClose={closeList}
+        />
       ) : null}
     </main>
   );
@@ -118,8 +133,15 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
     readings.automations,
     starts.late.length + starts.today.length + starts.tomorrow.length + starts.later.length,
   );
-  const tiles = Number(working) + Number(finished) + Number(automations);
+  const others = Number(working) + Number(finished) + Number(automations);
   const sideBySide = layout === "wide" || layout === "full" || layout === "snug";
+  const computers =
+    home.needs !== null &&
+    ((layout === "wide" && others === 3) || computerActivity(home).count > 0) &&
+    !readings.working.missing &&
+    !readings.working.old &&
+    jobs.working.every(({ run }) => !!run.home);
+  const tiles = others + Number(computers);
   const dayKnown = [
     ...(cardPage ? [readings.needs] : []),
     readings.working,
@@ -152,16 +174,17 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
             onFailed={() => onList("failed")}
           />
         ) : null}
-        {working ? <WorkingTile home={home} onAll={() => onList("working")} /> : null}
+        {working ? <WorkingTile home={home} now={now} onAll={() => onList("working")} /> : null}
         {finished ? <FinishedTile home={home} now={now} onAll={() => onList("finished")} /> : null}
         {automations ? (
           <AutomationsTile
             home={home}
             now={now}
-            wide={tiles === 3 && sideBySide}
+            wide={tiles === 3 && sideBySide && !computers}
             onAll={() => onList("automations")}
           />
         ) : null}
+        {computers ? <ComputerTile home={home} onAll={() => onList("computers")} /> : null}
         {!dayKnown ? (
           <DayBones lanes={Math.min(lanesIn(layout), bots.length || lanesIn(layout))} />
         ) : day.length > 0 ? (

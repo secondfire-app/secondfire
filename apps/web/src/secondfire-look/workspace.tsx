@@ -1,3 +1,4 @@
+import { Portraits } from "@secondfire/ui-web/secondfire-avatar";
 import { useQuery } from "@tanstack/react-query";
 import { useLayoutEffect, useState } from "react";
 import { Outlet, useLocation, useSearchParams } from "react-router-dom";
@@ -7,8 +8,10 @@ import { SPACE_SELECTED_EVENT, selectedSpaceId } from "../lib/query/rpc";
 import { SpaceRpcProvider } from "../lib/query/space-rpc";
 import { LookFailed } from "./frame/frame-slot";
 import { showsChats } from "./frame/section";
+import { HomeFiles, useHomeFiles } from "./home-files";
 import { useWindowSpaceId } from "./look-reads";
 import { newLookShown } from "./look-shown";
+import { usePortraits } from "./portraits";
 import { SwitchCall } from "./switch-call";
 import { bindWindowSpace } from "./window-space";
 
@@ -18,11 +21,17 @@ export function Workspace() {
   const [params] = useSearchParams();
   useState(() => bindWindowSpace(selectedSpaceId()));
   const selected = useWindowSpaceId();
+  const portraits = usePortraits();
+  const files = useHomeFiles(pathname, selected);
   if (newLookShown() && !selected && !showsChats(pathname, params)) return <DefaultSpace />;
   return (
     <SpaceRpcProvider spaceId={selected}>
-      <SwitchCall />
-      <Outlet />
+      <Portraits value={portraits}>
+        <SwitchCall />
+        <HomeFiles value={files}>
+          <Outlet />
+        </HomeFiles>
+      </Portraits>
     </SpaceRpcProvider>
   );
 }

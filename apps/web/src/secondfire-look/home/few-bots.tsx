@@ -1,8 +1,10 @@
+import { useBarGrowth } from "../frame/bar-preferences";
+import { Icon } from "../icons";
+import { OtherJobs } from "./other-jobs";
 import "./few-bots.css";
 import { Trans } from "@lingui/react/macro";
 import type { Bot } from "@secondfire/contracts";
 import { clockText, dateText } from "@secondfire/i18n/secondfire-home";
-import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { openNewBot } from "../look-dialogs";
@@ -23,11 +25,19 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
   const alone = bots.length === 1;
   const settled = !alone || knowsFirstDay(home);
   const first = alone && bot !== undefined && isFirstDay(bot, home);
+  useBarGrowth(
+    home.me?.userId,
+    home.roster?.current.id,
+    home.bots.length,
+    settled && !first && !readings.bot.missing,
+  );
   const checklist = useFirstSteps(alone && home.me !== undefined && !home.me.webAliasRestricted);
   const steps = settled ? checklist : null;
-  // What a bot asks, does and has done is in its own tile. The day adds what starts by itself.
-  const today = day.some(({ marks }) => marks.some(({ routineId }) => routineId !== undefined));
-  const hasDay = Boolean(readings.automations.missing) || today || starts.tomorrow.length > 0;
+  const hasDay =
+    !first &&
+    settled &&
+    (Boolean(readings.automations.missing) || day.length > 0 || starts.tomorrow.length > 0);
+  const suggest = alone && settled && !first && !steps && !home.me?.webAliasRestricted;
   return (
     <>
       <header className="look-head look-head-few">
@@ -58,6 +68,7 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
         {hasDay || steps ? (
           <div className="look-side">
             {hasDay ? <SideDay home={home} day={day} now={now} /> : null}
+            {suggest && bot && home.me ? <OtherJobs bot={bot} userId={home.me.userId} /> : null}
             {steps && bot ? <FirstSteps bot={bot} first={steps} brief={!first} /> : null}
           </div>
         ) : null}
@@ -95,7 +106,7 @@ function NewBotButton({ home }: { home: HomeModel }) {
   if (!home.me || home.me.webAliasRestricted) return null;
   return (
     <button type="button" className="look-button" data-tone="page" onClick={openNewBot}>
-      <Plus aria-hidden="true" />
+      <Icon name="plus" />
       <Trans>New bot</Trans>
     </button>
   );
@@ -120,6 +131,7 @@ function SideDay({ home, day, now }: Pick<HomeParts, "home" | "day" | "now">) {
   return (
     <Tile
       className="look-side-day"
+      scrollable
       title={<Trans context="the day on Home">Today</Trans>}
       reading={home.readings.automations}
     >
@@ -188,10 +200,12 @@ function DayLine({
     <li data-state={state}>
       <Link to={to}>
         <time>{time}</time>
-        <BotFace bot={bot} size={22} />
+        <BotFace bot={bot} size={22} activity={state === "running" ? "working" : "waiting"} />
         <span>
           <b>{title}</b>
-          {news[state] ? <span>{news[state]}</span> : null}
+          {news[state] ? (
+            <span className={state === "running" ? "look-shine" : undefined}>{news[state]}</span>
+          ) : null}
         </span>
       </Link>
     </li>

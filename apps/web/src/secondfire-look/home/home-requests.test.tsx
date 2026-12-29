@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { MessageBlock } from "@secondfire/contracts";
 import { deferred } from "@secondfire/core/test-async";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
@@ -13,9 +14,10 @@ import {
   standInServer,
   startWindow,
   text,
+  USER,
 } from "../look.test-support";
 
-beforeEach(() => startWindow("new", { timeouts: true }));
+beforeEach(() => startWindow());
 afterEach(endWindow);
 
 const stopped = Array.from({ length: 30 }, (_, index) =>
@@ -192,3 +194,133 @@ it.each([0, 1])(
   },
   15_000,
 );
+
+it("keeps the verified mail mark in the full list without opening other sends", async () => {
+  const bots = stopped.slice(0, 3);
+  const items = bots.map((bot, index) =>
+    card(bot, "Review", {
+      block: {
+        kind: "ask",
+        status: "pending",
+        text: "Review",
+        detailFormat: "text",
+        approvalEffectId: `effect-${index}`,
+        detail: "Long letter",
+      },
+    }),
+  );
+  const server = standInServer({ bots, cards: items });
+  server.answers["dashboard/homeMail"] = () => ({
+    to: "client@example.test",
+    cc: "",
+    bcc: "",
+    subject: "Work order",
+    body: "Review",
+    html: false,
+    reply: false,
+    attachments: [{ name: "order.pdf" }],
+  });
+  await openApp("/app");
+  await shows("order.pdf");
+  press("All requests");
+  const list = await part("home-list-requests");
+  await vi.waitFor(() => expect(list.querySelector(".look-app")).toBeTruthy());
+  expect(list.querySelector("a")?.textContent).toContain("client@example.test");
+  expect(list.querySelector("a")?.textContent).not.toContain("Long letter");
+  expect(server.requests.filter((path) => path === "dashboard/homeMail")).toHaveLength(1);
+});
+
+it("drops the attachment on loss of access and leaves the original request available", async () => {
+  const author = bot("mail", "Mail");
+  const proposal = card(author, "Read this letter", {
+    block: {
+      kind: "ask",
+      status: "pending",
+      text: "Read this letter",
+      detailFormat: "text",
+      approvalEffectId: "effect",
+      detail: "For review",
+    },
+  });
+  const server = standInServer({ bots: [author], cards: [proposal] });
+  server.answers["dashboard/homeMail"] = () => ({
+    to: "info@example.test",
+    cc: "copy@example.test",
+    bcc: "hidden@example.test",
+    subject: "Plan",
+    body: "Please review",
+    html: false,
+    reply: false,
+    attachments: [{ name: "plans.pdf", mimeType: "application/pdf", pages: 2 }],
+  });
+  await openApp("/app");
+  await shows("plans.pdf", "copy@example.test", "hidden@example.test");
+  server.answers["dashboard/homeMail"] = () => null;
+  server.signal({ type: "integrations" });
+  await vi.waitFor(() => expect(text()).not.toContain("plans.pdf"));
+  await shows("Read this letter");
+  expect(server.requests).not.toContain("threads/answer");
+});
+
+it("removes the file in chat when a different proposal replaces the pending card", async () => {
+  const author = bot("quotes", "Quotes", { threadStatus: "waiting_input" });
+  const block = {
+    kind: "ask",
+    status: "pending",
+    text: "Send the estimate?",
+    approvalEffectId: "send",
+    detailFormat: "text",
+    detail: "For review",
+    actions: [
+      { id: "allow", label: "Send" },
+      { id: "deny", label: "Cancel" },
+    ],
+  } satisfies MessageBlock;
+  const proposal = card(author, block.text, { block });
+  const { threadId, botId, runId, createdAt, messageId } = proposal;
+  const cards = [proposal];
+  const server = standInServer({ bots: [author], cards });
+  const thread = {
+    threadId,
+    botId,
+    cursor: 1,
+    olderCursor: null,
+    messages: [
+      { id: messageId, role: "bot", threadId, botId, seq: 1, runId, createdAt, blocks: [block] },
+    ],
+    run: {
+      id: runId,
+      status: "waiting_input",
+      userId: USER,
+      trigger: "user",
+      createdAt,
+      startedAt: createdAt,
+    },
+  };
+  server.answers["threads/get"] = () => thread;
+  const file = deferred();
+  server.answers["dashboard/homeMail"] = () =>
+    file.promise.then(() => ({
+      to: "client@example.test",
+      cc: "",
+      bcc: "",
+      subject: "Work",
+      body: "Details",
+      html: false,
+      reply: false,
+      attachments: [{ name: "quote.pdf" }],
+    }));
+  await openApp("/app/quotes");
+  await shows(block.text);
+  const list = await part("transcript");
+  const follow = vi.spyOn(list, "scrollTo");
+  Object.defineProperty(list, "scrollHeight", { value: 950 });
+  file.resolve();
+  await shows(block.text, "quote.pdf");
+  expect(follow).toHaveBeenCalledWith({ top: 950, behavior: "auto" });
+  cards[0] = { ...proposal, block: { ...block, detail: "A different proposal" } };
+  server.signal({ type: "runs" });
+  await vi.waitFor(() => expect(text()).not.toContain("quote.pdf"));
+  expect(text()).toContain(block.text);
+  expect(server.requests.filter((path) => path === "dashboard/homeMail")).toHaveLength(1);
+});

@@ -190,18 +190,12 @@ const RUN_SELECT = {
   bot: { select: { id: true, name: true, color: true } },
 } as const satisfies Prisma.RunSelect;
 
-export async function listDashboardCards(
-  prisma: PrismaClient,
-  actor: Actor,
-  input?: DashboardListInput,
-): Promise<DashboardListOutput> {
-  const statusFilter: DashboardCardStatus = input?.status ?? "pending";
-  const botIdFilter = input?.botId;
-  const limit = input?.limit ?? 50;
-
+export async function dashboardVisibility(prisma: PrismaClient, actor: Actor) {
+  // SECONDFIRE: look
   const spaceOwner = await safeIsSpaceOwner(prisma, actor);
   const visibleBot = visibleBotWhere(actor.userId, spaceOwner);
-  const threads = await prisma.thread.findMany({
+  return {
+    visibleBot,
     where: {
       spaceId: actor.spaceId,
       externalConversationId: null,
@@ -223,7 +217,22 @@ export async function listDashboardCards(
           ],
         },
       ],
-    },
+    } satisfies Prisma.ThreadWhereInput,
+  };
+}
+
+export async function listDashboardCards(
+  prisma: PrismaClient,
+  actor: Actor,
+  input?: DashboardListInput,
+): Promise<DashboardListOutput> {
+  const statusFilter: DashboardCardStatus = input?.status ?? "pending";
+  const botIdFilter = input?.botId;
+  const limit = input?.limit ?? 50;
+
+  const { visibleBot, where } = await dashboardVisibility(prisma, actor); // SECONDFIRE: look
+  const threads = await prisma.thread.findMany({
+    where,
     select: {
       id: true,
       groupId: true,

@@ -1,6 +1,7 @@
 import type { Routine } from "@secondfire/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SetURLSearchParams } from "react-router-dom";
+import { useRequestedBotPanel } from "../../secondfire-look/bot-panel"; // SECONDFIRE: look
 import type { Panel, RightPanelState } from "./right-panel-state";
 import {
   panelClosesOnEscape,
@@ -67,6 +68,7 @@ export function useRightPanel({
   return {
     panel,
     setPanel,
+    setSearchParams, // SECONDFIRE: look
     setPanelState,
     panelCoversChat,
     setPanelCoversChat,
@@ -186,6 +188,7 @@ export function useRightPanelRestore({
       return;
     writeRightPanelState(panelStorageKey, panel, editingRoutineId);
   }, [panelStorageKey, restoredPanelKey, panel, editingRoutineId]);
+  useRequestedBotPanel(inGroup ? undefined : activeId, rightPanel, searchParams); // SECONDFIRE: look
 }
 
 export function chatSettingsOpener(

@@ -37,6 +37,8 @@ import {
   organizationsChanged,
   organizationUnreadMayHaveChanged,
 } from "../../lib/spaces/organizations";
+import { useNewLook } from "../../secondfire-look/look-choice"; // SECONDFIRE: look
+import { newLookShown } from "../../secondfire-look/look-shown"; // SECONDFIRE: look
 
 /** How many held alerts survive a long session without a permission answer. */
 const PENDING_ALERT_LIMIT = 10;
@@ -57,7 +59,7 @@ type NotificationIcons = typeof import("../../lib/platform/notification-icon");
 function iconFor(bot: Bot, icons: NotificationIcons | undefined) {
   // SECONDFIRE: flames
   return (
-    icons?.notificationIcon(bot) ??
+    icons?.notificationIcon(bot, newLookShown()) ?? // SECONDFIRE: look
     ((import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT)
       ? "/secondfire/favicon.png"
       : botAvatarPhoto(bot.color))
@@ -185,22 +187,24 @@ export function useBrowserNotifications(
   meIdRef.current = meId;
   const soundEnabled = useRef(false);
   soundEnabled.current = notificationSounds === true;
+  const portraits = useNewLook(meId); // SECONDFIRE: look
   const icons = useRef<NotificationIcons | undefined>(undefined);
   useEffect(() => {
-    if (icons.current) return icons.current.prepareNotificationIcons(bots);
+    // SECONDFIRE: look
+    if (icons.current) return icons.current.prepareNotificationIcons(bots, portraits);
     if (!bots.length) return;
     let cancelled = false;
     void bestEffort("load notification icons", import("../../lib/platform/notification-icon")).then(
       (module) => {
         if (cancelled || !module) return;
         icons.current = module;
-        module.prepareNotificationIcons(bots);
+        module.prepareNotificationIcons(bots, portraits); // SECONDFIRE: look
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [bots]);
+  }, [bots, portraits]); // SECONDFIRE: look
   const openChatRef = useRef(openChat);
   openChatRef.current = openChat;
   const rosterRef = useRef(roster);

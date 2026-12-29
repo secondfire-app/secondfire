@@ -2,11 +2,11 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { Space } from "@secondfire/contracts";
 import type { NeedsYou } from "@secondfire/core/secondfire-home";
 import { Kbd } from "@secondfire/ui-web";
-import { Search, WifiOff } from "lucide-react";
 import { Link } from "react-router-dom";
 import { WindowChrome } from "../../components/WindowChrome";
 import { desktopBridge, windowChromeKind } from "../../lib/platform/desktop";
 import { chordKeys, chordLabel, isApplePlatform } from "../../pages/shell/shell-shortcuts";
+import { Icon } from "../icons";
 import { openSearch } from "../look-dialogs";
 import { useOnline } from "../online";
 import { SpaceMenu } from "./space-menu";
@@ -42,10 +42,11 @@ export function TopBar({
         type="button"
         className="look-search app-no-drag"
         aria-label={t`Search or write to a bot`}
+        title={t`Search or write to a bot`}
         aria-keyshortcuts={apple ? "Meta+K" : "Control+K"}
         onClick={openSearch}
       >
-        <Search aria-hidden="true" />
+        <Icon name="search" />
         <span>
           <Trans>Search or write to a bot</Trans>
         </span>
@@ -54,7 +55,7 @@ export function TopBar({
       <div className="look-top-end">
         {online ? null : (
           <span className="look-offline" role="status">
-            <WifiOff aria-hidden="true" />
+            <Icon name="offline" />
             <Trans>No connection</Trans>
           </span>
         )}

@@ -1,7 +1,7 @@
 import { isHomeAddress } from "../look-address";
 
 /** One of the app's sections, or a menu page by the name in its address. */
-export type SectionId = string;
+type SectionId = string;
 
 const PAGES: readonly (readonly [path: string, section: SectionId])[] = [
   // The card page is what Home's «Needs you» opens, so it stays inside Home.
@@ -16,7 +16,11 @@ const LINK_PAGE = /^\/app\/x\/([^/]+)/;
 
 /** The section of the bar a page belongs to. */
 export function sectionAt(pathname: string, params: URLSearchParams): SectionId {
-  if (isHomeAddress(pathname, params)) return "home";
+  if (isHomeAddress(pathname, params)) {
+    if (params.has("automations")) return "automations";
+    if (params.has("computers")) return "computer";
+    return "home";
+  }
   const page = PAGES.find(([path]) => pathname === path || pathname.startsWith(`${path}/`));
   if (page) return page[1];
   return LINK_PAGE.exec(pathname)?.[1] ?? "chat";
@@ -28,24 +32,39 @@ export function showsChats(pathname: string, params: URLSearchParams): boolean {
   return sectionAt(pathname, params) === "chat" && !pathname.startsWith("/app/c/");
 }
 
-/** Up to this many bots the bar keeps to the first sections, and it grows with the company. */
-const FEW_BOTS = 2;
-const FIRST_SECTIONS = ["mail", "calendar", "files"];
-const COMPANY_SECTIONS = [...FIRST_SECTIONS, "collections", "secondfire-memoria"];
+export const MAX_SECTIONS = 8;
+const FIRST_DAY = ["home", "chat", "automations", "mail"];
+const FEW = [...FIRST_DAY, "calendar", "files"];
+const MANY = [...FEW, "computer", "phone"];
+const MOBILE = ["home", "chat"];
+export type BarPreferences = {
+  stage?: 4 | 6 | 8;
+  chosen?: SectionId[];
+  symbols?: boolean;
+};
 
-/**
- * What the bar shows and what waits under «More». The open section is always in the bar, even
- * when it came from there.
- */
+/** Keep the product order even if someone pinned the pages in a different order. */
 export function arrangeSections(
   available: readonly SectionId[],
   current: SectionId,
-  botCount: number | undefined,
+  count: number | undefined,
+  saved: BarPreferences = {},
   bottom = false,
-): { bar: SectionId[]; more: SectionId[] } {
-  const few = botCount !== undefined && botCount <= FEW_BOTS;
-  const shown = bottom ? [] : few ? FIRST_SECTIONS : COMPANY_SECTIONS;
-  const bar = COMPANY_SECTIONS.filter((id) => available.includes(id) && shown.includes(id));
-  if (available.includes(current) && !bar.includes(current)) bar.push(current);
-  return { bar, more: available.filter((id) => !bar.includes(id)) };
+) {
+  const stage = Math.max(saved.stage ?? 4, count && count >= 3 ? 8 : count === 2 ? 6 : 4);
+  const automatic = stage === 8 ? MANY : stage === 6 ? FEW : FIRST_DAY;
+  const chosen = saved.chosen ?? automatic;
+  const fixed = available
+    .filter((id) => id === "home" || chosen.includes(id))
+    .slice(0, MAX_SECTIONS);
+  const visible = bottom ? MOBILE : fixed;
+  // A page opened from More gets a temporary place, even when all eight places are taken.
+  const bar = available.filter((id) => visible.includes(id) || id === current);
+  return { bar, more: available.filter((id) => !bar.includes(id)), fixed };
+}
+
+export function changePin(fixed: string[], id: string) {
+  if (id === "home") return fixed;
+  if (fixed.includes(id)) return fixed.filter((item) => item !== id);
+  return fixed.length < MAX_SECTIONS ? [...fixed, id] : fixed;
 }

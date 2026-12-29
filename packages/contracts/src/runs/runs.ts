@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { Id, IsoDate, RunStatus } from "../ids.js";
+import { HomeActivity } from "./secondfire-home.js"; // SECONDFIRE: look
 
 /** The computer provider refused a request at its own rate limit; the run tells the user to wait. */
 export const COMPUTER_RATE_LIMIT_ERROR = "Too many computer requests. Try again later.";
@@ -155,6 +156,7 @@ export const RunActivityChatFilterSchema = z.object({
 export type RunActivityChatFilter = z.infer<typeof RunActivityChatFilterSchema>;
 
 const RunActivityRowSchema = z.object({
+  home: HomeActivity.optional(), // SECONDFIRE: look
   waitingMessageId: Id.optional(),
   runId: Id,
   botId: Id,

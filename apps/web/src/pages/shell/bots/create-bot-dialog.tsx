@@ -9,8 +9,10 @@ import {
   newBotLookInput,
   newBotPreviewIdentity,
   newFlameInput, // SECONDFIRE: flames
+  newPortraitInput, // SECONDFIRE: look
   ORGANIC_PREVIEW_IDENTITIES,
 } from "@secondfire/core";
+import { spaceLabel } from "@secondfire/secondfire-brand/look"; // SECONDFIRE: look
 import {
   BotAvatar,
   Button,
@@ -29,6 +31,7 @@ import { useSave } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
 import { useMemberLimits } from "../../../lib/spaces/space-policy";
+import { newLookShown } from "../../../secondfire-look/look-shown"; // SECONDFIRE: look
 import { AvatarDownloadMenu } from "./avatar-download-menu";
 import { BotLookPicker } from "./avatar-studio-popover";
 
@@ -45,6 +48,7 @@ export interface CreateBotDialogInput {
 
 /** Mounted only while open; the parent unmounts it from `onCancel` or after `onCreate`. */
 export function CreateBotDialog({
+  initialName = "", // SECONDFIRE: look
   avatarSet,
   bots = [],
   spaces,
@@ -54,16 +58,17 @@ export function CreateBotDialog({
 }: {
   /** The account's set: the server gives it to the new bot, so the preview draws it too. */
   avatarSet: BotAvatarSet;
+  initialName?: string; // SECONDFIRE: look
   bots?: readonly ExistingBotLook[];
   spaces: readonly Space[];
   currentSpaceId: string | null;
   onCancel: () => void;
   onCreate: (input: CreateBotDialogInput, client: RpcClient) => Promise<void>;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui(); // SECONDFIRE: look
   const spaceSelectId = useId();
   const nameRef = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName); // SECONDFIRE: look
   const [spaceId, setSpaceId] = useState(() => chooseSpaceId(null, spaces, currentSpaceId));
   useEffect(() => {
     if (spaces.length === 0) return;
@@ -78,9 +83,10 @@ export function CreateBotDialog({
   // SECONDFIRE: flames
   const pilot = import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT;
   const identity = pilot ? look.id : newBotPreviewIdentity(avatarSet, look);
+  const createLook = newLookShown() ? newPortraitInput : newFlameInput; // SECONDFIRE: look
   const appearance = useMemo(
-    () => (pilot ? newFlameInput(look, targetBots, name) : newBotLookInput(avatarSet, look)),
-    [pilot, look, targetBots, avatarSet, name], // SECONDFIRE: flames
+    () => (pilot ? createLook(look, targetBots, name) : newBotLookInput(avatarSet, look)),
+    [pilot, look, targetBots, avatarSet, name, createLook], // SECONDFIRE: look
   );
   // Creating the bot closes this dialog, so a success keeps it held.
   const save = useSave({ save: onCreate, closesScreen: true });
@@ -138,7 +144,8 @@ export function CreateBotDialog({
           {spaces.length > 1 ? (
             <Field>
               <FieldLabel htmlFor={spaceSelectId}>
-                <Trans>Space</Trans>
+                {/* SECONDFIRE: look */}
+                {newLookShown() && i18n.locale === "it" ? spaceLabel : <Trans>Space</Trans>}
               </FieldLabel>
               <OptionSelect
                 id={spaceSelectId}

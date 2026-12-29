@@ -37,10 +37,50 @@ const app = ["/app", "/app/chat", "/sign-in", "/sign-in/email", "/forgot-passwor
   ["/reset-password", "/join/a", "/invite/a", "/mcp/oauth/callback", "/assets/a.js", "/api/a"],
   ["/rpc/a", "/computer-screen/a", "/novnc/a", "/downloads/desktop/a", "/downloads/mobile/a"],
 );
+const appFiles = [
+  ...["", "/survey", "/model", "/account-manager.webp", "/chief-of-staff.webp"],
+  ...["/coding-agent.webp", "/inbox-manager.webp", "/sales-outbound.webp"],
+]
+  .map((name) => `/onboarding${name}`)
+  .concat(
+    ["/avatar-custom/pixar.webp", "/avatar-custom/anime.webp", "/avatar-custom/pixel.webp"],
+    ["/theme.js", "/instance-theme.css", "/site.webmanifest", "/build-id"],
+    ["/html-viewer.html", "/mcp-app-viewer.html", "/web-push/worker.js"],
+  );
+const signIn = ["/login", "/login/", "/signin", "/signin/", "/setup", "/setup/"];
+const writes = ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
+const spellings = [
+  "//theme.js",
+  "/./theme.js",
+  "/THEME.JS",
+  "/%74heme.js",
+  "/a/../theme.js",
+].concat([
+  "/Onboarding/Model",
+  "/onboarding//model",
+  "/onboarding%2fmodel",
+  "/avatar-custom/./pixar.webp",
+]);
 const closed = ["/integrations/callback", "/computers/sign-in/callback"].concat([
   "/messaging/slack/callback",
   "/sso/callback",
   "/internal/health",
+  // Its scope is the whole host, so it would control the public pages too.
+  "/sw.js",
+  // Closed on purpose: sign-up, administration, public links and what this host does not offer.
+  ...["/sign-up", "/admin", "/admin/access", "/p/a", "/page/a", "/review", "/redeem/a"],
+  ...["/integrations/setup", "/account/export", "/account/import"],
+  // Files this build does not use, and neighbors of the open ones.
+  ...["/app-icons/a.webp", "/icon-192.png", "/instance-theme/font/0.woff2", "/web-push/a"],
+  ...["/html-viewer.html/a", "/theme.js.map", "/onboarding-a", "/login/a", "/setup/a"],
+  ...["/onboarding/", "/onboarding/a.webp", "/onboarding/bot", "/onboarding/model/a"],
+  ...["/avatar-custom", "/avatar-custom/", "/avatar-custom/a.webp", "/web-push/", "/app-a"],
+  // The same closed files behind slashes, dots, percent signs and capitals.
+  ...["//sw.js", "/./sw.js", "/SW.JS", "/%73w.js", "/%2e%2e/sw.js", "/onboarding/../sw.js"],
+  ...["/onboarding/%2e%2e/sw.js", "/onboarding%2f..%2fsw.js", "/onboarding/..%2fsw.js"],
+  ...["/web-push/worker.js/../../sw.js", "/web-push/worker.js%2f..%2f..%2fsw.js", "/sw.js%3fa"],
+  ...["/web-push/..%5csw.js", "/theme.js/", "/theme.js%00", "/theme.js%2ea", "/%252e%252e/sw.js"],
+  ...["/onboarding//../sign-up", "/avatar-custom/..//admin", "/theme.js;a", "/login%2f..%2fadmin"],
   "/health",
   "/other",
 ]);
@@ -102,13 +142,41 @@ try {
   for (const url of ["/", "/prezzi/"])
     assert.equal((await ask(url, { method: "POST" })).status, 405, url);
   for (const url of app) assert.equal((await ask(url)).body, `app secondfire.app ${url}`, url);
+  for (const url of appFiles) {
+    assert.equal((await ask(url)).body, `app secondfire.app ${url}`, url);
+    assert.equal((await ask(url, { method: "HEAD" })).status, 200, url);
+    for (const method of writes) assert.equal((await ask(url, { method })).status, 405, url);
+  }
+  // Another spelling reaches only a file that is open, as the app reads it.
+  for (const url of spellings) {
+    const { status, body } = await ask(url);
+    assert.deepEqual({ status, body }, { status: 200, body: `app secondfire.app ${url}` });
+    assert.equal((await ask(url, { method: "POST" })).status, 405, url);
+  }
+  // The app decides on every method of its own routes.
+  for (const url of ["/api/a", "/rpc/a"])
+    for (const method of writes)
+      assert.equal((await ask(url, { method })).body, `app secondfire.app ${url}`, url);
+  for (const url of signIn) {
+    for (const method of writes) assert.equal((await ask(url, { method })).status, 404, url);
+    const { status, location } = await ask(`${url}?next=%2F%2Fexample.com&token=a`);
+    assert.deepEqual({ status, location }, { status: 302, location: "/sign-in" }, url);
+  }
   for (const url of [...closed, "/private.txt"]) assert.equal((await ask(url)).status, 404, url);
   assert.equal(
     (await ask("/sso/callback", { host: "doctorbed.secondfire.app" })).body,
     "app doctorbed.secondfire.app /sso/callback",
   );
   assert.equal((await ask("/", { host: "example.com" })).status, 404);
-  const asked = pages.length * 2 - 1 + files.length + app.length + closed.length;
+  const asked =
+    pages.length * 2 -
+    1 +
+    files.length +
+    app.length +
+    appFiles.length +
+    spellings.length +
+    signIn.length +
+    closed.length;
   console.log(`The front door answers as it must on ${asked} paths.`);
 } finally {
   for (const args of [

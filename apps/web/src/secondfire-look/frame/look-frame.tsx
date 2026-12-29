@@ -1,14 +1,17 @@
+import "../portrait.css";
+import "../motion.css";
 import "./look-frame.css";
 import "../look-button.css";
 import type { Space } from "@secondfire/contracts";
 import { needsYou } from "@secondfire/core/secondfire-home";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { authClient } from "../../lib/auth/auth";
 import { applyAccountCapabilities } from "../../lib/bootstrap";
 import { useLab } from "../../lib/use-lab";
 import { cardsQuery, rosterQuery, useLookQueries, useWindowSpaceId } from "../look-reads";
+import { watchLookMotion } from "../motion";
 import { CreditsNotice } from "./credits-notice";
 import { PageDialogs } from "./page-dialogs";
 import { sectionAt, showsChats } from "./section";
@@ -19,6 +22,7 @@ const NO_SPACES: readonly Space[] = [];
 
 /** What surrounds every page in the new look: the Space and the search above, the sections beside. */
 export function LookFrame() {
+  useLayoutEffect(watchLookMotion, []);
   const { pathname } = useLocation();
   const [params] = useSearchParams();
   const section = sectionAt(pathname, params);
@@ -50,13 +54,7 @@ export function LookFrame() {
         canCreateSpace={me !== undefined && !me.webAliasRestricted}
         waiting={showCount && cards.data ? needsYou(cards.data) : null}
       />
-      <SectionBar
-        section={section}
-        links={me?.navLinks ?? []}
-        spaceId={currentSpaceId}
-        botCount={roster?.current.bots.length}
-        person={user ?? {}}
-      />
+      <SectionBar section={section} person={user ?? {}} />
       <CreditsNotice silent={chats} />
       {chats ? null : (
         <PageDialogs me={me} roster={roster} queries={queries} spaceId={currentSpaceId} />

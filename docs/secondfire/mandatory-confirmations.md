@@ -8,11 +8,11 @@ Built-in tools, by name (`freefallOnceOnly`): `send_email`, `send_mac_message`, 
 
 Three of them also exist in connected apps, under names the app chooses. `mandatoryAppAction` recognizes them there. The other seven act on the product's own secrets, memories, skills and servers, so no app has them.
 
-| Action | In an app the product knows | In any other app |
-| --- | --- | --- |
-| Send mail | A mail app and a verb: send, reply, forward | The name says send, reply or forward, and mail or email |
-| Delete mail | A mail app and delete, trash, destroy or purge of a message, conversation or email | The name says one of those verbs, and mail or email |
-| Pay | A payment app and pay, buy, purchase, charge, refund, capture or payout, or a verb that starts a payment, transfer or subscription | The name begins with pay, buy, purchase, charge or refund |
+| Action      | In an app the product knows                                                                                                        | In any other app                                          |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Send mail   | A mail app and a verb: send, reply, forward                                                                                        | The name says send, reply or forward, and mail or email   |
+| Delete mail | A mail app and delete, trash, destroy or purge of a message, conversation or email                                                 | The name says one of those verbs, and mail or email       |
+| Pay         | A payment app and pay, buy, purchase, charge, refund, capture or payout, or a verb that starts a payment, transfer or subscription | The name begins with pay, buy, purchase, charge or refund |
 
 - **Mail apps:** Gmail, Outlook, Fastmail, Zoho Mail, Resend, SendGrid, Mailgun, Postmark, Mailchimp, Klaviyo, Inbox Zero.
 - **Payment apps:** the apps in `PURCHASE_CONNECTOR_SLUGS`.

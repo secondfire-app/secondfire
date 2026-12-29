@@ -289,6 +289,23 @@ describe("homeDay", () => {
     lastWords: "",
   });
 
+  it("uses a known start for the day, leaving unknown or reversed intervals as points", () => {
+    const lanes = day({
+      working: [job(run("buyer", "running", { home: { startedAt: at(14, 2) } }))],
+      finished: [
+        job(run("lists", "completed", { updatedAt: at(9), home: { startedAt: at(6, 48) } })),
+        job(run("notes", "completed", { updatedAt: at(10), home: { startedAt: at(12) } })),
+        job(run("site", "completed", { updatedAt: at(11) })),
+      ],
+    });
+    const first = (id: string) => lanes.find((lane) => lane.botId === id)?.marks[0];
+    expect(first("buyer")?.from).toBe(14 * 60 + 2);
+    expect(first("lists")).toMatchObject({ since: 6 * 60 + 48, from: 9 * 60 });
+    expect(first("notes")?.since).toBeUndefined();
+    expect(first("site")?.since).toBeUndefined();
+    expect(dayHours(lanes, now).firstHour).toBe(6);
+  });
+
   it("follows the requests, then the jobs under way, then what is nearest to now", () => {
     const till = routine("till", { nextRunAt: at(17, 30) });
     const prices = routine("prices", { lastRunAt: at(14, 2) });

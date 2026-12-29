@@ -13,6 +13,47 @@
     outline-offset: 2px;
   }
 
+  .look-dialog-veil {
+    background: rgb(8 8 10 / 42%);
+    backdrop-filter: none;
+  }
+
+  [data-theme="light"] .look-dialog-veil {
+    background: rgb(120 120 140 / 24%);
+  }
+
+  .look-dialog {
+    border-radius: 24px;
+    background: linear-gradient(to bottom, var(--look-tile-top), var(--look-tile));
+    box-shadow:
+      0 0 0 1px var(--look-line-strong),
+      var(--look-shadow);
+    color: var(--look-text);
+    text-align: left;
+  }
+  .look-dialog :focus-visible {
+    outline: 2px solid var(--look-focus);
+    outline-offset: 2px;
+  }
+  .look-dialog h2 {
+    font: 610 1.1875rem / 1.5625rem var(--font-sans);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .look-dialog-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+  }
+  .look-dialog-close:hover {
+    background: var(--look-sheen);
+  }
+
   /* Above: where you are, the search, what waits. */
   .look-top {
     grid-area: top;
@@ -84,11 +125,15 @@
     margin-right: 4px;
   }
 
+  .look-space > svg:first-child > rect {
+    rx: 15px;
+  }
+
   .look-space > svg:last-child {
     flex: none;
-    width: 14px;
-    height: 14px;
-    margin-left: -2px;
+    width: 16px;
+    height: 16px;
+    margin-left: -3px;
     color: var(--look-text-soft);
     stroke-width: 1.65;
   }
@@ -187,10 +232,15 @@
     border-top: 1px solid var(--look-line);
   }
 
+  /* The bar and its menu grow together by 14% when the page type grows by 25%. */
+  .look-item,
+  .look-menu-more {
+    --look-bar-unit: calc(0.035rem + 0.44px);
+  }
+
   .look-item {
     display: flex;
-    flex: 1 1 calc(1.5rem + 26px);
-    max-height: calc(2rem + 32px);
+    flex: 0 1 calc(1.5rem + 26px);
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -199,8 +249,7 @@
     padding: 2px 0;
     border-radius: 12px;
     color: var(--look-text-soft);
-    /* Grows less than the rest with larger text, or the longest name would not fit. */
-    font: 530 calc(0.46rem + 5.64px) / 1.154 var(--font-sans);
+    font: 530 calc(13 * var(--look-bar-unit)) / calc(15 * var(--look-bar-unit)) var(--font-sans);
     letter-spacing: var(--look-tracking-bar-name);
     text-align: center;
     text-wrap: balance;
@@ -227,8 +276,7 @@
   }
 
   .look-item[data-popup-open] {
-    background: none;
-    box-shadow: inset 0 0 0 1px var(--look-line);
+    box-shadow: inset 0 0 0 1px var(--look-line-strong);
     color: var(--look-text);
   }
 
@@ -276,6 +324,51 @@
     outline-offset: 2px;
   }
 
+  /* The compact bar opens over the sheet. Reading a name never resizes the page. */
+  .look-bar[data-symbols] {
+    position: relative;
+    z-index: 20;
+    width: 58px;
+    padding: 1px 9px 0;
+    gap: 3px;
+    border-radius: 0 14px 14px 0;
+    transition: width 0.22s cubic-bezier(0.3, 1, 0.4, 1);
+  }
+  .look-bar[data-symbols] .look-item {
+    flex: 0 1 40px;
+    min-height: 36px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 13px;
+    padding-left: 10px;
+    overflow: hidden;
+  }
+  .look-bar[data-symbols] > hr {
+    margin-left: 5px;
+  }
+  .look-bar[data-symbols] .look-me {
+    align-self: flex-start;
+    margin-left: 4px;
+  }
+  :where(.look-bar[data-symbols]) .look-item > span {
+    font: 530 0.84375rem / 1.125rem var(--font-sans);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.16s;
+  }
+  .look-bar[data-symbols]:is(:hover, :focus-within, :has([data-popup-open])) {
+    width: calc(8rem + 56px);
+    background: var(--look-tile-top);
+    box-shadow:
+      inset 0 0 0 1px var(--look-line-strong),
+      var(--look-shadow);
+  }
+  :where(.look-bar[data-symbols]:is(:hover, :focus-within, :has([data-popup-open])))
+    .look-item
+    > span {
+    opacity: 1;
+  }
+
   /* Below: what stops the bots. The page gets shorter, so nothing of it is covered. */
   .look-notice {
     position: relative;
@@ -292,7 +385,7 @@
     box-shadow:
       inset 0 0 0 1px var(--look-line-strong),
       var(--look-shadow);
-    animation: look-rise var(--look-motion-page) 0.3s both;
+    animation: look-rise var(--look-motion-page);
   }
 
   .look-notice > svg {
@@ -432,15 +525,76 @@
     padding: 6px;
   }
 
+  .look-more-section {
+    position: relative;
+  }
+
   .look-menu-more [role="menuitem"] {
     gap: 14px;
-    min-height: 3.375rem;
-    padding: 7px 12px;
+    min-height: calc(54 * var(--look-bar-unit));
+    padding: 7px 44px 7px 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .look-menu-more .look-menu-text {
+    font-size: calc(13 * var(--look-bar-unit));
+    line-height: calc(16 * var(--look-bar-unit));
+  }
+
+  .look-menu-more .look-menu-text > b {
+    font-size: calc(13.5 * var(--look-bar-unit));
+    line-height: calc(18 * var(--look-bar-unit));
+    letter-spacing: inherit;
+  }
+  .look-menu-more [role="menuitem"] > span {
+    text-wrap: pretty;
+  }
+  .look-menu-more .look-more-section > [role="menuitem"]:first-child {
+    padding-right: 34px;
+  }
+  .look-menu-more .look-more-section > [role="menuitem"]:only-child {
+    padding-right: 12px;
+  }
+
+  .look-menu-more .look-choose[role="menuitem"] {
+    min-height: calc(36 * var(--look-bar-unit));
+    padding: 5px 10px;
+    gap: 11px;
+    font: 400 calc(13 * var(--look-bar-unit)) / calc(18 * var(--look-bar-unit)) var(--font-sans);
+    letter-spacing: var(--look-tracking-second);
+  }
+
+  .look-menu-more .look-pin[role="menuitem"] {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    width: 32px;
+    min-height: 32px;
+    padding: 0;
+    margin-top: -16px;
+    justify-content: center;
+    border-radius: 50%;
+    color: var(--look-text-soft);
+  }
+
+  .look-menu-more [role="menuitem"]:focus-visible {
+    outline: 2px solid var(--look-focus);
+    outline-offset: -2px;
+  }
+  .look-menu-more .look-pin[role="menuitem"]:is(:hover, :focus, [data-highlighted]) {
+    background: var(--look-raised-strong);
+    color: var(--look-text);
   }
 
   .look-menu-more [role="menuitem"] > svg:first-child {
     width: 19px;
     height: 19px;
+  }
+
+  .look-menu-more .look-pin[role="menuitem"] > svg:first-child {
+    width: 16px;
+    height: 16px;
   }
 
   /* What is behind a panel stays readable, only dimmer. */

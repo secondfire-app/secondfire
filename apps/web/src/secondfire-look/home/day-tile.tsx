@@ -1,22 +1,26 @@
+import { Icon } from "../icons";
 import "./day.css";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot } from "@secondfire/contracts";
+import { portraitValue } from "@secondfire/core";
 import type { DayLane, DayMark } from "@secondfire/core/secondfire-home";
 import { dayHours } from "@secondfire/core/secondfire-home";
 import { clockText, hourText } from "@secondfire/i18n/secondfire-home";
 import { resolvePersonaColorDef } from "@secondfire/secondfire-brand/bot-colors";
-import { ChevronRight, List } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useId } from "react";
 import { Link } from "react-router-dom";
 import { useLab } from "../../lib/use-lab";
 import type { Layout } from "./parts";
-import { BotFace } from "./parts";
+import { BotFace, workDuration } from "./parts";
 import type { HomeModel } from "./use-home";
+import { useRoom } from "./use-room";
 
 /** Lets a sheet paint with the colour of a bot. */
 export const botColor = (bot: Bot | undefined) =>
-  ({ "--bot": resolvePersonaColorDef(bot?.id ?? "", bot?.color).hex }) as CSSProperties;
+  ({
+    "--bot": resolvePersonaColorDef(bot?.id ?? "", bot && portraitValue(bot)).hex,
+  }) as CSSProperties;
 
 const percent = (value: number) => `${value.toFixed(3)}%`;
 
@@ -40,12 +44,18 @@ export function DayTile({
   const id = useId();
   const calendar = useLab("calendar");
   const lanes = day.slice(0, lanesIn(layout));
+  const starts = new Map(home.jobs.working.map(({ run }) => [run.runId, run.home?.startedAt]));
   const { firstHour, lastHour } = dayHours(lanes, now);
   const nowMinute = now.getHours() * 60 + now.getMinutes();
   const at = (minute: number) =>
     ((minute / 60 - firstHour) / Math.max(1, lastHour - firstHour)) * 100;
   const tight = layout !== "wide" && layout !== "full";
   const hours = Array.from({ length: lastHour - firstHour }, (_, index) => firstHour + index);
+  // The number of hours grows too, for example after a job that started at midnight.
+  const [measureAxis, axis] = useRoom();
+  const perHour = axis ? Math.max(1, axis.width / hours.length) : 100;
+  const stride = Math.max(layout === "narrow" ? 2 : 1, Math.ceil(55 / perHour));
+  const besideTime = Math.max(tight ? 45 : 26, (48 * 60) / perHour);
   const title = <Trans context="the day on Home">Today</Trans>;
   return (
     <section className="look-tile look-day" aria-labelledby={id}>
@@ -54,7 +64,7 @@ export function DayTile({
           {calendar ? (
             <Link to="/app/calendar">
               {title}
-              <ChevronRight aria-hidden="true" />
+              <Icon name="downSmall" />
             </Link>
           ) : (
             title
@@ -66,14 +76,13 @@ export function DayTile({
             title={t`Today's schedule`}
             onClick={onAll}
           >
-            <List aria-hidden="true" />
+            <Icon name="list" />
           </button>
         </h2>
-        <div className="look-axis" aria-hidden="true">
+        <div ref={measureAxis} className="look-axis" aria-hidden="true">
           {hours.map((hour, index) =>
             // The line of the present carries its own time, so the hours near it step aside.
-            Math.abs(hour * 60 - nowMinute) < (tight ? 45 : 26) ||
-            (layout === "narrow" && index % 2 === 1) ? null : (
+            Math.abs(hour * 60 - nowMinute) < besideTime || index % stride !== 0 ? null : (
               <span
                 key={hour}
                 data-first={index === 0 || undefined}
@@ -88,23 +97,26 @@ export function DayTile({
       <ul>
         {lanes.map(({ botId, marks }) => {
           const bot = home.botById.get(botId);
+          const active = marks.find(({ kind }) => kind === "running");
+          const duration = active && workDuration(starts.get(active.id), now);
           return (
             <li key={botId} style={botColor(bot)}>
               {bot ? (
                 <Link className="look-who" to={`/app/${bot.id}`}>
                   <BotFace bot={bot} size={20} />
-                  <b>{bot.name}</b>
+                  <b title={bot.name}>{bot.name}</b>
                 </Link>
               ) : (
                 <span />
               )}
               <Lane
                 marks={marks}
+                elapsed={duration ? t`for ${duration}` : null}
                 nowMinute={nowMinute}
                 at={at}
                 start={firstHour * 60}
                 end={lastHour * 60}
-                least={tight ? 70 : 45}
+                least={Math.max(tight ? 70 : 45, (72 * 60) / perHour)}
               />
             </li>
           );
@@ -119,10 +131,12 @@ export function DayTile({
         </div>
       </div>
       <div className="look-now" aria-hidden="true">
-        <div className="look-axis">
-          <i style={{ left: percent(at(nowMinute)) }}>
-            <b>{clockText(now)}</b>
-          </i>
+        <div
+          className="look-axis"
+          style={{ "--look-time": percent(at(nowMinute)) } as CSSProperties}
+        >
+          <i />
+          <b>{clockText(now)}</b>
         </div>
       </div>
     </section>
@@ -169,9 +183,10 @@ export function useDayStatuses(): Partial<Record<DayMark["kind"], string>> {
   };
 }
 
-/** One bot's day. What reaches the present is a bar, and the rest is a point: its end is unknown. */
+/** One bot's day. Only an observed time span can make a wider bar. */
 function Lane({
   marks,
+  elapsed,
   nowMinute,
   at,
   start: axisStart,
@@ -179,6 +194,7 @@ function Lane({
   least,
 }: {
   marks: readonly DayMark[];
+  elapsed: string | null;
   nowMinute: number;
   at: (minute: number) => number;
   /** The first and the last minute the axis shows. */
@@ -195,7 +211,7 @@ function Lane({
     <div className="look-axis">
       {marks.map((mark, index) => {
         const { id, kind, label, from } = mark;
-        const status = statuses[kind] ?? null;
+        const status = kind === "running" ? elapsed : (statuses[kind] ?? null);
         if (mark === open) {
           const room = firstPlanned - nowMinute;
           const right = percent(100 - at(nowMinute));
@@ -205,7 +221,7 @@ function Lane({
               key={id}
               data-kind={kind}
               data-open={from === null || undefined}
-              title={hidden ? markTitle(mark, status) : undefined}
+              title={markTitle(mark, status)}
             >
               <i
                 className="look-mark"
@@ -231,8 +247,10 @@ function Lane({
           );
         }
         const start = from ?? 0;
-        const next =
-          marks.slice(index + 1).find((item) => item.from !== null && item !== open)?.from ?? end;
+        const following = marks
+          .slice(index + 1)
+          .find((item) => item.from !== null && item !== open);
+        const next = following?.since ?? following?.from ?? end;
         const covered = openFrom !== null && start >= openFrom && start <= nowMinute;
         const limit =
           start < nowMinute
@@ -243,11 +261,22 @@ function Lane({
         const onLeft = kind === "planned" && room < least && !open && start - nowMinute > least;
         // A job that failed never shows its name alone, or it would read as done.
         const needed = kind === "failed" ? least * 2 : least;
-        // Leave one readable label by the present. The list includes every mark.
-        const hidden = covered || Boolean(open && start < nowMinute) || (room < needed && !onLeft);
+        // An earlier result can stay beside its bar until the next span begins.
+        const hidden = covered || (room < needed && !onLeft);
         return (
-          <span key={id} data-kind={kind} title={hidden ? markTitle(mark, status) : undefined}>
-            <i className="look-mark" style={{ left: percent(at(start)) }} />
+          <span
+            key={id}
+            data-kind={kind}
+            data-span={mark.since !== undefined ? "" : undefined}
+            title={markTitle(mark, status)}
+          >
+            <i
+              className="look-mark"
+              style={{
+                left: percent(at(mark.since ?? start)),
+                width: mark.since !== undefined ? percent(at(start) - at(mark.since)) : undefined,
+              }}
+            />
             <Name
               label={label}
               status={status}

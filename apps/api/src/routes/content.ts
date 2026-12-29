@@ -342,6 +342,7 @@ export function contentRoutes(ctx: RouterContext) {
           input.filter,
           input.status,
           input.chats,
+          input.home, // SECONDFIRE: look
         ),
       })),
     },
