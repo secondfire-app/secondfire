@@ -54,8 +54,7 @@
     "packages/adapters/src/runtime/pi/tools/pi-runtime-tools.ts": 5,
     "packages/chat-ui/src/markdown.web.tsx": 7,
     "packages/core/src/models/model-providers.ts": 4,
-    "packages/db/src/spaces/spaces.ts": 22,
-    "packages/db/src/threads/thread-ask.ts": 4
+    "packages/db/src/spaces/spaces.ts": 22
   },
   "no-direct-rpc-in-mobile-screens": {
     "apps/mobile/app/computer.tsx": 1

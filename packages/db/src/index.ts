@@ -127,6 +127,11 @@ export * from "./spaces/space-policy.js";
 export * from "./spaces/space-settings.js";
 export * from "./spaces/spaces.js";
 export * from "./speech/costs.js";
+export { dropHomeSend } from "./threads/approval/secondfire-home-send.js"; // SECONDFIRE: home-send
+export {
+  canReadThreadBlocks,
+  dashboardVisibility,
+} from "./threads/approval/secondfire-visibility.js"; // SECONDFIRE: home-send
 export * from "./threads/approval-locks.js";
 export * from "./threads/chat-alerts.js";
 export * from "./threads/code-mode.js";
