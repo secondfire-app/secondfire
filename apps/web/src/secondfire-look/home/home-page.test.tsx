@@ -99,6 +99,89 @@ it("keeps requests first and restores the hidden timeline for this person and co
   expect(JSON.parse(localStorage.getItem(other)!).show.day).toBe(false);
 }, 15_000);
 
+it("counts a calendar read once, follows changes and drops appointments on lost access", async () => {
+  const server = standInServer({
+    bots: company,
+    account: { labs: ["calendar"] },
+    labsAvailable: ["dashboard", "calendar"],
+    recent: [run(quotes, "completed", "Prepare the estimate", at(12))],
+  });
+  const event = {
+    id: "visit",
+    source: "meeting",
+    title: "Supplier visit",
+    startsAt: at(15),
+    endsAt: at(16),
+  };
+  server.answers["calendar/range"] = () => [
+    event,
+    { ...event, id: "duplicate", source: "routine", title: "Same automation" },
+  ];
+  await openApp("/app");
+  await shows("Appointments", "Supplier visit", "Next appointment");
+  expect(document.querySelector(".look-appointment")?.getAttribute("data-kind")).toBe("planned");
+  expect(text()).not.toContain("Same automation");
+  expect(server.requests.filter((path) => path === "calendar/range")).toHaveLength(1);
+  server.answers["calendar/range"] = () => [{ ...event, title: "Design review" }];
+  server.signal({ type: "meetings" });
+  await shows("Design review");
+  expect(text()).not.toContain("Supplier visit");
+  server.answers["calendar/range"] = () => {
+    throw new Error("Access removed");
+  };
+  server.signal({ type: "collections" });
+  await shows("Load appointments again");
+  expect(text()).not.toContain("Next appointment");
+  expect(text()).not.toContain("Design review");
+}, 15_000);
+
+it("lists every overlapping entry and keeps appointments on the side beside a single bot", async () => {
+  const server = standInServer({
+    bots: [quotes],
+    account: { labs: ["calendar"] },
+    labsAvailable: ["dashboard", "calendar"],
+    recent: [run(quotes, "completed", "Estimate ready", at(10))],
+  });
+  server.answers["calendar/range"] = () => [
+    ...["Visit", "Interview"].map((id) => ({
+      id,
+      title: id,
+      source: "collection",
+      startsAt: at(11),
+      endsAt: at(12),
+    })),
+    {
+      id: "site",
+      title: "Walkthrough",
+      notes: "With the supplier",
+      source: "collection",
+      startsAt: at(32),
+    },
+    {
+      id: "meeting",
+      title: "Planning",
+      notes: "https://meet.example.org/room",
+      source: "meeting",
+      startsAt: at(33),
+    },
+  ];
+  await openApp("/app");
+  await shows(
+    "Visit",
+    "Interview",
+    "Estimate ready",
+    "Walkthrough",
+    "With the supplier",
+    "Planning",
+  );
+  expect(text()).not.toContain("meet.example.org");
+  expect(document.querySelector(".look-side-day ol:last-child")?.textContent).toContain(
+    "Walkthrough",
+  );
+  const targets = document.querySelectorAll('.look-side-day a[href="/app/calendar"]');
+  expect(targets.length).toBeGreaterThanOrEqual(4);
+}, 15_000);
+
 it("keeps earlier work visible and opens all computer jobs without starting a screen", async () => {
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1300);
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(200);

@@ -264,7 +264,10 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
         ))}
         {!showDay ? null : !dayKnown ? (
           <DayBones lanes={Math.min(lanesIn(layout), bots.length || lanesIn(layout))} />
-        ) : day.length > 0 ? (
+        ) : day.length > 0 ||
+          home.appointments?.items.length ||
+          home.appointments?.reading.old ||
+          home.appointments?.reading.missing === "failed" ? (
           <DayTile day={day} home={home} layout={layout} now={now} onAll={() => onList("day")} />
         ) : null}
       </div>

@@ -1,4 +1,5 @@
 import type { DashboardCardItem } from "@secondfire/contracts";
+import type { HomeAppointment } from "./home-appointments.js";
 import type { BotRoutines, HomeJob, HomeStart } from "./home-jobs.js";
 import { sameDay } from "./home-time.js";
 
@@ -134,9 +135,13 @@ export function orderedDay(day: readonly DayLane[], nowMinute: number) {
 export function dayHours(
   lanes: readonly DayLane[],
   now: Date,
+  appointments: readonly HomeAppointment[] = [],
 ): { firstHour: number; lastHour: number } {
   const minutes = [
     minuteOf(now),
+    ...appointments.flatMap(({ from, until }) =>
+      from === null ? [] : [from, until === null ? from : until - 1],
+    ),
     ...lanes.flatMap(({ marks }) =>
       marks.flatMap((mark) => (mark.from === null ? [] : [mark.since ?? mark.from, mark.from])),
     ),

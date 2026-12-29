@@ -7,15 +7,17 @@ import type { Bot } from "@secondfire/contracts";
 import { clockText, dateText } from "@secondfire/i18n/secondfire-home";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { CalendarMark } from "../appointments/appointment-lane";
 import { openNewBot } from "../look-dialogs";
-import { BotTile, isFirstDay, knowsFirstDay } from "./bot-tile";
-import { dayEntries } from "./day-list";
+import { BotTile } from "./bot-tile";
+import { calendarEntries, dayEntries } from "./day-list";
 import { FirstSteps, useFirstSteps } from "./first-steps";
 import { DataTime, Greeting } from "./home-head";
 import type { HomeParts } from "./home-page";
 import { spacesWaiting, WaitingSpaces } from "./needs-you-tile";
-import { BotFace, Tile } from "./parts";
+import { BotFace, NotFresh, Tile } from "./parts";
 import type { HomeModel } from "./use-home";
+import { isFirstDay, knowsFirstDay } from "./use-home";
 import { routinePath } from "./work-tiles";
 
 /** With one or two bots the page speaks of them, with the day beside. */
@@ -40,7 +42,13 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
   const hasDay =
     !first &&
     settled &&
-    (Boolean(readings.automations.missing) || day.length > 0 || starts.tomorrow.length > 0);
+    (Boolean(readings.automations.missing) ||
+      day.length > 0 ||
+      starts.tomorrow.length > 0 ||
+      !!home.appointments?.items.length ||
+      !!home.appointments?.tomorrow.length ||
+      home.appointments?.reading.old ||
+      home.appointments?.reading.missing === "failed");
   const suggest = alone && settled && !first && !steps && !home.me?.webAliasRestricted;
   return (
     <>
@@ -128,27 +136,69 @@ function NewBotButton({ home }: { home: HomeModel }) {
 function SideDay({ home, day, now }: Pick<HomeParts, "home" | "day" | "now">) {
   const nowMinute = now.getHours() * 60 + now.getMinutes();
   const marks = dayEntries({ home, day, now });
+  const tomorrow = [
+    ...home.starts.tomorrow.map(({ botId, routine, at }) => {
+      const start = new Date(at);
+      return {
+        id: routine.id,
+        kind: "planned" as const,
+        label: routine.name,
+        botId,
+        to: routinePath({ botId, routine }),
+        order: start.getHours() * 60 + start.getMinutes(),
+        state: undefined,
+        note: undefined,
+        done: false,
+        time: clockText(start),
+      };
+    }),
+    ...calendarEntries(home, home.appointments?.tomorrow),
+  ].sort((a, b) => a.order - b.order);
   const isPast = (mark: (typeof marks)[number]) => (mark.from ?? nowMinute) <= nowMinute;
-  const line = ({ id, botId, from, label, kind, to }: (typeof marks)[number]) => (
+  const line = ({
+    id,
+    botId,
+    time,
+    label,
+    kind,
+    to,
+    state,
+    note,
+    done,
+  }: (typeof marks | typeof tomorrow)[number]) => (
     <DayLine
       key={id}
       to={to}
-      bot={home.botById.get(botId)}
-      time={from === null ? "" : clockText(new Date(2000, 0, 1, 0, from))}
+      bot={botId ? home.botById.get(botId) : undefined}
+      locationState={state}
+      time={time}
       title={label}
       state={kind}
+      note={note}
+      past={done}
     />
   );
   const time = clockText(now);
+  const today = <Trans context="the day on Home">Today</Trans>;
   return (
     <Tile
       className="look-side-day"
       scrollable
-      title={<Trans context="the day on Home">Today</Trans>}
+      title={
+        home.appointments ? (
+          <Link to="/app/calendar">
+            {today}
+            <Icon name="nextSmall" />
+          </Link>
+        ) : (
+          today
+        )
+      }
       reading={home.readings.automations}
     >
       {() => (
         <>
+          {home.appointments ? <NotFresh reading={home.appointments.reading} /> : null}
           <ol>
             {marks.filter(isPast).map(line)}
             <li className="look-present">
@@ -162,23 +212,12 @@ function SideDay({ home, day, now }: Pick<HomeParts, "home" | "day" | "now">) {
             </li>
             {marks.filter((mark) => !isPast(mark)).map(line)}
           </ol>
-          {home.starts.tomorrow.length > 0 ? (
+          {tomorrow.length > 0 ? (
             <>
               <h3>
                 <Trans context="automations of the next day">Tomorrow</Trans>
               </h3>
-              <ol>
-                {home.starts.tomorrow.slice(0, 4).map(({ botId, routine, at }) => (
-                  <DayLine
-                    key={routine.id}
-                    to={routinePath({ botId, routine })}
-                    bot={home.botById.get(botId)}
-                    time={clockText(new Date(at))}
-                    title={routine.name}
-                    state="planned"
-                  />
-                ))}
-              </ol>
+              <ol>{tomorrow.map(line)}</ol>
             </>
           ) : null}
         </>
@@ -189,18 +228,25 @@ function SideDay({ home, day, now }: Pick<HomeParts, "home" | "day" | "now">) {
 
 function DayLine({
   to,
+  locationState,
+  past,
+  note,
   bot,
   time,
   title,
   state,
 }: {
   to: string;
+  locationState?: unknown;
+  past?: boolean;
+  note?: string;
   bot: Bot | undefined;
   time: string;
   title: string;
-  state: HomeParts["day"][number]["marks"][number]["kind"];
+  state: HomeParts["day"][number]["marks"][number]["kind"] | "appointment";
 }) {
   const news: Record<typeof state, ReactNode> = {
+    appointment: note,
     waiting: <Trans context="a bot">Waits for you</Trans>,
     running: <Trans context="a bot">At work</Trans>,
     failed: <Trans context="a job in the day">Did not succeed</Trans>,
@@ -209,10 +255,14 @@ function DayLine({
     ran: null,
   };
   return (
-    <li data-state={state}>
-      <Link to={to}>
+    <li data-state={state} data-past={past || undefined}>
+      <Link to={to} state={locationState}>
         <time>{time}</time>
-        <BotFace bot={bot} size={22} activity={state === "running" ? "working" : "waiting"} />
+        {state === "appointment" ? (
+          <CalendarMark />
+        ) : (
+          <BotFace bot={bot} size={22} activity={state === "running" ? "working" : "waiting"} />
+        )}
         <span>
           <b>{title}</b>
           {news[state] ? (

@@ -2135,6 +2135,49 @@
       "message": "Meeting invitations",
       "context": "first steps on Home",
       "translation": "Meeting invitations"
+    },
+    "Ze_Gm5": {
+      "message": "Appointments",
+      "context": "on the timeline",
+      "translation": "Appointments"
+    },
+    "V-e7qm": {
+      "message": "Appointment",
+      "context": "untitled calendar entry",
+      "translation": "Appointment"
+    },
+    "WPDJEN": {
+      "message": "All day",
+      "context": "calendar entry time",
+      "translation": "All day"
+    },
+    "GbAWf5": {
+      "message": "Load appointments again",
+      "translation": "Load appointments again"
+    },
+    "nklodj": {
+      "message": "Loading appointments…",
+      "translation": "Loading appointments…"
+    },
+    "D-PKJU": {
+      "message": "Open Calendar to add an appointment",
+      "translation": "Open Calendar to add an appointment"
+    },
+    "SjE8X_": {
+      "message": "All day ({count})",
+      "translation": "All day ({count})"
+    },
+    "XHXFFy": {
+      "message": "{count} appointments",
+      "translation": "{count} appointments"
+    },
+    "-feBd1": {
+      "message": "Started earlier",
+      "translation": "Started earlier"
+    },
+    "HXigzb": {
+      "message": "Next appointment at {time}.",
+      "translation": "Next appointment at {time}."
     }
   },
   "es": {
@@ -7328,6 +7371,49 @@
       "message": "Meeting invitations",
       "context": "first steps on Home",
       "translation": "Inviti alle riunioni"
+    },
+    "Ze_Gm5": {
+      "message": "Appointments",
+      "context": "on the timeline",
+      "translation": "Appuntamenti"
+    },
+    "V-e7qm": {
+      "message": "Appointment",
+      "context": "untitled calendar entry",
+      "translation": "Appuntamento"
+    },
+    "WPDJEN": {
+      "message": "All day",
+      "context": "calendar entry time",
+      "translation": "Tutto il giorno"
+    },
+    "GbAWf5": {
+      "message": "Load appointments again",
+      "translation": "Ricarica gli appuntamenti"
+    },
+    "nklodj": {
+      "message": "Loading appointments…",
+      "translation": "Carico gli appuntamenti…"
+    },
+    "D-PKJU": {
+      "message": "Open Calendar to add an appointment",
+      "translation": "Apri il calendario per aggiungerli"
+    },
+    "SjE8X_": {
+      "message": "All day ({count})",
+      "translation": "Tutto il giorno ({count})"
+    },
+    "XHXFFy": {
+      "message": "{count} appointments",
+      "translation": "{count} appuntamenti"
+    },
+    "-feBd1": {
+      "message": "Started earlier",
+      "translation": "Già iniziato"
+    },
+    "HXigzb": {
+      "message": "Next appointment at {time}.",
+      "translation": "Prossimo appuntamento alle {time}."
     }
   },
   "ja": {

@@ -1,0 +1,60 @@
+@media screen {
+  .look-calendar-mark {
+    display: block;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    background: white;
+    padding: 2px;
+    border-radius: 6px;
+  }
+
+  .look-calendar-note {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    overflow: hidden;
+    font: var(--look-type-day);
+    color: var(--look-text-soft);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 2.25rem;
+  }
+
+  .look-calendar-note:hover {
+    color: var(--look-text);
+  }
+
+  .look-full-day-count {
+    font: var(--look-type-day);
+    color: var(--look-text-soft);
+  }
+
+  .look-appointment {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    min-width: 6px;
+    overflow: hidden;
+    border-radius: 4px;
+    --bot: var(--look-neutral);
+  }
+
+  .look-appointment > .look-name {
+    right: 0;
+    flex-wrap: wrap;
+  }
+
+  .look-appointment > .look-name > b {
+    max-width: 100%;
+  }
+
+  .look-appointment > .look-name[data-left] {
+    left: 0;
+    padding-left: 0;
+  }
+
+  .look-appointment:is(:hover, :focus-visible) .look-name > b {
+    color: var(--look-text);
+  }
+}

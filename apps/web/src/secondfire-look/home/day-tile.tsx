@@ -1,3 +1,4 @@
+import { AppointmentLane } from "../appointments/appointment-lane";
 import { Icon } from "../icons";
 import "./day.css";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -5,7 +6,7 @@ import type { Bot } from "@secondfire/contracts";
 import { portraitValue } from "@secondfire/core";
 import type { DayLane, DayMark } from "@secondfire/core/secondfire-home";
 import { dayHours } from "@secondfire/core/secondfire-home";
-import { clockText, hourText } from "@secondfire/i18n/secondfire-home";
+import { clockText, hourText, minuteText } from "@secondfire/i18n/secondfire-home";
 import { resolvePersonaColorDef } from "@secondfire/secondfire-brand/bot-colors";
 import type { CSSProperties } from "react";
 import { useId } from "react";
@@ -43,9 +44,10 @@ export function DayTile({
   const { t } = useLingui();
   const id = useId();
   const calendar = useLab("calendar");
-  const lanes = day.slice(0, lanesIn(layout));
+  const { appointments } = home;
+  const lanes = day.slice(0, lanesIn(layout) - Number(Boolean(appointments)));
   const starts = new Map(home.jobs.working.map(({ run }) => [run.runId, run.home?.startedAt]));
-  const { firstHour, lastHour } = dayHours(lanes, now);
+  const { firstHour, lastHour } = dayHours(lanes, now, appointments?.items);
   const nowMinute = now.getHours() * 60 + now.getMinutes();
   const at = (minute: number) =>
     ((minute / 60 - firstHour) / Math.max(1, lastHour - firstHour)) * 100;
@@ -95,6 +97,17 @@ export function DayTile({
         </div>
       </div>
       <ul>
+        {appointments ? (
+          <AppointmentLane
+            {...appointments}
+            nowMinute={nowMinute}
+            end={lastHour * 60}
+            spaceId={home.roster?.current.id}
+            at={at}
+            perHour={perHour}
+            onAll={onAll}
+          />
+        ) : null}
         {lanes.map(({ botId, marks }) => {
           const bot = home.botById.get(botId);
           const active = marks.find(({ kind }) => kind === "running");
@@ -166,8 +179,6 @@ export function DayBones({ lanes }: { lanes: number }) {
     </section>
   );
 }
-
-export const minuteText = (minute: number) => clockText(new Date(2000, 0, 1, 0, minute));
 
 /** What a mark says on hover when its name has no room beside it. */
 const markTitle = ({ label, from }: DayMark, status: string | null) => {
