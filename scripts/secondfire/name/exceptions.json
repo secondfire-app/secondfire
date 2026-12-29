@@ -1045,6 +1045,7 @@
   "apps/web/src/secondfire-look/look-choice.test.tsx": "2 25474c6fb1f3049981e584272458d7f39f94c0318ca42f65a4d6ef0b8dec0c42 existing client or data fixture",
   "apps/web/src/secondfire-look/look-first-paint.test.ts": "1 087e1b960af00f2ceada5c4bec023213970c1b90a8d529a6aa4f77f6676544aa existing client or data fixture",
   "apps/web/src/secondfire-look/look.test-support.tsx": "2 8aa4ee4b135ed94f7e6fc2c0b8aec80133ec76d1c81d0103dd4193914b5a4ec6 existing client or data fixture",
+  "apps/web/src/secondfire-look/portrait-icon.test.tsx": "1 bb2f363d2c74a96bb64e48b25211dd7f08621c6b71ea562ea3f17e5163d22147 existing client or data fixture",
   "apps/web/src/vite-env.d.ts": "1 923baa3f1d8f37fb570f3e206eb3c4ec24fc4984fd94921afccb7f61f4083dc0 existing configuration or constant",
   "apps/web/vite.config.ts": "10 cdf2802778a3e846d2a8f52752b3d9c56b2ad5dd2bea975f7855b7b297ba34e8 existing configuration or constant, persisted identifier or shared protocol",
   "apps/worker/src/health.test.ts": "1 9423cf52476aa0bfcee300db16a8cd41a6853ad9869f3dbf576a3c709d27a390 existing client or data fixture",
