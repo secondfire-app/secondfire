@@ -630,8 +630,6 @@
   }
 
   .look-destinations {
-    color: var(--look-text-soft);
-    font: var(--look-type-second);
     padding-block: 4px;
   }
 

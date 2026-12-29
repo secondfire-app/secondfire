@@ -1,4 +1,5 @@
 import { Trans } from "@lingui/react/macro";
+import { SectionHeading } from "@secondfire/ui-web";
 import { useId } from "react";
 import { botPanelPath } from "../bot-panel";
 import { useOpenSettings } from "../frame/open-settings";
@@ -39,13 +40,13 @@ export function BotDestinations({
         </p>
       ) : (
         <>
-          <h3 id={heading} className="look-destinations">
+          <SectionHeading variant="label" id={heading} className="look-destinations">
             {computers ? (
               <Trans>Open the bot's computer settings</Trans>
             ) : (
               <Trans>Manage or create automations</Trans>
             )}
-          </h3>
+          </SectionHeading>
           <ul aria-labelledby={heading}>
             {bots.map((bot) => (
               <Row
