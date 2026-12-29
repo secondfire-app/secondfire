@@ -353,7 +353,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
     const ownerShared = await listFor(owner);
     const peerShared = await listFor(peer);
     expect(peerShared).not.toEqual(ownerShared);
-    // SECONDFIRE: look — Home's batch has no bot order. Require every permitted row and no extras.
+    // SECONDFIRE: look
+    // Home's batch has no bot order. Require every permitted row and no extras.
     for (const [cookie, allowed] of [
       [owner, ownerShared],
       [peer, peerShared],
