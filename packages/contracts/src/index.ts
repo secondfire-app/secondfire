@@ -134,6 +134,7 @@ export * from "./routines/routine-subscriptions.js";
 export * from "./routines/routine-watch.js";
 export * from "./rpc/app-contract.js";
 export * from "./runs/runs.js";
+export * from "./runs/secondfire-home-results.js"; // SECONDFIRE: look
 export * from "./settings-scope.js";
 export * from "./skills/agent-skills.js";
 export * from "./skills/taught-skills.js";
