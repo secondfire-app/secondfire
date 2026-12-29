@@ -1,10 +1,9 @@
-import { setTimeout as sleep } from "node:timers/promises";
 import {
   BOT_EMAIL_NAME_TAKEN,
   BotEmailNameSchema,
   BotEmailRecipientSchema,
 } from "@secondfire/contracts";
-import { attachmentComputerPath, redactSecrets } from "@secondfire/core";
+import { abortableDelay, attachmentComputerPath, redactSecrets } from "@secondfire/core";
 import { emailHtmlFromMarkdown } from "@secondfire/core/email-markdown";
 import {
   botEmailApprovalRecipients,
@@ -188,7 +187,8 @@ async function readEmail(ctx: RunContext, call: ToolCall) {
     emails.length === 0 && left > 0;
     left = deadline - Date.now()
   ) {
-    await sleep(Math.min(POLL_MS, left), undefined, { signal: ctx.context.signal });
+    await abortableDelay(Math.min(POLL_MS, left), ctx.context.signal);
+    ctx.context.signal.throwIfAborted();
     emails = await list();
   }
   // Where the next look starts, on the inbox's own clock: the newest email shown here, or the

@@ -2,7 +2,7 @@ import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { ContractRouterClient } from "@orpc/contract";
 import type { AppContract, ProductEvent } from "@secondfire/contracts";
-import { displayIdentityEvent, displayIdentityResult } from "@secondfire/core";
+import { displayIdentityEvent, displayIdentityResult, spaceRequestHeaders } from "@secondfire/core";
 import { identityLabels } from "@secondfire/i18n/identity-display";
 import { clientCorrelationHeaders, responseCorrelation } from "@secondfire/logging/monitoring";
 import { bindWindowSpace, windowSpace } from "../../secondfire-look/window-space"; // SECONDFIRE: look
@@ -70,11 +70,7 @@ export function withSpaceHeaders(
   spaceId: string | null = selectedSpaceId(),
   expectedUserId?: string,
 ): Headers {
-  const headers = new Headers(init);
-  if (expectedUserId !== undefined) headers.set("x-rakazo-expected-user-id", expectedUserId);
-  if (spaceId) headers.set("x-rakazo-space-id", spaceId);
-  else headers.delete("x-rakazo-space-id");
-  return headers;
+  return spaceRequestHeaders(new Headers(init), spaceId, expectedUserId);
 }
 
 const responseListeners = new Set<(response: Response) => void>();

@@ -835,12 +835,21 @@ export function accountRoutes(ctx: RouterContext) {
         if (!input.provider && endingSpeechTarget(row)) return [];
         const { provider, speechModel, realtimeModel } = row.cred;
         const language = input.language?.trim().toLowerCase() || undefined;
+        const standardOnly = input.standardOnly === true;
         return withVoiceConnection(provider, row.linked, () =>
           voiceCatalogCache.get(
-            catalogKey(row, "voices", speechModel, realtimeModel, language),
+            catalogKey(
+              row,
+              "voices",
+              speechModel,
+              realtimeModel,
+              language,
+              standardOnly ? "standard" : undefined,
+            ),
             () =>
               listConnectionVoices(deps, context.actor, row, {
                 language: input.language,
+                standardOnly,
                 signal: AbortSignal.timeout(20_000),
               }),
           ),

@@ -231,6 +231,8 @@ Before the window, with the site open:
 4. **Arkbrain.** Check its version, its schema, the `memory_owner` role, and the exact tenant UUID of every linked organization. A space or organization id is not a tenant UUID.
 5. Write the new environment file, mode `0600`, outside the checkout: the current values, `SECONDFIRE_*` names, `RAKAZO_IMAGE=secondfire/app`, `RAKAZO_COMPUTER_IMAGE=secondfire/computer`, both tags equal to the commit, the same `SECONDFIRE_SITE_DIR`, `COMPOSE_PROJECT_NAME=secondfire`, and `POSTGRES_DB` equal to `DB_NAME`. When a Compose file of this host writes `DATABASE_URL` instead, it must write it for `api`, `worker` and `migrate`, with `DATABASE_MIGRATION_URL` for `migrate`. When a setting already had both spellings, keep one line: the preflight refuses a name written twice. Make the copies of the files outside the checkout. Then run the preflight while the site is up:
 
+   Set `POSTGRES_IMAGE` in the new file to the image digest in use, including when it comes from the previous checkout by default. Keep that image for the entire return window. Even a minor downgrade can break a subsequent database copy.
+
    ```bash preflight
    node "$TOOLS/scripts/secondfire/cutover-preflight.mjs" "${FORWARD[@]}"
    ```

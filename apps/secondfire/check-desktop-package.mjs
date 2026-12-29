@@ -418,6 +418,9 @@ function bareServiceName(source, span) {
   const lead = source.slice(Math.max(0, span.start - 80), span.start);
   if (/(?:^|[^A-Za-z0-9_])["']?(?:service|name)["']?\s*:\s*$/i.test(lead)) return true;
   if (/[A-Z0-9_]{2,}\s*=\s*$/.test(lead)) return true;
+  if (/\.avatarSet\s*===\s*$/.test(lead)) return true;
+  if (/function isReservedBotEmailName\(name\)\s*\{\s*return name\.startsWith\(\s*$/.test(lead))
+    return true;
   const prev = previousCodeChar(source, span.start);
   return prev === "," || prev === "[";
 }
@@ -450,6 +453,16 @@ function rakazoPieces(value) {
 
 function hiddenPiece(piece, source, span, rewriteSetup) {
   if (piece === "rakazo" && bareServiceName(source, span)) return true;
+  // The event reducer matches this persisted error code. It never labels a menu item.
+  if (
+    piece === span.value &&
+    piece.startsWith("Connect your own API key in Models or choose ") &&
+    piece.endsWith(" credits in Billing.") &&
+    /\bHOSTED_MODEL_CREDITS_REQUIRED_ERROR\s*=\s*$/.test(
+      source.slice(Math.max(0, span.start - 64), span.start),
+    )
+  )
+    return true;
   if (invisibleLiteral(piece)) return true;
   if (/^\s*(\/\/|\/\*|\*)/.test(piece)) return true;
   return (
@@ -536,6 +549,8 @@ function assertSpeechPrompt(binary, source) {
 
 const packagedScripts = {
   "dist/main.js": false,
+  "dist/main-shared.js": false,
+  "dist/mini-chat.js": false,
   "dist/page-app.js": false,
   "dist/launch.js": false,
   "dist/point-overlay.js": false,
@@ -551,7 +566,7 @@ const packagedScripts = {
 
 // English and Italian catalog values, the setup page, and the dictation prompt.
 // A Secondfire package ships no other language file. LICENSE and NOTICE stay unchanged.
-export async function assertNoVisibleRakazo(entry, platform = "darwin") {
+export async function assertDesktopBrand(entry, platform = "darwin") {
   const info = await lstat(entry);
   if (!info.isDirectory()) return;
   const found = {
@@ -599,12 +614,17 @@ export async function assertNoVisibleRakazo(entry, platform = "darwin") {
   };
   await walk(entry);
   if (found.page) assertSetupHtml(found.page.text, found.page.source, found.setupRewrites);
-  const main = found.scripts.get("dist/main.js");
-  if (main) assertEnglishMessages(main.text, main.source);
+  const shared = found.scripts.get("dist/main-shared.js");
+  if (shared) assertEnglishMessages(shared.text, shared.source);
   for (const [script, rewriteSetup] of Object.entries(packagedScripts)) {
     const packed = found.scripts.get(script);
     if (!packed) continue;
-    assertScript(packed.text, packed.source, rewriteSetup && found.setupRewrites);
+    // Only the two entry points importing the shared catalog can use its translation keys.
+    const usesShared =
+      (script === "dist/main.js" || script === "dist/mini-chat.js") &&
+      packed.text.includes('from "./main-shared.js"');
+    const text = usesShared && shared ? `${shared.text}\n${packed.text}` : packed.text;
+    assertScript(text, packed.source, rewriteSetup && found.setupRewrites);
   }
   if (
     !found.page ||
@@ -639,7 +659,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const entry of entries) {
     await assertNoAuthorAddresses(entry);
     await assertNoRakazoInAbout(entry);
-    await assertNoVisibleRakazo(entry);
+    await assertDesktopBrand(entry);
     if (entry.endsWith(".app")) assertMacUpdateFeed(entry);
     await assertMacUpdateChannel(entry);
     console.log(`No original author addresses in ${entry}`);

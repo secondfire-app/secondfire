@@ -125,6 +125,8 @@ test("stops a direct update when the image lost a deferred drop marker", () => {
     "20270319010001_drop_routine_trigger_columns",
     "20270320000002_secondfire_callback_rule",
     "20270320000003_retire_tasks",
+    "20270325000000_drop_computer_allowance_grants",
+    "20270325000000_pilot_login_without_proof",
   ]) {
     const update = { done: ["base"], inUse: ["base"], next: ["base", name] };
     assert.throws(() => planMigrations({ ...update, deferred: [] }), new RegExp(name));

@@ -349,30 +349,6 @@ describePostgres("row-level security (PostgreSQL)", () => {
     );
   });
 
-  it("keeps operator computer allowance grants out of tenant reach", async () => {
-    const id = `rls-allowance-grant-${suffix}`;
-    await runAsSystem("row-level security test", () =>
-      db.computerAllowanceGrant.create({ data: { id, organizationId, amountCents: 500 } }),
-    );
-    await expect(
-      runAsTenant(a, () =>
-        db.computerAllowanceGrant.create({ data: { organizationId, amountCents: 500 } }),
-      ),
-    ).rejects.toThrow(/row-level security/);
-    await runAsTenant(a, async () => {
-      expect(await db.computerAllowanceGrant.count({ where: { id } })).toBe(0);
-      expect(
-        await db.$executeRaw`UPDATE computer_allowance_grants SET "amountCents" = 1 WHERE id = ${id}`,
-      ).toBe(0);
-      expect(await db.$executeRaw`DELETE FROM computer_allowance_grants WHERE id = ${id}`).toBe(0);
-    });
-    expect(
-      await runAsSystem("row-level security test", () =>
-        db.computerAllowanceGrant.delete({ where: { id }, select: { amountCents: true } }),
-      ),
-    ).toEqual({ amountCents: 500 });
-  });
-
   it("applies the same rules to the remaining Space-owned tables", async () => {
     const created = new Map<string, Record<string, string[]>>();
     const seed = async (t: (typeof tenants)[0]) => {
@@ -396,6 +372,12 @@ describePostgres("row-level security (PostgreSQL)", () => {
             status: "queued",
             trigger: "created",
           },
+        }),
+      );
+      keep(
+        "attempt",
+        await o.attempt.create({
+          data: { runId: ids.run![0]!, fence: 1, status: "setup_failed", error: tag },
         }),
       );
       keep(
@@ -1024,15 +1006,12 @@ describePostgres("row-level security (PostgreSQL)", () => {
       SELECT p.proname AS name, p.proconfig AS config,
         has_function_privilege('public', p.oid, 'EXECUTE') AS "publicExecute"
       FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-      WHERE p.prosecdef AND n.nspname NOT IN ('pg_catalog', 'information_schema')
-        -- SECONDFIRE: tests
-        -- PostgreSQL runs a trigger function only as a trigger.
-        AND NOT (p.proname LIKE 'secondfire\\_%' AND p.prorettype = 'trigger'::regtype)`;
+      WHERE p.prosecdef AND n.nspname NOT IN ('pg_catalog', 'information_schema')`;
     expect(functions.length).toBeGreaterThan(5);
     expect(
       functions.filter((f) => !f.config?.some((c) => /^search_path=.*\bpg_temp$/.test(c))),
     ).toEqual([]);
-    expect(functions.filter((f) => f.publicExecute).map((f) => f.name)).toEqual(["app_rls_bypass"]);
+    expect(functions.filter((f) => f.publicExecute)).toEqual([]); // SECONDFIRE: tests
   });
 
   it("lets a system step inside a tenant transaction across tenants and back", async () => {

@@ -1,7 +1,7 @@
 {
   "name": "@secondfire/desktop",
   "productName": "Rakazo",
-  "version": "0.46.0",
+  "version": "0.47.0",
   "author": {
     "name": "Rakazo"
   },
@@ -26,6 +26,8 @@
   },
   "devDependencies": {
     "@electron/fuses": "1.8.0",
+    "@orpc/client": "1.17.4",
+    "@orpc/contract": "1.17.4",
     "@playwright/test": "1.66.0",
     "@secondfire/adapters": "workspace:*",
     "@secondfire/contracts": "workspace:*",
@@ -37,7 +39,8 @@
     "esbuild": "0.28.2",
     "typescript": "7.0.2",
     "vitest": "5.1.2",
-    "yaml": "2.9.1"
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
   },
   "build": {
     "appId": "dev.rakazo.desktop",
@@ -119,6 +122,10 @@
         {
           "from": "build/point/rakazo-point",
           "to": "point/rakazo-point"
+        },
+        {
+          "from": "build/mini-chat/secondfire-mini-chat",
+          "to": "mini-chat/secondfire-mini-chat"
         },
         {
           "from": "assets/es.lproj",

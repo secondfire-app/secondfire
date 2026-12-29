@@ -8,6 +8,7 @@ on:
   pull_request:
     paths:
       - .github/workflows/secondfire-update.yml
+      - docs/secondfire/UPSTREAM
       - docs/secondfire/update-and-return.md
       - scripts/secondfire/update-*
       - scripts/secondfire/check-update.mjs

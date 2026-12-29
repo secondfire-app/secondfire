@@ -50,8 +50,8 @@ Pairing your Mac does not enable dev sandboxes.
 ## Run computers on your own Boat account
 
 If you have a [Boat](https://boat.dev) account, your Team Computers can run there instead of on the
-machines Secondfire provides. Boat bills you for the time they run, and that time doesn't count against
-your Secondfire computer allowance.
+machines Secondfire provides. Boat bills you for the time they run, and that time is never charged to
+your Secondfire credits.
 
 1. Open **Settings → Computers**.
 2. Under **Cloud computer → Provider**, choose **Boat**, then **Sign in to Boat** if offered.

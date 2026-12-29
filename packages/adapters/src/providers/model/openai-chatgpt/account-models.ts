@@ -1,4 +1,4 @@
-import { isTimeoutError, readResponseWithin } from "@secondfire/core";
+import { deadlineSignal, isTimeoutError, readResponseWithin } from "@secondfire/core";
 import { bestEffort } from "@secondfire/logging";
 
 const MODELS_URL = "https://api.openai.com/v1/models";
@@ -19,26 +19,36 @@ type AccountModels =
       status: "error";
       reason: "transport" | "timeout" | "http" | "malformed";
       httpStatus?: number;
+      denied?: boolean;
     };
 
 /** The models this account can call, read with the same access its requests use. */
 export async function fetchChatGptPlanModels(
   accessToken: string,
   fetchImpl: typeof fetch = fetch,
+  options?: { waitMs?: number; signal?: AbortSignal },
 ): Promise<AccountModels> {
   let response: Response;
   try {
     response = await fetchImpl(MODELS_URL, {
       headers: { authorization: `Bearer ${accessToken}`, accept: "application/json" },
       redirect: "error",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: deadlineSignal(options?.waitMs ?? TIMEOUT_MS, options?.signal),
     });
   } catch (error) {
     return { status: "error", reason: isTimeoutError(error) ? "timeout" : "transport" };
   }
   if (!response.ok) {
     await bestEffort("cancel ChatGPT model list", response.body?.cancel());
-    return { status: "error", reason: "http", httpStatus: response.status };
+    const denied =
+      response.status === 402 ||
+      (response.status === 403 && /\bjson\b/i.test(response.headers.get("content-type") ?? ""));
+    return {
+      status: "error",
+      reason: "http",
+      httpStatus: response.status,
+      ...(denied ? { denied } : {}),
+    };
   }
   try {
     const bytes = await readResponseWithin(response, {

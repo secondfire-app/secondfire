@@ -177,7 +177,7 @@ x-app: &app
   command: [sleep, infinity]
 services:
   postgres:
-    image: postgres:18
+    image: \${POSTGRES_IMAGE:-postgres:18}
     environment: { POSTGRES_PASSWORD: "\${POSTGRES_PASSWORD}", POSTGRES_DB: "\${POSTGRES_DB}" }
     volumes: [postgres:/var/lib/postgresql]
     healthcheck: { test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres], interval: 1s, retries: 60 }

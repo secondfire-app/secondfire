@@ -129,9 +129,10 @@ jobs:
           done
           docker pull --quiet debian:trixie-slim
           docker compose -f infra/secondfire-app/docker-compose.yml pull --quiet
-          # Earlier versions still run the BusyBox service when first started.
-          grep -hoE '(postgres|caddy|busybox):[^}]+' infra/compose/docker-compose.prod.yml "$PREVIOUS_CHECKOUT/infra/compose/docker-compose.prod.docker.yml" |
-            grep -E '@sha256|^busybox' | sort -u | xargs -n1 docker pull --quiet
+          # The guide starts each version offline with its own PostgreSQL and Caddy digests.
+          for folder in . "$PREVIOUS_CHECKOUT" "$NEXT_CHECKOUT"; do
+            grep -hoE '(postgres|caddy|busybox):[^}]+' "$folder"/infra/compose/docker-compose.prod.yml "$folder"/infra/compose/docker-compose.prod.docker.yml
+          done | grep -E '@sha256|^busybox' | sort -u | xargs -n1 docker pull --quiet
           df -h /
       - name: Follow the guide
         env:

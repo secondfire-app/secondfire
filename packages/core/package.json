@@ -464,6 +464,11 @@
       "development": "./src/node/sandbox-command.ts",
       "default": "./src/node/sandbox-command.ts"
     },
+    "./node/desktop-stack-lock": {
+      "types": "./src/node/desktop-stack-lock.ts",
+      "development": "./src/node/desktop-stack-lock.ts",
+      "default": "./src/node/desktop-stack-lock.ts"
+    },
     "./node/desktop-stack-identity": {
       "types": "./src/node/desktop-stack-identity.ts",
       "development": "./src/node/desktop-stack-identity.ts",
@@ -502,6 +507,7 @@
     "remark-gfm": "4.0.1",
     "remark-parse": "11.0.0",
     "tldts": "7.6.9",
+    "unbash": "6.0.6",
     "unicode-segmenter": "0.17.3",
     "unified": "11.0.5",
     "yaml": "2.9.1"

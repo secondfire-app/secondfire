@@ -10,6 +10,8 @@ type Effect = { id: string; kind: string; status: string; request?: unknown };
 type MacReadFixture = (options: {
   name: string;
   builtin: boolean;
+  sourceRole: "user";
+  macSource: boolean;
   skipApprovals?: boolean;
   autoReview?: boolean;
   rules?: ActionApprovalRule[];
@@ -39,7 +41,13 @@ const rule = (effect: ActionApprovalRule["effect"], matchValue: string): ActionA
 /** Runs the real gate. The Mac itself is absent, so a read that gets past it answers "unsupported". */
 export function macReadTests(fixture: MacReadFixture) {
   function macRun(options: Options = {}, fromMac = true) {
-    const f = fixture({ name: texts.name, builtin: true, ...options });
+    const f = fixture({
+      name: texts.name,
+      builtin: true,
+      sourceRole: "user",
+      macSource: fromMac,
+      ...options,
+    });
     const run = f.prisma.run as unknown as { findUnique: Mock };
     const findRun = run.findUnique.getMockImplementation();
     run.findUnique = vi.fn(async (query: { select?: { sourceMessage?: unknown } }) =>
@@ -270,7 +278,7 @@ export function macReadTests(fixture: MacReadFixture) {
 
     it("has nothing to ask when the message did not come from the Mac app", async () => {
       const f = macRun({}, false);
-      expect((await f.call(texts)).status).toBe("unsupported");
+      expect((await f.call(texts)).error).toContain("not available in this run");
       expect(f.cards()).toHaveLength(0);
     });
   });

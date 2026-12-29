@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -12,6 +12,28 @@ import {
 } from "./secondfire-build.mjs";
 
 const desktop = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+test("only local Mac builds may omit native helpers", async () => {
+  const { default: verify } = await import("./verify-mac-helpers.cjs");
+  const { default: helperName } = await import("./secondfire-mac-helper.cjs");
+  const appOutDir = await mkdtemp(path.join(tmpdir(), "mac-helpers-"));
+  const context = {
+    electronPlatformName: "darwin",
+    appOutDir,
+    packager: { config: {}, appInfo: { productFilename: "Secondfire" } },
+  };
+  try {
+    await verify(context);
+    for (const helper of ["speech", "point", "mac-apps", "mini-chat"]) {
+      await assert.rejects(verify(context, true), new RegExp(helperName(helper)));
+      const folder = path.join(appOutDir, "Secondfire.app", "Contents", "Resources", helper);
+      await mkdir(folder, { recursive: true });
+      await writeFile(path.join(folder, helperName(helper)), "", { mode: 0o755 });
+    }
+  } finally {
+    await rm(appOutDir, { recursive: true, force: true });
+  }
+});
 
 function rewrite(relative, schemes = ["secondfire", "koala-team"]) {
   const source = readFileSync(path.join(desktop, relative), "utf8");
