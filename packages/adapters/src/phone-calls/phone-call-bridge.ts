@@ -22,6 +22,7 @@ import {
 import { bestEffort, getLogger } from "@secondfire/logging";
 import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";
+import { toolCallsOnce } from "../voice/secondfire-tool-calls-once.js"; // SECONDFIRE: tool-calls-once
 import {
   CALL_AGENT_INTERRUPTED_NOTE,
   CALL_AGENT_TIME_WARNING,
@@ -744,7 +745,7 @@ export class PhoneCallBridge {
           }, // SECONDFIRE: phone-callbacks
           tools: callback ? [...CALL_AGENT_TOOLS, ...callback.tools] : CALL_AGENT_TOOLS, // SECONDFIRE: phone-callbacks
           language: call.language ?? undefined,
-          onEvent,
+          onEvent: toolCallsOnce(onEvent), // SECONDFIRE: tool-calls-once
           signal: AbortSignal.any([opening.signal, lease.signal]),
         },
       );

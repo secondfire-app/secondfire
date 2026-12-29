@@ -3741,6 +3741,25 @@ A signed-in browser or installed Home Screen site can receive and test private b
 
 Run `pnpm exec vitest run packages/adapters/src/providers/notifications/web-push apps/web/src/pwa/secondfire-web-push.test.ts packages/adapters/src/notifications/expo-push.test.ts apps/web/src/pages/shell/use-browser-notifications.test.tsx` with the [local test database](LOCAL-DATABASE.md) and `VERIFY_DATABASE=1`. No test contacts a push service.
 
+## `tool-calls-once` — A repeated tool call does its work once
+
+A voice service can report the same tool call twice, with the same `callId`. The second one used to go to the bot as another request, or press the keys of a phone call again. Now the first is done and answered, and the others are dropped before anything sees them, in live calls and in outbound phone calls. Another `callId` is another request, even with the same words. A session that takes over after a lost connection numbers its calls afresh, so the memory is per session.
+
+A hand-over without a tool (`delegation`) was already safe: each thing the caller says is handed over at most once.
+
+**Versions.** No migration, setting or contract change. The memory lives with the voice session, in the one process that has it, so older servers and apps are not affected.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/voice/secondfire-tool-calls-once.test.ts`. With the [disposable database](LOCAL-DATABASE.md), `VERIFY_DATABASE=1 pnpm exec vitest run --maxWorkers=1 packages/adapters/src/calls/live-voice-bridge.postgres.test.ts packages/adapters/src/phone-calls/phone-call-bridge.postgres.test.ts`.
+
+### Secondfire files
+
+- `packages/adapters/src/voice/secondfire-tool-calls-once.ts`
+- `packages/adapters/src/voice/secondfire-tool-calls-once.test.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/calls/live-voice-model.ts` and `packages/adapters/src/phone-calls/phone-call-bridge.ts` listen to a session through it. `packages/adapters/src/calls/live-voice-bridge.postgres.test.ts` and `packages/adapters/src/phone-calls/phone-call-bridge.postgres.test.ts` repeat a call.
+
 ## `phone-model` — Outbound voice selection
 
 ### Secondfire files

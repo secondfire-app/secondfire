@@ -5,6 +5,7 @@ import type {
 } from "@secondfire/adapter-kit";
 import { LIVE_VOICE_LONGEST_PAUSE_MS } from "@secondfire/contracts/voice-live";
 import { bestEffort, getLogger } from "@secondfire/logging";
+import { toolCallsOnce } from "../voice/secondfire-tool-calls-once.js"; // SECONDFIRE: tool-calls-once
 import { LIVE_VOICE_HANDED_OVER, LIVE_VOICE_TOOL_REPLIES } from "./live-voice.prompt.js";
 import { sayExactly } from "./secondfire-call-answer.prompt.js"; // SECONDFIRE: call-answer
 
@@ -133,12 +134,13 @@ export class LiveVoiceModel {
           if (current && !this.closed && !(this.muted && speaker === "agent"))
             request.onCaption?.(speaker, text);
         },
-        onEvent: (event) => {
+        // SECONDFIRE: tool-calls-once
+        onEvent: toolCallsOnce((event) => {
           if (!current) return;
           if (event.type === "closed") current = false;
           // SECONDFIRE: call-answer
           for (const accepted of this.host.accept?.(event) ?? [event]) this.take(accepted);
-        },
+        }),
       },
       this.account,
     );
