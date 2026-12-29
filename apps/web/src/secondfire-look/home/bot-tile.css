@@ -296,17 +296,26 @@
   }
 
   /* A page this wide has room for the last jobs side by side, each with its time after it. */
-  :is([data-layout="wide"], [data-layout="full"]) .look-bot-alone .look-done ul {
+  :is([data-layout="wide"], [data-layout="full"])
+    .look-bot-alone:not(.look-bot-centred)
+    .look-done
+    ul {
     display: flex;
     gap: 10px;
   }
 
-  :is([data-layout="wide"], [data-layout="full"]) .look-bot-alone .look-done li {
+  :is([data-layout="wide"], [data-layout="full"])
+    .look-bot-alone:not(.look-bot-centred)
+    .look-done
+    li {
     flex: 1 1 0;
     min-width: 0;
   }
 
-  :is([data-layout="wide"], [data-layout="full"]) .look-bot-alone .look-done .look-row {
+  :is([data-layout="wide"], [data-layout="full"])
+    .look-bot-alone:not(.look-bot-centred)
+    .look-done
+    .look-row {
     grid-template-columns: 18px auto minmax(max-content, 1fr);
   }
 
@@ -348,18 +357,19 @@
     margin: 12px 0 0;
   }
 
-  .look-bot-centred > .look-write {
+  .look-bot-centred > :is(.look-write, .look-bot-past) {
     width: min(38.75rem, 100%);
-    margin-top: 24px;
     text-align: start;
+  }
+
+  .look-bot-centred > .look-write {
+    margin-top: 24px;
   }
 
   .look-bot-centred > .look-bot-past {
     flex: none;
-    width: 100%;
-    margin-top: auto;
-    padding-top: 26px;
-    text-align: start;
+    margin-block: 0 auto;
+    padding-top: 14px;
   }
 
   .look-bot-centred > .look-bot-past:empty {
