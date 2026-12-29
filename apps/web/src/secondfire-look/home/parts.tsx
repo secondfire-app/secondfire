@@ -215,7 +215,7 @@ export function Row({
   to: string;
   face: ReactNode;
   title: ReactNode;
-  detail: ReactNode;
+  detail?: ReactNode;
   end?: ReactNode;
 }) {
   return (
@@ -224,7 +224,7 @@ export function Row({
         {face}
         <span className="look-row-text">
           <b>{title}</b>
-          <span>{detail}</span>
+          {detail !== undefined ? <span>{detail}</span> : null}
         </span>
         {end}
       </Link>

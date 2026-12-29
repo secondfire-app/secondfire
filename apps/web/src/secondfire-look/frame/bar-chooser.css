@@ -8,21 +8,6 @@
     max-width: none;
     max-height: calc(94dvh - 28px);
     padding: 24px 24px 18px;
-    border-radius: 24px;
-    background: linear-gradient(to bottom, var(--look-tile-top), var(--look-tile));
-    box-shadow:
-      0 0 0 1px var(--look-line-strong),
-      var(--look-shadow);
-    color: var(--look-text);
-    text-align: left;
-  }
-  .look-bar-chooser :focus-visible {
-    outline: 2px solid var(--look-focus);
-    outline-offset: 2px;
-  }
-  .look-bar-chooser h2 {
-    font: 610 1.1875rem / 1.5625rem var(--font-sans);
-    letter-spacing: -0.02em;
   }
   .look-bar-chooser > p {
     margin-top: 7px;

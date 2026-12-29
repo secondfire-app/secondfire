@@ -598,6 +598,10 @@
 
   /* The whole of a list, over the page. */
   .look-list {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    max-height: calc(100dvh - 3rem);
+    padding: 18px;
     max-width: min(31rem, calc(100% - 2rem));
     font: var(--look-type-row);
     letter-spacing: var(--look-tracking-row);
@@ -613,6 +617,18 @@
   .look-list-scroll :focus-visible {
     outline: 2px solid var(--look-focus);
     outline-offset: -2px;
+  }
+
+  .look-destinations {
+    color: var(--look-text-soft);
+    font: var(--look-type-second);
+    padding-block: 4px;
+  }
+
+  .look-destinations:not(:first-child) {
+    border-top: 1px solid var(--look-line);
+    margin-top: 10px;
+    padding-top: 14px;
   }
 
   .look-failed-job {
@@ -660,6 +676,11 @@
     height: auto;
     min-height: 3.5rem;
     padding-block: 9px;
+  }
+
+  .look-list .look-destinations + ul .look-row {
+    min-height: 2.875rem;
+    padding-block: 7px;
   }
 
   .look-list .look-row-text > :is(b, span) {

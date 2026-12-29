@@ -22,6 +22,38 @@
     background: rgb(120 120 140 / 24%);
   }
 
+  .look-dialog {
+    border-radius: 24px;
+    background: linear-gradient(to bottom, var(--look-tile-top), var(--look-tile));
+    box-shadow:
+      0 0 0 1px var(--look-line-strong),
+      var(--look-shadow);
+    color: var(--look-text);
+    text-align: left;
+  }
+  .look-dialog :focus-visible {
+    outline: 2px solid var(--look-focus);
+    outline-offset: 2px;
+  }
+  .look-dialog h2 {
+    font: 610 1.1875rem / 1.5625rem var(--font-sans);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .look-dialog-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+  }
+  .look-dialog-close:hover {
+    background: var(--look-sheen);
+  }
+
   /* Above: where you are, the search, what waits. */
   .look-top {
     grid-area: top;

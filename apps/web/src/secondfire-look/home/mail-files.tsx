@@ -2,13 +2,13 @@ import { ph } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { DashboardCardItem, HomeMail } from "@secondfire/contracts";
 import { attachmentExtensionForMimeType, deadlineSignal, withAbort } from "@secondfire/core";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@secondfire/ui-web";
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { decodeArtifactBase64 } from "../../lib/pages/artifact-open";
 import { useObjectUrl } from "../../lib/pages/use-object-url";
 import { Icon } from "../icons";
 import { useLookQueries } from "../look-reads";
+import { HomeDialog } from "./home-dialog";
 import { Dot } from "./parts";
 import "./mail-files.css";
 
@@ -98,48 +98,22 @@ function ReadFile({
   name: string;
   close: () => void;
 }) {
-  const { t } = useLingui();
-  const closeButton = useRef<HTMLButtonElement>(null);
   const { mail, loading } = useReviewedMail(card, index);
   const file = mail?.attachments[index];
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) close();
-      }}
-    >
-      <DialogContent
-        overlayClassName="look-dialog-veil"
-        className="look-file-dialog"
-        showCloseButton={false}
-        initialFocus={closeButton}
-      >
-        <DialogHeader className="pr-7">
-          <DialogTitle>{name}</DialogTitle>
-          <button
-            ref={closeButton}
-            type="button"
-            className="look-file-close"
-            aria-label={t`Close`}
-            onClick={close}
-          >
-            <Icon name="close" />
-          </button>
-        </DialogHeader>
-        {file?.preview && file.name === name ? (
-          <Document name={name} source={file.preview} />
-        ) : (
-          <p role="status">
-            {loading ? (
-              <Trans>Opening the attachment…</Trans>
-            ) : (
-              <Trans>Preview unavailable. Open the request to check the file.</Trans>
-            )}
-          </p>
-        )}
-      </DialogContent>
-    </Dialog>
+    <HomeDialog className="look-file-dialog" title={name} onClose={close}>
+      {file?.preview && file.name === name ? (
+        <Document name={name} source={file.preview} />
+      ) : (
+        <p role="status">
+          {loading ? (
+            <Trans>Opening the attachment…</Trans>
+          ) : (
+            <Trans>Preview unavailable. Open the request to check the file.</Trans>
+          )}
+        </p>
+      )}
+    </HomeDialog>
   );
 }
 

@@ -6,7 +6,6 @@ import type { DayLane, HomeJob } from "@secondfire/core/secondfire-home";
 import { cronLabels } from "@secondfire/i18n/cron";
 import { translateRunError } from "@secondfire/i18n/run-error";
 import { endedText, jobTitle } from "@secondfire/i18n/secondfire-home";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useQueryUserId, useSave } from "../../lib/query/query";
@@ -18,6 +17,7 @@ import { watchScrollEdges } from "../scroll-edges";
 import { BotDestinations } from "./bot-destinations";
 import { ComputerRows } from "./computer-tile";
 import { DayList } from "./day-list";
+import { HomeDialog } from "./home-dialog";
 import { RequestRows } from "./needs-you-tile";
 import { Bones, BotFace, ChatFace, chatName, chatPath, Dot, NotFresh, Row } from "./parts";
 import type { HomeModel } from "./use-home";
@@ -56,27 +56,27 @@ export function HomeListDialog({
     day: <Trans>Today's schedule</Trans>,
   };
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent className="look-list" data-testid={`home-list-${list}`}>
-        <DialogHeader className="pr-7">
-          <DialogTitle>{titles[list]}</DialogTitle>
-        </DialogHeader>
-        <div className="look-list-scroll" ref={watchScrollEdges}>
-          {list === "requests" ? <AllRequests home={home} now={now} /> : null}
-          {list === "working" ? <WorkingRows home={home} now={now} /> : null}
-          {list === "finished" ? <FinishedRows home={home} now={now} /> : null}
-          {list === "automations" ? <AllAutomations home={home} now={now} /> : null}
-          {list === "computers" ? (
-            <>
-              <ComputerRows home={home} />
-              <BotDestinations home={home} section="computers" />
-            </>
-          ) : null}
-          {list === "failed" ? <FailedJobs home={home} now={now} /> : null}
-          {list === "day" ? <DayList home={home} now={now} day={day} /> : null}
-        </div>
-      </DialogContent>
-    </Dialog>
+    <HomeDialog
+      className="look-list"
+      testId={`home-list-${list}`}
+      title={titles[list]}
+      onClose={onClose}
+    >
+      <div className="look-list-scroll" ref={watchScrollEdges}>
+        {list === "requests" ? <AllRequests home={home} now={now} /> : null}
+        {list === "working" ? <WorkingRows home={home} now={now} /> : null}
+        {list === "finished" ? <FinishedRows home={home} now={now} /> : null}
+        {list === "automations" ? <AllAutomations home={home} now={now} /> : null}
+        {list === "computers" ? (
+          <>
+            <ComputerRows home={home} />
+            <BotDestinations home={home} section="computers" />
+          </>
+        ) : null}
+        {list === "failed" ? <FailedJobs home={home} now={now} /> : null}
+        {list === "day" ? <DayList home={home} now={now} day={day} /> : null}
+      </div>
+    </HomeDialog>
   );
 }
 

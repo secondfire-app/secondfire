@@ -1,4 +1,5 @@
 import { Trans } from "@lingui/react/macro";
+import { useId } from "react";
 import { botPanelPath } from "../bot-panel";
 import { useOpenSettings } from "../frame/open-settings";
 import { Icon } from "../icons";
@@ -15,6 +16,7 @@ export function BotDestinations({
 }) {
   const { bots, me, readings } = home;
   const openSettings = useOpenSettings();
+  const heading = useId();
   if (readings.roster.missing === "waiting") return <Bones rows={3} />;
   if (readings.roster.missing) return <NotFresh reading={readings.roster} />;
   const computers = section === "computers";
@@ -36,24 +38,26 @@ export function BotDestinations({
           ) : null}
         </p>
       ) : (
-        <ul>
-          {bots.map((bot) => (
-            <Row
-              key={bot.id}
-              to={botPanelPath(bot.id, section)}
-              face={<BotFace bot={bot} size={30} />}
-              title={bot.name}
-              detail={
-                computers ? (
-                  <Trans>Open the bot's computer settings</Trans>
-                ) : (
-                  <Trans>Manage or create automations</Trans>
-                )
-              }
-              end={<Icon name="nextSmall" size={16} />}
-            />
-          ))}
-        </ul>
+        <>
+          <h3 id={heading} className="look-destinations">
+            {computers ? (
+              <Trans>Open the bot's computer settings</Trans>
+            ) : (
+              <Trans>Manage or create automations</Trans>
+            )}
+          </h3>
+          <ul aria-labelledby={heading}>
+            {bots.map((bot) => (
+              <Row
+                key={bot.id}
+                to={botPanelPath(bot.id, section)}
+                face={<BotFace bot={bot} size={30} />}
+                title={bot.name}
+                end={<Icon name="nextSmall" size={16} />}
+              />
+            ))}
+          </ul>
+        </>
       )}
     </>
   );

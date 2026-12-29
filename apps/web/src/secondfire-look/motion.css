@@ -15,14 +15,14 @@
   .look-dialog-veil[data-open] {
     animation: look-in var(--look-motion-menu);
   }
-  :is(.look-file-dialog, .look-bar-chooser)[data-open] {
+  .look-dialog[data-open] {
     animation: look-dialog-in var(--look-motion-dialog);
   }
   .look-frame
     :is(.look-all, .look-more, .look-search, .look-write button, .look-me, .look-offers button):not(
       .look-button
     ),
-  .look-file-close {
+  .look-dialog-close {
     transition:
       scale var(--look-motion-press),
       background-color 0.18s;
@@ -31,7 +31,7 @@
     :is(.look-all, .look-more, .look-search, .look-write button, .look-me, .look-offers button):not(
       .look-button
     ):active,
-  .look-file-close:active {
+  .look-dialog-close:active {
     scale: 0.97;
   }
   :where(.look-portrait[data-gaze="watching"]:not([data-still])) .look-eyes {

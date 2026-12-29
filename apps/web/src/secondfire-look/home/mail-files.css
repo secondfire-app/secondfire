@@ -127,25 +127,6 @@
     max-width: none;
     height: min(90dvh, 60rem);
     padding: 18px;
-    border-radius: 20px;
-    background: var(--look-tile);
-    color: var(--look-text);
-  }
-  .look-file-close {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 50%;
-  }
-  .look-file-close:hover {
-    background: var(--look-sheen);
-  }
-  .look-file-dialog h2 {
-    overflow-wrap: anywhere;
   }
   .look-file-dialog :is(img, iframe) {
     width: 100%;

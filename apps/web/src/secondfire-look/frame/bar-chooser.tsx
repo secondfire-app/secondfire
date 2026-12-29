@@ -63,7 +63,7 @@ export function BarChooser({ onClose }: { onClose: () => void }) {
     >
       <DialogContent
         overlayClassName="look-dialog-veil"
-        className="look-bar-chooser"
+        className="look-dialog look-bar-chooser"
         showCloseButton={false}
       >
         <DialogTitle>
