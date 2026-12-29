@@ -1,0 +1,117 @@
+name: Secondfire Apple previews
+
+on:
+  workflow_dispatch:
+  # Until the workflow reaches the default branch, push the chosen commit to a preview branch.
+  push:
+    branches: ["secondfire/apple-preview/*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: secondfire-apple-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    name: Mac arm64 (ad hoc)
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      SECONDFIRE_PILOT: "1"
+      SECONDFIRE_DESKTOP_UPDATE_URL: ""
+    steps:
+      - name: Preview only
+        run: |
+          warning="Do not open this preview on a Mac where you use Secondfire. It shares your profile and may request access to the same Keychain item."
+          echo "::warning::$warning"
+          echo "**$warning**" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::Developer ID signing, Apple notarization and publishing are disabled."
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          electron: "true"
+      - run: node apps/secondfire/renderer-build.mjs
+      - run: pnpm --filter @secondfire/desktop build
+      - run: node apps/secondfire/package-mac.mjs --config.npmRebuild=false
+      - name: Verify the ad hoc signature and all four arm64 helpers in the final ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          ditto -x -k apps/desktop/out/*-arm64-mac.zip "$RUNNER_TEMP/unpacked"
+          app="$RUNNER_TEMP/unpacked/Secondfire.app"
+          codesign --verify --deep --strict "$app"
+          codesign -dvvv "$app" 2>&1 | grep -Fx 'Signature=adhoc'
+          lipo "$app/Contents/MacOS/Secondfire" -verify_arch arm64
+          test ! -e "$app/Contents/Resources/app-update.yml"
+          node - "$app/Contents" <<'NODE'
+          const { execFileSync } = require("node:child_process");
+          const { binaries } = require("./apps/desktop/scripts/secondfire-mac-helper.cjs");
+          const files = binaries(process.argv[2], true);
+          if (files.length !== 4 || !files.some(file => file.endsWith("/mini-chat/secondfire-mini-chat"))) {
+            throw new Error("Expected four Mac helpers including secondfire-mini-chat");
+          }
+          for (const file of files) {
+            execFileSync("lipo", [file, "-verify_arch", "arm64"]);
+            console.log("Verified arm64 executable:", require("node:path").basename(file));
+          }
+          NODE
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mac-arm64-test-only-${{ github.sha }}
+          path: apps/desktop/out/*-arm64-mac.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  iphone:
+    name: iPhone device (unsigned)
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - name: Preview only
+        run: |
+          echo "::notice::Apple signing, validation and TestFlight upload are disabled. This unsigned device app cannot be installed."
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          filter: "@secondfire/mobile..."
+      - name: Build and verify the device bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)/Contents/Developer"
+          xcodebuild -version
+          test "$(xcrun --sdk iphoneos --show-sdk-version | cut -d. -f1)" -ge 27
+          . apps/secondfire/deployment.sh
+          export SECONDFIRE_IOS_PERSONAL_TEAM=1 RAKAZO_IOS_BUNDLE_ID=com.example.secondfire.preview
+          export EXPO_NO_DOTENV=1 EXPO_NO_TELEMETRY=1 EXPO_PUBLIC_API_URL=https://secondfire.app
+          pnpm --filter @secondfire/mobile exec expo prebuild --platform ios --clean
+          xcodebuild -hideShellScriptEnvironment -workspace apps/mobile/ios/Secondfire.xcworkspace -scheme Secondfire \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO build | tail -n 200
+          app="$RUNNER_TEMP/derived/Build/Products/Release-iphoneos/Secondfire.app"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = "$RAKAZO_IOS_BUNDLE_ID"
+          test "$(plutil -extract DTPlatformName raw "$app/Info.plist")" = iphoneos
+          test ! -e "$app/embedded.mobileprovision"
+          if LC_ALL=C codesign -d "$app" 2>"$RUNNER_TEMP/iphone-signature.log"; then
+            echo "::error::The iPhone preview must be unsigned."
+            exit 1
+          fi
+          grep -F 'code object is not signed at all' "$RUNNER_TEMP/iphone-signature.log"
+          test "$(plutil -extract EXUpdatesEnabled raw -expect bool "$app/Expo.plist")" = false
+          test -s "$app/main.jsbundle"
+          lipo "$app/Secondfire" -verify_arch arm64
+          python3 apps/secondfire/check-mobile-package.py "$app"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/iphone-unsigned.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: iphone-unsigned-test-only-${{ github.sha }}
+          path: ${{ runner.temp }}/iphone-unsigned.zip
+          if-no-files-found: error
+          retention-days: 1
