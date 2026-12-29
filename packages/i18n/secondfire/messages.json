@@ -2010,6 +2010,19 @@
     "ZEEDsP": {
       "message": "Drag or choose a position",
       "translation": "Drag or choose a position"
+    },
+    "trcAQA": {
+      "message": "All tiles are hidden.",
+      "translation": "All tiles are hidden."
+    },
+    "7WCLkx": {
+      "message": "Show tiles",
+      "translation": "Show tiles"
+    },
+    "YOwGzQ": {
+      "message": "when needed",
+      "context": "an empty Home tile",
+      "translation": "when needed"
     }
   },
   "es": {
@@ -7078,6 +7091,19 @@
     "ZEEDsP": {
       "message": "Drag or choose a position",
       "translation": "Trascina o scegli una posizione"
+    },
+    "trcAQA": {
+      "message": "All tiles are hidden.",
+      "translation": "Hai nascosto tutti i riquadri."
+    },
+    "7WCLkx": {
+      "message": "Show tiles",
+      "translation": "Mostra i riquadri"
+    },
+    "YOwGzQ": {
+      "message": "when needed",
+      "context": "an empty Home tile",
+      "translation": "quando serve"
     }
   },
   "ja": {

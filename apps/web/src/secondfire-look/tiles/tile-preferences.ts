@@ -1,9 +1,10 @@
 import type { TileSettings } from "@secondfire/core/secondfire-home";
 import { readTileSettings } from "@secondfire/core/secondfire-home";
+import { useQuery } from "@tanstack/react-query";
 import type { StoredPreference } from "../../lib/preferences/stored-preference";
 import { createStoredPreference } from "../../lib/preferences/stored-preference";
-import { useQueryUserId } from "../../lib/query/query";
-import { useOrganizations } from "../../lib/spaces/organizations";
+import { queryClient, useQueryUserId } from "../../lib/query/query";
+import { organizationsQuery, useOrganizations } from "../../lib/spaces/organizations";
 
 const preferences = new Map<string, StoredPreference<TileSettings>>();
 
@@ -23,5 +24,13 @@ export function useTilePreferences() {
   const { activeOrganizationId } = useOrganizations();
   const store = preference(userId ?? null, activeOrganizationId);
   const settings = store.use();
-  return { settings, save: userId && activeOrganizationId ? store.set : undefined };
+  // Observe the existing read without starting a second one. A failed or offline lookup
+  // leaves the initial layout usable without writing choices under a guessed company.
+  const company = useQuery({ ...organizationsQuery(userId ?? null), enabled: false }, queryClient);
+  const known = Boolean(userId && activeOrganizationId);
+  return {
+    settings: known ? settings : {},
+    save: known ? store.set : undefined,
+    waiting: !known && company.isPending && company.fetchStatus !== "paused",
+  };
 }

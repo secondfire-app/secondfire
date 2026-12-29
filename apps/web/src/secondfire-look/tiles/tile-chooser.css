@@ -36,13 +36,6 @@
     font: 590 0.875rem / 1.125rem var(--font-sans);
   }
 
-  .look-tiles-menu > div:first-child > button {
-    min-height: 28px;
-    padding: 3px 7px;
-    color: var(--look-text-soft);
-    border-radius: 8px;
-  }
-
   .look-tiles-menu > p,
   .look-tile-choice {
     display: flex;
@@ -59,18 +52,60 @@
   }
 
   .look-tiles-menu > fieldset {
+    position: relative;
     min-width: 0;
     flex: none;
   }
 
-  .look-tile-choice > svg,
+  .look-tiles-menu > [data-drop]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 8px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--look-focus);
+    pointer-events: none;
+  }
+
+  .look-tiles-menu > [data-drop="before"]::after {
+    top: -1px;
+  }
+
+  .look-tiles-menu > [data-drop="after"]::after {
+    bottom: -1px;
+  }
+
+  .look-tile-choice {
+    gap: 0;
+    padding-left: 0;
+  }
+
+  .look-tile-drag {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-height: inherit;
+    min-width: 0;
+    padding: 2px 10px 2px 8px;
+  }
+
+  .look-tile-drag[draggable="true"] {
+    cursor: grab;
+    user-select: none;
+  }
+
+  .look-tile-drag > span {
+    flex: 0 0 15px;
+  }
+
   .look-tiles-menu > p > svg,
-  .look-tile-choice > button[draggable] {
+  .look-tile-drag > button {
     color: var(--look-text-faint);
     flex: none;
   }
 
-  .look-tile-choice > button[draggable] {
+  .look-tile-drag > button {
     display: grid;
     place-items: center;
     width: 27px;
@@ -80,17 +115,47 @@
     border-radius: 8px;
   }
 
-  .look-tile-choice > button[draggable]:hover,
+  .look-tiles-menu > div:first-child > button {
+    min-height: 28px;
+    padding: 3px 7px;
+    color: var(--look-text-soft);
+    border-radius: 8px;
+  }
+
+  .look-tile-drag > button:hover,
   .look-tiles-menu > div:first-child > button:hover {
     color: var(--look-text);
     background: var(--look-raised);
   }
 
-  .look-tile-choice > label {
+  .look-tile-drag > label {
+    display: block;
     flex: 1;
     color: inherit;
     font: inherit;
-    cursor: pointer;
+    cursor: inherit;
+    overflow-wrap: anywhere;
+  }
+
+  .look-tile-drag > label > span {
+    display: block;
+    color: var(--look-text-soft);
+    font-size: 0.8125rem;
+    line-height: 1rem;
+  }
+
+  .look-restore-tiles {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    margin-block: auto;
+    padding: 32px 0;
+    font: var(--look-type-second);
+    color: var(--look-text-soft);
+  }
+
+  .look-restore-tiles + .look-grid {
+    display: none;
   }
 
   .look-tiles-menu > p > span {
@@ -101,5 +166,29 @@
 
   .look-menu.look-tile-move {
     min-width: 9.5rem;
+  }
+
+  @media (pointer: coarse) {
+    .look-tile-drag > button {
+      width: 40px;
+      height: 40px;
+      margin-inline: -6px 0;
+    }
+  }
+
+  html[data-look="new"]:has(.look-tiles-menu)::view-transition-group(root) {
+    animation-duration: 420ms;
+    animation-timing-function: cubic-bezier(0.3, 1.18, 0.4, 1);
+  }
+
+  html[data-look="new"]:has(.look-tiles-menu)::view-transition-old(root),
+  html[data-look="new"]:has(.look-tiles-menu)::view-transition-new(root) {
+    animation-duration: 260ms;
+  }
+
+  html[data-look="new"]:not([data-look-motion="on"])::view-transition-group(root),
+  html[data-look="new"]:not([data-look-motion="on"])::view-transition-old(root),
+  html[data-look="new"]:not([data-look-motion="on"])::view-transition-new(root) {
+    animation: none;
   }
 }

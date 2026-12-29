@@ -48,7 +48,7 @@
     flex: 0 1 max(0px, calc(4.625rem - 74px));
   }
 
-  /* Hiding the timeline keeps the other rows in place. Yield the space in a short window. */
+  /* Reserve the timeline height. Row heights still depend on the layout and available space. */
   .look-home:is([data-layout="wide"], [data-layout="full"], [data-layout="snug"]):has(
     > .look-grid[data-day-hidden]
   )::after {

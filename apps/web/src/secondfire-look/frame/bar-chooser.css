@@ -64,7 +64,7 @@
     border: none;
     border-radius: 10px;
     background: var(--look-raised-strong);
-    transition: background 0.2s;
+    transition: none;
   }
   /* Keep the enlarged touch target inside the scrollable list at any text size. */
   :is(.look-choice, .look-tile-choice) [role="switch"]::after {
@@ -79,7 +79,18 @@
     background: white;
     translate: none;
     box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
-    transition: transform 0.22s cubic-bezier(0.3, 1.3, 0.5, 1);
+    transition: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-look-motion="on"] :is(.look-choice, .look-tile-choice) [role="switch"] {
+      transition: background 0.2s;
+    }
+    html[data-look-motion="on"]
+      :is(.look-choice, .look-tile-choice)
+      [role="switch"]
+      [data-slot="switch-thumb"] {
+      transition: transform 0.22s cubic-bezier(0.3, 1.3, 0.5, 1);
+    }
   }
   .look-bar-chooser .look-choice [aria-checked="true"],
   .look-tiles-menu .look-tile-choice [aria-checked="true"] {
