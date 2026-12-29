@@ -38,6 +38,16 @@
     animation: look-appear 0.2s 0.3s both;
   }
 
+  /* The layout reserves 74 scaled points for the page insets (30), header gap (11),
+     grid gaps (24) and day inset (9). These stay fixed, so leave the balance below
+     the day at larger text sizes, only when it fits without scrolling. */
+  .look-home:is([data-layout="wide"], [data-layout="full"], [data-layout="snug"]):has(
+    > .look-grid > .look-day
+  )::after {
+    content: "";
+    flex: 0 1 max(0px, calc(4.625rem - 74px));
+  }
+
   [data-layout="wide"] > .look-grid {
     grid-template-columns: 31rem minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: minmax(11.8125rem, 139fr) minmax(12.1875rem, 143fr);
