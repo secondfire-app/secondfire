@@ -2134,7 +2134,7 @@ A failed `/api/voice/*` request logs `voice.provider`, `voice.in_call`, `voice.f
 - `packages/adapters/src/calls/secondfire-call-last-words.ts` — Unanswered words at hang-up.
 - `packages/adapters/src/calls/secondfire-call-answer.prompt.ts`
 - `packages/adapters/src/calls/secondfire-call-answer.test.ts`
-- `packages/adapters/src/calls/secondfire-call-answer.test-support.ts`
+- `packages/adapters/src/calls/secondfire-call-answer.test-support.ts` — The live voice bridge tests use the database run publisher so the PostgreSQL suite catches unscoped wakeups.
 - `packages/adapters/src/calls/secondfire-call-close.ts`
 - `packages/adapters/src/providers/voice/elevenlabs/secondfire-report-reader.ts` — One report at a time.
 - `packages/adapters/src/providers/voice/elevenlabs/secondfire-report-reader.test.ts`
