@@ -1,7 +1,7 @@
 import { Icon } from "../icons";
 import "./bot-tile.css";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Bot } from "@secondfire/contracts";
+import type { Bot, HomeSources } from "@secondfire/contracts";
 import { chatThreadKey } from "@secondfire/core";
 import type { HomeJob } from "@secondfire/core/secondfire-home";
 import { isOpening, waitsFor } from "@secondfire/core/secondfire-home";
@@ -48,6 +48,7 @@ export function BotTile({
   room,
   alone,
   placed,
+  sources,
   first,
   onFailed,
   onList,
@@ -56,6 +57,7 @@ export function BotTile({
   alone: boolean;
   /** Alone, where the bot stands depends on what there is to say about it. */
   placed: boolean;
+  sources: HomeSources | null;
   first: boolean;
   onFailed: () => void;
 }) {
@@ -84,6 +86,7 @@ export function BotTile({
       bot={bot}
       dictation={home.me?.phoneCallsEnabled === true}
       first={first}
+      sources={sources}
       opening={first ? cards[0] : undefined}
     />
   );

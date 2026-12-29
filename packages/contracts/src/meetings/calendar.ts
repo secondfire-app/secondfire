@@ -54,7 +54,10 @@ export type MeetingCalendarUpcoming = z.infer<typeof MeetingCalendarUpcomingSche
 
 export const meetingCalendarRpc = {
   meetingCalendar: {
-    status: oc.input(bot).output(z.object({ available: z.boolean() })),
+    // SECONDFIRE: look
+    status: oc
+      .input(bot.extend({ includeConnection: z.literal(true).optional() }))
+      .output(z.object({ available: z.boolean(), connected: z.boolean().optional() })),
     upcoming: oc.input(bot).output(MeetingCalendarUpcomingSchema),
     begin: oc
       .input(
