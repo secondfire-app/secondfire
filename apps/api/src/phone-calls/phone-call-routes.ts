@@ -4,6 +4,7 @@ import { ClientError } from "@secondfire/core";
 import type { Hono } from "hono";
 import { readBoundedBody } from "../http/http-body.js";
 import type { RouterContext } from "../routes/context.js";
+import { homeCallRoutes } from "./secondfire-home-calls.js"; // SECONDFIRE: look
 
 export function phoneCallRoutes({ authed, deps }: RouterContext) {
   function requirePhoneCalls() {
@@ -16,6 +17,7 @@ export function phoneCallRoutes({ authed, deps }: RouterContext) {
   });
   return {
     phoneCalls: {
+      ...homeCallRoutes({ authed, deps }), // SECONDFIRE: look
       transcript: authed.phoneCalls.transcript.handler(({ input, context }) =>
         requirePhoneCalls().transcript(actorOf(context), input.callId),
       ),

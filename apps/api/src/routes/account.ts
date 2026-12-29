@@ -6,6 +6,7 @@ import {
   deviceWorkScope,
   effectiveModelRole,
   hasHostedModelCredits,
+  homeCallScope, // SECONDFIRE: look
   isAutoReviewCheckerConfigured,
   mainProviderReviewModel,
   meetingCalendarScope,
@@ -563,6 +564,8 @@ export function accountRoutes(ctx: RouterContext) {
             if (scope) scopes.set(scope, new Set([kind]));
           };
           separate("integrationInventory");
+          // SECONDFIRE: look
+          separate("homeCalls", input?.homeCalls ? homeCallScope(spaceId, userId) : undefined);
           separate("pages", pageChangesScope(userId));
           separate(
             "meetingCalendar",

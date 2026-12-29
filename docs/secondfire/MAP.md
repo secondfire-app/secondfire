@@ -1915,9 +1915,18 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - The existing avatar catalog also exports the shared job and expression selection. A connection request prefers the supplied app logo on white and falls back to a drawn mark. Icon-only controls have hover and spoken names. The shared brand package exports 24-unit line icons and 16-unit app marks as drawing data. The new frame and Home paint those shapes locally. A mark in a request comes only from the action type or a connection in the shared catalog.
 - With the new look on, the frame shares its existing roster with all avatar placements, including chat and groups. Job names and descriptions select one of the shared drawings locally. Unknown jobs keep a simple drawing chosen by bot ID. A saved Secondfire choice or a personal picture wins. Display choices never update the bot.
 
+**Phone follow-ups.** `phoneCalls.home` and `phoneCalls.finishFollowUp` require the pilot, an enabled phone service, current non-guest Space membership and the caller's own card in a visible conversation. A reserved chat never supplies a call preview or a follow-up action. Read a page of at most 50 visible calls, newest first. Show an unresolved request for a person or a booking change only from the sealed callback plan. Suppress pending handovers, opt-outs, unchecked state and current Space blocks. Separate busy and unanswered calls from requests. Live status and connection time come from the provider events already stored by the call service. The list returns the card label and goal, omitting the number, answers, transcript and outcome. Completing a follow-up locks and checks the call again and records its handling time in the existing plan. It never dials. No migration. Only a client requesting `homeCalls` on the existing stream receives a content-free signal on its own user and Space scope.
+
+**Phone tests.** `pnpm exec vitest run apps/api/src/phone-calls/secondfire-home-calls.postgres.test.ts packages/adapters/src/phone-calls/phone-call-service.postgres.test.ts` with the local trial database. Check trigger placement when the phone service changes how it commits a card, status or handover. Use `dashboardVisibility` and `canReadThreadBlocks` from the database package, as in the dashboard and mail approval path.
+
 ### Secondfire files
 
 - `apps/api/src/threads/secondfire-home-sources.ts`, `packages/adapters/src/integrations/secondfire-home-sources.ts` and `packages/contracts/src/threads/secondfire-home-sources.ts`
+- `apps/api/src/phone-calls/secondfire-home-calls.ts`
+- `apps/api/src/phone-calls/secondfire-home-calls.postgres.test.ts`
+- `apps/api/src/phone-calls/secondfire-home-calls.test.ts`
+- `packages/adapters/src/phone-calls/callback/secondfire-home-calls.ts`
+- `packages/contracts/src/phone-calls/secondfire-home-calls.ts`
 - `apps/api/src/threads/secondfire-home-activity.ts`
 - `packages/contracts/src/runs/secondfire-home.ts`
 - `apps/api/src/threads/secondfire-home-mail.ts`
@@ -1953,6 +1962,9 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `packages/contracts/src/threads/threads-rpc.ts`, `packages/contracts/src/index.ts` and `apps/api/src/routes/threads.ts` register a read-only summary of sources for a visible bot.
 - `packages/contracts/src/meetings/calendar.ts` and `apps/api/src/meetings/calendar/calendar-routes.ts` — A request for connection status can include a single boolean for the signed-in person after the existing bot access check. Earlier callers still receive just availability.
 - `apps/web/src/pages/space/Calendar.tsx` — Uses the same selection for its own clicks and a verified appointment link from Home. In the new look the two pages share meeting titles based on the calendar source and known platform names.
+- `apps/api/src/phone-calls/phone-call-routes.ts`, `packages/contracts/src/phone-calls/phone-calls.ts` and `packages/contracts/src/index.ts` — Register the caller's list and completion action.
+- `packages/adapters/src/index.ts` and `packages/adapters/src/phone-calls/phone-call-service.ts` — Keep thread signals and add one private update when a call, its status or a handover changes.
+- `apps/api/src/routes/account.ts`, `packages/contracts/src/spaces/space.ts`, `packages/contracts/src/threads/threads-rpc.ts` and `apps/web/src/lib/query/space-changes.ts` — Scope the optional Home call signal to its caller.
 - `packages/ui-web/src/group-avatar.tsx` draws the first two members when the frame provides portraits.
 - `apps/web/src/pages/shell/bots/create-bot-dialog.tsx` reads the shared Italian Space label without loading Settings, previews the drawing chosen for a new job and accepts an initial name from `apps/web/src/pages/shell/shell-dialogs.tsx`. `apps/web/src/pages/shell/sidebar/archived-chats.tsx` handles bots outside the live roster.
 - `apps/web/src/lib/platform/notification-icon.ts`, `apps/web/src/pages/shell/use-browser-notifications.ts` and `apps/web/src/pages/shell/sidebar/use-desktop-recent-bots.ts` refresh local artwork when switching looks. In the new look the desktop menu shows names immediately. It adds a 32-pixel copy of a saved photo when it arrives and discards late results after a roster or account change. The portrait test uses the installed desktop bridge key to simulate the tray. Its single reference is recorded in the reviewed name list.
@@ -1960,7 +1972,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/components/call/CallCard.tsx` uses the new wave only in the new frame. `apps/web/src/lib/calls/call-session.ts` and `apps/web/src/lib/calls/call-session.test.ts` expose and check the existing playback signal.
 - `packages/adapters/src/index.ts` exports the reviewed fields and attachments for the Home read and the first job source check.
 - `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/threads.ts` — Register the separate Stop endpoint for a single job and a read for one pending mail proposal.
-- `packages/testkit/src/product/authorization.test.ts` — Checks access to Stop, the mail read and first-job sources, and compares the exact automations visible to the owner and a peer without assuming a bot order.
+- `packages/testkit/src/product/authorization.test.ts` — Checks access to Stop, Home calls, the mail read and first-job sources, and compares the exact automations visible to the owner and a peer without assuming a bot order.
 - `packages/adapters/src/runs/lifecycle/thread-stop.ts` — Scope the existing cancellation of one routine run to a selected job in the same chat. `packages/adapters/src/runs/tools/freefall/secondfire-pilot-stop.postgres.test.ts` checks the job, chat and caller.
 - `packages/contracts/src/runs/runs.ts`, `packages/contracts/src/runs/runs-rpc.ts`, `apps/api/src/routes/content.ts` and `apps/api/src/threads/runs.ts` — Add optional Home details to the existing list of visible jobs.
 - `packages/contracts/src/threads/dashboard.ts` and `apps/api/src/threads/dashboard.ts` — Add optional paging and a viewer-specific list to the existing dashboard. Share thread visibility with the read for one mail proposal.
