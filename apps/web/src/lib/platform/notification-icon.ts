@@ -41,8 +41,9 @@ export function trayIcon(
   bot: Parameters<typeof notificationAvatarSource>[0],
   previousIcons: IconCache,
   nextIcons: IconCache,
+  look = false, // SECONDFIRE: look
 ) {
-  const avatar = portraitIcon(bot) ?? notificationAvatarSource(bot); // SECONDFIRE: look
+  const avatar = portraitIcon(bot, look) ?? notificationAvatarSource(bot); // SECONDFIRE: look
   // Keep the native menu independent of network loads. Photo avatars use the bot's
   // generated silhouette here, so a slow image never holds up a menu update.
   const source = avatar.startsWith("data:image/svg+xml,")
@@ -61,18 +62,20 @@ type AvatarBot = { id: string; color: string; avatarSet?: string | null };
 const icons = new Map<string, { key: string; icon?: string }>();
 
 // SECONDFIRE: look
-const avatarKey = (bot: AvatarBot) => portraitKey(bot) ?? `${bot.avatarSet ?? ""}\n${bot.color}`;
+const avatarKey = (bot: AvatarBot, look: boolean) =>
+  portraitKey(bot, look) ?? `${bot.avatarSet ?? ""}\n${bot.color}`;
 
 /** Renders these bots' icons ahead of their notifications and forgets every other bot. */
-export function prepareNotificationIcons(bots: readonly AvatarBot[]) {
+// SECONDFIRE: look
+export function prepareNotificationIcons(bots: readonly AvatarBot[], look = false) {
   const ids = new Set(bots.map((bot) => bot.id));
   for (const id of icons.keys()) if (!ids.has(id)) icons.delete(id);
   for (const bot of bots) {
-    const key = avatarKey(bot);
+    const key = avatarKey(bot, look); // SECONDFIRE: look
     if (icons.get(bot.id)?.key === key) continue;
     const entry: { key: string; icon?: string } = { key };
     icons.set(bot.id, entry);
-    const source = portraitIcon(bot) ?? notificationAvatarSource(bot); // SECONDFIRE: look
+    const source = portraitIcon(bot, look) ?? notificationAvatarSource(bot); // SECONDFIRE: look
     if (!source.startsWith("data:image/svg+xml,")) {
       entry.icon = source;
       continue;
@@ -85,7 +88,8 @@ export function prepareNotificationIcons(bots: readonly AvatarBot[]) {
 }
 
 /** The bot's prepared avatar, or undefined to keep the browser default. */
-export function notificationIcon(bot: AvatarBot): string | undefined {
+// SECONDFIRE: look
+export function notificationIcon(bot: AvatarBot, look = false): string | undefined {
   const entry = icons.get(bot.id);
-  return entry?.key === avatarKey(bot) ? entry.icon : undefined;
+  return entry?.key === avatarKey(bot, look) ? entry.icon : undefined;
 }

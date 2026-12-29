@@ -41,7 +41,6 @@ export * from "./avatars/logo-avatar-traits.js";
 export * from "./avatars/notification-avatar.js";
 // SECONDFIRE: flames
 export * from "./avatars/secondfire/index.js";
-export * from "./avatars/secondfire/portraits.js"; // SECONDFIRE: look
 export * from "./billing/kind-limit.js";
 export * from "./billing/spending.js";
 export * from "./billing/subscription.js";

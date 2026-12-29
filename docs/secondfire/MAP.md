@@ -1889,7 +1889,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - Home reads the files of an expanded mail request only while the person can approve the exact saved send. It rechecks the thread, run and connection. The attachment index picks its bytes, including for duplicate names. A bounded read recognizes inline PNG, JPEG and PDF and counts only verified flat PDF page trees. An older server, a different file source or an unavailable preview leaves the decision on the existing card.
 - The new bar grows from four entries to six after the first job and eight with the third bot. The person can pin sections in More or choose them in Settings. Sections, growth and the symbols-only option are local to the person and Space. Available apps open their pages. A lab that can be enabled opens its settings. The phone leads to Voice. The computer and automation lists point to the selected bot's existing panels.
 - A bot's drawing sets the tint behind its portrait. Home and the complete lists fade only at edges where scrolling reveals more. The day beside the first two bots omits the opening question. When only one bot has begun work, a suggestion can open the same creation dialog with an editable name. Hiding suggestions is local to the person and Space.
-- The shared brand package exports 24-unit line icons and 16-unit app marks as drawing data. The new frame and Home paint those shapes locally. A mark in a request comes only from the action type.
+- The existing avatar catalog also exports the shared job and expression selection. The shared brand package exports 24-unit line icons and 16-unit app marks as drawing data. The new frame and Home paint those shapes locally. A mark in a request comes only from the action type.
 - With the new look on, the frame shares its existing roster with all avatar placements, including chat and groups. Job names and descriptions select one of the shared drawings locally. Unknown jobs keep a simple drawing chosen by bot ID. A saved Secondfire choice or a personal picture wins. Display choices never update the bot.
 
 ### Secondfire files
@@ -1925,7 +1925,6 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 ### Upstream hooks
 
-- `packages/core/src/index.ts` exports the shared job and expression selection from the avatars catalog.
 - `packages/ui-web/src/group-avatar.tsx` draws the first two members when the frame provides portraits.
 - `apps/web/src/pages/shell/bots/create-bot-dialog.tsx` previews the drawing chosen for a new job and accepts an initial name from `apps/web/src/pages/shell/shell-dialogs.tsx`. `apps/web/src/pages/shell/sidebar/archived-chats.tsx` handles bots outside the live roster.
 - `apps/web/src/lib/platform/notification-icon.ts`, `apps/web/src/pages/shell/use-browser-notifications.ts` and `apps/web/src/pages/shell/sidebar/use-desktop-recent-bots.ts` refresh local artwork when switching looks.

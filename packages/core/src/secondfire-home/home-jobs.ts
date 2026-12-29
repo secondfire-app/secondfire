@@ -8,7 +8,7 @@ import { sameDay } from "./home-time.js";
 
 export type BotRoutines = { botId: string; routines: readonly Routine[] };
 
-/** What a bot does or did. The server says when a job ended, never when it started. */
+/** What a bot does or did, with the time it started where the server can confirm it. */
 export type HomeJob = {
   run: RunActivityRow;
   /** The automation it is part of. */

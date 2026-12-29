@@ -1,6 +1,5 @@
 import { expect, it } from "vitest";
-import { flameArt, flameValue } from "./index.js";
-import { newPortraitInput, portraitGaze, portraitValue } from "./portraits.js";
+import { flameArt, flameValue, newPortraitInput, portraitGaze, portraitValue } from "./index.js";
 
 const bot = { id: "agent-1", name: "Preventivi", description: "Invia le fatture", color: "orange" };
 const choice = (changes = {}) => portraitValue({ ...bot, ...changes });
@@ -38,6 +37,8 @@ it("previews the same catalog while creating a bot and respects a manual change"
   expect(portraitValue({ ...created, name })).toBe(created.color);
   const color = flameValue(5, "#234567");
   expect(newPortraitInput({ ...look, color }, [], name).color).toBe(color);
+  const photo = "data:image/png;base64,cGhvdG8=";
+  expect(newPortraitInput({ ...look, color: photo }, [], name).color).toBe(photo);
 });
 
 it("uses the same simple drawing for an unknown role even after a rename or palette change", () => {

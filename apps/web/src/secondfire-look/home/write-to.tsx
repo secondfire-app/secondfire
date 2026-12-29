@@ -1,22 +1,16 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, DashboardCardItem } from "@secondfire/contracts";
 import { cardTitle, openingOffers } from "@secondfire/i18n/secondfire-home";
-import { needsLocalVoice } from "@secondfire/secondfire-brand/voice";
 import { FieldLabel } from "@secondfire/ui-web";
-import { useQuery } from "@tanstack/react-query";
 import { useContext, useId, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { useCallSession } from "../../lib/calls/call-session";
 import { attachmentPickerAccept } from "../../lib/composer/attachment-picker-accept";
-import { appendComposerDraftText } from "../../lib/composer/composer-draft";
 import { DraftReview } from "../../lib/composer/secondfire-draft-review";
-import { createSpaceRpc } from "../../lib/query/rpc";
-import { useHoldToTalk } from "../../pages/shell/composer/hold-to-talk";
 import { isComposingKey } from "../../pages/shell/shell-shortcuts";
 import { HomeFiles } from "../home-files";
 import { Icon } from "../icons";
-import { useLookQueries } from "../look-reads";
 import { useChatDraft } from "./chat-draft";
+import { useDraftDictation } from "./draft-dictation";
 
 /** The box of the bot's own chat: what is written here waits there too. Only the chat sends. */
 export function WriteTo({
@@ -44,29 +38,14 @@ export function WriteTo({
   const openChat = () => navigate(path);
   const input = useRef<HTMLInputElement>(null);
   const slot = useContext(HomeFiles);
-  const onCall = useCallSession() !== null;
-  const queries = useLookQueries();
-  const { data: voice } = useQuery({ ...queries.voice.status.queryOptions(), enabled: false });
-  const talk = useHoldToTalk({
-    draftKey: threadKey,
-    hasDraft: true,
-    disabled: !dictation || onCall,
-    threadId: bot.threadId,
-    transcribe: voice ? Boolean(voice.transcribe) : undefined,
-    localOnly: () =>
-      needsLocalVoice(
-        () => createSpaceRpc(bot.spaceId).threads.get({ botId: bot.id }),
-        bot.threadId,
-      ),
-    onText: (words) => appendComposerDraftText(threadKey, words),
-  });
+  const talk = useDraftDictation(bot, threadKey, dictation);
   const attach = t`Add a file`;
   const mic = talk.recording ? t`Add to draft` : t`Dictate`;
   const status = talk.recording
-    ? talk.transcribing
+    ? talk.recording.status === "transcribing"
       ? t`Transcribing…`
-      : talk.transcript || t`Listening…`
-    : talk.notice;
+      : talk.recording.transcript || t`Listening…`
+    : talk.error;
   const form = (
     <form
       className="look-write"
@@ -131,8 +110,8 @@ export function WriteTo({
           className="look-write-icon"
           title={mic}
           aria-label={mic}
-          onClick={talk.recording ? talk.submit : talk.startHandsFree}
-          disabled={onCall || talk.transcribing}
+          onClick={talk.recording ? talk.submit : talk.start}
+          disabled={talk.disabled}
         >
           <Icon name={talk.recording ? "check" : "microphone"} size={18} />
         </button>

@@ -55,7 +55,8 @@ export function useDesktopRecentBots(
       : undefined;
     const rows = recent.map(async (bot) => {
       const artwork = await renderer;
-      const icon = await artwork?.trayIcon(bot, previousIcons, nextIcons);
+      // SECONDFIRE: look
+      const icon = await artwork?.trayIcon(bot, previousIcons, nextIcons, portraits);
       return { id: bot.id, name: bot.name, unread: bot.unread, icon };
     });
     icons.current = nextIcons;
