@@ -59,13 +59,18 @@ export function createNotch({
   show,
   open,
   screensChanged,
+  failed,
 }: {
   show: () => DesktopActivity | null;
   open: (target: DesktopActivityTarget) => void;
   screensChanged: () => void;
+  /** The strip could not be drawn, so it does not show. */
+  failed: () => void;
 }) {
   let notches: Map<number, Notch> | undefined;
   let reading = false;
+  /** A screen changed while the screens were being read. */
+  let outdated = false;
   let surface: ActivityWindow | null = null;
   let beside: { kind: "caption" | "shadow"; surface: ActivityWindow } | null = null;
   let expanded = false;
@@ -73,6 +78,7 @@ export function createNotch({
   let entered = "";
 
   function read() {
+    outdated = reading;
     if (reading) return;
     reading = true;
     void bestEffort(
@@ -82,7 +88,8 @@ export function createNotch({
       }),
     ).finally(() => {
       reading = false;
-      screensChanged();
+      if (outdated) read();
+      else screensChanged();
     });
   }
 
@@ -142,7 +149,13 @@ export function createNotch({
   }
 
   function create() {
-    const created = createActivityWindow({ follow, closed: close });
+    const created = createActivityWindow({
+      follow,
+      closed() {
+        close();
+        failed();
+      },
+    });
     created.win.on("blur", () => {
       if (expanded) follow(COLLAPSE);
     });

@@ -1,67 +1,87 @@
-import type { Space } from "@secondfire/contracts";
-import { useRef, useState, useSyncExternalStore } from "react";
-import { useQueryUserId } from "../../lib/query/query";
+import type { Space, SpaceBot } from "@secondfire/contracts";
+import { DESKTOP_RECENT_BOTS_LIMIT } from "@secondfire/contracts";
+import { chatSnoozed, retry } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
+import { useEffect, useEffectEvent } from "react";
+import { desktopBridge } from "../../lib/platform/desktop";
+import { spaceQueries, useQueryUserId } from "../../lib/query/query";
+import { selectedSpaceId } from "../../lib/query/rpc";
+import { countUnreadChats, sidebarGroupsForSpaces } from "../../pages/shell/sidebar/space-sidebar";
 import { useNewLook } from "../look-choice";
 
-type Spaces = readonly Space[];
+const NO_SPACES: readonly Space[] = [];
+
+/** The bots the menu lists, most recent first. */
+export const recentBots = (spaces: readonly Space[], now: number): SpaceBot[] =>
+  spaces
+    .flatMap((space) => space.bots)
+    .filter((bot) => !chatSnoozed(bot, now))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, DESKTOP_RECENT_BOTS_LIMIT);
+
+export const unreadChats = (spaces: readonly Space[], now: number) =>
+  countUnreadChats(sidebarGroupsForSpaces(spaces, "", undefined, now));
 
 /**
- * The bots the desktop menu lists, around a time the screen was away. While `held` it lists none.
- * `read` is what an account's first read after the return found.
+ * The Spaces a page tells the desktop menu and the Dock about by itself. In the new look it tells
+ * them nothing: `DesktopActivityReport` does, with the round its reads belong to. In the current
+ * look `refresh` replaces the page's own list, and any older read of it still under way.
  */
-type Menu = { held: boolean; read: { userId: string; spaces: Spaces } | null };
-const LIVE: Menu = { held: false, read: null };
-let menu = LIVE;
-const listeners = new Set<() => void>();
-
-function setMenu(next: Menu) {
-  menu = next;
-  for (const listener of listeners) listener();
-}
-
-/** The screen is back: no bot is named until it is read again. */
-export const holdMenu = () => setMenu({ held: true, read: null });
-
-export function releaseMenu(userId: string, spaces: Spaces) {
-  if (menu.held) setMenu({ held: false, read: { userId, spaces } });
-}
-
-/** Nobody reports to the desktop app any more, so its menu follows the page as it always did. */
-export const leaveMenu = () => setMenu(LIVE);
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-/** Whether the desktop menu waits for a new read before it names a bot again. */
-export const useMenuHeld = () => useSyncExternalStore(subscribe, () => menu.held);
-
-/**
- * The Spaces for the desktop menu and its number. The chats keep a list of their own, which may
- * have missed what changed while the screen was away: until it moves on, the new read stands in.
- */
-export function useMenuSpaces(own: Space[]): Spaces {
-  const { held, read } = useSyncExternalStore(subscribe, () => menu);
+export function useMenuSpaces(
+  own: readonly Space[],
+  refresh?: () => Promise<unknown>,
+): readonly Space[] {
   const userId = useQueryUserId();
-  const missed = useRef<Spaces | null>(null);
-  if (held) missed.current = own;
-  return read?.userId === userId && own === missed.current ? read.spaces : own;
-}
-
-/**
- * Tells the chats of one account from those of the next in the same window. They keep their lists
- * in memory, so another account needs new ones, or the desktop menu names the last person's bots.
- */
-export function useAccountTurn(): number {
-  const userId = useQueryUserId();
-  const [account, setAccount] = useState({ userId, turn: 0 });
   const look = useNewLook(userId);
-  const lookBefore = useNewLook(account.userId);
-  if (account.userId === userId) return account.turn;
-  const next = { userId, turn: account.turn + (look || lookBefore ? 1 : 0) };
-  setAccount(next);
-  return next.turn;
+  const activity = desktopBridge()?.activity;
+  const refreshOwn = useEffectEvent(() => refresh?.());
+  // The desktop app may still hold the menu for the new look, turned off here or used by the last
+  // account. It lets go only for what is read from now on.
+  useEffect(() => {
+    if (!activity || !userId || look) return;
+    let attempt: AbortController | undefined;
+    const giveBack = async (signal: AbortSignal) => {
+      const round = await activity.leave();
+      if (round === null || signal.aborted) return;
+      const { spaces } = await retry(
+        async () => {
+          await refreshOwn();
+          const roster = spaceQueries(userId, selectedSpaceId()).spaces.list;
+          return roster.call({ avatarFiles: true, inbox: true }, { signal });
+        },
+        { attempts: Number.POSITIVE_INFINITY, signal },
+      );
+      const { trayIcon } = await import("../../lib/platform/notification-icon.js");
+      const now = Date.now();
+      const icons = new Map<string, Promise<string | undefined>>();
+      const bots = await Promise.all(
+        recentBots(spaces, now).map(async (bot) => ({
+          id: bot.id,
+          name: bot.name,
+          unread: bot.unread,
+          icon: await trayIcon(bot, icons, icons),
+        })),
+      );
+      if (signal.aborted) return;
+      await activity.set({ round, unread: unreadChats(spaces, now), bots, activity: null });
+    };
+    const begin = () => {
+      attempt?.abort();
+      attempt = new AbortController();
+      const { signal } = attempt;
+      void bestEffort(
+        "give the desktop menu back",
+        giveBack(signal).catch((error: unknown) => {
+          if (!signal.aborted) throw error;
+        }),
+      );
+    };
+    begin();
+    const stop = activity.onRead(begin);
+    return () => {
+      attempt?.abort();
+      stop();
+    };
+  }, [activity, userId, look]);
+  return activity && look ? NO_SPACES : own;
 }

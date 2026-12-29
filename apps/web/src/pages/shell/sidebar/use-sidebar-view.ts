@@ -20,7 +20,7 @@ import type { SpaceRoster } from "./use-space-roster";
  */
 export function useSidebarView({
   filter,
-  roster: { rosterRefreshed, retryTray },
+  roster: { rosterRefreshed, retryTray, refreshBots }, // SECONDFIRE: look
   setFilter,
   userId,
   isMobile,
@@ -33,7 +33,9 @@ export function useSidebarView({
   now,
   openSpaceChat,
 }: {
-  roster: Pick<SpaceRoster, "rosterRefreshed" | "retryTray">;
+  // SECONDFIRE: look
+  roster: Pick<SpaceRoster, "rosterRefreshed" | "retryTray"> &
+    Partial<Pick<SpaceRoster, "refreshBots">>;
   filter: string | null;
   setFilter: (value: string | null) => void;
   userId: string | undefined;
@@ -112,7 +114,7 @@ export function useSidebarView({
       inbox.spaces,
     );
   }, [inbox, searchQuery, mini, t, now]);
-  const menuSpaces = useMenuSpaces(sidebarSpaces); // SECONDFIRE: look
+  const menuSpaces = useMenuSpaces(sidebarSpaces, refreshBots); // SECONDFIRE: look
   // The Dock badge ignores the roster search box: a filter must not hide unread chats.
   const unreadChatCount = useMemo(
     () => countUnreadChats(sidebarGroupsForSpaces(menuSpaces, "", undefined, now)),

@@ -236,6 +236,7 @@ export function standInServer({
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>();
   serve = async (target, init) => {
     const { pathname } = new URL(target instanceof Request ? target.url : target, location.href);
+    if (pathname === "/api/auth/get-session" && !session.user) return Response.json(null);
     if (pathname === "/api/auth/get-session")
       return Response.json({
         session: { id: session.user, userId: session.user, expiresAt: "2099-01-01T00:00:00.000Z" },
@@ -287,7 +288,7 @@ export function standInServer({
   vi.stubGlobal("fetch", standIn);
   return {
     answers,
-    /** Who the server says is signed in, from the next time the page asks. */
+    /** Who the server says is signed in, if anyone, from the next time the page asks. */
     session,
     requests,
     calls,

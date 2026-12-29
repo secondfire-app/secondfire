@@ -1,25 +1,34 @@
 import { useLingui } from "@lingui/react/macro";
 import { useLatestGate } from "@secondfire/chat-ui/hooks";
 import type {
-  Bot,
   DashboardCardItem,
+  DashboardListOutput,
   DesktopActivity,
   DesktopActivityBridge,
+  DesktopReport,
+  RunActivityRow,
+  SpaceBot,
+  SpaceNavigation,
 } from "@secondfire/contracts";
 import { DESKTOP_ACTIVITY_JOBS, DESKTOP_ACTIVITY_REQUESTS } from "@secondfire/contracts";
 import { homeJobs, needsYou } from "@secondfire/core/secondfire-home";
 import { cardSubject, cardTitle } from "@secondfire/i18n/secondfire-home";
 import { bestEffort } from "@secondfire/logging/best-effort";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useReducer, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { desktopBridge } from "../../lib/platform/desktop";
-import { queryClient, useQueryUserId } from "../../lib/query/query";
+import { useQueryUserId } from "../../lib/query/query";
 import { useLab } from "../../lib/use-lab";
+import { useSnoozeClock } from "../../pages/shell/sidebar/use-snooze-clock";
 import { chatName, chatPath } from "../home/parts";
 import { cardPath } from "../look-address";
 import { cardsQuery, rosterQuery, useLookQueries, useWindowSpaceId } from "../look-reads";
-import { holdMenu, leaveMenu, releaseMenu } from "./desktop-roster";
+import { useOpenSpace } from "../open-space";
+import { recentBots, unreadChats } from "./desktop-roster";
+import { followFreshReads } from "./fresh-reads";
+
+type Round = ReturnType<typeof followFreshReads> & { number: number };
 
 /** Tells the Mac app what to show in its menu bar and around the camera housing. */
 export function DesktopActivityReport() {
@@ -37,140 +46,89 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
   const [params] = useSearchParams();
   const me = useQuery(queries.me.queryOptions());
   const cardPage = useLab("dashboard");
-  const roster = useQuery(rosterQuery(queries));
-  const cardsRead = cardsQuery(queries);
-  const cards = useQuery({ ...cardsRead, enabled: cardPage });
   const activeQuery = queries.runs.list.queryOptions({ input: { filter: "active", home: true } });
-  const active = useQuery(activeQuery);
-  const sources = [
-    { key: queries.me.queryKey(), query: me },
-    { key: rosterQuery(queries).queryKey, query: roster },
-    { key: activeQuery.queryKey, query: active },
-    { key: cardsRead.queryKey, query: cards },
-  ];
-  const paths = useRef(new Map<string, string>());
+  // These keep the reads going. What they hold may be older than the round: `reads` tells.
+  useQuery(rosterQuery(queries));
+  useQuery(activeQuery);
+  useQuery({ ...cardsQuery(queries), enabled: cardPage });
+  const reads = useRef<Round | null>(null);
+  const rosterKey = rosterQuery(queries).queryKey;
+  const cardsKey = cardsQuery(queries).queryKey;
+  const openSpace = useOpenSpace();
+  /** What each row opens: a page of this Space, or a bot of any. */
+  const paths = useRef(new Map<string, { path: string; spaceId?: string }>());
   const icons = useRef(new Map<string, Promise<string | undefined>>());
   const sent = useRef<string | null>(null);
-  /** Counts the times the page began to read. Only the last one's reads may be told. */
   const turns = useLatestGate();
-  const [read, setRead] = useState({
-    isLatest: (): boolean => false,
-    round: 0,
-    complete: false,
-    cards: false,
-    seen: "",
-  });
   const [drawing, redraw] = useReducer((n: number) => n + 1, 0);
 
   const open = useEffectEvent((target: string) => {
-    const path = paths.current.get(target);
-    if (path) void navigate(path);
+    const found = paths.current.get(target);
+    if (found?.spaceId) void openSpace(found.spaceId, found.path);
+    else if (found) void navigate(found.path);
   });
-  const forget = () => {
+  const forget = useEffectEvent(() => {
+    reads.current?.stop();
+    reads.current = null;
     sent.current = null;
     paths.current.clear();
     icons.current = new Map();
     return bestEffort("clear desktop activity", bridge.begin());
-  };
-  /**
-   * Reads what `round` may tell. With `afresh`, a read already under way began too early to
-   * count, whenever its answer arrives.
-   */
-  const gather = async (round: number, afresh: boolean, onlyCards = false) => {
-    const isLatest = turns.begin();
-    const done = await Promise.all(
-      sources.slice(onlyCards ? 3 : 0, cardPage ? 4 : 3).map(async ({ query, key }) => {
-        const state = () => queryClient.getQueryState(key);
-        // With nothing read yet, asking again only joins the read under way.
-        if (afresh && state()?.data === undefined && state()?.fetchStatus !== "idle") {
-          await query.refetch();
-          if (!isLatest()) return false;
-        }
-        const before = state()?.dataUpdateCount ?? 0;
-        const { isSuccess } = await query.refetch();
-        // A cancelled read gives back what was there before.
-        return isSuccess && (state()?.dataUpdateCount ?? 0) > before;
-      }),
-    );
-    if (!isLatest()) return;
-    const complete = done.every(Boolean);
-    const spaces = queryClient.getQueryData(rosterQuery(queries).queryKey)?.spaces;
-    if (complete && userId && spaces) releaseMenu(userId, spaces);
-    const seen = sources
-      .map(({ key }) => queryClient.getQueryState(key)?.dataUpdatedAt ?? 0)
-      .join();
-    setRead({ isLatest, round, complete, cards: cardPage, seen });
-  };
-  /** Empties the Mac app before anything is asked. */
-  const startOver = useEffectEvent(async (afresh: boolean) => {
+  });
+  /** Empties the Mac app, and only then asks for what it will show, unless the server is failing. */
+  const startOver = useEffectEvent(async (ask: boolean) => {
     const isLatest = turns.begin();
     const round = await forget();
-    if (round !== undefined && isLatest()) await gather(round, afresh);
+    if (round === undefined || round < 0 || !isLatest()) return;
+    const fresh = followFreshReads(
+      [rosterKey, activeQuery.queryKey, ...(cardPage ? [cardsKey] : [])],
+      { changed: redraw, failed: () => void startOver(false) },
+    );
+    reads.current = { ...fresh, number: round };
+    if (ask) fresh.readAll();
   });
   useEffect(() => bridge.onOpen(open), [bridge]);
-  useEffect(
-    () =>
-      bridge.onRead(() => {
-        holdMenu();
-        void startOver(true);
-      }),
-    [bridge],
-  );
-  // The mark in the menu bar empties before anything is asked for the Space or account now open.
-  useEffect(() => void startOver(false), [userId, spaceId]);
-  useEffect(
-    () => () => {
-      sent.current = null;
-      leaveMenu();
-      void bestEffort("stop desktop activity", bridge.set(null));
-    },
-    [bridge],
-  );
+  useEffect(() => desktopBridge()?.tray?.onOpenBot((id) => open(`bot:${id}`)), []);
+  useEffect(() => bridge.onRead(() => void startOver(true)), [bridge]);
+  useEffect(() => void startOver(true), [userId, spaceId, cardPage]);
+  useEffect(() => () => void forget(), [bridge]);
 
-  const needs = cardPage && cards.data && !cards.isError ? needsYou(cards.data) : null;
-  const space = roster.data?.spaces.find(({ id }) => id === roster.data.current.id);
-  const bots = roster.data?.current.bots ?? [];
-  const groups = roster.data?.current.groups ?? [];
-  const botById = new Map(bots.map((bot) => [bot.id, bot]));
-  const chats = { botById, groupById: new Map(groups.map((group) => [group.id, group])) };
-  const jobs =
-    roster.data && active.data
-      ? homeJobs({
-          active: active.data.runs,
-          recent: [],
-          bots,
-          groups,
-          routines: [],
-          now: new Date(),
-        }).working
-      : null;
-
-  const failed = me.isError || roster.isError || active.isError || (cardPage && cards.isError);
-  const seen = sources.map(({ query }) => query.dataUpdatedAt).join();
+  const roster = reads.current?.get<SpaceNavigation>(rosterKey);
+  const active = reads.current?.get<{ runs: RunActivityRow[] }>(activeQuery.queryKey);
+  const cards = reads.current?.get<DashboardListOutput>(cardsKey);
+  const now = useSnoozeClock(
+    roster?.spaces.flatMap(({ bots, groups }) => [...bots, ...groups]) ?? [],
+  );
   const home = pathname === "/app" && !params.has("requests");
 
   useEffect(() => {
-    // Nothing is said until everything is read, so a slow start does not read as "nothing".
-    if (!read.isLatest()) return;
-    // Any later answer says the server is back: then all of it is read, from that moment.
-    if (!read.complete) return seen === read.seen ? undefined : void startOver(true);
-    if (failed) {
-      void forget();
-      setRead({ ...read, complete: false, seen });
-      return;
-    }
-    // The account's own answer can be what turns the requests on.
-    if (cardPage && !read.cards) return void gather(read.round, false, true);
-    if (!roster.data || !jobs || (spaceId && roster.data.current.id !== spaceId)) return;
+    const round = reads.current?.number;
+    // All of it shows together, or nothing does. The account says whether there are requests.
+    if (round === undefined || !me.data || !roster || !active || (cardPage && !cards)) return;
+    if (spaceId && roster.current.id !== spaceId) return;
     let cancelled = false;
     const previous = icons.current;
     const next = new Map<string, Promise<string | undefined>>();
-    const spaceName = space?.name ?? "";
+    const { bots, groups } = roster.current;
+    const botById = new Map(bots.map((bot) => [bot.id, bot]));
+    const chats = { botById, groupById: new Map(groups.map((group) => [group.id, group])) };
+    const working = homeJobs({
+      active: active.runs,
+      recent: [],
+      bots,
+      groups,
+      routines: [],
+      now: new Date(),
+    }).working.slice(0, DESKTOP_ACTIVITY_JOBS);
+    const needs = cards ? needsYou(cards) : null;
     const requests = (needs?.cards ?? []).slice(0, DESKTOP_ACTIVITY_REQUESTS);
-    const working = (jobs ?? []).slice(0, DESKTOP_ACTIVITY_JOBS);
-    const targets = new Map<string, string>([["all", "/app?requests"]]);
-    for (const card of requests) targets.set(`request:${card.id}`, cardPath(card.id));
-    for (const { run } of working) targets.set(`job:${run.runId}`, chatPath(run));
+    const recent = recentBots(roster.spaces, now);
+    const spaceName = roster.spaces.find(({ id }) => id === roster.current.id)?.name ?? "";
+    const targets: typeof paths.current = new Map([["all", { path: "/app?requests" }]]);
+    for (const card of requests) targets.set(`request:${card.id}`, { path: cardPath(card.id) });
+    for (const { run } of working) targets.set(`job:${run.runId}`, { path: chatPath(run) });
+    for (const bot of recent)
+      targets.set(`bot:${bot.id}`, { path: `/app/${bot.id}`, spaceId: bot.spaceId });
     const count = needs?.count ?? 0;
     // The number is that of every request, not only of those listed.
     const all = t`All requests (${count})`;
@@ -179,10 +137,9 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
       "describe desktop activity",
       (async () => {
         const artwork = await import("../../lib/platform/notification-icon.js");
-        const icon = async (bot: Bot | undefined) =>
+        const icon = async (bot: SpaceBot | undefined) =>
           bot && artwork.trayIcon(bot, previous, next, () => !cancelled && redraw());
-        const message: DesktopActivity = {
-          round: read.round,
+        const activity: DesktopActivity = {
           labels: {
             needsYou: t({ message: "Needs you", context: "cards waiting for the person" }),
             all,
@@ -219,15 +176,28 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
             })),
           ),
         };
+        const report: DesktopReport = {
+          round,
+          unread: unreadChats(roster.spaces, now),
+          bots: await Promise.all(
+            recent.map(async (bot) => ({
+              id: bot.id,
+              name: bot.name,
+              unread: bot.unread,
+              icon: await icon(bot),
+            })),
+          ),
+          activity,
+        };
         if (cancelled) return;
         paths.current = targets;
-        const snapshot = JSON.stringify(message);
+        const snapshot = JSON.stringify(report);
         if (sent.current === snapshot) return;
         sent.current = snapshot;
-        await bridge.set(message);
+        if (!(await bridge.set(report)) && sent.current === snapshot) sent.current = null;
       })().catch((error: unknown) => {
-        // What could not be redrawn does not stay, and the next change tries again.
-        if (!cancelled) void forget();
+        // What could not be redrawn does not stay, and the next answer tries again.
+        if (!cancelled) void startOver(false);
         throw error;
       }),
     );
@@ -238,14 +208,12 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
   }, [
     bridge,
     drawing,
-    read,
-    roster.data,
-    cards.data,
-    active.data,
-    failed,
-    seen,
+    roster,
+    active,
+    cards,
     me.data,
     cardPage,
+    now,
     pathname,
     params,
     i18n.locale,

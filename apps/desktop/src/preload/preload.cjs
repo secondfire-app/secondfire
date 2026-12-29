@@ -100,7 +100,8 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
     // SECONDFIRE: look
     activity: {
       begin: () => ipcRenderer.invoke("desktop.activity.begin"),
-      set: (activity) => ipcRenderer.invoke("desktop.activity.set", activity),
+      leave: () => ipcRenderer.invoke("desktop.activity.leave"),
+      set: (report) => ipcRenderer.invoke("desktop.activity.set", report),
       onOpen: subscribePayload("desktop.activity.open"),
       onRead: queuedSignal("desktop.activity.read"),
     },

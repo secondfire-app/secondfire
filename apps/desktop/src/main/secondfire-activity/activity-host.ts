@@ -1,44 +1,51 @@
 import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { DesktopActivity, DesktopActivityTarget } from "@secondfire/contracts";
-import { desktopActivitySchema } from "@secondfire/contracts";
+import type { DesktopActivityTarget, DesktopReport } from "@secondfire/contracts";
+import { desktopReportSchema } from "@secondfire/contracts";
 import { bestEffort } from "@secondfire/logging";
-import type { BrowserWindow, MenuItemConstructorOptions, Rectangle, WebContents } from "electron";
+import type {
+  BrowserWindow,
+  Menu,
+  MenuItemConstructorOptions,
+  Rectangle,
+  Tray,
+  WebContents,
+} from "electron";
 import { app, nativeImage, powerMonitor } from "electron";
 import { desktop } from "../desktop-state.js";
+import type { IpcCaller } from "../ipc/ipc.js";
 import { handleIpc } from "../ipc/ipc.js";
+import { createActivityGuard } from "./activity-guard.js";
 import { createNotch } from "./activity-notch.js";
 import { createPanel } from "./activity-panel.js";
+import { createMenuPopup } from "./activity-popup.js";
 import { activityMenu, hasSomething } from "./activity-view.js";
 
 const PREFERENCE = "secondfire-activity.json";
 
-/** What a page that reports said, and whether it must read again before the menu shows any. */
-type Page = { activity: DesktopActivity | null; stale: boolean };
+type Sender = Pick<IpcCaller, "sender">;
+type MenuContent = Pick<DesktopReport, "bots" | "unread">;
 
 /**
- * Keeps what the signed-in page says is waiting and under way, and shows it on macOS in the
- * menu bar menu and around the camera housing or in a panel under the menu bar symbol.
- * Nothing is shown until a page reports, which only the new look does.
+ * Shows what the signed-in page reports on macOS, in the menu bar menu and around the camera
+ * housing or in a panel under the menu bar symbol. `activity-guard.ts` decides when. A page that
+ * never reports, as in the current look, keeps the menu and the numbers it always had.
  */
 export function installDesktopActivity({
   platform,
+  tray,
   changed,
-  closeMenu,
+  fill,
   reveal,
 }: {
   platform: NodeJS.Platform;
+  tray: () => Tray | undefined;
   changed: () => void;
-  /** Takes down a menu that is open, whose rows can no longer be changed. */
-  closeMenu: () => void;
+  /** Puts a page's bots in the menu and its unread chats in the Dock. */
+  fill: (page: WebContents, content: MenuContent) => void;
   reveal: (win: BrowserWindow) => unknown;
 }) {
-  const pages = new Map<WebContents, Page>();
-  // Each is lifted only by its own event: waking from sleep does not unlock the screen.
-  const away = { locked: false, asleep: false, inactive: false };
-  /** Grows when the screen comes back. Only a summary read since then is shown. */
-  let round = 0;
   let inNotch: boolean | undefined;
   /** Whether the menu was last built with a panel on the left button. */
   let panelInMenu = false;
@@ -46,23 +53,34 @@ export function installDesktopActivity({
   const windows = new WeakSet<BrowserWindow>();
   const images = new Map<string, Electron.NativeImage>();
 
-  /** Whether the screen may be read by someone else. In doubt, nothing is shown. */
-  const hidden = () =>
-    away.locked || away.asleep || away.inactive || powerMonitor.getSystemIdleState(60) === "locked";
+  const popup = createMenuPopup({ tray, closed: changed });
+  const guard = createActivityGuard<WebContents, DesktopReport>({
+    // True during a screen saver too, whose end no event tells.
+    covered: () => powerMonitor.getSystemIdleState(60) === "locked",
+    filled(page, report) {
+      if (!report) {
+        popup.close();
+        images.clear();
+      }
+      fill(page, report ?? { bots: [], unread: 0 });
+      if (report && !report.activity) guard.release(page);
+      update();
+    },
+    readAgain: (page) => page.send("desktop.activity.read"),
+  });
 
-  /** What the page in the app's own window reported: one open on another server keeps to itself. */
-  const reporting = () => {
+  /** The page in the app's own window: one open on another server keeps to itself. */
+  const page = () => {
     const win = desktop.mainWindow;
-    return win && !win.isDestroyed() ? pages.get(win.webContents) : undefined;
+    return win && !win.isDestroyed() ? win.webContents : undefined;
   };
   const current = () => {
-    const page = reporting();
-    return page?.activity && !hidden() ? page.activity : null;
+    const shown = page();
+    return (shown && guard.shown(shown)?.activity) ?? null;
   };
-  /** Whether the menu must keep even its own names and numbers to itself. */
-  const covered = () => {
-    const page = reporting();
-    return !!page && (page.stale || hidden());
+  const closed = () => {
+    const shown = page();
+    return !!shown && guard.holds(shown) && !guard.shown(shown);
   };
 
   const preferenceFile = () => path.join(app.getPath("userData"), PREFERENCE);
@@ -88,6 +106,7 @@ export function installDesktopActivity({
     show: () => (showInNotch() ? current() : null),
     open,
     screensChanged: () => update(),
+    failed: () => modeChanged(),
   });
 
   const panel = createPanel({ show: current, open });
@@ -98,35 +117,21 @@ export function installDesktopActivity({
     changed();
   }
 
-  function clear() {
-    for (const page of pages.values()) Object.assign(page, { activity: null, stale: true });
-    images.clear();
-    update();
+  /** The menu bar symbol changes what it opens as soon as the strip comes or goes. */
+  function modeChanged() {
+    if (panelOffered() === panelInMenu) return;
+    if (panelInMenu) panel.close();
+    changed();
   }
 
-  /** Listens from the start, so a lock that comes before the first summary is not missed. */
+  /** Listens from the start, so a lock that comes before the first report is not missed. */
   function listen() {
-    const leave = (why: keyof typeof away) => () => {
-      away[why] = true;
-      if (!pages.size) return;
-      panel.close();
-      closeMenu();
-      clear();
-    };
-    const back = (why: keyof typeof away) => () => {
-      away[why] = false;
-      if (away.locked || away.asleep || away.inactive) return;
-      round++;
-      if (!pages.size) return;
-      clear();
-      for (const page of pages.keys()) page.send("desktop.activity.read");
-    };
-    powerMonitor.on("lock-screen", leave("locked"));
-    powerMonitor.on("unlock-screen", back("locked"));
-    powerMonitor.on("suspend", leave("asleep"));
-    powerMonitor.on("resume", back("asleep"));
-    powerMonitor.on("user-did-resign-active", leave("inactive"));
-    powerMonitor.on("user-did-become-active", back("inactive"));
+    powerMonitor.on("lock-screen", () => guard.leave("locked"));
+    powerMonitor.on("unlock-screen", () => guard.comeBack("locked"));
+    powerMonitor.on("suspend", () => guard.leave("asleep"));
+    powerMonitor.on("resume", () => guard.comeBack("asleep"));
+    powerMonitor.on("user-did-resign-active", () => guard.leave("elsewhere"));
+    powerMonitor.on("user-did-become-active", () => guard.comeBack("elsewhere"));
     app.once("will-quit", () => {
       notch.close();
       panel.close();
@@ -141,18 +146,14 @@ export function installDesktopActivity({
       })(),
     );
 
-  /**
-   * The strip changes screen with the window, and holds back what the window already shows.
-   * Where it comes or goes, the menu bar symbol changes what it opens at once.
-   */
+  /** The strip changes screen with the window, and holds back what the window already shows. */
   function followWindow(win: BrowserWindow) {
     if (windows.has(win)) return;
     windows.add(win);
     const redraw = () => {
+      guard.uncover();
       notch.render();
-      if (panelOffered() === panelInMenu) return;
-      if (panelInMenu) panel.close();
-      changed();
+      modeChanged();
     };
     for (const event of ["move", "show", "hide", "minimize", "restore", "focus", "blur"])
       win.on(event as "move", redraw);
@@ -172,43 +173,39 @@ export function installDesktopActivity({
 
   const listens = () => platform === "darwin" && !desktop.quitting;
 
+  function follow(sender: WebContents) {
+    if (desktop.mainWindow?.webContents === sender) followWindow(desktop.mainWindow);
+    if (followed.has(sender)) return;
+    followed.add(sender);
+    const lost = () => {
+      if (!desktop.quitting) guard.close(sender);
+    };
+    sender.on("did-navigate", lost);
+    sender.on("render-process-gone", lost);
+    sender.once("destroyed", () => {
+      lost();
+      guard.release(sender);
+      if (!desktop.quitting) update();
+    });
+  }
+
   handleIpc("desktop.activity.begin", ({ sender }) => {
     if (!listens()) return -1;
-    const page = pages.get(sender);
-    if (page) {
-      if (page.activity) closeMenu();
-      page.activity = null;
-    } else {
-      pages.set(sender, { activity: null, stale: hidden() });
-    }
-    if (!followed.has(sender)) {
-      followed.add(sender);
-      const forget = () => {
-        if (pages.delete(sender) && !desktop.quitting) update();
-      };
-      sender.on("did-navigate", forget);
-      sender.on("render-process-gone", forget);
-      sender.once("destroyed", forget);
-    }
-    if (desktop.mainWindow?.webContents === sender) followWindow(desktop.mainWindow);
-    update();
-    return round;
+    follow(sender);
+    return guard.begin(sender);
   });
 
+  handleIpc("desktop.activity.leave", ({ sender }) =>
+    listens() && guard.holds(sender) ? guard.begin(sender) : null,
+  );
+
   handleIpc("desktop.activity.set", ({ sender }, value) => {
-    const page = pages.get(sender);
-    if (!listens() || !page) return;
-    if (value === null) pages.delete(sender);
-    else {
-      const { data } = desktopActivitySchema.safeParse(value);
-      // Read before the screen came back, or while it was away.
-      if (data && (data.round !== round || hidden())) return;
-      // What cannot be read replaces nothing, and leaves nothing older on screen either.
-      page.activity = data ?? null;
-      if (data) page.stale = false;
-      if (desktop.mainWindow?.webContents === sender) followWindow(desktop.mainWindow);
-    }
-    update();
+    if (!listens()) return false;
+    follow(sender);
+    const { data } = desktopReportSchema.safeParse(value);
+    if (data) return guard.report(sender, data);
+    guard.empty(sender);
+    return false;
   });
 
   /** The panel stands in where no housing is showing the activity. */
@@ -218,7 +215,13 @@ export function installDesktopActivity({
   };
 
   return {
-    covered,
+    /** Whether the page reports and nothing of it may show now. */
+    closed,
+    /** Lets only a page that does not report fill the menu and the Dock by itself. */
+    unlessHeld:
+      <Answer>(handler: (event: Sender, value: unknown) => Answer) =>
+      (event: Sender, value: unknown) =>
+        guard.holds(event.sender) ? undefined : handler(event, value),
     /** Whether the symbol opens the panel, for the menu being built. */
     hasPanel: () => {
       panelInMenu = panelOffered();
@@ -226,12 +229,21 @@ export function installDesktopActivity({
     },
     /** Opens or closes the panel under the menu bar symbol; false leaves the click to the menu. */
     togglePanel(bounds: Rectangle) {
+      if (popup.isOpen()) return true;
       if (!panelOffered()) return false;
       panel.toggle(bounds);
       return true;
     },
+    /** Pops the menu up for a page that reports; false leaves it to the caller. */
+    popUp(menu: Menu) {
+      const shown = page();
+      if (!shown || !guard.holds(shown)) return false;
+      popup.show(menu);
+      return true;
+    },
+    menuIsUp: popup.isOpen,
     /** The number beside the menu bar icon, in place of the icon's own where a page reports. */
-    waiting: (own: number) => (covered() ? 0 : (current()?.waiting ?? own)),
+    waiting: (own: number) => (closed() ? 0 : (current()?.waiting ?? own)),
     menuItems(): MenuItemConstructorOptions[] {
       const shown = current();
       if (!shown) return [];

@@ -8,6 +8,7 @@ import { app, Menu, nativeImage, Tray } from "electron";
 import { desktopBot } from "../desktop-bot.js";
 import { desktop } from "../desktop-state.js";
 import { onDesktopLocaleChange, t } from "../i18n.js";
+import type { IpcCaller } from "../ipc/ipc.js"; // SECONDFIRE: look
 import { handleIpc } from "../ipc/ipc.js";
 import { installMiniChat } from "../mini-chat/install.js";
 import { installDesktopActivity } from "../secondfire-activity/activity-host.js"; // SECONDFIRE: look
@@ -208,12 +209,16 @@ export function registerDesktopTrayQuickAsk(
       updateUnreadTitle();
       refreshMenu();
     },
-    closeMenu: () => tray?.closeContextMenu(),
+    tray: () => tray,
+    fill: (sender, { bots, unread }) => {
+      setBadge({ sender }, unread);
+      setRecentBots({ sender }, bots);
+    },
     reveal: (win) => reveal(false, win),
   });
 
   function updateUnreadTitle() {
-    if (covered) return;
+    if (covered && !activity.closed()) return; // SECONDFIRE: look
     const count = activity.waiting(unreadCount); // SECONDFIRE: look
     tray?.setTitle(count > 99 ? "99+" : count ? String(count) : "");
   }
@@ -285,8 +290,7 @@ export function registerDesktopTrayQuickAsk(
     ];
     const menuOwner = currentContents();
     const recentBots = menuOwner && recentByWindow.get(menuOwner);
-    // SECONDFIRE: look
-    if (isMac && menuOwner && recentBots?.length && !activity.covered()) {
+    if (isMac && menuOwner && recentBots?.length) {
       menu.unshift(
         { label: t("Recent Bots"), enabled: false },
         ...recentBots.map<MenuItemConstructorOptions>((bot) => ({
@@ -333,7 +337,7 @@ export function registerDesktopTrayQuickAsk(
     const panel = activity.hasPanel();
     if (panel) listenForClicks();
     manualMenu = mini?.ready || panel ? contextMenu : undefined;
-    tray.setContextMenu(manualMenu ? null : contextMenu);
+    if (!activity.menuIsUp()) tray.setContextMenu(manualMenu ? null : contextMenu);
   }
 
   // SECONDFIRE: look
@@ -342,7 +346,7 @@ export function registerDesktopTrayQuickAsk(
     if (clicksHeard || !tray) return;
     clicksHeard = true;
     const showMenu = () => {
-      if (manualMenu) tray?.popUpContextMenu(manualMenu);
+      if (manualMenu && !activity.popUp(manualMenu)) tray?.popUpContextMenu(manualMenu);
     };
     tray.on("right-click", showMenu);
     tray.on("click", (event, bounds) => {
@@ -354,24 +358,28 @@ export function registerDesktopTrayQuickAsk(
 
   pointAsk?.onChange(refreshMenu);
 
+  // SECONDFIRE: look
+  const setBadge = createBadgeHandler((count) => {
+    if (count !== unreadCount) {
+      unreadCount = count;
+      void bestEffort(
+        "update desktop tray unread count",
+        (async () => {
+          if (isMac) updateUnreadTitle();
+          else refreshMenu();
+        })(),
+      );
+    }
+    return app.setBadgeCount(count);
+  });
   handleIpc(
     "desktop.badge.set",
-    createBadgeHandler((count) => {
-      if (count !== unreadCount) {
-        unreadCount = count;
-        void bestEffort(
-          "update desktop tray unread count",
-          (async () => {
-            if (isMac) updateUnreadTitle();
-            else refreshMenu();
-          })(),
-        );
-      }
-      return app.setBadgeCount(count);
-    }),
+    // SECONDFIRE: look
+    (event, count) => activity.unlessHeld(setBadge)(event, count) ?? false,
   );
 
-  handleIpc("desktop.tray.setRecentBots", ({ sender }, value) => {
+  // SECONDFIRE: look
+  const setRecentBots = ({ sender }: Pick<IpcCaller, "sender">, value: unknown) => {
     if (!isMac || desktop.quitting) return;
     const bots = parseRecentBots(value);
     if (!bots) return;
@@ -386,7 +394,8 @@ export function registerDesktopTrayQuickAsk(
     }
     recentByWindow.set(sender, bots);
     if (currentContents() === sender) refreshMenu();
-  });
+  };
+  handleIpc("desktop.tray.setRecentBots", activity.unlessHeld(setRecentBots)); // SECONDFIRE: look
 
   function startTray() {
     if (desktop.quitting) return;

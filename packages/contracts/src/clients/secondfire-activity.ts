@@ -1,8 +1,9 @@
 import { z } from "zod";
+import type { DesktopRecentBot } from "./desktop.js";
 
 // What the desktop app shows outside its window: in the menu bar and around the camera
 // housing. The signed-in page composes it, already translated, so the main process holds
-// no session, reads no server and decides nothing.
+// no session and reads no server. It decides only when any of it may show.
 
 export const DESKTOP_ACTIVITY_REQUESTS = 4;
 export const DESKTOP_ACTIVITY_JOBS = 5;
@@ -17,9 +18,7 @@ const icon = z
 
 const since = z.number().int().min(0).optional();
 
-export const desktopActivitySchema = z.object({
-  /** The round `begin` answered before the first of the reads this came from. */
-  round: z.number().int().min(0),
+const desktopActivitySchema = z.object({
   labels: z.object({
     needsYou: text,
     /** The way to every request, with their number. */
@@ -49,17 +48,38 @@ export const desktopActivitySchema = z.object({
 
 export type DesktopActivity = z.infer<typeof desktopActivitySchema>;
 
+/**
+ * All that the menu bar, the Dock and the camera housing show of one account, from reads that
+ * began after `round` was given. It comes whole, so nothing in it is older than the rest.
+ */
+export const desktopReportSchema = z.object({
+  round: z.number().int().min(0),
+  /** Unread chats, for the Dock. */
+  unread: z.number().int().min(0),
+  /** The menu's recent bots. The desktop app checks each as it does those of its own menu. */
+  bots: z.array(z.custom<DesktopRecentBot>()),
+  /** `null` gives the menu back to an account that uses the current look. */
+  activity: desktopActivitySchema.nullable(),
+});
+
+export type DesktopReport = z.infer<typeof desktopReportSchema>;
+
 /** What a click asks the page to open: `app`, `all`, `request:<id>` or `job:<id>`. */
 export type DesktopActivityTarget = string;
 
 export type DesktopActivityBridge = {
   /**
-   * Empties what shows and answers the round for what is read from now on. The app takes no
-   * summary of an earlier round, so nothing read before the screen came back can show after.
+   * Empties all that shows and answers the round to report in, or a negative number where nothing
+   * will show. What is reported must be asked of the server after this answer.
    */
   begin: () => Promise<number>;
-  /** Shows a summary. `null` says this page reports no more and leaves the menu as it was. */
-  set: (activity: DesktopActivity | null) => Promise<void>;
+  /**
+   * Begins too, for an account that uses the current look, and answers `null` when the menu
+   * already follows it.
+   */
+  leave: () => Promise<number | null>;
+  /** Shows a report, or answers false when its round is over. */
+  set: (report: DesktopReport) => Promise<boolean>;
   onOpen: (listener: (target: DesktopActivityTarget) => void) => () => void;
   /** The screen is back from a lock, sleep or another user: begin again, with new reads. */
   onRead: (listener: () => void) => () => void;

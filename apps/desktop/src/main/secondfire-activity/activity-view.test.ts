@@ -11,7 +11,6 @@ import {
 } from "./activity-view.js";
 
 const activity: DesktopActivity = {
-  round: 0,
   labels: {
     needsYou: "Needs you",
     all: "All requests (1)",

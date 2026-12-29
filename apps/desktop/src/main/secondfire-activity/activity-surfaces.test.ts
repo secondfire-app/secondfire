@@ -7,7 +7,13 @@ import { createPanel } from "./activity-panel.js";
 
 type Load = { page: string; done: () => void; fail: () => void };
 type Bounds = { x: number; y: number; width: number; height: number };
-const electron = vi.hoisted(() => ({ windows: [] as unknown[] }));
+const electron = vi.hoisted(() => ({
+  windows: [] as unknown[],
+  screen: new Map<string, () => void>(),
+  /** Answers the next reads of the screens one by one, instead of at once. */
+  reads: null as (() => void)[] | null,
+  housing: true,
+}));
 
 vi.mock("electron", async () => {
   const { EventEmitter } = await import("node:events");
@@ -65,15 +71,19 @@ vi.mock("electron", async () => {
     app: { isPackaged: false, on() {}, once() {} },
     BrowserWindow,
     screen: {
-      on() {},
+      on: (name: string, listener: () => void) => electron.screen.set(name, listener),
       getPrimaryDisplay: () => display,
       getDisplayMatching: () => display,
     },
   };
 });
 vi.mock("node:child_process", () => ({
-  execFile: (_file: string, _args: string[], _options: object, done: (...a: unknown[]) => void) =>
-    done(null, JSON.stringify([{ id: 1, width: 1512, left: 663, right: 664, height: 32 }])),
+  execFile: (_file: string, _args: string[], _options: object, done: (...a: unknown[]) => void) => {
+    const side = electron.housing ? { left: 663, right: 664 } : { left: 0, right: 0 };
+    const answer = () => done(null, JSON.stringify([{ id: 1, width: 1512, height: 32, ...side }]));
+    if (electron.reads) electron.reads.push(answer);
+    else answer();
+  },
 }));
 
 type FakeWindow = {
@@ -94,7 +104,6 @@ const contains = ({ bounds }: FakeWindow, x: number, y: number) =>
   x >= bounds.x && x < bounds.x + bounds.width && y >= bounds.y && y < bounds.y + bounds.height;
 
 const activity = {
-  round: 0,
   labels: {
     needsYou: "Needs you",
     all: "All",
@@ -113,9 +122,13 @@ const activity = {
   working: [],
 } satisfies DesktopActivity;
 let current: DesktopActivity;
+const failed = vi.fn();
 
 beforeEach(() => {
   electron.windows.length = 0;
+  electron.reads = null;
+  electron.housing = true;
+  failed.mockReset();
   desktop.mainWindow = null;
   current = activity;
 });
@@ -125,6 +138,7 @@ async function openNotch() {
     show: () => current,
     open: () => {},
     screensChanged: () => notch.render(),
+    failed,
   });
   notch.render();
   await flush();
@@ -159,11 +173,34 @@ it("keeps the panel when a page that was overtaken by a newer one fails", async 
   expect(win).toMatchObject({ destroyed: false, visible: true });
 });
 
-it("closes the strip when the page it is waiting for fails", async () => {
+it("reads the screens again when they change while they are being read", async () => {
+  const reads: (() => void)[] = [];
+  electron.reads = reads;
+  const notch = await openNotch();
+  // The housing is found, but the lid was closed meanwhile.
+  electron.housing = false;
+  electron.screen.get("display-removed")?.();
+  reads.shift()?.();
+  await flush();
+  expect(notch.shown()).toBe(false);
+  expect(reads).toHaveLength(1);
+  reads.shift()?.();
+  await flush();
+  expect(notch.shown()).toBe(false);
+  expect(reads).toHaveLength(0);
+  electron.housing = true;
+  electron.screen.get("display-added")?.();
+  reads.shift()?.();
+  await flush();
+  expect(notch.shown()).toBe(true);
+});
+
+it("closes the strip and says so when the page it is waiting for fails", async () => {
   const notch = await openNotch();
   windows()[0]?.loads[0]?.fail();
   await flush();
   expect(notch.shown()).toBe(false);
+  expect(failed).toHaveBeenCalledOnce();
   expect(windows()).toHaveLength(0);
 });
 

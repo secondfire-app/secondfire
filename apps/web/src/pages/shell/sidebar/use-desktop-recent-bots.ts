@@ -5,7 +5,6 @@ import { bestEffort } from "@secondfire/logging/best-effort";
 import type { RefObject } from "react";
 import { useEffect, useEffectEvent, useMemo, useReducer, useRef } from "react";
 import { desktopBridge } from "../../../lib/platform/desktop";
-import { useMenuHeld } from "../../../secondfire-look/frame/desktop-roster"; // SECONDFIRE: look
 import { useNewLook } from "../../../secondfire-look/look-choice"; // SECONDFIRE: look
 
 export function useDesktopRecentBots(
@@ -16,18 +15,17 @@ export function useDesktopRecentBots(
   retryTray: RefObject<(() => void) | null>,
 ) {
   const portraits = useNewLook(userId); // SECONDFIRE: look
-  const held = useMenuHeld(); // SECONDFIRE: look
   const tray = desktopBridge()?.tray;
   const recent = useMemo(
     () =>
-      tray && userId && !held // SECONDFIRE: look
+      tray && userId
         ? spaces
             .flatMap((space) => space.bots)
             .filter((bot) => !chatSnoozed(bot, now))
             .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
             .slice(0, DESKTOP_RECENT_BOTS_LIMIT)
         : [],
-    [tray, userId, spaces, now, held], // SECONDFIRE: look
+    [tray, userId, spaces, now],
   );
   const openBot = useEffectEvent((id: string) => {
     const bot = recent.find((item) => item.id === id);

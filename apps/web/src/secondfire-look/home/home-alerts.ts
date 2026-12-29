@@ -8,6 +8,7 @@ import { countUnreadChats, sidebarGroupsForSpaces } from "../../pages/shell/side
 import { useDesktopRecentBots } from "../../pages/shell/sidebar/use-desktop-recent-bots";
 import { useBrowserNotifications } from "../../pages/shell/use-browser-notifications";
 import { chatAlertRoute } from "../../pages/shell/use-shell-navigation";
+import { useMenuSpaces } from "../frame/desktop-roster";
 import { useWindowSpaceId } from "../look-reads";
 import { useOpenSpace } from "../open-space";
 
@@ -51,13 +52,14 @@ export function useHomeAlerts({
     },
   });
   const at = now.getTime();
+  const menuSpaces = useMenuSpaces(spaces);
   const unread = useMemo(
-    () => countUnreadChats(sidebarGroupsForSpaces(spaces, "", undefined, at)),
-    [spaces, at],
+    () => countUnreadChats(sidebarGroupsForSpaces(menuSpaces, "", undefined, at)),
+    [menuSpaces, at],
   );
   useDesktopBadge(unread);
   const openSpaceRef = useRef(openSpace);
   openSpaceRef.current = openSpace;
   const retryTray = useRef<(() => void) | null>(null);
-  useDesktopRecentBots(spaces, userId, at, openSpaceRef, retryTray);
+  useDesktopRecentBots(menuSpaces, userId, at, openSpaceRef, retryTray);
 }
