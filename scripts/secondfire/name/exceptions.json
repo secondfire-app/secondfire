@@ -32,7 +32,7 @@
   ".github/workflows/release-android-apk.yml": "12 586de4c70c1c7f2cc3ff03fc51fb6daba6e57332ed0d1ff0f710f960e866b5d7 installed service, image or host path, original service or distribution link",
   ".github/workflows/release-desktop.yml": "24 d0feed5933a1cc1993944afc08fd3c5425c88e2c73a347229d0a87deb3672a0f existing configuration or constant, installed app, origin or deep link, installed service, image or host path",
   ".github/workflows/release-google-play.yml": "2 0362fa94a6523643ccc65691eb54cdadcc8fc1483f2831e99c53424ecb0fa6f2 installed service, image or host path",
-  ".github/workflows/secondfire-apple-preview.yml": "3 4be09269281092ba84561cdc628699ff404f804271ce02bfa1cba0913b0fc3bb existing configuration or constant",
+  ".github/workflows/secondfire-apple-preview.yml": "2 42f761b50853c53cb3022feed3dbc7c5fd5724120306121b54a45f4cbca005ff existing configuration or constant",
   ".github/workflows/secondfire-checks.yml": "9 481f9cb21a4d5c763759d109eb720b40bb947a3df6250407dae6e13ef58416e0 installed app, origin or deep link",
   ".github/workflows/secondfire-mobile-ota.yml": "14 fc5c88d99a767e886e53dc33ad8983a7ea2c4774784c0f95ae9e99c2d34c9d21 existing configuration or constant",
   ".github/workflows/test-suites.yml": "12 8174798a57c2c025c20e3812140ad112cce9f2ff51c59204a66d9fba252d16eb installed app, origin or deep link",
