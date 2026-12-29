@@ -223,15 +223,17 @@ export function Row({
   title,
   detail,
   end,
+  action,
 }: {
   to: string;
   face: ReactNode;
   title: ReactNode;
   detail?: ReactNode;
   end?: ReactNode;
+  action?: ReactNode;
 }) {
   return (
-    <li>
+    <li className={action ? "look-row-action" : undefined}>
       <Link className="look-row" to={to}>
         {face}
         <span className="look-row-text">
@@ -240,6 +242,7 @@ export function Row({
         </span>
         {end}
       </Link>
+      {action}
     </li>
   );
 }

@@ -2365,6 +2365,86 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Draft updated. Review the new request."
+    },
+    "ALr8FE": {
+      "message": "Calls and people to call back",
+      "translation": "Calls and people to call back"
+    },
+    "Bb7c5l": {
+      "message": "Busy",
+      "context": "phone line",
+      "translation": "Busy"
+    },
+    "aC9YBY": {
+      "message": "No answer",
+      "context": "phone line",
+      "translation": "No answer"
+    },
+    "gn5OP5": {
+      "message": "Change requested",
+      "context": "call to return",
+      "translation": "Change requested"
+    },
+    "k0cXAP": {
+      "message": "On the phone with <0>{name}</0>",
+      "translation": "On the phone with <0>{name}</0>"
+    },
+    "eL4M_k": {
+      "message": "<0>{name}</0> is on hold",
+      "translation": "<0>{name}</0> is on hold"
+    },
+    "6aXDGo": {
+      "message": "Calling <0>{name}</0>",
+      "translation": "Calling <0>{name}</0>"
+    },
+    "OpaH4g": {
+      "message": "To call back",
+      "context": "phone list",
+      "translation": "To call back"
+    },
+    "R4MqYi": {
+      "message": "Could not update the call",
+      "translation": "Could not update the call"
+    },
+    "mC4n9p": {
+      "message": "Call marked as done",
+      "translation": "Call marked as done"
+    },
+    "mQ0jXo": {
+      "message": "This call is no longer waiting",
+      "translation": "This call is no longer waiting"
+    },
+    "Tm0R3v": {
+      "message": "Calls are unavailable in this Space.",
+      "translation": "Calls are unavailable in this Space."
+    },
+    "rQlwCm": {
+      "message": "Now",
+      "context": "phone list",
+      "translation": "Now"
+    },
+    "Rw5p4s": {
+      "message": "Mark the call with {name} as done",
+      "translation": "Mark the call with {name} as done"
+    },
+    "NGeBq7": {
+      "message": "Saving…",
+      "context": "finishing a call",
+      "translation": "Saving…"
+    },
+    "B2UWNP": {
+      "message": "Mark as done",
+      "context": "phone list",
+      "translation": "Mark as done"
+    },
+    "_2nlN0": {
+      "message": "Unanswered",
+      "context": "phone list",
+      "translation": "Unanswered"
+    },
+    "JyxAfY": {
+      "message": "Nobody is waiting for a call back.",
+      "translation": "Nobody is waiting for a call back."
     }
   },
   "es": {
@@ -7788,6 +7868,86 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Bozza modificata. Controlla la nuova richiesta."
+    },
+    "ALr8FE": {
+      "message": "Calls and people to call back",
+      "translation": "Telefonate e persone da richiamare"
+    },
+    "Bb7c5l": {
+      "message": "Busy",
+      "context": "phone line",
+      "translation": "Occupato"
+    },
+    "aC9YBY": {
+      "message": "No answer",
+      "context": "phone line",
+      "translation": "Nessuna risposta"
+    },
+    "gn5OP5": {
+      "message": "Change requested",
+      "context": "call to return",
+      "translation": "Modifica richiesta"
+    },
+    "k0cXAP": {
+      "message": "On the phone with <0>{name}</0>",
+      "translation": "Al telefono con <0>{name}</0>"
+    },
+    "eL4M_k": {
+      "message": "<0>{name}</0> is on hold",
+      "translation": "<0>{name}</0> è in attesa"
+    },
+    "6aXDGo": {
+      "message": "Calling <0>{name}</0>",
+      "translation": "Sta chiamando <0>{name}</0>"
+    },
+    "OpaH4g": {
+      "message": "To call back",
+      "context": "phone list",
+      "translation": "Da richiamare"
+    },
+    "R4MqYi": {
+      "message": "Could not update the call",
+      "translation": "Non è stato possibile aggiornare la telefonata"
+    },
+    "mC4n9p": {
+      "message": "Call marked as done",
+      "translation": "Telefonata segnata come fatta"
+    },
+    "mQ0jXo": {
+      "message": "This call is no longer waiting",
+      "translation": "Questa telefonata non è più in attesa"
+    },
+    "Tm0R3v": {
+      "message": "Calls are unavailable in this Space.",
+      "translation": "Le telefonate non sono disponibili in questo Space."
+    },
+    "rQlwCm": {
+      "message": "Now",
+      "context": "phone list",
+      "translation": "Adesso"
+    },
+    "Rw5p4s": {
+      "message": "Mark the call with {name} as done",
+      "translation": "Segna come fatta la telefonata con {name}"
+    },
+    "NGeBq7": {
+      "message": "Saving…",
+      "context": "finishing a call",
+      "translation": "Salvo…"
+    },
+    "B2UWNP": {
+      "message": "Mark as done",
+      "context": "phone list",
+      "translation": "Segna come fatto"
+    },
+    "_2nlN0": {
+      "message": "Unanswered",
+      "context": "phone list",
+      "translation": "Senza risposta"
+    },
+    "JyxAfY": {
+      "message": "Nobody is waiting for a call back.",
+      "translation": "Nessuno aspetta una tua chiamata."
     }
   },
   "ja": {

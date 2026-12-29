@@ -6,6 +6,7 @@ import { homeDay, orderedTiles, showAllTiles } from "@secondfire/core/secondfire
 import { cardInDay, jobTitle } from "@secondfire/i18n/secondfire-home";
 import { Fragment, useRef, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
+import { CallTile } from "../calls/call-tile";
 import { useMinute } from "../clock";
 import { ANY_CHAT_PATH } from "../look-address";
 import { useWindowSpaceId } from "../look-reads";
@@ -63,7 +64,9 @@ function Home() {
         ? "automations"
         : params.has("computers")
           ? "computers"
-          : null;
+          : params.has("calls")
+            ? "calls"
+            : null;
   const list = fromBar ?? opened;
   const closeList = () => {
     setList(null);
@@ -130,7 +133,7 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
   const spaceName = spaces.length > 1 ? (roster?.current.name ?? null) : null;
   // A tile stays while it is being read, so the page does not move twice, and goes when empty.
   const has = (reading: { missing: unknown }, rows: number) => Boolean(reading.missing) || rows > 0;
-  const working = has(readings.working, jobs.working.length);
+  const working = has(readings.working, home.atWork.length);
   const finished = has(readings.finished, jobs.finished.length);
   const automations = has(
     readings.automations,
@@ -158,15 +161,23 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
     finished,
     automations,
     computers: canShowComputer && computerActivity(home).count > 0,
+    callBack: Boolean(home.calls?.followUps.length),
     // The calendar lane also owns its loading, stale and retry states.
     day: !dayKnown || day.length > 0 || Boolean(home.appointments),
   };
   const enabled = (tile: HomeTile) => !waiting && settings.show?.[tile] !== false;
-  const order = orderedTiles(settings).filter((id) => id !== "computers" || canShowComputer);
+  const order = orderedTiles(settings).filter((id) =>
+    id === "computers" ? canShowComputer : id !== "callBack" || Boolean(home.calls),
+  );
   const shown = order.filter(
     (id) =>
       enabled(id) && (filled[id] || (id === "computers" && layout === "wide" && others === 3)),
   );
+  // A small sheet starts with four tiles. An explicit choice can add another row.
+  const customized = order.some(
+    (id) => settings.order?.includes(id) || settings.show?.[id] != null,
+  );
+  if (!customized && layout !== "wide" && shown.length > 4) shown.length = 4;
   const tiles = shown.length;
   const showDay = enabled("day") && filled.day;
   const restore =
@@ -187,12 +198,14 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
           shown.at(-1) === "automations" &&
           ((tiles === 3 && sideBySide) ||
             (tiles === 4 && layout === "wide") ||
+            (tiles === 5 && sideBySide) ||
             (tiles === 1 && sideBySide))
         }
         onAll={() => onList("automations")}
       />
     ),
     computers: <ComputerTile home={home} onAll={() => onList("computers")} />,
+    callBack: <CallTile home={home} now={now} />,
   };
   return (
     <>

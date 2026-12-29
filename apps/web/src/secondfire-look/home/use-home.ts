@@ -10,11 +10,14 @@ import {
   homeStarts,
   isOpening,
   needsYou,
+  phoneWork,
 } from "@secondfire/core/secondfire-home";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import { useLab } from "../../lib/use-lab";
+import { usePhoneFollowUps } from "../calls/use-phone-follow-ups";
 import { cardsQuery, rosterQuery, useLookQueries } from "../look-reads";
+import { useOnline } from "../online";
 
 /** Whether what a tile shows was read, and when. */
 export type Reading = {
@@ -90,6 +93,9 @@ function useBotDay(now: Date) {
       return lists.flat();
     },
   });
+  const online = useOnline();
+  const calls = usePhoneFollowUps(bots.length > 0);
+  const knownCalls = bots.length && !roster.isError ? calls.data : null;
   const botById = new Map(bots.map((bot) => [bot.id, bot]));
   const lastRuns = recent.data?.runs ?? NO_RUNS;
   const routines = (automations.data ?? []).filter((entry) => botById.has(entry.botId));
@@ -106,6 +112,8 @@ function useBotDay(now: Date) {
     me: me.data,
     roster: roster.data,
     space: roster.data?.spaces.find(({ id }) => id === roster.data.current.id),
+    calls: knownCalls,
+    atWork: phoneWork(jobs.working, online && !calls.isError ? knownCalls?.live : undefined),
     spaces: roster.data?.spaces ?? NO_SPACES,
     bots,
     groups,
@@ -127,6 +135,7 @@ function useBotDay(now: Date) {
       roster: readingOf(roster),
       needs: readingOf(roster, cards),
       working: readingOf(roster, active),
+      calls: bots.length ? readingOf(roster, calls) : readingOf(roster),
       finished: readingOf(roster, recent),
       /** All that the tile of one bot says. */
       bot: readingOf(roster, active, recent, ...(cardPage ? [cards] : [])),
@@ -138,9 +147,11 @@ function useBotDay(now: Date) {
 type BotDay = ReturnType<typeof useBotDay>;
 
 /** No one has given it a job yet: all it does or asks is its greeting. */
-export const isFirstDay = (bot: Bot, { readings, needs, jobs, tried }: BotDay) =>
+export const isFirstDay = (bot: Bot, { readings, needs, jobs, tried, calls }: BotDay) =>
   !readings.bot.missing &&
   !tried.has(bot.id) &&
+  !calls?.live.some((call) => call.botId === bot.id) &&
+  !calls?.followUps.some((call) => call.botId === bot.id) &&
   !needs?.screens.length &&
   jobs.working.every(({ run }) => run.trigger === "created") &&
   (needs?.cards.every(isOpening) ?? true);

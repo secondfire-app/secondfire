@@ -1,0 +1,171 @@
+// @vitest-environment jsdom
+import type { HomeCall } from "@secondfire/contracts";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  at,
+  bot,
+  endWindow,
+  openApp,
+  part,
+  press,
+  run,
+  SPACE,
+  shows,
+  standInServer,
+  startWindow,
+  text,
+} from "../look.test-support";
+
+beforeEach(() => startWindow());
+afterEach(endWindow);
+const quotes = bot("quotes", "Quotes");
+const company = [quotes, bot("agenda", "Agenda"), bot("site", "Site")];
+
+function phone(
+  label: string,
+  status: HomeCall["status"],
+  extras: Partial<HomeCall> = {},
+): HomeCall {
+  const live = status === "connected" || status === "dialing" || status === "on_hold";
+  return {
+    callId: label.toLowerCase(),
+    messageId: `message+${label}`,
+    threadId: quotes.threadId,
+    runId: `run-${quotes.id}`,
+    botId: quotes.id,
+    groupId: null,
+    label,
+    goal: "Choose a day",
+    status,
+    createdAt: at(12),
+    ...(live ? {} : { endedAt: at(12, 5) }),
+    ...extras,
+  };
+}
+
+it("opens the caller's card, counts only real follow-ups and marks one with one write", async () => {
+  const server = standInServer({ bots: company });
+  let calls = [
+    phone("Nova", "follow_up"),
+    phone("River", "change", { groupId: "sales" }),
+    phone("Mica", "no_answer"),
+  ];
+  server.answers["phoneCalls/home"] = () => ({ calls });
+  server.answers["phoneCalls/finishFollowUp"] = ({ callId }) => {
+    calls = calls.filter((call) => call.callId !== callId);
+    return true;
+  };
+  const address = await openApp("/app");
+  await shows("Nova");
+  const tile = document.querySelector(".look-calls");
+  expect(tile?.querySelector("header b")?.textContent).toBe("2");
+  expect(tile?.querySelector("li a")?.getAttribute("href")).toBe("/app/quotes?m=message%2BNova");
+  press("Calls");
+  const list = await part("home-list-calls");
+  await shows("Mica", "River");
+  expect(list.querySelector("li:nth-child(2) a")?.getAttribute("href")).toBe(
+    "/app/g/sales?m=message%2BRiver",
+  );
+  expect(address()).toBe("/app?calls");
+  expect(list.querySelectorAll("button[aria-label^='Mark the call']")).toHaveLength(2);
+  const mark = list.querySelector<HTMLButtonElement>("button[aria-label*='Nova']")!;
+  mark.click();
+  mark.click();
+  await shows("Call marked as done");
+  expect(server.calls.filter(({ path }) => path === "phoneCalls/finishFollowUp")).toEqual([
+    { path: "phoneCalls/finishFollowUp", space: SPACE },
+  ]);
+  expect(text()).not.toContain("Nova");
+  expect(list.textContent).toContain("Mica");
+  expect(server.requests).not.toContain("phoneCalls/transcript");
+  expect(server.requests).not.toContain("phoneCalls/end");
+});
+
+it("reacts to this caller's signal and a new Space block, then clears the list on refusal", async () => {
+  const server = standInServer({ bots: company });
+  server.answers["phoneCalls/home"] = () => ({ calls: [phone("Nova", "follow_up")] });
+  await openApp("/app?calls");
+  const list = await part("home-list-calls");
+  await shows("Nova");
+  server.answers["phoneCalls/home"] = () => ({ calls: [phone("River", "busy")] });
+  server.signal({ type: "homeCalls" });
+  await vi.waitFor(() => expect(list.textContent).toContain("River"));
+  expect(list.textContent).not.toContain("Nova");
+  expect(document.querySelector(".look-calls")).toBeNull();
+  server.answers["phoneCalls/home"] = () => {
+    throw new Error("forbidden");
+  };
+  server.signal({ type: "phoneBlocks" });
+  await shows("Calls are unavailable in this Space.");
+  expect(text()).not.toContain("River");
+  expect(list.querySelector("a")?.getAttribute("href")).toBe("/app?settings=voice");
+});
+
+it("shows one row and a wave only after a connection, with the time from the connection", async () => {
+  const job = run(quotes, "running", "Draft the quote");
+  const server = standInServer({ bots: company, active: [job] });
+  let call = phone("River", "dialing");
+  server.answers["phoneCalls/home"] = () => ({ calls: [call] });
+  await openApp("/app?calls");
+  const list = await part("home-list-calls");
+  await shows("Calling River");
+  expect(list.querySelector(".look-wave")).toBeNull();
+  expect(list.querySelector("time")).toBeNull();
+  call = phone("River", "connected", { connectedAt: at(13) });
+  server.signal({ type: "homeCalls" });
+  await shows("On the phone with River");
+  expect(list.querySelector("time")?.dateTime).toBe(at(13));
+  expect(list.querySelector("time")?.textContent).toMatch(/^96:0\d$/);
+  expect(list.querySelector(".look-wave")).not.toBeNull();
+  const rows = document.querySelectorAll(".look-grid .look-row[href*='message%2BRiver']");
+  expect(rows).toHaveLength(1);
+  expect(rows[0]?.closest("ul")?.children).toHaveLength(1);
+  call = phone("River", "on_hold", { connectedAt: at(13) });
+  server.signal({ type: "homeCalls" });
+  await shows("River is on hold");
+  expect(list.querySelector(".look-wave")).toBeNull();
+});
+
+it("keeps a follow-up reachable with just one bot and opens the same calls view", async () => {
+  const server = standInServer({ bots: [quotes] });
+  server.answers["phoneCalls/home"] = () => ({ calls: [phone("Mica", "change")] });
+  await openApp("/app");
+  await shows("To call back");
+  press("To call back");
+  const list = await part("home-list-calls");
+  expect(list.textContent).toContain("Mica");
+});
+
+it("does not read the telephone list with the original look", async () => {
+  const server = standInServer({ bots: company });
+  startWindow("current");
+  await openApp("/app");
+  await vi.waitFor(() => expect(server.requests).toContain("notifications/subscribe"));
+  expect(server.requests).not.toContain("phoneCalls/home");
+});
+
+it("lets the owner hide and restore a callback without losing the phone list", async () => {
+  const server = standInServer({ bots: company });
+  server.answers["phoneCalls/home"] = () => ({ calls: [phone("Nova", "follow_up")] });
+  await openApp("/app");
+  await shows("Nova", "Customize");
+  press("Customize");
+  await shows("The day");
+  const choice = document.querySelector<HTMLButtonElement>(
+    '[role=switch][aria-label="To call back"]',
+  )!;
+  expect(choice.getAttribute("aria-checked")).toBe("true");
+  choice.click();
+  await vi.waitFor(() => expect(document.querySelector(".look-calls")).toBeNull());
+  await openApp("/app?calls");
+  const list = await part("home-list-calls");
+  await vi.waitFor(() => expect(list.textContent).toContain("Nova"));
+  await openApp("/app");
+  await shows("Customize");
+  expect(document.querySelector(".look-calls")).toBeNull();
+  press("Customize");
+  await shows("The day");
+  document.querySelector<HTMLButtonElement>('[role=switch][aria-label="To call back"]')!.click();
+  await shows("Nova");
+  expect(document.querySelector(".look-calls")?.textContent).toContain("Nova");
+}, 15_000);

@@ -91,8 +91,8 @@ export function useSections(open: boolean, current = "") {
       name: t({ message: "Calls", context: "phone section" }),
       short: t({ message: "Phone", context: "phone section" }),
       icon: "phone",
-      settings: "voice",
-      line: t`Set up the voice for calls`,
+      path: "/app?calls",
+      line: t`Calls and people to call back`,
       work: true,
     },
   ];

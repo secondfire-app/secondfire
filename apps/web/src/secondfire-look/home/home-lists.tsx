@@ -11,6 +11,7 @@ import { Link } from "react-router-dom";
 import { useQueryUserId, useSave } from "../../lib/query/query";
 import { spaceChanged } from "../../lib/query/space-changes";
 import { routineTriggerSummary } from "../../pages/routines/RoutineList";
+import { CallList } from "../calls/call-list";
 import { useLookQueries, useWindowSpaceId } from "../look-reads";
 import { useOnline } from "../online";
 import { watchScrollEdges } from "../scroll-edges";
@@ -31,6 +32,7 @@ export type HomeListName =
   | "automations"
   | "failed"
   | "day"
+  | "calls"
   | "computers";
 
 /** The whole of a list that a tile shows only in part, from what Home has already read. */
@@ -51,6 +53,7 @@ export function HomeListDialog({
     finished: <Trans>Last finished chats</Trans>,
     automations: <Trans>Automations</Trans>,
     computers: <Trans>Bot computers</Trans>,
+    calls: <Trans context="phone section">Calls</Trans>,
     failed: <Trans>Jobs that did not succeed today</Trans>,
     day: <Trans>Today's schedule</Trans>,
   };
@@ -66,6 +69,7 @@ export function HomeListDialog({
         {list === "working" ? <WorkingRows home={home} now={now} /> : null}
         {list === "finished" ? <FinishedRows home={home} now={now} /> : null}
         {list === "automations" ? <AllAutomations home={home} now={now} /> : null}
+        {list === "calls" ? <CallList home={home} now={now} /> : null}
         {list === "computers" ? (
           <>
             <ComputerRows home={home} />

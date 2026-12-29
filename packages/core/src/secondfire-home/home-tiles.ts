@@ -1,5 +1,5 @@
 /** Requests stay first. The timeline always takes the full width below the other tiles. */
-const movableTiles = ["working", "finished", "automations", "computers"] as const;
+const movableTiles = ["working", "finished", "automations", "computers", "callBack"] as const;
 export type MovableTile = (typeof movableTiles)[number];
 export type HomeTile = MovableTile | "day";
 /** The same storage may be used by a window running a newer version. */
