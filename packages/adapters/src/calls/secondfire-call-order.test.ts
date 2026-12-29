@@ -2,26 +2,24 @@ import { describe, expect, it } from "vitest";
 import { CallOrder } from "./secondfire-call-order.js";
 
 /** Takes places in order, without a database. */
-function order(underWay = true) {
+function order() {
   let next = 0;
-  return new CallOrder(
-    {} as never,
-    async () => next++,
-    () => underWay,
-  );
+  return new CallOrder({} as never, async () => next++);
 }
 
 const speech = { type: "speech_started" } as const;
+const sound = { type: "audio", payload: "" } as const;
 
 describe("places of a call's words", () => {
   it("takes a place as the sound starts, for each speaker on its own", async () => {
     const call = order();
     call.follow(speech);
-    call.follow({ type: "audio", payload: "" });
+    call.follow(sound);
+    // The first start gave no word before the next one, so the words are the second's.
     call.follow(speech);
     call.heard("bot", "Which one?");
     call.heard("user", "Never mind.");
-    expect(await call.take("user", "Never mind.")).toBe(0);
+    expect(await call.take("user", "Never mind.")).toBe(2);
     expect(await call.take("bot", "Which one?")).toBe(1);
   });
 
@@ -33,7 +31,7 @@ describe("places of a call's words", () => {
     expect(call.take("user", "The new ones.")).toBeUndefined();
   });
 
-  it("forgets sound that brought no words", async () => {
+  it("forgets speech that brought no words", async () => {
     const call = order();
     call.follow(speech);
     call.quiet();
@@ -41,21 +39,33 @@ describe("places of a call's words", () => {
     expect(await call.take("user", "Thanks.")).toBe(1);
   });
 
-  it("gives up the place of a line that is not heard", async () => {
+  it("keeps the place of words that are recognized but not yet transcribed", async () => {
     const call = order();
-    call.follow({ type: "audio", payload: "" });
-    call.follow({ type: "transcript", speaker: "agent", text: "No access." }, []);
-    call.heard("user", "Are you there?");
-    call.follow({ type: "audio", payload: "" });
-    call.heard("bot", "Still checking.");
-    expect(await call.take("user", "Are you there?")).toBe(1);
-    expect(await call.take("bot", "Still checking.")).toBe(2);
+    call.words();
+    call.quiet();
+    call.follow(speech);
+    call.heard("user", "Thanks.");
+    expect(await call.take("user", "Thanks.")).toBe(0);
   });
 
-  it("takes no place while nothing can overtake the words", () => {
-    const call = order(false);
+  it("gives no place to sound that is held back or thrown away", async () => {
+    const call = order();
+    call.follow(sound, []);
+    call.heard("user", "Before?");
+    call.follow(sound);
+    call.heard("bot", "Which one?");
+    expect(await call.take("user", "Before?")).toBe(0);
+    expect(await call.take("bot", "Which one?")).toBe(1);
+  });
+
+  it("starts a new place for what is said after the caller cut the voice off", async () => {
+    const call = order();
+    call.follow(sound);
     call.follow(speech);
-    call.heard("user", "Hello.");
-    expect(call.take("user", "Hello.")).toBeUndefined();
+    call.heard("user", "Wait.");
+    call.follow(sound);
+    call.heard("bot", "Sure.");
+    expect(await call.take("user", "Wait.")).toBe(1);
+    expect(await call.take("bot", "Sure.")).toBe(2);
   });
 });

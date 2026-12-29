@@ -424,14 +424,7 @@ function reduce(prev: LiveThreadSnapshot, event: ThreadSnapshotEvent): LiveThrea
         {
           ...prev,
           cursor,
-          // SECONDFIRE: call-order
-          messages: known
-            ? placeCallMessage(
-                upsertMessageById(prev.messages, { ...known, blocks }),
-                id,
-                payload.placeBefore,
-              )
-            : prev.messages,
+          messages: known ? upsertMessageById(prev.messages, { ...known, blocks }) : prev.messages,
         },
         id,
         skipped,

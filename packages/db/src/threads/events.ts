@@ -7,7 +7,7 @@ import {
 } from "@secondfire/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
-  callIdFromClientNonce,
+  // SECONDFIRE: call-order
   isConversationalRun,
   isRunTerminalEvent,
   messageBypassesTakeoverWait,
@@ -73,6 +73,7 @@ import {
   RunHistoryWriteError,
 } from "./messages.js";
 import { captureRunAnalytics } from "./run-analytics.js";
+import { callPlaceFields } from "./secondfire-call-place.js"; // SECONDFIRE: call-order
 import {
   clearChatSendQueue,
   publishChatSendQueueCleared,
@@ -674,9 +675,8 @@ export async function sendUserMessage(
           role: "user",
           blocks: input.blocks,
           author,
-          // Carries the call id on the live event so a spoken turn groups into the
-          // call card immediately, instead of after a refetch reads the nonce.
-          callId: callIdFromClientNonce(message.clientNonce),
+          // Carries the call id, so a spoken turn joins its call card at once.
+          ...callPlaceFields(message), // SECONDFIRE: call-order
         },
       });
       return { message, run, busy, event };

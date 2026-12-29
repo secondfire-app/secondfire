@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { openThreadWindow } from "../messages/message-pages.js";
 import { placeCallMessage } from "./secondfire-call-order.js";
 import type { LiveThreadSnapshot } from "./thread-snapshot-events.js";
 import { reduceThreadSnapshot } from "./thread-snapshot-events.js";
@@ -29,10 +30,32 @@ describe("call words written after the answer to them", () => {
     chat = apply(chat, event(2, "Due.", "bot", created));
     // A line the call held back.
     chat = apply(chat, event(3, "Ci sei?", "user", created, ["Due."]));
-    // A request is written as any other and then moved to where it was said.
-    chat = apply(chat, event(4, "E gli ordini?", "user", created));
-    chat = apply(chat, event(5, "E gli ordini?", "user", "thread.message.updated", ["Due."]));
-    expect(ids(chat.messages)).toEqual(["Nuovi lead?", "Ci sei?", "E gli ordini?", "Due."]);
+    expect(ids(chat.messages)).toEqual(["Nuovi lead?", "Ci sei?", "Due."]);
+  });
+
+  it("stays in place when an older page is opened", () => {
+    type Row = { id: string; seq?: number };
+    const old = {
+      threadId: "thread",
+      messages: [{ id: "old", seq: 1 }] as Row[],
+      olderCursor: null,
+    };
+    // The reply before the words and the one after them came live, without a seq.
+    const onScreen: Row[] = [{ id: "first" }, { id: "words", seq: 49 }, { id: "answer" }];
+    const latest = { ...old, messages: onScreen };
+    expect(ids(openThreadWindow(latest, old).snapshot.messages)).toEqual([
+      "old",
+      "first",
+      "words",
+      "answer",
+    ]);
+  });
+
+  it("shows words older than everything loaded above it all", () => {
+    const loaded = Array.from({ length: 40 }, (_, index) => `later-${index}`);
+    const placeBefore = Array.from({ length: 60 }, (_, index) => `later-${index - 20}`);
+    const messages = rows(...loaded, "words");
+    expect(ids(placeCallMessage(messages, "words", placeBefore))[0]).toBe("words");
   });
 
   it("keeps rows that are still streaming at the end", () => {

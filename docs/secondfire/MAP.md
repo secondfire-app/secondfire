@@ -2266,26 +2266,37 @@ A failed `/api/voice/*` request logs `voice.provider`, `voice.in_call`, `voice.f
 
 ## `call-order` — The chat keeps the spoken order
 
-After or during a live call the chat reads in the order things were said, on web, desktop and phone: the bot's answer is not shown above words said before it, also when the caller cuts in, talks over it, loses the connection or the call ends halfway.
+A live call's chat reads in the order things were said, on web, desktop and phone: also when the bot answers while the caller is talking, the caller cuts in, writes in the chat, loses the connection, or the call ends halfway.
 
-A live voice that hands requests over keeps what the caller and the voice say out of the chat until it knows who answers. The bot's answer is written by its run at any time, so it could land first. While the bot works, each line now takes its place (`Message.seq`) as its first sound arrives and is written there later. Words handed to the bot are saved by the usual send and then moved to their place, only if something was written in between. The event names the messages the words come before (`placeBefore`), so an open chat reorders without a reload. Older apps show them at the end until they read the chat again. No migration; a place that is never used stays empty.
+A live voice keeps lines out of the chat until it knows who answers them, while the bot's run and the person's other devices write at any time. So each line takes its place (`Message.seq`) as it is first heard, and is later written straight there. Its message, read positions, run and event are one transaction: nothing is moved afterwards, and a stop halfway leaves an unused number, never a wrong order. A line written after something else does not mark its speaker's chat read.
 
-**Limits.** A voice that does not say when speech starts (Gemini Live) takes the place when the words are transcribed, so an answer saved in between still comes first. Words said after the answer is in the chat stay below it, even if the voice has not read it yet. A noise taken for speech while the bot works can place the next line a little early, until the answer goes to the voice.
+- Sound that is held back takes no place until it is let through, so sound that is thrown away never has one.
+- Speech that gave no word (noise) gives up its place at the next start of speech, or when an answer goes to the voice. Once any word is recognized, partial captions included, the place is kept.
+- The event of a placed line carries its `seq` and the ids written after it (`placeBefore`, all of them), so an open chat shows it there, also above everything an app has loaded. Merged pages keep a reply that has no `seq` yet ahead of the numbered rows that followed it.
+
+**Versions.** No migration and no job change. An older app ignores `placeBefore` and shows the line at the end until it reads the chat again. A newer app against an older server behaves as before. While two server releases run side by side, a call on the older one writes in arrival order. Going back to 0.47.0 keeps the numbers already written and leaves unused ones empty; read flags stay as written.
+
+**Limits.** With Gemini Live the order is approximate: it says when speech starts only on an interruption, so the place is taken at the first words it sends, and something written just before them comes first. Words said after the answer is in the chat stay below it, even if the voice has not read it yet. A noise taken for speech can place the next line a little early. Voices that call tools can show a request twice, as before.
 
 **Tests.** `pnpm exec vitest run packages/adapters/src/calls/secondfire-call-order.test.ts packages/core/src/threads/secondfire-call-order.test.ts`. With the [disposable database](LOCAL-DATABASE.md), `VERIFY_DATABASE=1 pnpm exec vitest run --maxWorkers=1 packages/adapters/src/calls/live-voice-bridge.postgres.test.ts`.
 
 ### Secondfire files
 
+- `packages/db/src/threads/secondfire-call-place.ts` — Writes a message at the place its words took.
 - `packages/adapters/src/calls/secondfire-call-order.ts` — Places of a call's words.
 - `packages/adapters/src/calls/secondfire-call-order.test.ts`
 - `packages/adapters/src/calls/secondfire-call-order.test-support.ts` — The scenarios run by the live voice bridge tests.
-- `packages/core/src/threads/secondfire-call-order.ts` — Reorders an open chat.
+- `packages/core/src/threads/secondfire-call-order.ts` — Places a line in an open chat and orders merged pages.
 - `packages/core/src/threads/secondfire-call-order.test.ts`
 
 ### Upstream hooks
 
-- `packages/adapters/src/calls/live-voice-bridge.ts` follows the voice's events and writes the call's lines through `secondfire-call-order.ts`, which holds the former transcript write. `packages/adapters/src/calls/live-voice-bridge.postgres.test.ts` runs the order scenarios.
-- `packages/core/src/threads/thread-snapshot-events.ts` puts a late line at its place.
+- `packages/adapters/src/calls/live-voice-bridge.ts` follows the voice's events and captions and writes the call's lines through `secondfire-call-order.ts`, which holds the former transcript write. `packages/adapters/src/calls/live-voice-bridge.postgres.test.ts` runs the order scenarios.
+- `packages/db/src/threads/messages.ts` writes a message at the place taken for it and leaves its writer's read position when something came after.
+- `packages/db/src/threads/events.ts` puts the place in a sent message's event.
+- `packages/db/src/index.ts` exports the two functions.
+- `packages/core/src/threads/thread-snapshot-events.ts` shows a late line at its place.
+- `packages/core/src/messages/message-pages.ts` orders merged pages with `orderBySeq`.
 
 ## `live-speed` — Prepared waits and live answer timing
 

@@ -526,18 +526,7 @@ export class LiveVoiceBridge {
             };
           });
 
-      // SECONDFIRE: call-order
-      order =
-        setup &&
-        new CallOrder(
-          { ...this.deps, ...setup, actor, callId: params.callId },
-          (task) => {
-            const place = transcriptChain.then(task);
-            transcriptChain = place.then(() => undefined);
-            return place;
-          },
-          () => sendingWords > 0 || !!runs?.working,
-        );
+      order = setup && new CallOrder({ ...this.deps, ...setup, actor, callId: params.callId }); // SECONDFIRE: call-order
       const persistTranscript = (speaker: "user" | "bot", text: string) => {
         if (!setup) return;
         const trimmed = text.trim();
@@ -586,13 +575,13 @@ export class LiveVoiceBridge {
         words: string, // SECONDFIRE: call-answer
         nonce = callClientNonce(params.callId, { live: true }), // SECONDFIRE: live-speed
       ) => {
-        const placed = order?.sending(words); // SECONDFIRE: call-order
+        const placed = order?.sending(words, nonce); // SECONDFIRE: call-order
         return transcriptChain.then(async () => {
           const refused = await refusal();
           if (refused || !setup) return { refused: refused ?? "" };
           // SECONDFIRE: continuous-voice, call-order
-          return placed!(
-            await this.sendToBot(actor, setup.bot.id, setup.threadId, nonce, words, stop),
+          return placed!(() =>
+            this.sendToBot(actor, setup.bot.id, setup.threadId, nonce, words, stop),
           );
         });
       };
@@ -811,6 +800,7 @@ export class LiveVoiceBridge {
         request: {
           onCaption: (speaker, text) => {
             if (speaker === "agent" && reply.waiting) return; // SECONDFIRE: call-answer
+            if (speaker === "party" && text.trim()) order?.words(); // SECONDFIRE: call-order
             if (!closed)
               device.send({
                 type: "caption",

@@ -1,9 +1,11 @@
 import type { RealtimeVoiceEvent } from "@secondfire/adapter-kit";
 import type { Actor } from "@secondfire/contracts";
 import { callClientNonce } from "@secondfire/core";
-import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
+import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   appendEventInTransaction,
+  atCallPlace,
+  callPlaceFields,
   createThreadMessageInTransaction,
   runAsTenant,
 } from "@secondfire/db";
@@ -21,58 +23,82 @@ interface CallChat {
   bot: { id: string };
 }
 
-/** A client that shows a chat live can hold at most this many messages written since the words. */
-const LATER_MESSAGES = 20;
-
 const plain = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/** The next position of the chat, kept empty until the words that took it are written. */
+async function reserve({ prisma, actor, threadId }: CallChat): Promise<number> {
+  const { nextMessageSeq } = await runAsTenant(actor, () =>
+    prisma.thread.update({
+      where: { id: threadId },
+      data: { nextMessageSeq: { increment: 1 } },
+      select: { nextMessageSeq: true },
+    }),
+  );
+  return nextMessageSeq - 1;
+}
 
 /**
  * Keeps a live call's chat in the order it was spoken. The call writes words only once it knows
- * who answers them, and the bot's answer is written by its run at any time. While the bot works,
- * each line takes its place in the chat as its first sound arrives, and keeps it until written.
- * A place that is never used stays empty.
+ * who answers them, while anyone else (the bot's run, the same person typing) writes at any time.
+ * So each line takes its place as it is first heard, and is written straight there. A place that
+ * is never used stays empty.
  */
 export class CallOrder {
-  /** Places taken for lines that are being spoken. */
-  private speaking: Partial<Record<Speaker, Place>> = {};
-  private heardLines: { speaker: Speaker; text: string; place: Place | undefined }[] = [];
+  /** The place of what the caller is saying; `words`: they were recognized, so not just noise. */
+  private user: { place: Place; words: boolean } | undefined;
+  /** The place of what the voice is heard saying; `cut`: the caller talked over it. */
+  private bot: { place: Place; cut: boolean } | undefined;
+  private heardLines: { speaker: Speaker; text: string; place: Place }[] = [];
+  private last: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly chat: CallChat,
-    /** Runs a task after the chat writes already under way, so places follow them. */
-    private readonly queue: (task: () => Place) => Place,
-    /** Whether an answer of the bot can be written at any moment. */
-    private readonly underWay: () => boolean,
+    private readonly takePlace: () => Promise<number> = () => reserve(chat),
   ) {}
 
   /**
-   * Sees every event of the voice as it arrives, also sound that is held back for now, and what of
-   * it goes on to the call. A line that is dropped gives up its place.
+   * Sees every event of the voice and what of it goes on to the call. Sound held back takes no
+   * place until it is let through, so sound that is thrown away never has one.
    */
   follow(event: RealtimeVoiceEvent, passed: RealtimeVoiceEvent[] = [event]): void {
     const { type } = event;
-    if (type === "audio") this.started("bot");
-    if (type === "speech_started" || type === "party_speaking") this.started("user");
-    if (type === "transcript" && event.speaker === "agent" && !passed.includes(event)) {
-      if (!passed.some((other) => other.type === "transcript")) delete this.speaking.bot;
+    if (type === "speech_started") {
+      if (this.bot) this.bot.cut = true;
+      // Speech that never gave a word was noise; this is a new start.
+      if (!this.user?.words) this.user = undefined;
+      this.user ??= { place: this.next(), words: false };
     }
+    if (type === "party_speaking") this.words();
+    if (passed.some((other) => other.type === "audio")) {
+      if (this.bot?.cut) this.bot = undefined;
+      this.bot ??= { place: this.next(), cut: false };
+    }
+    if (type === "transcript" && event.speaker === "agent") {
+      if (!passed.some((other) => other.type === "transcript")) this.bot = undefined;
+    }
+  }
+
+  /** Words of the caller are recognized, even if only the start of them. */
+  words(): void {
+    this.user ??= { place: this.next(), words: false };
+    this.user.words = true;
   }
 
   /** A line as transcribed. `relayed`: it reads out an answer that is already in the chat. */
   heard(speaker: Speaker, text: string, relayed?: boolean): void {
     if (relayed && speaker === "bot") {
-      delete this.speaking.bot;
+      this.bot = undefined;
       return;
     }
-    this.started(speaker);
-    const place = this.speaking[speaker];
-    delete this.speaking[speaker];
+    if (speaker === "user") this.words();
+    const place = (speaker === "user" ? this.user : this.bot)?.place ?? this.next();
+    this[speaker] = undefined;
     this.heardLines.push({ speaker, text: plain(text), place });
   }
 
-  /** The caller is quiet and the answer goes to the voice: a sound with no words was noise. */
+  /** The answer goes to the voice: speech with no words by now was noise. */
   quiet(): void {
-    this.speaking = {};
+    if (!this.user?.words) this.user = undefined;
   }
 
   /** The place of the words now written, which may join several lines: that of the first. */
@@ -86,7 +112,7 @@ export class CallOrder {
         if (joined !== words) continue;
         const written = own.slice(first, last + 1);
         this.heardLines = this.heardLines.filter((line) => !written.includes(line));
-        return written.find((line) => line.place)?.place;
+        return written[0]!.place;
       }
     }
     return undefined;
@@ -97,101 +123,44 @@ export class CallOrder {
     const { prisma, events, actor, callId, threadId, bot } = this.chat;
     const botId = bot.id;
     const place = await taken;
+    const clientNonce = callClientNonce(callId);
     const blocks = [{ kind: "text" as const, text }];
-    const committed = await prisma.$transaction(async (tx) => {
-      const message = await createThreadMessageInTransaction(tx, {
-        threadId,
-        role: speaker,
-        botId: speaker === "bot" ? botId : undefined,
-        authorUserId: speaker === "user" ? actor.userId : undefined,
-        blocks,
-        clientNonce: callClientNonce(callId),
-      });
-      const placeBefore = await this.moveBack(tx, message.id, place);
-      return appendEventInTransaction(tx, {
-        spaceId: actor.spaceId,
-        threadId,
-        botId,
-        type: "thread.message.created",
-        payload: { messageId: message.id, role: speaker, blocks, callId, ...placeBefore },
-      });
-    });
+    const committed = await atCallPlace(place, clientNonce, () =>
+      prisma.$transaction(async (tx) => {
+        const message = await createThreadMessageInTransaction(tx, {
+          threadId,
+          role: speaker,
+          botId: speaker === "bot" ? botId : undefined,
+          authorUserId: speaker === "user" ? actor.userId : undefined,
+          blocks,
+          clientNonce,
+        });
+        return appendEventInTransaction(tx, {
+          spaceId: actor.spaceId,
+          threadId,
+          botId,
+          type: "thread.message.created",
+          payload: { messageId: message.id, role: speaker, blocks, ...callPlaceFields(message) },
+        });
+      }),
+    );
     await events.notify(threadId, committed.seq);
   }
 
   /**
-   * For words handed to the bot: the send writes them as any request, then this puts them where
-   * they were said, if something was written in between.
+   * For words handed to the bot: has the send write them where they were said, in the one
+   * transaction that also makes their run.
    */
-  sending(words: string) {
+  sending(words: string, clientNonce: string) {
     const taken = this.take("user", words);
-    return async <T extends { messageId: string }>(sent: T): Promise<T> => {
-      const place = await taken;
-      if (place !== undefined) {
-        await bestEffort("live-voice.place-words", this.place(sent.messageId, words, place));
-      }
-      return sent;
-    };
+    return async <T>(send: () => Promise<T>): Promise<T> =>
+      atCallPlace(await taken, clientNonce, send);
   }
 
-  private async place(messageId: string, text: string, place: number): Promise<void> {
-    const { prisma, events, actor, callId, threadId, bot } = this.chat;
-    const committed = await runAsTenant(actor, () =>
-      prisma.$transaction(async (tx) => {
-        // Holds the chat still while looking at what came after.
-        await tx.thread.update({
-          where: { id: threadId },
-          data: { nextMessageSeq: { increment: 0 } },
-        });
-        const placeBefore = await this.moveBack(tx, messageId, place);
-        if (!placeBefore) return undefined;
-        const blocks = [{ kind: "text" as const, text }];
-        return appendEventInTransaction(tx, {
-          spaceId: actor.spaceId,
-          threadId,
-          botId: bot.id,
-          type: "thread.message.updated",
-          payload: { messageId, role: "user", blocks, callId, ...placeBefore },
-        });
-      }),
-    );
-    if (committed) await events.notify(threadId, committed.seq);
-  }
-
-  /** Moves a message just written to `place` and names the messages it now comes before. */
-  private async moveBack(
-    tx: Prisma.TransactionClient,
-    messageId: string,
-    place: number | undefined,
-  ): Promise<{ placeBefore: string[] } | undefined> {
-    if (place === undefined) return undefined;
-    const later = await tx.message.findMany({
-      where: { threadId: this.chat.threadId, seq: { gt: place }, id: { not: messageId } },
-      orderBy: { seq: "asc" },
-      take: LATER_MESSAGES,
-      select: { id: true },
-    });
-    // Even with nothing after it yet: a later line can have an earlier place than this write.
-    await tx.message.update({ where: { id: messageId }, data: { seq: place } });
-    return later.length ? { placeBefore: later.map(({ id }) => id) } : undefined;
-  }
-
-  private started(speaker: Speaker): void {
-    if (!this.underWay()) return;
-    this.speaking[speaker] ??= this.queue(() =>
-      bestEffort("live-voice.reserve-place", this.reserve()),
-    );
-  }
-
-  private async reserve(): Promise<number> {
-    const { prisma, actor, threadId } = this.chat;
-    const { nextMessageSeq } = await runAsTenant(actor, () =>
-      prisma.thread.update({
-        where: { id: threadId },
-        data: { nextMessageSeq: { increment: 1 } },
-        select: { nextMessageSeq: true },
-      }),
-    );
-    return nextMessageSeq - 1;
+  /** Places are taken one after another, in the order things were heard. */
+  private next(): Place {
+    const place = this.last.then(() => bestEffort("live-voice.reserve-place", this.takePlace()));
+    this.last = place;
+    return place;
   }
 }

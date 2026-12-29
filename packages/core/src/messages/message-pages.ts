@@ -1,4 +1,5 @@
 import type { MessageBlock } from "@secondfire/contracts";
+import { orderBySeq } from "../threads/secondfire-call-order.js"; // SECONDFIRE: call-order
 
 interface MessageIdentity {
   id: string;
@@ -275,19 +276,15 @@ function applyImageSkips<T extends MessageIdentity>(
   });
 }
 
-/** Union by id (incoming wins), ordered by seq; live messages without a seq stay last. */
+// SECONDFIRE: call-order
+/** Union by id (incoming wins), ordered by seq. */
 function mergeMessagesBySeq<T extends MessageIdentity>(
   current: readonly T[],
   incoming: readonly T[],
 ): T[] {
   const incomingIds = new Set(incoming.map((message) => message.id));
   const merged = [...current.filter((message) => !incomingIds.has(message.id)), ...incoming];
-  return [
-    ...merged
-      .filter((message) => typeof message.seq === "number")
-      .sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0)),
-    ...merged.filter((message) => typeof message.seq !== "number"),
-  ];
+  return orderBySeq(current, merged); // SECONDFIRE: call-order
 }
 
 function historyConnects(

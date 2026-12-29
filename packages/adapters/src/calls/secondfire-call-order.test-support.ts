@@ -7,6 +7,7 @@ interface TestCall {
   session: {
     hear(text: string): void;
     say(text: string): void;
+    toolResults: { output: string; respond: boolean }[];
     emit(event: RealtimeVoiceEvent): void;
   };
   client: WebSocket;
@@ -16,6 +17,11 @@ interface TestCall {
   finish(id: string, text: string): Promise<void>;
   runs(): Promise<unknown[]>;
   nextPlace(): Promise<number>;
+  /** The same person writes in the chat from another device. */
+  type(text: string): Promise<unknown>;
+  unread(): Promise<boolean | undefined>;
+  /** What the event of a user's message told the clients, and the position it was written at. */
+  told(text: string): Promise<{ seq?: number; placeBefore?: string[]; at: number }>;
 }
 
 const SLOW = { timeout: 10_000 };
@@ -72,9 +78,8 @@ export async function answerAfterInterruption(call: TestCall) {
   const run = await lookUp(call);
   await startTalking(call);
   call.session.hear("E quello?");
-  await placed(call, () => call.session.emit({ type: "audio", payload: "question" }));
-  await startTalking(call);
   call.session.say("Quale intendi?");
+  await startTalking(call);
   call.session.hear("Lascia stare.");
   await call.finish(run.id, "Due.");
   await hangUp(call.client);
@@ -87,6 +92,63 @@ export async function answerAfterInterruption(call: TestCall) {
   ]);
 }
 
+/** Sound held back and thrown away keeps no place for what the voice says later. */
+export async function interruptionOfHeldSound(call: TestCall) {
+  const run = await lookUp(call);
+  call.session.emit({ type: "audio", payload: "guess" });
+  await startTalking(call);
+  call.session.hear("Prima?");
+  await placed(call, () => call.session.say("Quale intendi?"));
+  await call.finish(run.id, "Due.");
+  await hangUp(call.client);
+  await chatIs(call, ["user: Nuovi lead?", "user: Prima?", "bot: Quale intendi?", "bot: Due."]);
+}
+
+/** The provider takes seconds to close a sentence, and the answer goes to the voice meanwhile. */
+export async function pauseBeforeTheTranscript(call: TestCall) {
+  const run = await lookUp(call);
+  await placed(call, () => call.session.emit({ type: "party_speaking" }));
+  await call.finish(run.id, "Due.");
+  await vi.waitFor(
+    () => expect(call.session.toolResults.some(({ respond }) => respond)).toBe(true),
+    SLOW,
+  );
+  call.session.hear("Prima?");
+  await hangUp(call.client);
+  await chatIs(call, ["user: Nuovi lead?", "user: Prima?", "bot: Due."]);
+}
+
+/** An answer written while the caller was talking was not seen by writing their words. */
+export async function unseenAnswer(call: TestCall) {
+  await answerWhileTalking(call);
+  expect(await call.unread()).toBe(true);
+}
+
+/** Words said before anything was handed over are not overtaken by written ones. */
+export async function writtenAfterSpoken(call: TestCall) {
+  await startTalking(call);
+  call.session.hear("Prima?");
+  await call.type("Scritto");
+  call.session.emit({ type: "delegation", callId: "check" });
+  await call.newestRun(1);
+  await chatIs(call, ["user: Prima?", "user: Scritto"]);
+}
+
+/** More is written during the words than an app loads at once. */
+export async function manyLinesMeanwhile(call: TestCall) {
+  const run = await lookUp(call);
+  await startTalking(call);
+  await call.finish(run.id, "Due.");
+  for (let line = 0; line < 45; line += 1) await call.type(`Riga ${line}`);
+  call.session.hear("Ci sei?");
+  await hangUp(call.client);
+  await vi.waitFor(async () => expect((await call.chat()).at(-1)).toBe("user: Riga 44"), SLOW);
+  await vi.waitFor(async () => expect(await call.chat()).toContain("user: Ci sei?"), SLOW);
+  const { seq, placeBefore, at } = await call.told("Ci sei?");
+  expect(seq).toBe(at);
+  expect(placeBefore).toHaveLength(46);
+}
+
 /** A second request is handed over after the answer to the first one was written. */
 export async function handOverAfterAnswer(call: TestCall) {
   const run = await lookUp(call);
@@ -95,7 +157,11 @@ export async function handOverAfterAnswer(call: TestCall) {
   call.session.hear("E gli ordini?");
   call.session.emit({ type: "delegation", callId: "orders" });
   await call.newestRun(2);
-  await chatIs(call, ["user: Nuovi lead?", "user: E gli ordini?", "bot: Due lead."]);
+  // Already in place as the run appears: the question, its run and its place are one write.
+  const chat = ["user: Nuovi lead?", "user: E gli ordini?", "bot: Due lead."];
+  expect(await call.chat()).toEqual(chat);
+  const { seq, at } = await call.told("E gli ordini?");
+  expect(seq).toBe(at);
 }
 
 /** The device drops after the caller spoke, and the answer arrives before it is back. */
@@ -136,5 +202,14 @@ export async function answerToToolVoiceWhileTalking(call: TestCall) {
   await call.finish(run.id, "Due.");
   call.session.hear("Ci sei?");
   await hangUp(call.client);
-  await chatIs(call, ["user: Nuovi lead?", "user: Nuovi lead?", "user: Ci sei?", "bot: Due."]);
+  // The request can show twice with these voices, with or without places; only order counts here.
+  await vi.waitFor(
+    async () =>
+      expect([...new Set(await call.chat())]).toEqual([
+        "user: Nuovi lead?",
+        "user: Ci sei?",
+        "bot: Due.",
+      ]),
+    SLOW,
+  );
 }

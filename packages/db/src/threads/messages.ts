@@ -11,6 +11,7 @@ import {
 } from "../database/transaction-retry.js";
 import type { CachedHistoryMessage } from "./history-message-cache.js";
 import { historyMessageCacheFor } from "./history-message-cache.js";
+import { callPlace } from "./secondfire-call-place.js"; // SECONDFIRE: call-order
 import { advanceSenderRead, updateMessageReads } from "./thread-reads.js";
 
 /** Find a newer message that supersedes a failed reply. Saved peer updates carry no work. */
@@ -514,8 +515,10 @@ export async function createThreadMessageInTransaction(
     options?.reserveSourceRun && input.role === "user" && input.authorUserId
       ? await advanceSenderRead(tx, input.threadId, input.authorUserId)
       : undefined;
+  const spoken = await callPlace(tx, input.threadId, input.clientNonce); // SECONDFIRE: call-order
   const thread =
     sender ??
+    spoken?.thread ?? // SECONDFIRE: call-order
     (await tx.thread.update({
       where: { id: input.threadId },
       data: { nextMessageSeq: { increment: 1 } },
@@ -534,7 +537,9 @@ export async function createThreadMessageInTransaction(
     markUnread:
       (sender?.others ?? true) &&
       (input.markUnread ?? (input.role === "bot" || input.authorUserId !== undefined)),
-    markAuthorRead: !sender && input.role === "user" && input.authorUserId !== undefined,
+    // SECONDFIRE: call-order
+    markAuthorRead:
+      !spoken?.later && !sender && input.role === "user" && input.authorUserId !== undefined,
   });
   // Kept calls never stay in the blocks clients read; they go in their own encrypted column.
   const split = splitToolHistory(input.blocks);
