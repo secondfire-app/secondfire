@@ -1,4 +1,12 @@
 import type { MessageBlock } from "@secondfire/contracts";
+// SECONDFIRE: reversing-marks
+import {
+  // SECONDFIRE: reversing-marks
+  hasReversingMarks,
+  reversingMarksWarning,
+  // SECONDFIRE: reversing-marks
+  showReversingMarks,
+} from "../secondfire-marks/reversing-marks.js";
 import { TAKEOVER_COMPUTER_PENDING_STATE } from "../threads/thread-message-updates.js";
 import { isQuestionAskBlock } from "./ask-replies.js";
 
@@ -21,7 +29,13 @@ export function chatAppAskText(block: MessageBlock, appUrl?: string): string | u
       ]
     : [];
   const note = appUrl ? `Answer in the app: ${appUrl}` : CHAT_APP_ASK_NOTE;
-  return [block.text.trim(), ...lines, note].filter(Boolean).join("\n");
+  // SECONDFIRE: reversing-marks
+  // A chat app has no user locale here, so it warns in both.
+  const warnings = hasReversingMarks([block.text, ...lines])
+    ? [reversingMarksWarning("en"), reversingMarksWarning("it")]
+    : [];
+  const read = [block.text.trim(), ...lines].map((line) => line && showReversingMarks(line));
+  return [...warnings, ...read, note].filter(Boolean).join("\n");
 }
 
 /** What a chat app adds to a request to take over the bot's computer screen. */

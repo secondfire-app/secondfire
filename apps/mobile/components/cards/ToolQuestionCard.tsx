@@ -3,6 +3,7 @@ import type { ToolAnswer } from "@secondfire/chat-ui/tool-question";
 import { useToolQuestion } from "@secondfire/chat-ui/tool-question";
 import type { MessageBlock, ToolQuestionDraft, ToolQuestionField } from "@secondfire/contracts";
 import { toolApprovalText } from "@secondfire/contracts";
+import { hasReversingMarks, showReversingMarks, showReversingMarksIn } from "@secondfire/core"; // SECONDFIRE: reversing-marks
 import { toolApprovalLabel, toolApprovalSource } from "@secondfire/i18n/approval-action";
 import { fontWeight, typeScale } from "@secondfire/ui-tokens";
 import { StyleSheet, Text, TextInput, View } from "react-native";
@@ -14,6 +15,7 @@ import { useThreadReadOnly } from "../../lib/thread/thread-read-only";
 import { NativeActionButton } from "../native/native-action-button";
 import { NativeSwitch } from "../native/native-switch";
 import { MenuPicker } from "../ui/menu-picker";
+import { ReversingMarksNotice } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 import { ThreadCard, ThreadCardActions } from "./ThreadCard";
 
 type ToolQuestionBlock = Extract<MessageBlock, { kind: "tool_question" }>;
@@ -146,7 +148,8 @@ export function ToolQuestionCard({
   const { t } = useLingui();
   const tokens = useMobileTokens();
   const readOnly = useThreadReadOnly();
-  const { question } = block;
+  // SECONDFIRE: reversing-marks
+  const question = showReversingMarksIn({ ...block.question, fields: undefined });
   const answer = useSave({
     save: (input: ToolAnswer, send) =>
       send("threads/answerToolQuestion", { ...target, messageId, ...input }),
@@ -158,6 +161,8 @@ export function ToolQuestionCard({
       <Text style={[typeScale.caption, { color: tokens.mutedForeground }]}>
         {approval ? toolApprovalSource(question.source, question.requestedBy) : question.source}
       </Text>
+      {/* SECONDFIRE: reversing-marks */}
+      <ReversingMarksNotice show={hasReversingMarks(block.question)} />
       <Text style={[typeScale.body, { color: tokens.foreground }]}>
         {approval
           ? toolApprovalText(question.message).map((part, i) =>
@@ -177,8 +182,10 @@ export function ToolQuestionCard({
             <>
               {approval.label || approval.description ? (
                 <Text style={[typeScale.secondary, { color: tokens.mutedForeground }]}>
-                  {approval.label}
-                  {approval.description ? `\n${approval.description}` : null}
+                  {/* SECONDFIRE: reversing-marks */}
+                  {showReversingMarks(approval.label ?? "")}
+                  {/* SECONDFIRE: reversing-marks */}
+                  {approval.description ? `\n${showReversingMarks(approval.description)}` : null}
                 </Text>
               ) : null}
               {approval.actions.map((option) => (
@@ -195,8 +202,17 @@ export function ToolQuestionCard({
             </>
           ) : (
             <>
-              {question.fields.map((field) => (
-                <QuestionField key={field.name} {...fieldProps(field)} />
+              {block.question.fields.map((field) => (
+                <QuestionField
+                  key={field.name}
+                  {...fieldProps(field)}
+                  // SECONDFIRE: reversing-marks
+                  field={{
+                    ...field,
+                    label: showReversingMarks(field.label),
+                    description: field.description && showReversingMarks(field.description),
+                  }}
+                />
               ))}
               <ThreadCardActions>
                 <NativeActionButton

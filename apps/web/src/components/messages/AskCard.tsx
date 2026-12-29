@@ -11,6 +11,8 @@ import {
 import {
   approvalMenuAnswers,
   askDetailIsMarkdown,
+  // SECONDFIRE: reversing-marks
+  askHasReversingMarks,
   askOptionLetter,
   askSelection,
   emailApprovalContent,
@@ -20,10 +22,14 @@ import {
   isQuestionAskBlock,
   isSecretAskBlock,
   isSettledApprovalBlock,
+  // SECONDFIRE: reversing-marks
+  readableAsk,
   receiptItems,
   resolveAskChoice,
   selectedAskActionLabel,
   settledApprovalTitle,
+  // SECONDFIRE: reversing-marks
+  showReversingMarks,
   toggleAskChoice,
 } from "@secondfire/core";
 import { allowEverySiteLabel, alwaysAllowActionLabel } from "@secondfire/i18n/approval-action";
@@ -52,7 +58,7 @@ import {
   Textarea,
 } from "@secondfire/ui-web";
 import { ArrowUp, Check, ChevronRight, MoreHorizontal, X } from "lucide-react";
-import { Suspense, useState } from "react";
+import { Suspense, useId, useState } from "react"; // SECONDFIRE: reversing-marks
 import { lazyComponent } from "../../lib/platform/preload-recovery";
 import type { RpcClient } from "../../lib/query/rpc";
 import { rpc as selectedSpaceRpc } from "../../lib/query/rpc";
@@ -67,6 +73,7 @@ import { ChatCardStatus } from "./ChatCardStatus";
 import { OptionRow } from "./OptionRow";
 import { RoutineApprovalDetail } from "./RoutineApprovalDetail";
 import { SecondfireAskDetail } from "./secondfire-ask-detail"; // SECONDFIRE: ask-card-full-text
+import { ReversingMarksNotice } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 
 const SecretAskCard = lazyComponent(() =>
   import("./SecretAskCard").then((module) => module.SecretAskCard),
@@ -218,7 +225,8 @@ export function AskCard(props: AskCardProps) {
   return isSecretAskBlock(props.block) ? (
     <ErrorBoundary fallback={<SectionLoadFailed />}>
       <Suspense fallback={<Spinner />}>
-        <SecretAskCard {...props} />
+        {/* SECONDFIRE: reversing-marks */}
+        <SecretAskCard {...props} block={readableAsk(props.block)} />
       </Suspense>
     </ErrorBoundary>
   ) : (
@@ -241,8 +249,10 @@ function PromptAskCard({
   onOpenApprovalSettings,
 }: AskCardProps) {
   // SECONDFIRE: freefall-engine
-  const summary = cardSummary(rawBlock);
-  const block = freefallPreview(rawBlock);
+  const summary = cardSummary(readableAsk(rawBlock)); // SECONDFIRE: reversing-marks
+  const block = readableAsk(freefallPreview(rawBlock)); // SECONDFIRE: reversing-marks
+  const marked = askHasReversingMarks(block); // SECONDFIRE: reversing-marks
+  const markedId = useId(); // SECONDFIRE: reversing-marks
   const { t } = useLingui();
   const [expanded, setExpanded] = useState(false);
   const email = block.emailEnvelope ? emailApprovalContent(block.detail ?? "", expanded) : null;
@@ -414,6 +424,8 @@ function PromptAskCard({
           className="flex min-h-7 max-w-lg flex-wrap items-center gap-x-2 gap-y-0.5 py-0.5 text-body-sm text-muted-foreground"
         >
           {icon}
+          {/* SECONDFIRE: reversing-marks */}
+          <ReversingMarksNotice show={marked} />
           <span className="min-w-0 break-words font-medium text-muted-foreground">{title}</span>
           <span className="shrink-0 text-muted-foreground">{statusLabel}</span>
         </div>
@@ -421,6 +433,8 @@ function PromptAskCard({
     }
     return (
       <Collapsible data-testid="settled-approval" className="max-w-lg">
+        {/* SECONDFIRE: reversing-marks */}
+        <ReversingMarksNotice show={marked} />
         <CollapsibleTrigger className="group flex min-h-7 max-w-full cursor-pointer items-center gap-2 rounded-md py-0.5 pe-1.5 text-start text-body-sm text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
           <ChevronRight
             aria-hidden
@@ -479,6 +493,8 @@ function PromptAskCard({
       size={routineUpdate ? "md" : approvalActions && !block.instructionUpdate ? "lg" : "xl"}
       className="@container"
     >
+      {/* SECONDFIRE: reversing-marks */}
+      <ReversingMarksNotice show={marked} id={markedId} />
       {/* SECONDFIRE: command-lab */}
       {block.computerProposal && !answered && !summary ? (
         <div
@@ -665,7 +681,7 @@ function PromptAskCard({
             multiple ? (
               <AskCheckbox
                 key={action.id}
-                label={action.label}
+                label={showReversingMarks(action.label)} // SECONDFIRE: reversing-marks
                 checked={(optionsClosed ? selectedIds : picked)?.includes(action.id) ?? false}
                 disabled={optionsClosed || submitting}
                 dimmed={optionsClosed && !selectedIds}
@@ -689,7 +705,7 @@ function PromptAskCard({
                 ) : action.id === AGENT_IMPORT_ASK_ACTION_ID ? (
                   <Trans>Move from another assistant</Trans>
                 ) : (
-                  action.label
+                  showReversingMarks(action.label) // SECONDFIRE: reversing-marks
                 )}
                 {selectedIds ? (
                   <span className="sr-only">
@@ -866,6 +882,7 @@ function PromptAskCard({
                   : "h-auto min-h-8 min-w-0 whitespace-normal py-1 text-start"
               }
               disabled={submitting}
+              aria-describedby={marked ? markedId : undefined} // SECONDFIRE: reversing-marks
               onClick={() =>
                 action.id === "edit" && block.instructionUpdate
                   ? setEditing(true)

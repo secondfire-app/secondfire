@@ -1,0 +1,330 @@
+// @vitest-environment jsdom
+
+import { i18n } from "@lingui/core";
+import type { ReactNode } from "react";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import type { MobileMessage } from "../api/mobile-types";
+
+const RLO = "\u202E";
+const shared = vi.hoisted(() => ({ items: [] as unknown[], sent: [] as { answer: string }[] }));
+
+vi.mock("react-native", async () => {
+  const { createElement } = await import("react");
+  const element =
+    (tag: string) =>
+    ({ children, onPress, testID }: Record<string, never>) =>
+      createElement(tag, { "data-testid": testID, onClick: onPress }, children);
+  return {
+    ActivityIndicator: () => null,
+    Alert: { alert: vi.fn() },
+    Appearance: { getColorScheme: () => "light", addChangeListener: () => ({ remove() {} }) },
+    BackHandler: { addEventListener: () => ({ remove() {} }) },
+    FlatList: ({
+      data,
+      renderItem,
+    }: {
+      data: { id: string }[];
+      renderItem: (row: { item: unknown }) => ReactNode;
+    }) =>
+      createElement(
+        "ul",
+        null,
+        data.map((item) => createElement("li", { key: item.id }, renderItem({ item }))),
+      ),
+    I18nManager: { isRTL: false },
+    Image: () => null,
+    Linking: { openURL: vi.fn() },
+    Platform: { OS: "ios", select: (options: { ios?: unknown }) => options.ios },
+    Pressable: element("div"),
+    RefreshControl: () => null,
+    ScrollView: element("section"),
+    StyleSheet: { create: <T,>(styles: T) => styles, hairlineWidth: 1 },
+    Text: element("span"),
+    TextInput: ({
+      accessibilityLabel,
+      value,
+      onChangeText,
+    }: {
+      accessibilityLabel?: string;
+      value?: string;
+      onChangeText?: (next: string) => void;
+    }) =>
+      createElement("textarea", {
+        "aria-label": accessibilityLabel,
+        value: value ?? "",
+        onChange: (event: { target: { value: string } }) => onChangeText?.(event.target.value),
+      }),
+    View: element("div"),
+    useWindowDimensions: () => ({ width: 393, height: 852, scale: 1, fontScale: 1 }),
+  };
+});
+vi.mock("react-native-reanimated", async () => {
+  const { View } = await import("react-native");
+  return {
+    default: { View },
+    useAnimatedStyle: (style: () => unknown) => style(),
+    useReducedMotion: () => true,
+    useSharedValue: (value: number) => ({ value }),
+    withTiming: (value: number) => value,
+  };
+});
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+vi.mock("react-native-webview", () => ({ WebView: () => null }));
+vi.mock("@expo/ui/community/menu", () => ({
+  MenuView: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("@secondfire/chat-ui/native", async () => {
+  const { createContext } = await import("react");
+  return {
+    MarkdownLongPressContext: createContext(undefined),
+    RemoteImagesContext: createContext(false),
+    ChatMarkdown: ({ children }: { children: string }) => <p>{children}</p>,
+    withBlockMentions: <T,>(blocks: T) => blocks,
+    useNativeLinkConfirm: () => vi.fn(),
+    useLinkFavicon: () => ({ icon: null, unusable: () => undefined }),
+    remoteImageRenders: () => false,
+    markRemoteImageLoaded: () => undefined,
+  };
+});
+vi.mock("../native/native", () => ({
+  native: {},
+  useMobileTokens: () => ({}),
+  useResolvedAppearance: () => "light",
+}));
+vi.mock("../../components/native/native-symbol", () => ({ NativeSymbol: () => null }));
+vi.mock("../../components/native/native-action-button", () => ({
+  NativeActionButton: ({
+    label,
+    onPress,
+    disabled,
+  }: {
+    label: string;
+    onPress?: () => void;
+    disabled?: boolean;
+  }) => (
+    <button type="button" onClick={onPress} disabled={disabled}>
+      {label}
+    </button>
+  ),
+}));
+vi.mock("../query/query", () => ({
+  rpcQuery: (path: string) => path,
+  refreshRpcQueries: async () => undefined,
+  useSave: ({ save }: { save: (input: never, send: unknown) => Promise<unknown> }) => ({
+    pending: false,
+    error: null,
+    run: (input: never) =>
+      void save(input, async (_: string, body: { answer: string }) => shared.sent.push(body)),
+  }),
+}));
+vi.mock("../query/screen-query", () => ({
+  useScreenQuery: (path: string) =>
+    path === "dashboard/list"
+      ? { data: { items: shared.items, pendingCount: 1 }, isPending: false, isError: false }
+      : { data: { messages: [] }, isPending: false, isError: false },
+}));
+vi.mock("../api/roster-signals", () => ({ useSpaceChanges: () => undefined }));
+vi.mock("../settings/back-to-settings", () => ({ useBackToSettings: () => undefined }));
+vi.mock("../layout/side-insets", () => ({
+  useSideInsets: () => ({ paddingLeft: 0, paddingRight: 0 }),
+}));
+vi.mock("../artifacts/artifact-open", () => ({}));
+vi.mock("../notifications/live-notifications", () => ({ resumeLiveNotifications: vi.fn() }));
+vi.mock("../api/network-cache", () => ({ clearNetworkCache: vi.fn() }));
+vi.mock("expo-clipboard", () => ({ setStringAsync: vi.fn() }));
+vi.mock("../../components/cards/AppConnectCard", () => ({ AppConnectCard: () => null }));
+vi.mock("../../components/cards/ChoiceCard", () => ({ ChoiceCard: () => null }));
+vi.mock("../../components/cards/McpApprovalCard", () => ({ McpApprovalCard: () => null }));
+vi.mock("../../components/cards/ToolQuestionCard", () => ({ ToolQuestionCard: () => null }));
+vi.mock("../../components/cards/PhoneCallCard", () => ({ PhoneCallCard: () => null }));
+vi.mock("../../components/cards/ImportSetupCard", () => ({ ImportSetupCard: () => null }));
+vi.mock("../../components/cards/ComputerCard", () => ({ ComputerCard: () => null }));
+vi.mock("../../components/cards/change-undo", () => ({
+  ChangeUndo: () => null,
+  isUndoableChange: () => false,
+}));
+vi.mock("../../components/cards/secret-ask-sheet", () => ({ SecretAskSheet: () => null }));
+vi.mock("../../components/vault/vault-tile", () => ({ VaultTile: () => null }));
+vi.mock("../../components/vault/vault-item-editor", () => ({ VaultItemEditor: () => null }));
+vi.mock("../../components/integrations/plugin-icon", () => ({ PluginIcon: () => null }));
+vi.mock("../../components/bots/bot-avatar", () => ({ BotAvatar: () => null }));
+vi.mock("../../components/thread/message-caption", () => ({ MessageCaption: () => null }));
+vi.mock("../../components/thread/routine-event-row", () => ({ RoutineEventRows: () => null }));
+vi.mock("../../components/media/audio-attachment", () => ({ AudioAttachment: () => null }));
+vi.mock("../../components/media/inline-image-attachment", () => ({
+  InlineImageAttachment: () => null,
+}));
+vi.mock("../../components/media/image-attachment-deck", () => ({
+  ImageAttachmentDeck: () => null,
+}));
+vi.mock("../pages/page-card", () => ({ PageCard: () => null }));
+vi.mock("../../components/ui/empty-state", () => ({ EmptyState: () => null }));
+vi.mock("../../components/ui/load-failure", () => ({ LoadFailure: () => null }));
+vi.mock("../../components/ui/loading-indicator", () => ({ LoadingIndicator: () => null }));
+
+import DashboardScreen from "../../app/dashboard/index";
+import { OutgoingDraftCard } from "../../components/cards/OutgoingDraftCard";
+import { AskBlock } from "../../components/thread/ask-block";
+import { MessageBubble } from "../../components/thread/message-bubble";
+
+const container = document.createElement("div");
+let root: ReturnType<typeof createRoot>;
+
+beforeAll(() => {
+  i18n.load("en", {});
+  i18n.activate("en");
+});
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  root = createRoot(container);
+});
+afterEach(() => act(() => root.unmount()));
+
+const render = (node: ReactNode) => act(async () => root.render(node));
+const notice = () => container.querySelector('[data-testid="reversing-marks-notice"]');
+/** The warning is read before what it warns about and before any button after it. */
+const warnsBefore = (text: string) => {
+  const all = container.textContent ?? "";
+  expect(notice()?.textContent).toMatch(/^Warning/);
+  expect(all).not.toContain(RLO);
+  expect(all.indexOf(notice()!.textContent!)).toBeLessThan(all.indexOf(text));
+};
+
+it("warns on the Dashboard card before its text and buttons", async () => {
+  shared.items = [
+    {
+      id: "card-1",
+      botId: "bot-1",
+      botName: "Helper",
+      title: `Send invoice ${RLO}fdp.exe?`,
+      createdAt: new Date().toISOString(),
+      trigger: "user",
+      kind: "approval",
+      messageId: "message-1",
+      seq: 1,
+      runId: "run-1",
+      canAnswer: true,
+      block: {
+        kind: "ask",
+        text: `Send invoice ${RLO}fdp.exe?`,
+        detail: "Body",
+        status: "pending",
+        approvalEffectId: "effect-1",
+        actions: [{ id: "allow", label: "Allow once" }],
+      },
+    },
+  ];
+  await render(<DashboardScreen />);
+  expect(container.textContent).toContain("Send invoice \\u{202e}fdp.exe?");
+  await act(async () =>
+    container.querySelector<HTMLElement>('[data-testid="dashboard-row-card-1"]')!.click(),
+  );
+  expect(container.textContent).toContain("\\u{202e}");
+  warnsBefore("\\u{202e}fdp.exe");
+});
+
+it.each([
+  [`Which file ${RLO}fdp.exe`, true],
+  ["\u05E9\u05DC\u05D5\u05DD\u200F \u0645\u0631\u062D\u0628\u0627\u061C", false],
+])("marks a question card only for reversing characters: %s", async (text, marked) => {
+  await render(
+    <AskBlock
+      ask={{ kind: "ask", text, status: "pending" }}
+      canAnswer
+      canDismiss
+      onAnswer={async () => undefined}
+      onDismiss={async () => undefined}
+      actionProps={{}}
+    />,
+  );
+  if (marked) warnsBefore("\\u{202e}fdp.exe");
+  else {
+    expect(notice()).toBeNull();
+    expect(container.textContent).toContain(text);
+  }
+});
+
+it("warns above an answered approval in the chat", async () => {
+  const message = {
+    id: "message-1",
+    role: "bot",
+    blocks: [
+      {
+        kind: "ask",
+        text: `Send invoice ${RLO}fdp.exe?`,
+        status: "answered",
+        answer: "allow",
+        approvalEffectId: "effect-1",
+        actions: [{ id: "allow", label: "Allow once" }],
+      },
+    ],
+  } as MobileMessage;
+  await render(
+    <MessageBubble
+      botId="bot-1"
+      bots={[]}
+      showBotSenderName={false}
+      message={message}
+      canAnswer={false}
+      canDismiss={false}
+      onAnswer={async () => undefined}
+      onOpenBot={() => undefined}
+      onOpenComputer={() => undefined}
+      onPreviewFile={() => undefined}
+      onPreviewImage={() => undefined}
+      onOpenPeerChat={() => undefined}
+      actionProps={{}}
+    />,
+  );
+  warnsBefore("\\u{202e}fdp.exe");
+});
+
+it.each([false, true])("sends a draft byte for byte, edited: %s", async (edit) => {
+  const values = {
+    kind: "email" as const,
+    to: "ab@example.com",
+    subject: `Invoice ${RLO}fdp.exe`,
+    body: `See ${RLO}txt`,
+  };
+  shared.sent = [];
+  await render(
+    <OutgoingDraftCard
+      block={{
+        kind: "ask",
+        text: "Mail",
+        status: "pending",
+        outgoingDraft: {
+          source: "Mail",
+          values,
+          keys: { to: "to", subject: "subject", body: "body" },
+        },
+      }}
+      messageId="message-1"
+      runId="run-1"
+      target={{ botId: "bot-1" }}
+      canAnswer
+    />,
+  );
+  const body = container.querySelector<HTMLTextAreaElement>('[aria-label="Message"]')!;
+  expect(body.value).toBe("See \\u{202e}txt");
+  warnsBefore("Send");
+  if (edit) {
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(
+        body,
+        `${body.value}!`,
+      );
+      body.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+  await act(async () =>
+    [...container.querySelectorAll("button")].find((b) => b.textContent === "Send")!.click(),
+  );
+  expect(JSON.parse(shared.sent[0]!.answer)).toEqual({
+    outgoingDraft: { ...values, body: edit ? `${values.body}!` : values.body },
+  });
+});

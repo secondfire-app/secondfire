@@ -3,6 +3,7 @@ import type { ToolAnswer } from "@secondfire/chat-ui/tool-question";
 import { useToolQuestion } from "@secondfire/chat-ui/tool-question";
 import type { ThreadMessage, ToolQuestionDraft, ToolQuestionField } from "@secondfire/contracts";
 import { toolApprovalText } from "@secondfire/contracts";
+import { hasReversingMarks, showReversingMarks, showReversingMarksIn } from "@secondfire/core"; // SECONDFIRE: reversing-marks
 import { toolApprovalLabel, toolApprovalSource } from "@secondfire/i18n/approval-action";
 import {
   Button,
@@ -20,6 +21,7 @@ import { errorText } from "../../lib/query/user-error";
 import { Notice } from "../Notice";
 import { ChatCard, ChatCardActions, ChatCardHeader } from "./ChatCard";
 import { ChatCardStatus } from "./ChatCardStatus";
+import { ReversingMarksNotice } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 
 type ToolQuestionBlock = Extract<ThreadMessage["blocks"][number], { kind: "tool_question" }>;
 
@@ -121,7 +123,8 @@ export function ToolQuestionCard({
   canAnswer: boolean;
 }) {
   const { t } = useLingui();
-  const { question } = block;
+  // SECONDFIRE: reversing-marks
+  const question = showReversingMarksIn({ ...block.question, fields: undefined });
   const answer = useSave({
     save: (input: ToolAnswer, rpc) =>
       rpc.threads.answerToolQuestion({ ...target, messageId, ...input }),
@@ -136,6 +139,8 @@ export function ToolQuestionCard({
         }
         className="font-normal"
       />
+      {/* SECONDFIRE: reversing-marks */}
+      <ReversingMarksNotice show={hasReversingMarks(block.question)} />
       <p className="mt-1 whitespace-pre-wrap break-words text-body-lg leading-[1.5] text-foreground">
         {approval
           ? toolApprovalText(question.message).map((part, i) =>
@@ -155,8 +160,10 @@ export function ToolQuestionCard({
             <div className="mt-3 flex flex-col gap-2">
               {approval.label || approval.description ? (
                 <div className="break-words text-body text-muted-foreground">
-                  {approval.label}
-                  {approval.description ? <p>{approval.description}</p> : null}
+                  {/* SECONDFIRE: reversing-marks */}
+                  {showReversingMarks(approval.label ?? "")}
+                  {/* SECONDFIRE: reversing-marks */}
+                  {approval.description ? <p>{showReversingMarks(approval.description)}</p> : null}
                 </div>
               ) : null}
               {approval.actions.map((option) => (
@@ -180,8 +187,17 @@ export function ToolQuestionCard({
                 accept();
               }}
             >
-              {question.fields.map((field) => (
-                <QuestionField key={field.name} {...fieldProps(field)} />
+              {block.question.fields.map((field) => (
+                <QuestionField
+                  key={field.name}
+                  {...fieldProps(field)}
+                  // SECONDFIRE: reversing-marks
+                  field={{
+                    ...field,
+                    label: showReversingMarks(field.label),
+                    description: field.description && showReversingMarks(field.description),
+                  }}
+                />
               ))}
               <ChatCardActions className="mt-0">
                 <Button type="submit" disabled={answer.pending}>

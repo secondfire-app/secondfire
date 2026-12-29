@@ -5,6 +5,7 @@ import type {
   ComputerProposalAnswer,
   ComputerStatus,
 } from "@secondfire/contracts";
+import { hasReversingMarks, showReversingMarksIn } from "@secondfire/core"; // SECONDFIRE: reversing-marks
 import {
   cardSummary,
   freefallAlwaysLabel,
@@ -16,6 +17,7 @@ import { bestEffort } from "@secondfire/logging/best-effort";
 import { Button } from "@secondfire/ui-web";
 import { Check, ChevronDown, ChevronUp, Square } from "lucide-react";
 import { useState } from "react";
+import { ReversingMarksNotice } from "../../../components/messages/secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 import { Notice } from "../../../components/Notice";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
@@ -100,7 +102,7 @@ export function SecondfireProposalPanel({
 }) {
   const engine = useEngineCard(computer, botId, freefallMessages);
   const inControl = engine.blocked;
-  const summary = cardSummary(engine.proposal);
+  const summary = cardSummary(showReversingMarksIn(engine.proposal)); // SECONDFIRE: reversing-marks
   const allowed = !computerOpen && !inControl;
   const {
     session: current,
@@ -128,6 +130,7 @@ export function SecondfireProposalPanel({
       </div>
     );
   if (!liveProposal && !stopped) return null;
+  const shown = showReversingMarksIn(liveProposal); // SECONDFIRE: reversing-marks
 
   const submit = (choice: ComputerProposalAnswer) => {
     if (!liveProposal || !onAnswerProposal || current.inFlight !== null) return;
@@ -142,19 +145,19 @@ export function SecondfireProposalPanel({
       className="mt-2 flex flex-col gap-2 rounded-[14px] border border-sidebar-border px-3 py-2.5"
     >
       <div role="status" className="min-w-0">
+        {/* SECONDFIRE: reversing-marks */}
+        <ReversingMarksNotice show={hasReversingMarks(shown)} />
         {liveProposal && summary ? (
           <SecondfireCardSummary summary={summary} />
         ) : liveProposal ? (
           <>
             <div className="text-label font-medium text-muted-foreground">{t`Proposed action`}</div>
-            <div className="break-words text-body font-medium text-foreground">
-              {liveProposal.text}
-            </div>
-            {liveProposal.detail ? (
+            <div className="break-words text-body font-medium text-foreground">{shown?.text}</div>
+            {liveProposal && shown?.detail ? (
               <SecondfireProposalDetail
                 key={liveProposal.approvalEffectId}
-                detail={liveProposal.detail}
-                detailFormat={liveProposal.detailFormat}
+                detail={shown.detail}
+                detailFormat={shown.detailFormat}
               />
             ) : null}
           </>
@@ -189,7 +192,7 @@ export function SecondfireProposalPanel({
               disabled={current.inFlight !== null}
               onClick={() => submit("ten_minutes")}
             >
-              {temporaryLabel(liveProposal.temporaryTarget)}
+              {temporaryLabel(shown?.temporaryTarget ?? "")}
             </Button>
           ) : null}
           {!summary && liveProposal.allowAlways ? (
@@ -201,7 +204,7 @@ export function SecondfireProposalPanel({
               disabled={current.inFlight !== null}
               onClick={() => submit("always")}
             >
-              {freefallAlwaysLabel(liveProposal.site)}
+              {freefallAlwaysLabel(shown?.site)}
             </Button>
           ) : null}
           <Button

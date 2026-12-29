@@ -5,6 +5,7 @@ import {
   outgoingDraftAnswer,
   outgoingDraftPresentation,
 } from "@secondfire/contracts";
+import { editedWithMarks, hasReversingMarks, showReversingMarks } from "@secondfire/core"; // SECONDFIRE: reversing-marks
 import {
   Button,
   buttonVariants,
@@ -26,6 +27,7 @@ import { errorText } from "../../lib/query/user-error";
 import { Notice } from "../Notice";
 import { ChatCard, ChatCardActions, ChatCardHeader } from "./ChatCard";
 import { ChatCardStatus } from "./ChatCardStatus";
+import { ReversingMarksNotice } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 
 export function OutgoingDraftCard({
   block,
@@ -39,6 +41,7 @@ export function OutgoingDraftCard({
   const draft = block.outgoingDraft!;
   const { t } = useLingui();
   const id = useId();
+  const source = showReversingMarks(draft.source); // SECONDFIRE: reversing-marks
   const [values, setValues] = useState(draft.values);
   const answer = useSave({ save: onAnswer });
   const { status, open, shown, isEmail, isPost, isReply, showCc, showBcc, hasAlways } =
@@ -50,6 +53,9 @@ export function OutgoingDraftCard({
       !answer.pending && !answer.error ? answer.input : undefined,
     );
   const valid = isValidOutgoingDraftValues(draft, values);
+  // SECONDFIRE: reversing-marks
+  const marked = hasReversingMarks([open ? values : shown, block.detail, draft.source]);
+  const read = showReversingMarks; // SECONDFIRE: reversing-marks
   const toLabel = t`To`;
   const Icon = isEmail ? Mail : isPost ? Globe : MessageSquare;
   const [copying, setCopying] = useState(false);
@@ -75,9 +81,11 @@ export function OutgoingDraftCard({
 
   return (
     <ChatCard data-testid="outgoing-draft-card" size={isEmail ? "lg" : "xl"}>
+      {/* SECONDFIRE: reversing-marks */}
+      <ReversingMarksNotice show={marked} id={`${id}-marks`} />
       <ChatCardHeader
         icon={<Icon aria-hidden="true" className="size-4 shrink-0" />}
-        label={isReply ? t`${draft.source} reply` : t`${draft.source} draft`}
+        label={isReply ? t`${source} reply` : t`${source} draft`} // SECONDFIRE: reversing-marks
         action={
           isPost && draft.replyLink ? (
             <a
@@ -118,7 +126,8 @@ export function OutgoingDraftCard({
       />
       {open && block.detail ? (
         <p className="mt-3 whitespace-pre-wrap break-words border-s-2 border-warning ps-3 text-body-sm">
-          {block.detail}
+          {/* SECONDFIRE: reversing-marks */}
+          {read(block.detail)}
         </p>
       ) : null}
       <fieldset disabled={answer.pending} className="mt-3 min-w-0">
@@ -128,11 +137,20 @@ export function OutgoingDraftCard({
               aria-label={t`Subject`}
               placeholder={t`Subject`}
               className={`${inlineField} mb-1 font-semibold text-heading3 md:text-heading3`}
-              value={values.subject}
-              onChange={(event) => setValues({ ...values, subject: event.target.value })}
+              value={read(values.subject)} // SECONDFIRE: reversing-marks
+              onChange={(event) =>
+                // SECONDFIRE: reversing-marks
+                setValues({
+                  ...values,
+                  subject: editedWithMarks(values.subject, event.target.value),
+                })
+              }
             />
           ) : shown.subject ? (
-            <p className="mb-1 break-words py-1 text-body-lg font-semibold">{shown.subject}</p>
+            <p className="mb-1 break-words py-1 text-body-lg font-semibold">
+              {/* SECONDFIRE: reversing-marks */}
+              {read(shown.subject)}
+            </p>
           ) : null
         ) : null}
         {shown.kind === "post" || values.kind === "post" ? null : (
@@ -156,11 +174,17 @@ export function OutgoingDraftCard({
                   spellCheck={false}
                   autoCapitalize="none"
                   className={`${inlineField} min-h-0 resize-none break-all`}
-                  value={values.to}
-                  onChange={(event) => setValues({ ...values, to: event.target.value })}
+                  value={read(values.to)} // SECONDFIRE: reversing-marks
+                  onChange={(event) =>
+                    // SECONDFIRE: reversing-marks
+                    setValues({ ...values, to: editedWithMarks(values.to, event.target.value) })
+                  }
                 />
               ) : (
-                <p className="min-w-0 break-all text-body">{shown.to}</p>
+                <p className="min-w-0 break-all text-body">
+                  {/* SECONDFIRE: reversing-marks */}
+                  {read(shown.to)}
+                </p>
               )}
             </div>
             {showCc && shown.kind === "email" && values.kind === "email" ? (
@@ -185,11 +209,20 @@ export function OutgoingDraftCard({
                     spellCheck={false}
                     autoCapitalize="none"
                     className={`${inlineField} min-h-0 resize-none break-all`}
-                    value={values.cc ?? ""}
-                    onChange={(event) => setValues({ ...values, cc: event.target.value })}
+                    value={read(values.cc ?? "")} // SECONDFIRE: reversing-marks
+                    onChange={(event) =>
+                      // SECONDFIRE: reversing-marks
+                      setValues({
+                        ...values,
+                        cc: editedWithMarks(values.cc ?? "", event.target.value),
+                      })
+                    }
                   />
                 ) : (
-                  <p className="min-w-0 break-all text-body">{shown.cc}</p>
+                  <p className="min-w-0 break-all text-body">
+                    {/* SECONDFIRE: reversing-marks */}
+                    {read(shown.cc ?? "")}
+                  </p>
                 )}
               </div>
             ) : null}
@@ -215,11 +248,20 @@ export function OutgoingDraftCard({
                     spellCheck={false}
                     autoCapitalize="none"
                     className={`${inlineField} min-h-0 resize-none break-all`}
-                    value={values.bcc ?? ""}
-                    onChange={(event) => setValues({ ...values, bcc: event.target.value })}
+                    value={read(values.bcc ?? "")} // SECONDFIRE: reversing-marks
+                    onChange={(event) =>
+                      // SECONDFIRE: reversing-marks
+                      setValues({
+                        ...values,
+                        bcc: editedWithMarks(values.bcc ?? "", event.target.value),
+                      })
+                    }
                   />
                 ) : (
-                  <p className="min-w-0 break-all text-body">{shown.bcc}</p>
+                  <p className="min-w-0 break-all text-body">
+                    {/* SECONDFIRE: reversing-marks */}
+                    {read(shown.bcc ?? "")}
+                  </p>
                 )}
               </div>
             ) : null}
@@ -232,12 +274,16 @@ export function OutgoingDraftCard({
               placeholder={t`Message`}
               rows={isPost ? 1 : 3}
               className={`${inlineField} ${isPost ? "field-sizing-content min-h-6" : "min-h-20"} resize-none leading-relaxed`}
-              value={values.body}
-              onChange={(event) => setValues({ ...values, body: event.target.value })}
+              value={read(values.body)} // SECONDFIRE: reversing-marks
+              onChange={(event) =>
+                // SECONDFIRE: reversing-marks
+                setValues({ ...values, body: editedWithMarks(values.body, event.target.value) })
+              }
             />
           ) : (
             <p className="whitespace-pre-wrap break-words text-body leading-relaxed">
-              {shown.body}
+              {/* SECONDFIRE: reversing-marks */}
+              {read(shown.body)}
             </p>
           )}
         </div>
@@ -247,6 +293,7 @@ export function OutgoingDraftCard({
           <Button
             type="button"
             disabled={answer.pending || !valid}
+            aria-describedby={marked ? `${id}-marks` : undefined} // SECONDFIRE: reversing-marks
             onClick={() => answer.run(outgoingDraftAnswer(values))}
           >
             {isPost ? <Trans>Post</Trans> : <Trans>Send</Trans>}

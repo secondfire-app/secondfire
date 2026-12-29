@@ -14,6 +14,8 @@ import {
   newestMessageSeq,
   productTextLines,
   replyAttachment,
+  // SECONDFIRE: reversing-marks
+  showReversingMarks,
   userVisibleMessages,
   withLiveStreamingProgress,
 } from "@secondfire/core";
@@ -39,7 +41,9 @@ function miniRow(message: ThreadMessage, userId: string): Row | undefined {
       (block.kind === "progress" && !block.activity) ||
       (block.kind === "ask" && isQuestionAskBlock(block))
     ) {
-      if (block.text) lines.push(block.text);
+      // SECONDFIRE: reversing-marks
+      if (block.text)
+        lines.push(block.kind === "ask" ? showReversingMarks(block.text) : block.text);
     } else if (block.kind === "feedback_receipt") {
       lines.push(block.description);
     } else if (block.kind === "products") {

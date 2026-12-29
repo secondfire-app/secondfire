@@ -9,7 +9,13 @@ import type {
 } from "@secondfire/adapter-kit";
 import { pushReceiptJob } from "@secondfire/adapter-kit";
 import { chatAlertNeedsAttention } from "@secondfire/contracts";
-import { ResponseTooLargeError, readResponseWithin, settleWithTimeout } from "@secondfire/core";
+import {
+  ResponseTooLargeError,
+  readResponseWithin,
+  settleWithTimeout,
+  // SECONDFIRE: reversing-marks
+  showReversingMarks,
+} from "@secondfire/core";
 import { bestEffort, getLogger } from "@secondfire/logging";
 import type { IncomingCallPush, VoipPushProvider } from "../calls/apns-voip.js";
 import { combineSignals } from "../integrations/connector-safety.js";
@@ -243,7 +249,12 @@ export class ExpoPushProvider implements NotificationProvider {
   }
 
   async send(message: NotificationMessage, context: AdapterContext): Promise<void> {
-    await this.deliver(message, context);
+    // SECONDFIRE: reversing-marks
+    const { title, body } = message;
+    await this.deliver(
+      { ...message, title: showReversingMarks(title), body: showReversingMarks(body) },
+      context,
+    );
   }
 
   async incomingCall(userId: string, call: IncomingCallPush): Promise<void> {

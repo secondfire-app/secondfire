@@ -6,11 +6,17 @@ import type {
   LoginFieldInput,
 } from "@secondfire/contracts";
 import {
+  // SECONDFIRE: reversing-marks
+  askHasReversingMarks,
   dashboardMessagePlainText,
   dashboardThreadTarget,
   formatDashboardCardAge,
   isApprovalAskBlock,
   nextDashboardCardId,
+  // SECONDFIRE: reversing-marks
+  readableAsk,
+  // SECONDFIRE: reversing-marks
+  showReversingMarks,
 } from "@secondfire/core";
 import { dashboardKindLabel, dashboardTriggerLabel } from "@secondfire/i18n/workspace-apps";
 import { mobileRadius, typeScale } from "@secondfire/ui-tokens";
@@ -34,6 +40,7 @@ import { AskTitle } from "../../components/cards/AskTitle";
 import { ChoiceCard } from "../../components/cards/ChoiceCard";
 import { McpApprovalCard } from "../../components/cards/McpApprovalCard";
 import { OutgoingDraftCard } from "../../components/cards/OutgoingDraftCard";
+import { ReversingMarksNotice } from "../../components/cards/secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 import { ThreadCard } from "../../components/cards/ThreadCard";
 import { ToolQuestionCard } from "../../components/cards/ToolQuestionCard";
 import { AskBlock } from "../../components/thread/ask-block";
@@ -217,7 +224,8 @@ export default function DashboardScreen() {
                 </Text>
               </View>
               <Text numberOfLines={2} style={[styles.rowTitle, { color: tokens.foreground }]}>
-                {item.title}
+                {/* SECONDFIRE: reversing-marks */}
+                {showReversingMarks(item.title)}
               </Text>
               <Text style={[styles.meta, { color: tokens.mutedForeground }]}>
                 {dashboardTriggerLabel(item.trigger)} / {dashboardKindLabel(item.kind)}
@@ -423,7 +431,8 @@ function MobileDashboardCard({
   onDone: () => Promise<void>;
 }) {
   const tokens = useMobileTokens();
-  const { block, botId, threadId, messageId, runId, canAnswer } = item;
+  const { botId, threadId, messageId, runId, canAnswer } = item;
+  const block = readableAsk(item.block); // SECONDFIRE: reversing-marks
 
   if (block.kind === "choice") {
     return <ChoiceCard botId={botId} block={block} onDismissed={() => void onDone()} />;
@@ -468,6 +477,8 @@ function MobileDashboardCard({
   }
   return (
     <ThreadCard testID="dashboard-ask-card" sizing="thread" gap={10}>
+      {/* SECONDFIRE: reversing-marks */}
+      <ReversingMarksNotice show={askHasReversingMarks(block)} />
       <AskTitle
         block={block}
         muted={block.status === "answered"}

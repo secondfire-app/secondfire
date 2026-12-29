@@ -7,6 +7,8 @@ import {
   askSelection,
   inlineCustomAskAnswer,
   resolveAskChoice,
+  // SECONDFIRE: reversing-marks
+  showReversingMarks,
   toggleAskChoice,
 } from "@secondfire/core";
 import { routineApprovalActionLabel } from "@secondfire/i18n/routine-approval";
@@ -192,7 +194,7 @@ export function AskActions({
             <AskOptionRow
               key={action.id}
               letter={multiple ? undefined : askOptionLetter(actions.indexOf(action))}
-              label={label}
+              label={showReversingMarks(label)} // SECONDFIRE: reversing-marks
               selected={chosen}
               muted={Boolean(disabled && !chosen)}
               dimmed={Boolean(inactive && !chosen && pendingAction !== action.id)}

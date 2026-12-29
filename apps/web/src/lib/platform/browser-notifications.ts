@@ -5,6 +5,8 @@ import {
   messageUnreadFor,
   payloadAuthor,
   plainTextFromMarkdown,
+  // SECONDFIRE: reversing-marks
+  showReversingMarks,
   TAKEOVER_COMPUTER_PENDING_STATE,
 } from "@secondfire/core";
 import { i18n } from "../locale/i18n";
@@ -115,7 +117,7 @@ export function browserNotificationMessage(
       .filter(Boolean)
       .join("\n")
       .trim();
-    const text = body || i18n._({ id: "Message", message: "Message" });
+    const text = showReversingMarks(body) || i18n._({ id: "Message", message: "Message" }); // SECONDFIRE: reversing-marks
     // Another member's message says who wrote it, as their push does.
     const author = event.payload.role === "user" ? payloadAuthor(event.payload).author : undefined;
     return { title: name, body: author ? `${author.name}: ${text}` : text };

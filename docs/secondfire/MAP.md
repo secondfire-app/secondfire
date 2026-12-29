@@ -66,7 +66,7 @@ The v0.44 command gate uses the upstream command classifier, site rules and away
 
 ## Features
 
-- Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
+- Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change), [reversing-marks](#reversing-marks--invisible-characters-that-reverse-text).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat), [interrupted-actions](#interrupted-actions--no-second-send-after-a-crash).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [look](#look--new-look-and-home), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text), [routine-menu](#routine-menu--steady-trigger-menu).
 - Upkeep: [install](#install--install-and-services), [transfer](#transfer--moving-spaces-between-installs), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [nightly-database](#nightly-database--every-database-suite-at-night), [map](#map--map-and-check), [exceptions](#exceptions).
@@ -3022,6 +3022,37 @@ On web and Electron desktop, question card details, settled approval details, an
 ### Upstream hooks
 
 - `apps/web/src/components/messages/AskCard.tsx` — Renders question details, settled approval details, and collapsible site request details via `SecondfireAskDetail`.
+
+## `reversing-marks` — Invisible characters that reverse text
+
+U+202A–U+202E and U+2066–U+2069 draw the letters after them backwards, so a recipient, subject or file name can read as something else. Wherever a person reads a request before answering it, those characters show as `\u{202e}`-style codes, with a short warning in Italian or English above the text and the buttons. Ordinary Hebrew and Arabic, including U+200E, U+200F and U+061C, stay as written and raise no warning. Display only: stored blocks, drafts, approval matching and the email sent keep their bytes. A draft field shows the code too, and turns it back into the character when edited.
+
+Covered on web and Electron: chat card (pending and answered), secret and question cards, draft card, Dashboard list and detail, computer command previews, Point and Ask, MCP and tool questions, browser and desktop notifications, the floating mini chat, and Home with its mail files in the new look. On the phone: chat cards, answered rows, draft card, login and question cards, Dashboard list and card, MCP and tool questions. On the server: phone and desktop push, and chat apps, which warn in both languages.
+
+Left out: ordinary chat messages and copied or exported text, which are not requests; sidebar previews; voice, which asks to approve on screen; desktop device and app permission dialogs, which show host names and local app names; the MCP client consent page, whose client name is a parsed URL host; app connection cards, whose names come from the connector catalog.
+
+**Activation and migrations.** Always on. No setting, no migration, no native module.
+
+**Tests.** `pnpm exec vitest run packages/core/src/secondfire-marks apps/web/src/components/messages/secondfire-marks.test.tsx apps/mobile/lib/cards/secondfire-marks.test.tsx`.
+
+### Secondfire files
+
+- `packages/core/src/secondfire-marks/reversing-marks.ts`
+- `packages/core/src/secondfire-marks/reversing-marks.test.ts`
+- `apps/web/src/components/messages/secondfire-marks.test.tsx`
+- `apps/mobile/lib/cards/secondfire-marks.test.tsx`
+- `apps/web/src/components/messages/secondfire-marks-notice.tsx`
+- `apps/mobile/components/cards/secondfire-marks-notice.tsx`
+
+### Upstream hooks
+
+- `packages/core/src/index.ts` — Exports the display helpers.
+- `packages/core/src/asks/chat-app-asks.ts` — Marks and warns in chat apps.
+- `packages/adapters/src/notifications/expo-push.ts` — Marks push titles and bodies.
+- `apps/desktop/src/main/mini-chat/transcript.ts` — Marks questions in the mini chat.
+- `apps/web/src/components/messages/AskCard.tsx`, `OutgoingDraftCard.tsx` and `ToolQuestionCard.tsx` — Display copies and warning.
+- `apps/web/src/pages/space/Dashboard.tsx`, `apps/web/src/lib/platform/browser-notifications.ts`, `apps/web/src/pages/shell/chat/message-cards.tsx` and `apps/web/src/pages/shell/point-ask/point-live.tsx` — Same, for lists, alerts, MCP and Point and Ask.
+- `apps/mobile/app/dashboard/index.tsx`, `apps/mobile/components/thread/message-bubble.tsx` and `ask-block.tsx`, and `apps/mobile/components/cards/AskActions.tsx`, `McpApprovalCard.tsx`, `OutgoingDraftCard.tsx` and `ToolQuestionCard.tsx` — Same, on the phone.
 
 ## `routine-menu` — Steady trigger menu
 
