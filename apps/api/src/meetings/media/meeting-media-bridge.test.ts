@@ -34,8 +34,12 @@ describe("meeting media bridge", () => {
     expect(page.headers.get("referrer-policy")).toBe("no-referrer");
     // Recall delivers meeting audio to getUserMedia through a blob: worker.
     expect(page.headers.get("content-security-policy")).toContain("worker-src 'self' blob:;");
+    expect(page.headers.get("content-security-policy")).toContain("font-src 'self';");
     // SECONDFIRE: brand
     expect(await page.text()).toContain('alt="Secondfire"');
+    const font = await app.request(`${MEETING_MEDIA_PATH}/font.woff`);
+    expect(font.status).toBe(200);
+    expect(font.headers.get("content-type")).toBe("font/woff");
     expect(await (await session()).json()).toEqual({ botName: "Atlas", voice: true });
 
     const response = await turn();

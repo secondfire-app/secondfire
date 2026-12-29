@@ -42,6 +42,7 @@ export function useModelConnectionForm({
   const { t } = useLingui();
   const [provider, setProvider] = useState("");
   const [modelId, setModelId] = useState("");
+  const [pickedId, setPickedId] = useState<string>(); // SECONDFIRE: chatgpt-app-access
   const modelIdRef = useRef(modelId);
   // The server URL the user chose to type a model id for, so found models are not offered there.
   const [typingAt, setTypingAt] = useState<string | null>(null);
@@ -136,6 +137,7 @@ export function useModelConnectionForm({
     setProvider(nextProvider);
     setPresetBaseUrl(nextPresetBaseUrl);
     setModelId(nextModelId);
+    setPickedId(undefined); // SECONDFIRE: chatgpt-app-access
     setTypingAt(null);
     applyFields(fields);
     setApiKey("");
@@ -235,6 +237,9 @@ export function useModelConnectionForm({
     selected,
     setError,
     setModelId,
+    // SECONDFIRE: chatgpt-app-access
+    modelPicked: Boolean(pickedId && pickedId === selected?.id),
+    setPickedId,
     setProvider,
     updateApiKey,
     updateApiProtocol,

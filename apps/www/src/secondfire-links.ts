@@ -1,16 +1,16 @@
-import type { HomeCopy } from "./i18n/home.js";
-import { CHANGELOG_PATH, SITE_NAME, SITE_URL } from "./site.js";
+import type { SiteCopy } from "./i18n/site.js";
+import { CHANGELOG_PATH, SITE_NAME } from "./site.js";
 
 // Keep this module usable from the edge handler without loading Astro or the marketing checkout.
 export const showUpstreamProject = SITE_NAME !== "Secondfire";
 export const supportPath = "/docs/troubleshooting/";
-export const desktopGuide = "/docs/desktop-app/";
-export const mobileGuide = "/docs/mobile-app/";
+const desktopGuide = "/docs/desktop-app/";
+const mobileGuide = "/docs/mobile-app/";
 
 type Link = { label: string; href: string; external?: boolean };
 type Section = { heading: string; links: Link[] };
 
-export function secondfireNavigation(nav: HomeCopy["nav"]): Link[] {
+export function secondfireNavigation(nav: SiteCopy["nav"]): Link[] {
   return [
     { label: nav.docs, href: "/docs/" },
     { label: nav.integrations, href: "/docs/integrations/" },
@@ -18,7 +18,7 @@ export function secondfireNavigation(nav: HomeCopy["nav"]): Link[] {
 }
 
 /** Link only to pages shipped with the public site. */
-function publishedSections(copy: HomeCopy): Section[] {
+function publishedSections(copy: SiteCopy): Section[] {
   const labels = copy.footer.links;
   return [
     {
@@ -28,9 +28,9 @@ function publishedSections(copy: HomeCopy): Section[] {
     {
       heading: labels.resources,
       links: [
-        { label: copy.selfHost.heading, href: "/docs/self-host/" },
-        { label: copy.platforms.desktop, href: desktopGuide },
-        { label: copy.platforms.mobile, href: mobileGuide },
+        { label: labels.selfHosted, href: "/docs/self-host/" },
+        { label: "Mac, Windows, Linux", href: desktopGuide },
+        { label: "iOS, Android", href: mobileGuide },
       ],
     },
     {
@@ -43,17 +43,6 @@ function publishedSections(copy: HomeCopy): Section[] {
   ];
 }
 
-export function secondfireFooter(copy: HomeCopy) {
+export function secondfireFooter(copy: SiteCopy) {
   return publishedSections(copy).map((section) => [section]);
-}
-
-export function secondfireSiteIndex(copy: HomeCopy) {
-  const links = publishedSections(copy).flatMap((section) => section.links);
-  return `
-
-## Site index
-
-- [Agent instructions](${SITE_URL}/llms.txt)
-${links.map(({ label, href }) => `- [${label}](${SITE_URL}${href})`).join("\n")}
-`;
 }

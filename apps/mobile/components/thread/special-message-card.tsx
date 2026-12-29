@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { ChatMarkdown, useNativeLinkConfirm } from "@secondfire/chat-ui/native";
-import type { MessageBlock } from "@secondfire/contracts";
+import type { MessageBlock, RpcInput } from "@secondfire/contracts";
 import {
   cloudAgentHttpsUrl,
   helperCardState,
@@ -57,7 +57,7 @@ type SpecialMessageCardProps = {
   onHelperToggle?: MessageRowActions["helperToggle"];
   userBubble?: UserBubble;
   /** A background helper's card: the bot chat and card message that Stop names. */
-  stopHelper?: { botId: string; messageId: string };
+  stopHelper?: RpcInput<"threads/stopHelper">;
 };
 
 function HelperMessageCard({

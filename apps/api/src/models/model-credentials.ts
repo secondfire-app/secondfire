@@ -13,7 +13,6 @@ import {
   daybreakForConnect,
   defaultCatalogModelId,
   enabledOpenAiCompatibleModelIds,
-  isChatGptSignInProvider, // SECONDFIRE: chatgpt-app-access
   keptModelSettings,
   listPiCatalog,
   liveCatalogEntry,
@@ -27,7 +26,8 @@ import {
   providerCatalogCache,
   readModelCredential,
   releaseRoutineBackoffs,
-  resolveCodexOAuthDefaultModel,
+  // SECONDFIRE: chatgpt-app-access
+  // Account model resolution lives in signInModel.
   updateStoredModelSecret,
   validateModelAuthAvailability,
   verifyCatalogProviderApiKey,
@@ -76,6 +76,7 @@ import { assertNoDanglingModelPins } from "../bots/model-pins.js";
 import { mayUsePrivateEndpoint } from "../integrations/mcp-servers.js";
 import { assertNewModel } from "../models/secondfire-openai-retirement.js"; // SECONDFIRE: model-catalog
 import type { RouterDeps } from "../router.js";
+import { signInModel } from "./secondfire-model-renewal.js"; // SECONDFIRE: chatgpt-app-access
 
 export function prepareAllowedThinkingLevels(
   deps: RouterDeps,
@@ -148,6 +149,7 @@ type ModelCredentialInput = {
   plaintext: string;
   label?: string;
   modelId?: string;
+  modelPicked?: boolean; // SECONDFIRE: chatgpt-app-access
   thinkingLevel?: string | null;
   /** False keeps the current main model. */
   makeDefault?: boolean;
@@ -172,18 +174,21 @@ export async function prepareModelCredential(
   const parsedSecret = parseModelSecret(input.plaintext);
   const requestedModelId = usableModelId(input.modelId);
   assertNewModel(input.provider, requestedModelId); // SECONDFIRE: model-catalog
-  const resolvedCodexModelId =
-    isChatGptSignInProvider(input.provider) && parsedSecret.kind === "oauth" // SECONDFIRE: chatgpt-app-access
-      ? await resolveCodexOAuthDefaultModel(
-          codexCatalog,
-          actor.userId,
-          parsedSecret,
-          requestedModelId,
-        )
-      : requestedModelId;
-  const authError = resolvedCodexModelId
-    ? validateModelAuthAvailability(input.provider, resolvedCodexModelId, input.plaintext)
-    : undefined;
+  // SECONDFIRE: chatgpt-app-access
+  const signIn = await signInModel(
+    deps,
+    actor,
+    input,
+    codexCatalog,
+    parsedSecret,
+    requestedModelId,
+  );
+  const resolvedCodexModelId = signIn.modelId;
+  assertNewModel(input.provider, resolvedCodexModelId); // SECONDFIRE: model-catalog
+  const authError =
+    resolvedCodexModelId && !signIn.unavailable // SECONDFIRE: chatgpt-app-access
+      ? validateModelAuthAvailability(input.provider, resolvedCodexModelId, input.plaintext)
+      : undefined;
   // The backend's live catalog can clear a static OAuth exclusion for the
   // account this credential signs into (e.g. Codex Spark on ChatGPT plans).
   if (
@@ -216,7 +221,7 @@ export async function prepareModelCredential(
     userId: actor.userId,
     signal: input.signal ?? new AbortController().signal,
   });
-  return { stored, defaultModel, allowedThinking };
+  return { stored, defaultModel, allowedThinking, signIn }; // SECONDFIRE: chatgpt-app-access
 }
 
 /** Create-only: null when the provider is already connected. */
@@ -336,6 +341,7 @@ async function writeModelCredential(
   // Only an explicit main-model connect changes a role, unless refreshing a CLI connection
   // that already runs chat and whose previous model is no longer offered.
   const becomesMain =
+    !prepared.signIn.renewal && // SECONDFIRE: chatgpt-app-access
     (input.makeDefault !== false || repairingDroppedCliMain) &&
     Boolean(defaultModel) &&
     (!input.keepExistingDefault || !mainRole.primary || repairingDroppedCliMain);
@@ -355,7 +361,8 @@ async function writeModelCredential(
   // The connection's own model; a save for another purpose keeps the one running chat.
   // For CLI refreshes that keep the active main model, still sync the preference so a retired
   // earlier model is never left stored on the connection.
-  if (becomesMain || !runsMain) {
+  if (!prepared.signIn.renewal && (becomesMain || !runsMain)) {
+    // SECONDFIRE: chatgpt-app-access
     await saveModelPreference(tx, actor, credential.id, defaultModel, ownThinking);
   } else if (savedSecret.kind === "cli" && mainRole.primary) {
     await saveModelPreference(
@@ -403,7 +410,9 @@ export async function persistModelCredential(
       ),
     ),
   );
-  return modelCredentialDto(cred, input.plaintext);
+  // SECONDFIRE: chatgpt-app-access
+  const result = modelCredentialDto(cred, input.plaintext);
+  return prepared.signIn.unavailable ? { ...result, signInModelUnavailable: true } : result;
 }
 
 /** One model's settings on one of the member's connections. */

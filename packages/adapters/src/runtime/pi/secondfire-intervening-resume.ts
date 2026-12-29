@@ -1,6 +1,7 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { Message } from "@earendil-works/pi-ai";
 import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import { resumedRequestNote } from "../runtime.prompt.js";
 import { isHistoryReply, toHistory } from "./pi-runtime-history.js";
 import { INTERVENING_HISTORY_RESUME_PROMPT } from "./secondfire-intervening-resume.prompt.js";
 
@@ -103,10 +104,23 @@ export function preserveInterveningResumeTail(
     interveningHistory: readonly HistoryEntry[];
     replayedInterveningCount: number;
     resumeChoiceText?: string;
+    resumedRequest?: AgentRunRequest;
   },
 ): { keepTrailingReply: boolean; handledChoiceFollowUp: boolean } {
   if (options.replayedInterveningCount === 0) {
     return { keepTrailingReply: false, handledChoiceFollowUp: false };
+  }
+  if (options.resumedRequest) {
+    const { history, sourceMessageId } = options.resumedRequest;
+    const source = sourceMessageId
+      ? history.find((message) => message.id === sourceMessageId)
+      : undefined;
+    messages.push({
+      role: "user",
+      content: resumedRequestNote(source?.content),
+      timestamp: Date.now(),
+    });
+    return { keepTrailingReply: true, handledChoiceFollowUp: false };
   }
 
   const tail = messages.at(-1) as (Message & { rakazoMessageId?: string }) | undefined;

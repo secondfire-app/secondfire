@@ -46,6 +46,7 @@ export function ConnectionControls({
   modelId,
   modelsForProvider,
   setModelId,
+  setPickedId, // SECONDFIRE: chatgpt-app-access
   setThinkingLevel,
   isCli,
   cliModels,
@@ -94,6 +95,7 @@ export function ConnectionControls({
   | "modelId"
   | "modelsForProvider"
   | "setModelId"
+  | "setPickedId" // SECONDFIRE: chatgpt-app-access
   | "setThinkingLevel"
   | "isCli"
   | "cliModels"
@@ -295,6 +297,7 @@ export function ConnectionControls({
                 value={modelId}
                 onValueChange={(value) => {
                   selectionRevisionRef.current += 1;
+                  setPickedId(value); // SECONDFIRE: chatgpt-app-access
                   setModelId(value);
                   setThinkingLevel(null);
                 }}
