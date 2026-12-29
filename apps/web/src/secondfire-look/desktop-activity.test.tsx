@@ -41,6 +41,8 @@ it("tells the Mac app what waits, and opens what it asks for without loading the
   standInServer({ bots: [quotes], cards: [card(quotes, "Send the quote")] });
   const address = await openApp("/app/artifacts");
   await vi.waitFor(() => expect(sent.at(-1)?.waiting).toBe(1), { timeout: 10_000 });
+  // The frame is what reports, so it is on the page by now.
+  expect(document.querySelector(".look-bar")).not.toBeNull();
   const activity = sent.at(-1);
   expect(activity?.requests).toMatchObject([
     { id: "message-quotes:0", title: "Send the quote", from: "From the Office Space" },
