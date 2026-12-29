@@ -43,7 +43,6 @@
     "apps/web/src/pages/shell/composer/use-composer-actions.ts": 5,
     "infra/sandboxes/supervisor/src/computer-spec.ts": 7,
     "packages/adapter-kit/src/background-jobs.ts": 32,
-    "packages/adapters/src/calls/live-voice-bridge.ts": 21,
     "packages/adapters/src/computers/computer-lifecycle.ts": 1,
     "packages/adapters/src/mcp/remote-mcp.ts": 25,
     "packages/adapters/src/messaging/messaging-outbound-queue.ts": 4,

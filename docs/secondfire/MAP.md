@@ -2181,6 +2181,8 @@ A caller can interrupt the voice and give the bot more instructions while it use
 
 On HTTP refusal the adapter logs the failed step, status and up to five allowlisted code and field pairs. Account, rate limit and service errors keep their original guidance. For other refusals the caller sees the turn-based fallback in the call language (Italian by default, English for other languages).
 
+The live bridge keeps the message and the subsequent run wake in the caller’s database context. The bridge tests use the database run publisher so the suite detects an unscoped wake.
+
 The chat routes supply Stop to the socket handler on the same app. The bridge checks a pending send under the thread lock so it cannot start after Stop. Only the Hang up button requests `stop: true` over the shared link. An old client’s bare end only closes voice. Stop resolves the current bot chat with the chat Stop permission check, independently of teaching and voice restrictions. It filters runs and steering by the authenticated caller, records the usual cancellation note, and sends a safe error if spoken Stop fails.
 
 **Tests.** Run `pnpm exec vitest run packages/adapters/src/providers/voice/elevenlabs packages/adapters/src/calls/secondfire-live-voice-level.test.ts apps/api/src/calls/voice`. Use the [disposable database](LOCAL-DATABASE.md) with `VERIFY_DATABASE=1` for the bridge tests. REST and the provider socket are simulated.
@@ -2190,6 +2192,7 @@ The chat routes supply Stop to the socket handler on the same app. The bridge ch
 - `apps/api/src/calls/secondfire-voice-stop.ts`
 - `packages/core/src/calls/secondfire-hang-up.test.ts`
 - `packages/core/src/calls/secondfire-hang-up.ts` — The web, Android and iOS buttons pass Stop to the matching live client only during synchronous hang-up. Both upstream session stores stay unchanged.
+- `packages/adapters/src/calls/secondfire-voice-send.ts`
 - `packages/adapters/src/calls/secondfire-voice-stop.ts`
 - `packages/adapters/src/providers/voice/elevenlabs/secondfire-live.ts`
 - `packages/adapters/src/providers/voice/elevenlabs/secondfire-live.prompt.ts`
