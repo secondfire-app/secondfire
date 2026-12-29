@@ -1,13 +1,15 @@
 import "./home.css";
 import "../look-button.css";
-import type { DayLane } from "@secondfire/core/secondfire-home";
-import { homeDay } from "@secondfire/core/secondfire-home";
+import type { DayLane, HomeTile } from "@secondfire/core/secondfire-home";
+import { homeDay, orderedTiles } from "@secondfire/core/secondfire-home";
 import { cardInDay, jobTitle } from "@secondfire/i18n/secondfire-home";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { useMinute } from "../clock";
 import { ANY_CHAT_PATH } from "../look-address";
 import { useWindowSpaceId } from "../look-reads";
+import { TileChooser } from "../tiles/tile-chooser";
+import { useTilePreferences } from "../tiles/tile-preferences";
 import { ComputerTile, computerActivity } from "./computer-tile";
 import { DayBones, DayTile, lanesIn } from "./day-tile";
 import { FewBots, NoBots } from "./few-bots";
@@ -135,19 +137,45 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
   );
   const others = Number(working) + Number(finished) + Number(automations);
   const sideBySide = layout === "wide" || layout === "full" || layout === "snug";
-  const computers =
+  const canShowComputer =
     home.needs !== null &&
-    ((layout === "wide" && others === 3) || computerActivity(home).count > 0) &&
     !readings.working.missing &&
     !readings.working.old &&
     jobs.working.every(({ run }) => !!run.home);
-  const tiles = others + Number(computers);
+
   const dayKnown = [
     ...(cardPage ? [readings.needs] : []),
     readings.working,
     readings.finished,
     readings.automations,
   ].every(({ missing }) => missing !== "waiting");
+  const { settings, save } = useTilePreferences();
+  const available = {
+    working,
+    finished,
+    automations,
+    computers: canShowComputer,
+    day: !dayKnown || day.length > 0,
+  };
+  const computers = (layout === "wide" && others === 3) || computerActivity(home).count > 0;
+  const visible = (tile: HomeTile) =>
+    available[tile] && (settings.show?.[tile] ?? (tile !== "computers" || computers));
+  const order = orderedTiles(settings).filter((id) => available[id]);
+  const shown = order.filter(visible);
+  const tiles = shown.length;
+  const content = {
+    working: <WorkingTile home={home} now={now} onAll={() => onList("working")} />,
+    finished: <FinishedTile home={home} now={now} onAll={() => onList("finished")} />,
+    automations: (
+      <AutomationsTile
+        home={home}
+        now={now}
+        wide={tiles === 3 && sideBySide && shown.at(-1) === "automations"}
+        onAll={() => onList("automations")}
+      />
+    ),
+    computers: <ComputerTile home={home} onAll={() => onList("computers")} />,
+  };
   return (
     <>
       <HomeHead
@@ -155,7 +183,18 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
         now={now}
         onList={onList}
         onFailed={cardPage ? null : () => onList("failed")}
-      />
+      >
+        {save && roster && (order.length || available.day) ? (
+          <TileChooser
+            settings={settings}
+            save={save}
+            order={order}
+            day={available.day}
+            visible={visible}
+            requests={cardPage}
+          />
+        ) : null}
+      </HomeHead>
       <div
         className="look-grid"
         data-tiles={tiles}
@@ -174,18 +213,10 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
             onFailed={() => onList("failed")}
           />
         ) : null}
-        {working ? <WorkingTile home={home} now={now} onAll={() => onList("working")} /> : null}
-        {finished ? <FinishedTile home={home} now={now} onAll={() => onList("finished")} /> : null}
-        {automations ? (
-          <AutomationsTile
-            home={home}
-            now={now}
-            wide={tiles === 3 && sideBySide && !computers}
-            onAll={() => onList("automations")}
-          />
-        ) : null}
-        {computers ? <ComputerTile home={home} onAll={() => onList("computers")} /> : null}
-        {!dayKnown ? (
+        {shown.map((id) => (
+          <Fragment key={id}>{content[id]}</Fragment>
+        ))}
+        {!visible("day") ? null : !dayKnown ? (
           <DayBones lanes={Math.min(lanesIn(layout), bots.length || lanesIn(layout))} />
         ) : day.length > 0 ? (
           <DayTile day={day} home={home} layout={layout} now={now} onAll={() => onList("day")} />

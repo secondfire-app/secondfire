@@ -57,7 +57,9 @@
     grid-template-columns: 31rem repeat(2, minmax(0, 1fr)) 23.25rem;
   }
 
-  [data-layout="wide"] > .look-grid[data-tiles="4"] > .look-computers {
+  [data-layout="wide"]
+    > .look-grid[data-tiles="4"]
+    > :nth-last-child(1 of .look-tile:not(.look-day)) {
     grid-column: 2 / -1;
   }
 
@@ -415,7 +417,7 @@
   /* As many tiles as have something to say, and no hole where one is missing. */
   :is([data-layout="wide"], [data-layout="full"], [data-layout="snug"])
     > .look-grid[data-tiles="3"]
-    > .look-computers,
+    > :nth-last-child(1 of .look-tile:not(.look-day)),
   .look-two {
     grid-column: span 2;
   }
