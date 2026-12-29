@@ -198,3 +198,73 @@ for (const mode of ["over the page", "pinned"] as const) {
     await expect(page.getByText("second.txt", { exact: true })).toBeVisible();
   });
 }
+
+test("a long title stays in the pinned column, and pinning keeps the sentence being read", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await signup(page, `chat-pin-${Date.now()}@secondfire.test`, "password12", "Robin Example");
+  await completeOnboarding(page);
+  const bot = activeBotId(page);
+  await rpc(page, "botSections/create", { botId: bot, name: "A".repeat(60) });
+  // Paragraphs long enough to wrap differently once the chat gives the list its column.
+  const history = Array.from(
+    { length: 60 },
+    (_, line) => `paragraph ${line + 1}: ${"words that run on to the edge ".repeat(6)}`,
+  ).join("\n\n");
+  await rpc(page, "threads/send", { botId: bot, text: history, clientNonce: "history" });
+  await page.addInitScript((mark) => {
+    document.addEventListener(
+      "readystatechange",
+      () => {
+        document.documentElement.dataset[mark] = "true";
+      },
+      { once: true },
+    );
+  }, RENDERER_MARK);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  const settings = await openUserSettings(page);
+  await settings.getByTestId("new-look-switch").click();
+  const bar = page.getByTestId("look-bar");
+  await expect(bar).toBeVisible();
+  await settings.getByRole("button", { name: "Close user settings" }).click();
+
+  const transcript = page.getByTestId("transcript");
+  await expect(transcript.getByText("paragraph 60").first()).toBeAttached();
+  /** Where the sentence starts, from the top of the chat; optionally scrolls it there first. */
+  const sentence = (scroll: boolean) =>
+    transcript.evaluate((element, move) => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const at = node.textContent?.indexOf("paragraph 30:") ?? -1;
+        if (at < 0) continue;
+        const range = document.createRange();
+        range.setStart(node, at);
+        range.setEnd(node, at + 13);
+        const from = () => range.getBoundingClientRect().top - element.getBoundingClientRect().top;
+        if (move) {
+          element.scrollTop += from() - 100;
+          element.dispatchEvent(new Event("scroll"));
+        }
+        return { top: from(), height: element.clientHeight };
+      }
+      return null;
+    }, scroll);
+  await expect.poll(() => sentence(false)).not.toBeNull();
+  await page.waitForTimeout(1000);
+  await sentence(true);
+  await bar.getByRole("button", { name: "Chat", exact: true }).click();
+  const list = page.getByTestId("look-chats");
+  await list.getByRole("button", { name: "Keep the list open" }).click();
+  await expect(list).toHaveAttribute("data-docked", "true");
+
+  const listBox = (await list.boundingBox())!;
+  const chatBox = (await transcript.boundingBox())!;
+  expect(listBox.x + listBox.width).toBeLessThanOrEqual(chatBox.x + 1);
+  await expect
+    .poll(async () => {
+      const place = (await sentence(false))!;
+      return place.top >= 0 && place.top < place.height;
+    })
+    .toBe(true);
+});

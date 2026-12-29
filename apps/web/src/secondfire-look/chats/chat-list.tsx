@@ -46,6 +46,7 @@ import {
   keepChatListRow,
   keepChatListScroll,
   pinChatList,
+  returnChatListFocus,
   searchChatList,
   showChatSearch,
   showChats,
@@ -157,9 +158,12 @@ function ChatListPanel({ docked, wide }: { docked: boolean; wide: boolean }) {
     return watchScrollEdges(element);
   }, []);
 
+  // The rows are new once the chats arrive, and again on the way back from the activity.
   useLayoutEffect(() => {
-    if (loaded && scroller.current) scroller.current.scrollTop = chatListScroll();
-  }, [loaded]);
+    if (loaded && !state.activity && scroller.current) {
+      scroller.current.scrollTop = chatListScroll();
+    }
+  }, [loaded, state.activity]);
 
   /** The row to start the arrows from, without moving the list: the one left, if still in sight. */
   function startingRow() {
@@ -205,6 +209,8 @@ function ChatListPanel({ docked, wide }: { docked: boolean; wide: boolean }) {
       sheet.inert = false;
     };
   }, [docked]);
+  // After the effect above, so that leaving first gives the page back and then the keyboard.
+  useEffect(() => returnChatListFocus, []);
 
   // Going to a chat puts away a list that lies over the page.
   const shownAt = useRef(pathname);

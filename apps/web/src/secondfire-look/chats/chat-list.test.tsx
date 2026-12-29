@@ -145,7 +145,7 @@ it("comes back to the row left behind without scrolling to it", async () => {
   focus.mockRestore();
 }, 20_000);
 
-it("opens the list, not the last chat, when Chat is chosen under More", async () => {
+it("opens activity from More in the list, without opening a chat", async () => {
   standInServer({ bots: company });
   const address = await openApp("/app");
   await part("look-bar");
@@ -168,6 +168,65 @@ it("keeps the whole account menu at the avatar beside the page", async () => {
   });
   avatar.click();
   await shows("Settings", "Log out");
+}, 20_000);
+
+it("gives the keyboard back to a control of the page once the page can take it", async () => {
+  standInServer({ bots: company, cards: [card(site, "Publish the photos")] });
+  await openApp("/app");
+  await part("look-bar");
+  const sheet = document.querySelector<HTMLElement>(".look-sheet")!;
+  const control = await vi.waitFor(() => {
+    const found = sheet.querySelector<HTMLElement>("button, a[href]");
+    expect(found).not.toBeNull();
+    return found!;
+  });
+  control.focus();
+  toggle();
+  await part("look-chats");
+  await vi.waitFor(() => expect(sheet.inert).toBe(true));
+  // jsdom lets an inert page take focus, so note whether it was one when asked.
+  const askedWhileInert: boolean[] = [];
+  const focus = control.focus.bind(control);
+  control.focus = (options) => {
+    askedWhileInert.push(sheet.inert);
+    focus(options);
+  };
+  key("Escape");
+  await vi.waitFor(() => expect(document.activeElement).toBe(control));
+  expect(askedWhileInert).toEqual([false]);
+}, 20_000);
+
+it("is scrolled where it was after a look at the activity", async () => {
+  const tops = new WeakMap<Element, number>();
+  const spy = vi.spyOn(Element.prototype, "scrollTop", "get").mockImplementation(function (
+    this: Element,
+  ) {
+    return tops.get(this) ?? 0;
+  });
+  const write = vi.spyOn(Element.prototype, "scrollTop", "set").mockImplementation(function (
+    this: Element,
+    top: number,
+  ) {
+    tops.set(this, top);
+  });
+  standInServer({ bots: company });
+  await openApp("/app");
+  await part("look-bar");
+  toggle();
+  const list = await part("look-chats");
+  await shows("Moved the visit");
+  const scroller = () => list.querySelector<HTMLElement>(".look-chats-list")!;
+  scroller().scrollTop = 500;
+  scroller().dispatchEvent(new Event("scroll", { bubbles: true }));
+  press("More");
+  await vi.waitFor(() => expect(document.querySelector('[role="menu"]')).not.toBeNull());
+  press("Activity");
+  await vi.waitFor(() => expect(button("Back to chats")).not.toBeNull());
+  button("Back to chats").click();
+  await vi.waitFor(() => expect(scroller()).not.toBeNull());
+  expect(scroller().scrollTop).toBe(500);
+  spy.mockRestore();
+  write.mockRestore();
 }, 20_000);
 
 it("leaves the chats' own sidebar in the look of today", async () => {

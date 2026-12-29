@@ -32,6 +32,9 @@
 
   .look-chats[data-docked] {
     grid-area: list;
+    /* The column is what it gets, however long a title is. */
+    justify-self: stretch;
+    min-width: 0;
     width: auto;
     margin: 0;
     padding: 0 8px 0 4px;

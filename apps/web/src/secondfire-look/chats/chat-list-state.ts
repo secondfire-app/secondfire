@@ -31,6 +31,8 @@ let state = CLOSED;
 let account: string | undefined;
 let scrolled = 0;
 let opener: HTMLElement | null = null;
+/** Who gets the keyboard back once the list is off the page. */
+let back: HTMLElement | null = null;
 let focusAsked = 0;
 const listeners = new Set<() => void>();
 
@@ -83,11 +85,17 @@ export function openChatList({
 
 /** Closing gives the keyboard back to what opened the list. */
 export function closeChatList() {
-  const back = opener;
+  back = opener;
   opener = null;
   focusAsked = 0;
   set({ open: false });
-  if (back?.isConnected) back.focus();
+}
+
+/** The list calls this as it leaves, when the page behind it can take the keyboard again. */
+export function returnChatListFocus() {
+  const target = back;
+  back = null;
+  if (target?.isConnected) target.focus();
 }
 
 export function toggleChatList() {
