@@ -1,5 +1,7 @@
 import type { BackgroundJob } from "../background-jobs.js";
 
+export * from "./secondfire-phone-lines.js"; // SECONDFIRE: phone-line-once
+
 export function phoneCallRecoverJobKey(callId: string): string {
   return `phone_call.recover:${callId}`;
 }

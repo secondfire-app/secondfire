@@ -5,7 +5,7 @@ import type { Access, CalendarDeps } from "./calendar.js";
 import { calendarAccess, createAppointment, freeSlots } from "./calendar.js";
 import { callbackInstructions } from "./callback.prompt.js";
 import { callbackTools } from "./callback.tool-definition.js";
-import type { Slot, State } from "./plan.js";
+import type { Plan, Slot, State } from "./plan.js";
 import { callbacksEnabled, PlanState } from "./plan.js";
 import {
   correction,
@@ -54,6 +54,9 @@ export function openCallback(
     (slots) => withoutClaims(deps.prisma, state.plan.binding!, slots),
   );
 }
+
+/** What JavaScript calls the values of an approved field. */
+const valueType = (type: Plan["fields"][number]["type"]) => (type === "text" ? "string" : type);
 
 const replyWindow = 15000;
 function reference(slot: Slot, period: boolean) {
@@ -600,7 +603,7 @@ export class CallbackSession {
         if (
           index < 0 ||
           (value !== null &&
-            (typeof value !== this.state.plan.fields[index]!.type ||
+            (typeof value !== valueType(this.state.plan.fields[index]!.type) ||
               (typeof value === "string" && (!value.trim() || value.length > 200)) ||
               (typeof value === "number" && !Number.isFinite(value))))
         )

@@ -74,7 +74,8 @@ import {
 } from "./phone-call-recovery.js";
 import type { PlaceCallInput } from "./phone-call-request.js";
 import { createCallWake } from "./phone-call-wakes.js";
-import { userPhoneLine } from "./phone-lines.js";
+import type { UnusedNumber } from "./phone-lines.js"; // SECONDFIRE: phone-line-once
+import { releaseUnusedNumber, userPhoneLine } from "./phone-lines.js"; // SECONDFIRE: phone-line-once
 import { phoneDestination } from "./secondfire-destinations.js"; // SECONDFIRE: phone-destinations
 import { checkPhoneModel } from "./secondfire-phone-model.js"; // SECONDFIRE: phone-model
 
@@ -195,6 +196,8 @@ export class PhoneCallService {
     );
     return !line;
   }
+
+  releaseNumber = (unused: UnusedNumber) => releaseUnusedNumber(this.deps, unused); // SECONDFIRE: phone-line-once
 
   /** Places an approved call. Returns what the bot should know, never throws for a refusal. */
   async place(

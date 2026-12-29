@@ -3692,6 +3692,25 @@ Users with a personal Claude (Anthropic) or Grok (xAI) subscription automaticall
 - `packages/adapters/src/model-credits/funding.test.ts` — Uses a real Claude model, because one without a card no longer runs on a personal API key.
 - `packages/adapters/src/index.ts`, `apps/api/src/index.ts`, and `apps/worker/src/index.ts` — Export and start the non-blocking 6-hour background refresh, which never keeps a stopping process alive.
 
+## `phone-line-once` — One phone line per person
+
+Calls placed at the same time by one person buy one number. The purchase runs in a transaction that holds a lock for that person and provider, so whoever waited finds the line on record. A number that was bought but could not be recorded is given back at once, with a job behind it until the provider has taken it back. A number on record as someone's line is never given back.
+
+**Activation and migrations.** Always active where phone calls are configured. No migration. A server of the previous release takes no lock. While both run, the database still keeps one line per person and the extra number is given back.
+
+**Test.** `pnpm exec vitest run packages/adapters/src/phone-calls/secondfire-phone-line-once.postgres.test.ts` with the [disposable database](LOCAL-DATABASE.md) and `VERIFY_DATABASE=1`.
+
+### Secondfire files
+
+- `packages/adapters/src/phone-calls/secondfire-phone-line-once.ts` and `packages/adapters/src/phone-calls/secondfire-phone-line-once.postgres.test.ts` — The purchase, the return and their tests. The tests also follow an answer given in words to the report of a requested callback.
+- `packages/adapter-kit/src/jobs/secondfire-phone-lines.ts` — The job that gives a number back.
+
+### Upstream hooks
+
+- `packages/adapters/src/phone-calls/phone-lines.ts` — Hands the purchase over.
+- `packages/adapters/src/phone-calls/phone-call-service.ts` and `packages/adapters/src/runs/wakeups/background-job-handlers.ts` — Run the job.
+- `packages/adapter-kit/src/background-jobs.ts` and `packages/adapter-kit/src/jobs/phone-calls.ts` — Declare it. The fixtures in `packages/adapter-kit/src/background-jobs.test.ts`, `packages/adapters/src/runs/wakeups/wakeup-graphile-host.test-support.ts`, `packages/adapters/src/runs/wakeups/wakeup.postgres.test.ts` and `packages/adapters/src/runs/wakeups/wakeup.test.ts` include its handler.
+
 ## `phone-callbacks` — Requested callbacks
 
 The server setting `SECONDFIRE_PHONE_CALLBACKS=1` enables per-call plans. Stop calls before rollback because earlier releases ignore Space blocks. All calls support suppression. See `docs/self-host-phone-calls.md` and the four Compose configurations under `infra/compose`.
