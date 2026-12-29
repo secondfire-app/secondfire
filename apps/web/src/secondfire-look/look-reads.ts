@@ -82,6 +82,16 @@ export function lookSignalled(queries: SpaceQueries, signal: string): Promise<vo
       queryKey: queries.dashboard.homeMail.key(),
     });
   }
+  if (signal === "meetingCalendar" || roster) {
+    void refreshQueriesAfterSignal<QueryFilters>(queryClient, {
+      queryKey: queries.meetingCalendar.status.key(),
+    });
+  }
+  if (signal === "mail" || roster) {
+    void refreshQueriesAfterSignal<QueryFilters>(queryClient, {
+      queryKey: queries.mail.mailboxes.key(),
+    });
+  }
   if (!roster && signal !== "runs") return;
   // Finish all pages before catching up. Restarting on every run change can starve the count.
   const cards = refreshQueriesAfterInFlight<QueryFilters>(queryClient, {

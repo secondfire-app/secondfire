@@ -385,7 +385,15 @@ it("starts a new account from its first job, and keeps its first steps hidden on
     billing: { funding: "credits", balanceUsd: 3 },
   });
   await openApp("/app");
-  await shows("Here is Quotes.", "The first job, in your own words", "0 of 4", "300 credits");
+  await shows("Here is Quotes.", "Your first task is ready", "0 of 4", "300 credits");
+  const place = await writingPlace();
+  expect(place.value).toContain("prepare a quote");
+  expect(readComposerDraft(quotesChat)).toBe("");
+  expect(server.requests).not.toContain("mail/mailboxes");
+  expect(server.requests).not.toContain("meetingCalendar/status");
+  write(place, "");
+  await vi.waitFor(() => expect(place.value).toBe(""));
+  await shows("The first job, in your own words");
   press("Do not show the first steps again");
   await vi.waitFor(() => expect(text()).not.toContain("0 of 4"));
   await openApp("/app");
@@ -396,6 +404,48 @@ it("starts a new account from its first job, and keeps its first steps hidden on
   });
   await openApp("/app");
   await shows("Quotes is at work.", "A quote for four shutters");
+}, 15_000);
+
+it("takes the displayed suggestion to chat only on request, preserving an earlier draft", async () => {
+  const server = standInServer({ bots: [quotes], firstDay: true });
+  const address = await openApp("/app");
+  await shows("Send to Quotes");
+  const proposal = (await writingPlace()).value;
+  expect(proposal.length).toBeGreaterThan(0);
+  expect(readComposerDraft(quotesChat)).toBe("");
+  press("Send to Quotes");
+  await vi.waitFor(() => expect(address()).toBe("/app/quotes"));
+  expect(readComposerDraft(quotesChat)).toBe(proposal);
+  expect(server.requests.filter((path) => /send|answer/i.test(path))).toEqual([]);
+  writeComposerDraft(quotesChat, "The frames we measured");
+  await openApp("/app");
+  await shows("Send to Quotes");
+  expect((await writingPlace()).value).toBe("The frames we measured");
+}, 15_000);
+
+it("uses the first bot's own mailbox and follows calendar changes without reading any events", async () => {
+  const server = standInServer({
+    bots: [quotes],
+    firstDay: true,
+    labsAvailable: ["dashboard", "mail", "calendar"],
+    account: { labs: ["mail", "calendar"] },
+  });
+  server.answers["mail/mailboxes"] = () => [
+    { botId: "other", address: "another@example.com" },
+    { botId: quotes.id, address: "quotes@example.com" },
+  ];
+  let connected = false;
+  server.answers["meetingCalendar/status"] = ({ botId, includeConnection }) => ({
+    available: botId === quotes.id && !!includeConnection,
+    connected,
+  });
+  await openApp("/app");
+  await shows("Mail connected", "quotes@example.com", "Connect your calendar", "1 of 4");
+  expect(text()).not.toContain("another@example.com");
+  connected = true;
+  server.signal({ type: "meetingCalendar" });
+  await shows("Calendar connected", "2 of 4");
+  expect(server.requests).not.toContain("meetingCalendar/upcoming");
 }, 15_000);
 
 const question = card(quotes, "Which job do I start with?", {
@@ -456,7 +506,7 @@ it("puts what a new bot asks over the box, and its ideas in the box for the pers
   press("A quote for four shutters");
   const wanted = "For Mrs Reed\nA quote for four shutters";
   await vi.waitFor(() => expect(place.value).toBe(wanted));
-  press("Continue in the chat");
+  press("Send to Quotes");
   await vi.waitFor(() => expect(address()).toBe("/app/quotes"));
   expect(readComposerDraft(quotesChat)).toBe(wanted);
   expect(server.requests.filter((path) => /send|answer/i.test(path))).toEqual([]);

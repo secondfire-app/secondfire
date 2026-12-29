@@ -1896,6 +1896,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - The Space label for this look lives in `packages/secondfire-brand/src/look/look.ts`. On narrow windows the bottom bar keeps the current section and moves the others into More. Bot names open their chats. In an active bot's tile, finished jobs follow the current card and the writing field stays at the bottom. A free bot alone keeps its recent work next to the field. Wide tiles show the recipient and the message side by side. Long messages scroll in a whole number of lines and fade toward the rest of the text.
 - Stop on Home names the displayed run. Its own endpoint checks the same chat and caller under the thread lock, so it cannot cancel a later run. A server without that endpoint rejects the request. Stop in the chat itself keeps its chat-wide scope.
 - The amber color and the words «waits for you» appear only when the bot can be waiting for this person alone. Otherwise the bot waits for an answer.
+- On the first day a trade can suggest an editable job without writing to storage. Only editing or continuing in chat accepts the draft. The first steps can use the current bot's own mailbox and the viewer's saved calendar link. Reward-bearing steps retain the account checklist. Neither calendar events nor a provider are read to show connection status.
 - The box where Home lets a person write to a bot holds the draft of that bot's chat, saved at every key. Only the chat sends it. Dictation appends to that draft with the chat's own voice restrictions. Files picked on Home reach the same chat's picker in memory for review, without being uploaded or saved in history. Concurrent edits remain separate in the same browser under `secondfire.composerCopies.` with the thread key. A restored, unedited draft keeps the original retry nonce. Chat deletion and sign-out remove the saved copies.
 - A job that did not succeed shows the reason the app already gives in the chat. **Retry** appears only where the server says the run can be retried.
 - On pages other than the chats the frame hosts the search, the settings and the other dialogs, so they open without loading a chat. If the new look cannot load, a notice offers the way back.
@@ -1937,6 +1938,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `packages/core/src/secondfire-home/`
 - `packages/i18n/src/secondfire/home.ts`
 - `packages/i18n/src/secondfire/home.test.ts`
+- `packages/i18n/src/secondfire/home-first.ts`
 - `packages/i18n/src/secondfire/home-words.ts`
 - `packages/i18n/src/secondfire/home-words.test.ts`
 - `packages/secondfire-brand/assets/look/`
@@ -1944,6 +1946,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 ### Upstream hooks
 
+- `packages/contracts/src/meetings/calendar.ts` and `apps/api/src/meetings/calendar/calendar-routes.ts` — A request for connection status can include a single boolean for the signed-in person after the existing bot access check. Earlier callers still receive just availability.
 - `packages/ui-web/src/group-avatar.tsx` draws the first two members when the frame provides portraits.
 - `apps/web/src/pages/shell/bots/create-bot-dialog.tsx` reads the shared Italian Space label without loading Settings, previews the drawing chosen for a new job and accepts an initial name from `apps/web/src/pages/shell/shell-dialogs.tsx`. `apps/web/src/pages/shell/sidebar/archived-chats.tsx` handles bots outside the live roster.
 - `apps/web/src/lib/platform/notification-icon.ts`, `apps/web/src/pages/shell/use-browser-notifications.ts` and `apps/web/src/pages/shell/sidebar/use-desktop-recent-bots.ts` refresh local artwork when switching looks. In the new look the desktop menu shows names immediately. It adds a 32-pixel copy of a saved photo when it arrives and discards late results after a roster or account change. The portrait test uses the installed desktop bridge key to simulate the tray. Its single reference is recorded in the reviewed name list.

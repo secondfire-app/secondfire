@@ -24,6 +24,7 @@ import { botPanelPath } from "../bot-panel";
 import { useOpenPanel, useOpenSettings } from "../frame/open-settings";
 import { openNewBot } from "../look-dialogs";
 import { useLookQueries } from "../look-reads";
+import { useFirstConnections } from "./first-connections";
 
 type Steps = NonNullable<ReturnType<typeof useFirstSteps>>;
 
@@ -45,8 +46,8 @@ export function useFirstSteps(enabled: boolean) {
       isOnboardingChecklistIncomplete(state.data) ? "always" : false,
   });
   const steps = read.data?.eligible ? read.data.steps : [];
-  const { completedCount: done, totalCount: total } = summarizeOnboardingChecklist(steps);
-  const shown = enabled && !dismissed && done < total;
+  const { completedCount, totalCount } = summarizeOnboardingChecklist(steps);
+  const shown = enabled && !dismissed && completedCount < totalCount;
   useEffect(() => {
     if (shown) trackChecklist("viewed");
   }, [shown]);
@@ -56,12 +57,12 @@ export function useFirstSteps(enabled: boolean) {
     setDismissed(true);
     trackChecklist("dismissed");
   };
-  return { steps, done, total, dismiss };
+  return { steps, dismiss };
 }
 
 export function FirstSteps({
   bot,
-  first: { steps, done, total, dismiss },
+  first: { steps, dismiss },
   brief,
 }: {
   bot: Bot;
@@ -74,11 +75,39 @@ export function FirstSteps({
   const navigate = useNavigate();
   const openPanel = useOpenPanel();
 
+  // Account rewards belong to the original steps, even when a mailbox is already available.
+  const setup = useFirstConnections(bot, !brief && steps.every((step) => !step.rewardCents));
+  type Step = OnboardingChecklistStepId | "mail" | "calendar";
+  const rows = steps.map((step): { id: Step; completed: boolean; rewardCents: number } => {
+    if (step.id === "first_message" && setup.address) {
+      return { id: "mail", completed: true, rewardCents: 0 };
+    }
+    if (step.id === "connect_app" && setup.connected !== undefined) {
+      return { id: "calendar", completed: setup.connected, rewardCents: 0 };
+    }
+    return step;
+  });
+  const done = rows.filter((step) => step.completed).length;
+  const total = rows.length;
   const openChat = () => navigate(`/app/${bot.id}`);
   const what: Record<
-    OnboardingChecklistStepId,
-    { icon: IconName; title: string; why: string; action: ReactNode; go: () => void }
+    Step,
+    { icon: IconName; title: string; why: string; action?: ReactNode; go?: () => void }
   > = {
+    mail: {
+      icon: "mail",
+      title: t({ message: "Mail connected", context: "first steps on Home" }),
+      why: setup.address ?? "",
+    },
+    calendar: {
+      icon: "calendar",
+      title: setup.connected
+        ? t({ message: "Calendar connected", context: "first steps on Home" })
+        : t({ message: "Connect your calendar", context: "first steps on Home" }),
+      why: t`Choose which meetings your bot joins`,
+      action: <Trans context="starts a first step">Connect</Trans>,
+      go: setup.open,
+    },
     first_message: {
       icon: "chat",
       title: t`Write a message`,
@@ -133,7 +162,7 @@ export function FirstSteps({
         </button>
       </header>
       <ul>
-        {steps
+        {rows
           .filter((step) => !brief || !step.completed)
           .map((step) => {
             const { icon, title, why, action, go } = what[step.id];
@@ -154,13 +183,15 @@ export function FirstSteps({
                   </b>
                   <span>{step.rewardCents > 0 ? t`+${step.rewardCents} credits` : why}</span>
                 </span>
-                {step.completed ? null : (
+                {step.completed || !go ? null : (
                   <button
                     type="button"
                     className="look-button"
                     aria-label={title}
                     onClick={() => {
-                      trackChecklist("step_clicked", step.id);
+                      if (step.id !== "calendar" && step.id !== "mail") {
+                        trackChecklist("step_clicked", step.id);
+                      }
                       go();
                     }}
                   >
@@ -172,6 +203,7 @@ export function FirstSteps({
           })}
       </ul>
       {brief ? null : <StartingCredits />}
+      {setup.dialog}
     </section>
   );
 }

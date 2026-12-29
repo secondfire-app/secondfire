@@ -345,6 +345,12 @@ export const jobTerms = jobs.flatMap(({ words }, i) =>
 );
 const roles = new Map(jobTerms);
 
+/** A first job may use a known trade, never the deterministic fallback drawing. */
+export function suggestedTrade(name: string, description = "") {
+  const shape = suggestedShape(name, description);
+  return shape === undefined ? undefined : jobs[shape - flames.length]?.id;
+}
+
 export function suggestedShape(name: string, description: string) {
   for (const text of [name, description]) {
     const words = fold(text).split(/[^\p{L}]+/u);

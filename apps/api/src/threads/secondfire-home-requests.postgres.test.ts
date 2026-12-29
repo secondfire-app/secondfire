@@ -1,4 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { createRouterClient } from "@orpc/server";
+import type { MeetingCalendarOptions } from "@secondfire/adapters";
+import { MeetingCalendarService } from "@secondfire/adapters";
 import type { Actor, HomeMailRequest } from "@secondfire/contracts";
 import { CATALOG_APPROVAL_TOOL } from "@secondfire/contracts";
 import { readHomeRequests } from "@secondfire/core/secondfire-home";
@@ -13,6 +16,8 @@ import {
   runAsTenant,
 } from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { RouterDeps } from "../router.js";
+import { createRouter } from "../router.js";
 import { listDashboardCards } from "./dashboard.js";
 import { listSpaceRuns } from "./runs.js";
 import { readHomeMail } from "./secondfire-home-mail.js";
@@ -84,6 +89,50 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
     });
     return { botId, threadId, groupId: null };
   };
+
+  it("reports only the current person's calendar link on request, without fetching events", async () => {
+    const { spaceId, userId, botId } = identity;
+    const provider = "test-calendar";
+    const meetingCalendar = new MeetingCalendarService({
+      prisma,
+      provider: { id: provider },
+      enabled: () => true,
+    } as unknown as MeetingCalendarOptions);
+    const router = createRouter({ prisma, meetingCalendar, env: {} } as unknown as RouterDeps);
+    const read = (input: { botId: string; includeConnection?: true }) =>
+      runAsTenant(owner, () =>
+        createRouterClient(router, { context: { actor: owner } }).meetingCalendar.status(input),
+      );
+    const link = { id: randomUUID(), spaceId, userId, provider, externalCalendarId: randomUUID() };
+    const input = { botId, includeConnection: true } as const;
+    try {
+      await system.meetingCalendarConnection.create({
+        data: {
+          ...link,
+          id: randomUUID(),
+          userId: member.userId,
+          externalCalendarId: randomUUID(),
+        },
+      });
+      vi.stubEnv("SECONDFIRE_PILOT", "1");
+      await expect(read(input)).resolves.toEqual({ available: true, connected: false });
+      await system.meetingCalendarConnection.create({ data: link });
+      await expect(read({ botId })).resolves.toEqual({ available: true });
+      await expect(read(input)).resolves.toEqual({ available: true, connected: true });
+      await expect(read({ ...input, botId: randomUUID() })).rejects.toThrow();
+      vi.stubEnv("SECONDFIRE_PILOT", "0");
+      await expect(read(input)).resolves.toEqual({ available: true });
+      vi.stubEnv("SECONDFIRE_PILOT", "1");
+      await system.meetingCalendarConnection.update({
+        where: { id: link.id },
+        data: { disconnecting: true },
+      });
+      await expect(read(input)).resolves.toEqual({ available: true, connected: false });
+    } finally {
+      vi.unstubAllEnvs();
+      await system.meetingCalendarConnection.deleteMany({ where: { spaceId } });
+    }
+  });
 
   it("reports real times and active computer leases only on the visible jobs Home asked for", async () => {
     const { threadId, botId, spaceId, userId } = identity;
