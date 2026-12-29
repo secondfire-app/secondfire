@@ -11,6 +11,7 @@ import {
 } from "./activity-view.js";
 
 const activity: DesktopActivity = {
+  round: 0,
   labels: {
     needsYou: "Needs you",
     all: "All requests (1)",
@@ -54,7 +55,7 @@ describe("desktop activity", () => {
       x: 497,
       y: 0,
       width: 518,
-      height: 250,
+      height: 251,
     });
   });
 

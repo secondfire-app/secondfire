@@ -230,6 +230,7 @@ export function standInServer({
       firstBotDue: newcomer,
     }),
   };
+  const session = { user: USER };
   const requests: string[] = [];
   const calls: { path: string; space: string | null }[] = [];
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>();
@@ -237,8 +238,8 @@ export function standInServer({
     const { pathname } = new URL(target instanceof Request ? target.url : target, location.href);
     if (pathname === "/api/auth/get-session")
       return Response.json({
-        session: { id: "session", userId: USER, expiresAt: "2099-01-01T00:00:00.000Z" },
-        user: { id: USER, name: "Mary Reed", email: "mary@example.com" },
+        session: { id: session.user, userId: session.user, expiresAt: "2099-01-01T00:00:00.000Z" },
+        user: { id: session.user, name: "Mary Reed", email: "mary@example.com" },
       });
     if (pathname === "/api/secondfire/menu")
       return Response.json({ hasNews: news, pendingDeliveries: false });
@@ -286,6 +287,8 @@ export function standInServer({
   vi.stubGlobal("fetch", standIn);
   return {
     answers,
+    /** Who the server says is signed in, from the next time the page asks. */
+    session,
     requests,
     calls,
     /** Tells every open page that something changed, as the server does after a write. */

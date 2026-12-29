@@ -120,6 +120,7 @@ type PointAsk = Desktop["pointAsk"];
  * copies the preloads unbundled. `ipc-channels.test.ts` fails when the three disagree.
  */
 export const ipcChannels = {
+  "desktop.activity.begin": backgroundPage<NonNullable<Desktop["activity"]>["begin"]>(-1), // SECONDFIRE: look
   "desktop.activity.set": backgroundPage<NonNullable<Desktop["activity"]>["set"]>(undefined), // SECONDFIRE: look
   "desktop.appIcon.get": appPageLive<Desktop["appIcon"]["get"]>(),
   "desktop.appIcon.set": appPage<Desktop["appIcon"]["set"]>(false),

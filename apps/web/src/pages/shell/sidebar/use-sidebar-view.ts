@@ -8,6 +8,7 @@ import {
   readBotsSidebarCollapsed,
   writeBotsSidebarCollapsed,
 } from "../../../lib/preferences/bots-sidebar-pref";
+import { useMenuSpaces } from "../../../secondfire-look/frame/desktop-roster"; // SECONDFIRE: look
 import type { SnoozedChat } from "./snoozed-chats";
 import { countUnreadChats, sidebarGroupsForSpaces, unifiedSidebarGroups } from "./space-sidebar";
 import { useDesktopRecentBots } from "./use-desktop-recent-bots";
@@ -111,13 +112,14 @@ export function useSidebarView({
       inbox.spaces,
     );
   }, [inbox, searchQuery, mini, t, now]);
+  const menuSpaces = useMenuSpaces(sidebarSpaces); // SECONDFIRE: look
   // The Dock badge ignores the roster search box: a filter must not hide unread chats.
   const unreadChatCount = useMemo(
-    () => countUnreadChats(sidebarGroupsForSpaces(sidebarSpaces, "", undefined, now)),
-    [sidebarSpaces, now],
+    () => countUnreadChats(sidebarGroupsForSpaces(menuSpaces, "", undefined, now)),
+    [menuSpaces, now],
   );
   useDesktopBadge(userId ? unreadChatCount : 0);
-  useDesktopRecentBots(sidebarSpaces, userId, now, openSpaceChat, retryTray);
+  useDesktopRecentBots(menuSpaces, userId, now, openSpaceChat, retryTray);
   const snoozed: SnoozedChat[] = inbox.spaces.flatMap((space) => [
     ...space.bots
       .filter((chat) => chatSnoozed(chat, now))

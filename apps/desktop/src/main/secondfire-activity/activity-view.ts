@@ -9,7 +9,12 @@ const OPEN_WIDTH = 500;
 const OPEN_HEIGHT = 250;
 /** The curves that join the black to the edge of the screen, on each side. */
 const EAR = 9;
-const CAPTION = 51;
+const CAPTION_GAP = 7;
+const CAPTION_HEIGHT = 44;
+/** The line around the open card, which needs a point of window below it. */
+const EDGE = 1;
+/** How far the open card's shadow reaches, on each side and below. */
+const SHADOW = { side: 80, below: 110 };
 export const PANEL_WIDTH = 412;
 const ORIGIN = "https://activity.invalid";
 export const EXPAND = "expand";
@@ -51,9 +56,27 @@ export function notchBounds(
     x: Math.round(display.x + notch.left + notch.width / 2 - width / 2),
     y: display.y,
     width,
-    height: Math.round(size.height),
+    height: Math.round(size.height) + (size.open ? EDGE : 0),
   };
 }
+
+type Bounds = ReturnType<typeof notchBounds>;
+
+/** The caption hangs below the strip. The gap between them belongs to whatever is behind. */
+export const captionBounds = (strip: Bounds): Bounds => ({
+  x: strip.x + EAR,
+  y: strip.y + strip.height + CAPTION_GAP,
+  width: strip.width - 2 * EAR,
+  height: CAPTION_HEIGHT,
+});
+
+/** The window that only holds the open card's shadow. */
+export const shadowBounds = (card: Bounds): Bounds => ({
+  x: card.x + EAR - SHADOW.side,
+  y: card.y,
+  width: card.width - 2 * EAR + 2 * SHADOW.side,
+  height: card.height - EDGE + SHADOW.below,
+});
 
 /**
  * The request worth putting forward. With the app in front, the one already on screen is not
@@ -160,7 +183,7 @@ main{position:relative;margin:0 ${EAR}px;background:#000;border-radius:0 0 13px 
 main::before,main::after{content:"";position:absolute;top:0;width:${EAR}px;height:${EAR}px}
 main::before{left:-${EAR}px;background:radial-gradient(circle at 0 100%,transparent 8.6px,#000 ${EAR}px)}
 main::after{right:-${EAR}px;background:radial-gradient(circle at 100% 100%,transparent 8.6px,#000 ${EAR}px)}
-main[data-open]{height:100vh;border-radius:0 0 26px 26px;display:flex;flex-direction:column;overflow:hidden}
+main[data-open]{height:calc(100vh - ${EDGE}px);border-radius:0 0 26px 26px;display:flex;flex-direction:column;box-shadow:0 0 0 .5px rgba(255,255,255,.14)}
 .top{display:flex;flex:none;align-items:center;justify-content:space-between;padding:0 15px}
 .faces{display:flex}
 .faces>*+*{margin-left:-4px}
@@ -169,23 +192,33 @@ main[data-open]{height:100vh;border-radius:0 0 26px 26px;display:flex;flex-direc
 .dots i{width:6px;height:6px;border-radius:50%;background:#9d8cff;animation:pulse 1.8s infinite}
 .dots i:nth-child(2){animation-delay:.25s}
 .dots i:nth-child(3){animation-delay:.5s}
-.body{flex:1;display:flex;flex-direction:column;min-height:0;padding:6px 14px 14px}
+.body{flex:1;display:flex;flex-direction:column;min-height:0;padding:6px 14px 14px;overflow:hidden;border-radius:0 0 26px 26px}
 .body header{padding:4px 0 12px 4px}
 .close{align-self:flex-start;flex:none;font-size:20px;line-height:20px;padding:0 4px;color:var(--t2)}
 .body .from{padding:8px 4px 0}
 .body footer{margin-top:auto;padding:8px 0 0 4px;justify-content:flex-end}
 .body .open{background:#f6f6f4;color:#141416}
-.caption{display:flex;align-items:center;gap:9px;height:44px;margin:7px ${EAR}px 0;padding:0 6px 0 12px;border-radius:22px;background:rgba(24,24,27,.94);box-shadow:inset 0 0 0 1px rgba(255,255,255,.13);font-size:14px;white-space:nowrap}
+.entering main[data-open]{animation:grow .42s cubic-bezier(.3,1.2,.4,1) backwards}
+.entering .body{animation:drop .4s .08s cubic-bezier(.2,.9,.3,1) both}
+@keyframes grow{from{clip-path:inset(0 97px calc(100% - 34px) 97px round 0 0 13px 13px)}to{clip-path:inset(0 -${EAR}px -${EDGE}px round 0 0 26px 26px)}}
+@media (prefers-color-scheme:light){main[data-open]{box-shadow:0 0 0 .5px rgba(0,0,0,.2)}}
+@keyframes drop{from{opacity:0;transform:translateY(-10px)}}
+@keyframes pulse{50%{opacity:.35}}
+`;
+
+const CAPTION_STYLE = `
+.caption{display:flex;align-items:center;gap:9px;height:100vh;padding:0 6px 0 12px;border-radius:22px;background:rgba(24,24,27,.94);box-shadow:inset 0 0 0 1px rgba(255,255,255,.13);font-size:14px;white-space:nowrap}
 .caption .say{display:flex;align-items:center;gap:9px;flex:1;min-width:0;height:100%}
 .caption .say span{min-width:0;overflow:hidden;text-overflow:ellipsis;color:#d7d7dc}
 .caption b{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis}
-.entering main[data-open]{animation:grow .42s cubic-bezier(.3,1.2,.4,1) both}
-.entering .body{animation:drop .4s .08s cubic-bezier(.2,.9,.3,1) both}
 .entering .caption{animation:down .5s cubic-bezier(.3,1.3,.4,1) both}
-@keyframes grow{from{clip-path:inset(0 97px calc(100% - 34px) 97px round 0 0 13px 13px)}to{clip-path:inset(0 0 0 0 round 0 0 26px 26px)}}
-@keyframes drop{from{opacity:0;transform:translateY(-10px)}}
 @keyframes down{from{opacity:0;transform:translateY(-26px) scale(.86)}}
-@keyframes pulse{50%{opacity:.35}}
+`;
+
+const SHADOW_STYLE = `
+main{height:calc(100vh - ${SHADOW.below}px);margin:0 ${SHADOW.side}px;border-radius:0 0 26px 26px;box-shadow:0 26px 70px rgba(0,0,0,.6);animation:show .42s both}
+@keyframes show{from{opacity:0}}
+@media (prefers-color-scheme:light){main{box-shadow:0 22px 60px rgba(30,30,50,.3)}}
 `;
 
 const PANEL_STYLE = `
@@ -235,19 +268,15 @@ type NotchState = {
   entering?: boolean;
 };
 
-const captionJob = (activity: DesktopActivity, state: NotchState): Job | undefined =>
-  state.request ? undefined : activity.working[0];
-
 /** The height of the page `notchPage` draws for the same arguments. */
 export function notchHeight(activity: DesktopActivity, notch: Notch, state: NotchState) {
-  if (!state.open)
-    return notch.height + (state.request || captionJob(activity, state) ? CAPTION : 0);
+  if (!state.open) return notch.height;
   if (state.request) return OPEN_HEIGHT;
   const rows = Math.min(activity.working.length, 3) + (activity.waiting > 0 ? 1 : 0);
   return notch.height + 20 + rows * 40 + (activity.working.length > 0 ? 30 : 0);
 }
 
-/** The black strip around the housing, with a caption under it or the open card. */
+/** The black strip around the housing, or the card it opens into. */
 export function notchPage(activity: DesktopActivity, notch: Notch, state: NotchState): string {
   const { labels, requests, working, waiting } = activity;
   const { open, request, focused } = state;
@@ -275,7 +304,6 @@ export function notchPage(activity: DesktopActivity, notch: Notch, state: NotchS
   ).replace('class="top"', `class="top" style="height:${notch.height}px"`);
 
   let panel = "";
-  let caption = "";
   if (open && request) {
     panel = `<div class="body"><header>${headline(request, 30)}${link(COLLAPSE, "close", "×", labels.close)}</header>${detailBox(
       request,
@@ -293,27 +321,38 @@ export function notchPage(activity: DesktopActivity, notch: Notch, state: NotchS
       .map((job) => link(`job:${job.id}`, "row", jobRow(job, labels.minutes)))
       .join("");
     panel = `<div class="body">${all}${rows ? `<h1>${asText(labels.working)}</h1>${rows}` : ""}</div>`;
-  } else if (request) {
-    caption = `<div class="caption">${link(
-      EXPAND,
-      "say",
-      `${face(request.icon, 24)}<b>${asText(request.bot)}</b><span>${asText(request.title)}</span>`,
-    )}${link(`request:${request.id}`, "pill", asText(labels.open))}</div>`;
-  } else {
-    const job = captionJob(activity, state);
-    if (job)
-      caption = `<div class="caption">${link(
-        `job:${job.id}`,
-        "say",
-        `${face(job.icon, 24)}<b>${asText(job.name)}</b><span>${asText(job.detail)}</span>`,
-      )}</div>`;
   }
   return page(
     NOTCH_STYLE,
-    `<main${open ? " data-open" : ""}>${strip}${panel}</main>${caption}`,
+    `<main${open ? " data-open" : ""}>${strip}${panel}</main>`,
     state.entering === true,
   );
 }
+
+/** The caption under the closed strip: the request put forward, or the first at work. */
+export function captionPage(activity: DesktopActivity, state: NotchState): string | null {
+  const { request } = state;
+  const job = request ? undefined : activity.working[0];
+  const link = linker(state.focused);
+  let caption: string;
+  if (request)
+    caption = `${link(
+      EXPAND,
+      "say",
+      `${face(request.icon, 24)}<b>${asText(request.bot)}</b><span>${asText(request.title)}</span>`,
+    )}${link(`request:${request.id}`, "pill", asText(activity.labels.open))}`;
+  else if (job)
+    caption = link(
+      `job:${job.id}`,
+      "say",
+      `${face(job.icon, 24)}<b>${asText(job.name)}</b><span>${asText(job.detail)}</span>`,
+    );
+  else return null;
+  return page(CAPTION_STYLE, `<div class="caption">${caption}</div>`, state.entering === true);
+}
+
+/** The open card's shadow, apart from it so that clicks go through. */
+export const shadowPage = () => page(SHADOW_STYLE, "<main></main>", false);
 
 const jobRow = (job: Job, unit: string, now = Date.now()) =>
   `${face(job.icon, 22)}<span class="one"><b>${asText(job.name)}</b><em>${asText(job.detail)}</em></span>${minutes(

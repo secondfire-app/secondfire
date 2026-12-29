@@ -24,6 +24,7 @@ import type { RpcClient } from "../lib/query/rpc";
 import { createSpaceRpc, rpcForSpace, selectedSpaceId } from "../lib/query/rpc";
 import { SpaceRpcProvider } from "../lib/query/space-rpc";
 import { InboundOriginProvider } from "../lib/routines/inbound-url";
+import { useAccountTurn } from "../secondfire-look/frame/desktop-roster"; // SECONDFIRE: look
 import { useRailSpaceSwitch } from "./shell/app-rail";
 import type { CreateBotDialogInput } from "./shell/bots/create-bot-dialog";
 import { createBotInSpace } from "./shell/bots/create-bot-in-space";
@@ -101,7 +102,9 @@ export function ShellPage() {
   const spaceEpoch = useSpaceEpoch();
   const inbox = useInboxNavigation();
   const orgScope = useInboxScope(); // SECONDFIRE: space-inbox-scope
-  return <SpaceShell key={spaceEpoch} inbox={inbox} orgScope={orgScope} />; // SECONDFIRE: space-inbox-scope
+  const account = useAccountTurn(); // SECONDFIRE: look
+  const shell = `${spaceEpoch}:${account}`; // SECONDFIRE: look
+  return <SpaceShell key={shell} inbox={inbox} orgScope={orgScope} />; // SECONDFIRE: space-inbox-scope
 }
 
 function SpaceShell({

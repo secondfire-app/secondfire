@@ -10,14 +10,15 @@ import { homeJobs, needsYou } from "@secondfire/core/secondfire-home";
 import { cardSubject, cardTitle } from "@secondfire/i18n/secondfire-home";
 import { bestEffort } from "@secondfire/logging/best-effort";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useReducer, useRef } from "react";
+import { useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { desktopBridge } from "../../lib/platform/desktop";
-import { useQueryUserId } from "../../lib/query/query";
+import { queryClient, useQueryUserId } from "../../lib/query/query";
 import { useLab } from "../../lib/use-lab";
 import { chatName, chatPath } from "../home/parts";
 import { cardPath } from "../look-address";
 import { cardsQuery, rosterQuery, useLookQueries, useWindowSpaceId } from "../look-reads";
+import { holdMenu, leaveMenu, releaseMenu } from "./desktop-roster";
 
 /** Tells the Mac app what to show in its menu bar and around the camera housing. */
 export function DesktopActivityReport() {
@@ -36,16 +37,29 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
   const me = useQuery(queries.me.queryOptions());
   const cardPage = useLab("dashboard");
   const roster = useQuery(rosterQuery(queries));
-  const cards = useQuery({ ...cardsQuery(queries), enabled: cardPage });
-  const active = useQuery(
-    queries.runs.list.queryOptions({ input: { filter: "active", home: true } }),
-  );
+  const cardsRead = cardsQuery(queries);
+  const cards = useQuery({ ...cardsRead, enabled: cardPage });
+  const activeQuery = queries.runs.list.queryOptions({ input: { filter: "active", home: true } });
+  const active = useQuery(activeQuery);
+  const sources = [
+    { key: queries.me.queryKey(), query: me },
+    { key: rosterQuery(queries).queryKey, query: roster },
+    { key: activeQuery.queryKey, query: active },
+    { key: cardsRead.queryKey, query: cards },
+  ];
   const paths = useRef(new Map<string, string>());
   const icons = useRef(new Map<string, Promise<string | undefined>>());
   const sent = useRef<string | null>(null);
-  /** Only what was read from this moment on is shown: older may be another account's or stale. */
-  const since = useRef(0);
-  const [round, again] = useReducer((n: number) => n + 1, 0);
+  /** Counts the times the page began to read. Only the last one's reads may be told. */
+  const turn = useRef(0);
+  const [read, setRead] = useState({
+    turn: 0,
+    round: 0,
+    complete: false,
+    cards: false,
+    seen: "",
+  });
+  const [drawing, redraw] = useReducer((n: number) => n + 1, 0);
 
   const open = useEffectEvent((target: string) => {
     const path = paths.current.get(target);
@@ -55,22 +69,60 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
     sent.current = null;
     paths.current.clear();
     icons.current = new Map();
-    void bestEffort("clear desktop activity", bridge.set(null));
+    return bestEffort("clear desktop activity", bridge.begin());
   };
-  const startOver = useEffectEvent(() => {
-    since.current = Date.now();
-    forget();
-    for (const query of [me, roster, active, ...(cardPage ? [cards] : [])]) void query.refetch();
-    again();
+  /**
+   * Reads what `round` may tell. With `afresh`, a read already under way began too early to
+   * count, whenever its answer arrives.
+   */
+  const gather = async (round: number, afresh: boolean, onlyCards = false) => {
+    const mine = ++turn.current;
+    const done = await Promise.all(
+      sources.slice(onlyCards ? 3 : 0, cardPage ? 4 : 3).map(async ({ query, key }) => {
+        const state = () => queryClient.getQueryState(key);
+        // With nothing read yet, asking again only joins the read under way.
+        if (afresh && state()?.data === undefined && state()?.fetchStatus !== "idle") {
+          await query.refetch();
+          if (mine !== turn.current) return false;
+        }
+        const before = state()?.dataUpdateCount ?? 0;
+        const { isSuccess } = await query.refetch();
+        // A cancelled read gives back what was there before.
+        return isSuccess && (state()?.dataUpdateCount ?? 0) > before;
+      }),
+    );
+    if (mine !== turn.current) return;
+    const complete = done.every(Boolean);
+    const spaces = queryClient.getQueryData(rosterQuery(queries).queryKey)?.spaces;
+    if (complete && userId && spaces) releaseMenu(userId, spaces);
+    const seen = sources
+      .map(({ key }) => queryClient.getQueryState(key)?.dataUpdatedAt ?? 0)
+      .join();
+    setRead({ turn: mine, round, complete, cards: cardPage, seen });
+  };
+  /** Empties the Mac app before anything is asked. */
+  const startOver = useEffectEvent(async (afresh: boolean) => {
+    const mine = ++turn.current;
+    const round = await forget();
+    if (round !== undefined && mine === turn.current) await gather(round, afresh);
   });
   useEffect(() => bridge.onOpen(open), [bridge]);
-  useEffect(() => bridge.onRead(() => startOver()), [bridge]);
+  useEffect(
+    () =>
+      bridge.onRead(() => {
+        holdMenu();
+        void startOver(true);
+      }),
+    [bridge],
+  );
   // The mark in the menu bar empties before anything is asked for the Space or account now open.
-  useEffect(() => startOver(), [userId, spaceId]);
+  useEffect(() => void startOver(false), [userId, spaceId]);
   useEffect(
     () => () => {
+      turn.current++;
       sent.current = null;
-      void bestEffort("clear desktop activity", bridge.set(null));
+      leaveMenu();
+      void bestEffort("stop desktop activity", bridge.set(null));
     },
     [bridge],
   );
@@ -93,19 +145,23 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
         }).working
       : null;
 
-  const reads = [me, roster, active, ...(cardPage ? [cards] : [])];
-  const ready = () =>
-    reads.every((query) => !query.isError && query.dataUpdatedAt >= since.current) &&
-    (!spaceId || roster.data?.current.id === spaceId);
-  const failed = reads.some((query) => query.isError);
+  const failed = me.isError || roster.isError || active.isError || (cardPage && cards.isError);
+  const seen = sources.map(({ query }) => query.dataUpdatedAt).join();
   const home = pathname === "/app" && !params.has("requests");
 
   useEffect(() => {
     // Nothing is said until everything is read, so a slow start does not read as "nothing".
-    if (!roster.data || !jobs || !ready()) {
-      if (failed && sent.current !== null) forget();
+    if (read.turn !== turn.current) return;
+    // Any later answer says the server is back: then all of it is read, from that moment.
+    if (!read.complete) return seen === read.seen ? undefined : void startOver(true);
+    if (failed) {
+      void forget();
+      setRead({ ...read, complete: false, seen });
       return;
     }
+    // The account's own answer can be what turns the requests on.
+    if (cardPage && !read.cards) return void gather(read.round, false, true);
+    if (!roster.data || !jobs || (spaceId && roster.data.current.id !== spaceId)) return;
     let cancelled = false;
     const previous = icons.current;
     const next = new Map<string, Promise<string | undefined>>();
@@ -124,8 +180,9 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
       (async () => {
         const artwork = await import("../../lib/platform/notification-icon.js");
         const icon = async (bot: Bot | undefined) =>
-          bot && artwork.trayIcon(bot, previous, next, () => !cancelled && again());
+          bot && artwork.trayIcon(bot, previous, next, () => !cancelled && redraw());
         const message: DesktopActivity = {
+          round: read.round,
           labels: {
             needsYou: t({ message: "Needs you", context: "cards waiting for the person" }),
             all,
@@ -170,7 +227,7 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
         await bridge.set(message);
       })().catch((error: unknown) => {
         // What could not be redrawn does not stay, and the next change tries again.
-        if (!cancelled) forget();
+        if (!cancelled) void forget();
         throw error;
       }),
     );
@@ -180,11 +237,13 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
     };
   }, [
     bridge,
-    round,
+    drawing,
+    read,
     roster.data,
     cards.data,
     active.data,
     failed,
+    seen,
     me.data,
     cardPage,
     pathname,

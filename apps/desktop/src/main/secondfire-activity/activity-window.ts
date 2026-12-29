@@ -1,4 +1,5 @@
 import { bestEffort } from "@secondfire/logging";
+import type { Rectangle } from "electron";
 import { app, BrowserWindow } from "electron";
 import { pointWindows } from "../windows/app-lifetime.js";
 import { actionOf, COLLAPSE } from "./activity-view.js";
@@ -56,7 +57,8 @@ export function createActivityWindow({
   contents.setWindowOpenHandler(() => ({ action: "deny" }));
   contents.on("will-navigate", (event) => {
     event.preventDefault();
-    follow(actionOf(event.url));
+    // Following it can close this very window, which must first be done with the event.
+    setImmediate(() => follow(actionOf(event.url)));
   });
   contents.on("update-target-url", (_event, url) => {
     if (win.isFocused()) focused = actionOf(url) ?? focused;
@@ -67,18 +69,37 @@ export function createActivityWindow({
     follow(COLLAPSE);
   });
   contents.on("render-process-gone", closed);
+  let drawn = "";
+  let latest = 0;
   return {
     win,
     /** The link the keyboard was last on. */
     focused: () => focused,
-    async load(html: string): Promise<boolean> {
-      const loaded = await bestEffort(
+    /**
+     * Draws a page and shows the window once it is there. `still` is the page without what
+     * only animates it in, so the same thing is not drawn twice. A page that fails closes the
+     * window, unless a newer one is already on its way there.
+     */
+    draw(bounds: Rectangle, html: string, reveal: () => void, still = html) {
+      const next = JSON.stringify([bounds, still]);
+      if (next === drawn) return;
+      drawn = next;
+      const mine = ++latest;
+      const overtaken = () => mine !== latest || win.isDestroyed();
+      win.setBounds(bounds);
+      void bestEffort(
         "draw the activity",
-        win
-          .loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`)
-          .then(() => true as const),
-      );
-      return loaded === true && !win.isDestroyed();
+        win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`).then(
+          () => true,
+          (error: unknown) => {
+            if (!overtaken()) throw error;
+          },
+        ),
+      ).then((loaded) => {
+        if (overtaken()) return;
+        if (!loaded) closed();
+        else if (!win.isVisible()) reveal();
+      });
     },
   };
 }

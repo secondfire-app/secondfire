@@ -6,6 +6,8 @@ import { desktop } from "../desktop-state.js";
 import type { Notch } from "./activity-view.js";
 import {
   COLLAPSE,
+  captionBounds,
+  captionPage,
   EXPAND,
   hasSomething,
   notchBounds,
@@ -13,6 +15,8 @@ import {
   notchPage,
   offered,
   parseNotches,
+  shadowBounds,
+  shadowPage,
 } from "./activity-view.js";
 import type { ActivityWindow } from "./activity-window.js";
 import { createActivityWindow } from "./activity-window.js";
@@ -46,8 +50,10 @@ const readScreens = () =>
   });
 
 /**
- * The window around the camera housing. It exists only while there is something to show on
- * a screen that has one; on any other screen the menu bar symbol is the way.
+ * What shows around the camera housing: the strip, or the card it opens into. It exists only
+ * while there is something to show on a screen that has one; on any other screen the menu bar
+ * symbol is the way. The caption and the card's shadow have windows of their own, because
+ * macOS has no way to let clicks through only part of one.
  */
 export function createNotch({
   show,
@@ -61,8 +67,8 @@ export function createNotch({
   let notches: Map<number, Notch> | undefined;
   let reading = false;
   let surface: ActivityWindow | null = null;
+  let beside: { kind: "caption" | "shadow"; surface: ActivityWindow } | null = null;
   let expanded = false;
-  let drawn = "";
   /** What was last animated in, so a redraw of the same thing stays still. */
   let entered = "";
 
@@ -98,13 +104,29 @@ export function createNotch({
       : screen.getPrimaryDisplay();
   }
 
+  function closeBeside() {
+    const closing = beside?.surface.win;
+    beside = null;
+    if (closing && !closing.isDestroyed()) closing.destroy();
+  }
+
   function close() {
     const closing = surface?.win;
     surface = null;
-    drawn = "";
     entered = "";
     expanded = false;
+    closeBeside();
     if (closing && !closing.isDestroyed()) closing.destroy();
+  }
+
+  /** The window next to the strip or under the card, made again when it changes what it is. */
+  function besideFor(kind: "caption" | "shadow") {
+    if (beside?.kind === kind) return beside.surface;
+    closeBeside();
+    const created = createActivityWindow({ follow, closed: closeBeside });
+    if (kind === "shadow") created.win.setIgnoreMouseEvents(true);
+    beside = { kind, surface: created };
+    return created;
   }
 
   function follow(action: string | null) {
@@ -152,23 +174,32 @@ export function createNotch({
       request: offered(activity, inFront),
       focused: shown.focused(),
     };
-    const height = notchHeight(activity, notch, state);
-    const bounds = notchBounds(screenShown.bounds, notch, { open: expanded, height });
-    const still = notchPage(activity, notch, state);
-    const next = JSON.stringify([bounds, still]);
-    if (next === drawn) return;
-    drawn = next;
-    const arrival = `${expanded}:${height > notch.height}:${state.request?.id ?? ""}`;
+    const bounds = notchBounds(screenShown.bounds, notch, {
+      open: expanded,
+      height: notchHeight(activity, notch, state),
+    });
+    const caption = captionPage(activity, state);
+    const arrival = `${expanded}:${!!caption}:${state.request?.id ?? ""}`;
     const entering = arrival !== entered;
     entered = arrival;
-    shown.win.setBounds(bounds);
-    shown.win.setHasShadow(expanded);
-    void shown.load(notchPage(activity, notch, { ...state, entering })).then((loaded) => {
-      if (surface !== shown) return;
-      // A page that failed must not stay: the next change draws from nothing.
-      if (!loaded) close();
-      else if (!shown.win.isVisible()) shown.win.showInactive();
-    });
+    const drawing = { ...state, entering };
+    shown.draw(
+      bounds,
+      notchPage(activity, notch, drawing),
+      () => shown.win.showInactive(),
+      notchPage(activity, notch, state),
+    );
+    if (expanded) {
+      const { win, draw } = besideFor("shadow");
+      draw(shadowBounds(bounds), shadowPage(), () => {
+        win.showInactive();
+        shown.win.moveTop();
+      });
+    } else if (caption) {
+      const { win, draw } = besideFor("caption");
+      const page = captionPage(activity, drawing) ?? caption;
+      draw(captionBounds(bounds), page, () => win.showInactive(), caption);
+    } else closeBeside();
   }
 
   return {

@@ -208,12 +208,13 @@ export function registerDesktopTrayQuickAsk(
       updateUnreadTitle();
       refreshMenu();
     },
+    closeMenu: () => tray?.closeContextMenu(),
     reveal: (win) => reveal(false, win),
   });
 
   function updateUnreadTitle() {
     if (covered) return;
-    const count = activity.waiting() ?? unreadCount; // SECONDFIRE: look
+    const count = activity.waiting(unreadCount); // SECONDFIRE: look
     tray?.setTitle(count > 99 ? "99+" : count ? String(count) : "");
   }
 
@@ -284,7 +285,8 @@ export function registerDesktopTrayQuickAsk(
     ];
     const menuOwner = currentContents();
     const recentBots = menuOwner && recentByWindow.get(menuOwner);
-    if (isMac && menuOwner && recentBots?.length) {
+    // SECONDFIRE: look
+    if (isMac && menuOwner && recentBots?.length && !activity.covered()) {
       menu.unshift(
         { label: t("Recent Bots"), enabled: false },
         ...recentBots.map<MenuItemConstructorOptions>((bot) => ({

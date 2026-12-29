@@ -15,12 +15,10 @@ export function createPanel({
 }) {
   let surface: ActivityWindow | null = null;
   let anchor: Rectangle | undefined;
-  let drawn = "";
 
   function close() {
     const closing = surface?.win;
     surface = null;
-    drawn = "";
     if (closing && !closing.isDestroyed()) closing.destroy();
   }
 
@@ -46,17 +44,9 @@ export function createPanel({
       height,
     };
     const html = panelPage(activity, shown.focused());
-    const next = JSON.stringify([bounds, html]);
-    if (next === drawn) return;
-    drawn = next;
-    shown.win.setBounds(bounds);
-    void shown.load(html).then((loaded) => {
-      if (surface !== shown) return;
-      if (!loaded) return close();
-      if (!shown.win.isVisible()) {
-        shown.win.show();
-        shown.win.focus();
-      }
+    shown.draw(bounds, html, () => {
+      shown.win.show();
+      shown.win.focus();
     });
   }
 

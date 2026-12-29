@@ -18,6 +18,8 @@ const icon = z
 const since = z.number().int().min(0).optional();
 
 export const desktopActivitySchema = z.object({
+  /** The round `begin` answered before the first of the reads this came from. */
+  round: z.number().int().min(0),
   labels: z.object({
     needsYou: text,
     /** The way to every request, with their number. */
@@ -51,8 +53,14 @@ export type DesktopActivity = z.infer<typeof desktopActivitySchema>;
 export type DesktopActivityTarget = string;
 
 export type DesktopActivityBridge = {
+  /**
+   * Empties what shows and answers the round for what is read from now on. The app takes no
+   * summary of an earlier round, so nothing read before the screen came back can show after.
+   */
+  begin: () => Promise<number>;
+  /** Shows a summary. `null` says this page reports no more and leaves the menu as it was. */
   set: (activity: DesktopActivity | null) => Promise<void>;
   onOpen: (listener: (target: DesktopActivityTarget) => void) => () => void;
-  /** The screen is back from a lock or sleep: what it showed was dropped. */
+  /** The screen is back from a lock, sleep or another user: begin again, with new reads. */
   onRead: (listener: () => void) => () => void;
 };
