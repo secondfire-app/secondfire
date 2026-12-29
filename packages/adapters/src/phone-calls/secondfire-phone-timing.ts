@@ -73,7 +73,9 @@ export class PhoneTiming {
   /** The line was cleared, because the person spoke over the voice. */
   cleared() {
     const now = performance.now();
-    if (now < this.playingUntil && this.waiting) this.add("stop", now - this.voiceBegan);
+    // An engine can stop before the voice has lasted long enough to count as a phrase.
+    const spoke = this.waiting || (this.voicedMs > 0 && now - this.lastVoice <= PAUSE_MS);
+    if (now < this.playingUntil && spoke) this.add("stop", now - this.voiceBegan);
     this.playingUntil = 0;
   }
 

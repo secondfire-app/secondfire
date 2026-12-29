@@ -105,8 +105,17 @@ export class PhoneCallAgents {
   ) {}
 
   /** Makes the agent before anyone is dialed. Unless kept, it is removed on leaving the scope. */
-  async prepare(placing: Omit<Call, "language" | "facts">, input: PlaceCallInput) {
-    const call = { ...placing, language: input.language, facts: initialFacts(input) };
+  async prepare(
+    placing: Omit<Call, "language" | "facts" | "maxSeconds">,
+    input: PlaceCallInput,
+    limits: { maxCallMinutes: number },
+  ) {
+    const call = {
+      ...placing,
+      language: input.language,
+      facts: initialFacts(input),
+      maxSeconds: limits.maxCallMinutes * 60,
+    };
     let agent: Awaited<ReturnType<PhoneCallAgents["create"]>>;
     let error: string | undefined;
     try {

@@ -51,6 +51,15 @@ it("measures an interruption from its first sound to the emptied line", () => {
   expect(of("summary")).toEqual([{ replies: 0, stops: 1, stopMedianMs: 220, stopMaxMs: 220 }]);
 });
 
+it("measures an engine that stops before the voice counts as a phrase", () => {
+  const { timing, speaks, waits, of } = line();
+  timing.agent(sound(5_000, 0x10));
+  waits(1_000);
+  speaks(100);
+  timing.cleared();
+  expect(of("stop")).toEqual([{ ms: 80 }]);
+});
+
 it("does not count clicks, or a short yes said over the voice", () => {
   const { timing, speaks, waits, of } = line();
   timing.agent(sound(2_000, 0x10));

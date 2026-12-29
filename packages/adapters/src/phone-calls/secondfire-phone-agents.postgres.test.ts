@@ -69,6 +69,7 @@ describe.runIf(postgresOnly)("ElevenLabs on the phone emulator", { timeout: 40_0
 
     // The reply that was cut off is reported as interrupted, not as said.
     expect(await call.said()).toEqual([
+      "party: Pronto?",
       `agent: ${INTRO}`,
       "party: Sì, mi dica.",
       "party: No, aspetti, qual è il codice?",
