@@ -225,7 +225,7 @@ const headline = (request: Request, size: number) =>
     request.bot,
   )}</span></span>`;
 
-export type NotchState = {
+type NotchState = {
   open: boolean;
   /** The request put forward, if any. */
   request: Request | undefined;
