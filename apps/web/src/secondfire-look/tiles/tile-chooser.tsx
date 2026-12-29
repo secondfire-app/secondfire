@@ -98,6 +98,9 @@ export function TileChooser({
               <DropdownMenu>
                 <DropdownMenuTrigger
                   draggable
+                  // Open on click so a mouse press can become a drag.
+                  onPointerDown={(event) => event.preventBaseUIHandler()}
+                  onMouseDown={(event) => event.preventBaseUIHandler()}
                   aria-label={t`Move ${ph({ tile: names[tile] })}`}
                   title={t`Drag or choose a position`}
                   onDragStart={(event) => {
@@ -156,7 +159,6 @@ function TileChoice({
   return (
     <fieldset
       aria-label={name}
-      className="look-tile-choice"
       onDragOver={onDrop ? (event) => event.preventDefault() : undefined}
       onDrop={
         onDrop
@@ -167,9 +169,11 @@ function TileChoice({
           : undefined
       }
     >
-      {children ?? <Icon name="list" size={15} />}
-      <FieldLabel htmlFor={id}>{name}</FieldLabel>
-      <Switch id={id} aria-label={name} checked={checked} onCheckedChange={onChange} />
+      <div className="look-tile-choice">
+        {children ?? <Icon name="list" size={15} />}
+        <FieldLabel htmlFor={id}>{name}</FieldLabel>
+        <Switch id={id} aria-label={name} checked={checked} onCheckedChange={onChange} />
+      </div>
     </fieldset>
   );
 }

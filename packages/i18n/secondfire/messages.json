@@ -2010,14 +2010,6 @@
     "ZEEDsP": {
       "message": "Drag or choose a position",
       "translation": "Drag or choose a position"
-    },
-    "QyioBP": {
-      "message": "Move up",
-      "translation": "Move up"
-    },
-    "3Ib6FN": {
-      "message": "Move down",
-      "translation": "Move down"
     }
   },
   "es": {
@@ -7086,14 +7078,6 @@
     "ZEEDsP": {
       "message": "Drag or choose a position",
       "translation": "Trascina o scegli una posizione"
-    },
-    "QyioBP": {
-      "message": "Move up",
-      "translation": "Sposta su"
-    },
-    "3Ib6FN": {
-      "message": "Move down",
-      "translation": "Sposta giù"
     }
   },
   "ja": {

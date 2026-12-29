@@ -13,7 +13,7 @@
   }
 
   .look-menu.look-tiles-menu {
-    width: min(18.25rem, 100vw - 24px);
+    width: min(max(292px, 14.6rem), 100vw - 24px);
     min-width: 0;
     max-height: min(var(--available-height), 80dvh);
     overflow: auto;
@@ -28,7 +28,7 @@
     justify-content: space-between;
     min-height: 2.125rem;
     padding: 0 4px 0 8px;
-    font: 520 0.875rem / 1.125rem var(--font-sans);
+    font: 400 0.875rem / 1.125rem var(--font-sans);
   }
 
   .look-tiles-menu h2 {
@@ -51,7 +51,16 @@
     min-height: 2.375rem;
     padding: 0 8px;
     color: var(--look-text);
-    font: 450 0.84375rem / 1.125rem var(--font-sans);
+    font: 400 0.84375rem / 1.125rem var(--font-sans);
+  }
+
+  .look-tiles-menu > p {
+    color: var(--look-text-soft);
+  }
+
+  .look-tiles-menu > fieldset {
+    min-width: 0;
+    flex: none;
   }
 
   .look-tile-choice > svg,

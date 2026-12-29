@@ -198,6 +198,7 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
       <div
         className="look-grid"
         data-tiles={tiles}
+        data-day-hidden={available.day && !visible("day") ? "" : undefined}
         data-alone={cardPage ? undefined : ""}
         // How many bots there are decides the page, so its frame waits for them a moment.
         data-unknown={roster ? undefined : ""}

@@ -48,6 +48,18 @@
     flex: 0 1 max(0px, calc(4.625rem - 74px));
   }
 
+  /* Hiding the timeline keeps the other rows in place. Yield the space in a short window. */
+  .look-home:is([data-layout="wide"], [data-layout="full"], [data-layout="snug"]):has(
+    > .look-grid[data-day-hidden]
+  )::after {
+    content: "";
+    flex: 0 1 14.6875rem;
+  }
+
+  .look-home[data-layout="wide"]:has(> .look-grid[data-day-hidden])::after {
+    flex-basis: 21.4375rem;
+  }
+
   [data-layout="wide"] > .look-grid {
     grid-template-columns: 31rem minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: minmax(11.8125rem, 139fr) minmax(12.1875rem, 143fr);
