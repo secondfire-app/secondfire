@@ -132,6 +132,8 @@ export function createNotch({
       // Lets the window sit over the menu bar.
       enableLargerThanScreen: true,
       type: "panel",
+      // The first click opens it, without one spent on focus.
+      acceptFirstMouse: true,
       title: "Activity",
       webPreferences: {
         javascript: false,
