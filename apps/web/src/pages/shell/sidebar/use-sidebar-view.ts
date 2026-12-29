@@ -119,7 +119,7 @@ export function useSidebarView({
     [menuSpaces, now],
   );
   useDesktopBadge(userId ? unreadChatCount : 0);
-  useDesktopRecentBots(menuSpaces, userId, now, openSpaceChat, retryTray);
+  useDesktopRecentBots(menuSpaces, userId, now, openSpaceChat, retryTray); // SECONDFIRE: look
   const snoozed: SnoozedChat[] = inbox.spaces.flatMap((space) => [
     ...space.bots
       .filter((chat) => chatSnoozed(chat, now))
