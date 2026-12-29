@@ -54,7 +54,8 @@ export function WriteTo({
       : "";
   const write = (value: string) => {
     setSuggest(false);
-    if (first && !value) writeWindowString(preference, "dismissed");
+    // Once carried to chat, the example belongs to the draft. Clearing it there must stick too.
+    if (first && (!value || proposal)) writeWindowString(preference, "dismissed");
     save(value);
   };
   const { name } = bot;

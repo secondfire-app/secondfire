@@ -2,7 +2,7 @@
 import { chatThreadKey } from "@secondfire/core";
 import { deferred } from "@secondfire/core/test-async";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { readComposerDraft } from "../../lib/composer/composer-draft";
+import { readComposerDraft, writeComposerDraft } from "../../lib/composer/composer-draft";
 import {
   bot,
   endWindow,
@@ -22,9 +22,9 @@ afterEach(endWindow);
 
 const shop = bot("shop", "Quotes");
 const box = () => document.querySelector<HTMLTextAreaElement>("main textarea")!;
-const setup = (doneSteps: string[] = []) => {
+const setup = (doneSteps: string[] = [], name = shop.name) => {
   const server = standInServer({
-    bots: [shop],
+    bots: [bot(shop.id, name)],
     firstDay: true,
     doneSteps,
     labsAvailable: ["dashboard", "mail", "calendar"],
@@ -175,3 +175,103 @@ it("sets the example aside for dictation and restores it on cancel", async () =>
   await vi.waitFor(() => expect(box().value).toBe(proposal));
   expect(readComposerDraft(chatThreadKey("bot:shop", shop.threadId))).toBe("");
 }, 15000);
+
+it("uses the bot's calendar grant for suggestions, independently of meeting invitations", async () => {
+  const server = setup([], "Agenda");
+  let calendar = false;
+  server.answers["dashboard/homeSources"] = () => ({ mail: false, calendar, invoices: false });
+  await openApp("/app");
+  await shows("Calendar connected", "Your first task is ready");
+  expect(box().value).toContain("Help me plan my week");
+  calendar = true;
+  server.answers["meetingCalendar/status"] = () => ({ available: true, connected: false });
+  await openApp("/app");
+  await shows("Connect your calendar", "Your first task is ready");
+  expect(box().value).toContain("Find a free hour");
+}, 15_000);
+
+it.each(["app", "mailbox"])(
+  "keeps the first mail task from a connected %s when its checklist is dismissed",
+  async (source) => {
+    const server = setup([], "Mail");
+    server.answers["dashboard/homeSources"] = () => ({
+      mail: source === "app",
+      calendar: false,
+      invoices: false,
+    });
+    if (source === "app") server.answers["mail/mailboxes"] = () => [];
+    await openApp("/app");
+    await shows("Calendar connected", "Your first task is ready");
+    const task = box().value;
+    expect(task).toContain("Which emails from today");
+    press("Do not show the first steps again");
+    await vi.waitFor(() => expect(shown("look-first-steps")).toBeNull());
+    expect(box().value).toBe(task);
+    await openApp("/app");
+    await shows("Your first task is ready");
+    expect(box().value).toBe(task);
+    expect(shown("look-first-steps")).toBeNull();
+  },
+  15_000,
+);
+
+it("neither shows nor counts a finished checklist while confirming the last connection", async () => {
+  const server = setup(["first_message", "create_routine", "second_bot"]);
+  const calendar = deferred<{ available: boolean; connected: boolean }>();
+  let views = 0;
+  server.answers["meetingCalendar/status"] = () => calendar.promise;
+  server.answers["analytics/onboardingChecklist"] = ({ action }) => {
+    if (action === "viewed") views++;
+    return {};
+  };
+  await openApp("/app");
+  await vi.waitFor(() => expect(server.requests).toContain("meetingCalendar/status"));
+  const waiting = shown("look-first-steps");
+  calendar.resolve({ available: true, connected: true });
+  await shows("Your first task is ready");
+  expect(waiting).toBeNull();
+  expect(shown("look-first-steps")).toBeNull();
+  expect(views).toBe(0);
+  server.answers["meetingCalendar/status"] = () => ({ available: true, connected: false });
+  await openApp("/app");
+  await shows("Connect your calendar", "4 of 5");
+  await vi.waitFor(() => expect(views).toBe(1));
+}, 15_000);
+
+it("keeps the box empty after the first suggestion is taken to chat and cleared there", async () => {
+  const server = standInServer({ bots: [shop], firstDay: true });
+  const thread = chatThreadKey("bot:shop", shop.threadId);
+  const address = await openApp("/app");
+  await shows("Send to Quotes");
+  const task = box().value;
+  press("Send to Quotes");
+  await vi.waitFor(() => expect(address()).toBe("/app/shop"));
+  expect(readComposerDraft(thread)).toBe(task);
+  writeComposerDraft(thread, "");
+  await openApp("/app");
+  await shows("To get started", "What do you need for a quote?");
+  expect(box().value).toBe("");
+  expect(server.requests.some((path) => /send|answer/i.test(path))).toBe(false);
+}, 15_000);
+
+it("keeps only the rewarded tasks even when the example can use an existing mailbox", async () => {
+  const server = setup([], "Mail");
+  server.answers["onboarding/checklist"] = () => ({
+    eligible: true,
+    creditsEnabled: true,
+    totalRewardCents: 800,
+    earnedRewardCents: 0,
+    steps: ["first_message", "connect_app", "create_routine", "second_bot"].map((id) => ({
+      id,
+      completed: false,
+      rewardCents: 200,
+    })),
+  });
+  await openApp("/app");
+  await shows("Your first task is ready", "Write a message");
+  expect(box().value).toContain("Which emails from today");
+  const steps = await part("look-first-steps");
+  expect(steps.textContent).toContain("0 of 4");
+  expect(steps.textContent).not.toContain("Mail connected");
+  expect(server.requests).not.toContain("meetingCalendar/status");
+}, 15_000);

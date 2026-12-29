@@ -51,11 +51,8 @@ export function useFirstSteps(enabled: boolean, bot: Bot | undefined, first: boo
   // Account rewards still follow exactly the original tasks.
   const setup = useFirstConnections(
     bot,
-    eligible &&
-      !!read.data &&
-      (first || steps.length > 0) &&
-      steps.every((step) => !step.rewardCents),
-    first,
+    eligible && steps.length > 0 && steps.every((step) => !step.rewardCents),
+    enabled && first,
   );
   const rows: { id: Step; completed: boolean; rewardCents: number }[] = steps.map((step) => {
     if (
@@ -70,17 +67,23 @@ export function useFirstSteps(enabled: boolean, bot: Bot | undefined, first: boo
   if (setup.address && rows.length) rows.unshift({ id: "mail", completed: true, rewardCents: 0 });
   const done = rows.filter((row) => row.completed).length;
   const total = rows.length;
-  const shown = eligible && done < total;
+  const lastConnection =
+    setup.waiting && steps.every((step) => step.completed || step.id === "connect_app");
+  const shown = eligible && done < total && !lastConnection;
+  const ready = shown && !setup.waiting;
   useEffect(() => {
-    if (shown) trackChecklist("viewed");
-  }, [shown]);
+    if (ready) trackChecklist("viewed");
+  }, [ready]);
   const dismiss = () => {
     if (key) writeFlag(key, true);
     setDismissed(true);
     trackChecklist("dismissed");
   };
-  const sources = eligible && read.isLoading ? null : setup.sources;
-  return { setup, sources, checklist: shown ? { rows, done, total, dismiss, setup } : null };
+  return {
+    setup,
+    sources: setup.sources,
+    checklist: shown ? { rows, done, total, dismiss, setup } : null,
+  };
 }
 
 export function FirstSteps({

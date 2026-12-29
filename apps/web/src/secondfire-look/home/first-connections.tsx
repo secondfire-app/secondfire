@@ -19,13 +19,13 @@ const refresh = {
 const addressSchema = z.email();
 
 /** Only local setup. The first visit must not fetch events, messages or a provider catalog. */
-export function useFirstConnections(bot: Bot | undefined, enabled: boolean, first: boolean) {
+export function useFirstConnections(bot: Bot | undefined, checklist: boolean, first: boolean) {
   const queries = useLookQueries();
-  const mail = useLab("mail") && enabled;
-  const calendar = useLab("calendar") && enabled;
   const trade = bot && first ? suggestedTrade(bot.name, bot.description) : undefined;
-  const checkApps =
-    enabled && (trade === "calendar" || trade === "envelope" || trade === "calculator");
+  const usesMail = trade === "envelope" || trade === "calculator" || trade === "price-tag";
+  const checkApps = usesMail || trade === "calendar";
+  const mail = useLab("mail") && (checklist || usesMail);
+  const calendar = useLab("calendar") && checklist;
   const [dialog, show] = useState<"calendar" | "meetings" | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -59,18 +59,19 @@ export function useFirstConnections(bot: Bot | undefined, enabled: boolean, firs
   const connected = calendar && status.data?.available ? status.data.connected : undefined;
   const waiting = (mail && boxes.isLoading) || (calendar && status.isLoading);
   const sources: HomeSources | null =
-    waiting || (checkApps && apps.isLoading)
+    (usesMail && mail && boxes.isLoading) || (checkApps && apps.isLoading)
       ? null
       : {
           mail: !!address || !!(checkApps && apps.data?.mail),
-          calendar: !!connected || !!(checkApps && apps.data?.calendar),
+          // A meeting invitation connection cannot read the person's appointments.
+          calendar: !!(checkApps && apps.data?.calendar),
           invoices: !!(checkApps && apps.data?.invoices),
         };
   return {
-    address,
+    address: checklist ? address : undefined,
     connected,
     sources,
-    waiting,
+    waiting: checklist && waiting,
     panel,
     title,
     open: () => show(connected ? "meetings" : "calendar"),
