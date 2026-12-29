@@ -91,11 +91,7 @@ export const PHONE_CALL_ROUTES = {
 export const PHONE_LINE_INBOUND_MESSAGE =
   "This number only places calls for an assistant and cannot take calls. Goodbye.";
 
-type MediaHolder = {
-  stopped?: AbortSignal;
-  lease: HeldLease;
-  agent?: string; // SECONDFIRE: phone-agent-voices
-};
+type MediaHolder = { stopped?: AbortSignal; lease: HeldLease; agent?: { agent: string } }; // SECONDFIRE: phone-agent-voices
 
 const RING_SECONDS = 45;
 /** A call is placed only when this much of it can be funded. */
@@ -148,10 +144,11 @@ export type PlaceCallRun = {
  * `PhoneCallBridge`; any process can place, observe, end or recover one.
  */
 export class PhoneCallService {
-  readonly agents: PhoneCallAgents; // SECONDFIRE: phone-agent-voices
+  constructor(private readonly deps: PhoneCallServiceDeps) {}
 
-  constructor(private readonly deps: PhoneCallServiceDeps) {
-    this.agents = new PhoneCallAgents(deps); // SECONDFIRE: phone-agent-voices
+  // SECONDFIRE: phone-agent-voices
+  get agents() {
+    return new PhoneCallAgents(this.deps);
   }
 
   enabled(spaceId: string): boolean {
@@ -244,10 +241,7 @@ export class PhoneCallService {
     );
     if (funded !== null && funded < START_MIN_SECONDS) return { error: CREDITS_REFUSAL };
     const maxSeconds = this.deps.limits.maxCallMinutes * 60;
-    // SECONDFIRE: phone-agent-voices
-    const { language } = input;
-    const call = { ...run, id: callId, language, facts: initialFacts(input), maxSeconds };
-    await using agent = await this.agents.prepare(call);
+    await using agent = await this.agents.prepare({ ...run, id: callId, maxSeconds }, input); // SECONDFIRE: phone-agent-voices
     if (agent.error) return { error: agent.error };
     const line = await userPhoneLine(this.deps, run, this.inboundUrl());
     if ("error" in line) return line;
@@ -358,10 +352,7 @@ export class PhoneCallService {
         {
           from: line.number,
           to: input.to,
-          stream: {
-            url: this.streamUrl(),
-            parameters: { callId, token, ...agent.parameters }, // SECONDFIRE: phone-agent-voices
-          },
+          stream: { url: this.streamUrl(), parameters: { callId, token, ...agent.parameters } }, // SECONDFIRE: phone-agent-voices
           statusUrl: this.statusUrl(),
           timeLimitSeconds: maxSeconds,
           ringSeconds: RING_SECONDS,
@@ -684,7 +675,7 @@ export class PhoneCallService {
       await abortableDelay(PHONE_MEDIA_TAIL_MS);
       await this.wakeAfterMedia(callId, call.threadId);
     }
-    if ("wakeId" in result) void this.releaseAgents(call); // SECONDFIRE: phone-agent-voices
+    if ("wakeId" in result) this.agents.release(call); // SECONDFIRE: phone-agent-voices
     if (result.wakeId) await this.wakeCallRun(call, result.wakeId);
   }
 
@@ -730,13 +721,8 @@ export class PhoneCallService {
         return { ...call, wakeId }; // SECONDFIRE: phone-agent-voices
       }, THREAD_LOCK_TRANSACTION_OPTIONS),
     );
-    if (wake) void this.releaseAgents(wake); // SECONDFIRE: phone-agent-voices
+    if (wake) this.agents.release(wake); // SECONDFIRE: phone-agent-voices
     if (wake?.wakeId) await this.wakeCallRun(wake, wake.wakeId);
-  }
-
-  // SECONDFIRE: phone-agent-voices
-  private releaseAgents({ id, userId, spaceId }: { id: string; userId: string; spaceId: string }) {
-    return bestEffort("remove a call's voice agent", this.agents.release(id, { userId, spaceId }));
   }
 
   private wakeCallRun(tenant: { spaceId: string; userId: string }, runId: string) {
@@ -1050,10 +1036,7 @@ export class PhoneCallService {
     if (!rotated || holder.stopped?.aborted) return false;
     await this.deps.telephony.redirectCall(
       externalId,
-      {
-        url: this.streamUrl(),
-        parameters: { callId, token, ...(holder.agent && { agent: holder.agent }) }, // SECONDFIRE: phone-agent-voices
-      },
+      { url: this.streamUrl(), parameters: { callId, token, ...holder.agent } }, // SECONDFIRE: phone-agent-voices
       deadlineSignal(15_000, holder.lease.signal),
     );
     return true;

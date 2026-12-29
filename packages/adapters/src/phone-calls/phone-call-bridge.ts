@@ -404,7 +404,11 @@ export class PhoneCallBridge {
       return (
         (await bestEffort(
           "hand over a phone call",
-          service.redirect(call.id, externalId, { stopped, lease, agent }), // SECONDFIRE: phone-agent-voices
+          service.redirect(call.id, externalId, {
+            stopped,
+            lease,
+            agent: agent ? { agent } : undefined,
+          }), // SECONDFIRE: phone-agent-voices
         )) === true
       );
     };

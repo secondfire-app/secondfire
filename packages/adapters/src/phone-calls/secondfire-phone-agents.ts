@@ -20,8 +20,10 @@ import { createVoiceProvider } from "../voice/voice-factory.js";
 import { resolveVoiceKey } from "../voice/voice-model-connection.js";
 import { knownVoiceProvider } from "../voice/voice-providers.js";
 import { CALL_AGENT_TOOLS } from "./call-agent.tool-definition.js";
+import { initialFacts } from "./callback/plan.js";
 import { callbackToolsFor } from "./callback/session.js";
 import { mediaPending } from "./phone-call-recovery.js";
+import type { PlaceCallInput } from "./phone-call-request.js";
 import { PhoneModelError, phoneAgentVoices } from "./secondfire-phone-model.js";
 import { phoneOpening } from "./secondfire-phone-opening.prompt.js";
 
@@ -103,7 +105,8 @@ export class PhoneCallAgents {
   ) {}
 
   /** Makes the agent before anyone is dialed. Unless kept, it is removed on leaving the scope. */
-  async prepare(call: Call) {
+  async prepare(placing: Omit<Call, "language" | "facts">, input: PlaceCallInput) {
+    const call = { ...placing, language: input.language, facts: initialFacts(input) };
     let agent: Awaited<ReturnType<PhoneCallAgents["create"]>>;
     let error: string | undefined;
     try {
@@ -150,10 +153,13 @@ export class PhoneCallAgents {
   }
 
   /** Removes a finished call's agents now. The job still looks again: a new agent can be missing from the account's list. */
-  async release(callId: string, owner: Owner) {
+  release({ id: callId, userId, spaceId }: Owner & { id: string }) {
     if (!phoneAgentVoices()) return;
-    const connection = await this.connection(owner);
-    await connection?.agents.remove({ apiKey: connection.apiKey, callId });
+    const remove = async () => {
+      const connection = await this.connection({ userId, spaceId });
+      await connection?.agents.remove({ apiKey: connection.apiKey, callId });
+    };
+    void bestEffort("remove a call's voice agent", remove());
   }
 
   /** The job behind every agent: a restart, a crash or a lost answer still ends in removal. */

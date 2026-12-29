@@ -1,7 +1,7 @@
 import type {
   AdapterContext,
   AdapterDescriptor,
-  RealtimeVoiceSessionRequest,
+  RealtimeVoiceSessionRequest, // SECONDFIRE: phone-agent-voices
   SpeechClip,
   VoiceCapabilities,
   VoiceInfo,
@@ -33,7 +33,7 @@ const FORMAT = "mp3_44100_64";
 const TRANSCRIBE_MODEL = "scribe_v2";
 
 export class ElevenLabsVoiceProvider implements VoiceProvider {
-  // SECONDFIRE: continuous-voice, phone-agent-voices
+  // SECONDFIRE: phone-agent-voices
   openRealtimeSession(request: RealtimeVoiceSessionRequest, context: AdapterContext) {
     return request.phoneAgent
       ? openElevenPhone(request, context)

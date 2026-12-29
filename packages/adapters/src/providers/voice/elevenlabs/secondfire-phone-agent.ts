@@ -1,5 +1,6 @@
 import type { RealtimeVoiceTool } from "@secondfire/adapter-kit";
 import { deadlineSignal } from "@secondfire/core";
+import { getLogger } from "@secondfire/logging";
 import type { PhoneAgentRequest, PhoneAgents } from "../../../voice/secondfire-phone-agent.js";
 import { PhoneAgentError } from "../../../voice/secondfire-phone-agent.js";
 import { VoiceProviderRefusedError, voiceAccountIssue } from "../../../voice/voice-http.js";
@@ -216,11 +217,13 @@ export const elevenPhoneAgents: PhoneAgents = {
 
   async remove({ apiKey, callId, agentId }) {
     const signal = deadlineSignal(REQUEST_MS);
-    const ids = agentId
-      ? [agentId]
-      : await agentsNamed(apiKey, phoneAgentName(callId), signal).catch(() => null);
-    if (!ids) return false;
-    const removed = await Promise.all(ids.map((id) => deleteElevenAgent(apiKey, id, signal)));
-    return removed.every(Boolean);
+    try {
+      const ids = agentId ? [agentId] : await agentsNamed(apiKey, phoneAgentName(callId), signal);
+      const removed = await Promise.all(ids.map((id) => deleteElevenAgent(apiKey, id, signal)));
+      return removed.every(Boolean);
+    } catch (error) {
+      getLogger().warn("Could not list the voice agents of a call", { error: problem(error) });
+      return false;
+    }
   },
 };

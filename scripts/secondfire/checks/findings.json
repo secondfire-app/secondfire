@@ -86,8 +86,8 @@
     "packages/adapters/src/providers/memory/arkbrain/secondfire-arkbrain-endpoint.ts a07f3cfcc713d300",
     "packages/adapters/src/providers/notifications/web-push/transport.ts 67827b5a928437b2",
     "packages/adapters/src/providers/notifications/web-push/transport.ts e53b2ad15403e5a1",
+    "packages/adapters/src/providers/voice/elevenlabs/secondfire-agent-api.ts 3bc77aa522c84a4a",
     "packages/adapters/src/providers/voice/elevenlabs/secondfire-live-wait.ts f9ed1035ead983d7",
-    "packages/adapters/src/providers/voice/elevenlabs/secondfire-live.ts 3bc77aa522c84a4a",
     "packages/adapters/src/runs/tools/freefall/pilot-models.ts 8e45c284cfd3a559",
     "packages/adapters/src/runs/tools/freefall/pilot-receivers.ts d64883bb9aca6ac4"
   ],

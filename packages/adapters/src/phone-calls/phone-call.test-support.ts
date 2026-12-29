@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { BackgroundJob, RealtimeFanout, SecretStore } from "@secondfire/adapter-kit";
+import type { BackgroundJob, RealtimeFanout, SecretStore } from "@secondfire/adapter-kit"; // SECONDFIRE: phone-agent-voices
 import {
   createDb,
   createThreadEvents,

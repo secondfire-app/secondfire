@@ -1,4 +1,5 @@
 import { EventEmitter } from "node:events";
+import { deferred } from "@secondfire/core/test-async";
 import {
   speechMs,
   voiceSound,
@@ -27,7 +28,7 @@ export class PhoneLine extends EventEmitter {
   readonly sounds: { started: number; stopped?: number; cleared?: boolean }[] = [];
   private queue: ({ bytes: number } | { mark: string })[] = [];
   private talking = 0;
-  private talked?: (endedAt: number) => void;
+  private talked = deferred<number>();
   private readonly timer = setInterval(() => this.tick(), FRAME_MS);
   private ticks = 0;
   private readonly startedAt = performance.now();
@@ -48,9 +49,8 @@ export class PhoneLine extends EventEmitter {
 
   noise(ms: number) {
     this.talking = Math.ceil(ms / FRAME_MS);
-    return new Promise<number>((resolve) => {
-      this.talked = resolve;
-    });
+    this.talked = deferred<number>();
+    return this.talked.promise;
   }
 
   start(callSid: string, customParameters: Record<string, string>) {
@@ -118,7 +118,7 @@ export class PhoneLine extends EventEmitter {
         event: "media",
         media: { track: "inbound", payload: (loud ? VOICE : SILENCE).toString("base64") },
       });
-      if (loud && --this.talking === 0) this.talked?.(performance.now());
+      if (loud && --this.talking === 0) this.talked.resolve(performance.now());
       this.play();
     }
   }
