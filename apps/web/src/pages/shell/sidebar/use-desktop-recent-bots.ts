@@ -53,10 +53,19 @@ export function useDesktopRecentBots(
     const renderer = recent.length
       ? bestEffort("load tray artwork", import("../../../lib/platform/notification-icon.js"))
       : undefined;
+    // SECONDFIRE: look
+    const refresh = () => {
+      if (!cancelled) requestRetry();
+    };
     const rows = recent.map(async (bot) => {
       const artwork = await renderer;
       // SECONDFIRE: look
-      const icon = await artwork?.trayIcon(bot, previousIcons, nextIcons, portraits);
+      const icon = await artwork?.trayIcon(
+        bot,
+        previousIcons,
+        nextIcons,
+        portraits ? refresh : undefined,
+      );
       return { id: bot.id, name: bot.name, unread: bot.unread, icon };
     });
     icons.current = nextIcons;

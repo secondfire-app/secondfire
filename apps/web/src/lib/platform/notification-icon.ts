@@ -1,7 +1,8 @@
 // SECONDFIRE: flames
 import { flameNotification, notificationAvatarSource as originalSource } from "@secondfire/core";
 import { bestEffort } from "@secondfire/logging/best-effort";
-import { portraitIcon, portraitKey } from "../../secondfire-look/portrait-icon"; // SECONDFIRE: look
+// SECONDFIRE: look
+import { portraitIcon, portraitKey, trayPortrait } from "../../secondfire-look/portrait-icon";
 
 // SECONDFIRE: flames
 const notificationAvatarSource =
@@ -41,20 +42,21 @@ export function trayIcon(
   bot: Parameters<typeof notificationAvatarSource>[0],
   previousIcons: IconCache,
   nextIcons: IconCache,
-  look = false, // SECONDFIRE: look
+  refreshPortraits?: () => void, // SECONDFIRE: look
 ) {
-  const avatar = portraitIcon(bot, look) ?? notificationAvatarSource(bot); // SECONDFIRE: look
-  // Keep the native menu independent of network loads. Photo avatars use the bot's
-  // generated silhouette here, so a slow image never holds up a menu update.
-  const source = avatar.startsWith("data:image/svg+xml,")
-    ? avatar
-    : notificationAvatarSource({ ...bot, color: "" });
+  // SECONDFIRE: look
+  const avatar = portraitIcon(bot, !!refreshPortraits) ?? notificationAvatarSource(bot);
+  // The original menu uses a generated silhouette to avoid waiting on the network.
+  const source =
+    refreshPortraits || avatar.startsWith("data:image/svg+xml,")
+      ? avatar
+      : notificationAvatarSource({ ...bot, color: "" });
   const image = nextIcons.get(source) ?? previousIcons.get(source) ?? rasterizeAvatar(source, 32);
   nextIcons.set(source, image);
   void image.then((icon) => {
     if (!icon && nextIcons.get(source) === image) nextIcons.delete(source);
   });
-  return image;
+  return trayPortrait(source, image, refreshPortraits); // SECONDFIRE: look
 }
 
 type AvatarBot = { id: string; color: string; avatarSet?: string | null };
