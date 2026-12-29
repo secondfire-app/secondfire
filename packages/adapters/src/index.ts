@@ -11,9 +11,10 @@ export {
 } from "./approvals/auto-review.prompt.js";
 export * from "./approvals/auto-review-factory.js";
 export * from "./approvals/decision-models.js";
+export { readProposal } from "./approvals/home-send/review.js"; // SECONDFIRE: home-send
+export { decideSend } from "./approvals/home-send/send.js"; // SECONDFIRE: home-send
 export * from "./approvals/http-decisions.js";
 export * from "./approvals/scripted-auto-review.js";
-export { reviewedMail } from "./approvals/secondfire-mail-attachments.js"; // SECONDFIRE: look
 export * from "./billing/billing-emulator.js";
 export * from "./billing/plan-limits.js";
 export * from "./bots/agent-connections.js";
@@ -136,6 +137,7 @@ export * from "./integrations/integration-provider-settings.js";
 export * from "./integrations/plugin-connectors.js";
 export * from "./integrations/plugin-marketplace.js";
 export * from "./integrations/remote-mcp-details.js";
+export { firstJobSources } from "./integrations/secondfire-home-sources.js"; // SECONDFIRE: look
 export { bindLedger, isLedgerConfig } from "./integrations/secondfire-ledger.js"; // SECONDFIRE: command-lab
 export * from "./integrations/third-party-connector-emulator.js";
 export * from "./locks/advisory-lock.js";

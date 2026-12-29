@@ -97,6 +97,7 @@ type StoredEffect = {
   result: unknown;
   reviewDecision?: string;
   reviewReason?: string;
+  approvalDeadline?: Date;
   createdAt?: Date;
   updatedAt: Date;
 };
@@ -401,6 +402,15 @@ function createHarness(
               (!where.status || item.status === where.status) &&
               (!where.kind || item.kind === where.kind),
           ),
+      ),
+      update: vi.fn(
+        async ({ where, data }: { where: { id: string }; data: { approvalDeadline: Date } }) => {
+          const row = effects.get(where.id);
+          if (!row) throw new Error("Missing effect for the approval deadline");
+          row.approvalDeadline = data.approvalDeadline;
+          row.updatedAt = new Date();
+          return { ...row };
+        },
       ),
       updateMany: vi.fn(
         async ({
@@ -2170,6 +2180,9 @@ describe("Managed Freefall browser sessions", () => {
       .availableAt!.getTime();
     expect(deadline).toBeGreaterThanOrEqual(before + 59_000);
     expect(deadline).toBeLessThanOrEqual(Date.now() + 60_010);
+    const ask = h.pausedMessages[0]!.blocks[0]!;
+    if (ask.kind !== "ask" || !ask.approvalEffectId) throw new Error("Missing approval card");
+    expect(h.effects.get(ask.approvalEffectId)?.approvalDeadline?.getTime()).toBe(deadline);
     expect(await h.resume()).toMatchObject({ verified: true });
     expect(h.actions.map((a) => a.permission)).toEqual(["preview", "once"]);
   });
@@ -2547,6 +2560,7 @@ describe("Freefall real-bot computer action proposals", () => {
 
     // 2) User clicks Confirm -> replaying executes ONLY browser_navigate.
     const effect = [...h.effects.values()][0]!;
+    expect(effect.approvalDeadline).toEqual(expireJob!.availableAt);
     await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
     const ctx2 = h.makeCtx([
       { kind: effect.kind, request: effect.request, idempotencyKey: effect.idempotencyKey },

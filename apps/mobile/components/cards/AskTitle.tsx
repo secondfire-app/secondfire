@@ -2,7 +2,12 @@ import { MenuView } from "@expo/ui/community/menu";
 import { useLingui } from "@lingui/react/macro";
 import type { MessageBlock } from "@secondfire/contracts";
 import { ALLOW_ANY_SITE_ANSWER } from "@secondfire/contracts";
-import { approvalMenuAnswers, isApprovalAskBlock } from "@secondfire/core";
+import {
+  approvalMenuAnswers,
+  isApprovalAskBlock,
+  // SECONDFIRE: reversing-marks
+  reversingMarksWarning,
+} from "@secondfire/core";
 import { allowEverySiteLabel } from "@secondfire/i18n/approval-action";
 import { routineApprovalActionLabel } from "@secondfire/i18n/routine-approval";
 import { bestEffort } from "@secondfire/logging/best-effort";
@@ -40,11 +45,14 @@ export function AskTitle({
   block,
   muted,
   textProps,
+  marked, // SECONDFIRE: reversing-marks
   onAnswer,
 }: {
   block: Extract<MessageBlock, { kind: "ask" }>;
   muted: boolean;
   textProps: TextProps;
+  /** From the card as stored, as its own warning. */
+  marked?: boolean; // SECONDFIRE: reversing-marks
   /** Given while the viewer can answer the card. */
   onAnswer?: (answer: string) => Promise<void>;
 }) {
@@ -72,19 +80,25 @@ export function AskTitle({
             ? t`Update instructions?`
             : plainAskTitle(block.text ?? "")}
       </Text>
-      {menu ? <ApprovalMenu block={block} onAnswer={onAnswer} /> : null}
+      {/* SECONDFIRE: reversing-marks */}
+      {menu ? <ApprovalMenu block={block} marked={marked} onAnswer={onAnswer} /> : null}
     </View>
   );
 }
 
 function ApprovalMenu({
   block,
+  marked, // SECONDFIRE: reversing-marks
   onAnswer,
 }: {
   block: Extract<MessageBlock, { kind: "ask" }>;
+  marked?: boolean; // SECONDFIRE: reversing-marks
   onAnswer: (answer: string) => Promise<void>;
 }) {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
+  // A native menu opens away from the card, so it carries the warning itself.
+  // SECONDFIRE: reversing-marks
+  const warning = marked ? reversingMarksWarning(i18n.locale) : undefined;
   const router = useRouter();
   const appearance = useResolvedAppearance();
   const tokens = useMobileTokens();
@@ -92,16 +106,16 @@ function ApprovalMenu({
     ...approvalMenuAnswers(block).map((id) => ({
       id,
       title:
+        // SECONDFIRE: reversing-marks
         id === ALLOW_ANY_SITE_ANSWER
           ? allowEverySiteLabel()
-          : block.emailEnvelope
-            ? t`Allow recipients for this bot`
-            : (routineApprovalActionLabel(id) ?? ""),
+          : (routineApprovalActionLabel(id) ?? ""),
     })),
     { id: APPROVAL_SETTINGS, title: t`Approval settings…` },
   ];
   return (
     <MenuView
+      title={warning} // SECONDFIRE: reversing-marks
       actions={items}
       colorScheme={appearance}
       onPressAction={({ nativeEvent }) =>
@@ -116,6 +130,7 @@ function ApprovalMenu({
         accessible
         accessibilityRole="button"
         accessibilityLabel={t`More approval options`}
+        accessibilityHint={warning} // SECONDFIRE: reversing-marks
         style={{
           alignItems: "center",
           justifyContent: "center",

@@ -231,3 +231,46 @@ it.each(["pending", "answered"])(
     if (status === "pending") expect(text.indexOf(cc[2]!)).toBeLessThan(text.indexOf("Allow once"));
   },
 );
+
+it("puts the standing answer after a long list, with the other buttons", async () => {
+  shared.items = [
+    {
+      id: "card-2",
+      botId: "bot-1",
+      botName: "Helper",
+      title: "Send email?",
+      createdAt: new Date().toISOString(),
+      trigger: "user",
+      kind: "approval",
+      messageId: "message-2",
+      seq: 1,
+      runId: "run-1",
+      canAnswer: true,
+      block: {
+        kind: "ask",
+        text: "Send email?",
+        detail: "Monthly report\n\nThe report is ready.",
+        detailFormat: "text",
+        emailEnvelope: { to, cc },
+        status: "pending",
+        approvalEffectId: "effect-2",
+        actions: [
+          { id: "allow", label: "Allow once" },
+          { id: "always", label: "Allow recipients for this bot" },
+          { id: "deny", label: "Deny" },
+        ],
+      },
+    },
+  ];
+  await act(async () => root.render(<DashboardScreen />));
+  await act(async () =>
+    container.querySelector<HTMLElement>('[data-testid="dashboard-row-card-2"]')!.click(),
+  );
+  const card = container.querySelector('[data-testid="dashboard-ask-card"]')!;
+  const text = card.textContent ?? "";
+  expect(text.match(/Allow recipients for this bot/g)).toHaveLength(1);
+  expect(text.indexOf(cc[2]!)).toBeLessThan(text.indexOf("Allow recipients for this bot"));
+  expect(text.indexOf("The report is ready.")).toBeLessThan(
+    text.indexOf("Allow recipients for this bot"),
+  );
+});

@@ -2042,6 +2042,10 @@ model NativeCalendarRequest {
 }
 
 model ExternalEffect {
+  // SECONDFIRE: home-send
+  homeSendId String?
+  homeSendRevision Int @default(0)
+  approvalDeadline DateTime?
   approvedEmailRecipients String[] @default([])
   id             String   @id @default(cuid())
   deviceInvocation DeviceInvocation?

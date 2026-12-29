@@ -5,6 +5,7 @@ import { ClientError, isRecord, redactSecrets } from "@secondfire/core";
 import { stableJsonValue } from "@secondfire/core/node/approval-effect-key";
 import type { PrismaClient } from "@secondfire/db";
 import { availableInSpace } from "@secondfire/db";
+import { markCardText } from "../approvals/approval-ask.js";
 import {
   approvalRequestRoute,
   approvalRoutesMatch,
@@ -157,8 +158,8 @@ function mailFields(args: Args, m: Awaited<ReturnType<typeof messagesFor>>) {
 
 /** An exact replay-only send. Refuse a different account, revision, or displayed proposal. */
 export async function savedMailForReview(
-  prisma: PrismaClient,
-  actor: Actor,
+  prisma: Pick<PrismaClient, "user" | "mcpServer">,
+  actor: Pick<Actor, "userId" | "spaceId">,
   botId: string,
   request: unknown,
   detail: string,
@@ -181,11 +182,13 @@ export async function savedMailForReview(
       revision: route.resourceRevision,
       AND: [{ OR: [{ allBots: true }, { assignments: { some: { spaceId, userId, botId } } }] }],
     },
-    select: { endpoint: true },
+    select: { endpoint: true, name: true },
   });
   if (!server || !isGmailSend(server.endpoint, route.toolName)) return;
   const review = mailFields(args, await messagesFor({ prisma, userId }));
-  if (review?.detail === detail && review.attachments.length) return review;
+  // The card was saved with its marks drawn as codes.
+  if (review && (review.detail === detail || markCardText(review.detail) === detail))
+    return { ...review, account: server.name };
 }
 
 export async function gmailReview(ctx: RunContext, args: Args, request: unknown) {
