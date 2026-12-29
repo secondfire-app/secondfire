@@ -1680,9 +1680,9 @@ describe("canonical apex route visibility for both memberships and a Secondfire-
     return { userId, spaceId, email: "ada@example.test", isDeploymentOwner: false };
   }
 
-  async function rpc(path: string, current: Actor, json: unknown = {}) {
+  async function rpc(path: string, current: Actor, json: unknown = {}, config = canonical) {
     routeUser = current.userId;
-    const handled = await runWithWebAliasAccess(canonical, () =>
+    const handled = await runWithWebAliasAccess(config, () =>
       handler.handle(
         new Request(`http://127.0.0.1/rpc/${path}`, {
           method: "POST",
@@ -1716,6 +1716,14 @@ describe("canonical apex route visibility for both memberships and a Secondfire-
     expect(organizationIds(only.text)).toEqual([ORG_SF]);
     expect(only.text).not.toContain(ORG_OTHER);
     expect(only.text).not.toContain(SPACE_OTHER);
+  });
+
+  it("offers the first bot only to an account that may create it", async () => {
+    const limited = await rpc("spaces/list", actor(BOTH, SPACE_OTHER), {});
+    expect(limited.text).toContain('"firstBotDue":false');
+    const full = { ...canonical, fullAccessUserIds: new Set([BOTH]) };
+    const listed = await rpc("spaces/list", actor(BOTH, SPACE_OTHER), {}, full);
+    expect(listed.text).toContain('"firstBotDue":true');
   });
 
   it("lists the active organization's Spaces and never the other organization for a Secondfire-only account", async () => {
