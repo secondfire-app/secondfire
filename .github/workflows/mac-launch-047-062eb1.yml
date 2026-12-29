@@ -1,0 +1,37 @@
+name: Mac launch rehearsal
+on:
+  push:
+    branches: [prova/avvio-047-062eb1]
+permissions:
+  contents: read
+jobs:
+  launch:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-workspace
+      - name: Build both versions
+        run: bash trial/build.sh
+      - name: Launch and update
+        run: |
+          set -o pipefail
+          python3 -u trial/update.py | tee "$RUNNER_TEMP/results/test.log"
+      - name: Remove disposable binaries
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import os,shutil
+          for folder in [os.environ["RUNNER_TEMP"]+"/out","/Applications/Secondfire.app",os.path.expanduser("~/.trial"),os.environ["RUNNER_TEMP"]+"/fresh"]:
+              if os.path.isdir(folder): shutil.rmtree(folder)
+          PY
+      - name: Save checks
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mac-launch
+          path: ${{ runner.temp }}/results
+          retention-days: 1
