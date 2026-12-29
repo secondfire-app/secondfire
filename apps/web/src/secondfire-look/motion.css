@@ -34,7 +34,7 @@
   .look-file-close:active {
     scale: 0.97;
   }
-  .look-portrait[data-gaze="watching"]:not([data-still]) .look-eyes {
+  :where(.look-portrait[data-gaze="watching"]:not([data-still])) .look-eyes {
     animation: look-blink var(--look-motion-blink) var(--look-blink-delay) infinite;
   }
 

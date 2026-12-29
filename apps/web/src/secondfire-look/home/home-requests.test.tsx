@@ -15,7 +15,7 @@ import {
   text,
 } from "../look.test-support";
 
-beforeEach(() => startWindow("new", { timeouts: true }));
+beforeEach(() => startWindow());
 afterEach(endWindow);
 
 const stopped = Array.from({ length: 30 }, (_, index) =>

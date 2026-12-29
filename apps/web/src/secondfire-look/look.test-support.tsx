@@ -303,7 +303,7 @@ const firstPaint = new Function(
 let close = () => {};
 
 /** A window of someone who is signed in, with the look they left it in. */
-export function startWindow(look: "new" | "current" = "new", { timeouts = false } = {}) {
+export function startWindow(look: "new" | "current" = "new") {
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -320,7 +320,7 @@ export function startWindow(look: "new" | "current" = "new", { timeouts = false 
   Element.prototype.scrollTo ??= () => {};
   Element.prototype.scrollIntoView ??= () => {};
   vi.useFakeTimers({
-    toFake: timeouts ? ["Date", "setTimeout", "clearTimeout"] : ["Date"],
+    toFake: ["Date", "setTimeout", "clearTimeout"],
     now: NOW,
   });
   document.documentElement.dataset[RENDERER_MARK] = "true";
@@ -331,6 +331,8 @@ export function startWindow(look: "new" | "current" = "new", { timeouts = false 
 
 export function endWindow() {
   close();
+  // The session store detaches window listeners one second after its last subscriber leaves.
+  vi.advanceTimersByTime(1_000);
   localStorage.clear();
   sessionStorage.clear();
   delete document.documentElement.dataset.look;
