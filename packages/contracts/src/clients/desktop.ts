@@ -381,7 +381,8 @@ export interface SecondfireDesktop {
     setRecentBots: (bots: DesktopRecentBot[]) => Promise<void>;
     onOpenBot: (listener: (botId: string) => void) => () => void;
   };
-  /** SECONDFIRE: look. Activity in the macOS menu bar and around the camera housing. */
+  // SECONDFIRE: look
+  /** Activity in the macOS menu bar and around the camera housing. */
   activity?: DesktopActivityBridge;
   window: {
     close: () => Promise<void>;
