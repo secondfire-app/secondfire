@@ -37,6 +37,8 @@ import { OutgoingDraftCard } from "../../components/cards/OutgoingDraftCard";
 import { ThreadCard } from "../../components/cards/ThreadCard";
 import { ToolQuestionCard } from "../../components/cards/ToolQuestionCard";
 import { AskBlock } from "../../components/thread/ask-block";
+// SECONDFIRE: approval-recipients
+import { EmailApprovalDetail } from "../../components/thread/email-approval-detail";
 import { EmptyState } from "../../components/ui/empty-state";
 import { LoadFailure } from "../../components/ui/load-failure";
 import { LoadingIndicator } from "../../components/ui/loading-indicator";
@@ -474,7 +476,11 @@ function MobileDashboardCard({
         textProps={{ accessibilityRole: "header" }}
         onAnswer={canAnswer ? (answer) => onAnswerAsk(answer) : undefined}
       />
-      {block.detail ? (
+      {/* The chat's email view lists To and Cc. */}
+      {/* SECONDFIRE: approval-recipients */}
+      {block.emailEnvelope ? (
+        <EmailApprovalDetail block={block} />
+      ) : block.detail ? (
         <Text style={[styles.detailText, { color: tokens.mutedForeground }]}>{block.detail}</Text>
       ) : null}
       {block.actions && block.actions.length > 0 ? (
