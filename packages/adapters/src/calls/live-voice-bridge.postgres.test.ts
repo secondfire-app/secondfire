@@ -30,7 +30,6 @@ import { endCallFromTool } from "./call-request.js";
 import { LIVE_VOICE_DELEGATION_REPLIES, LIVE_VOICE_TOOL_REPLIES } from "./live-voice.prompt.js";
 import { LiveVoiceBridge } from "./live-voice-bridge.js";
 import * as callAnswer from "./secondfire-call-answer.test-support.js"; // SECONDFIRE: call-answer
-import * as callOrder from "./secondfire-call-order.test-support.js"; // SECONDFIRE: call-order
 
 const postgres = postgresOnly ? describe : describe.skip;
 
@@ -309,36 +308,6 @@ postgres("live voice bridge (PostgreSQL)", () => {
         fixture(async () => {
           const thread = await prisma.thread.findUniqueOrThrow({ where: { id: threadId } });
           return thread.nextMessageSeq;
-        }),
-      type: (text: string) =>
-        fixture(() =>
-          prisma.$transaction((tx) =>
-            createThreadMessageInTransaction(tx, {
-              threadId,
-              role: "user",
-              authorUserId: userId,
-              blocks: [{ kind: "text", text }],
-            }),
-          ),
-        ),
-      unread: () =>
-        fixture(async () => {
-          const read = await prisma.threadRead.findUnique({
-            where: { threadId_userId: { threadId, userId } },
-          });
-          return read?.unread;
-        }),
-      told: (text: string) =>
-        fixture(async () => {
-          const [messages, saved] = await Promise.all([
-            prisma.message.findMany({ where: { threadId, role: "user" } }),
-            prisma.event.findMany({ where: { threadId, type: "thread.message.created" } }),
-          ]);
-          const message = messages.find((row) => JSON.stringify(row.blocks).includes(text))!;
-          const payload = saved
-            .map((event) => event.payload as { messageId: string; seq?: number })
-            .find(({ messageId }) => messageId === message.id)!;
-          return { ...payload, at: message.seq };
         }),
       newestRun: async (count: number) => {
         await vi.waitFor(async () => expect(await runs()).toHaveLength(count), { timeout: 5_000 });
@@ -915,25 +884,6 @@ postgres("live voice bridge (PostgreSQL)", () => {
       async (delegates) =>
         callAnswer.sayGoodbyeDuringLookup(await connect({ delegates }), !delegates),
       30_000,
-    );
-  });
-
-  // SECONDFIRE: call-order
-  describe("keeps the spoken order", () => {
-    it.each([
-      ["when the answer lands mid-sentence", "answerWhileTalking", { delegates: true }],
-      ["with a voice that calls tools", "answerToToolVoiceWhileTalking", { delegates: false }],
-      ["after an interruption", "answerAfterInterruption", { delegates: true }],
-      ["when held sound is thrown away", "interruptionOfHeldSound", { delegates: true }],
-      ["when a pause comes before the transcript", "pauseBeforeTheTranscript", { delegates: true }],
-      ["leaving an unseen answer unread", "unseenAnswer", { delegates: true }],
-      ["before a message written after them", "writtenAfterSpoken", { delegates: true }],
-      ["with many messages in between", "manyLinesMeanwhile", { delegates: true }],
-      ["for a request handed over late", "handOverAfterAnswer", { delegates: true }],
-      ["across a reconnect", "answerWhileAway", { delegates: true, resume: true }],
-      ["when the call is lost", "loseCallAfterAnswer", { delegates: true }],
-    ] as const)("%s", { timeout: 30_000 }, async (_name, scenario, options) =>
-      callOrder[scenario](await connect(options)),
     );
   });
 

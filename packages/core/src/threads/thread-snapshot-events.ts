@@ -496,7 +496,13 @@ function reduce(prev: LiveThreadSnapshot, event: ThreadSnapshotEvent): LiveThrea
         : settledHelper
           ? activeThreadRuns(prev).filter((run) => run.id !== requestRunId)
           : prev.activeRuns;
-    const messages = placeCallMessage(upsertMessageById(without, next), id, payload.placeBefore); // SECONDFIRE: call-order
+    // SECONDFIRE: call-order
+    const messages = placeCallMessage(
+      upsertMessageById(without, next),
+      id,
+      payload.placeBefore,
+      prev.olderCursor,
+    );
     // Tool cards can be posted mid-turn. The streamed reply keeps growing below it.
     if (live && isMidTurnCardMessage(blocks)) messages.push(live);
     return {

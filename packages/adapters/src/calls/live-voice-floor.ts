@@ -8,7 +8,7 @@ const LULL_MS = 1_000;
 /** The model starts to say what it was given within this time. */
 const SPEAK_DELAY_MS = 2_000;
 /** A provider that marks where speech starts may never transcribe it, as with a cough. */
-const UNENDED_SPEECH_MS = 15_000;
+export const UNENDED_SPEECH_MS = 15_000; // SECONDFIRE: call-order
 
 interface Waiting {
   direct?: boolean; // SECONDFIRE: live-speed

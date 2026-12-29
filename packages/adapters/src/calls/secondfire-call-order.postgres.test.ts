@@ -1,0 +1,306 @@
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { postgresOnly } from "../phone-calls/phone-call.test-support.js";
+import type { TestCall } from "./secondfire-call-order.test-support.js";
+import { liveCallFixture } from "./secondfire-call-order.test-support.js";
+
+const calls = liveCallFixture();
+const { connect } = calls;
+
+/** A question is with the bot, which has not answered yet. */
+async function lookUp(call: TestCall) {
+  call.voice.words("Nuovi lead?");
+  call.voice.hear("Nuovi lead?");
+  call.voice.handOver("check");
+  await call.idle();
+}
+
+/** Lets what the voice reported reach the chat before anything else happens. */
+async function then(call: TestCall, happens: () => void) {
+  happens();
+  await call.idle();
+}
+
+(postgresOnly ? describe : describe.skip)("order of a live call (PostgreSQL)", () => {
+  afterEach(() => calls.endCalls());
+  afterAll(() => calls.close());
+
+  it("puts words over the answer that landed while they were said, and leaves it unread", async () => {
+    const call = await connect();
+    await lookUp(call);
+    await then(call, () => call.voice.start());
+    await call.answer("Due.");
+    call.voice.hear("Ci sei?");
+    await call.hangUp();
+    expect(await call.chat()).toEqual(["user: Nuovi lead?", "user: Ci sei?", "bot: Due."]);
+    expect(await call.unread()).toBe(true);
+  });
+
+  it("keeps the place of words with no transcript away from the next sentence", async () => {
+    const call = await connect();
+    await lookUp(call);
+    await then(call, () => {
+      call.voice.start();
+      call.voice.emit({ type: "party_speaking" });
+    });
+    await call.answer("Due.");
+    await then(call, () => call.voice.start());
+    call.voice.hear("Dopo?");
+    await call.hangUp();
+    expect(await call.chat()).toEqual(["user: Nuovi lead?", "bot: Due.", "user: Dopo?"]);
+  });
+
+  it.each([
+    ["starts over", "Dopo", "Dopo?", ["bot: Due.", "user: Dopo?"]],
+    ["goes on", "Prima o dopo", "Prima o dopo?", ["user: Prima o dopo?", "bot: Due."]],
+  ])("tells from its words whether a sentence %s after a pause", async (_, words, final, end) => {
+    const call = await connect();
+    await lookUp(call);
+    await then(call, () => call.voice.words("Prima"));
+    await call.answer("Due.");
+    await then(call, () => call.voice.start());
+    await then(call, () => call.voice.words(words));
+    call.voice.hear(final);
+    await call.hangUp();
+    expect(await call.chat()).toEqual(["user: Nuovi lead?", ...end]);
+  });
+
+  it("matches each transcript to its own start where the service names them", async () => {
+    const call = await connect({ delegates: false });
+    await then(call, () => call.voice.start("a"));
+    await call.type("Scritto");
+    await then(call, () => call.voice.start("b"));
+    await call.type("Altro");
+    await then(call, () => call.voice.start("c"));
+    call.voice.hear("Terza", "c");
+    // The second one never comes, and the first comes last.
+    call.voice.hear("Prima", "a");
+    await call.hangUp();
+    expect(await call.chat()).toEqual([
+      "user: Prima",
+      "user: Scritto",
+      "user: Altro",
+      "user: Terza",
+    ]);
+  });
+
+  it("keeps two sentences around an answer in two rows, with one piece of work", async () => {
+    const call = await connect();
+    await lookUp(call);
+    await then(call, () => call.voice.hear("Conta i libri."));
+    await call.answer("Due.");
+    await then(call, () => call.voice.hear("E le penne?"));
+    await then(call, () => call.voice.handOver("both"));
+    const chat = ["user: Nuovi lead?", "user: Conta i libri.", "bot: Due.", "user: E le penne?"];
+    // Already in place as the work appears: words, work and places are one write.
+    expect(await call.chat()).toEqual(chat);
+    const [, work, ...more] = await call.runs();
+    expect(more).toEqual([]);
+    expect(work!.prompt).toBe("Conta i libri.");
+    const second = (await call.rows())[3];
+    // The rest joins that work before it starts.
+    expect(await call.steered()).toEqual([
+      expect.objectContaining({ messageId: second!.id, runId: work!.id }),
+    ]);
+    await call.hangUp();
+  });
+
+  it("hands both sentences to work already under way", async () => {
+    const call = await connect();
+    await lookUp(call);
+    await then(call, () => call.voice.hear("Conta i libri."));
+    await call.type("Scritto");
+    await then(call, () => call.voice.hear("E le penne?"));
+    await then(call, () => call.voice.handOver("both"));
+    const [work, ...more] = await call.runs();
+    expect(more).toEqual([]);
+    const rows = await call.rows();
+    expect((await call.steered()).map(({ messageId, runId }) => [messageId, runId])).toEqual(
+      ["Conta i libri.", "E le penne?"].map((text) => [
+        rows.find((row) => row.text === text)!.id,
+        work!.id,
+      ]),
+    );
+    expect(rows.map(({ text }) => text)).toEqual([
+      "Nuovi lead?",
+      "Conta i libri.",
+      "Scritto",
+      "E le penne?",
+    ]);
+    await call.hangUp();
+  });
+
+  it("takes a repeated transcript event once, and words said twice twice", async () => {
+    const call = await connect();
+    call.voice.hear("Conta i libri?", "a");
+    call.voice.hear("Conta i libri?", "a");
+    await then(call, () => call.voice.handOver("count"));
+    expect(await call.chat()).toEqual(["user: Conta i libri?"]);
+    call.voice.hear("Sì.", "b");
+    call.voice.hear("Sì.", "c");
+    await then(call, () => call.voice.handOver("yes"));
+    expect(await call.chat()).toEqual(["user: Conta i libri?", "user: Sì. Sì."]);
+    await call.hangUp();
+  });
+
+  it("leaves an answer nobody saw or heard unread when the caller goes on talking", async () => {
+    const call = await connect();
+    await lookUp(call);
+    await call.answer("Due.");
+    await then(call, () => call.voice.hear("Dopo?"));
+    await call.hangUp();
+    expect(await call.unread()).toBe(true);
+  });
+
+  it.each([true, false])("marks a heard answer read (delegates: %s)", async (delegates) => {
+    const call = await connect({ delegates });
+    call.voice.hear("Nuovi lead?", "a");
+    if (delegates) call.voice.handOver("check");
+    else call.voice.ask("check", "Nuovi lead?");
+    await call.idle();
+    await call.answer("Ne hai due.");
+    expect(await call.unread()).toBe(true);
+    expect(call.voice.toolResults.some(({ respond }) => respond)).toBe(true);
+    call.voice.sound();
+    await then(call, () => call.voice.say("Ne hai due.", delegates));
+    await then(call, () => call.voice.start("b"));
+    expect(await call.unread()).toBe(false);
+    call.voice.hear("Grazie mille.", "b");
+    await call.hangUp();
+    expect(await call.unread()).toBe(false);
+  });
+
+  it("leaves an answer unread when the caller cuts it off", async () => {
+    const call = await connect();
+    await lookUp(call);
+    await call.answer("Ne hai due.");
+    call.voice.sound(60_000);
+    await then(call, () => call.voice.start());
+    call.voice.say("Ne hai due.", true);
+    call.voice.hear("Aspetta un momento.");
+    await call.hangUp();
+    expect(await call.unread()).toBe(true);
+  });
+
+  it("puts what both said before the answer above it, after an interruption too", async () => {
+    const call = await connect();
+    await lookUp(call);
+    await then(call, () => call.voice.start());
+    call.voice.hear("E quello?");
+    call.voice.sound();
+    call.voice.say("Quale intendi?");
+    await then(call, () => call.voice.start());
+    call.voice.hear("Lascia stare.");
+    await call.answer("Due.");
+    await call.hangUp();
+    expect(await call.chat()).toEqual([
+      "user: Nuovi lead?",
+      "user: E quello?",
+      "bot: Quale intendi?",
+      "user: Lascia stare.",
+      "bot: Due.",
+    ]);
+  });
+
+  it("gives no place to sound that is held back and thrown away", async () => {
+    const call = await connect();
+    await lookUp(call);
+    call.voice.sound(20);
+    await then(call, () => call.voice.start());
+    call.voice.hear("Prima?");
+    await then(call, () => call.voice.say("Quale intendi?"));
+    await call.answer("Due.");
+    await call.hangUp();
+    expect(await call.chat()).toEqual([
+      "user: Nuovi lead?",
+      "user: Prima?",
+      "bot: Quale intendi?",
+      "bot: Due.",
+    ]);
+  });
+
+  it("keeps the place of a line the service closes late", async () => {
+    const call = await connect();
+    await lookUp(call);
+    await then(call, () => call.voice.emit({ type: "party_speaking" }));
+    await call.answer("Due.");
+    await vi.waitFor(
+      () => expect(call.voice.toolResults.some(({ respond }) => respond)).toBe(true),
+      { timeout: 5_000 },
+    );
+    call.voice.hear("Prima?");
+    await call.hangUp();
+    expect(await call.chat()).toEqual(["user: Nuovi lead?", "user: Prima?", "bot: Due."]);
+  });
+
+  it("puts words handed over late before what was typed after them", async () => {
+    const call = await connect();
+    await then(call, () => call.voice.start());
+    call.voice.hear("Prima?");
+    await call.type("Scritto");
+    await then(call, () => call.voice.handOver("check"));
+    expect(await call.chat()).toEqual(["user: Prima?", "user: Scritto"]);
+    expect(await call.runs()).toHaveLength(1);
+    await call.hangUp();
+  });
+
+  it("tells open chats the place, with more written meanwhile than they load at once", async () => {
+    const call = await connect();
+    await lookUp(call);
+    await then(call, () => call.voice.start());
+    await call.answer("Due.");
+    for (let line = 0; line < 45; line += 1) await call.type(`Riga ${line}`);
+    call.voice.hear("Ci sei?");
+    await call.hangUp();
+    const { id, seq } = (await call.rows()).find(({ text }) => text === "Ci sei?")!;
+    const told = (await call.eventsAfter(0)).find(({ payload }) => payload?.messageId === id);
+    expect(told?.payload).toMatchObject({ seq });
+    expect(told?.payload?.placeBefore).toHaveLength(46);
+  });
+
+  it("keeps the places when the device drops and comes back", async () => {
+    const call = await connect({ resume: true });
+    await lookUp(call);
+    await then(call, () => call.voice.start());
+    call.voice.hear("Ci sei?");
+    await call.drop();
+    await call.answer("Due.");
+    await (await call.comeBack()).hangUp();
+    expect(await call.chat()).toEqual(["user: Nuovi lead?", "user: Ci sei?", "bot: Due."]);
+  });
+
+  it("keeps the places when the call is lost for good", async () => {
+    const call = await connect();
+    await lookUp(call);
+    await then(call, () => call.voice.start());
+    call.voice.hear("Ci sei?");
+    await call.answer("Due.");
+    await call.drop();
+    await vi.waitFor(
+      async () =>
+        expect(await call.chat()).toEqual([
+          "user: Nuovi lead?",
+          "user: Ci sei?",
+          "bot: Due.",
+          "bot: voice_call",
+        ]),
+      { timeout: 5_000 },
+    );
+  });
+
+  it("keeps the order with a voice that calls tools", async () => {
+    const call = await connect({ delegates: false });
+    call.voice.start("a");
+    call.voice.hear("Nuovi lead?", "a");
+    await then(call, () => call.voice.ask("check", "Nuovi lead?"));
+    await then(call, () => call.voice.start("b"));
+    await call.answer("Due.");
+    call.voice.hear("Ci sei?", "b");
+    await call.hangUp();
+    // The request can show twice with these voices; only order counts here.
+    expect([...new Set(await call.chat())]).toEqual([
+      "user: Nuovi lead?",
+      "user: Ci sei?",
+      "bot: Due.",
+    ]);
+  });
+});

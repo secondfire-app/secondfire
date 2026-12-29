@@ -1,5 +1,5 @@
 import type { MessageBlock } from "@secondfire/contracts";
-import { orderBySeq } from "../threads/secondfire-call-order.js"; // SECONDFIRE: call-order
+import { fromLatestPage, orderBySeq } from "../threads/secondfire-call-order.js"; // SECONDFIRE: call-order
 
 interface MessageIdentity {
   id: string;
@@ -11,6 +11,9 @@ export interface ThreadHistory<TMessage extends MessageIdentity> {
   threadId: string;
   messages: readonly TMessage[];
   olderCursor: number | null;
+  // SECONDFIRE: call-order
+  /** While an older page is open: where the latest page, kept beside it, starts. */
+  latestFrom?: number | null;
   /** Live skips can arrive before a page read against an older version of the message. */
   skippedImageIds?: Record<string, readonly string[]>;
 }
@@ -43,6 +46,7 @@ export function mergeThreadHistory<
           ...merged,
           messages: applyImageSkips(merged, mergeMessagesBySeq(pinned, recent.messages)),
           olderCursor: previous.olderCursor,
+          latestFrom: recent.olderCursor, // SECONDFIRE: call-order
         };
       }
     }
@@ -52,6 +56,7 @@ export function mergeThreadHistory<
     ...merged,
     messages: applyImageSkips(merged, mergeMessagePages(previous.messages, recent.messages)),
     olderCursor: previous.olderCursor,
+    ...(windowCursor !== null && { latestFrom: previous.latestFrom }), // SECONDFIRE: call-order
   };
 }
 
@@ -80,7 +85,7 @@ export function prependThreadHistoryPage<
   }
   return {
     ...previous,
-    messages: mergeMessagesById(applyImageSkips(previous, page.messages), previous.messages),
+    messages: mergeMessagesBySeq(previous.messages, applyImageSkips(previous, page.messages)), // SECONDFIRE: call-order
     olderCursor: page.olderCursor,
   };
 }
@@ -103,7 +108,12 @@ export function openThreadWindow<
   if (latest.threadId !== page.threadId) return { snapshot: latest, newerCursor: null };
   const messages = mergeMessagesBySeq(latest.messages, applyImageSkips(latest, page.messages));
   return {
-    snapshot: { ...latest, messages, olderCursor: page.olderCursor },
+    snapshot: {
+      ...latest,
+      messages,
+      olderCursor: page.olderCursor,
+      latestFrom: latest.olderCursor,
+    }, // SECONDFIRE: call-order
     newerCursor: newerGapCursor(messages, newestMessageSeq(page.messages)),
   };
 }
@@ -171,11 +181,9 @@ export function leaveThreadWindow<
 >(snapshot: TSnapshot, newerCursor: number | null): TSnapshot {
   if (newerCursor === null) return snapshot;
   const messages = snapshot.messages.filter((message) => !isWindowMessage(message, newerCursor));
-  return {
-    ...snapshot,
-    messages,
-    olderCursor: oldestSeq(messages) ?? newerCursor + 1,
-  };
+  // SECONDFIRE: call-order
+  const olderCursor = oldestSeq(messages) ?? newerCursor + 1;
+  return fromLatestPage({ ...snapshot, messages, olderCursor }, newerCursor);
 }
 
 function isWindowMessage(message: MessageIdentity, newerCursor: number): boolean {

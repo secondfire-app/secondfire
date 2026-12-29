@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { openThreadWindow } from "../messages/message-pages.js";
+import {
+  appendNewerThreadPage,
+  leaveThreadWindow,
+  mergeThreadHistory,
+  openThreadWindow,
+  prependThreadHistoryPage,
+} from "../messages/message-pages.js";
 import { placeCallMessage } from "./secondfire-call-order.js";
 import type { LiveThreadSnapshot } from "./thread-snapshot-events.js";
 import { reduceThreadSnapshot } from "./thread-snapshot-events.js";
@@ -71,5 +77,69 @@ describe("call words written after the answer to them", () => {
     const messages = rows("a", "b");
     expect(placeCallMessage(messages, "b", undefined)).toBe(messages);
     expect(placeCallMessage(messages, "b", ["gone"])).toBe(messages);
+  });
+
+  describe("in a long chat", () => {
+    type Row = { id: string; seq?: number };
+    const row = (seq: number): Row => ({ id: `m${seq}`, seq });
+    const page = (from: number, to: number) => ({
+      threadId: "thread",
+      messages: Array.from({ length: to - from + 1 }, (_, index) => row(from + index)),
+      olderCursor: from > 1 ? from : null,
+    });
+    /** The words that began at `seq` are written only now. */
+    const late = <T extends ReturnType<typeof page>>(chat: T, seq: number): T => ({
+      ...chat,
+      messages: placeCallMessage(
+        [...chat.messages, row(seq)],
+        `m${seq}`,
+        chat.messages.flatMap((other) => (other.seq! > seq ? [other.id] : [])),
+        chat.olderCursor,
+      ),
+    });
+    const seqs = (chat: { messages: readonly Row[] } | null) =>
+      chat?.messages.map(({ seq }) => seq);
+    const all = (from: number, to: number) => seqs(page(from, to));
+
+    it("scrolls back to the same order whatever was loaded when the words came", () => {
+      const few = late(page(161, 200), 1);
+      // Their page is not there yet, so they are not either.
+      expect(seqs(few)).toEqual(all(161, 200));
+      const middle = prependThreadHistoryPage(few, page(61, 160));
+      expect(seqs(prependThreadHistoryPage(middle, page(1, 60)))).toEqual(all(1, 200));
+      expect(seqs(late({ ...page(2, 200), olderCursor: null }, 1))).toEqual(all(1, 200));
+    });
+
+    it("puts a page around words that are already shown", () => {
+      const chat = { ...page(161, 200), messages: [row(100), ...page(161, 200).messages] };
+      expect(seqs(prependThreadHistoryPage(chat, page(61, 160)))).toEqual(all(61, 200));
+    });
+
+    it.each([false, true])(
+      "hides nothing after words written between two open pages (refreshed: %s)",
+      (refreshed) => {
+        const opened = openThreadWindow(page(161, 200), page(1, 40));
+        expect(opened.newerCursor).toBe(40);
+        let chat = opened.snapshot;
+        if (refreshed) chat = mergeThreadHistory(chat, page(161, 200), true, 40);
+        const latest = leaveThreadWindow(late(chat, 100), 40);
+        expect(seqs(latest)).toEqual(all(161, 200));
+        expect(latest.olderCursor).toBe(161);
+      },
+    );
+
+    it("loses no message when the old page had been read on into the newest", () => {
+      // A place nobody used leaves a number out.
+      const newest = {
+        ...page(5, 9),
+        messages: page(5, 9).messages.filter(({ seq }) => seq !== 6),
+      };
+      const opened = openThreadWindow(newest, page(1, 2));
+      const read = appendNewerThreadPage(opened.snapshot, 2, page(3, 4), 4);
+      expect(read.newerCursor).toBe(5);
+      const latest = leaveThreadWindow(read.snapshot, read.newerCursor);
+      const missing = page(1, latest.olderCursor! - 1);
+      expect(seqs(prependThreadHistoryPage(latest, missing))).toEqual([1, 2, 3, 4, 5, 7, 8, 9]);
+    });
   });
 });

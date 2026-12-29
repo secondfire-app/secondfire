@@ -533,13 +533,12 @@ export async function createThreadMessageInTransaction(
     threadId: input.threadId,
     spaceId: thread.spaceId,
     seq: thread.nextMessageSeq - 1,
-    authorUserId: input.authorUserId,
+    authorUserId: input.authorUserId ?? spoken?.userId, // SECONDFIRE: call-order
     markUnread:
       (sender?.others ?? true) &&
       (input.markUnread ?? (input.role === "bot" || input.authorUserId !== undefined)),
     // SECONDFIRE: call-order
-    markAuthorRead:
-      !spoken?.later && !sender && input.role === "user" && input.authorUserId !== undefined,
+    markAuthorRead: !spoken && !sender && input.role === "user" && input.authorUserId !== undefined,
   });
   // Kept calls never stay in the blocks clients read; they go in their own encrypted column.
   const split = splitToolHistory(input.blocks);
