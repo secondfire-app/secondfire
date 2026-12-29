@@ -91,9 +91,12 @@ it("offers exactly the models the signed-in account lists", async () => {
     catalogs.codexLiveListsModel(catalog, actor.userId, secret, id, { waitMs: 5_000 });
   expect(await listed("gpt-6.2-sol")).toBe(true);
   expect(await listed("gpt-6-astra")).toBe(false);
-  expect(
-    await catalogs.resolveCodexOAuthDefaultModel(catalog, actor.userId, secret, "gpt-6-astra"),
-  ).toBe("gpt-6.2-sol");
+  await expect(
+    catalogs.resolveCodexOAuthDefaultModel(catalog, actor.userId, secret, "gpt-6-astra"),
+  ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  await expect(
+    catalogs.resolveCodexOAuthDefaultModel(catalog, actor.userId, secret, undefined),
+  ).resolves.toBe("gpt-6.2-sol");
 
   const { listPiCatalog } = await import("../../../runtime/pi/models/pi-models.js");
   const merged = catalogs.applyCodexLiveCatalog(
