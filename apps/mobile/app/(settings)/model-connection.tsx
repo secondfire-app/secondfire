@@ -33,7 +33,11 @@ import {
   savedCompatibleModelIds,
 } from "@secondfire/core";
 import { localizeModelEntry, modelApiKeyAdvice } from "@secondfire/i18n/model-provider";
-import { connectedModelText, pasteAddressCopy } from "@secondfire/i18n/secondfire-model-sign-in"; // SECONDFIRE: chatgpt-app-access
+import {
+  connectedModelText,
+  pasteAddressCopy,
+  renewedModelWarning,
+} from "@secondfire/i18n/secondfire-model-sign-in"; // SECONDFIRE: chatgpt-app-access
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -234,7 +238,9 @@ export default function ModelConnection() {
   );
 
   function adoptSavedCredential(saved: MobileModelCredential) {
-    if (saved.signInModelLabel) Alert.alert(connectedModelText(saved.signInModelLabel)); // SECONDFIRE: chatgpt-app-access
+    if (saved.signInModelUnavailable)
+      Alert.alert(renewedModelWarning()); // SECONDFIRE: chatgpt-app-access
+    else if (saved.signInModelLabel) Alert.alert(connectedModelText(saved.signInModelLabel)); // SECONDFIRE: chatgpt-app-access
     ++loadGeneration.current;
     setCredentials((current) => [...current.filter((entry) => entry.id !== saved.id), saved]);
   }

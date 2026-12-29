@@ -1252,6 +1252,10 @@
       "message": "Connected with {model}.",
       "translation": "Connected with {model}."
     },
+    "azn-_l": {
+      "message": "Sign-in renewed. Your saved model is no longer available. Choose another in Settings.",
+      "translation": "Sign-in renewed. Your saved model is no longer available. Choose another in Settings."
+    },
     "HwhFmm": {
       "message": "ChatGPT did not let Secondfire use this plan. Start again and allow it.",
       "translation": "ChatGPT did not let Secondfire use this plan. Start again and allow it."
@@ -4475,6 +4479,10 @@
     "-5pklO": {
       "message": "Connected with {model}.",
       "translation": "Account collegato con {model}."
+    },
+    "azn-_l": {
+      "message": "Sign-in renewed. Your saved model is no longer available. Choose another in Settings.",
+      "translation": "Accesso rinnovato. Il modello salvato non è più disponibile. Scegline un altro nelle impostazioni."
     },
     "HwhFmm": {
       "message": "ChatGPT did not let Secondfire use this plan. Start again and allow it.",

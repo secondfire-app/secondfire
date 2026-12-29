@@ -31,7 +31,12 @@ export function pickedSignInModel(
 }
 
 export function signInResult(saved: ModelCredential, preset?: string): ModelCredential {
-  if (!isChatGptSignInProvider(saved.provider) || !saved.modelId || preset === saved.modelId)
+  if (
+    saved.signInModelUnavailable ||
+    !isChatGptSignInProvider(saved.provider) ||
+    !saved.modelId ||
+    preset === saved.modelId
+  )
     return saved;
   const entry = listPiCatalog().find(
     (model) => model.provider === saved.provider && model.id === saved.modelId,

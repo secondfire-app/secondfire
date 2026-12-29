@@ -510,6 +510,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/adapters/src/integrations/secondfire-ledger.test.ts`
 
 - `packages/core/src/runs/approval/secondfire-shell-policy.ts`
+- `packages/core/src/runs/approval/secondfire-shell-compat.ts`
 - `packages/core/src/runs/approval/secondfire-shell-policy.test.ts`
 - `packages/adapters/src/runs/executor/secondfire-shell-policy.test-support.ts`
 - `docs/secondfire/COMMAND-LAB.md`
@@ -575,7 +576,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 
 ### Upstream hooks
 
-- `packages/core/src/runs/approval/shell-command-lexer.ts` and `packages/core/src/runs/approval/shell-command-safety.ts` — Keep complete commands in the approval decision.
+- `packages/core/src/runs/approval/shell-command-lexer.ts` and `packages/core/src/runs/approval/shell-command-safety.ts` — Inspect nested commands with both the syntax tree and the previous lexer. Keep the stricter decision and all personal rule keys.
 - `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` — Exercise the shell policy in the executor.
 - `packages/contracts/src/threads/thread.ts`, `packages/adapters/src/runs/lifecycle/run-notifications.ts`, `apps/web/src/pages/shell/use-browser-notifications.ts`, `apps/web/src/pages/shell/use-shell-navigation.ts` and `apps/desktop/src/main/system/desktop-push.ts` — Carry the message link to the authenticated thread. Existing phone routing accepts the same message identifier.
 - `packages/chat-ui/package.json` — Exposes the shared command preview state machine to web and mobile.
@@ -3356,6 +3357,7 @@ People with ChatGPT Plus or Pro can connect it through OpenAI's documented sign-
 - `apps/api/src/models/secondfire-model-sign-in.postgres.test.ts`
 - `apps/api/src/models/secondfire-model-sign-in.test.ts`
 - `apps/api/src/models/secondfire-model-sign-in.ts`
+- `apps/api/src/models/secondfire-model-renewal.ts`
 - `apps/desktop/src/main/auth/secondfire-client-id.test.ts`
 - `apps/mobile/lib/models/secondfire-sign-in-left-open.ts`
 - `apps/web/src/lib/platform/secondfire-desktop-client-id.test.ts`
@@ -3382,7 +3384,7 @@ People with ChatGPT Plus or Pro can connect it through OpenAI's documented sign-
 - `packages/adapters/src/runtime/pi/models/pi-oauth.ts` and `packages/adapters/src/runtime/pi/models/model-auth-resolution.ts` — Start and refresh its sign-in through the existing sessions and lock.
 - `packages/adapters/src/models/model-secret.ts` — Keeps the registration for the next sign-in.
 - `packages/adapters/src/models/model-credential-refresh.ts` — Exports the refresh's lock for the disconnect.
-- `packages/contracts/src/models/model-connections.ts`, `apps/api/src/models/model-credentials.ts` and `packages/adapters/src/runtime/pi/models/pi-catalog-availability.ts` — Report the saved model or a translatable refusal.
+- `packages/contracts/src/models/model-connections.ts`, `apps/api/src/models/model-credentials.ts` and `packages/adapters/src/runtime/pi/models/pi-catalog-availability.ts` — Report the saved model or a translatable refusal. Renew access without replacing an unavailable saved choice.
 - `apps/web/src/pages/onboarding/model-step.tsx`, `apps/web/src/pages/onboarding/use-onboarding-model.ts`, `apps/web/src/pages/model-settings/use-model-connection-form.ts`, `apps/web/src/pages/model-settings/connection-controls.tsx` and `apps/web/src/lib/models/use-model-oauth-signin.ts` — Track model picks and display the account recommendation.
 - `apps/web/src/pages/onboarding/Onboarding.test.tsx` and `packages/adapters/src/runtime/pi/models/pi-oauth.test.ts` — Check presets and sign-in across processes.
 - `packages/adapters/src/runtime/pi/models/pi-codex-catalog.ts` — Reads each ChatGPT account's models with that account's own sign-in.

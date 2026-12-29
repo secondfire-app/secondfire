@@ -17,8 +17,9 @@
  *   cannot be saved as or matched by standing `Always allow` command rules.
  */
 
-import { literalFileTest } from "./secondfire-shell-policy.js"; // SECONDFIRE: command-lab
-import type { TokenizedSegment } from "./shell-command-lexer.js";
+import type { ShellReview } from "./secondfire-shell-policy.js"; // SECONDFIRE: command-lab
+import { literalFileTest, reviewShell } from "./secondfire-shell-policy.js"; // SECONDFIRE: command-lab
+import type { TokenizedSegment, tokenizeShell } from "./shell-command-lexer.js";
 import {
   binaryName,
   canonicalizeAbsolutePath,
@@ -27,9 +28,7 @@ import {
   isTrustedExecutablePath,
   resolvesToRoot,
   splitLeadingEnv,
-  tokenizeShell,
-  unwrapCommandWrappers,
-} from "./shell-command-lexer.js";
+} from "./shell-command-lexer.js"; // SECONDFIRE: command-lab
 import {
   CHECKED_READ_ONLY_COMMANDS,
   PS_EVERY_PROCESS,
@@ -41,6 +40,7 @@ type ShellCommandTier = "safe" | "consequential" | "blocked";
 type ShellCommandVerdict = {
   tier: ShellCommandTier;
   blockReason?: string;
+  incomplete?: boolean; // SECONDFIRE: command-lab
   /** Normalized command keys extracted from each segment (e.g. `["git push"]`, `["rm"]`). */
   commandKeys: string[];
   /** Subset of `commandKeys` from segments that are not pure read-only fast-path commands. */
@@ -332,36 +332,26 @@ const CATASTROPHIC_RM_TARGETS = new Set([
   "/home",
 ]);
 
-function detectBlockedSegment(tokens: string[], rawCommand: string, depth = 0): string | undefined {
+function detectBlockedSegment(
+  tokens: string[],
+  rawCommand: string,
+  review: ShellReview, // SECONDFIRE: command-lab
+  depth = 0,
+): string | undefined {
   if (hasForkBomb(rawCommand)) {
     return "Fork bombs are blocked.";
   }
   if (RAW_BLOCK_DEVICE_REDIR.test(rawCommand)) {
     return "Writing directly to raw block devices is blocked.";
   }
-  const cmd = unwrapCommandWrappers(tokens);
+  review.checkDepth(depth); // SECONDFIRE: command-lab
+  const cmd = review.unwrap(tokens); // SECONDFIRE: command-lab
   if (cmd.length === 0) return undefined;
   const bin = binaryName(cmd[0]!);
   const args = cmd.slice(1);
 
-  // Recursively check inner script of `sh -c "..."` / `bash -lc "..."` / `eval "..."`.
-  if (depth < 2 && (INLINE_SHELL_WRAPPERS.has(bin) || bin === "eval")) {
-    const inner =
-      bin === "eval"
-        ? args.join(" ")
-        : (() => {
-            const cIndex = args.findIndex((arg) => /^-[a-zA-Z]*c$/.test(arg));
-            return cIndex >= 0 ? args[cIndex + 1] : undefined;
-          })();
-    if (inner) {
-      const innerParsed = tokenizeShell(inner);
-      for (const seg of innerParsed.segments) {
-        const innerBlock = detectBlockedSegment(seg.tokens, inner, depth + 1);
-        if (innerBlock) return innerBlock;
-      }
-    }
-  }
-
+  // SECONDFIRE: command-lab
+  // review.unwrap queued embedded scripts for both checks.
   if (bin === "mkfs" || bin.startsWith("mkfs.")) {
     return "Formatting filesystems with mkfs is blocked.";
   }
@@ -385,8 +375,8 @@ function detectBlockedSegment(tokens: string[], rawCommand: string, depth = 0): 
   if (bin === "find" && args.includes("-delete") && args.some(resolvesToRoot)) {
     return "Deleting from the root filesystem with find -delete is blocked.";
   }
-  if (bin === "find" && depth < 2) {
-    const findBlock = detectBlockedFindExec(args, rawCommand, depth);
+  if (bin === "find") {
+    const findBlock = detectBlockedFindExec(args, rawCommand, depth, review); // SECONDFIRE: command-lab
     if (findBlock) return findBlock;
   }
   if (bin === "rm") {
@@ -451,6 +441,7 @@ function detectBlockedFindExec(
   args: string[],
   rawCommand: string,
   depth: number,
+  review: ShellReview, // SECONDFIRE: command-lab
 ): string | undefined {
   // Search roots are positional arguments before the first expression flag/predicate.
   const searchRoots: string[] = [];
@@ -484,10 +475,10 @@ function detectBlockedFindExec(
       j++;
     }
     if (innerTokens.length > 0) {
-      const innerBlock = detectBlockedSegment(innerTokens, rawCommand, depth + 1);
+      const innerBlock = detectBlockedSegment(innerTokens, rawCommand, review, depth + 1); // SECONDFIRE: command-lab
       if (innerBlock) return innerBlock;
       if (targetsRoot) {
-        const innerBin = binaryName(unwrapCommandWrappers(innerTokens)[0] ?? "");
+        const innerBin = binaryName(review.unwrap(innerTokens)[0] ?? ""); // SECONDFIRE: command-lab
         if (innerBin === "rm" || innerBin === "chmod") {
           return `Running ${innerBin} over the root filesystem via find ${flag} is blocked.`;
         }
@@ -764,29 +755,28 @@ function extractCommandKey(cmd: string[]): string | undefined {
   return normalizeCommandRuleValue(bin);
 }
 
-function detectBlockedInCommand(raw: string, depth = 0): string | undefined {
-  const parsed = tokenizeShell(raw);
+// SECONDFIRE: command-lab
+function detectBlockedInCommand(
+  raw: string,
+  parsed: ReturnType<typeof tokenizeShell>,
+  review: ShellReview,
+) {
+  if (!parsed.segments.length) return detectBlockedSegment([], raw, review);
   for (const segment of parsed.segments) {
-    const blockReason = detectBlockedSegment(segment.tokens, raw, depth);
+    const blockReason = detectBlockedSegment(segment.tokens, raw, review); // SECONDFIRE: command-lab
     if (blockReason) return blockReason;
   }
-  if (depth < 2) {
-    for (const sub of parsed.substitutions) {
-      const subBlock = detectBlockedInCommand(sub, depth + 1);
-      if (subBlock) return subBlock;
-    }
-  }
-  return undefined;
 }
 
 function collectNestedCommandKeys(
   tokens: string[],
   keys: Set<string>,
   consequentialKeys: Set<string>,
+  review: ShellReview, // SECONDFIRE: command-lab
   depth = 0,
 ): void {
-  if (depth >= 2) return;
-  const unwrapped = unwrapCommandWrappers(tokens);
+  review.checkDepth(depth); // SECONDFIRE: command-lab
+  const unwrapped = review.unwrap(tokens); // SECONDFIRE: command-lab
   if (unwrapped.length === 0) return;
   const unwrappedKey = extractCommandKey(unwrapped);
   if (unwrappedKey) {
@@ -806,26 +796,13 @@ function collectNestedCommandKeys(
         j++;
       }
       if (innerTokens.length > 0) {
-        collectNestedCommandKeys(innerTokens, keys, consequentialKeys, depth + 1);
+        collectNestedCommandKeys(innerTokens, keys, consequentialKeys, review, depth + 1); // SECONDFIRE: command-lab
       }
       i = j;
     }
   }
-  if (INLINE_SHELL_WRAPPERS.has(bin) || bin === "eval") {
-    const inner =
-      bin === "eval"
-        ? args.join(" ")
-        : (() => {
-            const cIndex = args.findIndex((arg) => /^-[a-zA-Z]*c$/.test(arg));
-            return cIndex >= 0 ? args[cIndex + 1] : undefined;
-          })();
-    if (inner) {
-      const innerParsed = tokenizeShell(inner);
-      for (const seg of innerParsed.segments) {
-        collectNestedCommandKeys(seg.tokens, keys, consequentialKeys, depth + 1);
-      }
-    }
-  }
+  // SECONDFIRE: command-lab
+  // Nested scripts share the same work list as substitutions.
 }
 
 export function classifyShellCommand(command: string): ShellCommandVerdict {
@@ -838,8 +815,16 @@ export function classifyShellCommand(command: string): ShellCommandVerdict {
       allowsStandingCommandRule: false,
     };
   }
-  const parsed = tokenizeShell(trimmed);
-  const blockReason = detectBlockedInCommand(trimmed);
+  return reviewShell(trimmed, classifyParsed, INLINE_SHELL_WRAPPERS); // SECONDFIRE: command-lab
+}
+
+// SECONDFIRE: command-lab
+function classifyParsed(
+  trimmed: string,
+  parsed: ReturnType<typeof tokenizeShell>,
+  review: ShellReview,
+): ShellCommandVerdict {
+  const blockReason = detectBlockedInCommand(trimmed, parsed, review);
   if (blockReason) {
     return {
       tier: "blocked",
@@ -890,24 +875,19 @@ export function classifyShellCommand(command: string): ShellCommandVerdict {
     // Include commands hidden behind transparent wrappers (`env rm`, `sudo rm`, `bash -c 'rm'`)
     // so Block / Always ask rules still match them (while keeping `allKeysValid` false).
     if (!safe) {
-      const unwrapped = unwrapCommandWrappers(segment.tokens);
+      const unwrapped = review.unwrap(segment.tokens); // SECONDFIRE: command-lab
       if (unwrapped.length > 0 && unwrapped[0] !== cmd[0]) {
-        collectNestedCommandKeys(segment.tokens, keys, consequentialKeys);
+        collectNestedCommandKeys(segment.tokens, keys, consequentialKeys, review); // SECONDFIRE: command-lab
       } else if (
         INLINE_SHELL_WRAPPERS.has(binaryName(cmd[0]!)) ||
         binaryName(cmd[0]!) === "eval" ||
         binaryName(cmd[0]!) === "find"
       ) {
-        collectNestedCommandKeys(cmd, keys, consequentialKeys);
+        collectNestedCommandKeys(cmd, keys, consequentialKeys, review); // SECONDFIRE: command-lab
       }
     }
   }
-  for (const sub of parsed.substitutions) {
-    const subParsed = tokenizeShell(sub);
-    for (const seg of subParsed.segments) {
-      collectNestedCommandKeys(seg.tokens, keys, consequentialKeys);
-    }
-  }
+  for (const sub of parsed.substitutions) review.visit(sub); // SECONDFIRE: command-lab
 
   // SECONDFIRE: command-lab
   const path = parsed.segments.length === 0 ? literalFileTest(trimmed) : undefined;

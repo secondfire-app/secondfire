@@ -85,6 +85,11 @@ export function useSubscriptionSignIn({
       onSaved?.(saved);
       // A new subscription can save a stronger model than the one the form showed.
       const savedModelId = saved.modelId ?? selected?.id ?? modelId;
+      // SECONDFIRE: chatgpt-app-access
+      if (saved.signInModelUnavailable) {
+        await load({});
+        return;
+      }
       if (await finishConnecting(savedModelId, saved.id)) return;
       await load({ modelId: savedModelId });
       if (controller.signal.aborted) return;

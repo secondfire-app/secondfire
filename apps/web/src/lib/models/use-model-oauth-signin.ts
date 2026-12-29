@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import { useModelSignIn } from "@secondfire/chat-ui/model-sign-in";
 import type { ModelCredential, SettingsScope, ThinkingLevel } from "@secondfire/contracts";
 // SECONDFIRE: chatgpt-app-access
-import { connectedModelText } from "@secondfire/i18n/secondfire-model-sign-in";
+import { connectedModelText, renewedModelWarning } from "@secondfire/i18n/secondfire-model-sign-in";
 import { bestEffort } from "@secondfire/logging/best-effort";
 import { toast } from "@secondfire/ui-web";
 import {
@@ -65,7 +65,8 @@ export function useModelOAuthSignIn(options: {
     clearError: options.onClearError,
     // SECONDFIRE: chatgpt-app-access
     onFinished(controller, saved) {
-      if (saved.signInModelLabel) toast.success(connectedModelText(saved.signInModelLabel));
+      if (saved.signInModelUnavailable) toast.warning(renewedModelWarning());
+      else if (saved.signInModelLabel) toast.success(connectedModelText(saved.signInModelLabel));
       return options.onFinished(controller, saved);
     },
     onExpired: () => options.onError(t`This code expired. Start again.`),

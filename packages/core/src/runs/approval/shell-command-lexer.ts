@@ -19,7 +19,6 @@ import type {
   WordPart,
 } from "unbash";
 import { parse } from "unbash";
-import { substitutionSource } from "./secondfire-shell-policy.js"; // SECONDFIRE: command-lab
 
 export type TokenizedSegment = {
   tokens: string[];
@@ -102,7 +101,7 @@ export function tokenizeShell(input: string): TokenizedShell {
     hasSubstitution = true;
     if (!script) return;
     if (script.errors?.length) hasUnclosedQuote = true;
-    const subSource = substitutionSource(script, source); // SECONDFIRE: command-lab
+    const subSource = script.source ?? source.slice(script.pos, script.end);
     const trimmed = subSource.trim();
     if (trimmed) substitutions.push(trimmed);
   };
@@ -517,11 +516,14 @@ const TRANSPARENT_WRAPPERS = new Set([
 ]);
 
 /** Unwrap transparent command launchers (`env`, `sudo`, `command`, `timeout`, `nice`, etc.). */
-export function unwrapCommandWrappers(tokens: string[]): string[] {
+// SECONDFIRE: command-lab
+export function unwrapCommandWrappers(tokens: string[], read = tokenizeShell): string[] {
   let cmd = splitLeadingEnv(tokens).cmd;
-  for (let hops = 0; hops < 8 && cmd.length > 0; hops++) {
+  for (let hops = 0; cmd.length > 0; hops++) {
+    // SECONDFIRE: command-lab
     const bin = binaryName(cmd[0]!);
     if (!TRANSPARENT_WRAPPERS.has(bin)) break;
+    if (hops >= 32) throw new RangeError("Command nesting exceeds the review limit."); // SECONDFIRE: command-lab
     const args = cmd.slice(1);
     const valueFlags = WRAPPER_VALUE_FLAGS[bin];
     const acceptsEnvArgs = bin === "env" || bin === "sudo" || bin === "doas";
@@ -536,7 +538,7 @@ export function unwrapCommandWrappers(tokens: string[]): string[] {
       if (bin === "env" && (arg === "-S" || arg === "--split-string")) {
         const splitArg = args[i + 1];
         if (splitArg !== undefined) {
-          const expanded = tokenizeShell(splitArg).segments[0]?.tokens ?? [];
+          const expanded = read(splitArg).segments[0]?.tokens ?? []; // SECONDFIRE: command-lab
           cmd = [...expanded, ...args.slice(i + 2)];
           expandedSplit = true;
           break;

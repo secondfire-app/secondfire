@@ -29,6 +29,10 @@ export function modelSignInErrorText(message: unknown): string | undefined {
   }
 }
 
+export function renewedModelWarning() {
+  return t`Sign-in renewed. Your saved model is no longer available. Choose another in Settings.`;
+}
+
 export function connectedModelText(model: string) {
   return t`Connected with ${ph({ model })}.`;
 }

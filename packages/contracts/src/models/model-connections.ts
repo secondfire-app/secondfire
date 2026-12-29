@@ -146,6 +146,7 @@ export const ModelTestResultSchema = z.enum([
 export type ModelTestResult = z.infer<typeof ModelTestResultSchema>;
 
 export const ModelCredentialSchema = z.object({
+  signInModelUnavailable: z.boolean().optional(), // SECONDFIRE: chatgpt-app-access
   signInModelLabel: z.string().optional(), // SECONDFIRE: chatgpt-app-access
   preserveModelOrder: z.boolean().optional(),
   /** Computed space preference order; credentials themselves remain newest first. */

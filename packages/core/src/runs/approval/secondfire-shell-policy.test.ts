@@ -9,8 +9,8 @@ it.each([
 ])("reviews side effects without a primary command (%#)", (command, key) => {
   expect(classifyShellCommand(command)).toMatchObject({
     tier: "consequential",
-    commandKeys: [key],
-    consequentialCommandKeys: [key],
+    commandKeys: expect.arrayContaining([key]),
+    consequentialCommandKeys: expect.arrayContaining([key]),
     allowsStandingCommandRule: false,
   });
 });
@@ -25,4 +25,18 @@ it("distinguishes plain file checks from file writes", () => {
 
 it("retains the absolute block in a replacement expression", () => {
   expect(classifyShellCommand(`echo \${x/$(rm -rf /)/b}`).tier).toBe("blocked");
+});
+
+it("keeps the same rule key across deterministic nested expressions", () => {
+  let command = "sample-tool";
+  for (let depth = 1; depth <= 12; depth++) {
+    command = depth % 2 ? `echo $(${command})` : `cat <(${command})`;
+    for (const source of [command, `sh -c '${command}'`, `eval '${command}'`]) {
+      const verdict = classifyShellCommand(source);
+      expect(verdict.tier).toBe("consequential");
+      expect(verdict.commandKeys).toContain("sample-tool");
+      expect(verdict.consequentialCommandKeys).toContain("sample-tool");
+      expect(verdict.allowsStandingCommandRule).toBe(false);
+    }
+  }
 });
