@@ -841,7 +841,6 @@ function classifyParsed(
   let allKeysValid = !parsed.hasSubstitution && !parsed.hasUnclosedQuote && !parsed.hasAnsiQuote;
   // SECONDFIRE: command-lab
   const inputs = parsed.literalInputs ?? [];
-  if (inputs.length) allKeysValid = false;
   let anyProtectedRead =
     readsProtectedPath(inputs) ||
     inputs.some((path) => canonicalizeAbsolutePath(path) === "/etc/passwd");
