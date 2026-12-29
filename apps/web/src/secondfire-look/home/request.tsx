@@ -190,6 +190,17 @@ export function RequestCard({
   );
 }
 
+/** Keep a short letter compact. Only letters that scroll need a whole line at each break. */
+function fitLetter(letter: HTMLDivElement | null) {
+  if (!letter) return;
+  const observer = new ResizeObserver(() => {
+    letter.classList.remove("scroll-fade-y");
+    if (letter.scrollHeight > letter.clientHeight) letter.classList.add("scroll-fade-y");
+  });
+  observer.observe(letter);
+  return () => observer.disconnect();
+}
+
 /** The request read whole, for a page that has the room: it still opens its card to decide. */
 export function WholeRequest({
   card,
@@ -241,7 +252,7 @@ export function WholeRequest({
           </div>
         ) : null}
       </dl>
-      <div className="look-letter">
+      <div key={card.id} ref={fitLetter} className="look-letter">
         {subject.text.split(/\n{2,}/).map((paragraph, index) => (
           <p key={index}>{paragraph}</p>
         ))}

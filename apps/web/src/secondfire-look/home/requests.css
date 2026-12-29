@@ -378,8 +378,9 @@
 
   .look-letter {
     display: grid;
+    box-sizing: content-box;
     gap: 6px;
-    max-height: 13.5rem;
+    max-height: 10lh;
     margin-top: 11px;
     padding-top: 12px;
     overflow: auto;
@@ -388,6 +389,24 @@
     letter-spacing: var(--look-tracking-second);
     white-space: pre-line;
     overflow-wrap: anywhere;
+  }
+
+  .look-letter.scroll-fade-y {
+    --scroll-fade-size: 3lh;
+    --scroll-fade-reveal: 1lh;
+    gap: 1lh;
+  }
+
+  /* With a static fade, leave room to scroll both ends fully into view. */
+  @supports not (animation-timeline: scroll()) {
+    .look-letter.scroll-fade-y {
+      --scroll-fade-size: 1lh;
+    }
+
+    .look-letter.scroll-fade-y::before,
+    .look-letter.scroll-fade-y::after {
+      content: "";
+    }
   }
 
   .look-letter > p {

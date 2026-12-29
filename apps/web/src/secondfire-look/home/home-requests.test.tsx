@@ -15,7 +15,7 @@ import {
   text,
 } from "../look.test-support";
 
-beforeEach(() => startWindow());
+beforeEach(() => startWindow("new", { timeouts: true }));
 afterEach(endWindow);
 
 const stopped = Array.from({ length: 30 }, (_, index) =>
@@ -26,6 +26,65 @@ const stopped = Array.from({ length: 30 }, (_, index) =>
 );
 const takeovers = stopped.map(({ id, threadId }) => ({ botId: id, threadId, groupId: null }));
 const quote = card(stopped[0]!, "Send quote 14");
+
+it.each(["first read", "refresh"])(
+  "times out a silent request page on the %s and recovers on the next signal",
+  async (phase) => {
+    // Native AbortSignal timers run outside the fake clock.
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException("Timed out", "TimeoutError")), ms);
+      return controller.signal;
+    });
+    const server = standInServer({ bots: stopped.slice(0, 3), cards: [quote] });
+    if (phase === "refresh") {
+      await openApp("/app");
+      await shows("1 waits for you");
+    }
+
+    const firstPage = deferred();
+    const next = { threadId: quote.threadId, seq: 1, createdAt: at(12) };
+    let pages = 0;
+    server.answers["dashboard/list"] = async () => {
+      pages++;
+      if (phase === "first read" || pages === 2) return new Promise(() => {});
+      await firstPage.promise;
+      return { items: [quote], pendingCount: 1, bots: [], home: { takeovers: [], next } };
+    };
+    if (phase === "first read") await openApp("/app");
+    else server.signal({ type: "runs" });
+    await vi.waitFor(() => expect(pages).toBe(1));
+    if (phase === "refresh") {
+      await vi.advanceTimersByTimeAsync(10_000);
+      firstPage.resolve();
+      await vi.waitFor(() => expect(pages).toBe(2));
+    }
+    // A slow but successful page must not use up the next page's time.
+    await vi.advanceTimersByTimeAsync(25_000);
+    expect(text()).not.toContain("Not up to date");
+    await vi.advanceTimersByTimeAsync(5_000);
+    await shows("Not up to date", "Retry");
+    expect(text()).not.toMatch(/Nothing waits|Nothing to confirm|\d+ waits? for you/);
+    expect(pages).toBe(phase === "first read" ? 1 : 2);
+
+    const recovery = deferred();
+    server.answers["dashboard/list"] = async () => {
+      pages++;
+      await recovery.promise;
+      const items = [quote, card(stopped[1]!, "Review the order")];
+      return { items, pendingCount: items.length, bots: [], home: { takeovers: [] } };
+    };
+    server.signal({ type: "runs" });
+    await vi.waitFor(() => expect(pages).toBe(phase === "first read" ? 2 : 3));
+    // A follow-up read can stall too. It has not yet made the list current.
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(text()).toContain("Not up to date");
+    recovery.resolve();
+    await shows("2 wait for you", "Review the order");
+    expect(text()).not.toContain("Not up to date");
+  },
+  15_000,
+);
 
 it("finishes a paged count through repeated signals and then reads the latest requests once", async () => {
   const server = standInServer({ bots: stopped.slice(0, 3) });

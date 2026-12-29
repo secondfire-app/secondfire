@@ -4,8 +4,13 @@ import { spaceLabel } from "@secondfire/secondfire-brand/look";
 import { newLookShown } from "./look-shown";
 
 /** Italian keeps the product name unchanged in the plural. */
-export function spaceSettingsLabel(original: string) {
-  return newLookShown() && i18n.locale === "it" ? spaceLabel : original;
+export function spaceSettingsWords() {
+  if (!newLookShown() || i18n.locale !== "it") return null;
+  return {
+    label: spaceLabel,
+    description: t`${spaceLabel}s keep work apart. Bots, chats, memory and computers never cross between them.`,
+    create: t`New private ${spaceLabel}`,
+  };
 }
 
 /** The frame opens the existing creation dialog. Leave its original wording in the old look. */

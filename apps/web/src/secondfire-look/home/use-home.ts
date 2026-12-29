@@ -17,9 +17,11 @@ export type Reading = {
   retry: () => void;
 };
 
-// Without a network a read waits instead of failing, and with nothing read before it that is the same.
+// A signal can start another read as soon as the first one times out. With no cached data
+// the query goes back to pending, but the warning should stay until a read succeeds.
 const isStuck = (read: UseQueryResult<unknown>) =>
-  read.isError || (read.data === undefined && read.fetchStatus === "paused");
+  read.isError ||
+  (read.data === undefined && (read.fetchStatus === "paused" || read.errorUpdatedAt > 0));
 
 function readingOf(...reads: UseQueryResult<unknown>[]): Reading {
   const stuck = reads.some(isStuck);

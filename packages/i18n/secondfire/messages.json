@@ -6292,6 +6292,14 @@
       "message": "New {spaceLabel}",
       "translation": "Nuovo {spaceLabel}"
     },
+    "jFFwUP": {
+      "message": "New private {spaceLabel}",
+      "translation": "Nuovo {spaceLabel} privato"
+    },
+    "JucUCE": {
+      "message": "{spaceLabel}s keep work apart. Bots, chats, memory and computers never cross between them.",
+      "translation": "Gli {spaceLabel} tengono separato il lavoro. Bot, chat, memoria e computer non si mescolano mai tra loro."
+    },
     "RNcPJP": {
       "message": "Recipient",
       "context": "who receives an email or a message",

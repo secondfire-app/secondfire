@@ -20,7 +20,7 @@ import {
 import type { ComponentType } from "react";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { useDesktopPhoneAccess } from "../../lib/platform/use-desktop-phone-access";
-import { spaceSettingsLabel } from "../../secondfire-look/space-words"; // SECONDFIRE: look
+import { spaceSettingsWords } from "../../secondfire-look/space-words"; // SECONDFIRE: look
 import type { SettingsSection } from "../shell/shell-overlay-url";
 
 export type SettingsNavItem = {
@@ -43,6 +43,7 @@ export function useSettingsNavItems(available: {
   usage?: boolean; // SECONDFIRE: web-alias-access
 }) {
   const { t } = useLingui();
+  const spaceWords = spaceSettingsWords(); // SECONDFIRE: look
   const { phoneAccess } = useDesktopPhoneAccess();
   const desktop = desktopBridge();
   const live = desktop?.platform === "darwin" || desktop?.platform === "win32";
@@ -92,9 +93,11 @@ export function useSettingsNavItems(available: {
     { id: "organization", label: t`Organization`, icon: Building2 },
     {
       id: "spaces",
-      label: spaceSettingsLabel(t`Spaces`), // SECONDFIRE: look
+      label: spaceWords?.label ?? t`Spaces`, // SECONDFIRE: look
       icon: Layers,
-      description: t`Spaces keep work apart. Bots, chats, memory and computers never cross between them.`,
+      description:
+        spaceWords?.description ?? // SECONDFIRE: look
+        t`Spaces keep work apart. Bots, chats, memory and computers never cross between them.`,
     },
     {
       id: "memory",

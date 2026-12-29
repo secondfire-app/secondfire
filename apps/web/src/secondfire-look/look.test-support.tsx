@@ -259,10 +259,19 @@ export function standInServer({
     const scope = headers.get("x-rakazo-space-id");
     calls.push({ path, space: scope });
     if (scope === OTHER_SPACE) return new Promise(() => {});
-    if (path === "notifications/subscribe")
-      return new Response(new ReadableStream({ start: (stream) => void streams.add(stream) }), {
-        headers: { "content-type": "text/event-stream" },
+    if (path === "notifications/subscribe") {
+      let stream: ReadableStreamDefaultController<Uint8Array>;
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          stream = controller;
+          streams.add(stream);
+        },
+        cancel() {
+          streams.delete(stream);
+        },
       });
+      return new Response(body, { headers: { "content-type": "text/event-stream" } });
+    }
     const body = target instanceof Request ? await target.text() : init?.body?.toString();
     const answer = answers[path];
     if (!answer)
@@ -294,7 +303,7 @@ const firstPaint = new Function(
 let close = () => {};
 
 /** A window of someone who is signed in, with the look they left it in. */
-export function startWindow(look: "new" | "current" = "new") {
+export function startWindow(look: "new" | "current" = "new", { timeouts = false } = {}) {
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -310,7 +319,10 @@ export function startWindow(look: "new" | "current" = "new") {
   }));
   Element.prototype.scrollTo ??= () => {};
   Element.prototype.scrollIntoView ??= () => {};
-  vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+  vi.useFakeTimers({
+    toFake: timeouts ? ["Date", "setTimeout", "clearTimeout"] : ["Date"],
+    now: NOW,
+  });
   document.documentElement.dataset[RENDERER_MARK] = "true";
   // As this account left them when it used the app here last.
   localStorage.setItem("secondfire.look", look);

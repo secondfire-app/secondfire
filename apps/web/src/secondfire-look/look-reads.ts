@@ -1,5 +1,12 @@
 import type { Me, SpaceNavigation } from "@secondfire/contracts";
-import { refreshQueriesAfterInFlight, refreshQueriesAfterSignal } from "@secondfire/core";
+import {
+  deadlineSignal,
+  isRetryableError,
+  isTimeoutError,
+  refreshQueriesAfterInFlight,
+  refreshQueriesAfterSignal,
+  withAbort,
+} from "@secondfire/core";
 import { readHomeRequests } from "@secondfire/core/secondfire-home";
 import type { QueryFilters, QueryFunctionContext } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
@@ -29,10 +36,19 @@ export function rosterQuery(queries: SpaceQueries) {
 export function cardsQuery(queries: SpaceQueries) {
   return {
     ...queries.dashboard.list.queryOptions({ input: { status: "pending", home: {} } }),
+    // Surface a stalled page immediately. Other transient failures keep the usual single retry.
+    retry: (failures: number, error: Error) =>
+      failures < 1 && !isTimeoutError(error) && isRetryableError(error),
     queryFn: ({ signal }: QueryFunctionContext) =>
-      readHomeRequests((before) =>
-        queries.dashboard.list.call({ status: "pending", home: { before } }, { signal }),
-      ),
+      readHomeRequests((before) => {
+        // A slow connection gets the full allowance for each page, however long the list.
+        const page = deadlineSignal(30_000, signal);
+        const read = queries.dashboard.list.call(
+          { status: "pending", home: { before } },
+          { signal: page },
+        );
+        return withAbort(read, page);
+      }),
   };
 }
 
