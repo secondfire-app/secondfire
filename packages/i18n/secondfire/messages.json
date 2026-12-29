@@ -1244,6 +1244,14 @@
       "message": "Copy the full address of the page that did not open, then start again.",
       "translation": "Copy the full address of the page that did not open, then start again."
     },
+    "wOuBrd": {
+      "message": "This model is not available with your current sign-in. Choose another model in Settings.",
+      "translation": "This model is not available with your current sign-in. Choose another model in Settings."
+    },
+    "-5pklO": {
+      "message": "Connected with {model}.",
+      "translation": "Connected with {model}."
+    },
     "HwhFmm": {
       "message": "ChatGPT did not let Secondfire use this plan. Start again and allow it.",
       "translation": "ChatGPT did not let Secondfire use this plan. Start again and allow it."
@@ -4460,6 +4468,14 @@
       "message": "Copy the full address of the page that did not open, then start again.",
       "translation": "Copia tutto l’indirizzo della pagina che non si è aperta, poi ricomincia."
     },
+    "wOuBrd": {
+      "message": "This model is not available with your current sign-in. Choose another model in Settings.",
+      "translation": "Questo modello non è disponibile con il tuo account. Scegline un altro nelle impostazioni."
+    },
+    "-5pklO": {
+      "message": "Connected with {model}.",
+      "translation": "Account collegato con {model}."
+    },
     "HwhFmm": {
       "message": "ChatGPT did not let Secondfire use this plan. Start again and allow it.",
       "translation": "ChatGPT non ha permesso a Secondfire di usare questo piano. Ricomincia e dai il permesso."
@@ -5814,11 +5830,11 @@
     },
     "TB9CQP": {
       "message": "This plan's included usage is used up until {date}.",
-      "translation": "Hai esaurito la quota inclusa nel piano fino al {date}."
+      "translation": "La quota inclusa nel piano è esaurita. Torna disponibile il {date}."
     },
     "wTLCvP": {
       "message": "This plan's included usage is used up until {date}. Added credits still pay for it.",
-      "translation": "Hai esaurito la quota inclusa nel piano fino al {date}. Puoi continuare con i crediti aggiuntivi."
+      "translation": "La quota inclusa nel piano è esaurita. Torna disponibile il {date}. Puoi continuare con i crediti aggiuntivi."
     },
     "eDTJvf": {
       "message": "Trial ends",

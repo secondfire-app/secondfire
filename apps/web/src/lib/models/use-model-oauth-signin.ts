@@ -1,7 +1,10 @@
 import { t } from "@lingui/core/macro";
 import { useModelSignIn } from "@secondfire/chat-ui/model-sign-in";
 import type { ModelCredential, SettingsScope, ThinkingLevel } from "@secondfire/contracts";
+// SECONDFIRE: chatgpt-app-access
+import { connectedModelText } from "@secondfire/i18n/secondfire-model-sign-in";
 import { bestEffort } from "@secondfire/logging/best-effort";
+import { toast } from "@secondfire/ui-web";
 import {
   analyticsSurface,
   desktopBridge,
@@ -17,6 +20,7 @@ export type ModelOAuthSignInBegin = {
   /** The connection to sign in again; null adds another. */
   credentialId?: string | null;
   modelId?: string;
+  modelPicked?: boolean; // SECONDFIRE: chatgpt-app-access
   thinkingLevel?: ThinkingLevel | null;
   makeDefault?: boolean;
   /** Where makeDefault sets the main model. */
@@ -59,7 +63,11 @@ export function useModelOAuthSignIn(options: {
       if (isCurrent(login.loginId)) signIn.reportSignInStep("page_opened", login.loginId);
     },
     clearError: options.onClearError,
-    onFinished: options.onFinished,
+    // SECONDFIRE: chatgpt-app-access
+    onFinished(controller, saved) {
+      if (saved.signInModelLabel) toast.success(connectedModelText(saved.signInModelLabel));
+      return options.onFinished(controller, saved);
+    },
     onExpired: () => options.onError(t`This code expired. Start again.`),
     onError: (err, phase) =>
       options.onError(
@@ -80,6 +88,7 @@ export function useModelOAuthSignIn(options: {
           provider: begin.provider,
           ...(begin.credentialId !== undefined ? { credentialId: begin.credentialId } : {}),
           modelId: begin.modelId,
+          modelPicked: begin.modelPicked, // SECONDFIRE: chatgpt-app-access
           thinkingLevel: begin.thinkingLevel,
           makeDefault: begin.makeDefault,
           ...(begin.scope ? { scope: begin.scope } : {}),

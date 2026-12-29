@@ -302,6 +302,7 @@ export function useOnboardingModel({
       void startSubscriptionSignIn({
         provider: entry.provider,
         modelId: entry.id,
+        modelPicked: false, // SECONDFIRE: chatgpt-app-access
         label: entry.providerName ?? entry.provider,
       });
   }
@@ -365,6 +366,7 @@ export function useOnboardingModel({
     void startSubscriptionSignIn({
       provider: selected.provider,
       modelId: selected.id,
+      modelPicked: form.modelPicked, // SECONDFIRE: chatgpt-app-access
       label: selected.providerName ?? selected.provider,
     });
   }

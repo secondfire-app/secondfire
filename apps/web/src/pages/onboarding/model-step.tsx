@@ -284,7 +284,9 @@ export function ModelStep({
                 value={modelOptionKey(provider, selected?.id ?? modelId)}
                 onChange={(key) => {
                   const next = parseModelOptionKey(key)?.modelId;
-                  if (!next || next === modelId) return;
+                  if (!next) return;
+                  model.setPickedId(next); // SECONDFIRE: chatgpt-app-access
+                  if (next === modelId) return;
                   cancelOAuthAttempt("replaced");
                   setModelId(next);
                   setThinkingLevel(null);

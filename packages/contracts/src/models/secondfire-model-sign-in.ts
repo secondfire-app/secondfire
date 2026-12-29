@@ -8,6 +8,9 @@ export const SIGN_IN_PLAN_REFUSED_ERROR =
 export const SIGN_IN_OTHER_ACCOUNT_ERROR =
   "This is a different ChatGPT account. Use the connected one, or add this one as a new connection.";
 
+export const SIGN_IN_MODEL_ERROR =
+  "This model is not available with your current sign-in. Choose another model in Settings.";
+
 const SIGN_IN_ERRORS = [
   SIGN_IN_ADDRESS_ERROR,
   SIGN_IN_PLAN_REFUSED_ERROR,

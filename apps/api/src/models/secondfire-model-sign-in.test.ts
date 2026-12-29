@@ -146,10 +146,29 @@ it("leaves the current ChatGPT sign-in and one still in use alone", async () => 
 it("signs a connection in again with the registration it already has", async () => {
   const { client, begin } = await api(planSignIn);
   await client.models
-    .beginOAuth({ provider: "openai-chatgpt", credentialId: "cred-1" })
+    .beginOAuth({ provider: "openai-chatgpt", credentialId: "cred-1", modelId: "gpt-6.2-sol" })
     .catch(() => undefined);
   expect(begin.mock.calls[0]?.[0]).toMatchObject({
     credentialId: "cred-1",
+    modelPicked: true,
     signInAgain: { clientId: "app-fake", accountId: "account-fake" },
   });
 });
+
+it.each(["openai-codex", "openai-chatgpt"])(
+  "keeps the person's choice distinct from the %s preset",
+  async (provider) => {
+    const { client, begin } = await api(planSignIn);
+    for (const [modelId, modelPicked, expected] of [
+      ["gpt-6.2-sol", undefined, false],
+      ["gpt-6.2-sol", true, true],
+      ["gpt-6-luna", undefined, true],
+      ["gpt-6-luna", false, false],
+    ] as const) {
+      await client.models
+        .beginOAuth({ provider, credentialId: null, modelId, modelPicked })
+        .catch(() => undefined);
+      expect(begin.mock.calls.at(-1)?.[0]).toMatchObject({ modelId, modelPicked: expected });
+    }
+  },
+);

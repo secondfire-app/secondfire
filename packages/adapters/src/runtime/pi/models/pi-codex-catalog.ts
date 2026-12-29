@@ -473,7 +473,7 @@ export async function resolveCodexOAuthDefaultModel(
   userId: string,
   secret: StoredModelSecret,
   requestedModelId: string | null | undefined,
-  opts?: CodexLiveReadOptions & { signal?: AbortSignal },
+  opts?: CodexLiveReadOptions & { signal?: AbortSignal; modelPicked?: boolean }, // SECONDFIRE: chatgpt-app-access
 ): Promise<string | undefined> {
   const requested = requestedModelId?.trim() || undefined;
   if (!catalog || secret.kind !== "oauth" || secret.reconnectRequired) return requested;
@@ -535,9 +535,9 @@ export async function resolveCodexOAuthDefaultModel(
     throw new ClientError("BAD_REQUEST", CHATGPT_CODEX_UNSUPPORTED_ACCOUNT_ERROR);
   }
   // SECONDFIRE: chatgpt-app-access
-  if (requested && !available.some((entry) => entry.id === requested))
+  if (requested && available.some((entry) => entry.id === requested)) return requested;
+  if (requested && opts?.modelPicked)
     throw new ClientError("BAD_REQUEST", UNAVAILABLE_MODEL_FOR_AUTH_MESSAGE);
-  if (requested) return requested;
   return available.find((entry) => entry.recommended)?.id ?? available[0]?.id ?? requested;
 }
 

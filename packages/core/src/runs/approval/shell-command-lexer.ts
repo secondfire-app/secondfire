@@ -19,6 +19,7 @@ import type {
   WordPart,
 } from "unbash";
 import { parse } from "unbash";
+import { substitutionSource } from "./secondfire-shell-policy.js"; // SECONDFIRE: command-lab
 
 export type TokenizedSegment = {
   tokens: string[];
@@ -101,7 +102,7 @@ export function tokenizeShell(input: string): TokenizedShell {
     hasSubstitution = true;
     if (!script) return;
     if (script.errors?.length) hasUnclosedQuote = true;
-    const subSource = script.source ?? source.slice(script.pos, script.end);
+    const subSource = substitutionSource(script, source); // SECONDFIRE: command-lab
     const trimmed = subSource.trim();
     if (trimmed) substitutions.push(trimmed);
   };

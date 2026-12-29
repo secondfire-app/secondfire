@@ -17,6 +17,7 @@
  *   cannot be saved as or matched by standing `Always allow` command rules.
  */
 
+import { literalFileTest } from "./secondfire-shell-policy.js"; // SECONDFIRE: command-lab
 import type { TokenizedSegment } from "./shell-command-lexer.js";
 import {
   binaryName,
@@ -848,15 +849,8 @@ export function classifyShellCommand(command: string): ShellCommandVerdict {
       allowsStandingCommandRule: false,
     };
   }
-  if (parsed.segments.length === 0) {
-    return {
-      tier: "safe",
-      commandKeys: [],
-      consequentialCommandKeys: [],
-      allowsStandingCommandRule: false,
-    };
-  }
-
+  // SECONDFIRE: command-lab
+  // Even with no primary command, collect nested rules and check all parser flags below.
   const keys = new Set<string>();
   const consequentialKeys = new Set<string>();
   let allKeysValid = !parsed.hasSubstitution && !parsed.hasUnclosedQuote && !parsed.hasAnsiQuote;
@@ -915,11 +909,14 @@ export function classifyShellCommand(command: string): ShellCommandVerdict {
     }
   }
 
+  // SECONDFIRE: command-lab
+  const path = parsed.segments.length === 0 ? literalFileTest(trimmed) : undefined;
+  const literalTest = path && !readsProtectedPath([path]) && parsed.substitutions.length === 0;
   const commandKeys = [...keys];
   const consequentialCommandKeys = [...consequentialKeys];
   if (
     !parsed.hasRedirection &&
-    !parsed.hasSubstitution &&
+    (!parsed.hasSubstitution || literalTest) && // SECONDFIRE: command-lab
     !parsed.hasBackground &&
     !parsed.hasUnclosedQuote &&
     !parsed.hasAnsiQuote &&

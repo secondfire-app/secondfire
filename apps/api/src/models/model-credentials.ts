@@ -148,6 +148,7 @@ type ModelCredentialInput = {
   plaintext: string;
   label?: string;
   modelId?: string;
+  modelPicked?: boolean; // SECONDFIRE: chatgpt-app-access
   thinkingLevel?: string | null;
   /** False keeps the current main model. */
   makeDefault?: boolean;
@@ -179,9 +180,10 @@ export async function prepareModelCredential(
           actor.userId,
           parsedSecret,
           requestedModelId,
-          { signal: input.signal },
+          { signal: input.signal, modelPicked: input.modelPicked ?? true }, // SECONDFIRE: chatgpt-app-access
         )
       : requestedModelId;
+  assertNewModel(input.provider, resolvedCodexModelId); // SECONDFIRE: model-catalog
   const authError = resolvedCodexModelId
     ? validateModelAuthAvailability(input.provider, resolvedCodexModelId, input.plaintext)
     : undefined;

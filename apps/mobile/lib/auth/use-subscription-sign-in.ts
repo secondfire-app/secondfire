@@ -17,6 +17,7 @@ import type { SettingsTarget } from "../query/settings-target";
 type SubscriptionSignInOptions = {
   rpc: typeof apiRpc;
   selected: MobileModel | undefined;
+  modelPicked: boolean; // SECONDFIRE: chatgpt-app-access
   thinkingLevel: ThinkingLevel | null;
   makeDefault: boolean;
   scope: SettingsTarget["scope"];
@@ -37,6 +38,7 @@ type SubscriptionSignInOptions = {
 export function useSubscriptionSignIn({
   rpc,
   selected,
+  modelPicked, // SECONDFIRE: chatgpt-app-access
   thinkingLevel,
   makeDefault,
   scope,
@@ -132,6 +134,7 @@ export function useSubscriptionSignIn({
         {
           provider: selected.provider,
           modelId: selected.id,
+          modelPicked, // SECONDFIRE: chatgpt-app-access
           thinkingLevel: clampCatalogThinkingLevel(
             thinkingLevel,
             selected.thinkingLevels,

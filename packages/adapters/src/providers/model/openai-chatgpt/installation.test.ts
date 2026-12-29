@@ -92,7 +92,9 @@ it("offers exactly the models the signed-in account lists", async () => {
   expect(await listed("gpt-6.2-sol")).toBe(true);
   expect(await listed("gpt-6-astra")).toBe(false);
   await expect(
-    catalogs.resolveCodexOAuthDefaultModel(catalog, actor.userId, secret, "gpt-6-astra"),
+    catalogs.resolveCodexOAuthDefaultModel(catalog, actor.userId, secret, "gpt-6-astra", {
+      modelPicked: true,
+    }),
   ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   await expect(
     catalogs.resolveCodexOAuthDefaultModel(catalog, actor.userId, secret, undefined),

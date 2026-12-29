@@ -484,6 +484,7 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
       provider: selected.provider,
       credentialId: credential?.id ?? null,
       modelId: selected.id,
+      modelPicked: form.modelPicked, // SECONDFIRE: chatgpt-app-access
       makeDefault: intent?.makeDefault ?? false,
       scope,
       thinkingLevel: clampCatalogThinkingLevel(

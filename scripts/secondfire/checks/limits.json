@@ -23,7 +23,7 @@
     "packages/adapters/src/integrations/installed-connectors.ts": 1,
     "packages/adapters/src/models/model-selection.ts": 39,
     "packages/adapters/src/providers/billing/stripe/stripe-billing.ts": 4,
-    "packages/adapters/src/runtime/pi/models/pi-oauth.ts": 12,
+    "packages/adapters/src/runtime/pi/models/pi-oauth.ts": 9,
     "packages/auth/src/index.ts": 178,
     "packages/core/src/node/desktop-runtime.ts": 101,
     "packages/db/src/threads/events.ts": 23,

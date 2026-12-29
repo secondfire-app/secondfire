@@ -484,6 +484,8 @@ The official engine proposes opening a document in an enrolled test application.
 
 ## `command-lab` — Computer command preview
 
+**Shell review.** Outside Pilot as well, the classifier checks side effects and saved rules before a command runs. Literal file checks stay read-only. Run `pnpm exec vitest run packages/core/src/runs/approval/ packages/adapters/src/runs/executor/executor-readonly-approval.test.ts`.
+
 **Routine commands.** Only a routine trigger with a routine ID can skip the default shell question for a consequential command. The registered, planned and opened computers must agree on the assigned non-native sandbox, either the bot’s own or the same Space’s Team Computer. Dispatch reuses that reference. An explicit away Ask, stricter away mode, external trigger, check-in, chat, personal computer or uncertain destination retains the upstream gate. Explicit rules, blocked commands, Pilot, Gmail and Mac reads keep their checks. Run the two approval suites named above, including `routine shell destination`, and the PostgreSQL rule suite.
 
 Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded scroll command on a running remote Secondfire team or private computer, confirm it, or cancel it immediately with Stop. When Freefall is active, every mutating bot action on its computer — including `desktop` bot computers, while the user's own paired machine (`user_computer_*`) stays excluded and `sandbox` runs on disposable machines — (`computer_act`, `open_path`, `launch_app`, `shell`, `browser_navigate`, `browser_act`, `write_file`, `render_plot` when writing a file, and `schedule_create`/`schedule_update` with `watch.kind: "command"`) pauses as a full-disclosure plain-Italian proposal with Confirm and Stop in both chat ("Waiting for you" / "Aspetta te") and the Computer panel (even while the bot is working); read-only computer tools (`computer_observe`, `browser_snapshot`, `list_files`, `read_file`, and `render_plot` help/catalog calls) stay free. Proposals show the full action (commands, file contents, typed text with visible line breaks, desktop click coordinates, quoted page element labels) without silent truncation, and actions too large to display completely are refused instead of proposed. Confirm executes only that action, Stop cancels it without executing and blocks self-retries, and unanswered proposals expire after 10 minutes. Stop discards the proposal (and aborts an in-flight confirmation) for the current computer session across frame renewals, and resets on close, takeover, or bot/computer switch. On the simulated provider, the ordinary Take control flow still serves the local LUNA7 fixture. The [lab guide](COMMAND-LAB.md) covers setup, Safari on iPhone, a comparison with manual control and offline checks.
@@ -507,6 +509,9 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/adapters/src/integrations/secondfire-ledger.tool-definition.ts`
 - `packages/adapters/src/integrations/secondfire-ledger.test.ts`
 
+- `packages/core/src/runs/approval/secondfire-shell-policy.ts`
+- `packages/core/src/runs/approval/secondfire-shell-policy.test.ts`
+- `packages/adapters/src/runs/executor/secondfire-shell-policy.test-support.ts`
 - `docs/secondfire/COMMAND-LAB.md`
 - `packages/core/src/computers/secondfire-command-lease.ts`
 - `packages/core/src/computers/secondfire-freefall.prompt.ts`
@@ -570,6 +575,8 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 
 ### Upstream hooks
 
+- `packages/core/src/runs/approval/shell-command-lexer.ts` and `packages/core/src/runs/approval/shell-command-safety.ts` — Keep complete commands in the approval decision.
+- `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` — Exercise the shell policy in the executor.
 - `packages/contracts/src/threads/thread.ts`, `packages/adapters/src/runs/lifecycle/run-notifications.ts`, `apps/web/src/pages/shell/use-browser-notifications.ts`, `apps/web/src/pages/shell/use-shell-navigation.ts` and `apps/desktop/src/main/system/desktop-push.ts` — Carry the message link to the authenticated thread. Existing phone routing accepts the same message identifier.
 - `packages/chat-ui/package.json` — Exposes the shared command preview state machine to web and mobile.
 - `packages/adapters/src/providers/computer/fake/fake-sandbox.ts` and `fake-screen.ts` in the same folder — Mark a manual session inside its sealed target and serve the opted-in fixture.
@@ -2392,6 +2399,8 @@ After building the desktop bundle, run `node apps/secondfire/package-mac.mjs` to
 
 The update feed contains the ZIP, its blockmap and the manifest. The DMG is for first installs and for switching from the self-signed certificate to Apple Development or Developer ID. Successive updates must meet the installed app's signing requirement. Apple Development is for local testing. The pilot skips notarization. The visible copyright in the About window is `Copyright © 2026 Secondfire`.
 
+Use the macOS 26 SDK and Swift 6 to build all four native helpers for distribution. Signed Secondfire builds check dictation, pointing, Mac apps and menu bar chat before signing. Before publishing, run `node apps/desktop/scripts/secondfire-verify-mac-release.mjs <file.dmg>` to check the packaged executables again. Only ad hoc test builds can omit helpers the local SDK cannot build. Exercise missing resources with `node --test apps/desktop/scripts/secondfire-build.test.mjs`.
+
 The desktop package must include the main, shared and menu chat bundles. Check the English setup messages in the shared catalog and scan all three scripts. Only the two importing entry points share translation keys. The avatar set comparison, reserved email prefix and persisted credit error identifier remain internal.
 
 The DMG volume, CFBundleName and localized bundle names are Secondfire. Electron finds its helpers by the raw CFBundleName. Rename those helpers before signing and drop the localized app names from page clones so they keep their own names. `node apps/secondfire/check-desktop-package.mjs <Secondfire.app>` also fails when `app-update.yml` is missing, names no generic HTTPS feed, or points to the legacy root `/downloads/desktop/` channel, because such a build never offers «Aggiorna» on the dedicated channel. Run `node --test apps/secondfire/check-desktop-package.test.mjs`.
@@ -3328,6 +3337,8 @@ Mac packaging and iOS tooling still require an older major version of plist. The
 
 ## `chatgpt-app-access` — ChatGPT plans through OpenAI's access for apps
 
+Both ChatGPT sign-ins keep a user-picked model or explain why it is unavailable. A new connection can replace an unavailable preset with the account recommendation and shows the model name. Older clients omit the choice flag. Their preset comes from the provider definition, while other choices and reconnections stay pinned.
+
 People with ChatGPT Plus or Pro can connect it through OpenAI's documented sign-in for other apps (preview). It is a second provider, `openai-chatgpt`, beside the current ChatGPT sign-in (`openai-codex`), which does not change. Nobody is moved: the person chooses which connection to use.
 
 **Activation.** Off until `SECONDFIRE_MODEL_SIGN_IN_HOST_ID` holds a random UUIDv4, the same on the API and the worker. It names the install to OpenAI and is not a secret. `RAKAZO_MODEL_PROVIDER_ALLOWLIST` still applies, so the pilot stack must also list `openai-chatgpt`. The live model list follows `RAKAZO_LIVE_MODEL_CATALOG`; when it is off the bundled models are offered. Outbound hosts are `auth.openai.com` and `api.openai.com`.
@@ -3371,6 +3382,9 @@ People with ChatGPT Plus or Pro can connect it through OpenAI's documented sign-
 - `packages/adapters/src/runtime/pi/models/pi-oauth.ts` and `packages/adapters/src/runtime/pi/models/model-auth-resolution.ts` — Start and refresh its sign-in through the existing sessions and lock.
 - `packages/adapters/src/models/model-secret.ts` — Keeps the registration for the next sign-in.
 - `packages/adapters/src/models/model-credential-refresh.ts` — Exports the refresh's lock for the disconnect.
+- `packages/contracts/src/models/model-connections.ts`, `apps/api/src/models/model-credentials.ts` and `packages/adapters/src/runtime/pi/models/pi-catalog-availability.ts` — Report the saved model or a translatable refusal.
+- `apps/web/src/pages/onboarding/model-step.tsx`, `apps/web/src/pages/onboarding/use-onboarding-model.ts`, `apps/web/src/pages/model-settings/use-model-connection-form.ts`, `apps/web/src/pages/model-settings/connection-controls.tsx` and `apps/web/src/lib/models/use-model-oauth-signin.ts` — Track model picks and display the account recommendation.
+- `apps/web/src/pages/onboarding/Onboarding.test.tsx` and `packages/adapters/src/runtime/pi/models/pi-oauth.test.ts` — Check presets and sign-in across processes.
 - `packages/adapters/src/runtime/pi/models/pi-codex-catalog.ts` — Reads each ChatGPT account's models with that account's own sign-in.
 - `packages/adapters/src/models/model-connect.ts`, `packages/adapters/src/models/model-selection.ts`, `packages/adapters/src/models/model-vision.ts`, `packages/adapters/src/runtime/pi/pi-runtime-models.ts`, `packages/adapters/src/runs/turn/run-model.ts`, `apps/api/src/models/model-credentials.ts`, `apps/api/src/routes/context.ts` and `apps/api/src/threads/thread-image-admission.ts` — Treat both ChatGPT sign-ins alike.
 - `packages/adapters/src/runs/turn/secondfire-subscription-model.ts` (`auto-models`) — Refuses the installation's funding.

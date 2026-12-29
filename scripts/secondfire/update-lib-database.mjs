@@ -58,6 +58,7 @@ export function planMigrations({ done, inUse, next, deferred }) {
     callbackRule,
     "20270320000003_retire_tasks",
     "20270325000000_drop_computer_allowance_grants",
+    "20270325000000_pilot_login_without_proof",
   ]) {
     if (pending.includes(name) && !deferred.includes(name))
       throw new Error(

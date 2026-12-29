@@ -10,6 +10,7 @@ import {
   assertNoRakazoInAbout,
 } from "../../secondfire/check-desktop-package.mjs";
 import { assertMacExecutables } from "../../secondfire/mac-display-names.mjs";
+import macHelperName from "./secondfire-mac-helper.cjs";
 
 /**
  * Headless verification for a packaged Secondfire Mac release.
@@ -69,6 +70,7 @@ try {
   });
   await assertMacProfile(bundle);
   await assertMacExecutables(bundle);
+  macHelperName.binaries(path.join(bundle, "Contents"), true);
   await assertNoAuthorAddresses(bundle);
   await assertNoRakazoInAbout(bundle);
   await assertDesktopBrand(bundle);

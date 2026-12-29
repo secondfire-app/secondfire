@@ -33,7 +33,7 @@ import {
   savedCompatibleModelIds,
 } from "@secondfire/core";
 import { localizeModelEntry, modelApiKeyAdvice } from "@secondfire/i18n/model-provider";
-import { pasteAddressCopy } from "@secondfire/i18n/secondfire-model-sign-in"; // SECONDFIRE: chatgpt-app-access
+import { connectedModelText, pasteAddressCopy } from "@secondfire/i18n/secondfire-model-sign-in"; // SECONDFIRE: chatgpt-app-access
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -112,6 +112,7 @@ export default function ModelConnection() {
     request?.auth === "key" ? request.provider : null,
   );
   const [modelId, setModelId] = useState("");
+  const [pickedId, setPickedId] = useState<string>(); // SECONDFIRE: chatgpt-app-access
   const credential = credentials.find((entry) => entry.id === credentialId);
   const form = useModelConnectionFields(credential);
   const {
@@ -224,6 +225,7 @@ export default function ModelConnection() {
       setCredentials(nextCredentials);
       resetOpenAiCompatibleProbe();
       setModelId(nextModel);
+      setPickedId(undefined); // SECONDFIRE: chatgpt-app-access
       setHeaderRows(null);
       applyFields(fields);
       return nextMe;
@@ -232,6 +234,7 @@ export default function ModelConnection() {
   );
 
   function adoptSavedCredential(saved: MobileModelCredential) {
+    if (saved.signInModelLabel) Alert.alert(connectedModelText(saved.signInModelLabel)); // SECONDFIRE: chatgpt-app-access
     ++loadGeneration.current;
     setCredentials((current) => [...current.filter((entry) => entry.id !== saved.id), saved]);
   }
@@ -258,6 +261,7 @@ export default function ModelConnection() {
     credentialIdRef,
     setCredentialId,
     onSaved: adoptSavedCredential,
+    modelPicked: Boolean(pickedId && pickedId === selected?.id), // SECONDFIRE: chatgpt-app-access
     modelId,
     load,
     finishConnecting: finishSaved,
@@ -820,6 +824,7 @@ export default function ModelConnection() {
                   value={modelId}
                   onChange={(id) => {
                     setModelId(id);
+                    setPickedId(id); // SECONDFIRE: chatgpt-app-access
                     form.setThinkingLevel(null);
                   }}
                   disabled={busy}

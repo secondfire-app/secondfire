@@ -549,4 +549,8 @@ it("starts a subscription sign-in from its own choice", async () => {
   )!;
   await act(async () => signIn.click());
   expect(rpc.models.beginOAuth).toHaveBeenCalledTimes(1);
+  expect(rpc.models.beginOAuth).toHaveBeenCalledWith(
+    expect.objectContaining({ modelPicked: false }),
+    expect.anything(),
+  ); // SECONDFIRE: chatgpt-app-access
 });

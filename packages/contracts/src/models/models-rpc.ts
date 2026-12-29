@@ -181,6 +181,7 @@ export const modelsRpc = {
           label: z.string().optional(),
           /** Signs an existing connection in again; null adds another, as connect does. */
           credentialId: ModelConnectionTargetSchema,
+          modelPicked: z.boolean().optional(), // SECONDFIRE: chatgpt-app-access
           modelId: z.string().optional(),
           thinkingLevel: ThinkingLevelSchema.nullable().optional(),
           makeDefault: z.boolean().optional(),

@@ -96,10 +96,23 @@ describe("resolveCodexOAuthDefaultModel", () => {
     expect(result).toBe(LUNA);
   });
 
+  it("uses an account model when the requested model is unavailable", async () => {
+    const result = await resolveCodexOAuthDefaultModel(
+      catalog([liveModel(LUNA)]),
+      "user-test",
+      oauthSecret(),
+      SPARK,
+    );
+
+    expect(result).toBe(LUNA);
+  });
+
   // SECONDFIRE: chatgpt-app-access
   it("refuses an unavailable selection without silently replacing it", async () => {
     await expect(
-      resolveCodexOAuthDefaultModel(catalog([liveModel(LUNA)]), "user-test", oauthSecret(), SPARK),
+      resolveCodexOAuthDefaultModel(catalog([liveModel(LUNA)]), "user-test", oauthSecret(), SPARK, {
+        modelPicked: true,
+      }),
     ).rejects.toThrow("not available");
   });
 
@@ -186,7 +199,7 @@ describe("resolveCodexOAuthDefaultModel", () => {
       ),
     });
     await expect(
-      resolveCodexOAuthDefaultModel(freeWithLuna, "user-test", oauthSecret(freeJwt), LUNA), // SECONDFIRE: chatgpt-app-access
+      resolveCodexOAuthDefaultModel(freeWithLuna, "user-test", oauthSecret(freeJwt), "gpt-6.2-sol"),
     ).resolves.toBe(LUNA);
   });
 
@@ -198,7 +211,7 @@ describe("resolveCodexOAuthDefaultModel", () => {
     const secret = oauthSecret();
 
     await expect(
-      resolveCodexOAuthDefaultModel(cache, "user-test", secret, undefined), // SECONDFIRE: chatgpt-app-access
+      resolveCodexOAuthDefaultModel(cache, "user-test", secret, "gpt-6.2-sol"),
     ).resolves.toBe(LUNA);
     const cached = await cache.read("user-test", {
       accountId: ACCOUNT_ID,

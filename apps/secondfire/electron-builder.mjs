@@ -130,7 +130,7 @@ export default {
     const { default: verifyMacHelpers } = await import(
       new URL(build.afterPack, new URL("../desktop/", import.meta.url)).href
     );
-    await verifyMacHelpers(context);
+    await verifyMacHelpers(context, Boolean(signing));
     await packageFreefall(context, productName); // SECONDFIRE: freefall-engine
     const { appOutDir, electronPlatformName } = context;
     if (electronPlatformName === "darwin") {
