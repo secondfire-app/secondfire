@@ -8,6 +8,7 @@ import { isSecondfireRenderer } from "@secondfire/secondfire-brand/web";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
+import { useDesktopMenuReturn } from "../../secondfire-look/frame/desktop-roster";
 import { useNewLook } from "../../secondfire-look/look-choice";
 import { lookSignalled, useWindowSpaceId } from "../../secondfire-look/look-reads";
 import { authClient } from "../auth/auth";
@@ -47,6 +48,8 @@ function SignedInPreferences({ children }: { children: ReactNode }) {
   });
   // The new look's bars are on every page, and this stream already is: they follow it.
   const look = useNewLook(userId);
+  // So is this one, and the look can be turned off from any page.
+  useDesktopMenuReturn(userId, look);
   const spaceId = useWindowSpaceId();
   const lookQueries = look && userId ? spaceQueries(userId, spaceId) : null;
   useEffect(() => {

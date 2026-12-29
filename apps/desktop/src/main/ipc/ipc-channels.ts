@@ -121,6 +121,7 @@ type PointAsk = Desktop["pointAsk"];
  */
 export const ipcChannels = {
   "desktop.activity.begin": backgroundPage<NonNullable<Desktop["activity"]>["begin"]>(-1), // SECONDFIRE: look
+  "desktop.activity.depart": backgroundPage<NonNullable<Desktop["activity"]>["depart"]>(undefined), // SECONDFIRE: look
   "desktop.activity.leave": backgroundPage<NonNullable<Desktop["activity"]>["leave"]>(null), // SECONDFIRE: look
   "desktop.activity.set": backgroundPage<NonNullable<Desktop["activity"]>["set"]>(false), // SECONDFIRE: look
   "desktop.appIcon.get": appPageLive<Desktop["appIcon"]["get"]>(),

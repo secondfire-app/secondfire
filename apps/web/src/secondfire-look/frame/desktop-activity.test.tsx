@@ -36,6 +36,8 @@ let badges: number[];
 let round: number | null;
 let away: boolean;
 let held: boolean;
+/** How many times the page said that its account is being left. */
+let departed: number;
 let follow: (target: string) => void;
 const readers = new Set<() => void>();
 const openers = new Set<(id: string) => void>();
@@ -76,8 +78,10 @@ beforeEach(() => {
   round = null;
   away = false;
   held = false;
+  departed = 0;
   const begin = () => {
     close();
+    if (away) return -1;
     round = ++rounds;
     return round;
   };
@@ -99,6 +103,10 @@ beforeEach(() => {
         return begin();
       },
       leave: async () => (held ? begin() : null),
+      depart: async () => {
+        departed++;
+        if (held) close();
+      },
       set: async (report: DesktopReport) => {
         if (away || report.round !== round) return false;
         shown.push(report);
@@ -168,6 +176,8 @@ it.each(["/app", "/app/quotes", "/app/artifacts"])(
 );
 
 const READS = ["dashboard/list", "spaces/list", "runs/list"];
+/** And whose they are, which nothing shows without. */
+const ALL_READS = [...READS, "me"];
 type Server = ReturnType<typeof standInServer>;
 
 /** Holds back what is asked from now until `later`: the answers the server had at that moment. */
@@ -284,6 +294,70 @@ it("does not count a read already under way when another one fails", async () =>
   expect(JSON.stringify(shown.slice(before))).not.toContain("Already decided");
 }, 20_000);
 
+/** The person comes back to the app, or the network does, and the page hears of it more than once. */
+const comeBack = () => {
+  window.dispatchEvent(new Event("online"));
+  document.dispatchEvent(new Event("visibilitychange"));
+  window.dispatchEvent(new Event("focus"));
+};
+
+it("asks once more for each read when the person comes back after a short outage", async () => {
+  const server = standInServer({ bots: [quotes], cards: [card(quotes, "Send the quote")] });
+  await openApp("/app/artifacts");
+  await vi.waitFor(() => expect(summary()?.waiting).toBe(1), SLOW);
+  const answers = { ...server.answers };
+  const offline = () => Promise.reject(new Error("offline"));
+  for (const name of ALL_READS) server.answers[name] = offline;
+  unlock();
+  await settle();
+  await settle();
+  expect(shown.at(-1)).toBeNull();
+  const askedSince = (from: number) =>
+    server.requests
+      .slice(from)
+      .filter((path) => ALL_READS.includes(path))
+      .sort();
+  // Still out: every return is worth one try, and nothing is asked in between.
+  let from = server.requests.length;
+  comeBack();
+  await settle();
+  await act(async () => vi.advanceTimersByTimeAsync(5_000));
+  expect(askedSince(from)).toEqual([...ALL_READS].sort());
+  Object.assign(server.answers, answers);
+  from = server.requests.length;
+  comeBack();
+  await vi.waitFor(() => expect(summary()?.waiting).toBe(1), SLOW);
+  expect(askedSince(from)).toEqual([...ALL_READS].sort());
+  // With everything answered a return asks for nothing.
+  from = server.requests.length;
+  comeBack();
+  await settle();
+  expect(askedSince(from)).toEqual([]);
+}, 20_000);
+
+it("shows nothing of an account the page does not know of yet", async () => {
+  const server = standInServer({ bots: [quotes], cards: [card(quotes, "Send the quote")] });
+  await openApp("/app/artifacts");
+  await vi.waitFor(() => expect(summary()?.waiting).toBe(1), SLOW);
+  // Someone else signed in from another window, and the cookie is theirs already.
+  server.session.user = "user-2";
+  const before = shown.length;
+  unlock();
+  await settle();
+  await settle();
+  expect(shown.slice(before).filter(Boolean)).toEqual([]);
+}, 20_000);
+
+it("empties the Mac app as soon as the person signs out, before the server answers", async () => {
+  standInServer({ bots: [quotes], cards: [card(quotes, "Send the quote")] });
+  await openApp("/app/artifacts");
+  await vi.waitFor(() => expect(summary()?.waiting).toBe(1), SLOW);
+  const { signOut } = await import("../../lib/auth/sign-out");
+  void signOut("/sign-in");
+  expect(departed).toBe(1);
+  expect(shown.at(-1)).toBeNull();
+}, 20_000);
+
 it("shows nothing once nobody is signed in", async () => {
   const server = standInServer({ bots: [quotes], cards: [card(quotes, "Send the quote")] });
   await openApp("/app/artifacts");
@@ -361,6 +435,22 @@ it("gives the menu back to the current look only with what is read after it is c
   await vi.waitFor(() => expect(menus.at(-1)).toContain("Orders"), SLOW);
 }, 30_000);
 
+it("gives the menu back from a page without the chats, where the person stays", async () => {
+  const server = standInServer({ bots: [quotes], cards: [card(quotes, "Send the quote")] });
+  const address = await openApp("/app/artifacts");
+  await vi.waitFor(() => expect(summary()?.waiting).toBe(1), SLOW);
+  const { setNewLook } = await import("../look-choice");
+  await act(async () => setNewLook(USER, false));
+  await vi.waitFor(() => expect(shown.at(-1)).toMatchObject({ activity: null, unread: 1 }), SLOW);
+  expect(names()).toEqual(["Quotes"]);
+  expect(held).toBe(false);
+  expect(address()).toBe("/app/artifacts");
+  // The Mac app lets go of the page, which asks for nothing more by itself.
+  const asked = server.requests.length;
+  await act(async () => vi.advanceTimersByTimeAsync(5_000));
+  expect(server.requests.length).toBe(asked);
+}, 30_000);
+
 it("gives the menu back with nothing older than a lock that comes meanwhile", async () => {
   const bots = [quotes];
   const server = standInServer({ bots, cards: [card(quotes, "Send the quote")] });
@@ -395,15 +485,17 @@ it("tells nothing older than the last closing, in any order", async () => {
   let mode: "at once" | "held" | "failing" = "at once";
   const waiting: (() => void)[] = [];
   const server = standInServer({});
-  for (const name of READS) {
+  for (const name of ALL_READS) {
     const answer = server.answers[name]!;
     server.answers[name] = async (input) => {
       const begun = ++answersBegun;
       const by = bot(`b${begun}`, `${person} ${begun}`, { unread: true });
       const failing = mode === "failing";
       const value = structuredClone(answer(input)) as { spaces: object[] };
+      const from = server.session.user;
       if (mode === "held") await new Promise<void>((resolve) => waiting.push(resolve));
       if (failing) throw new Error("offline");
+      if (name === "me") return { ...value, userId: from };
       if (name === "dashboard/list")
         return { ...value, items: [card(by, by.name)], pendingCount: 1 };
       if (name === "runs/list") return { runs: [run(by, "running", by.name)] };
@@ -415,7 +507,7 @@ it("tells nothing older than the last closing, in any order", async () => {
   await openApp("/app/artifacts");
   const { authClient } = await import("../../lib/auth/auth");
   const { setNewLook } = await import("../look-choice");
-  await vi.waitFor(() => expect(shown.at(-1)).not.toBeNull(), SLOW);
+  await vi.waitFor(() => expect(shown.at(-1)).toBeTruthy(), SLOW);
   const pause = () => vi.advanceTimersByTimeAsync(20);
   const steps: Record<string, () => unknown> = {
     lock,
@@ -428,10 +520,10 @@ it("tells nothing older than the last closing, in any order", async () => {
       await pause();
       await pause();
     },
-    unmount: async () => {
-      setNewLook(person, false);
-      await pause();
-      setNewLook(person, true);
+    // Off, the current look takes the menu back; on, the frame reports again.
+    look: () => {
+      look = !look;
+      for (const user of [USER, "user-2"]) setNewLook(user, look);
     },
     slow: () => {
       mode = "held";
@@ -444,6 +536,7 @@ it("tells nothing older than the last closing, in any order", async () => {
     },
     "first answer": () => waiting.shift()?.(),
     "last answer": () => waiting.pop()?.(),
+    "come back": comeBack,
     signal: () => {
       server.signal({ type: "roster" });
       server.signal({ type: "runs" });
@@ -456,19 +549,28 @@ it("tells nothing older than the last closing, in any order", async () => {
     return Math.floor((seed / 2147483648) * below);
   };
   const taken: string[] = [];
+  let look = true;
   let told = 0;
-  for (let turn = 0; turn < 250; turn++) {
+  // Each look loads its own pages the first time, which takes as long as it takes.
+  for (const activity of [null, expect.anything()]) {
+    await act(async () => steps.look!());
+    await vi.waitFor(() => expect(shown.at(-1)).toMatchObject({ activity }), SLOW);
+  }
+  for (let turn = 0; turn < 500; turn++) {
     const name = names[random(names.length)]!;
     taken.push(name);
     const before = shown.length;
+    // A page that gave the menu back is not held, and only its look or the Mac closes it.
+    const closes = ["lock", "unlock", "look"].includes(name) || (name === "person" && held);
     await act(async () => {
       await steps[name]!();
       // Some steps follow so closely that nothing is answered between them.
       if (random(3)) await pause();
     });
+    // The page changes look as soon as it is drawn again.
+    if (name === "look") await act(pause);
     const order = taken.slice(-12).join(", ");
-    if (["lock", "unlock", "person", "unmount"].includes(name))
-      expect(shown.slice(before), order).toContain(null);
+    if (closes) expect(shown.slice(before), order).toContain(null);
     if (away) expect(shown.at(-1), order).toBeNull();
     expect(stale, order).toEqual([]);
     told += shown.slice(before).filter((report) => report?.activity).length;
@@ -476,8 +578,11 @@ it("tells nothing older than the last closing, in any order", async () => {
   // The orders above did show something, and once all is well again it shows by itself.
   expect(told).toBeGreaterThan(20);
   mode = "at once";
-  unlock();
+  if (away) unlock();
+  if (!look) await act(async () => steps.look!());
   for (const answer of waiting.splice(0)) answer();
+  await act(pause);
+  comeBack();
   await vi.waitFor(() => expect(summary()?.waiting).toBe(1), SLOW);
   expect(stale).toEqual([]);
 }, 60_000);

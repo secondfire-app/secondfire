@@ -31,6 +31,7 @@ type Options = {
   reveal: (botId: string) => void;
   previewSource: () => "page" | "background" | undefined;
   coverTray: (covered: boolean) => void;
+  closed?: () => boolean; // SECONDFIRE: look
   changed: () => void;
   failed: () => void;
   start: (receive: (value: unknown) => void, failed: () => void) => MiniChatPipe;
@@ -57,6 +58,11 @@ export function createMiniChat(options: Options) {
   let panel: Panel = { state: "closed" };
   let completion: { threadId: string; text: string; lastId?: string } | undefined;
   let lastRoster: { labels: ReturnType<typeof miniChatLabels>; bots: MenuBot[] } | undefined;
+  // SECONDFIRE: look
+  /** Closings that only a roster asked for afterwards ends, and how many the last one came after. */
+  let closings = 0;
+  let readAfter = 0;
+  const mayShow = () => !options.closed?.() && readAfter === closings;
 
   function bindAccount(
     userId: string,
@@ -123,6 +129,7 @@ export function createMiniChat(options: Options) {
   }
   function write(update: MiniChatUpdate, retained = 0) {
     if (panel.state !== "ready") return false;
+    if (update.type !== "hide" && !mayShow()) return false; // SECONDFIRE: look
     // Some completion notices (for example, a suggestion for a reviewer)
     // have no corresponding message. Preserve the notice until a matching
     // reply or a newer message arrives, without inserting it into history.
@@ -162,6 +169,7 @@ export function createMiniChat(options: Options) {
     }
     if (panel.state !== "closed") {
       if (panel.state !== "ready") return;
+      if (!mayShow()) return; // SECONDFIRE: look
       const roster = { labels: miniChatLabels(), bots: [...bots.values()] };
       if (isDeepStrictEqual(roster, lastRoster)) return;
       const rows = panelBots(roster.bots, lastRoster?.bots);
@@ -192,6 +200,7 @@ export function createMiniChat(options: Options) {
     if (signal.aborted) return;
     const preferences = dirty.delete("preferences");
     const roster = dirty.delete("roster");
+    const began = closings; // SECONDFIRE: look
     try {
       if (!account || paused || preferences) account = await readAccount();
       if (!roster && !paused) return;
@@ -203,6 +212,7 @@ export function createMiniChat(options: Options) {
         stopFeed();
         stopFeed = subscribe();
       }
+      readAfter = began; // SECONDFIRE: look
       updateRoster(account, list);
     } catch (error) {
       if (signal.aborted) return;
@@ -408,6 +418,19 @@ export function createMiniChat(options: Options) {
       refresh();
     },
     showRoster,
+    // SECONDFIRE: look
+    /** Puts the panel away at once. With `forget` it drops the chat it would open again with. */
+    hide(forget: boolean) {
+      close();
+      write({ type: "hide", session, forget });
+    },
+    /** Lets the panel be used again, `anew` only once the roster has been read again. */
+    resume(anew: boolean) {
+      lastRoster = undefined;
+      if (!anew) return showRoster();
+      closings++;
+      refresh();
+    },
     toggle() {
       const anchor = options.anchor();
       return !!anchor && write({ type: "toggle", session, anchor });

@@ -229,3 +229,22 @@ it("lets every click through the shadow of the open card", async () => {
   const card = windows().filter((win) => contains(win, 756, 100) && !win.ignoresMouse);
   expect(card).toHaveLength(1);
 });
+
+it("drops a click on a window that closed before the click was followed", async () => {
+  const open = vi.fn();
+  const panel = createPanel({ show: () => current, open });
+  const press = () => {
+    panel.toggle({ x: 1200, y: 0, width: 24, height: 24 });
+    windows()[0]?.webContents.emit(
+      "will-navigate",
+      Object.assign(new Event("will-navigate"), { url: "https://activity.invalid/all" }),
+    );
+  };
+  press();
+  panel.close();
+  await flush();
+  expect(open).not.toHaveBeenCalled();
+  press();
+  await flush();
+  expect(open).toHaveBeenCalledOnce();
+});

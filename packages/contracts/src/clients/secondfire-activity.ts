@@ -69,8 +69,8 @@ export type DesktopActivityTarget = string;
 
 export type DesktopActivityBridge = {
   /**
-   * Empties all that shows and answers the round to report in, or a negative number where nothing
-   * will show. What is reported must be asked of the server after this answer.
+   * Empties all that shows and answers the round to report in, or a negative number while nothing
+   * may show. What is reported must be asked of the server after this answer.
    */
   begin: () => Promise<number>;
   /**
@@ -78,9 +78,11 @@ export type DesktopActivityBridge = {
    * already follows it.
    */
   leave: () => Promise<number | null>;
+  /** The person begins to sign out or to change account: nothing shows until another page loads. */
+  depart: () => Promise<void>;
   /** Shows a report, or answers false when its round is over. */
   set: (report: DesktopReport) => Promise<boolean>;
   onOpen: (listener: (target: DesktopActivityTarget) => void) => () => void;
-  /** The screen is back from a lock, sleep or another user: begin again, with new reads. */
+  /** What shows has to be read anew, as after a lock or in another window: begin again. */
   onRead: (listener: () => void) => () => void;
 };

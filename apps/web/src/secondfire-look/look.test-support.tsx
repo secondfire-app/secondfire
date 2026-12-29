@@ -190,8 +190,9 @@ export function standInServer({
     accountCreatedAt: at(8),
     ...account,
   } as unknown as Me;
+  const session = { user: USER };
   const answers: Record<string, (input: Record<string, string>) => unknown> = {
-    me: () => me,
+    me: () => ({ ...me, userId: session.user }),
     "spaces/list": () => ({ current: space, spaces, firstBotDue: newcomer }),
     "dashboard/homeSources": () => ({ mail: false, calendar: false, invoices: false }),
     "dashboard/list": ({ home }) => ({
@@ -231,7 +232,6 @@ export function standInServer({
       firstBotDue: newcomer,
     }),
   };
-  const session = { user: USER };
   const requests: string[] = [];
   const calls: { path: string; space: string | null }[] = [];
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>();

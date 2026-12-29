@@ -101,6 +101,7 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
     activity: {
       begin: () => ipcRenderer.invoke("desktop.activity.begin"),
       leave: () => ipcRenderer.invoke("desktop.activity.leave"),
+      depart: () => ipcRenderer.invoke("desktop.activity.depart"),
       set: (report) => ipcRenderer.invoke("desktop.activity.set", report),
       onOpen: subscribePayload("desktop.activity.open"),
       onRead: queuedSignal("desktop.activity.read"),

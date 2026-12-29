@@ -4,6 +4,7 @@ import { app } from "electron";
 import { desktop, permissionTarget } from "../desktop-state.js";
 import { onDesktopLocaleChange } from "../i18n.js";
 import { handleIpc } from "../ipc/ipc.js";
+import { onSignInChange } from "../secondfire-activity/sign-in-cookie.js"; // SECONDFIRE: look
 import { installServerHeaders } from "../setup/server-request-headers.js";
 import { serverHeadersFor } from "../setup/setup-config.js";
 import { fromAppFrame } from "../windows/app-frame.js";
@@ -27,6 +28,11 @@ type Tray = {
   refreshMenu: () => void;
   openBot: (botId: string, origin: string) => void;
   coverTray: (covered: boolean) => void;
+  // SECONDFIRE: look
+  /** Whether nothing of the person's may show outside the app's windows now. */
+  closed: () => boolean;
+  /** Whether only new reads may open it again, as in the new look. */
+  reports: () => boolean;
 };
 
 export function installMiniChat(tray: Tray) {
@@ -39,6 +45,7 @@ export function installMiniChat(tray: Tray) {
   let preferences: MiniChatPreferences | undefined;
   let selected: Target | undefined;
   let connection: Connection | undefined;
+  let closed = false; // SECONDFIRE: look
 
   function current() {
     const url = desktop.currentTargetUrl;
@@ -84,20 +91,17 @@ export function installMiniChat(tray: Tray) {
     const setup = window ? (window.setup ?? null) : desktop.currentSetup;
     const headers = serverHeadersFor(origin, setup);
     const hostname = new URL(origin).hostname;
-    const cookies = session.cookies;
     // A new login can have the same user ID. Retire drafts before reconnecting.
-    const login = (_event: Electron.Event, cookie: Electron.Cookie) => {
-      if (!/^(?:__Secure-)?better-auth\.session_token$/.test(cookie.name)) return;
-      const domain = cookie.domain?.replace(/^\./, "");
-      if (domain && domain !== hostname && !hostname.endsWith(`.${domain}`)) return;
-      disconnect();
-      queueMicrotask(tray.refreshMenu);
-    };
-    cookies.on("changed", login);
-    const owner: Connection = {
-      target,
-      detach: () => cookies.removeListener("changed", login),
-    };
+    // SECONDFIRE: look
+    const detach = onSignInChange(
+      session,
+      () => hostname,
+      () => {
+        disconnect();
+        queueMicrotask(tray.refreshMenu);
+      },
+    );
+    const owner: Connection = { target, detach };
     connection = owner;
     const ownsTarget = () => connection === owner && current() === target;
     const failed = () => {
@@ -132,6 +136,7 @@ export function installMiniChat(tray: Tray) {
         },
         previewSource,
         coverTray: tray.coverTray,
+        closed: tray.closed, // SECONDFIRE: look
         changed() {
           if (connection === owner) tray.refreshMenu();
         },
@@ -201,6 +206,12 @@ export function installMiniChat(tray: Tray) {
       if (connection?.target !== target) {
         disconnect();
         if (target) connect(target);
+      }
+      // SECONDFIRE: look
+      if (closed !== tray.closed()) {
+        closed = !closed;
+        if (closed) connection?.client?.hide(tray.reports());
+        else connection?.client?.resume(tray.reports());
       }
       return selected ? preferences : undefined;
     },

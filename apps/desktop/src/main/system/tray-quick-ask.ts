@@ -123,6 +123,9 @@ export function registerDesktopTrayQuickAsk(
       covered = next;
       if (!covered) updateUnreadTitle();
     },
+    // SECONDFIRE: look
+    closed: () => activity.closed(),
+    reports: () => activity.reports(),
   });
 
   function reveal(
@@ -208,6 +211,7 @@ export function registerDesktopTrayQuickAsk(
     changed: () => {
       updateUnreadTitle();
       refreshMenu();
+      app.setBadgeCount(activity.dock(unreadCount));
     },
     tray: () => tray,
     fill: (sender, { bots, unread }) => {
@@ -289,7 +293,9 @@ export function registerDesktopTrayQuickAsk(
       { role: "quit", label: t("Quit {name}", { name: desktopDisplayName() }) },
     ];
     const menuOwner = currentContents();
-    const recentBots = menuOwner && recentByWindow.get(menuOwner);
+    // SECONDFIRE: look
+    const sameView = activity.sameView();
+    const recentBots = menuOwner && !activity.closed() ? recentByWindow.get(menuOwner) : undefined;
     if (isMac && menuOwner && recentBots?.length) {
       menu.unshift(
         { label: t("Recent Bots"), enabled: false },
@@ -303,6 +309,7 @@ export function registerDesktopTrayQuickAsk(
             if (
               !win ||
               win.webContents !== menuOwner ||
+              !sameView() || // SECONDFIRE: look
               !recentByWindow.get(menuOwner)?.some((current) => current.id === bot.id)
             )
               return;
@@ -346,7 +353,7 @@ export function registerDesktopTrayQuickAsk(
     if (clicksHeard || !tray) return;
     clicksHeard = true;
     const showMenu = () => {
-      if (manualMenu && !activity.popUp(manualMenu)) tray?.popUpContextMenu(manualMenu);
+      if (manualMenu) activity.popUp(manualMenu);
     };
     tray.on("right-click", showMenu);
     tray.on("click", (event, bounds) => {
@@ -370,7 +377,7 @@ export function registerDesktopTrayQuickAsk(
         })(),
       );
     }
-    return app.setBadgeCount(count);
+    return app.setBadgeCount(activity.dock(count));
   });
   handleIpc(
     "desktop.badge.set",

@@ -74,6 +74,7 @@ struct Update: Decodable {
     case roster([Bot], Labels)
     case toggle(Anchor)
     case restored(String)
+    case hide(forget: Bool)  // SECONDFIRE: look
     case alert(Anchor, ConversationKey, String, Bool)
     case preview(Transcript)
     case thread(Transcript)
@@ -88,6 +89,7 @@ struct Update: Decodable {
   private enum Keys: CodingKey {
     case type, sound, session, bots, labels, anchor, botId, threadId, text, nonce, message, data, older,
       seq
+    case forget  // SECONDFIRE: look
   }
 
   init(from decoder: Decoder) throws {
@@ -103,6 +105,8 @@ struct Update: Decodable {
       event = .toggle(try fields.decode(Anchor.self, forKey: .anchor))
     case "restored":
       event = .restored(try string(.nonce))
+    case "hide":  // SECONDFIRE: look
+      event = .hide(forget: try fields.decode(Bool.self, forKey: .forget))
     case "alert":
       event = .alert(
         try fields.decode(Anchor.self, forKey: .anchor),

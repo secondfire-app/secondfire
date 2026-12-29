@@ -31,7 +31,17 @@ export const mac = {
   panel: null as DesktopActivity | null,
   /** The menu bar chat is in front of the symbol. */
   cover: (_covered: boolean) => {},
+  /** The menu bar chat itself: whether this Mac has it, and whether it is on screen. */
+  chat: { installed: false, open: false },
+  /** What the app does each time another window comes to the front. */
+  refreshMenu: () => {},
 };
+
+export function resetMac() {
+  Object.assign(mac, { title: "", dock: 0, idle: "active", housing: true, strip: null });
+  Object.assign(mac, { menu: undefined, open: undefined, owned: undefined, panel: null });
+  mac.chat = { installed: false, open: false };
+}
 
 function closeOpen() {
   const closing = mac.open;
@@ -148,23 +158,52 @@ export const panel = {
 };
 
 export const miniChat = {
-  installMiniChat: ({ coverTray }: { coverTray: (covered: boolean) => void }) => {
-    mac.cover = coverTray;
-    return { sync: () => undefined, ready: false, toggle: () => false, dispose() {} };
+  installMiniChat: (tray: { coverTray: (covered: boolean) => void; closed: () => boolean }) => {
+    mac.cover = tray.coverTray;
+    return {
+      sync() {
+        if (tray.closed()) mac.chat.open = false;
+      },
+      get ready() {
+        return mac.chat.installed;
+      },
+      toggle() {
+        if (!mac.chat.installed || tray.closed()) return false;
+        mac.chat.open = !mac.chat.open;
+        return true;
+      },
+      dispose() {},
+    };
   },
 };
 
-type Listener = () => void;
+/** The same bot under every name a test stamps on it. */
+const botId = (name: string) => name.replace(/-\d+$/, "").toLowerCase();
 
-/** The page in the app's window. */
-export function appPage() {
+type Listener = (event?: unknown, value?: unknown) => void;
+
+/** A page in a window of its own, which becomes the app's own window unless told otherwise. */
+export function appPage({ front = true } = {}) {
   const page = new Map<string, Listener[]>();
   const windowEvents = new Map<string, Listener>();
+  const cookies = new Set<Listener>();
   const listen = (name: string, listener: Listener) =>
     page.set(name, [...(page.get(name) ?? []), listener]);
   const send: Mock<(channel: string, value?: unknown) => void> = vi.fn();
-  const sender = { on: listen, once: listen, send, isDestroyed: () => false };
-  desktop.mainWindow = {
+  const sender = {
+    on: listen,
+    once: listen,
+    send,
+    isDestroyed: () => false,
+    getURL: () => "https://office.example.test/app",
+    session: {
+      cookies: {
+        on: (_name: string, listener: Listener) => cookies.add(listener),
+        removeListener: (_name: string, listener: Listener) => cookies.delete(listener),
+      },
+    },
+  };
+  const win = {
     webContents: sender,
     isDestroyed: () => false,
     isMinimized: () => false,
@@ -172,12 +211,27 @@ export function appPage() {
     focus() {},
     on: (name: string, listener: Listener) => windowEvents.set(name, listener),
   } as never;
+  if (front) desktop.mainWindow = win;
   const call = (name: string, value?: unknown) => mac.handlers.get(name)?.({ sender }, value);
+  const emit = (name: string, event?: unknown) => {
+    for (const listener of page.get(name) ?? []) listener(event);
+  };
   return {
     sender,
+    win,
     /** Something happens to the page itself, such as another load. */
-    emit(name: string) {
-      for (const listener of page.get(name) ?? []) listener();
+    emit,
+    /** The person comes to this window, as the app learns from its focus. */
+    async toFront() {
+      desktop.mainWindow = win;
+      mac.refreshMenu();
+      await Promise.resolve();
+    },
+    /** The page is asked to load again, and the server has not answered yet. */
+    reload: () => emit("did-start-navigation", { isMainFrame: true, isSameDocument: false }),
+    depart: () => call("desktop.activity.depart"),
+    cookie(name = "__Secure-better-auth.session_token", domain = "office.example.test") {
+      for (const listener of cookies) listener({}, { name, domain });
     },
     window: (name: string) => windowEvents.get(name)?.(),
     begin: () => call("desktop.activity.begin") as number,
@@ -186,7 +240,7 @@ export function appPage() {
     /** What the page tells by itself, with no round, as it does in the current look. */
     tellMenu(name: string, unread: number) {
       call("desktop.badge.set", unread);
-      call("desktop.tray.setRecentBots", [{ id: name.toLowerCase(), name, unread: unread > 0 }]);
+      call("desktop.tray.setRecentBots", [{ id: botId(name), name, unread: unread > 0 }]);
     },
   };
 }
@@ -208,10 +262,19 @@ export function readable() {
     open: rows(mac.open),
     strip: mac.strip?.requests.map(({ title }) => title) ?? [],
     panel: mac.panel?.requests.map(({ title }) => title) ?? [],
+    chat: mac.chat.open,
   };
 }
 
-export const NOTHING = { title: "", dock: 0, menu: [], open: [], strip: [], panel: [] };
+export const NOTHING = {
+  title: "",
+  dock: 0,
+  menu: [],
+  open: [],
+  strip: [],
+  panel: [],
+  chat: false,
+};
 
 const LABELS = {
   needsYou: "Needs you",
@@ -230,7 +293,7 @@ const LABELS = {
 export const reportOf = (round: number, name: string, waiting = 2, unread = 3): DesktopReport => ({
   round,
   unread,
-  bots: [{ id: name.toLowerCase(), name, unread: true }],
+  bots: [{ id: botId(name), name, unread: true }],
   activity: {
     labels: LABELS,
     waiting,

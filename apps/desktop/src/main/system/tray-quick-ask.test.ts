@@ -34,6 +34,7 @@ vi.mock("electron", () => ({
     setBadgeCount: native.setBadgeCount,
   },
   Menu: { buildFromTemplate: native.buildMenu },
+  powerMonitor: { on: vi.fn(), getSystemIdleState: () => "active" }, // SECONDFIRE: look
   nativeImage: { createFromPath: () => ({ isEmpty: () => false, resize: () => ({}) }) },
   Tray: class {
     setTitle = native.tray.setTitle;

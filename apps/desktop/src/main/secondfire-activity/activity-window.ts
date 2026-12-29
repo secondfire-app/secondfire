@@ -58,8 +58,11 @@ export function createActivityWindow({
   contents.setWindowOpenHandler(() => ({ action: "deny" }));
   contents.on("will-navigate", (event) => {
     event.preventDefault();
-    // Following it can close this very window, which must first be done with the event.
-    setImmediate(() => follow(actionOf(event.url)));
+    // Following it can close this very window, which must first be done with the event. One closed
+    // meanwhile offered what may no longer show.
+    setImmediate(() => {
+      if (!win.isDestroyed()) follow(actionOf(event.url));
+    });
   });
   contents.on("update-target-url", (_event, url) => {
     if (win.isFocused()) focused = actionOf(url) ?? focused;

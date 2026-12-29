@@ -122,6 +122,13 @@ final class MiniChat: NSObject, NSApplicationDelegate {
       guard pendingRestore == nonce, chat.stage == .hidden else { return }
       pendingRestore = nil
       waitForPaint()
+    case .hide(let forget):  // SECONDFIRE: look
+      chat.dismiss()
+      if forget { chat.forget() }
+      // A locked screen cannot wait for the closing animation or for the icon to be repainted.
+      restoreTray()
+      pendingRestore = nil
+      hidePanel()
     case .alert(let bounds, let key, let text, let sound):
       guard chat.bots.contains(where: { $0.key == key }) else { return }
       if chat.stage == .hidden { place(under: bounds, chat: chat) }

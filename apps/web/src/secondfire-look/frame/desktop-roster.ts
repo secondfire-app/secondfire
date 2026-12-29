@@ -22,30 +22,45 @@ export const recentBots = (spaces: readonly Space[], now: number): SpaceBot[] =>
 export const unreadChats = (spaces: readonly Space[], now: number) =>
   countUnreadChats(sidebarGroupsForSpaces(spaces, "", undefined, now));
 
+/** Reads again the list of the chats on screen, if any, and drops an older read of it. */
+const ownLists = new Set<() => Promise<unknown> | undefined>();
+
 /**
  * The Spaces a page tells the desktop menu and the Dock about by itself. In the new look it tells
- * them nothing: `DesktopActivityReport` does, with the round its reads belong to. In the current
- * look `refresh` replaces the page's own list, and any older read of it still under way.
+ * them nothing: `DesktopActivityReport` does, with the round its reads belong to.
  */
 export function useMenuSpaces(
   own: readonly Space[],
   refresh?: () => Promise<unknown>,
 ): readonly Space[] {
-  const userId = useQueryUserId();
-  const look = useNewLook(userId);
-  const activity = desktopBridge()?.activity;
+  const look = useNewLook(useQueryUserId());
   const refreshOwn = useEffectEvent(() => refresh?.());
-  // The desktop app may still hold the menu for the new look, turned off here or used by the last
-  // account. It lets go only for what is read from now on.
+  useEffect(() => {
+    const list = () => refreshOwn();
+    ownLists.add(list);
+    return () => {
+      ownLists.delete(list);
+    };
+  }, []);
+  return desktopBridge()?.activity && look ? NO_SPACES : own;
+}
+
+/**
+ * Gives the desktop menu back to an account that uses the current look, from whatever page it is
+ * on. The desktop app may still hold it for the new look, turned off here or used by the last
+ * account, and lets go only for what is read from now on.
+ */
+export function useDesktopMenuReturn(userId: string | undefined, look: boolean) {
+  const activity = desktopBridge()?.activity;
   useEffect(() => {
     if (!activity || !userId || look) return;
     let attempt: AbortController | undefined;
     const giveBack = async (signal: AbortSignal) => {
       const round = await activity.leave();
-      if (round === null || signal.aborted) return;
+      if (round === null || round < 0 || signal.aborted) return;
       const { spaces } = await retry(
         async () => {
-          await refreshOwn();
+          await Promise.all([...ownLists].map((refresh) => refresh()));
           const roster = spaceQueries(userId, selectedSpaceId()).spaces.list;
           return roster.call({ avatarFiles: true, inbox: true }, { signal });
         },
@@ -83,5 +98,4 @@ export function useMenuSpaces(
       stop();
     };
   }, [activity, userId, look]);
-  return activity && look ? NO_SPACES : own;
 }

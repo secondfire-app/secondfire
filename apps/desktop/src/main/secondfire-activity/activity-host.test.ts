@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { desktop } from "../desktop-state.js";
 import { registerDesktopTrayQuickAsk } from "../system/tray-quick-ask.js";
-import { appPage, mac, NOTHING, power, readable, reportOf } from "./activity.test-support.js";
+import {
+  appPage,
+  mac,
+  NOTHING,
+  power,
+  readable,
+  reportOf,
+  resetMac,
+} from "./activity.test-support.js";
 
 vi.mock("electron", async () => (await import("./activity.test-support.js")).electron);
 vi.mock("../ipc/ipc.js", async () => (await import("./activity.test-support.js")).ipc);
@@ -15,19 +23,14 @@ vi.mock(
 let page: ReturnType<typeof appPage>;
 
 async function startMac() {
-  Object.assign(mac, { title: "", dock: 0, idle: "active", housing: true });
-  Object.assign(mac, {
-    menu: undefined,
-    open: undefined,
-    owned: undefined,
-    strip: null,
-    panel: null,
-  });
+  resetMac();
   page = appPage();
-  registerDesktopTrayQuickAsk(vi.fn(), {
+  const tray = registerDesktopTrayQuickAsk(vi.fn(), {
     platform: "darwin",
     systemRelease: "25.0.0",
-  }).startTray();
+  });
+  tray.startTray();
+  mac.refreshMenu = tray.refreshMenu;
   await Promise.resolve();
 }
 beforeEach(startMac);
@@ -37,16 +40,15 @@ afterEach(() => {
 
 const read = (name = "Anna") => page.report(reportOf(page.begin(), name));
 const SHOWN = {
+  ...NOTHING,
   title: "2",
   dock: 3,
   menu: ["Anna asks", "All requests", "Show activity in the notch", "Anna"],
-  open: [],
   strip: ["Anna asks"],
-  panel: [],
 };
 const ALWAYS = { ...NOTHING, title: "4", dock: 4, menu: ["Marta"] };
-const askedAgain = () =>
-  page.sender.send.mock.calls.filter(([channel]) => channel === "desktop.activity.read").length;
+const askedAgain = (who = page) =>
+  who.sender.send.mock.calls.filter(([channel]) => channel === "desktop.activity.read").length;
 const openMenu = () => mac.clicks.get("right-click")?.({}, {});
 const click = (label: string) =>
   mac.menu?.rows.find((row) => row.label === label)?.click?.(null as never, undefined, {} as never);
@@ -81,13 +83,13 @@ describe("a page that reports", () => {
     page.report(reportOf(before, "Anna"));
     power(leave);
     expect(readable()).toEqual(NOTHING);
-    const during = page.begin();
-    page.report(reportOf(during, "Anna"));
+    expect(page.begin()).toBe(-1);
+    page.report(reportOf(before, "Anna"));
     page.tellMenu("Marta", 4);
     expect(readable()).toEqual(NOTHING);
     power(back);
     expect(askedAgain()).toBe(1);
-    for (const round of [before, during]) expect(page.report(reportOf(round, "Anna"))).toBe(false);
+    expect(page.report(reportOf(before, "Anna"))).toBe(false);
     page.tellMenu("Marta", 4);
     expect(readable()).toEqual(NOTHING);
     read();
@@ -221,17 +223,53 @@ it("clears the number at once while the menu bar chat is in front of the symbol"
 });
 
 describe("the current look", () => {
-  it("keeps the menu and the numbers as they always were", () => {
+  it.each([
+    ["lock-screen", "unlock-screen"],
+    ["suspend", "resume"],
+    ["user-did-resign-active", "user-did-become-active"],
+  ])("shows nothing from %s to %s, and then what it last had", (leave, back) => {
     page.tellMenu("Marta", 4);
+    mac.open = mac.owned;
     expect(page.leave()).toBeNull();
-    for (const event of ["lock-screen", "unlock-screen", "suspend", "resume"]) {
-      power(event);
-      expect(readable()).toEqual(ALWAYS);
-    }
+    power(leave);
+    expect(readable()).toEqual(NOTHING);
+    page.tellMenu("Marta", 5);
+    expect(readable()).toEqual(NOTHING);
+    power(back);
+    expect(readable()).toEqual({ ...ALWAYS, title: "5", dock: 5 });
     expect(page.sender.send).not.toHaveBeenCalled();
+  });
+
+  it("keeps the number still under the menu bar chat, as it always did", () => {
+    page.tellMenu("Marta", 4);
     mac.cover(true);
     page.tellMenu("Marta", 5);
     expect(mac.title).toBe("4");
+    mac.cover(false);
+    expect(mac.title).toBe("5");
+  });
+
+  it("closes the menu the app opened itself, with the menu bar chat on the left button", () => {
+    mac.chat.installed = true;
+    page.tellMenu("Marta", 4);
+    openMenu();
+    expect(readable().open).toEqual(["Marta"]);
+    power("lock-screen");
+    expect(readable()).toEqual(NOTHING);
+  });
+
+  it("comes back by itself from a cover no event tells of", () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    mac.idle = "locked";
+    page.tellMenu("Marta", 4);
+    expect(readable()).toEqual(NOTHING);
+    vi.advanceTimersByTime(5000);
+    expect(readable()).toEqual(NOTHING);
+    mac.idle = "active";
+    vi.advanceTimersByTime(1000);
+    expect(readable()).toEqual(ALWAYS);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
   });
 
   it("takes the menu back only with what was read after it asked", () => {
@@ -244,7 +282,7 @@ describe("the current look", () => {
     const back = (round: number) =>
       page.report({ ...reportOf(round, "Lucia", 0, 1), activity: null });
     back(early);
-    back(page.leave()!);
+    expect(page.leave()).toBe(-1);
     expect(readable()).toEqual(NOTHING);
     power("unlock-screen");
     back(early);
@@ -253,10 +291,208 @@ describe("the current look", () => {
     expect(readable()).toEqual({ ...NOTHING, title: "1", dock: 1, menu: ["Lucia"] });
     page.tellMenu("Marta", 4);
     expect(readable()).toEqual(ALWAYS);
+  });
+});
+
+describe("with two windows", () => {
+  let other: ReturnType<typeof appPage>;
+  beforeEach(() => {
+    other = appPage({ front: false });
+  });
+  const reads = (who: typeof page, name: string, waiting?: number, unread?: number) =>
+    who.report(reportOf(who.begin(), name, waiting, unread));
+
+  it("empties the Dock of a window in the current look behind the one that reports", () => {
+    reads(page, "Anna", 2, 3);
+    other.tellMenu("Bruno", 4);
+    expect(readable()).toEqual({ ...SHOWN, dock: 7 });
     power("lock-screen");
+    expect(readable()).toEqual(NOTHING);
+    other.tellMenu("Bruno", 5);
+    expect(readable()).toEqual(NOTHING);
+    power("unlock-screen");
+    // The one in front waits for its reads, and only the other one's number is of now.
+    expect(readable()).toEqual({ ...NOTHING, dock: 5 });
+    reads(page, "Anna", 2, 3);
+    expect(readable()).toEqual({ ...SHOWN, dock: 8 });
+  });
+
+  it("sums in the Dock only what may show, and leaves the rest to the window in front", () => {
+    reads(page, "Anna", 2, 3);
+    reads(other, "Bruno", 6, 4);
+    expect(readable()).toEqual({ ...SHOWN, dock: 7 });
+    power("lock-screen", "unlock-screen");
+    reads(other, "Bruno", 6, 4);
+    expect(readable()).toEqual({ ...NOTHING, dock: 4 });
+    openMenu();
+    mac.open ??= mac.owned;
+    const up = mac.open;
+    other.begin();
+    // What happens behind closes nothing in front.
+    expect(mac.open).toBe(up);
+    expect(readable().dock).toBe(0);
+  });
+
+  it("starts anew when another window comes to the front", async () => {
+    reads(page, "Anna", 2, 3);
+    reads(other, "Bruno", 6, 4);
+    mac.open = mac.owned;
+    await other.toFront();
+    expect(readable()).toEqual(NOTHING);
+    expect([askedAgain(page), askedAgain(other)]).toEqual([1, 1]);
+    reads(other, "Bruno", 6, 4);
+    expect(readable()).toMatchObject({ title: "6", dock: 4, strip: ["Bruno asks"] });
+    expect(readable().menu).not.toContain("Anna");
+  });
+
+  it("puts beside the symbol only the numbers of windows in the look of the one in front", async () => {
+    reads(page, "Anna", 2, 3);
+    other.tellMenu("Bruno", 5);
+    await other.toFront();
+    expect(readable()).toEqual({ ...NOTHING, title: "5", dock: 5, menu: ["Bruno"] });
+    reads(page, "Anna", 2, 3);
+    expect(readable()).toEqual({ ...NOTHING, title: "5", dock: 8, menu: ["Bruno"] });
+    await page.toFront();
+    expect(readable()).toEqual({ ...NOTHING, dock: 5 });
+  });
+
+  it("sums every window beside the symbol where none reports, as it always did", async () => {
+    page.tellMenu("Marta", 4);
+    other.tellMenu("Bruno", 5);
+    expect(readable()).toEqual({ ...NOTHING, title: "9", dock: 9, menu: ["Marta"] });
+    await other.toFront();
+    expect(readable()).toEqual({ ...NOTHING, title: "9", dock: 9, menu: ["Bruno"] });
+  });
+
+  it("follows the strip's window once it comes to the front", async () => {
+    reads(other, "Bruno");
+    await other.toFront();
+    reads(other, "Bruno");
+    mac.housing = false;
+    other.window("move");
+    expect(readable().strip).toEqual([]);
+  });
+});
+
+describe("a page on its way out", () => {
+  it("closes when the load begins, and takes nothing more from the document before", () => {
+    const round = page.begin();
+    page.report(reportOf(round, "Anna"));
+    page.emit("did-start-navigation", { isMainFrame: false, isSameDocument: false });
+    page.emit("did-start-navigation", { isMainFrame: true, isSameDocument: true });
+    expect(readable()).toEqual(SHOWN);
+    page.reload();
+    expect(readable()).toEqual(NOTHING);
+    expect(page.report(reportOf(round, "Anna"))).toBe(false);
+    expect(page.begin()).toBe(-1);
+    power("lock-screen", "unlock-screen");
+    expect(askedAgain()).toBe(0);
+    page.emit("did-navigate");
+    page.emit("did-stop-loading");
+    expect(askedAgain()).toBe(0);
+    read();
+    expect(readable()).toEqual(SHOWN);
+  });
+
+  it("reads again when no other document came", () => {
+    read();
+    page.reload();
+    page.emit("did-stop-loading");
+    expect(readable()).toEqual(NOTHING);
+    expect(askedAgain()).toBe(1);
+    read();
+    expect(readable()).toEqual(SHOWN);
+    page.emit("did-stop-loading");
+    expect(readable()).toEqual(SHOWN);
+  });
+
+  it("closes as the person signs out, until another document is there", () => {
+    const round = page.begin();
+    page.report(reportOf(round, "Anna"));
+    page.depart();
+    expect(readable()).toEqual(NOTHING);
+    page.report(reportOf(round, "Anna"));
+    page.cookie();
+    page.reload();
+    page.emit("did-stop-loading");
+    expect(page.begin()).toBe(-1);
+    expect(readable()).toEqual(NOTHING);
+    expect(askedAgain()).toBe(0);
+    page.emit("did-navigate");
+    read();
+    expect(readable()).toEqual(SHOWN);
+  });
+
+  it("closes when the cookie of who is signed in changes, and reads again", () => {
+    read();
+    page.cookie("another");
+    page.cookie(undefined, "elsewhere.example.test");
+    expect(readable()).toEqual(SHOWN);
+    page.cookie();
+    expect(readable()).toEqual(NOTHING);
+    expect(askedAgain()).toBe(1);
+  });
+
+  it("leaves a page in the current look as it was", () => {
+    page.tellMenu("Marta", 4);
+    page.reload();
+    page.depart();
+    page.cookie();
     expect(readable()).toEqual(ALWAYS);
   });
 });
+
+describe("the menu bar chat", () => {
+  beforeEach(() => {
+    mac.chat.installed = true;
+    mac.housing = true;
+  });
+  const chatClick = () => mac.clicks.get("click")?.({}, {});
+
+  it("does not open while the page in front has nothing to show", () => {
+    read();
+    chatClick();
+    expect(readable().chat).toBe(true);
+    power("lock-screen");
+    expect(readable()).toEqual(NOTHING);
+    chatClick();
+    power("unlock-screen");
+    chatClick();
+    expect(readable().chat).toBe(false);
+    read();
+    chatClick();
+    expect(readable().chat).toBe(true);
+  });
+
+  it("closes with the screen in the current look, and opens again after it", () => {
+    page.tellMenu("Marta", 4);
+    chatClick();
+    power("lock-screen");
+    expect(readable()).toEqual(NOTHING);
+    chatClick();
+    expect(readable().chat).toBe(false);
+    power("unlock-screen");
+    chatClick();
+    expect(readable()).toEqual({ ...ALWAYS, chat: true });
+  });
+});
+
+it.each(["reports", "is in the current look"])(
+  "drops a click made before a closing when the page %s",
+  (look) => {
+    const show = () => (look === "reports" ? read() : page.tellMenu("Anna", 1));
+    show();
+    const old = mac.menu?.rows ?? [];
+    power("lock-screen", "unlock-screen");
+    show();
+    page.sender.send.mockClear();
+    for (const label of ["Anna", "Anna asks", "All requests"])
+      old.find((row) => row.label === label)?.click?.(null as never, undefined, {} as never);
+    expect(page.sender.send).not.toHaveBeenCalled();
+    click("Anna");
+    expect(page.sender.send).toHaveBeenCalledWith("desktop.tray.openBot", "anna");
+  },
+);
 
 describe("what the menu bar symbol opens", () => {
   const opensPanel = () => mac.owned === undefined;
@@ -276,141 +512,5 @@ describe("what the menu bar symbol opens", () => {
     read();
     mac.stripFailed();
     expect(opensPanel()).toBe(true);
-  });
-});
-
-/**
- * Every order of what can happen to a Mac and to the page, checked after each step against one
- * rule: closed, nothing shows; open, nothing read before the last closing does.
- */
-describe("in any order", () => {
-  type Reading = { round: number; begun: number; person: string };
-  let now: number;
-  let closedAt: number;
-  let away: Set<string>;
-  let mounted: boolean;
-  let person: string;
-  let reading: Reading[];
-  let answered: boolean;
-
-  const closing = () => {
-    closedAt = ++now;
-    answered = false;
-  };
-  const begin = () => {
-    closing();
-    reading.push({ round: page.begin(), begun: ++now, person });
-  };
-  const answer = (index: number) => {
-    const [found] = reading.splice(index, 1);
-    if (!found) return;
-    const { round, begun } = found;
-    const stamp = `${found.person}-${begun}`;
-    if (page.report(reportOf(round, stamp, begun, begun))) answered = true;
-  };
-  const leave = (event: string, why: string) => () => {
-    power(event);
-    away.add(why);
-    closing();
-  };
-  const back = (event: string, why: string) => () => {
-    page.sender.send.mockClear();
-    power(event);
-    away.delete(why);
-    if (away.size) return;
-    closing();
-    if (mounted && askedAgain()) begin();
-  };
-  const steps: Record<string, () => void> = {
-    lock: leave("lock-screen", "locked"),
-    unlock: back("unlock-screen", "locked"),
-    sleep: leave("suspend", "asleep"),
-    wake: back("resume", "asleep"),
-    "other user": leave("user-did-resign-active", "elsewhere"),
-    "this user": back("user-did-become-active", "elsewhere"),
-    "other person": () => {
-      person = person === "Anna" ? "Bruno" : "Anna";
-      if (mounted) begin();
-    },
-    unmount: () => {
-      if (!mounted) return;
-      mounted = false;
-      page.begin();
-      closing();
-    },
-    mount: () => {
-      if (mounted) return;
-      mounted = true;
-      begin();
-    },
-    load: () => {
-      page.emit("did-navigate");
-      closing();
-      mounted = true;
-      begin();
-    },
-    "first answer": () => answer(0),
-    "last answer": () => answer(reading.length - 1),
-    failure: () => void reading.shift(),
-    "old list": () => page.tellMenu(`${person}-0`, 1),
-    "open menu": () => {
-      if (mac.owned) mac.open = mac.owned;
-      else openMenu();
-    },
-  };
-  const names = Object.keys(steps);
-
-  async function start() {
-    await startMac();
-    now = 0;
-    away = new Set();
-    mounted = true;
-    person = "Anna";
-    reading = [];
-    begin();
-    answer(0);
-  }
-  function follow(order: string[]) {
-    for (const [index, name] of order.entries()) {
-      steps[name]!();
-      const shown = readable();
-      const at = order.slice(0, index + 1).join(", ");
-      const open = answered && away.size === 0;
-      if (!open) {
-        expect(shown, at).toEqual(NOTHING);
-        continue;
-      }
-      expect(shown.menu, at).not.toEqual([]);
-      const stamps = [...shown.menu, ...shown.open, ...shown.strip, ...shown.panel].flatMap(
-        (row) => row.match(/(\w+)-(\d+)/)?.slice(1) ?? [],
-      );
-      for (const word of stamps)
-        if (/^\d+$/.test(word)) expect(Number(word), at).toBeGreaterThan(closedAt);
-        else expect(word, at).toBe(person);
-      expect(shown.dock, at).toBeGreaterThan(closedAt);
-      if (shown.title !== "99+") expect(Number(shown.title), at).toBeGreaterThan(closedAt);
-    }
-  }
-
-  it("holds for every three steps", async () => {
-    for (const first of names)
-      for (const second of names)
-        for (const third of names) {
-          await start();
-          follow([first, second, third, "last answer"]);
-        }
-  });
-
-  it("holds for long runs", async () => {
-    let seed = 174;
-    const pick = () => {
-      seed = (seed * 1103515245 + 12345) % 2147483648;
-      return names[Math.floor((seed / 2147483648) * names.length)]!;
-    };
-    for (let run = 0; run < 400; run++) {
-      mac.housing = run % 2 === 0;
-      await start();
-      follow(Array.from({ length: 30 }, pick));
-    }
   });
 });

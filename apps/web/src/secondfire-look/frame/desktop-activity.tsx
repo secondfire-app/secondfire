@@ -6,6 +6,7 @@ import type {
   DesktopActivity,
   DesktopActivityBridge,
   DesktopReport,
+  Me,
   RunActivityRow,
   SpaceBot,
   SpaceNavigation,
@@ -19,6 +20,7 @@ import { useEffect, useEffectEvent, useReducer, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { useQueryUserId } from "../../lib/query/query";
+import { useEventListener } from "../../lib/use-event-listener";
 import { useLab } from "../../lib/use-lab";
 import { useSnoozeClock } from "../../pages/shell/sidebar/use-snooze-clock";
 import { chatName, chatPath } from "../home/parts";
@@ -44,14 +46,15 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
   const spaceId = useWindowSpaceId();
   const { pathname } = useLocation();
   const [params] = useSearchParams();
-  const me = useQuery(queries.me.queryOptions());
   const cardPage = useLab("dashboard");
   const activeQuery = queries.runs.list.queryOptions({ input: { filter: "active", home: true } });
   // These keep the reads going. What they hold may be older than the round: `reads` tells.
+  useQuery(queries.me.queryOptions());
   useQuery(rosterQuery(queries));
   useQuery(activeQuery);
   useQuery({ ...cardsQuery(queries), enabled: cardPage });
   const reads = useRef<Round | null>(null);
+  const meKey = queries.me.queryOptions().queryKey;
   const rosterKey = rosterQuery(queries).queryKey;
   const cardsKey = cardsQuery(queries).queryKey;
   const openSpace = useOpenSpace();
@@ -81,18 +84,28 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
     const round = await forget();
     if (round === undefined || round < 0 || !isLatest()) return;
     const fresh = followFreshReads(
-      [rosterKey, activeQuery.queryKey, ...(cardPage ? [cardsKey] : [])],
+      [meKey, rosterKey, activeQuery.queryKey, ...(cardPage ? [cardsKey] : [])],
       { changed: redraw, failed: () => void startOver(false) },
     );
     reads.current = { ...fresh, number: round };
     if (ask) fresh.readAll();
   });
+  /** The network or the person is back: one more try for what the server did not answer. */
+  const catchUp = () => {
+    if (document.hidden) return;
+    if (reads.current) reads.current.readMissing();
+    else void startOver(true);
+  };
+  useEventListener(window, "online", catchUp);
+  useEventListener(window, "focus", catchUp);
+  useEventListener(document, "visibilitychange", catchUp);
   useEffect(() => bridge.onOpen(open), [bridge]);
   useEffect(() => desktopBridge()?.tray?.onOpenBot((id) => open(`bot:${id}`)), []);
   useEffect(() => bridge.onRead(() => void startOver(true)), [bridge]);
   useEffect(() => void startOver(true), [userId, spaceId, cardPage]);
   useEffect(() => () => void forget(), [bridge]);
 
+  const me = reads.current?.get<Me>(meKey);
   const roster = reads.current?.get<SpaceNavigation>(rosterKey);
   const active = reads.current?.get<{ runs: RunActivityRow[] }>(activeQuery.queryKey);
   const cards = reads.current?.get<DashboardListOutput>(cardsKey);
@@ -103,8 +116,10 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
 
   useEffect(() => {
     const round = reads.current?.number;
-    // All of it shows together, or nothing does. The account says whether there are requests.
-    if (round === undefined || !me.data || !roster || !active || (cardPage && !cards)) return;
+    // All of it shows together, or nothing does. The account says whether there are requests, and
+    // whose the answers are.
+    if (round === undefined || !me || !roster || !active || (cardPage && !cards)) return;
+    if (me.userId !== userId) return;
     if (spaceId && roster.current.id !== spaceId) return;
     let cancelled = false;
     const previous = icons.current;
@@ -211,7 +226,8 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
     roster,
     active,
     cards,
-    me.data,
+    me,
+    userId,
     cardPage,
     now,
     pathname,

@@ -55,6 +55,9 @@ async function connect({ spaceId = "design", streamReplies = false, paused = fal
     async (id) => bots.find((b) => b.id === id)!.threadId,
   );
   let previewSource: "page" | "background" | undefined;
+  // SECONDFIRE: look
+  let closed = false;
+  let delayedBots: Promise<unknown> | undefined;
   let notifications!: ReadableStreamDefaultController<Uint8Array>;
   let threadEvents!: ReadableStreamDefaultController<Uint8Array>;
   const send = vi.fn<() => Promise<number>>();
@@ -67,6 +70,7 @@ async function connect({ spaceId = "design", streamReplies = false, paused = fal
     reveal,
     previewSource: () => previewSource,
     coverTray,
+    closed: () => closed, // SECONDFIRE: look
     start(input, fail) {
       receive = input;
       crash = fail;
@@ -115,7 +119,14 @@ async function connect({ spaceId = "design", streamReplies = false, paused = fal
         delayedSettings = undefined;
         return (await pending) ?? result;
       }
-      if (path === "bots/list") return reply(bots);
+      // SECONDFIRE: look
+      if (path === "bots/list") {
+        const result = reply(bots);
+        const pending = delayedBots;
+        delayedBots = undefined;
+        await pending;
+        return result;
+      }
       if (path === "threads/head") return reply({ threadId: await head(input.botId), cursor: 4 });
       if (path === "threads/messages") return history();
       if (path === "threads/get") {
@@ -204,6 +215,20 @@ async function connect({ spaceId = "design", streamReplies = false, paused = fal
       if (Array.isArray(next)) bots = next;
       this.frame({ type: "roster" });
       return flush();
+    },
+    // SECONDFIRE: look
+    close(forget = false) {
+      closed = true;
+      chat.hide(forget);
+    },
+    holdBots() {
+      const gate = deferred<void>();
+      delayedBots = gate.promise;
+      return () => gate.resolve();
+    },
+    open(anew = false) {
+      closed = false;
+      chat.resume(anew);
     },
     set previewSource(source: typeof previewSource) {
       previewSource = source;
@@ -1111,4 +1136,57 @@ it.each(["close", "rotate", "logout"])("drops a delayed alert read after %s", as
   await flush();
   expect(f.updates("preview")).toHaveLength(0);
   expect(f.failed).not.toHaveBeenCalled();
+});
+
+// SECONDFIRE: look
+it("puts the panel away at once and lets nothing reach it until it may show again", async () => {
+  const f = await readyPanel();
+  f.previewSource = "page";
+  f.action({ type: "select", ...studio });
+  await flush();
+  const late = f.hold("b");
+  f.action({ type: "select", ...travel });
+  f.close();
+  expect(f.packets.at(-1)).toMatchObject({ type: "hide", forget: false });
+  const before = f.packets.length;
+  late();
+  await f.setBots([{ ...first, name: "Renamed" }, second]);
+  f.frame({ type: "alert", alert });
+  f.previewSource = "background";
+  f.frame({ type: "alert", alert });
+  await flush();
+  expect(f.chat.toggle()).toBe(false);
+  expect(f.chat.alert("one", "Hello", "message", false)).toBe(false);
+  expect(f.packets).toHaveLength(before);
+  f.open();
+  expect(f.packets.slice(before)).toMatchObject([
+    { type: "roster", bots: [{ name: "Renamed" }, {}] },
+  ]);
+  expect(f.chat.toggle()).toBe(true);
+  expect(f.stop).not.toHaveBeenCalled();
+});
+
+// SECONDFIRE: look
+it("waits for a roster asked for after the closing when it has to begin anew", async () => {
+  const f = await readyPanel();
+  f.close(true);
+  expect(f.packets.at(-1)).toMatchObject({ type: "hide", forget: true });
+  const asked = f.calls("bots/list").length;
+  const answer = f.holdBots();
+  f.open(true);
+  await flush();
+  expect(f.chat.toggle()).toBe(false);
+  // A second closing meanwhile: the answer on its way is of before it.
+  f.close(true);
+  await f.setBots([{ ...first, name: "Renamed" }, second]);
+  f.open(true);
+  const before = f.packets.length;
+  answer();
+  await flush();
+  await flush();
+  expect(f.calls("bots/list").length).toBe(asked + 2);
+  expect(f.packets.slice(before)).toMatchObject([
+    { type: "roster", bots: [{ name: "Renamed" }, {}] },
+  ]);
+  expect(f.chat.toggle()).toBe(true);
 });

@@ -18,11 +18,22 @@ export function followFreshReads(
   const answers = new Map<string, unknown>();
   const cache = queryClient.getQueryCache();
 
-  const read = (queryKey: QueryKey) =>
+  const asking = new Set<string>();
+
+  const read = (queryKey: QueryKey) => {
+    const hash = hashKey(queryKey);
+    asking.add(hash);
     void bestEffort(
       "read what the desktop app shows",
       refreshQueriesAfterSignal<QueryFilters>(queryClient, { queryKey, exact: true }),
-    );
+    ).finally(() => asking.delete(hash));
+  };
+  /** Asks again for what has no answer, unless it is on its way. */
+  const readMissing = () => {
+    for (const [hash, key] of wanted)
+      if (!answers.has(hash) && !asking.has(hash) && cache.get(hash)?.state.fetchStatus === "idle")
+        read(key);
+  };
 
   const stop = cache.subscribe((event) => {
     if (event.type !== "updated") return;
@@ -35,8 +46,7 @@ export function followFreshReads(
     } else if (action.type === "success" && !action.manual && begun.has(hash)) {
       answers.set(hash, action.data);
       // One answer says the server is back, so what failed before is asked again.
-      for (const [other, key] of wanted)
-        if (!answers.has(other) && cache.get(other)?.state.fetchStatus === "idle") read(key);
+      readMissing();
       changed();
     }
   });
@@ -44,6 +54,7 @@ export function followFreshReads(
   return {
     /** Asks for all of it now, dropping the reads already under way. */
     readAll: () => keys.forEach(read),
+    readMissing,
     get: <Data>(key: QueryKey) => answers.get(hashKey(key)) as Data | undefined,
     stop,
   };
