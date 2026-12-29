@@ -58,7 +58,8 @@ With an **OpenAI** API key, **Call model** picks the model that talks during liv
 For outbound phone calls, use a personal connection. Under **Call model**, choose **GPT Realtime**,
 **Gemini 2.5 Flash Native Audio** (the Google default) or **Gemini Live 1**. xAI uses its default
 automatically. GPT Live (including ChatGPT), Gemini Live Duplex 1 and ElevenLabs are for in-app
-calls only. Change providers if you use ElevenLabs. The server checks before approval and again
+calls only. Change providers if you use ElevenLabs, unless the operator
+[allows it on the phone](./self-host-phone-calls.md#calls-with-an-elevenlabs-voice). The server checks before approval and again
 when opening the voice session. If the call moves to another server process, it uses your latest
 selection. An incompatible selection ends the call and the call card explains why.
 

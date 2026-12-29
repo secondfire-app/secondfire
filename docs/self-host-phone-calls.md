@@ -60,6 +60,22 @@ Secondfire does not record call audio. Audio passes through the API to the user'
 
 Set `TELEPHONY_PROVIDER=emulator` in a development process. The emulator buys numbers and answers calls in memory, and speaks the same media socket format as Twilio, so tests can play both ends of a call. It opens no media socket of its own, so no call agent speaks unless a test connects one. It refuses to start when `NODE_ENV=production`.
 
+<!-- SECONDFIRE: phone-agent-voices -->
+## Calls with an ElevenLabs voice
+
+ElevenLabs carries live calls in the app only. Set `SECONDFIRE_PHONE_AGENT_VOICES=1` on the API and the worker and restart both to let it carry phone calls too. Without it nothing changes, and other voice providers are never affected.
+
+- **Key.** The user's key needs access to voices and read and write access to ElevenAgents.
+- **Voice.** The call uses the bot's own voice, then the one chosen in Voice settings, then the first voice in the account. A chosen voice that is no longer in the account stops the call before dialing.
+- **Zero retention.** Every call asks ElevenLabs for zero data retention with recording off and checks what the account stored. If the account does not allow it, the call is not placed and the user reads why. No setting skips this.
+- **Temporary agent.** ElevenLabs needs an agent in the account for each call. Secondfire makes it before dialing and removes it when the call ends. It holds the voice, the language and the call tools. The goal and the approved facts go only to the conversation. A durable job on the worker checks again a few minutes later and removes what a restart or an error left behind. If the user disconnects ElevenLabs during a call, remove the agent named `Secondfire call …` by hand.
+- **Introduction.** In Italian and English the first sentence is fixed: who the call is for, that an AI is speaking and that the call is transcribed. In other languages the voice introduces itself in its own words.
+- **Costs.** Conversation minutes, the language model and the phone line are charged separately.
+
+To turn it off, clear the setting on the API only after live calls have ended. Keep it on the worker until no `Secondfire call …` agent is left.
+
+The logs carry `phone_call.timing` for every voice provider: `agent_ready`, `opened`, `first_sound`, `reply` (end of the other person's phrase to the first sound of the answer), `stop` (start of an interruption to the emptied line) and a `summary` for each call. They hold durations only.
+
 <!-- SECONDFIRE: phone-callbacks -->
 ## Requested callbacks and number blocks
 

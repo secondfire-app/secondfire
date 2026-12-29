@@ -6,12 +6,10 @@ export const phoneCallAgentOwner = z.object({
   userId: z.string().min(1),
   spaceId: z.string().min(1),
   provider: z.string().min(1),
+  /** Known once it is made. Any other agent of the call is found by name. */
+  agentId: z.string().min(1).optional(),
 });
 export type PhoneCallAgentOwner = z.infer<typeof phoneCallAgentOwner>;
-
-export function phoneCallAgentJobKey(callId: string): string {
-  return `phone_call.agent:${callId}`;
-}
 
 export function phoneCallAgentJob(
   callId: string,
@@ -22,6 +20,6 @@ export function phoneCallAgentJob(
     name: "phone_call.recover",
     payload: { callId, agent },
     availableAt,
-    replaceKey: phoneCallAgentJobKey(callId),
+    replaceKey: `phone_call.agent:${callId}`,
   };
 }

@@ -4,11 +4,7 @@ import type {
   PhoneCallAgentOwner,
   SecretStore,
 } from "@secondfire/adapter-kit";
-import {
-  phoneCallAgentJob,
-  phoneCallAgentJobKey,
-  RetryJobLaterError,
-} from "@secondfire/adapter-kit";
+import { phoneCallAgentJob, RetryJobLaterError } from "@secondfire/adapter-kit";
 import { deadlineSignal } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
 import {
@@ -117,9 +113,10 @@ export class PhoneCallAgents {
       error = cause.message;
     }
     let kept = false;
+    const parameters: Record<string, string> = agent ? { agent: agent.id } : {};
     return {
       error,
-      parameters: agent ? { agent: agent.id } : {},
+      parameters,
       keep: () => {
         kept = true;
       },
@@ -152,17 +149,15 @@ export class PhoneCallAgents {
     };
   }
 
-  /** Removes a finished call's agents now; the job stays behind only when that fails. */
+  /** Removes a finished call's agents now. The job still looks again: a new agent can be missing from the account's list. */
   async release(callId: string, owner: Owner) {
     if (!phoneAgentVoices()) return;
     const connection = await this.connection(owner);
-    if (!connection) return;
-    if (await connection.agents.remove({ apiKey: connection.apiKey, callId }))
-      await this.deps.jobs.cancel(phoneCallAgentJobKey(callId));
+    await connection?.agents.remove({ apiKey: connection.apiKey, callId });
   }
 
   /** The job behind every agent: a restart, a crash or a lost answer still ends in removal. */
-  async sweep(callId: string, { provider, ...owner }: PhoneCallAgentOwner) {
+  async sweep(callId: string, { provider, agentId, ...owner }: PhoneCallAgentOwner) {
     const busy = await runAsSystem("check whether a call still needs its agent", async () => {
       const call = await this.deps.prisma.phoneCall.findUnique({
         where: { id: callId },
@@ -176,8 +171,12 @@ export class PhoneCallAgents {
       getLogger().warn("phone_call.agent_unreachable", { callId, provider });
       return;
     }
-    if (!(await connection.agents.remove({ apiKey: connection.apiKey, callId })))
-      throw new Error("A phone call's voice agent could not be removed");
+    const { agents, apiKey } = connection;
+    const removed = await Promise.all([
+      agents.remove({ apiKey, callId }),
+      agentId === undefined || agents.remove({ apiKey, callId, agentId }),
+    ]);
+    if (!removed.every(Boolean)) throw new Error("A phone call's voice agent could not be removed");
   }
 
   private user(userId: string) {
@@ -223,10 +222,16 @@ export class PhoneCallAgents {
     const startedAt = performance.now();
     try {
       const voiceId = await this.voice(call, connection);
+      const removeLater = (agentId?: string) =>
+        this.deps.jobs.enqueue(
+          phoneCallAgentJob(
+            call.id,
+            { ...owner, provider, agentId },
+            new Date(Date.now() + FIRST_LOOK_MS),
+          ),
+        );
       // Recorded first, so an agent made just before a crash is still removed.
-      await this.deps.jobs.enqueue(
-        phoneCallAgentJob(call.id, { ...owner, provider }, new Date(Date.now() + FIRST_LOOK_MS)),
-      );
+      await removeLater();
       const id = await agents.create({
         apiKey,
         callId: call.id,
@@ -235,6 +240,7 @@ export class PhoneCallAgents {
         tools: [...CALL_AGENT_TOOLS, ...callbackToolsFor(call.facts)],
         maxSeconds: call.maxSeconds,
       });
+      await bestEffort("record a call's voice agent", removeLater(id));
       getLogger().info("phone_call.timing", {
         stage: "agent_ready",
         ms: Math.round(performance.now() - startedAt),

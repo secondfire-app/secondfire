@@ -77,7 +77,7 @@ function clientTool(tool: RealtimeVoiceTool) {
   };
 }
 
-export function phoneAgentName(callId: string) {
+function phoneAgentName(callId: string) {
   return `Secondfire call ${callId}`;
 }
 

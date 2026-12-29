@@ -40,6 +40,7 @@ interface PhoneEvent {
   audio_event?: { event_id?: number; audio_base_64?: string; is_final?: boolean };
   user_transcription_event?: { user_transcript?: string; event_id?: number };
   agent_response_event?: { agent_response?: string; event_id?: number };
+  agent_response_complete_event?: { event_id?: number };
   agent_response_correction_event?: { corrected_agent_response?: string };
   client_tool_call?: {
     tool_name?: string;
@@ -74,6 +75,7 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
   /** The next reply answers something that needed no answer. */
   private hush = false;
   private readonly tools = new Set<string>();
+  private answerWanted = false;
   private readonly messages: string[] = [];
   private answerBy = 0;
   private messageTimer?: ReturnType<typeof setTimeout>;
@@ -121,6 +123,7 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
       case "agent_response_correction":
         return this.corrected(event.agent_response_correction_event?.corrected_agent_response);
       case "agent_response_complete":
+        if (this.wasCut(event.agent_response_complete_event?.event_id)) return;
         this.settle();
         this.hush = false;
         this.answerBy = 0;
@@ -196,7 +199,6 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
 
   private tellSpeech() {
     this.speech ??= { id: randomUUID(), told: false };
-    if (this.speech.told) return;
     this.speech.told = true;
     this.request.onEvent({
       type: "speech_started",
@@ -217,7 +219,7 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
     if (Date.now() >= this.playingUntil) {
       this.settle();
       if (!this.noticeCut) this.notice = undefined;
-      this.tellSpeech();
+      if (!this.speech?.told) this.tellSpeech();
     }
     this.hush = false;
     this.answerBy = Date.now() + ANSWER_MS;
@@ -268,8 +270,8 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
       if (!this.speech && at - this.lastVoice >= WORD_GAP_MS)
         this.speech = { id: randomUUID(), startMs: Math.round(at), told: false };
       this.lastVoice = at;
-    } else if (this.speech && !this.speech.told) {
-      // A cough or a click that never became words must not date the next sentence.
+    } else if (this.speech) {
+      // A noise that never became words must not date the next sentence.
       const quiet = this.heardBytes / BYTES_PER_MS - this.lastVoice;
       if (quiet > REPLY_GAP_MS * 2) this.speech = undefined;
     }
@@ -304,8 +306,10 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
       result: output,
       is_error: false,
     });
-    // ElevenLabs speaks after every tool. The caller hears it only when an answer was wanted.
-    this.hush = !respond;
+    // ElevenLabs speaks once after its tools. The caller hears it only when an answer was wanted.
+    this.answerWanted ||= respond;
+    this.hush = !this.answerWanted;
+    if (!this.tools.size) this.answerWanted = false;
     this.answerBy = Date.now() + ANSWER_MS;
     this.deliver();
   }

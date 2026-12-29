@@ -62,8 +62,9 @@ export class PhoneTiming {
   agent(payload: string) {
     const now = performance.now();
     if (!this.measured.first_sound.length) this.add("first_sound", now - this.startedAt);
-    // Only a reply that starts in silence answers the last phrase.
-    else if (this.waiting && now >= this.playingUntil) this.add("reply", now - this.lastVoice);
+    // A phrase said over the voice and left unanswered is not what the next reply answers.
+    else if (this.waiting && this.lastVoice >= this.playingUntil)
+      this.add("reply", now - this.lastVoice);
     if (now >= this.playingUntil) this.waiting = false;
     this.playingUntil =
       Math.max(now, this.playingUntil) + Buffer.byteLength(payload, "base64") / BYTES_PER_MS;

@@ -68,7 +68,7 @@ The v0.44 command gate uses the upstream command classifier, site rules and away
 
 - Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat), [interrupted-actions](#interrupted-actions--no-second-send-after-a-crash).
-- Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [look](#look--new-look-and-home), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text), [routine-menu](#routine-menu--steady-trigger-menu).
+- Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [look](#look--new-look-and-home), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text), [routine-menu](#routine-menu--steady-trigger-menu), [phone-agent-voices](#phone-agent-voices--phone-calls-with-an-elevenlabs-voice).
 - Upkeep: [install](#install--install-and-services), [transfer](#transfer--moving-spaces-between-installs), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [nightly-database](#nightly-database--every-database-suite-at-night), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `mcp-refusal` — MCP refusals
@@ -3741,11 +3741,54 @@ A signed-in browser or installed Home Screen site can receive and test private b
 
 Run `pnpm exec vitest run packages/adapters/src/providers/notifications/web-push apps/web/src/pwa/secondfire-web-push.test.ts packages/adapters/src/notifications/expo-push.test.ts apps/web/src/pages/shell/use-browser-notifications.test.tsx` with the [local test database](LOCAL-DATABASE.md) and `VERIFY_DATABASE=1`. No test contacts a push service.
 
+## `phone-agent-voices` — Phone calls with an ElevenLabs voice
+
+An approved phone call can speak with an ElevenLabs voice: phone audio both ways, live transcript, interruptions, menu keys, hold, questions to the owner and hangup, as with the other engines. The introduction in Italian and English is fixed text that says who is calling, that an AI speaks and that the call is transcribed. Setup, limits and removal are in [Calls with an ElevenLabs voice](../self-host-phone-calls.md#calls-with-an-elevenlabs-voice).
+
+**Activation and migrations.** `SECONDFIRE_PHONE_AGENT_VOICES=1` on the API and the worker, off by default. No migration. The cleanup job reuses `phone_call.recover` with an extra `agent` field: a worker of the previous release drops the field and runs an ordinary, harmless recovery.
+
+**Decisions.**
+
+- The agent is made before dialing, so its cost falls before the phone rings and a refusal never reaches the person called. Its id travels with the media stream, so a handover keeps it.
+- Zero retention is requested, then read back from the stored agent. A refusal or a different stored value stops the call. The owner decides what to do; there is no fallback.
+- The stored agent holds the voice, the language and the call tools. The goal, facts and instructions go with the conversation, which the stored settings do not retain.
+- ElevenLabs decides when to speak and answers every tool. `secondfire-phone.ts` mutes answers nobody asked for, drops audio of an interrupted reply and hands over the owner's messages between turns behind a mark that is new for each call.
+- Short Italian answers such as «pronto» do not stop the introduction. If the transcription notice was cut off, the voice is told to repeat it.
+- The end of a call removes its agents at once. The durable job always looks again by id and by name, and waits while the call or its media is live.
+- Timing is measured where the line meets the engine, for every provider, and holds durations only.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/providers/voice/elevenlabs packages/adapters/src/phone-calls/secondfire-phone`. Use the [disposable database](LOCAL-DATABASE.md) with `VERIFY_DATABASE=1` for the whole path: phone emulator in real time, real bridge and service, and a stand-in for ElevenLabs' API and conversation socket.
+
+### Secondfire files
+
+- `packages/adapter-kit/src/jobs/secondfire-phone-agents.ts` — The cleanup job and whose connection it uses.
+- `packages/adapters/src/voice/secondfire-phone-agent.ts` — What a provider with its own phone agents implements.
+- `packages/adapters/src/voice/secondfire-mulaw.ts` — Loudness of phone audio.
+- `packages/adapters/src/phone-calls/secondfire-phone-agents.ts` — Voice and language choice, refusals, creation, removal and the later check.
+- `packages/adapters/src/phone-calls/secondfire-phone-opening.prompt.ts` — The fixed introduction.
+- `packages/adapters/src/phone-calls/secondfire-phone-timing.ts` and `packages/adapters/src/phone-calls/secondfire-phone-timing.test.ts` — The measures.
+- `packages/adapters/src/phone-calls/secondfire-phone-agents.test.ts`, `packages/adapters/src/phone-calls/secondfire-phone-agents.postgres.test.ts`, `packages/adapters/src/phone-calls/secondfire-phone-agents.test-support.ts` and `packages/adapters/src/phone-calls/secondfire-phone-line.test-support.ts` — Whole calls with the simulated line.
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-agent-api.ts` — Requests shared with the calls in the app.
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-phone-agent.ts` — The agent's settings, the retention check and removal by name.
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-phone.ts` and `packages/adapters/src/providers/voice/elevenlabs/secondfire-phone.prompt.ts` — The conversation on the line.
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-phone.test.ts` and `packages/adapters/src/providers/voice/elevenlabs/secondfire-phone.test-support.ts` — Its tests and the stand-in for ElevenLabs.
+
+### Upstream hooks
+
+- `packages/adapters/src/phone-calls/phone-call-service.ts` — Makes the agent before a line is bought, passes its id to the stream and releases it when the call ends.
+- `packages/adapters/src/phone-calls/phone-call-bridge.ts` — Gives the session its agent and feeds the measures.
+- `packages/adapters/src/phone-calls/phone-call-tool-access.ts` — Offers phone calls with ElevenLabs only when the installation allows them.
+- `packages/adapters/src/voice/voice-provider-descriptor.ts` and `packages/adapters/src/providers/voice/elevenlabs/elevenlabs-voice.ts` — Declare the phone agents and choose the phone or app conversation.
+- `packages/adapter-kit/src/voice.ts`, `packages/adapter-kit/src/index.ts` and `packages/adapter-kit/src/background-jobs.ts` — Carry the agent in the session request and the job.
+- `packages/adapters/src/runs/wakeups/background-job-handlers.ts` and `apps/worker/src/index.ts` — Run the later check with the secret store.
+- `packages/adapters/src/phone-calls/phone-call.test-support.ts` — Accepts a secret store.
+- `infra/compose/docker-compose.yml`, `infra/compose/docker-compose.prod.yml`, `infra/compose/docker-compose.standalone.yml` and `infra/compose/docker-compose.images.yml` pass the setting. `docs/self-host-phone-calls.md` documents it.
+
 ## `phone-model` — Outbound voice selection
 
 ### Secondfire files
 
-- `packages/adapters/src/phone-calls/secondfire-phone-model.ts` and `packages/adapters/src/phone-calls/secondfire-phone-model.test.ts` reject unavailable and app-only choices before line acquisition. An app-only provider requires switching providers.
+- `packages/adapters/src/phone-calls/secondfire-phone-model.ts` and `packages/adapters/src/phone-calls/secondfire-phone-model.test.ts` reject unavailable and app-only choices before line acquisition. An app-only provider requires switching providers, unless the installation lets it carry [phone calls](#phone-agent-voices--phone-calls-with-an-elevenlabs-voice).
 - `apps/api/src/calls/voice-secondfire.test.ts` verifies the selected model reaches the live session.
 - `packages/adapters/src/phone-calls/secondfire-phone-model.test-support.ts` checks the stored call card after a model refusal and verifies that a handover waits for pending booking changes.
 
