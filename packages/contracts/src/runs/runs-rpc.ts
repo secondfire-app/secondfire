@@ -11,6 +11,7 @@ export const runsRpc = {
           filter: z.enum(["active", "recent"]),
           status: RunStatus.optional(),
           chats: RunActivityChatFilterSchema.optional(),
+          home: z.literal(true).optional(), // SECONDFIRE: look
         }),
       )
       .output(RunsListOutputSchema),

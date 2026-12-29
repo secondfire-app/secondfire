@@ -15,8 +15,8 @@ import {
   nextDashboardCardId,
 } from "@secondfire/core";
 import { dashboardKindLabel, dashboardTriggerLabel } from "@secondfire/i18n/workspace-apps";
+// SECONDFIRE: look
 import {
-  BotAvatar,
   Button,
   buttonVariants,
   cn,
@@ -43,7 +43,7 @@ import { useSpaceQueries } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
 import { useAskedCard } from "../../secondfire-look/look-address"; // SECONDFIRE: look
 import { cardsQuery } from "../../secondfire-look/look-reads"; // SECONDFIRE: look
-import { MissingCard } from "../../secondfire-look/missing-card"; // SECONDFIRE: look
+import { MissingCard, QueueFace, QueueFiles } from "../../secondfire-look/missing-card"; // SECONDFIRE: look
 import { useAppRail } from "../shell/app-rail";
 import { AppConnectCard, ChoiceCard, McpApprovalCard } from "../shell/chat/message-cards";
 
@@ -258,11 +258,8 @@ function DashboardQueue({ asked }: { asked: string | null }) {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="flex min-w-0 items-center gap-2 text-body font-medium">
-                            <BotAvatar
-                              identity={item.botId}
-                              color={item.botAvatarColor}
-                              size={18}
-                            />
+                            {/* SECONDFIRE: look */}
+                            <QueueFace card={item} size={18} selected={active} />
                             <span className="truncate">{item.botName}</span>
                           </span>
                           <span className="shrink-0 text-meta text-muted-foreground">
@@ -438,7 +435,8 @@ function DashboardDetailPane({
           >
             <ChevronLeft className="size-4" />
           </Button>
-          <BotAvatar identity={item.botId} color={item.botAvatarColor} size={24} />
+          {/* SECONDFIRE: look */}
+          <QueueFace card={item} size={24} selected />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="truncate text-body font-semibold text-foreground">
@@ -512,6 +510,8 @@ function DashboardDetailPane({
             </>
           )}
 
+          {/* SECONDFIRE: look */}
+          <QueueFiles card={item} />
           {/* Active interactive card */}
           <div data-testid="dashboard-active-card">
             <DashboardCardRenderer

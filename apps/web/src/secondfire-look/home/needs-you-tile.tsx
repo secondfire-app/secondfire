@@ -2,18 +2,18 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { DashboardCardItem, Space } from "@secondfire/contracts";
 import type { HomeJob, NeedsYou, ScreenRequest } from "@secondfire/core/secondfire-home";
 import { waitsInSpace } from "@secondfire/core/secondfire-home";
-import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { Icon } from "../icons";
 import { useOpenSpace } from "../open-space";
 import type { Layout } from "./parts";
 import { BotFace, ChatFace, chatPath, Dot, Tile } from "./parts";
-import { RequestCard, RequestRow } from "./request";
+import { RequestCard, RequestRow, requestView } from "./request";
 import type { HomeModel } from "./use-home";
 import type { Room } from "./use-room";
 import { useRoom } from "./use-room";
 
 /** Heights in the design's points, beside the ones in home.css. */
-const REQUEST_ROW = 56;
+export const REQUEST_ROW = 56;
 const CARD_GAP = 5;
 const MORE_LINE = 28;
 
@@ -151,15 +151,30 @@ export function RequestRows({
   rows,
   home,
   now,
+  layout,
 }: {
   rows: (DashboardCardItem | ScreenRequest)[];
+  /** The complete list also includes the cards already open on Home. */
+  layout?: Layout;
   home: HomeModel;
   now: Date;
 }) {
+  const expanded = (card: DashboardCardItem) => {
+    if (!layout) return;
+    const many = home.bots.length > 2;
+    const first = home.needs?.cards.find((other) => many || other.botId === card.botId);
+    if (card !== first) return;
+    return requestView(home.bots.length === 1, layout);
+  };
   return rows.map((item) =>
     "block" in item ? (
       <li key={item.id}>
-        <RequestRow card={item} bot={home.botById.get(item.botId)} now={now} />
+        <RequestRow
+          card={item}
+          bot={home.botById.get(item.botId)}
+          now={now}
+          expanded={expanded(item)}
+        />
       </li>
     ) : (
       <li key={`screen:${item.threadId}:${item.botId}`}>
@@ -196,7 +211,7 @@ function NothingWaits({ home }: { home: HomeModel }) {
   const elsewhere = spacesWaiting(spaces, roster?.current.id);
   return (
     <div className="look-nothing">
-      <BotFace bot={bots[0]} size={40} />
+      <BotFace bot={bots[0]} size={56} activity="finished" />
       <b>
         <Trans>Nothing to confirm</Trans>
       </b>
@@ -264,7 +279,7 @@ export function FailedLine({
         </b>
         <span>{names}</span>
       </span>
-      <ChevronRight aria-hidden="true" />
+      <Icon name="nextSmall" />
     </button>
   );
 }

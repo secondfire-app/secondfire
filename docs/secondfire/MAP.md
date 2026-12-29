@@ -1893,14 +1893,29 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - The Space label for this look lives in `packages/secondfire-brand/src/look/look.ts`. On narrow windows the bottom bar keeps the current section and moves the others into More. Bot names open their chats. In an active bot's tile, finished jobs follow the current card and the writing field stays at the bottom. A free bot alone keeps its recent work next to the field. Wide tiles show the recipient and the message side by side. Long messages scroll in a whole number of lines and fade toward the rest of the text.
 - Stop on Home names the displayed run. Its own endpoint checks the same chat and caller under the thread lock, so it cannot cancel a later run. A server without that endpoint rejects the request. Stop in the chat itself keeps its chat-wide scope.
 - The amber color and the words «waits for you» appear only when the bot can be waiting for this person alone. Otherwise the bot waits for an answer.
-- The box where Home lets a person write to a bot holds the draft of that bot's chat, saved at every key. Only the chat sends it. Concurrent edits remain separate in the same browser under `secondfire.composerCopies.` with the thread key. A restored, unedited draft keeps the original retry nonce. Chat deletion and sign-out remove the saved copies.
+- The box where Home lets a person write to a bot holds the draft of that bot's chat, saved at every key. Only the chat sends it. Dictation appends to that draft with the chat's own voice restrictions. Files picked on Home reach the same chat's picker in memory for review, without being uploaded or saved in history. Concurrent edits remain separate in the same browser under `secondfire.composerCopies.` with the thread key. A restored, unedited draft keeps the original retry nonce. Chat deletion and sign-out remove the saved copies.
 - A job that did not succeed shows the reason the app already gives in the chat. **Retry** appears only where the server says the run can be retried.
 - On pages other than the chats the frame hosts the search, the settings and the other dialogs, so they open without loading a chat. If the new look cannot load, a notice offers the way back.
 - A person can spend the day without opening a chat, so the frame also does there what the chats do for an account. It settles the language, the time zone and the computer of the bots, and says when the credits are over. Both use what the app has already read.
 - Only the frame and Home use the classes named `look-*`. The rules that touch other pages are scoped by `[data-look="new"]`, because a loaded stylesheet stays after the switch goes off.
 
+- Motion uses shared timing and stops for reduced motion. The section chooser, the complete lists and the file preview share the dialog timing and a veil for each theme. Lists and previews start with focus on the close button. Each group of bot links uses the shared section heading to name the action once. Menus use a shorter entrance. Hiding the frame stops all motion, including blinks, on the visibility event. Input finishes entrances. Numbers stay still under the working light. The five bars require actual call audio and an exact run match on Home.
+- Only Home asks activity for real start times and a flag for a current computer lease. The same visibility rules apply. A known start and end give the day a span. Missing times stay blank. A job on a computer links to its chat without opening a screen or taking control. Computers in use also appear in the smaller layouts and at the top of the Computers list. Enlarging the type moves a tile down without hiding it. Extra space below the day scales with the type only when the page fits. Earlier labels on the timeline fit between measured spans. The hour labels follow the measured axis, leaving room for the current time.
+- Home reads the files of an expanded mail request only while the person can approve the exact saved send. It rechecks the thread, run and connection. Opening the complete list reuses only the mail already open on Home to identify the recipient and app. The attachment index picks its bytes, including for duplicate names. A five-line paper symbol is shared by the attachment rows and the request summary. It never substitutes for the file preview. A bounded read recognizes inline PNG, JPEG and PDF and counts only verified flat PDF page trees. On a wide tile the paper spans the message and action rows. In a smaller tile the same file opens from its name. An older server, a different file source or an unavailable preview leaves the decision on the existing card.
+- The new bar grows from four entries to six after the first job and eight with the third bot. The person can pin sections in More or choose them there and in Settings. Enlarging the type scales More with the bar and keeps the switches inside the scrolling panel. Sections, growth and the symbols-only option are local to the person and Space. Available apps open their pages. A lab that can be enabled opens its settings. The phone leads to Voice. The computer and automation lists point to the selected bot's existing panels.
+- A bot's drawing sets the tint behind its portrait. Home and the complete lists fade only at edges where scrolling reveals more. A visible dot between details also separates them when read aloud. The day beside the first two bots omits the opening question. When only one bot has begun work, a suggestion can open the same creation dialog with an editable name. Hiding suggestions is local to the person and Space.
+- The existing avatar catalog also exports the shared job and expression selection. A connection request prefers the supplied app logo on white and falls back to a drawn mark. Icon-only controls have hover and spoken names. The shared brand package exports 24-unit line icons and 16-unit app marks as drawing data. The new frame and Home paint those shapes locally. A mark in a request comes only from the action type or a connection in the shared catalog.
+- With the new look on, the frame shares its existing roster with all avatar placements, including chat and groups. Job names and descriptions select one of the shared drawings locally. Unknown jobs keep a simple drawing chosen by bot ID. A saved Secondfire choice or a personal picture wins. Display choices never update the bot.
+
 ### Secondfire files
 
+- `apps/api/src/threads/secondfire-home-activity.ts`
+- `packages/contracts/src/runs/secondfire-home.ts`
+- `apps/api/src/threads/secondfire-home-mail.ts`
+- `packages/adapters/src/approvals/secondfire-mail-attachments.ts`
+- `packages/adapters/src/approvals/secondfire-mail-attachments.test.ts`
+- `packages/adapters/src/approvals/secondfire-pdf-pages.ts`
+- `packages/contracts/src/threads/secondfire-home-mail.ts`
 - `apps/api/src/threads/secondfire-home-stop.ts`
 - `apps/api/src/threads/secondfire-home-jobs.test.ts`
 - `apps/api/src/threads/secondfire-home-requests.ts`
@@ -1911,7 +1926,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/lib/composer/secondfire-draft-review.tsx`
 - `apps/web/e2e/shell/secondfire-look.spec.ts`
 - `apps/web/src/secondfire-look/`
-- `docs/secondfire/look/`
+- `docs/secondfire/look/` — Screenshots of Home, a proposed document and two bots in the new look. The people, company and work are fictional.
 - `packages/adapters/src/routines/secondfire-home-jobs.test.ts`
 - `packages/contracts/src/threads/secondfire-home-requests.ts`
 - `packages/contracts/src/threads/secondfire-home-stop.ts`
@@ -1925,15 +1940,22 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 ### Upstream hooks
 
-- `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/threads.ts` — Register the separate Stop endpoint for a single job.
-- `packages/testkit/src/product/authorization.test.ts` — Checks access to Stop and compares the exact automations visible to the owner and a peer without assuming a bot order.
+- `packages/ui-web/src/group-avatar.tsx` draws the first two members when the frame provides portraits.
+- `apps/web/src/pages/shell/bots/create-bot-dialog.tsx` reads the shared Italian Space label without loading Settings, previews the drawing chosen for a new job and accepts an initial name from `apps/web/src/pages/shell/shell-dialogs.tsx`. `apps/web/src/pages/shell/sidebar/archived-chats.tsx` handles bots outside the live roster.
+- `apps/web/src/lib/platform/notification-icon.ts`, `apps/web/src/pages/shell/use-browser-notifications.ts` and `apps/web/src/pages/shell/sidebar/use-desktop-recent-bots.ts` refresh local artwork when switching looks. In the new look the desktop menu shows names immediately. It adds a 32-pixel copy of a saved photo when it arrives and discards late results after a roster or account change. The portrait test uses the installed desktop bridge key to simulate the tray. Its single reference is recorded in the reviewed name list.
+
+- `apps/web/src/components/call/CallCard.tsx` uses the new wave only in the new frame. `apps/web/src/lib/calls/call-session.ts` and `apps/web/src/lib/calls/call-session.test.ts` expose and check the existing playback signal.
+- `packages/adapters/src/index.ts` exports the reviewed fields and attachments for the Home read.
+- `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/threads.ts` — Register the separate Stop endpoint for a single job and a read for one pending mail proposal.
+- `packages/testkit/src/product/authorization.test.ts` — Checks access to Stop and the mail read, and compares the exact automations visible to the owner and a peer without assuming a bot order.
 - `packages/adapters/src/runs/lifecycle/thread-stop.ts` — Scope the existing cancellation of one routine run to a selected job in the same chat. `packages/adapters/src/runs/tools/freefall/secondfire-pilot-stop.postgres.test.ts` checks the job, chat and caller.
-- `packages/contracts/src/threads/dashboard.ts` and `apps/api/src/threads/dashboard.ts` — Add optional paging and a viewer-specific list to the existing dashboard.
+- `packages/contracts/src/runs/runs.ts`, `packages/contracts/src/runs/runs-rpc.ts`, `apps/api/src/routes/content.ts` and `apps/api/src/threads/runs.ts` — Add optional Home details to the existing list of visible jobs.
+- `packages/contracts/src/threads/dashboard.ts` and `apps/api/src/threads/dashboard.ts` — Add optional paging and a viewer-specific list to the existing dashboard. Share thread visibility with the read for one mail proposal.
 - `apps/web/src/lib/query/rpc.ts` and `apps/web/src/components/call/CallLayout.tsx` — Follow the selection of this window, including the default Space.
 - `scripts/secondfire/checks/limits.json` — Retire the size allowance after separating sign-out from in-session call handling.
 - `apps/web/src/lib/calls/call-session.ts`, `apps/web/src/pages/shell/use-space-switch.ts` and `apps/web/src/lib/spaces/organizations.ts` — Confirm a switch during a call and let the existing call client close it before leaving.
 - `apps/web/src/pages/shell/create-delete-dialogs.tsx` — Use the Space label of the new look only when that look is on.
-- `apps/web/src/lib/composer/composer-draft.ts`, `apps/web/src/pages/shell/composer/composer.tsx` and `apps/web/src/pages/shell/composer/composer.test.tsx` — Follow draft changes in other windows, preserve a recovered send's identity and keep competing edits for review.
+- `apps/web/src/lib/composer/composer-draft.ts`, `apps/web/src/pages/shell/composer/composer.tsx` and `apps/web/src/pages/shell/composer/composer.test.tsx` — Follow draft changes in other windows, preserve a recovered send's identity and keep competing edits for review. The chat picker also accepts files selected on Home for that exact draft.
 - `apps/web/playwright.config.ts` — Runs the browser test on every pull request.
 - `apps/web/public/theme.js` — Sets the look before the first paint.
 - `apps/web/src/App.tsx` — Gives the app's bare address to Home and keeps the frame around every app page. The chats stay mounted when the look changes.
@@ -1946,10 +1968,12 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/lib/preferences/ui-appearance.ts` — Gives the browser's own bar the color of the frame.
 - `apps/web/src/lib/spaces/last-chat.ts` — Exports the last chat for the bar and for the way back from Home.
 - `apps/web/src/pages/shell/sidebar/use-space-roster.ts` and `apps/web/src/pages/shell/shell-dialogs.tsx` — Share the chats' roster and dialogs with the frame.
-- `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the switch under Appearance.
+- `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the look and bar settings under Appearance and opens the account name editor from the profile.
+- `apps/web/src/pages/shell/use-right-panel.ts` — Honors a request from the bar to open the selected bot's automation list or its settings with the computer card.
 - `apps/web/src/pages/settings/settings-nav.ts` and `apps/web/src/pages/settings/SpacesSettingsPanel.tsx` — Use the same Italian Space label in the menu, title, description and creation button as in the new bar.
 - `apps/web/src/pages/shell/app-rail.tsx` — Draws the frame in place of the rail around the same page element.
-- `apps/web/src/pages/space/Dashboard.tsx` — Opens the card named in the address.
+- `apps/web/src/pages/space/Dashboard.tsx` — Opens the card named in the address. In the new frame it shares Home’s request badges and reviewed attachments, keeping the original answer controls.
+- `apps/web/src/pages/shell/chat/message-view.tsx` and `apps/web/src/components/messages/AskCard.tsx` — A pending question in chat can show the same files as Home. It must match the thread, message, run, effect and displayed detail already in the frame’s list. The original block index comes from that list, never the filtered transcript. When files arrive, a shared event listener applies the follow rules only to the containing chat so the buttons stay in view without moving a reader who scrolled back.
 - `apps/web/src/styles.css` — Loads the shared values.
 
 ## `database-rename` — Offline database cutover

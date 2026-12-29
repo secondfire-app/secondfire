@@ -2,11 +2,10 @@ import { i18n } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Routine } from "@secondfire/contracts";
 import { canRetryRun, normalizeRunError, runErrorOffersRetry } from "@secondfire/core";
-import type { DayLane, HomeJob } from "@secondfire/core/secondfire-home";
+import type { HomeJob } from "@secondfire/core/secondfire-home";
 import { cronLabels } from "@secondfire/i18n/cron";
 import { translateRunError } from "@secondfire/i18n/run-error";
 import { endedText, jobTitle } from "@secondfire/i18n/secondfire-home";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useQueryUserId, useSave } from "../../lib/query/query";
@@ -14,13 +13,25 @@ import { spaceChanged } from "../../lib/query/space-changes";
 import { routineTriggerSummary } from "../../pages/routines/RoutineList";
 import { useLookQueries, useWindowSpaceId } from "../look-reads";
 import { useOnline } from "../online";
+import { watchScrollEdges } from "../scroll-edges";
+import { BotDestinations } from "./bot-destinations";
+import { ComputerRows } from "./computer-tile";
 import { DayList } from "./day-list";
+import { HomeDialog } from "./home-dialog";
+import type { HomeParts } from "./home-page";
 import { RequestRows } from "./needs-you-tile";
 import { Bones, BotFace, ChatFace, chatName, chatPath, Dot, NotFresh, Row } from "./parts";
 import type { HomeModel } from "./use-home";
 import { FinishedRows, routinePath, StartRow, WorkingRows } from "./work-tiles";
 
-export type HomeListName = "requests" | "working" | "finished" | "automations" | "failed" | "day";
+export type HomeListName =
+  | "requests"
+  | "working"
+  | "finished"
+  | "automations"
+  | "failed"
+  | "day"
+  | "computers";
 
 /** The whole of a list that a tile shows only in part, from what Home has already read. */
 export function HomeListDialog({
@@ -28,12 +39,10 @@ export function HomeListDialog({
   home,
   now,
   day,
+  layout,
   onClose,
-}: {
+}: Pick<HomeParts, "home" | "now" | "day" | "layout"> & {
   list: HomeListName;
-  home: HomeModel;
-  now: Date;
-  day: DayLane[];
   onClose: () => void;
 }) {
   const titles = {
@@ -41,27 +50,36 @@ export function HomeListDialog({
     working: <Trans>At work now</Trans>,
     finished: <Trans>Last finished chats</Trans>,
     automations: <Trans>Automations</Trans>,
+    computers: <Trans>Bot computers</Trans>,
     failed: <Trans>Jobs that did not succeed today</Trans>,
     day: <Trans>Today's schedule</Trans>,
   };
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent className="look-list" data-testid={`home-list-${list}`}>
-        <DialogHeader className="pr-7">
-          <DialogTitle>{titles[list]}</DialogTitle>
-        </DialogHeader>
-        {list === "requests" ? <AllRequests home={home} now={now} /> : null}
-        {list === "working" ? <WorkingRows home={home} /> : null}
+    <HomeDialog
+      className="look-list"
+      testId={`home-list-${list}`}
+      title={titles[list]}
+      onClose={onClose}
+    >
+      <div className="look-list-scroll" ref={watchScrollEdges}>
+        {list === "requests" ? <AllRequests home={home} now={now} layout={layout} /> : null}
+        {list === "working" ? <WorkingRows home={home} now={now} /> : null}
         {list === "finished" ? <FinishedRows home={home} now={now} /> : null}
         {list === "automations" ? <AllAutomations home={home} now={now} /> : null}
+        {list === "computers" ? (
+          <>
+            <ComputerRows home={home} />
+            <BotDestinations home={home} section="computers" />
+          </>
+        ) : null}
         {list === "failed" ? <FailedJobs home={home} now={now} /> : null}
         {list === "day" ? <DayList home={home} now={now} day={day} /> : null}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </HomeDialog>
   );
 }
 
-function AllRequests({ home, now }: { home: HomeModel; now: Date }) {
+function AllRequests({ home, now, layout }: Pick<HomeParts, "home" | "now" | "layout">) {
   const { needs, readings } = home;
   if (!needs)
     return readings.needs.missing === "waiting" ? (
@@ -78,12 +96,23 @@ function AllRequests({ home, now }: { home: HomeModel; now: Date }) {
   const rows = [...needs.cards.slice(0, 1), ...needs.screens, ...needs.cards.slice(1)];
   return (
     <ul>
-      <RequestRows rows={rows} home={home} now={now} />
+      <RequestRows rows={rows} home={home} now={now} layout={layout} />
     </ul>
   );
 }
 
 function AllAutomations({ home, now }: { home: HomeModel; now: Date }) {
+  if (home.readings.automations.missing === "waiting") return <Bones rows={3} />;
+  return (
+    <>
+      <NotFresh reading={home.readings.automations} />
+      <RoutineRows home={home} now={now} />
+      <BotDestinations home={home} section="automations" />
+    </>
+  );
+}
+
+function RoutineRows({ home, now }: { home: HomeModel; now: Date }) {
   const { late, today, tomorrow, later } = home.starts;
   const timed = [...today, ...tomorrow, ...later];
   const listed = new Set([...late, ...timed].map(({ routine }) => routine.id));

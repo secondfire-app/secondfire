@@ -54,11 +54,11 @@ export function useHome(now: Date) {
   const roster = useQuery({ ...rosterQuery(queries), ...inFrame });
   const cards = useQuery({ ...cardsQuery(queries), ...inFrame, enabled: cardPage });
   const active = useQuery({
-    ...queries.runs.list.queryOptions({ input: { filter: "active" } }),
+    ...queries.runs.list.queryOptions({ input: { filter: "active", home: true } }),
     ...live,
   });
   const recent = useQuery({
-    ...queries.runs.list.queryOptions({ input: { filter: "recent" } }),
+    ...queries.runs.list.queryOptions({ input: { filter: "recent", home: true } }),
     ...live,
   });
   const bots = roster.data?.current.bots ?? NO_BOTS;

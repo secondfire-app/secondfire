@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { Actor } from "@secondfire/contracts";
+import type { Actor, HomeMailRequest } from "@secondfire/contracts";
+import { CATALOG_APPROVAL_TOOL } from "@secondfire/contracts";
 import { readHomeRequests } from "@secondfire/core/secondfire-home";
 import type { PrismaClient } from "@secondfire/db";
 import {
@@ -13,6 +14,8 @@ import {
 } from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { listDashboardCards } from "./dashboard.js";
+import { listSpaceRuns } from "./runs.js";
+import { readHomeMail } from "./secondfire-home-mail.js";
 
 const url = process.env.DATABASE_URL;
 describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (PostgreSQL)", () => {
@@ -80,6 +83,171 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
     });
     return { botId, threadId, groupId: null };
   };
+
+  it("reports real times and active computer leases only on the visible jobs Home asked for", async () => {
+    const { threadId, botId, spaceId, userId } = identity;
+    const startedAt = new Date(Date.UTC(2026, 0, 12, 14));
+    const run = await system.run.create({
+      data: {
+        threadId,
+        botId,
+        spaceId,
+        userId,
+        prompt: "Check quotes",
+        status: "running",
+        trigger: "user",
+        startedAt,
+      },
+    });
+    const key = randomUUID();
+    const machine = await system.computer.create({
+      data: { spaceId, userId, scopeKey: key, homeKey: key, kind: "fake", state: "running" },
+    });
+    const lease = await system.computerExecutionLease.create({
+      data: {
+        botId,
+        computerId: machine.id,
+        runId: run.id,
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    const list = (home?: true) =>
+      runAsTenant(owner, () => listSpaceRuns(prisma, owner, "active", undefined, undefined, home));
+    expect((await list())[0]).not.toHaveProperty("home");
+    expect((await list(true))[0]?.home).toEqual({
+      startedAt: startedAt.toISOString(),
+      computer: true,
+    });
+    await system.computerExecutionLease.update({
+      where: { id: lease.id },
+      data: { expiresAt: new Date(0) },
+    });
+    expect((await list(true))[0]?.home?.computer).toBe(false);
+    await system.run.update({ where: { id: run.id }, data: { status: "queued" } });
+    expect((await list(true))[0]?.home?.startedAt).toBeUndefined();
+    await system.bot.update({ where: { id: botId }, data: { conversationMode: "private" } });
+    expect(await list(true)).toEqual([]);
+  });
+
+  it("shows a proposed attachment only to the person still able to approve this exact send", async () => {
+    const { threadId, botId, spaceId, userId } = identity;
+    const run = await system.run.create({
+      data: {
+        threadId,
+        botId,
+        spaceId,
+        userId,
+        prompt: "Prepare",
+        status: "waiting_input",
+        trigger: "user",
+      },
+    });
+    const connection = await system.mcpServer.create({
+      data: {
+        userId,
+        spaceId,
+        name: "Mail",
+        slug: "mail",
+        transport: "http",
+        allBots: true,
+        endpoint: "https://gmailmcp.googleapis.com/mcp/v1",
+      },
+    });
+    const route = {
+      connectorId: "mcp",
+      resourceId: connection.id,
+      resourceRevision: connection.revision,
+      toolName: "send_message",
+      gmailConfirmation: true,
+    };
+    const data =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+    const args = {
+      to: ["a@example.test"],
+      subject: "Review",
+      body: "Please read",
+      attachments: [{ filename: "note.png", data }],
+    };
+    const effect = await system.externalEffect.create({
+      data: {
+        spaceId,
+        runId: run.id,
+        kind: "mcp__mail__send_message",
+        status: "intended",
+        idempotencyKey: randomUUID(),
+        request: [CATALOG_APPROVAL_TOOL, "direct", { route, args }],
+      },
+    });
+    const block = {
+      kind: "ask",
+      text: "Send?",
+      status: "pending",
+      approvalEffectId: effect.id,
+      detailFormat: "text",
+      detail: "To: a@example.test\nSubject: Review\nAttachments: note.png\n\nMessage\nPlease read",
+    } as const;
+    const message = await createThreadMessage(system, {
+      threadId,
+      botId,
+      role: "bot",
+      runId: run.id,
+      blocks: [block],
+    });
+    const input = {
+      messageId: message.id,
+      blockIndex: 0,
+      botId,
+      threadId,
+      runId: run.id,
+      approvalEffectId: effect.id,
+    };
+    const open = (actor: Actor, changes: Partial<HomeMailRequest> = {}) =>
+      runAsTenant(actor, () => readHomeMail(prisma, actor, { ...input, preview: 0, ...changes }));
+    expect((await read(owner)).items[0]).toMatchObject({ canAnswer: true, messageId: message.id });
+    expect((await open(owner))?.attachments).toEqual([
+      {
+        name: "note.png",
+        mimeType: "image/png",
+        previewable: true,
+        preview: { type: "image/png", base64: data },
+      },
+    ]);
+    expect((await open(owner, { preview: undefined }))?.attachments).toEqual([
+      { name: "note.png", mimeType: "image/png", previewable: true },
+    ]);
+    expect(await open(member)).toBeNull();
+    for (const change of [
+      { blockIndex: 1 },
+      { botId: randomUUID() },
+      { threadId: randomUUID() },
+      { runId: randomUUID() },
+      { approvalEffectId: randomUUID() },
+    ]) {
+      expect(await open(owner, change)).toBeNull();
+    }
+    const where = { id: connection.id };
+    await system.mcpServer.update({ where, data: { allBots: false } });
+    expect(await open(owner)).toBeNull();
+    await system.mcpServer.update({ where, data: { allBots: true, revision: 2 } });
+    expect(await open(owner)).toBeNull();
+    await system.mcpServer.update({ where, data: { revision: 1 } });
+    const update = (patch: Record<string, string | boolean>) =>
+      system.message.update({
+        where: { id: message.id },
+        data: { blocks: [{ ...block, ...patch }] },
+      });
+    await update({ detail: "Different send" });
+    expect(await open(owner)).toBeNull();
+    await update({ dismissed: true });
+    expect(await open(owner)).toBeNull();
+    await update({});
+    await system.bot.update({ where: { id: botId }, data: { archivedAt: new Date() } });
+    expect(await open(owner)).toBeNull();
+    await system.bot.update({ where: { id: botId }, data: { archivedAt: null } });
+    expect(await open(owner)).not.toBeNull();
+    await system.externalEffect.update({ where: { id: effect.id }, data: { status: "approved" } });
+    expect(await open(owner)).toBeNull();
+  });
 
   it("finds my request behind fifty for a colleague and leaves the ordinary queue intact", async () => {
     const { threadId, botId, spaceId } = identity;

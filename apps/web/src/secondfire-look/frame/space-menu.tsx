@@ -15,8 +15,8 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@secondfire/ui-web";
-import { ArrowUpRight, Building2, ChevronDown, House, Layers2, Lock, Plus } from "lucide-react";
 import { landingSpaceId, useOrganizations } from "../../lib/spaces/organizations";
+import { Icon } from "../icons";
 import { openNewSpace } from "../look-dialogs";
 import { useOpenSpace } from "../open-space";
 import { useOpenSettings } from "./open-settings";
@@ -52,7 +52,7 @@ export function SpaceMenu({
             </span>
           </i>
         ) : null}
-        <ChevronDown aria-hidden="true" />
+        <Icon name="downSmall" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="look-menu" sideOffset={6}>
         <DropdownMenuRadioGroup
@@ -62,7 +62,7 @@ export function SpaceMenu({
         >
           {spaces.map((space) => (
             <DropdownMenuRadioItem key={space.id} value={space.id} closeOnClick>
-              {space.shared === false ? <Lock /> : <Layers2 />}
+              {space.shared === false ? <Icon name="lock" /> : <Icon name="layers" />}
               <span className="look-menu-text">
                 <b>{space.name}</b>
                 <SpaceLine space={space} />
@@ -80,26 +80,26 @@ export function SpaceMenu({
         <DropdownMenuSeparator />
         {canCreateSpace ? (
           <DropdownMenuItem onClick={openNewSpace}>
-            <Plus />
+            <Icon name="plus" />
             <Trans>New {spaceLabel}</Trans>
           </DropdownMenuItem>
         ) : null}
         {company ? (
           <DropdownMenuItem onClick={() => openSettings("organization")}>
-            <House />
+            <Icon name="home" />
             <Trans>{company} settings</Trans>
           </DropdownMenuItem>
         ) : null}
         {otherCompanies.length > 0 ? (
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
-              <ArrowUpRight />
+              <Icon name="exit" />
               <Trans>Switch company</Trans>
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="look-menu" sideOffset={8}>
               {otherCompanies.map((item) => (
                 <DropdownMenuItem key={item.id} onClick={() => openSpace(landingSpaceId(item))}>
-                  <Building2 />
+                  <Icon name="briefcase" />
                   <span className="look-menu-text">
                     <b>{item.name}</b>
                   </span>

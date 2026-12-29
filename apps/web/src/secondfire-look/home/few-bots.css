@@ -115,6 +115,9 @@
     display: grid;
     grid-template-columns: minmax(calc(2.75rem + 6px), max-content) 22px minmax(0, 1fr);
     align-content: start;
+    overflow-y: auto;
+    scroll-padding-block: 28px;
+    scrollbar-width: none;
     column-gap: 12px;
     margin-top: 0;
   }
@@ -140,8 +143,8 @@
   .look-side-day a {
     border-radius: var(--look-radius-row);
     align-items: start;
-    min-height: 2.5rem;
-    padding: 8px 6px;
+    min-height: 2.125rem;
+    padding: 6px;
   }
 
   .look-side-day a:hover {
@@ -151,7 +154,7 @@
   .look-side-day li:not(.look-present, :last-child, :has(+ .look-present))::after {
     content: "";
     position: absolute;
-    top: calc(15px + 1.125rem);
+    top: 31px;
     bottom: -3px;
     pointer-events: none;
     left: 10.5px;
@@ -228,5 +231,40 @@
     padding: 12px 6px 4px;
     border-top: 1px solid var(--look-line-soft);
     font: 560 0.84375rem / 1.25rem var(--font-sans);
+  }
+}
+
+@media screen {
+  .look-ideas {
+    flex: none;
+    padding: 13px 10px 9px;
+  }
+
+  .look-ideas > header {
+    margin: 0 6px 7px;
+  }
+
+  .look-ideas > header button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin: 0 -2px 0 auto;
+    border-radius: 50%;
+    color: var(--look-text-soft);
+  }
+
+  .look-ideas > header button:hover {
+    background: var(--look-raised);
+    color: var(--look-text);
+  }
+
+  .look-ideas > .look-row {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    width: 100%;
+    height: 3.125rem;
+    margin: 0;
+    padding: 0 8px 0 6px;
+    text-align: start;
   }
 }

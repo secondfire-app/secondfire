@@ -1,0 +1,31 @@
+.look-portrait {
+  overflow: visible;
+  user-select: none;
+}
+
+.look-portrait-photo {
+  object-fit: cover;
+  border-radius: 50%;
+  flex: none;
+}
+
+[data-theme="light"] .look-portrait {
+  filter: drop-shadow(0 0 0.6px rgb(24 24 34 / 50%));
+}
+
+[data-theme="light"] .look-portrait[data-pale] {
+  filter: drop-shadow(0 0 0.7px rgb(24 24 34 / 75%)) drop-shadow(0 0 0.7px rgb(24 24 34 / 45%));
+}
+
+.look-portrait[data-gaze="paused"] {
+  opacity: 0.45;
+}
+
+.look-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.look-portrait[data-gaze="working"] .look-eyes {
+  transform: translateY(7%) scaleY(0.74);
+}

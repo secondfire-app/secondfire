@@ -19,6 +19,7 @@ import { callAutoLanguage } from "./call-language-preference.js";
 import { pickUp } from "./call-pickup.js";
 import {
   answerCallApproval,
+  callVoicePlaying, // SECONDFIRE: look
   endCall,
   endCallBeforeSignOut, // SECONDFIRE: continuous-voice
   forgetSignedInUser,
@@ -220,6 +221,19 @@ describe("call session", () => {
     expect(getSnapshot()).toBeNull();
     expect(listen).not.toHaveBeenCalled();
     expect(toastError.mock.calls).toEqual([["No voice time left."]]);
+  });
+
+  // SECONDFIRE: look
+  it("draws the voice only during connected playback and never on an unrelated run", async () => {
+    const live = await liveCall({ realtimeOnly: true });
+    expect(callVoicePlaying()).toBe(false);
+    live.onUpdate({ phase: "speaking" });
+    expect(callVoicePlaying()).toBe(true);
+    expect(callVoicePlaying("unrelated")).toBe(false);
+    live.onUpdate({ reconnecting: true });
+    expect(callVoicePlaying()).toBe(false);
+    live.onUpdate({ reconnecting: false, phase: "listening" });
+    expect(callVoicePlaying()).toBe(false);
   });
 
   it("lets only the live voice say goodbye when the bot hangs up such a call", async () => {

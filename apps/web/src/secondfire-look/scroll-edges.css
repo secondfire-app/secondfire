@@ -1,0 +1,24 @@
+@media screen {
+  :where([data-look-above], [data-look-below]) {
+    --look-top-fade: 0px;
+    --look-bottom-fade: 0px;
+  }
+
+  [data-look-above] {
+    --look-top-fade: min(26px, 15%);
+  }
+
+  [data-look-below] {
+    --look-bottom-fade: min(26px, 15%);
+  }
+
+  :is([data-look-above], [data-look-below]) {
+    scroll-padding-block: 28px;
+    mask-image: linear-gradient(
+      transparent,
+      #000 var(--look-top-fade),
+      #000 calc(100% - var(--look-bottom-fade)),
+      transparent
+    );
+  }
+}

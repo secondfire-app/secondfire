@@ -1,5 +1,9 @@
 import { Trans } from "@lingui/react/macro";
-import { Button, Spinner } from "@secondfire/ui-web";
+import type { DashboardCardItem } from "@secondfire/contracts";
+import { BotAvatar, Button, Spinner } from "@secondfire/ui-web";
+import { Portraits } from "@secondfire/ui-web/secondfire-avatar";
+import { Suspense, useContext } from "react";
+import { RequestFace, ReviewFiles } from "./look-parts";
 
 /** An expired link must never turn into a different decision, even on a narrow screen. */
 export function MissingCard({
@@ -31,4 +35,34 @@ export function MissingCard({
       )}
     </div>
   );
+}
+
+/** The queue keeps its original face and no extra reads unless the frame supplies portraits. */
+export function QueueFace({
+  card,
+  size,
+  selected,
+}: {
+  card: DashboardCardItem;
+  size: number;
+  selected: boolean;
+}) {
+  const face = <BotAvatar identity={card.botId} color={card.botAvatarColor} size={size} />;
+  return useContext(Portraits) ? (
+    <Suspense fallback={face}>
+      <RequestFace card={card} size={size} selected={selected}>
+        {face}
+      </RequestFace>
+    </Suspense>
+  ) : (
+    face
+  );
+}
+
+export function QueueFiles({ card }: { card: DashboardCardItem }) {
+  return useContext(Portraits) && card.canAnswer && card.status === "pending" ? (
+    <Suspense fallback={null}>
+      <ReviewFiles card={card} />
+    </Suspense>
+  ) : null;
 }

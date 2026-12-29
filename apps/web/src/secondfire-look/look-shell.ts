@@ -17,13 +17,14 @@ export function useShellInFrame(
     if (!shown || !spaceId || !userId) return;
     const selected = selectedSpaceId();
     if (selected && selected !== spaceId) return;
-    const name = spaces.find((space) => space.id === spaceId)?.name;
-    if (name === undefined) return;
+    const space = spaces.find((item) => item.id === spaceId);
+    if (!space) return;
     const queries = spaceQueries(userId, selected);
     queryClient.setQueryData(rosterQuery(queries).queryKey, (previous) => ({
       current: {
         id: spaceId,
-        name,
+        name: space.name,
+        paused: space.paused,
         bots,
         groups,
         botSections,

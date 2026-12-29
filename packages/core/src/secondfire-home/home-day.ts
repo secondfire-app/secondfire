@@ -12,6 +12,8 @@ export type DayMark = {
   label: string;
   /** Null when it began before today, or when the app does not know. */
   from: number | null;
+  /** For a completed or failed job, the start of the span that ends at the listed time. */
+  since?: number;
   /** Set for what an automation starts. */
   routineId?: string;
 };
@@ -24,8 +26,7 @@ const LAST_HOUR = 19;
 const minuteOf = (at: Date) => at.getHours() * 60 + at.getMinutes();
 
 /**
- * Today, bot by bot, from facts the app already holds. A job under way has no start and one that
- * ended shows only its end, because the server does not say when a job began.
+ * Today, bot by bot. A job has a span only with a real start. The last update is never a start.
  */
 export function homeDay({
   cards,
@@ -65,14 +66,18 @@ export function homeDay({
     const from = today(card.createdAt);
     add(card.botId, { id: card.id, kind: "waiting", label: cardTitle(card), from });
   }
-  const addJob = (kind: DayMark["kind"], job: HomeJob, from: number | null) =>
+  const addJob = (kind: DayMark["kind"], job: HomeJob, from: number | null) => {
+    const started = job.run.home?.startedAt;
+    const since = started && Date.parse(started) <= now.getTime() ? today(started) : null;
     add(job.run.botId, {
       id: job.run.runId,
       kind,
       label: jobTitle(job),
-      from,
+      from: kind === "running" ? since : from,
+      ...(since !== null && from !== null && since < from && { since }),
       routineId: job.routine?.id,
     });
+  };
   for (const job of working) if (!lanes.has(job.run.botId)) addJob("running", job, null);
   const addEnded = (kind: "done" | "failed", jobs: readonly HomeJob[]) => {
     for (const job of jobs) {
@@ -132,7 +137,9 @@ export function dayHours(
 ): { firstHour: number; lastHour: number } {
   const minutes = [
     minuteOf(now),
-    ...lanes.flatMap(({ marks }) => marks.flatMap((mark) => mark.from ?? [])),
+    ...lanes.flatMap(({ marks }) =>
+      marks.flatMap((mark) => (mark.from === null ? [] : [mark.since ?? mark.from, mark.from])),
+    ),
   ];
   return {
     firstHour: Math.min(FIRST_HOUR, Math.floor(Math.min(...minutes) / 60)),

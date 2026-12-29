@@ -1,0 +1,154 @@
+@media screen {
+  .look-ask .look-mail-to > span {
+    display: block;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .look-attachments {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: 5px;
+    min-width: 0;
+  }
+  .look-attachments .look-subject {
+    width: 100%;
+    text-align: start;
+  }
+  .look-attachments button:hover {
+    background-color: var(--look-line-soft);
+  }
+  .look-attachments svg {
+    flex: none;
+    width: 17px;
+    color: var(--look-text-soft);
+  }
+  .look-ask-whole .look-attachments {
+    margin-top: 14px;
+  }
+  .look-bot .look-attachments .look-row-text > span {
+    margin-top: 0;
+  }
+  .look-ask-whole:has(.look-attachments) dl {
+    grid-template-columns: minmax(4.25rem, max-content) minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  .look-ask-whole:has(.look-attachments) dl > div,
+  .look-ask-whole:has(.look-attachments) .look-letter {
+    font: 400 0.8125rem / 1.125rem var(--font-sans);
+    letter-spacing: normal;
+  }
+  .look-ask-whole:has(.look-attachments) .look-letter > p {
+    max-width: none;
+  }
+  .look-ask-whole:has(.look-attachments) dd b {
+    font-weight: 590;
+  }
+  .look-ask-whole dd small {
+    display: block;
+    font: inherit;
+    color: var(--look-text-soft);
+  }
+
+  .look-file-review {
+    margin-block: 12px;
+  }
+  .look-file-review .look-attachments .look-row-text > b {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .look-preview {
+    display: none;
+  }
+
+  /* Keep the same reading order with a larger page or when the paper moves out of view. */
+  @container bot (width >= 40rem) {
+    .look-ask.look-ask-whole:has(.look-preview) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 10.625rem;
+      grid-template-rows: auto auto 1fr auto auto;
+      align-items: stretch;
+      gap: 0 20px;
+    }
+    .look-ask-whole:has(.look-preview) > * {
+      grid-column: 1;
+    }
+    .look-ask-whole:has(.look-preview) > .look-preview {
+      position: relative;
+      display: block;
+      grid-row: 1 / -1;
+      grid-column: 2;
+      min-height: 15rem;
+      overflow: hidden;
+      border-radius: 8px;
+      background: #fcfcfa;
+      box-shadow:
+        0 0 0 1px var(--look-line-soft),
+        0 10px 30px rgb(0 0 0 / 22%);
+    }
+    .look-preview > div,
+    .look-preview > button,
+    .look-preview iframe,
+    .look-preview img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      object-fit: contain;
+      object-position: top;
+    }
+    /* The built-in reader leaves a ten-pixel gutter on each side of the sheet. */
+    .look-preview iframe {
+      inset: -2px -10px;
+      width: calc(100% + 20px);
+      height: calc(100% + 4px);
+    }
+
+    /* A long letter should not reveal a second sheet below the portrait thumbnail. */
+    .look-preview > div:has(iframe) {
+      bottom: auto;
+      height: auto;
+      max-height: 100%;
+      aspect-ratio: 5 / 7;
+      overflow: hidden;
+    }
+
+    .look-preview > div::after {
+      position: absolute;
+      inset: auto 0 0;
+      height: 2.25rem;
+      content: "";
+      background: linear-gradient(transparent, #fcfcfa);
+    }
+
+    .look-preview > button {
+      cursor: zoom-in;
+      background: transparent;
+    }
+    .look-preview > button:focus-visible {
+      outline-offset: -3px;
+    }
+  }
+  @container bot (width >= 50rem) {
+    .look-ask.look-ask-whole:has(.look-preview) {
+      grid-template-columns: minmax(0, 1fr) 14.5rem;
+    }
+  }
+  .look-file-dialog {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 14px;
+    width: min(90vw, 56rem);
+    max-width: none;
+    height: min(90dvh, 60rem);
+    padding: 18px;
+  }
+  .look-file-dialog :is(img, iframe) {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    object-fit: contain;
+  }
+}

@@ -1,14 +1,17 @@
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { flameGroups, flameLook, flames, flameValue } from "@secondfire/core";
-import { Flame } from "@secondfire/secondfire-brand/web";
+import { Flame, Portrait } from "@secondfire/secondfire-brand/web";
 import { BotAvatar, Dialog, DialogContent, DialogTitle, DialogTrigger } from "@secondfire/ui-web";
 import { Button } from "@secondfire/ui-web/components/ui/button";
+import { Portraits } from "@secondfire/ui-web/secondfire-avatar";
+import { useContext } from "react";
 import type { AvatarStudioPopoverProps } from "./avatar-studio-popover";
 
 type PickerProps = Pick<AvatarStudioPopoverProps, "value" | "identity" | "onChange">;
 export function FlamePicker({ value, identity, onChange }: PickerProps) {
   const { shape, color } = flameLook(value, identity);
+  const work = useContext(Portraits) !== null;
   return (
     <div className="@container space-y-5">
       {flameGroups.map(({ label, start, items }) => (
@@ -30,7 +33,16 @@ export function FlamePicker({ value, identity, onChange }: PickerProps) {
                 className="secondfire-choice aspect-square px-0 rounded-xl aria-pressed:ring-2 aria-pressed:ring-ring"
                 onClick={() => onChange(flameValue(i, color))}
               >
-                <Flame size={32} color={flameValue(i, color)} moving={false} paused />
+                {work ? (
+                  <Portrait
+                    value={flameValue(i, color)}
+                    identity={identity ?? ""}
+                    size={32}
+                    still
+                  />
+                ) : (
+                  <Flame size={32} color={flameValue(i, color)} moving={false} paused />
+                )}
               </Button>
             );
           })}
@@ -60,7 +72,10 @@ export function FlamePicker({ value, identity, onChange }: PickerProps) {
   );
 }
 export function FlameEditor(props: AvatarStudioPopoverProps) {
-  const { identity, status, value, size, disabled } = props;
+  const { identity, status, size, disabled } = props;
+  const portraits = useContext(Portraits);
+  const bot = portraits?.get(identity ?? "");
+  const value = bot?.source === props.value ? bot.value : props.value;
   return (
     <Dialog>
       <DialogTrigger
@@ -69,7 +84,12 @@ export function FlameEditor(props: AvatarStudioPopoverProps) {
         data-testid="avatar-studio-trigger"
         className="rounded-xl"
       >
-        <BotAvatar color={value} identity={identity} status={status} size={size} />
+        <BotAvatar
+          color={value}
+          identity={identity}
+          status={status}
+          size={portraits ? 150 : size}
+        />
       </DialogTrigger>
       <DialogContent
         data-testid="avatar-studio"
@@ -79,7 +99,7 @@ export function FlameEditor(props: AvatarStudioPopoverProps) {
         <div className="flex justify-center py-3">
           <BotAvatar color={value} identity={identity} size={96} preview />
         </div>
-        <FlamePicker {...props} />
+        <FlamePicker {...props} value={value} />
       </DialogContent>
     </Dialog>
   );

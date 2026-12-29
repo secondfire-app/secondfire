@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, Group } from "@secondfire/contracts";
+import { portraitValue } from "@secondfire/core"; // SECONDFIRE: look
 import {
   BotAvatar,
   Button,
@@ -14,6 +15,7 @@ import { ArchiveRestore, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRef } from "react";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
+import { newLookShown } from "../../../secondfire-look/look-shown"; // SECONDFIRE: look
 import { SidebarShelf } from "./sidebar-shelf";
 
 /** Archived chats folded at the bottom of the sidebar; Restore on hover, Delete on right-click. */
@@ -112,7 +114,7 @@ export function ArchivedChats({
           <BotAvatar
             isPrimary={bot.isPrimary}
             avatarSet={bot.avatarSet}
-            color={bot.color}
+            color={newLookShown() ? portraitValue(bot) : bot.color} // SECONDFIRE: look
             identity={bot.id}
             size={28}
             status={bot.status}

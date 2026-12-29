@@ -1,197 +1,134 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { NavLink } from "@secondfire/contracts";
 import { accountDisplay } from "@secondfire/core";
 import { initials } from "@secondfire/core/secondfire-home";
-import { workspaceAppLabel } from "@secondfire/i18n/workspace-apps";
-import type { MenuStatus } from "@secondfire/secondfire-brand/menu";
-import { hasPixelMenu, pixelMenu } from "@secondfire/secondfire-brand/menu";
-import {
-  isLocalNavLink,
-  navLinkPath,
-  navLinkSegment,
-} from "@secondfire/secondfire-guide/nav-links";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@secondfire/ui-web";
 import { useIsMobile } from "@secondfire/ui-web/hooks/use-mobile";
-import type { LucideIcon } from "lucide-react";
-import {
-  Bolt,
-  Book,
-  Calendar,
-  Ellipsis,
-  Folder,
-  LayoutGrid,
-  Link2,
-  Mail,
-  MessageSquare,
-  Table2,
-} from "lucide-react";
-import type { ReactNode } from "react";
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { desktopBridge } from "../../lib/platform/desktop";
-import { lastChatPath } from "../../lib/spaces/last-chat";
-import { useCollectionsEnabled, useLab } from "../../lib/use-lab";
-import { menuIcons, useMenuStatus } from "../../pages/shell/sidebar/secondfire-menu";
-import { ANY_CHAT_PATH } from "../look-address";
+import { Fragment, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Icon } from "../icons";
+import { watchScrollEdges } from "../scroll-edges";
+import { BarChooser } from "./bar-chooser";
 import { useOpenSettings } from "./open-settings";
-import type { SectionId } from "./section";
-import { arrangeSections } from "./section";
+import { arrangeSections, changePin, MAX_SECTIONS } from "./section";
+import type { Section } from "./use-sections";
+import { useSections } from "./use-sections";
 
-type Section = { id: SectionId; name: string; icon: LucideIcon; path: string; line?: string };
-
-/** The company's pages this person can open, in the order of the bar. */
-function useSections(
-  links: readonly NavLink[],
-  spaceId: string | null,
-  status: MenuStatus,
-): Section[] {
-  const { t } = useLingui();
-  const mail = useLab("mail");
-  const calendar = useLab("calendar");
-  const collections = useCollectionsEnabled();
-  const lines: Record<string, string> = {
-    "secondfire-projects": t`Clients and their documents`,
-    "secondfire-chats": t`Chats about a project or with a team`,
-    "secondfire-teams": t`Bots that work together`,
-    "secondfire-memoria": t`What the company's bots know`,
-    "secondfire-permissions": t`Documents to approve`,
-    "secondfire-news": t`What changed`,
-    guida: t`How Secondfire works`,
-  };
-  // The desktop app opens only Secondfire's own pages, as its sidebar does.
-  const { work, help, other } = pixelMenu(
-    links.filter((link) => !desktopBridge() || isLocalNavLink(link.id)),
-    status,
-  );
-  return [
-    ...(mail
-      ? [{ id: "mail", name: workspaceAppLabel("mail"), icon: Mail, path: "/app/mail" }]
-      : []),
-    ...(calendar
-      ? [
-          {
-            id: "calendar",
-            name: workspaceAppLabel("calendar"),
-            icon: Calendar,
-            path: "/app/calendar",
-          },
-        ]
-      : []),
-    { id: "files", name: t`Files`, icon: Folder, path: "/app/artifacts" },
-    ...(collections
-      ? [
-          {
-            id: "collections",
-            name: workspaceAppLabel("collections"),
-            icon: Table2,
-            path: "/app/collections",
-            line: t`Your own tables`,
-          },
-        ]
-      : []),
-    ...[...work, ...help, ...other].map((link) => {
-      const id = navLinkSegment(link.id);
-      return {
-        id,
-        name: link.label,
-        icon:
-          id === "secondfire-memoria"
-            ? Book
-            : (menuIcons[link.id as keyof typeof menuIcons] ?? Link2),
-        path: navLinkPath(link.id, spaceId ?? undefined),
-        line: lines[id],
-      };
-    }),
-  ];
-}
-
-/** Every section by its name, so nobody has to remember what a drawing means. */
 export function SectionBar({
   section,
-  links,
-  spaceId,
-  botCount,
   person,
 }: {
-  section: SectionId;
-  links: readonly NavLink[];
-  spaceId: string | null;
-  botCount: number | undefined;
+  section: string;
   person: { name?: string; email?: string; image?: string | null };
 }) {
   const { t } = useLingui();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const openSettings = useOpenSettings();
   const [moreOpen, setMoreOpen] = useState(false);
-  // News and deliveries have a place only when there are some, as in the chats' own menu.
-  const status = useMenuStatus(moreOpen && hasPixelMenu(links), spaceId ?? undefined);
-  const sections = useSections(links, spaceId, {
-    hasNews: section === "secondfire-news" || status?.hasNews === true,
-    pendingDeliveries: status?.pendingDeliveries === true,
-  });
+  const [choosing, setChoosing] = useState(false);
+  const { sections, count, saved, preference, ready } = useSections(moreOpen, section);
   const bottom = useIsMobile();
-  const { bar, more } = arrangeSections(
+  const settings = params.get("settings");
+  const current = settings
+    ? (sections.find((item) => item.settings === settings && settings !== "labs")?.id ?? "settings")
+    : section;
+  const { bar, more, fixed } = arrangeSections(
     sections.map(({ id }) => id),
-    section,
-    botCount,
+    current,
+    count,
+    saved,
     bottom,
   );
-  const pick = (ids: readonly SectionId[]) =>
-    ids.flatMap((id) => sections.find((item) => item.id === id) ?? []);
-  const waiting = pick(more);
+  const shown = sections.filter(({ id }) => bar.includes(id));
+  const others = sections.filter(({ id }) => more.includes(id));
   const account = accountDisplay(person, t`You`);
+  const canPin = ready && !bottom && fixed.length < MAX_SECTIONS;
+  const open = (item: Section) =>
+    item.settings ? openSettings(item.settings) : navigate(item.path);
   return (
-    <nav className="look-bar" aria-label={t`Sections`} data-testid="look-bar">
-      <SectionLink
-        icon={LayoutGrid}
-        name={<Trans context="app section">Home</Trans>}
-        path="/app"
-        current={section === "home"}
-      />
-      <SectionLink
-        icon={MessageSquare}
-        name={<Trans>Chat</Trans>}
-        path={lastChatPath() ?? ANY_CHAT_PATH}
-        current={section === "chat"}
-      />
-      <hr />
-      {pick(bar).map(({ id, ...item }) => (
-        <SectionLink key={id} {...item} current={section === id} />
+    <nav
+      ref={bottom ? undefined : watchScrollEdges}
+      className="look-bar"
+      aria-label={t`Sections`}
+      data-testid="look-bar"
+      data-symbols={(!bottom && saved.symbols) || undefined}
+    >
+      {shown.map((item, index) => (
+        <Fragment key={item.id}>
+          {!item.work && shown[index - 1]?.work ? <hr /> : null}
+          <SectionLink item={item} current={current === item.id} />
+        </Fragment>
       ))}
-      {waiting.length > 0 ? (
-        <DropdownMenu open={moreOpen} onOpenChange={setMoreOpen}>
-          <DropdownMenuTrigger className="look-item">
-            <Ellipsis aria-hidden="true" />
-            <span>
-              <Trans context="more app sections">More</Trans>
-            </span>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            className="look-menu look-menu-more"
-            side={bottom ? "top" : "right"}
-            align="center"
-            sideOffset={9}
-          >
-            {waiting.map(({ id, name, icon: Icon, path, line }) => (
-              <DropdownMenuItem key={id} onClick={() => navigate(path)}>
-                <Icon />
-                <span className="look-menu-text">
-                  <b>{name}</b>
-                  {line}
+      <DropdownMenu open={moreOpen} onOpenChange={setMoreOpen}>
+        <DropdownMenuTrigger
+          className="look-item"
+          aria-label={t({ message: "More", context: "more app sections" })}
+        >
+          <Icon name="more" />
+          <span>
+            <Trans context="more app sections">More</Trans>
+          </span>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          ref={watchScrollEdges}
+          className="look-menu look-menu-more"
+          aria-label={t`Other sections`}
+          side={bottom ? "top" : "right"}
+          align={bottom ? "center" : "end"}
+          alignOffset={bottom ? 0 : -104}
+          sideOffset={9}
+        >
+          {others.map((item) => {
+            const { id, name, icon, line } = item;
+            return (
+              <div key={id} role="presentation" className="look-more-section">
+                <DropdownMenuItem onClick={() => open(item)} label={name}>
+                  <Icon name={icon} size={19} />
+                  <span className="look-menu-text">
+                    <b>{name}</b>
+                    {line}
+                  </span>
+                </DropdownMenuItem>
+                {canPin ? (
+                  <DropdownMenuItem
+                    className="look-pin"
+                    aria-label={t`Keep ${name} in the bar`}
+                    title={t`Keep ${name} in the bar`}
+                    onClick={() => preference.set({ ...saved, chosen: changePin(fixed, id) })}
+                  >
+                    <Icon name="pin" size={16} />
+                  </DropdownMenuItem>
+                ) : null}
+              </div>
+            );
+          })}
+          {!bottom && ready ? (
+            <>
+              {others.length ? <DropdownMenuSeparator /> : null}
+              <DropdownMenuItem className="look-choose" onClick={() => setChoosing(true)}>
+                <Icon name="sliders" size={19} />
+                <span>
+                  <Trans>Choose sections for the bar</Trans>
                 </span>
               </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : null}
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
       <span className="look-bar-gap" />
-      <button type="button" className="look-item" onClick={() => openSettings("general")}>
-        <Bolt aria-hidden="true" />
+      <button
+        type="button"
+        className="look-item"
+        onClick={() => openSettings("general")}
+        aria-current={current === "settings" ? "page" : undefined}
+      >
+        <Icon name="settings" />
         <span>
           <Trans>Settings</Trans>
         </span>
@@ -199,8 +136,9 @@ export function SectionBar({
       <button
         type="button"
         className="look-me"
+        title={t`Your profile`}
         aria-label={t`${account.label}, your profile`}
-        onClick={() => openSettings("general")}
+        onClick={() => openSettings("general", "#profile")}
       >
         {account.image ? (
           <img src={account.image} alt="" />
@@ -208,25 +146,32 @@ export function SectionBar({
           initials(person.name ?? "") || account.initial
         )}
       </button>
+      {choosing ? <BarChooser onClose={() => setChoosing(false)} /> : null}
     </nav>
   );
 }
 
-function SectionLink({
-  icon: Icon,
-  name,
-  path,
-  current,
-}: {
-  icon: LucideIcon;
-  name: ReactNode;
-  path: string;
-  current: boolean;
-}) {
-  return (
-    <Link to={path} className="look-item" aria-current={current ? "page" : undefined}>
-      <Icon aria-hidden="true" />
-      <span>{name}</span>
+function SectionLink({ item, current }: { item: Section; current: boolean }) {
+  const open = useOpenSettings();
+  const content = (
+    <>
+      <Icon name={item.icon} />
+      <span>{item.short ?? item.name}</span>
+    </>
+  );
+  const labels = {
+    className: "look-item",
+    title: item.settings ? item.line : item.short ? item.name : undefined,
+    "aria-label": item.short ? item.name : undefined,
+    "aria-current": current ? ("page" as const) : undefined,
+  };
+  return item.settings ? (
+    <button type="button" {...labels} onClick={() => open(item.settings)}>
+      {content}
+    </button>
+  ) : (
+    <Link to={item.path} {...labels}>
+      {content}
     </Link>
   );
 }

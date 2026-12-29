@@ -15,6 +15,8 @@ import {
 } from "../../lib/calls/call-session";
 import type { CallState } from "../../lib/calls/call-state";
 import { useEventListener } from "../../lib/use-event-listener";
+import { newLookShown } from "../../secondfire-look/look-shown"; // SECONDFIRE: look
+import { VoiceWave } from "../../secondfire-look/voice-wave"; // SECONDFIRE: look
 import { AskCard } from "../messages/AskCard";
 import { LazyOutgoingDraftCard } from "../messages/LazyOutgoingDraftCard";
 import { CallWindow } from "./CallWindow";
@@ -53,6 +55,7 @@ export function CallCard({ onSettings }: { onSettings: () => void }) {
   };
   useEventListener(onCall ? window : null, "keydown", onKey);
   if (!call || call.minimized) return null;
+  const look = newLookShown(); // SECONDFIRE: look
   const onBotScreen = botId === call.botId;
   // The card re-renders every second, so the time left stays current until the countdown.
   const timeLimit = timeLimitLine(
@@ -164,7 +167,9 @@ export function CallCard({ onSettings }: { onSettings: () => void }) {
         </div>
         {!ringing && !approval ? (
           <div className="flex h-7 items-center gap-[4px]" aria-hidden="true">
-            {BARS.map((height, index) => (
+            {/* SECONDFIRE: look */}
+            {look ? <VoiceWave /> : null}
+            {(look ? [] : BARS).map((height, index) => (
               <span
                 key={`bar-${index + 1}`}
                 className={cn(

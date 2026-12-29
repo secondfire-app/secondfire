@@ -71,6 +71,17 @@ export function updateMe(
 /** Reads again what a server signal says may have changed in the frame and on Home. */
 export function lookSignalled(queries: SpaceQueries, signal: string): Promise<void> | undefined {
   const roster = signal === "roster" || signal === "organizations";
+  // The proposal is immutable, but the viewer can lose access to its connected account.
+  if (
+    roster ||
+    signal === "integrations" ||
+    signal === "integrationInventory" ||
+    signal === "capabilities"
+  ) {
+    void refreshQueriesAfterSignal<QueryFilters>(queryClient, {
+      queryKey: queries.dashboard.homeMail.key(),
+    });
+  }
   if (!roster && signal !== "runs") return;
   // Finish all pages before catching up. Restarting on every run change can starve the count.
   const cards = refreshQueriesAfterInFlight<QueryFilters>(queryClient, {

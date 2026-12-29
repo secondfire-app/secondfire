@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { flameArt, portraitValue } from "@secondfire/core";
 import { afterEach, expect, it, vi } from "vitest";
 import { rememberLastChat } from "../lib/spaces/last-chat";
 import {
@@ -25,9 +26,15 @@ it("changes look from settings in place, and leaves the open chat as it was", as
   (await part("new-look-switch")).click();
   const chat = shown("shell-root");
   await part("look-bar");
+  const quotes = company[0]!;
+  const { body } = flameArt(portraitValue(quotes), quotes.id, 32);
+  await vi.waitFor(() =>
+    expect(chat?.querySelector(`.look-portrait path[d="${body}"]`)).toBeTruthy(),
+  );
   (await part("new-look-switch")).click();
   await vi.waitFor(() => expect(shown("look-bar")).toBeNull());
   expect(document.documentElement.dataset.look).toBeUndefined();
+  expect(document.querySelector(".look-portrait")).toBeNull();
   // The same chat, never drawn or read again: a draft, a call and the place in it are all kept.
   expect(shown("shell-root")).toBe(chat);
   expect(server.requests.filter((path) => path === "bootstrap")).toHaveLength(1);

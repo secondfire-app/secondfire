@@ -5,16 +5,21 @@
 @media screen {
   .look-frame {
     --look-top: 40px;
+    --look-bar-width: calc(3.5rem + 40px);
     display: grid;
     grid-template:
       "top top top" var(--look-top)
       "bar sheet ." minmax(0, 1fr)
       "bar notice ." auto
-      ". . ." 8px / calc(3.5rem + 40px) minmax(0, 1fr) 8px;
+      ". . ." 8px / var(--look-bar-width) minmax(0, 1fr) 8px;
     height: 100%;
     min-width: 0;
     background: var(--look-frame);
     color: var(--look-text);
+  }
+
+  .look-frame:has(> .look-bar[data-symbols]) {
+    --look-bar-width: 58px;
   }
 
   /* The native traffic lights sit lower than the bar's middle would be, so the bar grows. */

@@ -23,4 +23,5 @@ export function useDialogsOnScreen(dialogs: LookDialogs) {
 
 export const openSearch = () => onScreen?.setCommandPaletteOpen(true);
 export const openNewBot = () => onScreen?.setCreateBotOpen(true);
+export const suggestNewBot = (name: string) => onScreen?.setCreateBotOpen({ name });
 export const openNewSpace = () => onScreen?.setNewSpaceOpen(true);

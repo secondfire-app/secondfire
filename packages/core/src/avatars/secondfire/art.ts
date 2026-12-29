@@ -50,6 +50,10 @@ export function face(
     };
   }
   return {
+    eyeCenters: [
+      [leftX, y],
+      [rightX, y],
+    ] as const,
     contours: { body, eyes: full, back, front },
     full: drawing(1, full),
     compact: drawing(0.75, eyes(2.1, 2.6, y, leftX, rightX)),

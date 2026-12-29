@@ -1,11 +1,11 @@
 import { Trans } from "@lingui/react/macro";
 import type { Bot, Group, RunActivityRow } from "@secondfire/contracts";
-import { clockText } from "@secondfire/i18n/secondfire-home";
+import { clockText, waitText } from "@secondfire/i18n/secondfire-home";
 import { BotAvatar, cn, GroupAvatar } from "@secondfire/ui-web";
-import { CircleAlert, WifiOff } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { useId } from "react";
 import { Link } from "react-router-dom";
+import { Icon } from "../icons";
 import type { HomeModel, Reading } from "./use-home";
 import type { Room } from "./use-room";
 import { useRoom } from "./use-room";
@@ -49,7 +49,7 @@ export function BotFace({
 }: {
   bot: Bot | undefined;
   size: number;
-  activity?: "working" | "waiting";
+  activity?: "working" | "waiting" | "finished";
 }) {
   // A bot can leave the Space while its last job is still listed.
   return bot ? (
@@ -58,8 +58,8 @@ export function BotFace({
       color={bot.color}
       avatarSet={bot.avatarSet}
       isPrimary={bot.isPrimary}
-      status={bot.status}
-      activity={activity}
+      status={activity === "finished" ? "completed" : bot.status}
+      activity={activity === "finished" ? "idle" : activity}
       size={size}
     />
   ) : (
@@ -76,11 +76,18 @@ export function ChatFace({
   run: RunActivityRow;
   chats: Chats;
   size: number;
-  activity?: "working" | "waiting";
+  activity?: "working" | "waiting" | "finished";
 }) {
   const group: Group | undefined = run.groupId ? chats.groupById.get(run.groupId) : undefined;
   return group ? (
-    <GroupAvatar members={group.members} size={size} />
+    <GroupAvatar
+      members={
+        activity === "finished"
+          ? group.members.map((member) => ({ ...member, status: "completed" }))
+          : group.members
+      }
+      size={size}
+    />
   ) : (
     <BotFace bot={chats.botById.get(run.botId)} size={size} activity={activity} />
   );
@@ -97,6 +104,7 @@ export function Tile({
   reading,
   className,
   style,
+  scrollable,
   children,
 }: {
   title: ReactNode;
@@ -105,10 +113,11 @@ export function Tile({
   reading: Reading;
   className?: string;
   style?: CSSProperties;
+  scrollable?: boolean;
   children: (room: Room | null) => ReactNode;
 }) {
   const id = useId();
-  const [body, room] = useRoom();
+  const [body, room] = useRoom(scrollable);
   return (
     <section className={cn("look-tile", className)} style={style} aria-labelledby={id}>
       <header>
@@ -152,7 +161,7 @@ export function NotFresh({ reading }: { reading: Reading }) {
   const time = clockText(new Date(reading.at));
   return (
     <p className="look-stale" role="status">
-      <WifiOff aria-hidden="true" />
+      <Icon name="offline" />
       <span>
         {reading.missing ? (
           <Trans>Not up to date</Trans>
@@ -167,23 +176,58 @@ export function NotFresh({ reading }: { reading: Reading }) {
   );
 }
 
-/** A small dot between two facts on one line. */
-export const Dot = () => <i className="look-sep" aria-hidden="true" />;
+/** A document symbol, separate from the preview of the actual file. */
+export function PaperIcon() {
+  return (
+    <span className="look-paper" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
+/** Leave a pause between adjacent names, values and dates in the accessible name. */
+export const Dot = () => (
+  <i className="look-sep">
+    <span className="sr-only">, </span>
+  </i>
+);
+
+/** Wait for the first full minute of a measured job before saying how long it has taken. */
+export function workDuration(started: string | undefined, now: Date) {
+  return started && now.getTime() - Date.parse(started) >= 60_000 ? waitText(started, now) : null;
+}
+
+/** Keep numbers steady under the light, including decimals and non-Latin digits. */
+export function WorkingWords({ text }: { text: string }) {
+  return (
+    <span className="look-shine">
+      {text.split(/(\p{N}+(?:[.,:/]\p{N}+)*%?)/u).map((part, index) =>
+        index % 2 ? (
+          <span className="look-number" key={index}>
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </span>
+  );
+}
 
 export function Row({
   to,
   face,
   title,
   detail,
-  working = false,
   end,
 }: {
   to: string;
   face: ReactNode;
   title: ReactNode;
-  detail: ReactNode;
-  /** The second line shines while the work goes on. */
-  working?: boolean;
+  detail?: ReactNode;
   end?: ReactNode;
 }) {
   return (
@@ -192,7 +236,7 @@ export function Row({
         {face}
         <span className="look-row-text">
           <b>{title}</b>
-          <span className={working ? "look-shine" : undefined}>{detail}</span>
+          {detail !== undefined ? <span>{detail}</span> : null}
         </span>
         {end}
       </Link>
@@ -200,4 +244,4 @@ export function Row({
   );
 }
 
-export const Warning = () => <CircleAlert className="look-warning" aria-hidden="true" />;
+export const Warning = () => <Icon name="alert" className="look-warning" />;

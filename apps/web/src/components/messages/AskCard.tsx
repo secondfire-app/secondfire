@@ -59,6 +59,7 @@ import { rpc as selectedSpaceRpc } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
 import { SecondfireCardSummary } from "../../pages/shell/computers/secondfire-card-summary"; // SECONDFIRE: freefall-engine
 import { PilotUnsent } from "../../pages/shell/computers/secondfire-pilot-unsent"; // SECONDFIRE: freefall-engine
+import { ChatFiles } from "../../secondfire-look/chat-files"; // SECONDFIRE: look
 import { BuiCard } from "../ai/primitives";
 import { ErrorBoundary, SectionLoadFailed } from "../ErrorBoundary";
 import { ChatCard } from "./ChatCard";
@@ -192,6 +193,7 @@ function approvalActionLabel(
 
 export type AskCardProps = {
   block: AskBlock;
+  chatMessage?: ThreadMessage; // SECONDFIRE: look
   canAnswer: boolean;
   answerIsSeparate?: boolean;
   canDismiss: boolean;
@@ -230,6 +232,7 @@ export function AskCard(props: AskCardProps) {
 
 function PromptAskCard({
   block: rawBlock, // SECONDFIRE: freefall-engine
+  chatMessage, // SECONDFIRE: look
   canAnswer,
   answerIsSeparate,
   onAnswer,
@@ -630,6 +633,10 @@ function PromptAskCard({
           compact={compactDetail}
           neverCollapse={Boolean(block.computerProposal)}
         />
+      ) : null}
+      {/* SECONDFIRE: look */}
+      {chatMessage && canAnswer && !answered ? (
+        <ChatFiles message={chatMessage} block={rawBlock} />
       ) : null}
       {block.instructionUpdate && editing && canAnswer && !answered ? (
         <form
