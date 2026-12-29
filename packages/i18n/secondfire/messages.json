@@ -1990,6 +1990,63 @@
     "lAMgo9": {
       "message": "for {duration}",
       "translation": "for {duration}"
+    },
+    "FkAoBB": {
+      "message": "Today's automations",
+      "translation": "Today's automations"
+    },
+    "5LF5RP": {
+      "message": "The day",
+      "context": "tile on Home",
+      "translation": "The day"
+    },
+    "ldaC03": {
+      "message": "{tile}, position {position}",
+      "translation": "{tile}, position {position}"
+    },
+    "SDcfrT": {
+      "message": "Customize",
+      "context": "choose the tiles on Home",
+      "translation": "Customize"
+    },
+    "spwVJV": {
+      "message": "Tiles",
+      "context": "on Home",
+      "translation": "Tiles"
+    },
+    "H6qEGj": {
+      "message": "Original layout restored",
+      "translation": "Original layout restored"
+    },
+    "vB-TQm": {
+      "message": "Reset",
+      "context": "restore Home defaults",
+      "translation": "Reset"
+    },
+    "vJmt0y": {
+      "message": "always first",
+      "translation": "always first"
+    },
+    "a1hj4Z": {
+      "message": "Move {tile}",
+      "translation": "Move {tile}"
+    },
+    "ZEEDsP": {
+      "message": "Drag or choose a position",
+      "translation": "Drag or choose a position"
+    },
+    "trcAQA": {
+      "message": "All tiles are hidden.",
+      "translation": "All tiles are hidden."
+    },
+    "7WCLkx": {
+      "message": "Show tiles",
+      "translation": "Show tiles"
+    },
+    "YOwGzQ": {
+      "message": "when needed",
+      "context": "an empty Home tile",
+      "translation": "when needed"
     }
   },
   "es": {
@@ -7038,6 +7095,63 @@
     "lAMgo9": {
       "message": "for {duration}",
       "translation": "da {duration}"
+    },
+    "FkAoBB": {
+      "message": "Today's automations",
+      "translation": "Automazioni di oggi"
+    },
+    "5LF5RP": {
+      "message": "The day",
+      "context": "tile on Home",
+      "translation": "La giornata"
+    },
+    "ldaC03": {
+      "message": "{tile}, position {position}",
+      "translation": "{tile}, posizione {position}"
+    },
+    "SDcfrT": {
+      "message": "Customize",
+      "context": "choose the tiles on Home",
+      "translation": "Personalizza"
+    },
+    "spwVJV": {
+      "message": "Tiles",
+      "context": "on Home",
+      "translation": "Riquadri"
+    },
+    "H6qEGj": {
+      "message": "Original layout restored",
+      "translation": "Riquadri ripristinati"
+    },
+    "vB-TQm": {
+      "message": "Reset",
+      "context": "restore Home defaults",
+      "translation": "Come prima"
+    },
+    "vJmt0y": {
+      "message": "always first",
+      "translation": "sempre in alto"
+    },
+    "a1hj4Z": {
+      "message": "Move {tile}",
+      "translation": "Sposta {tile}"
+    },
+    "ZEEDsP": {
+      "message": "Drag or choose a position",
+      "translation": "Trascina o scegli una posizione"
+    },
+    "trcAQA": {
+      "message": "All tiles are hidden.",
+      "translation": "Hai nascosto tutti i riquadri."
+    },
+    "7WCLkx": {
+      "message": "Show tiles",
+      "translation": "Mostra i riquadri"
+    },
+    "YOwGzQ": {
+      "message": "when needed",
+      "context": "an empty Home tile",
+      "translation": "quando serve"
     }
   },
   "ja": {
