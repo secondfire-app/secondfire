@@ -62,7 +62,7 @@ export function HomeHead({
   return (
     <header className="look-head">
       <Greeting now={now}>
-        {time ? <Trans>Next appointment at {time}.</Trans> : dateText(now)}
+        {time ? <Trans>Next in the Secondfire calendar at {time}.</Trans> : dateText(now)}
       </Greeting>
       <p>
         <DataTime home={home} />

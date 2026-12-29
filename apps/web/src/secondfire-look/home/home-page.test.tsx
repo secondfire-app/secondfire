@@ -118,7 +118,7 @@ it("counts a calendar read once, follows changes and drops appointments on lost 
     { ...event, id: "duplicate", source: "routine", title: "Same automation" },
   ];
   await openApp("/app");
-  await shows("Appointments", "Supplier visit", "Next appointment");
+  await shows("Appointments", "Supplier visit", "Next in the Secondfire calendar");
   expect(document.querySelector(".look-appointment")?.getAttribute("data-kind")).toBe("planned");
   expect(text()).not.toContain("Same automation");
   expect(server.requests.filter((path) => path === "calendar/range")).toHaveLength(1);
@@ -131,7 +131,7 @@ it("counts a calendar read once, follows changes and drops appointments on lost 
   };
   server.signal({ type: "collections" });
   await shows("Load appointments again");
-  expect(text()).not.toContain("Next appointment");
+  expect(text()).not.toContain("Next in the Secondfire calendar");
   expect(text()).not.toContain("Design review");
 }, 15_000);
 

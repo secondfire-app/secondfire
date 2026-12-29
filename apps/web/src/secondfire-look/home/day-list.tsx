@@ -58,7 +58,7 @@ export function calendarEntries(home: HomeParts["home"], items: readonly HomeApp
       order: item.from ?? -1,
       label: title,
       note: item.note,
-      done: item.done,
+      done: item.done || item.elapsed,
       name: (
         <>
           {span}

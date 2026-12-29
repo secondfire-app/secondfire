@@ -11,9 +11,12 @@ export function appointmentRange(now: Date, includeTomorrow = false) {
 
 export type HomeAppointment = {
   id: string;
+  source: CalendarEntry["source"];
   title: string;
   note?: string;
   done: boolean;
+  /** The end has passed. It does not mean someone attended. */
+  elapsed: boolean;
   /** A date without a time belongs in the list, never at an invented hour. */
   from: number | null;
   until: number | null;
@@ -39,7 +42,9 @@ export function homeAppointments(entries: readonly CalendarEntry[], now: Date) {
     const note = entry.source === "collection" ? entry.notes?.trim() : undefined;
     appointments.push({
       id: entry.id,
+      source: entry.source,
       title: entry.title,
+      elapsed: ends !== null && ends <= now,
       done: entry.status === "done",
       note:
         note && note.length <= 120 && !note.includes("://") && !note.includes("\n")
@@ -55,24 +60,33 @@ export function homeAppointments(entries: readonly CalendarEntry[], now: Date) {
 }
 
 /** Adjacent tiny marks share a single target that opens the complete list. */
-export function appointmentSlots(appointments: readonly HomeAppointment[], minimumMinutes: number) {
+export function appointmentSlots(
+  appointments: readonly HomeAppointment[],
+  labelMinutes: number,
+  end: number,
+) {
   const slots: {
     from: number;
     until: number;
     first: HomeAppointment;
     count: number;
-    done: boolean;
+    past: boolean;
   }[] = [];
   for (const item of appointments) {
     if (item.from === null) continue;
     const previous = slots.at(-1);
     const until = item.until ?? item.from;
-    if (previous && item.from < Math.max(previous.until, previous.from + minimumMinutes)) {
+    const past = item.done || item.elapsed;
+    // A short mark against the right edge needs its label on the left. Both labels
+    // must fit in that gap, or the two entries need a shared target.
+    const needsLeft = end - until < labelMinutes && until - item.from < labelMinutes;
+    const clearance = needsLeft ? labelMinutes * 2 : labelMinutes;
+    if (previous && item.from < previous.until + clearance) {
       previous.until = Math.max(previous.until, until);
-      previous.done &&= item.done;
+      previous.past &&= past;
       previous.count++;
     } else {
-      slots.push({ from: item.from, until, first: item, count: 1, done: item.done });
+      slots.push({ from: item.from, until, first: item, count: 1, past });
     }
   }
   return slots;

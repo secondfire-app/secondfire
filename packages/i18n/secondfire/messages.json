@@ -2159,25 +2159,54 @@
       "message": "Loading appointments…",
       "translation": "Loading appointments…"
     },
-    "D-PKJU": {
-      "message": "Open Calendar to add an appointment",
-      "translation": "Open Calendar to add an appointment"
-    },
-    "SjE8X_": {
-      "message": "All day ({count})",
-      "translation": "All day ({count})"
-    },
     "XHXFFy": {
       "message": "{count} appointments",
       "translation": "{count} appointments"
     },
-    "-feBd1": {
-      "message": "Started earlier",
-      "translation": "Started earlier"
+    "C51cF0": {
+      "message": "Next in the Secondfire calendar at {time}.",
+      "translation": "Next in the Secondfire calendar at {time}."
     },
-    "HXigzb": {
-      "message": "Next appointment at {time}.",
-      "translation": "Next appointment at {time}."
+    "bRKUYi": {
+      "message": "Nothing on the Secondfire calendar",
+      "translation": "Nothing on the Secondfire calendar"
+    },
+    "CPBctF": {
+      "message": "Your external calendar is connected. Only Secondfire events appear here.",
+      "translation": "Your external calendar is connected. Only Secondfire events appear here."
+    },
+    "4rXeHw": {
+      "message": "Until {end}",
+      "context": "ends between one and two in the morning",
+      "translation": "Until {end}"
+    },
+    "NaeLn8": {
+      "message": "Until {end}",
+      "translation": "Until {end}"
+    },
+    "ip2bxb": {
+      "message": "{count} all day",
+      "context": "all-day appointments",
+      "translation": "{count} all day"
+    },
+    "fNoer4": {
+      "message": "Scheduled meeting",
+      "context": "calendar booking",
+      "translation": "Scheduled meeting"
+    },
+    "AkSCgY": {
+      "message": "Meeting",
+      "context": "calendar session",
+      "translation": "Meeting"
+    },
+    "bQ3wm8": {
+      "message": "Meeting on {platform}",
+      "translation": "Meeting on {platform}"
+    },
+    "a_ked2": {
+      "message": "{count} events",
+      "context": "short appointment group",
+      "translation": "{count} events"
     }
   },
   "es": {
@@ -7395,25 +7424,54 @@
       "message": "Loading appointments…",
       "translation": "Carico gli appuntamenti…"
     },
-    "D-PKJU": {
-      "message": "Open Calendar to add an appointment",
-      "translation": "Apri il calendario per aggiungerli"
-    },
-    "SjE8X_": {
-      "message": "All day ({count})",
-      "translation": "Tutto il giorno ({count})"
-    },
     "XHXFFy": {
       "message": "{count} appointments",
       "translation": "{count} appuntamenti"
     },
-    "-feBd1": {
-      "message": "Started earlier",
-      "translation": "Già iniziato"
+    "C51cF0": {
+      "message": "Next in the Secondfire calendar at {time}.",
+      "translation": "Nel calendario di Secondfire, prossimo alle {time}."
     },
-    "HXigzb": {
-      "message": "Next appointment at {time}.",
-      "translation": "Prossimo appuntamento alle {time}."
+    "bRKUYi": {
+      "message": "Nothing on the Secondfire calendar",
+      "translation": "Niente nel calendario di Secondfire"
+    },
+    "CPBctF": {
+      "message": "Your external calendar is connected. Only Secondfire events appear here.",
+      "translation": "Il calendario esterno è collegato. Qui vedi solo gli impegni di Secondfire."
+    },
+    "4rXeHw": {
+      "message": "Until {end}",
+      "context": "ends between one and two in the morning",
+      "translation": "Fino all’{end}"
+    },
+    "NaeLn8": {
+      "message": "Until {end}",
+      "translation": "Fino alle {end}"
+    },
+    "ip2bxb": {
+      "message": "{count} all day",
+      "context": "all-day appointments",
+      "translation": "{count} tutto il giorno"
+    },
+    "fNoer4": {
+      "message": "Scheduled meeting",
+      "context": "calendar booking",
+      "translation": "Riunione in programma"
+    },
+    "AkSCgY": {
+      "message": "Meeting",
+      "context": "calendar session",
+      "translation": "Riunione"
+    },
+    "bQ3wm8": {
+      "message": "Meeting on {platform}",
+      "translation": "Riunione su {platform}"
+    },
+    "a_ked2": {
+      "message": "{count} events",
+      "context": "short appointment group",
+      "translation": "{count} voci"
     }
   },
   "ja": {

@@ -61,7 +61,10 @@ import { spaceChanged } from "../../lib/query/space-changes";
 import { errorText } from "../../lib/query/user-error";
 import { useWorkspaceApps } from "../../lib/use-lab";
 // SECONDFIRE: look
-import { useCalendarSelection } from "../../secondfire-look/appointments/selection";
+import {
+  useCalendarEntries,
+  useCalendarSelection,
+} from "../../secondfire-look/appointments/selection";
 import { useAppRail } from "../shell/app-rail";
 
 type CalendarMode = "month" | "agenda";
@@ -180,10 +183,10 @@ export function CalendarPage() {
   );
 
   // SECONDFIRE: look
+  const entries = useCalendarEntries(rangeQuery.data, i18n.locale);
   const [selectedEntry, setSelectedEntry] = useCalendarSelection(
-    rangeQuery.isSuccess ? rangeQuery.data : undefined,
+    rangeQuery.isSuccess ? entries : undefined,
   );
-  const entries = rangeQuery.data ?? [];
   const entriesByDay = useMemo(() => {
     const map = new Map<string, CalendarEntry[]>();
     for (const entry of entries) {

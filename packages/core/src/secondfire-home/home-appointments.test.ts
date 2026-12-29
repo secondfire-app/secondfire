@@ -61,14 +61,24 @@ it("groups overlapping or close targets without removing a single appointment fr
     ],
     at(12),
   );
-  expect(appointmentSlots(items, 10).map(({ from, until, count }) => [from, until, count])).toEqual(
-    [
-      [540, 630, 2],
-      [630, 631, 2],
-      [660, 660, 1],
-    ],
-  );
-  expect(appointmentSlots(items, 10)[0]?.done).toBe(false);
+  expect(
+    appointmentSlots(items, 10, 1440).map(({ from, until, count }) => [from, until, count]),
+  ).toEqual([
+    [540, 631, 4],
+    [660, 660, 1],
+  ]);
+  expect(appointmentSlots(items, 10, 1440)[0]?.past).toBe(false);
+  expect(items[1]).toMatchObject({ elapsed: true, done: false });
+  expect(items[2]?.elapsed).toBe(false);
   expect(items[0]?.done).toBe(true);
   expect(items.map((item) => item.id)).toEqual(["A", "B", "C", "D", "E"]);
+});
+
+it("groups the final point when the two remaining labels cannot share the gap", () => {
+  const items = homeAppointments(
+    [event("Delivery", at(22), at(22, 30)), event("Closing", at(23, 55))],
+    at(12),
+  );
+  expect(appointmentSlots(items, 60, 1440)).toMatchObject([{ count: 2, from: 1320, until: 1435 }]);
+  expect(appointmentSlots(items, 40, 1440)).toHaveLength(2);
 });

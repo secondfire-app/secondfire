@@ -136,6 +136,13 @@
     padding-inline: 6px;
   }
 
+  .look-side-day .look-calendar-source {
+    padding: 2px 6px 6px;
+    color: var(--look-text-soft);
+    font: var(--look-type-second);
+    text-wrap: pretty;
+  }
+
   .look-side-day li {
     position: relative;
   }

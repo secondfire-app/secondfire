@@ -9,11 +9,11 @@ import { dayHours } from "@secondfire/core/secondfire-home";
 import { clockText, hourText, minuteText } from "@secondfire/i18n/secondfire-home";
 import { resolvePersonaColorDef } from "@secondfire/secondfire-brand/bot-colors";
 import type { CSSProperties } from "react";
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useLab } from "../../lib/use-lab";
 import type { Layout } from "./parts";
-import { BotFace, workDuration } from "./parts";
+import { BotFace, NotFresh, workDuration } from "./parts";
 import type { HomeModel } from "./use-home";
 import { useRoom } from "./use-room";
 
@@ -43,6 +43,7 @@ export function DayTile({
 }) {
   const { t } = useLingui();
   const id = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
   const calendar = useLab("calendar");
   const { appointments } = home;
   const lanes = day.slice(0, lanesIn(layout) - Number(Boolean(appointments)));
@@ -62,7 +63,7 @@ export function DayTile({
   return (
     <section className="look-tile look-day" aria-labelledby={id}>
       <div className="look-hours">
-        <h2 id={id}>
+        <h2 ref={heading} tabIndex={-1} id={id}>
           {calendar ? (
             <Link to="/app/calendar">
               {title}
@@ -143,6 +144,17 @@ export function DayTile({
           ))}
         </div>
       </div>
+      {appointments?.reading.old ? (
+        <NotFresh
+          reading={{
+            ...appointments.reading,
+            retry: () => {
+              heading.current?.focus();
+              appointments.reading.retry();
+            },
+          }}
+        />
+      ) : null}
       <div className="look-now" aria-hidden="true">
         <div
           className="look-axis"

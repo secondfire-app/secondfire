@@ -209,7 +209,7 @@
     padding: 0 8px 0 0;
   }
 
-  [data-kind="planned"] > .look-name:not([data-left]) {
+  [data-kind="planned"]:not([data-span]) > .look-name:not([data-left]) {
     padding-left: 25px;
   }
 

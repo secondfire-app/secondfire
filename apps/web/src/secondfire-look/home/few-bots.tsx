@@ -6,6 +6,7 @@ import { Trans } from "@lingui/react/macro";
 import type { Bot } from "@secondfire/contracts";
 import { clockText, dateText } from "@secondfire/i18n/secondfire-home";
 import type { ReactNode } from "react";
+import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { CalendarMark } from "../appointments/appointment-lane";
 import { openNewBot } from "../look-dialogs";
@@ -45,10 +46,7 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
     (Boolean(readings.automations.missing) ||
       day.length > 0 ||
       starts.tomorrow.length > 0 ||
-      !!home.appointments?.items.length ||
-      !!home.appointments?.tomorrow.length ||
-      home.appointments?.reading.old ||
-      home.appointments?.reading.missing === "failed");
+      !!home.appointments);
   const suggest = alone && settled && !first && !steps && !home.me?.webAliasRestricted;
   return (
     <>
@@ -135,6 +133,8 @@ function NewBotButton({ home }: { home: HomeModel }) {
 /** The day from top to bottom, with the line of the present in its place, then tomorrow. */
 function SideDay({ home, day, now }: Pick<HomeParts, "home" | "day" | "now">) {
   const nowMinute = now.getHours() * 60 + now.getMinutes();
+  const target = useRef<HTMLAnchorElement>(null);
+  const appointments = home.appointments;
   const marks = dayEntries({ home, day, now });
   const tomorrow = [
     ...home.starts.tomorrow.map(({ botId, routine, at }) => {
@@ -186,7 +186,7 @@ function SideDay({ home, day, now }: Pick<HomeParts, "home" | "day" | "now">) {
       scrollable
       title={
         home.appointments ? (
-          <Link to="/app/calendar">
+          <Link ref={target} to="/app/calendar">
             {today}
             <Icon name="nextSmall" />
           </Link>
@@ -198,7 +198,35 @@ function SideDay({ home, day, now }: Pick<HomeParts, "home" | "day" | "now">) {
     >
       {() => (
         <>
-          {home.appointments ? <NotFresh reading={home.appointments.reading} /> : null}
+          {appointments ? (
+            <>
+              <NotFresh
+                reading={{
+                  ...appointments.reading,
+                  retry: () => {
+                    target.current?.focus();
+                    appointments.reading.retry();
+                  },
+                }}
+              />
+              {appointments.reading.missing === "waiting" ? (
+                <p className="look-calendar-source" role="status">
+                  <Trans>Loading appointments…</Trans>
+                </p>
+              ) : !appointments.reading.missing && !appointments.items.length ? (
+                <Link className="look-calendar-source" to="/app/calendar">
+                  <Trans>Nothing on the Secondfire calendar</Trans>
+                </Link>
+              ) : null}
+              {appointments.external && !appointments.reading.missing ? (
+                <p className="look-calendar-source">
+                  <Trans>
+                    Your external calendar is connected. Only Secondfire events appear here.
+                  </Trans>
+                </p>
+              ) : null}
+            </>
+          ) : null}
           <ol>
             {marks.filter(isPast).map(line)}
             <li className="look-present">

@@ -1,5 +1,6 @@
 import type { Bot, Group, RunActivityRow, Space } from "@secondfire/contracts";
 import { ROUTINE_MENTION_BATCH_MAX } from "@secondfire/contracts";
+import { errorCode } from "@secondfire/core";
 import type { HomeJob } from "@secondfire/core/secondfire-home";
 import {
   appointmentRange,
@@ -11,7 +12,7 @@ import {
   needsYou,
 } from "@secondfire/core/secondfire-home";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import { useLab } from "../../lib/use-lab";
 import { cardsQuery, rosterQuery, useLookQueries } from "../look-reads";
 
@@ -101,6 +102,7 @@ function useBotDay(now: Date) {
     now,
   });
   return {
+    rosterDenied: denied(roster.error),
     me: me.data,
     roster: roster.data,
     space: roster.data?.spaces.find(({ id }) => id === roster.data.current.id),
@@ -152,6 +154,11 @@ export const knowsFirstDay = ({ readings, needs }: BotDay) =>
   Boolean(needs?.screens.length) ||
   needs?.cards.every(isOpening) === false;
 
+function denied(error: unknown) {
+  const code = errorCode(error);
+  return code === "UNAUTHORIZED" || code === "FORBIDDEN" || code === "NOT_FOUND";
+}
+
 export function useHome(now: Date) {
   const day = useBotDay(now);
   const queries = useLookQueries();
@@ -160,21 +167,49 @@ export function useHome(now: Date) {
   const show =
     calendar &&
     !!bot &&
-    !day.readings.roster.old &&
+    !day.rosterDenied &&
     (day.bots.length > 1 || (knowsFirstDay(day) && !isFirstDay(bot, day)));
   const includeTomorrow = day.bots.length <= 2;
+  const range = appointmentRange(now, includeTomorrow);
   const read = useQuery({
-    ...queries.calendar.range.queryOptions({ input: appointmentRange(now, includeTomorrow) }),
+    queryKey: [...queries.calendar.range.key(), { home: range }],
+    queryFn: async ({ signal }) => {
+      try {
+        return await queries.calendar.range.call(range, { signal });
+      } catch (error) {
+        // Replace the cached titles on refusal. A later network failure must not revive them.
+        if (denied(error)) return null;
+        throw error;
+      }
+    },
     ...live,
     enabled: show,
     meta: { homeAppointments: true },
   });
-  const entries = show && !isStuck(read) ? read.data : undefined;
+  const connection = useQuery({
+    ...queries.meetingCalendar.status.queryOptions({
+      input: bot ? { botId: bot.id, includeConnection: true } : skipToken,
+    }),
+    ...live,
+    enabled: show && includeTomorrow,
+    retry: false,
+  });
+  const entries = read.data;
+  const reading: Reading =
+    entries === null
+      ? {
+          old: false,
+          missing: "failed",
+          at: 0,
+          retry: () => void read.refetch(),
+        }
+      : readingOf(read);
   const appointments = show
     ? {
         items: entries ? homeAppointments(entries, now) : [],
         tomorrow: entries && includeTomorrow ? homeAppointments(entries, homeMidnight(now, 1)) : [],
-        reading: readingOf(read),
+        external: includeTomorrow && connection.isSuccess && !!connection.data.connected,
+        reading,
       }
     : null;
   return { ...day, appointments };

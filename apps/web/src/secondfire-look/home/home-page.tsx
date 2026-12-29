@@ -158,7 +158,8 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
     finished,
     automations,
     computers: canShowComputer && computerActivity(home).count > 0,
-    day: !dayKnown || day.length > 0,
+    // The calendar lane also owns its loading, stale and retry states.
+    day: !dayKnown || day.length > 0 || Boolean(home.appointments),
   };
   const enabled = (tile: HomeTile) => !waiting && settings.show?.[tile] !== false;
   const order = orderedTiles(settings).filter((id) => id !== "computers" || canShowComputer);
@@ -264,12 +265,9 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
         ))}
         {!showDay ? null : !dayKnown ? (
           <DayBones lanes={Math.min(lanesIn(layout), bots.length || lanesIn(layout))} />
-        ) : day.length > 0 ||
-          home.appointments?.items.length ||
-          home.appointments?.reading.old ||
-          home.appointments?.reading.missing === "failed" ? (
+        ) : (
           <DayTile day={day} home={home} layout={layout} now={now} onAll={() => onList("day")} />
-        ) : null}
+        )}
       </div>
     </>
   );

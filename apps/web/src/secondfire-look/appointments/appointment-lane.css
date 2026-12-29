@@ -26,7 +26,8 @@
   }
 
   .look-full-day-count {
-    font: var(--look-type-day);
+    display: block;
+    font: 400 0.75rem / 0.9375rem var(--font-sans);
     color: var(--look-text-soft);
   }
 
@@ -40,6 +41,12 @@
     --bot: var(--look-neutral);
   }
 
+  .look-day > .look-stale {
+    position: relative;
+    z-index: 1;
+    background: var(--look-tile);
+  }
+
   .look-appointment > .look-name {
     right: 0;
     flex-wrap: wrap;
@@ -51,6 +58,7 @@
 
   .look-appointment > .look-name[data-left] {
     left: 0;
+    padding-right: 9px;
     padding-left: 0;
   }
 
