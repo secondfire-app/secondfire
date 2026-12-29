@@ -1,0 +1,250 @@
+/*
+ * The chat list of the new look. It lies over the sheet until it is pinned, then it takes a
+ * column of its own between the bar and the sheet.
+ */
+@media screen {
+  .look-frame:has(> .look-chats[data-docked]) {
+    grid-template:
+      "top top top top" var(--look-top)
+      "bar list sheet ." minmax(0, 1fr)
+      "bar list notice ." auto
+      ". . . ." 8px / var(--look-bar-width) 274px minmax(0, 1fr) 8px;
+  }
+
+  .look-chats {
+    display: flex;
+    grid-area: sheet;
+    z-index: 70;
+    flex-direction: column;
+    justify-self: start;
+    width: min(290px, 100%);
+    min-height: 0;
+    margin: 4px;
+    padding: 2px 8px 0;
+    border-radius: 15px;
+    background: linear-gradient(to bottom, var(--look-tile-top), var(--look-tile));
+    box-shadow:
+      0 0 0 1px var(--look-line-strong),
+      var(--look-shadow);
+    color: var(--look-text);
+    animation: look-chats-enter var(--look-motion-menu, 0.2s) ease-out both;
+  }
+
+  .look-chats[data-docked] {
+    grid-area: list;
+    width: auto;
+    margin: 0;
+    padding: 0 8px 0 4px;
+    background: none;
+    box-shadow: none;
+    animation: none;
+  }
+
+  @keyframes look-chats-enter {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .look-chats {
+      animation: none;
+    }
+  }
+
+  .look-chats-veil {
+    grid-area: sheet;
+    z-index: 65;
+    border: 0;
+    background: none;
+    cursor: default;
+  }
+
+  .look-chats > header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    min-height: 2.75rem;
+    padding: 0 2px 0 10px;
+  }
+
+  .look-chats h2 {
+    flex: 1;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .look-chats-tool {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    color: var(--look-text-soft);
+  }
+
+  .look-chats-tool:hover,
+  .look-chats-tool[aria-pressed="true"],
+  .look-chats-tool[data-popup-open] {
+    background: var(--look-raised);
+    color: var(--look-text);
+  }
+
+  .look-chats :focus-visible {
+    outline: 2px solid var(--look-focus);
+    outline-offset: -2px;
+  }
+
+  .look-chats-search {
+    flex: none;
+    margin: 0 4px 8px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--look-field);
+    box-shadow: inset 0 0 0 1px var(--look-line);
+    color: var(--look-text);
+    font-size: 0.875rem;
+  }
+
+  .look-chats-filters {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 0 4px 8px;
+  }
+
+  .look-chats-filters button {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--look-sheen);
+    box-shadow: inset 0 0 0 1px var(--look-line);
+    color: var(--look-text-soft);
+    font-size: 0.8125rem;
+    font-weight: 510;
+    white-space: nowrap;
+  }
+
+  .look-chats-filters button[aria-pressed="true"] {
+    background: var(--look-text);
+    box-shadow: none;
+    color: var(--look-page);
+  }
+
+  .look-chats-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: 8px;
+  }
+
+  .look-chats h3 {
+    padding: 4px 10px 2px;
+    color: var(--look-text-soft);
+    font-size: 0.8125rem;
+  }
+
+  .look-chats section + section {
+    margin-top: 6px;
+  }
+
+  .look-chat {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    min-height: 3.125rem;
+    padding: 4px 10px 4px 8px;
+    border-radius: 11px;
+    text-align: start;
+  }
+
+  .look-chat:hover {
+    background: var(--look-sheen);
+  }
+
+  .look-chat[aria-current="page"] {
+    background: var(--look-raised);
+    box-shadow: inset 0 0 0 1px var(--look-line-soft);
+  }
+
+  [data-theme="light"] .look-chats[data-docked] .look-chat[aria-current="page"] {
+    background: var(--look-tile);
+  }
+
+  .look-chat-words {
+    min-width: 0;
+  }
+
+  .look-chat-words b,
+  .look-chat-words span {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .look-chat-words b {
+    font-size: 0.875rem;
+    font-weight: 520;
+  }
+
+  .look-chat-words span {
+    color: var(--look-text-soft);
+    font-size: 0.8125rem;
+  }
+
+  .look-chat-space {
+    margin-inline-end: 6px;
+    font-style: normal;
+    opacity: 0.7;
+  }
+
+  .look-chat[data-unread] .look-chat-words b {
+    font-weight: 660;
+  }
+
+  .look-chat[data-unread] .look-chat-words span {
+    color: var(--look-text);
+  }
+
+  .look-chat-marks {
+    display: grid;
+    justify-items: end;
+    align-content: start;
+    gap: 6px;
+    min-height: 2.25rem;
+    color: var(--look-text-soft);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .look-chat-unread {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--look-text);
+  }
+
+  .look-chats-empty {
+    padding: 22px 12px;
+    color: var(--look-text-soft);
+    font-size: 0.84rem;
+  }
+
+  .look-chats-empty button {
+    color: var(--look-text);
+    text-decoration: underline;
+  }
+
+  .look-chats-foot {
+    display: flex;
+    margin-top: 12px;
+    flex-direction: column;
+    gap: 4px;
+  }
+}

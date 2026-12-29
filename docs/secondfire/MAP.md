@@ -1897,6 +1897,8 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - A job that did not succeed shows the reason the app already gives in the chat. **Retry** appears only where the server says the run can be retried.
 - On pages other than the chats the frame hosts the search, the settings and the other dialogs, so they open without loading a chat. If the new look cannot load, a notice offers the way back.
 - A person can spend the day without opening a chat, so the frame also does there what the chats do for an account. It settles the language, the time zone and the computer of the bots, and says when the credits are over. Both use what the app has already read.
+- Beside the page, the new look replaces the chats' sidebar with a list that lies over the page. **Chat** in the bar and Cmd/Ctrl+B open it, and Escape closes it and gives the keyboard back. In a window of at least 1180 points it can be pinned as a column beside every page. The pin and whether a pinned list is open are saved per account under `secondfire.chatList.`. The search, the filter and the place in the list last while the window does. Opening it reads the roster, the cards and the archived chats, and marks nothing as read. The narrow web keeps the chats' own drawer.
+- The list keeps the chats' own menu on each row, the snoozed and archived chats, the pinned pages and the account menu. Rows are ordered by the latest news outside the pinned chats and the saved sections. Rows cannot be dragged to reorder or move them there.
 - Only the frame and Home use the classes named `look-*`. The rules that touch other pages are scoped by `[data-look="new"]`, because a loaded stylesheet stays after the switch goes off.
 
 - Motion uses shared timing and stops for reduced motion. The section chooser, the complete lists and the file preview share the dialog timing and a veil for each theme. Lists and previews start with focus on the close button. Each group of bot links uses the shared section heading to name the action once. Menus use a shorter entrance. Hiding the frame stops all motion, including blinks, on the visibility event. Input finishes entrances. Numbers stay still under the working light. The five bars require actual call audio and an exact run match on Home.
@@ -1926,6 +1928,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/lib/composer/secondfire-draft-review.tsx`
 - `apps/web/e2e/shell/secondfire-look.spec.ts`
 - `apps/web/src/secondfire-look/`
+- `apps/web/src/secondfire-look/chats/` — The chat list of the new look, its state, rows and actions.
 - `docs/secondfire/look/` — Screenshots of Home, a proposed document and two bots in the new look. The people, company and work are fictional.
 - `packages/adapters/src/routines/secondfire-home-jobs.test.ts`
 - `packages/contracts/src/threads/secondfire-home-requests.ts`
@@ -1969,12 +1972,15 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/lib/spaces/last-chat.ts` — Exports the last chat for the bar and for the way back from Home.
 - `apps/web/src/pages/shell/sidebar/use-space-roster.ts` and `apps/web/src/pages/shell/shell-dialogs.tsx` — Share the chats' roster and dialogs with the frame.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the look and bar settings under Appearance and opens the account name editor from the profile.
-- `apps/web/src/pages/shell/use-right-panel.ts` — Honors a request from the bar to open the selected bot's automation list or its settings with the computer card.
+- `apps/web/src/pages/shell/use-right-panel.ts` — Honors a request from the bar to open the selected bot's automation list or its settings with the computer card, and one from the chat list to open a chat's settings or a new group.
 - `apps/web/src/pages/settings/settings-nav.ts` and `apps/web/src/pages/settings/SpacesSettingsPanel.tsx` — Use the same Italian Space label in the menu, title, description and creation button as in the new bar.
 - `apps/web/src/pages/shell/app-rail.tsx` — Draws the frame in place of the rail around the same page element.
 - `apps/web/src/pages/space/Dashboard.tsx` — Opens the card named in the address. In the new frame it shares Home’s request badges and reviewed attachments, keeping the original answer controls.
 - `apps/web/src/pages/shell/chat/message-view.tsx` and `apps/web/src/components/messages/AskCard.tsx` — A pending question in chat can show the same files as Home. It must match the thread, message, run, effect and displayed detail already in the frame’s list. The original block index comes from that list, never the filtered transcript. When files arrive, a shared event listener applies the follow rules only to the containing chat so the buttons stay in view without moving a reader who scrolled back.
 - `apps/web/src/styles.css` — Loads the shared values.
+- `apps/web/src/pages/shell/sidebar/sidebar-layout.tsx` and `apps/web/src/pages/shell/use-shell-shortcut-actions.ts` — Beside the page, leave the sidebar out, give its width back and send its shortcuts to the chat list.
+- `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Shares the account menu with the chat list, and draws nothing where the list takes its place.
+- `apps/web/src/pages/shell/shell-dialogs.tsx` — Registers the confirmation dialogs too, so the list's menu opens the set on screen.
 
 ## `database-rename` — Offline database cutover
 

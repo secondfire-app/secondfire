@@ -16,6 +16,7 @@ import { usePaletteActions } from "../../pages/shell/use-palette-actions";
 import { useShellAccount } from "../../pages/shell/use-shell-account-secondfire";
 import { useShellNavigation } from "../../pages/shell/use-shell-navigation";
 import { useSpaceActions } from "../../pages/shell/use-space-actions";
+import { openChatList, toggleChatList } from "../chats/chat-list-state";
 import { rosterQuery, updateMe, updateRoster } from "../look-reads";
 import { useOpenSpace } from "../open-space";
 import { AccountPrompts } from "./account-prompts";
@@ -41,6 +42,8 @@ export function PageDialogs(frame: Frame) {
       if (type === "command-menu") dialogs.setCommandPaletteOpen(true);
       else if (type === "new") dialogs.setCreateBotOpen(true);
       else if (type === "shortcuts") setShortcuts(true);
+      else if (type === "toggle-sidebar" && window.innerWidth >= 768) toggleChatList();
+      else if (type === "search" && window.innerWidth >= 768) openChatList({ search: true });
       else return false;
       return true;
     },
@@ -52,6 +55,11 @@ export function PageDialogs(frame: Frame) {
     dialogs.createBotOpen ||
     Boolean(dialogs.newSpaceOpen) ||
     dialogs.newSectionTarget !== null ||
+    dialogs.renameSectionTarget !== null ||
+    dialogs.deleteSectionTarget !== null ||
+    dialogs.deleteTarget !== null ||
+    dialogs.deleteGroupTarget !== null ||
+    dialogs.clearTarget !== null ||
     shortcuts;
   return (
     <>

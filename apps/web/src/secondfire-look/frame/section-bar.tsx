@@ -11,6 +11,9 @@ import {
 import { useIsMobile } from "@secondfire/ui-web/hooks/use-mobile";
 import { Fragment, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useQueryUserId } from "../../lib/query/query";
+import { chordKeys, chordLabel, isApplePlatform } from "../../pages/shell/shell-shortcuts";
+import { toggleChatList, useChatListState } from "../chats/chat-list-state";
 import { Icon } from "../icons";
 import { watchScrollEdges } from "../scroll-edges";
 import { BarChooser } from "./bar-chooser";
@@ -62,7 +65,11 @@ export function SectionBar({
       {shown.map((item, index) => (
         <Fragment key={item.id}>
           {!item.work && shown[index - 1]?.work ? <hr /> : null}
-          <SectionLink item={item} current={current === item.id} />
+          {item.id === "chat" && !bottom ? (
+            <ChatButton item={item} current={current === item.id} />
+          ) : (
+            <SectionLink item={item} current={current === item.id} />
+          )}
         </Fragment>
       ))}
       <DropdownMenu open={moreOpen} onOpenChange={setMoreOpen}>
@@ -148,6 +155,30 @@ export function SectionBar({
       </button>
       {choosing ? <BarChooser onClose={() => setChoosing(false)} /> : null}
     </nav>
+  );
+}
+
+/** Beside the page, «Chat» brings the list over it and leaves the page where it was. */
+function ChatButton({ item, current }: { item: Section; current: boolean }) {
+  const { t } = useLingui();
+  const userId = useQueryUserId();
+  const { open } = useChatListState(userId ?? undefined);
+  const apple = isApplePlatform();
+  return (
+    <button
+      type="button"
+      className="look-item"
+      aria-label={item.name}
+      title={`${t`Chats`} ${chordLabel({ apple }, chordKeys({ apple }, "B"))}`}
+      aria-current={current ? "page" : undefined}
+      aria-expanded={open}
+      aria-keyshortcuts={apple ? "Meta+B" : "Control+B"}
+      data-popup-open={open || undefined}
+      onClick={toggleChatList}
+    >
+      <Icon name={item.icon} />
+      <span>{item.short ?? item.name}</span>
+    </button>
   );
 }
 

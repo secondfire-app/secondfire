@@ -10,6 +10,7 @@ import { useLocation, useSearchParams } from "react-router-dom";
 import { authClient } from "../../lib/auth/auth";
 import { applyAccountCapabilities } from "../../lib/bootstrap";
 import { useLab } from "../../lib/use-lab";
+import { ChatList } from "../chats/chat-list";
 import { cardsQuery, rosterQuery, useLookQueries, useWindowSpaceId } from "../look-reads";
 import { watchLookMotion } from "../motion";
 import { CreditsNotice } from "./credits-notice";
@@ -55,6 +56,7 @@ export function LookFrame() {
         waiting={showCount && cards.data ? needsYou(cards.data) : null}
       />
       <SectionBar section={section} person={user ?? {}} />
+      <ChatList />
       <CreditsNotice silent={chats} />
       {chats ? null : (
         <PageDialogs me={me} roster={roster} queries={queries} spaceId={currentSpaceId} />

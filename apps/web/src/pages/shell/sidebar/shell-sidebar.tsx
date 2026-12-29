@@ -51,6 +51,7 @@ import { useQueryUserId } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { switchOrganization, useOrganizations } from "../../../lib/spaces/organizations";
 import { useWorkspaceApps } from "../../../lib/use-lab";
+import { chatListReplacesSidebar } from "../../../secondfire-look/chats/replaces-sidebar"; // SECONDFIRE: look
 import { SpaceSearchResults } from "../../space/SpaceSearch";
 import { isWideAppRail, SIDEBAR_TOOLTIP_DELAY_MS, useAppRail } from "../app-rail";
 import type { ChatMenuState } from "../chat/chat-context-menu";
@@ -209,7 +210,7 @@ export function ShellSidebar({
     activityFiltersId,
     activityFilterCount,
   } = search;
-  return (
+  return chatListReplacesSidebar() ? null : ( // SECONDFIRE: look
     <>
       <button
         type="button"
@@ -515,7 +516,8 @@ export function ShellSidebar({
   );
 }
 
-function ShellSidebarFooter({
+export function ShellSidebarFooter({
+  // SECONDFIRE: look
   mini,
   logos,
   user,

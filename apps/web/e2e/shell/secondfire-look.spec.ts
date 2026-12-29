@@ -69,7 +69,15 @@ test("Home leads to the card that waits, and an unsent text outlives both change
   await deny.click();
   await expect(deny).toHaveCount(0);
 
-  await bar.getByRole("link", { name: "Chat", exact: true }).click();
+  // «Chat» brings the list over the page. The chat opens from its row.
+  await bar.getByRole("button", { name: "Chat", exact: true }).click();
+  await page.getByTestId("look-chats").locator("[data-chat-row]").first().click();
+  await expect(composer).toHaveValue(longer);
+  // Opening and putting away the list leaves the unsent text alone.
+  await page.keyboard.press("ControlOrMeta+b");
+  await expect(page.getByTestId("look-chats")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("look-chats")).toHaveCount(0);
   await expect(composer).toHaveValue(longer);
   await bar.getByRole("button", { name: "Settings", exact: true }).click();
   await settings.getByTestId("new-look-switch").click();
