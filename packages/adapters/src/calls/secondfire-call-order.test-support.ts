@@ -47,12 +47,19 @@ export async function placed(
   );
 }
 
+interface ToolResult {
+  callId: string;
+  output: string;
+  respond: boolean;
+}
+
 /** A voice service that says and hears what the test makes it. */
 class TestVoice implements RealtimeVoiceSession {
-  readonly toolResults: { callId: string; output: string; respond: boolean }[] = [];
   constructor(
     readonly request: Omit<RealtimeVoiceSessionRequest, "apiKey">,
     readonly delegates: boolean,
+    /** Of every session of the call. */
+    readonly toolResults: ToolResult[],
   ) {}
   appendAudio = () => true;
   appendText = () => true;
@@ -75,11 +82,11 @@ class TestVoice implements RealtimeVoiceSession {
   hear(text: string, itemId?: string) {
     this.emit({ type: "transcript", speaker: "party", text, itemId });
   }
-  sound(ms = 0) {
-    this.emit({ type: "audio", payload: Buffer.alloc(ms * 48).toString("base64") });
+  sound(ms = 0, itemId?: string) {
+    this.emit({ type: "audio", payload: Buffer.alloc(ms * 48).toString("base64"), itemId });
   }
-  say(text: string, relayed = false) {
-    this.emit({ type: "transcript", speaker: "agent", text, relayed });
+  say(text: string, relayed = false, itemId?: string) {
+    this.emit({ type: "transcript", speaker: "agent", text, relayed, itemId });
   }
   handOver(callId: string) {
     this.emit({ type: "delegation", callId });
@@ -111,6 +118,7 @@ export function liveCallFixture() {
     });
     const realtime = new InMemoryRealtimeFanout();
     let voice: TestVoice | undefined;
+    const toolResults: ToolResult[] = [];
     const bridge = new LiveVoiceBridge({
       prisma,
       events: createThreadEvents(prisma, realtime),
@@ -120,7 +128,7 @@ export function liveCallFixture() {
       trustedOrigin: () => true,
       resolveBotThread: async () => ({ botId, threadId }),
       openRealtime: async (_actor, request) => {
-        voice = new TestVoice(request, delegates);
+        voice = new TestVoice(request, delegates, toolResults);
         return { provider: "test", session: voice };
       },
     });
@@ -188,7 +196,20 @@ export function liveCallFixture() {
         }),
       );
     return {
-      voice: voice!,
+      /** Its newest session. */
+      get voice() {
+        return voice!;
+      },
+      /** The session breaks off, late enough to be renewed, and another takes the call over. */
+      renew: async () => {
+        const before = voice!;
+        const now = Date.now;
+        const later = vi.spyOn(Date, "now").mockImplementation(() => now() + 20_000);
+        before.emit({ type: "closed", renewable: true });
+        later.mockRestore();
+        await vi.waitFor(() => expect(voice).not.toBe(before), SLOW);
+        await idle();
+      },
       client,
       got,
       idle,

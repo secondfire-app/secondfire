@@ -1,7 +1,18 @@
 import type { MessageBlock } from "@secondfire/contracts";
-import { fromLatestPage, orderBySeq } from "../threads/secondfire-call-order.js"; // SECONDFIRE: call-order
+// SECONDFIRE: call-order
+import {
+  fromLatestPage,
+  keepPlacedLines,
+  olderCursorAfter,
+  olderCursorWith,
+  orderBySeq,
+  pageInside,
+  rowsBefore,
+  withPlacedLines,
+} from "../threads/secondfire-call-order.js";
 
-interface MessageIdentity {
+// SECONDFIRE: call-order
+export interface MessageIdentity {
   id: string;
   seq?: number;
   blocks?: MessageBlock[];
@@ -14,6 +25,8 @@ export interface ThreadHistory<TMessage extends MessageIdentity> {
   // SECONDFIRE: call-order
   /** While an older page is open: where the latest page, kept beside it, starts. */
   latestFrom?: number | null;
+  /** Lines a call wrote late, which a page read before them lacks. */
+  placed?: readonly TMessage[];
   /** Live skips can arrive before a page read against an older version of the message. */
   skippedImageIds?: Record<string, readonly string[]>;
 }
@@ -28,6 +41,9 @@ export function mergeThreadHistory<
   windowCursor: number | null = null,
 ): TSnapshot {
   if (!previous || previous.threadId !== recent.threadId) return recent;
+  // SECONDFIRE: call-order
+  if (windowCursor !== null || historyConnects(previous.messages, recent.messages))
+    recent = keepPlacedLines<TMessage, TSnapshot>(previous, recent);
   const skippedImageIds = recent.skippedImageIds ?? previous.skippedImageIds;
   if (!preserveLoadedHistory) {
     if (!skippedImageIds) return recent;
@@ -55,7 +71,7 @@ export function mergeThreadHistory<
   return {
     ...merged,
     messages: applyImageSkips(merged, mergeMessagePages(previous.messages, recent.messages)),
-    olderCursor: previous.olderCursor,
+    olderCursor: olderCursorAfter<TMessage>(previous, recent), // SECONDFIRE: call-order
     ...(windowCursor !== null && { latestFrom: previous.latestFrom }), // SECONDFIRE: call-order
   };
 }
@@ -83,9 +99,10 @@ export function prependThreadHistoryPage<
   if (!previous || previous.threadId !== page.threadId || previous.olderCursor == null) {
     return previous;
   }
+  const loaded = withPlacedLines<TMessage>(previous, page.olderCursor); // SECONDFIRE: call-order
   return {
     ...previous,
-    messages: mergeMessagesBySeq(previous.messages, applyImageSkips(previous, page.messages)), // SECONDFIRE: call-order
+    messages: mergeMessagesBySeq(loaded, applyImageSkips(previous, page.messages)), // SECONDFIRE: call-order
     olderCursor: page.olderCursor,
   };
 }
@@ -106,11 +123,14 @@ export function openThreadWindow<
   TSnapshot extends ThreadHistory<TMessage>,
 >(latest: TSnapshot, page: ThreadHistory<TMessage>): ThreadWindow<TSnapshot> {
   if (latest.threadId !== page.threadId) return { snapshot: latest, newerCursor: null };
-  const messages = mergeMessagesBySeq(latest.messages, applyImageSkips(latest, page.messages));
-  const newerCursor = newerGapCursor(messages, newestMessageSeq(page.messages));
   // SECONDFIRE: call-order
+  const newest = newestMessageSeq(page.messages);
+  const loaded = withPlacedLines<TMessage>(latest, page.olderCursor, newest ?? -1);
+  const messages = mergeMessagesBySeq(loaded, applyImageSkips(latest, page.messages));
+  const newerCursor = pageInside(latest, newest) ? null : newerGapCursor(messages, newest);
   const gap = newerCursor === null ? {} : { latestFrom: latest.olderCursor };
-  return { snapshot: { ...latest, messages, olderCursor: page.olderCursor, ...gap }, newerCursor };
+  const olderCursor = olderCursorWith(latest, page);
+  return { snapshot: { ...latest, messages, olderCursor, ...gap }, newerCursor };
 }
 
 export function forwardProbeAfterPage(input: {
@@ -309,12 +329,7 @@ export function mergeMessagePages<T extends MessageIdentity>(
   const retained =
     firstRecentSeq === null || !historyConnects(previous, recent)
       ? []
-      : previous.filter(
-          (message) =>
-            isDurableMessage(message) &&
-            typeof message.seq === "number" &&
-            message.seq < firstRecentSeq,
-        );
+      : rowsBefore(previous.filter(isDurableMessage), recent, firstRecentSeq); // SECONDFIRE: call-order
   return mergeMessagesById(retained, recent);
 }
 

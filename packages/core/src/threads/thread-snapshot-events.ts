@@ -157,7 +157,8 @@ function reduce(prev: LiveThreadSnapshot, event: ThreadSnapshotEvent): LiveThrea
   }
 
   if (event.type === "thread.cleared") {
-    const { skippedImageIds: _skips, latestTerminal: _terminal, ...rest } = prev;
+    // SECONDFIRE: call-order
+    const { skippedImageIds: _skips, latestTerminal: _terminal, placed: _placed, ...rest } = prev;
     return { ...rest, cursor, messages: [], olderCursor: null, run: null, activeRuns: [] };
   }
   if (event.type === "run.started") {
@@ -497,18 +498,14 @@ function reduce(prev: LiveThreadSnapshot, event: ThreadSnapshotEvent): LiveThrea
           ? activeThreadRuns(prev).filter((run) => run.id !== requestRunId)
           : prev.activeRuns;
     // SECONDFIRE: call-order
-    const messages = placeCallMessage(
-      upsertMessageById(without, next),
-      id,
-      payload.placeBefore,
-      prev.olderCursor,
-    );
+    const line = placeCallMessage(prev, upsertMessageById(without, next), id, payload.placeBefore);
+    const { messages } = line;
     // Tool cards can be posted mid-turn. The streamed reply keeps growing below it.
     if (live && isMidTurnCardMessage(blocks)) messages.push(live);
     return {
       ...prev,
+      ...line, // SECONDFIRE: call-order
       cursor,
-      messages,
       activeRuns,
       run: settledHelper && prev.run?.id === requestRunId ? (activeRuns?.[0] ?? null) : prev.run,
     };

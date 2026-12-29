@@ -2,9 +2,11 @@ import type { LiveThreadSnapshot } from "@secondfire/core";
 import {
   appendNewerThreadPage,
   leaveThreadWindow,
+  mergeThreadHistory,
   openThreadWindow,
   prependThreadHistoryPage,
   reduceThreadSnapshot,
+  threadBesidePage,
   threadWindowMessages,
 } from "@secondfire/core";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
@@ -33,14 +35,16 @@ function dice(seed: number) {
   return { chance, pick };
 }
 
-/** Words no other line has, so a line is known by its text alone. */
-function line(count: number, end = ".") {
+/** A line no other is equal to. Some of them begin `alike`. */
+function line(count: number, { end = ".", alike = false } = {}) {
   const mark = [...String(count)].map((digit) => "bcdfghlmnp"[Number(digit)]).join("a");
-  return `${["libri", "penne", "fogli", "buste"].map((word) => `${word}${mark}o`).join(" ")}${end}`;
+  const words = (alike ? ["fogli"] : ["libri", "penne", "fogli", "buste"]).map(
+    (word) => `${word}${mark}o`,
+  );
+  return `${[...(alike ? ["vorrei", "sapere", "se"] : []), ...words].join(" ")}${end}`;
 }
 
-const sentences = (rows: { text?: string }[]) =>
-  rows.flatMap(({ text = "" }) => text.split(/(?<=[.?]) /));
+const sentences = ({ text = "" }: { text?: string }) => text.split(/(?<=[.?]) /);
 
 const ids = (rows: readonly { id: string }[]) => rows.map(({ id }) => id);
 
@@ -53,9 +57,14 @@ class Device {
   ) {}
 
   static async open(call: TestCall, size: number) {
+    return new Device(call, await Device.latest(call, size));
+  }
+
+  /** The newest page, as the server gives it. */
+  private static async latest(call: TestCall, size: number) {
     const page = await call.page(size);
     const cursor = (await call.eventsAfter(-1)).at(-1)?.seq ?? -1;
-    return new Device(call, { ...page, cursor, run: null, activeRuns: [] } as never);
+    return { ...page, cursor, run: null, activeRuns: [] } as unknown as LiveThreadSnapshot;
   }
 
   async keepUp() {
@@ -66,19 +75,38 @@ class Device {
   /** Scrolls back by one page; says if there was one. */
   async back(size: number) {
     if (this.chat.olderCursor == null) return false;
-    const page = await this.call.page(size, this.chat.olderCursor);
-    this.chat = prependThreadHistoryPage<Shown, LiveThreadSnapshot>(this.chat, page)!;
+    (await this.readBack(size))();
     return true;
   }
 
-  /** Jumps to a message that is not loaded, as a search result does. */
-  async jump(size: number, before: number) {
-    if (this.newerCursor !== null || before >= (this.chat.olderCursor ?? 0)) return;
+  /** What is read now and shown only later, with the checks that the apps make then. */
+  async read(size: number, before: number, reason: "back" | "jump" | "refresh") {
+    if (reason === "back") return this.readBack(size);
     const page = await this.call.page(size, before);
-    if (!page.messages.length) return;
-    const opened = openThreadWindow<Shown, LiveThreadSnapshot>(this.chat, page);
-    this.chat = opened.snapshot;
-    this.newerCursor = opened.newerCursor;
+    const read = await Device.latest(this.call, 2);
+    const opens = reason === "jump" && page.messages.length > 0;
+    return () => {
+      if (opens) {
+        const latest = threadBesidePage<Shown, LiveThreadSnapshot>(
+          ...([this.chat, read, this.newerCursor] as const),
+        );
+        const opened = openThreadWindow<Shown, LiveThreadSnapshot>(latest, page);
+        this.chat = opened.snapshot;
+        this.newerCursor = opened.newerCursor;
+      } else if (reason === "refresh" && (this.chat.cursor ?? -1) <= (read.cursor ?? -1))
+        this.chat = mergeThreadHistory<Shown, LiveThreadSnapshot>(
+          ...([this.chat, read, true, this.newerCursor] as const),
+        );
+    };
+  }
+
+  private async readBack(size: number) {
+    const { olderCursor } = this.chat;
+    const page = await this.call.page(size, olderCursor ?? 0);
+    return () => {
+      if (olderCursor === null || this.chat.olderCursor !== olderCursor) return;
+      this.chat = prependThreadHistoryPage<Shown, LiveThreadSnapshot>(this.chat, page)!;
+    };
   }
 
   async forward(size: number) {
@@ -112,21 +140,32 @@ class Device {
   }
 }
 
+/** Something said or written. `text` is missing while it is unknown. */
+interface Told {
+  text?: string;
+  /** A sentence of the caller. Anything else keeps two of those apart. */
+  spoken?: boolean;
+}
+
 /** One made-up call, and what is true of it whatever the service reports of it. */
 class Story {
   readonly log: string[] = [];
   private count = 0;
-  /** Everything said or written, in the order it began. `text` is missing while it is unknown. */
-  private readonly told: { text?: string }[] = [];
-  private talking: { text: string; id?: string; heard: number; line: { text?: string } }[] = [];
-  private speaking: { text: string; line: { text?: string } } | undefined;
-  private readonly finals: { text: string; id?: string }[] = [];
+  /** Everything said or written, in the order it began. */
+  private readonly told: Told[] = [];
+  private talking: { text: string; id?: string; heard: number; line: Told }[] = [];
+  private speaking: { text: string; id?: string; line: Told } | undefined;
+  /** What this session reported with a name of its own, and can report again. */
+  private named: { text: string; id: string; by: "party" | "agent" }[] = [];
+  private finals: string[] = [];
   private readonly answers: { text: string; known: boolean; over: boolean }[] = [];
   private readonly lost = new Set<string>();
   private readonly asked: string[] = [];
   private spokeSinceAsking = false;
-  /** A start without a word yet. Words that come next with no start of their own are taken for it. */
-  private silentStart = false;
+  /** What a new session says before the caller speaks is kept from them. */
+  private muted = false;
+  /** Lines named in this session. Every session begins with the same names. */
+  private names = 0;
 
   constructor(
     private readonly call: TestCall,
@@ -138,8 +177,20 @@ class Story {
     return this.told.flatMap(({ text }) => text ?? []);
   }
 
+  /** Whether nobody can have heard or seen one of the answers. */
   get unread() {
     return this.answers.some(({ known }) => !known);
+  }
+
+  /** Whether these sentences were said with nothing between them that is not the caller's. */
+  saidTogether([first, ...rest]: string[]): boolean {
+    return this.told.some(({ text }, index) => {
+      if (text !== first) return false;
+      const after = this.told.slice(index + 1).filter((told) => told.text !== undefined);
+      const until = after.findIndex(({ spoken }) => !spoken);
+      const together = (until < 0 ? after : after.slice(0, until)).map(({ text }) => text);
+      return rest.every((sentence) => together.includes(sentence));
+    });
   }
 
   private get voice() {
@@ -162,37 +213,52 @@ class Story {
     return this.count;
   }
 
-  private begins(): { text?: string } {
-    const line = {};
+  private begins(spoken = false): Told {
+    const line = { spoken };
     this.told.push(line);
     return line;
   }
 
-  /** The caller begins a sentence. Without its own name for it, only one can be open. */
+  /** The service's own name for a line, which it can leave out. */
+  private name() {
+    if (this.delegates || this.random.chance(0.1)) return undefined;
+    this.names += 1;
+    return `item-${this.names}`;
+  }
+
+  /** The caller begins a sentence, which the service may not report until it hears words. */
   begin(started = this.random.chance(0.6)) {
-    if (this.talking.length >= (this.delegates ? 1 : 3)) return false;
+    if (this.talking.length >= 3) return false;
     // Words lost once and then said again cannot be told from a pause in them.
-    const known = this.finals.filter(({ text }) => !this.lost.has(text));
+    const known = this.finals.filter((text) => !this.lost.has(text));
     const again = this.random.chance(0.15) && known.length > 0;
-    const text = again ? this.random.pick(known).text : line(this.next());
-    const id = this.delegates ? undefined : `item-${this.next()}`;
-    const talk = { text, id, heard: 0, line: this.begins() };
+    const text = again
+      ? this.random.pick(known)
+      : line(this.next(), { alike: this.random.chance(0.4) });
+    const talk = { text, id: this.name(), heard: 0, line: this.begins(true) };
     this.talking.push(talk);
-    if (started || id || this.silentStart) this.start(id);
-    else this.recognize(talk);
-    this.spokeSinceAsking = true;
+    // With an id and no start, the service has not told of this sentence yet.
+    if (started) this.start(talk.id);
+    else if (!talk.id) this.recognize(talk);
     return true;
   }
 
+  /** The call knows that the caller talks. Where voices call tools, a caption does not say it. */
+  private noticed() {
+    this.muted = false;
+    this.spokeSinceAsking = true;
+  }
+
   private start(id?: string) {
-    this.silentStart = !id;
     this.voice.start(id);
+    this.noticed();
   }
 
   private recognize(talk: Story["talking"][number]) {
-    this.silentStart = false;
-    talk.heard = Math.min(4, talk.heard + 1);
-    this.voice.words(talk.text.split(" ").slice(0, talk.heard).join(" "));
+    const words = talk.text.replace(/[.?]$/, "").split(" ");
+    talk.heard = Math.min(words.length, talk.heard + this.random.pick([1, 2, 4]));
+    this.voice.words(words.slice(0, talk.heard).join(" "));
+    if (this.delegates) this.noticed();
   }
 
   /** They go on, maybe after a pause that the service takes for a new start. */
@@ -204,49 +270,66 @@ class Story {
     return true;
   }
 
+  /** Any of the open sentences is transcribed, not always the first. */
   finish() {
     if (!this.talking.length) return false;
     const talk = this.random.pick(this.talking);
+    const { text, id } = talk;
     this.talking = this.talking.filter((other) => other !== talk);
-    if (!talk.heard) this.silentStart = false;
-    this.voice.hear(talk.text, talk.id);
-    talk.line.text = talk.text;
-    this.finals.push(talk);
+    this.voice.hear(text, id);
+    this.noticed();
+    // A start can be reported after its transcript.
+    if (id && this.random.chance(0.1)) this.start(id);
+    talk.line.text = text;
+    this.finals.push(text);
+    if (id) this.named.push({ text, id, by: "party" });
     return true;
   }
 
   /** The service reports the same final transcript once more. */
   repeat() {
-    const named = this.finals.filter(({ id }) => id);
-    if (!named.length) return false;
-    const { text, id } = this.random.pick(named);
-    this.voice.hear(text, id);
+    if (!this.named.length) return false;
+    const { text, id, by } = this.random.pick(this.named);
+    if (by === "party") this.voice.hear(text, id);
+    else this.voice.say(text, false, id);
     return true;
   }
 
-  /** The final transcript never comes. Speech with no word at all is a noise to anyone. */
+  /** The final transcript never comes. */
   lose() {
-    const talk = this.talking.at(-1);
-    if (!talk || (!talk.id && !talk.heard)) return false;
-    this.talking.pop();
-    this.lost.add(talk.text);
+    const talk = this.talking.pop();
+    if (talk) this.lost.add(talk.text);
+    return !!talk;
+  }
+
+  /** The voice session breaks off with what is being said, and another takes over. */
+  async renew() {
+    if (!this.random.chance(0.3)) return false;
+    for (const { text } of this.talking) this.lost.add(text);
+    this.talking = [];
+    this.speaking = undefined;
+    this.named = [];
+    this.names = 0;
+    this.muted = true;
+    for (const answer of this.answers) answer.over = true;
+    await this.call.renew();
     return true;
   }
 
   /** The voice says something of its own: a line, or while the bot works only a question. */
   speak() {
-    if (this.speaking || this.given || this.voiceBusy) return false;
+    if (this.speaking || this.given || this.voiceBusy || this.muted) return false;
     if (this.waiting) {
       if (!this.spokeSinceAsking) return false;
-      const text = line(this.next(), "?");
+      const text = line(this.next(), { end: "?" });
       this.voice.sound(10);
       // It is heard only once it is known to be a question.
       this.begins().text = text;
       this.voice.say(text);
       return true;
     }
-    this.speaking = { text: line(this.next()), line: this.begins() };
-    this.voice.sound(10);
+    this.speaking = { text: line(this.next()), id: this.name(), line: this.begins() };
+    this.voice.sound(10, this.speaking.id);
     return true;
   }
 
@@ -258,18 +341,15 @@ class Story {
   /** Its words are transcribed, also if it was interrupted; or they are not. */
   endSpeaking() {
     if (!this.speaking || this.waiting || this.given) return false;
-    const { text, line } = this.speaking;
+    const { text, id, line } = this.speaking;
     this.speaking = undefined;
     if (this.random.chance(0.2)) {
-      // Nothing tells its next line apart, unless the caller spoke in between.
-      this.start(this.delegates ? undefined : `noise-${this.next()}`);
-      // Of a caller who is talking it was only a pause, and their words go on.
-      const talk = this.delegates ? this.talking[0] : undefined;
-      if (talk?.heard) this.recognize(talk);
+      this.start(this.name());
       return true;
     }
-    this.voice.say(text);
+    this.voice.say(text, false, id);
     line.text = text;
+    if (id) this.named.push({ text, id, by: "agent" });
     return true;
   }
 
@@ -297,19 +377,22 @@ class Story {
     return true;
   }
 
-  /** The voice reads out the answer, to its end or until the caller talks over it. */
+  /** The voice reads out the answer, to its end or until the caller talks over it, or it stalls. */
   async readOut() {
     const { given } = this;
     if (!given || this.speaking || this.voiceBusy) return false;
-    const whole = this.random.chance(0.6);
+    const whole = this.random.chance(0.5);
+    const stalls = whole && !this.waiting && this.random.chance(0.4);
     const late = !whole && this.random.chance(0.5);
+    const text = stalls ? "Un attimo." : given.text;
+    if (stalls && !this.delegates) this.begins().text = text;
     given.over = true;
-    this.voice.sound(whole ? 5 : 60_000);
-    if (!late) this.voice.say(given.text, this.delegates);
-    if (whole) await new Promise((resolve) => setTimeout(resolve, 10));
-    if (!this.begin(true)) this.start(`noise-${this.next()}`);
-    if (late) this.voice.say(given.text, this.delegates);
-    given.known ||= whole;
+    this.voice.sound(whole ? 300 : 60_000);
+    if (!late) this.voice.say(text, this.delegates);
+    if (whole) await new Promise((resolve) => setTimeout(resolve, 310));
+    if (!this.begin(true)) this.start(this.name());
+    if (late) this.voice.say(text, this.delegates);
+    given.known ||= whole && !stalls;
     return true;
   }
 
@@ -324,7 +407,7 @@ class Story {
 }
 
 const HAPPENS = [
-  ...["begin", "begin", "goOn", "goOn", "finish", "finish", "finish", "repeat", "lose"],
+  ...["begin", "begin", "goOn", "goOn", "finish", "finish", "finish", "repeat", "lose", "renew"],
   ...["speak", "endSpeaking", "endSpeaking", "handOver", "answer", "answer", "readOut", "readOut"],
   "type",
 ] as ("begin" | "goOn" | "finish" | "repeat" | "lose" | "speak" | "endSpeaking")[];
@@ -335,20 +418,31 @@ const HAPPENS = [
 
   const sequences = Array.from({ length: SEQUENCES }, (_, seed) => [seed % 2 === 0, seed] as const);
   it.each(sequences)(
-    "keeps the rule (delegates: %s, seed: %s)",
+    "keeps what is always guaranteed (delegates: %s, seed: %s)",
     async (delegates, seed) => {
       const random = dice(seed);
       const call = await calls.connect({ delegates });
       const story = new Story(call, delegates, random);
       const here = await Device.open(call, 100);
       let devices = [here];
+      let coming: (() => void)[] = [];
+      let before: string[] = [];
       const check = async () => {
+        const what = `seed ${seed}: ${story.log.join(" ")}`;
         const saved = (await call.rows()) as TestRow[];
         for (const device of devices) {
           await device.keepUp();
           const { shown, saved: due } = device.compare(saved);
-          expect(shown, `seed ${seed}: ${story.log.join(" ")}`).toEqual(due);
+          expect(shown, `the saved order on every device, ${what}`).toEqual(due);
         }
+        const still = ids(saved).filter((id) => before.includes(id));
+        expect(still, `no row moves or goes away, ${what}`).toEqual(before);
+        before = ids(saved);
+        for (const row of saved) {
+          const together = row.role !== "user" || story.saidTogether(sentences(row));
+          expect(together, `two sentences are one: ${row.text}, ${what}`).toBe(true);
+        }
+        if (story.unread) expect(await call.unread(), `unread while in doubt, ${what}`).toBe(true);
         return saved;
       };
       for (let step = 0; step < STEPS; ) {
@@ -358,14 +452,17 @@ const HAPPENS = [
         story.log.push(happens);
         await call.idle();
         const saved = await check();
-        expect(await call.unread(), `seed ${seed}: ${story.log.join(" ")}`).toBe(story.unread);
-        // Another device opens the chat, scrolls back, or jumps to an old message and returns.
+        // Another device opens the chat, scrolls back, jumps to an old message or returns, and
+        // what it reads for that can arrive after the next things that happen.
         const other = devices[1];
-        if (!other || random.chance(0.1)) devices = [here, await Device.open(call, 2)];
-        else if (random.chance(0.2)) await other.back(3);
-        else if (random.chance(0.3) && saved.length > 4)
-          await other.jump(2, random.pick(saved).seq!);
-        else if (random.chance(0.3)) await other.forward(2);
+        if (random.chance(0.5)) for (const arrives of coming.splice(0)) arrives();
+        if (!other || random.chance(0.1)) {
+          devices = [here, await Device.open(call, 2)];
+          coming = [];
+        } else if (random.chance(0.6)) {
+          const reason = random.pick(["back", "back", "jump", "refresh"] as const);
+          coming.push(await other.read(3, random.pick(saved)?.seq ?? 0, reason));
+        } else if (random.chance(0.3)) await other.forward(2);
         else if (random.chance(0.4)) other.leave();
       }
       await call.hangUp();
@@ -373,9 +470,10 @@ const HAPPENS = [
       while (devices[1] && (await devices[1].back(3)));
       devices.push(await Device.open(call, 1_000));
       const saved = await check();
-      const what = `seed ${seed}: ${story.log.join(" ")}`;
-      expect(sentences(saved), what).toEqual(story.expected);
-      expect(await call.unread(), what).toBe(story.unread);
+      expect(
+        saved.flatMap(sentences).sort(),
+        `every sentence once, seed ${seed}: ${story.log.join(" ")}`,
+      ).toEqual([...story.expected].sort());
     },
     30_000,
   );

@@ -14,9 +14,11 @@ function call() {
   const [caller, voice] = [line("party"), line("agent")];
   return {
     starts,
-    caller: (text: string, id?: string) => starts.ends(caller(text, id)),
-    voice: (text: string, id?: string) => starts.ends(voice(text, id)),
-    repeats: (text: string, id?: string) => starts.repeats(caller(text, id)),
+    caller: (text: string, id?: string) => starts.ends(caller(text, id)).place,
+    voice: (text: string, id?: string) => starts.ends(voice(text, id)).place,
+    sure: (text: string, id?: string) => starts.ends(caller(text, id)).sure,
+    repeats: (text: string, id?: string, by = caller) => starts.repeats(by(text, id)),
+    byVoice: voice,
     wait: (ms: number) => {
       now += ms;
     },
@@ -82,11 +84,9 @@ describe("where the lines of a call begin", () => {
   });
 
   it("follows the service's own names, in whatever order transcripts come", () => {
-    const { starts, caller, repeats } = call();
+    const { starts, caller } = call();
     for (const id of ["a", "b", "c"]) starts.callerStarts(id);
     expect(caller("Third", "c")).toBe(2);
-    expect(repeats("Third", "c")).toBe(true);
-    expect(repeats("Third", "a")).toBe(false);
     expect(caller("First", "a")).toBe(0);
     // One with no start is new, whatever is still open.
     expect(caller("Fourth", "d")).toBe(3);
@@ -103,6 +103,70 @@ describe("where the lines of a call begin", () => {
     starts.callerStarts();
     starts.voiceSounds();
     expect(voice("As I said.")).toBe(5);
+  });
+
+  it("stays open while later lines are transcribed first", () => {
+    const { starts, caller } = call();
+    starts.callerSays("Count the books");
+    starts.callerSays("Find the pens");
+    starts.callerSays("Go");
+    expect(caller("Go home.")).toBe(2);
+    expect(caller("Find the pens.")).toBe(1);
+    expect(caller("Count the books.")).toBe(0);
+    // Too short to be known for certain, and there is no other line it can be.
+    starts.callerSays("Who");
+    starts.callerSays("Where are they");
+    expect(caller("Where are they?")).toBe(4);
+    expect(caller("Who is it?")).toBe(3);
+  });
+
+  it.each([
+    ["I would like to know if tomorrow", "I would like to know if Friday"],
+    ["Check it", "Do not check it yet"],
+  ])("is a new place for a line much like the one before: %s, %s", (first, second) => {
+    for (const lost of [false, true]) {
+      const { starts, caller } = call();
+      starts.callerStarts();
+      starts.callerSays(first);
+      starts.callerStarts();
+      starts.callerSays(second);
+      expect(caller(`${second}?`)).toBe(1);
+      if (!lost) expect(caller(`${first}?`)).toBe(0);
+    }
+  });
+
+  it("is sure only when the service or the words leave one line it can be", () => {
+    const { starts, sure } = call();
+    starts.callerSays("Count the books");
+    expect(sure("Count the books.")).toBe(true);
+    starts.callerSays("Count the");
+    expect(sure("Count the pens.")).toBe(false);
+    starts.callerStarts();
+    expect(sure("Yes.")).toBe(false);
+    expect(sure("No.")).toBe(false);
+    starts.callerSays("Yes");
+    starts.callerStarts();
+    starts.callerSays("Yes");
+    expect(sure("Yes.")).toBe(false);
+    starts.callerStarts("a");
+    expect(sure("Yes.", "a")).toBe(true);
+    expect(sure("Yes.", "b")).toBe(false);
+  });
+
+  it("is told apart from a transcript reported again, for each speaker and session", () => {
+    const { starts, repeats, caller, byVoice } = call();
+    expect(repeats("Yes.", "a")).toBe(false);
+    expect(repeats("Yes.", "a")).toBe(true);
+    expect(repeats("Yes.", "b")).toBe(false);
+    // Words the service corrects are not lost.
+    expect(repeats("Yes, please.", "a")).toBe(false);
+    expect(repeats("Yes.", "a", byVoice)).toBe(false);
+    expect(repeats("Yes.", "a", byVoice)).toBe(true);
+    expect([repeats("Yes."), repeats("Yes.")]).toEqual([false, false]);
+    starts.reset();
+    starts.callerStarts("a");
+    expect(repeats("Yes.", "a")).toBe(false);
+    expect(caller("Yes.", "a")).toBe(0);
   });
 
   it("is forgotten when the session breaks off", () => {

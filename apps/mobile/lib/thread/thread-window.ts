@@ -7,6 +7,7 @@ import {
   openThreadWindow,
   peerExchangeLines,
   spaceAvailabilityGeneration,
+  threadBesidePage, // SECONDFIRE: call-order
   waitForSpaceChange,
 } from "@secondfire/core";
 import type { Dispatch, RefObject, SetStateAction } from "react";
@@ -152,13 +153,12 @@ export async function applyThreadMessageJump(
   }
   // The live thread may advance while the requested page is still loading.
   const fetched = snapResult.value;
-  const current = jump.snapRef.current;
-  const snap =
-    current &&
-    current.threadId === fetched.threadId &&
-    (current.cursor ?? -1) > (fetched.cursor ?? -1)
-      ? leaveThreadWindow(current, jump.pinnedAroundRef.current?.newerCursor ?? null)
-      : fetched;
+  // SECONDFIRE: call-order
+  const snap = threadBesidePage<MobileMessage, MobileSnapshot>(
+    jump.snapRef.current,
+    fetched,
+    jump.pinnedAroundRef.current?.newerCursor ?? null,
+  );
   if (pageResult.status === "rejected") {
     jump.jumpAnchor.current.release();
     jump.expandedHistoryThread.current = null;

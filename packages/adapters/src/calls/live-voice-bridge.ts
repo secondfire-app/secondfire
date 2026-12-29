@@ -399,7 +399,7 @@ export class LiveVoiceBridge {
         const missed = replayMs ? "replayed" : unheard === undefined ? "nothing" : "to tell";
         log.info("live voice device back", { missed, missedMs, catchUpMs });
         floor.release({ catchUpMs, replayMs });
-        order?.heard.back({ replayMs, unheard }); // SECONDFIRE: call-order
+        order?.heard.back({ replayMs, missedMs }); // SECONDFIRE: call-order
         if (unheard === undefined) return;
         const backAt = Date.now();
         const tell = (lines: string) => model?.instruct(LIVE_VOICE_TOOL_REPLIES.missedWords(lines));
@@ -529,8 +529,7 @@ export class LiveVoiceBridge {
             };
           });
 
-      order =
-        setup && new CallOrder({ ...this.deps, ...setup, actor, callId: params.callId, reply }); // SECONDFIRE: call-order
+      order = setup && new CallOrder({ ...this.deps, ...setup, actor, callId: params.callId }); // SECONDFIRE: call-order
       const persistTranscript = (speaker: "user" | "bot", text: string) => {
         if (!setup) return;
         const trimmed = text.trim();
@@ -625,7 +624,7 @@ export class LiveVoiceBridge {
                       if (denied) return cleanup("Check the chat before continuing this call.");
                       if (closed || !stillTrue()) return;
                       answer(callId, said, true, news.kind, final, text); // SECONDFIRE: call-answer
-                      order?.heard.give(news, said, reply.given); // SECONDFIRE: call-order
+                      order?.heard.give(news); // SECONDFIRE: call-order
                     });
                   },
                   unprompted: !repliesToCaller(news),

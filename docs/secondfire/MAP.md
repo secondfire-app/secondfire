@@ -2272,26 +2272,33 @@ A failed `/api/voice/*` request logs `voice.provider`, `voice.in_call`, `voice.f
 
 A live call's chat reads in the order things were said, on web, desktop and phone: also when the bot answers while the caller is talking, the caller cuts in, writes in the chat, loses the connection, or the call ends halfway.
 
-**The rule.** Every line has one place (`Message.seq`), taken once as it begins and never moved.
+**Always guaranteed**, also when a voice service repeats its events, sends them out of order, leaves some out or gives them no id:
 
-- It begins, for the caller, at the first sign of that sentence: the start of speech or the first recognized word. For the voice, at the first sound let through to the device. An answer or typed text, when it is saved.
-- A sentence is new when its speaker has none open, or when what arrives does not go on with the open one. So a sentence whose transcript never comes leaves its number empty, and a pause inside a sentence changes nothing.
-- A transcript belongs to the start with the same service id. Without ids it belongs to the newest start whose words it goes on with, else to the newest start.
-- The chat is read up to the first message the caller neither wrote, said, saw, nor heard to its end.
+- No line is lost, in the chat or on a screen. A transcript the service reports again under the same id is one line; without an id it is written again. What the voice reads out of an answer is that answer's row, not another; what the caller is kept from hearing (`call-answer`) is not a line.
+- Two sentences the caller said never share a row when a message or an answer came between them.
+- Every device shows the same order, the saved one (`Message.seq`), and no row moves later. A page already on its way when a line is written still ends up with that line.
+- An answer stays unread unless the caller surely heard or saw it.
+
+**As far as possible.** The exact place of a sentence when the service does not name its lines. In doubt the call picks what does least harm: a row too many, or a place slightly off, never a missing or joined one.
+
+**Places.** Every line has one place, taken once as it begins and never moved. It begins, for the caller, at the start of speech or the first recognized word; for the voice, at the first sound let through to the device. An answer or typed text begins when it is saved.
+
+- With ids, a transcript belongs to the start with its id. Ids count within one voice session, because the next one can use them again.
+- Without ids, it belongs to the open start whose recognized words it begins with, or else to the newest. Closing one line leaves the others open while their words can still tell them apart. No likeness is guessed: “if tomorrow” and “if Friday” are two lines.
+- Recognized words that go on with the open line belong to it, also after a pause. Any others begin a new line.
+- Speech without a word for 15 seconds was a noise.
 
 A live voice keeps lines out of the chat until it knows who answers them, while the bot's run and the person's other devices write at any time. So a line is written later, straight at its place. Its message, read positions, run and event are one transaction: a stop halfway leaves an unused number, never a wrong order.
 
-- Lines handed over together share one row, unless a saved message or another line of the call has its place between them. Then each part is a row at its own place. The first is the run's request and the others join the same run before it starts, so it is still one piece of work.
-- The same final transcript with the same service id is taken once. The same words said again are another line.
-- Speech without a word for 15 seconds was a noise.
-- An answer is heard when the voice got it whole, read it out and its sound ended without the caller talking over it, on a device in reach. A cut answer, one with a file or a card, or one shortened for the voice stays unread. So do progress messages the voice did not read.
-- The event of a placed line carries its `seq` and the ids written after it (`placeBefore`, all of them), so an open chat shows it there. A line older than everything loaded comes with its own page. Pages are merged by place, and leaving an old page for the newest ones never skips what lies between.
+- Lines handed over together share a row only when each place is certain, by its id or its exact words, and nothing has its place between them. Otherwise each is a row of its own. The first is the run's request and the others join that run before it starts, so it is still one piece of work.
+- An answer is heard when the voice's own transcript has all its words in their order, with enough sound for them, played to its end on a device in reach without the caller talking over it. One or two words count only as a line of their own. A summary, another sentence such as “One moment”, or a service that only says it read the answer proves nothing.
+- The event of a placed line carries its `seq` and the ids written after it (`placeBefore`, all of them), so an open chat shows it there. The chat keeps lines from before what it has loaded, and adds them with the page around them when that page was read too early to have them. When the chat is read again in place of events it missed, a number missing from a chat with a call may be such a line: scrolling back reads again from there. Ordinary chats have none of this and read nothing more.
 
 **Versions.** No migration and no job change. An older app ignores `placeBefore` and shows the line at the end until it reads the chat again. A newer app against an older server behaves as before. While two server releases run side by side, a call on the older one writes in arrival order, and either one can run the work of a call on the other: the rows that join it are ordinary follow-up messages. Going back to 0.47.0 keeps the numbers already written and leaves unused ones empty; read flags stay as written.
 
-**Limits.** With Gemini Live the order is approximate: it says when speech starts only on an interruption, so the place is taken at the first words it sends, and something written just before them comes first. Words said after the answer is in the chat stay below it, even if the voice has not read it yet. With voices that give no ids, a noise followed within 15 seconds by words with no start of their own places them a little early, and a repeated transcript cannot be told from words said twice. There too, a transcript that comes right after a new start counts as a new sentence if fewer than three words were known before it, since two sentences can begin the same way; lost words said again exactly count as a pause. Voices that call tools can show a request twice, as before.
+**Limits.** With Gemini Live the place is approximate: it says when speech starts only on an interruption, so the place is taken at the first words it sends, and something written just before them comes first. The same holds for any sentence whose start is not reported. Without ids, three or more words said again exactly, or a sentence that begins with all the words of one still open, count as the same line after a pause. An answer the voice puts in other words stays unread though the caller heard it. Voices that call tools do not mark what they read: the first line after an answer is its reading if it has one of its words, and else a row of its own. Words said after the answer is in the chat stay below it, even if the voice has not read it yet. Words held in memory are lost if the server stops before they are written. Voices that call tools can show a request twice, as before.
 
-**Tests.** `pnpm exec vitest run packages/adapters/src/calls/secondfire-call-starts.test.ts packages/adapters/src/calls/secondfire-call-heard.test.ts packages/core/src/threads/secondfire-call-order.test.ts`. With the [disposable database](LOCAL-DATABASE.md), `VERIFY_DATABASE=1 pnpm exec vitest run --maxWorkers=1 packages/adapters/src/calls/secondfire-call-order.postgres.test.ts packages/adapters/src/calls/secondfire-call-order-random.postgres.test.ts`. The second makes up 40 calls from fixed seeds in about a minute and compares the saved order, the order on several devices and the unread mark with the rule. A failure names its seed and steps.
+**Tests.** `pnpm exec vitest run packages/adapters/src/calls/secondfire-call-starts.test.ts packages/adapters/src/calls/secondfire-call-heard.test.ts packages/core/src/threads/secondfire-call-order.test.ts packages/core/src/threads/secondfire-late-lines-random.test.ts`. With the [disposable database](LOCAL-DATABASE.md), `VERIFY_DATABASE=1 pnpm exec vitest run --maxWorkers=1 packages/adapters/src/calls/secondfire-call-order.postgres.test.ts packages/adapters/src/calls/secondfire-call-order-random.postgres.test.ts`. The second makes up 40 calls from fixed seeds in about a minute, with sentences that begin alike, transcripts in any order or twice, ids used again and pages on their way, and checks only the four guarantees. A failure names its seed and steps. `secondfire-late-lines-random.test.ts` does the same for the open chat alone, 1,000 times in a second or two. `secondfire-late-line.test.tsx` checks the page on its way in the phone's and the web app's own code. A change to the shared chat pages or events runs these and the other history and jump tests of both, though it touches neither app: `node --test scripts/checks/secondfire-unit-test-targets.test.mjs`.
 
 ### Secondfire files
 
@@ -2300,13 +2307,18 @@ A live voice keeps lines out of the chat until it knows who answers them, while 
 - `packages/adapters/src/calls/secondfire-call-starts.ts` — Where each line begins: the rule.
 - `packages/adapters/src/calls/secondfire-call-starts.test.ts`
 - `packages/adapters/src/calls/secondfire-call-order.ts` — Takes the places and writes the lines there.
-- `packages/adapters/src/calls/secondfire-call-heard.ts` — Which answers were heard to the end.
+- `packages/adapters/src/calls/secondfire-call-heard.ts` — Which answers were surely heard.
 - `packages/adapters/src/calls/secondfire-call-heard.test.ts`
 - `packages/adapters/src/calls/secondfire-call-order.postgres.test.ts`
-- `packages/adapters/src/calls/secondfire-call-order-random.postgres.test.ts` — Made-up calls against the rule.
+- `packages/adapters/src/calls/secondfire-call-order-random.postgres.test.ts` — Made-up calls against the four guarantees.
 - `packages/adapters/src/calls/secondfire-call-order.test-support.ts` — A live call on a database with a voice the test controls.
 - `packages/core/src/threads/secondfire-call-order.ts` — Places a line in an open chat and orders merged pages.
 - `packages/core/src/threads/secondfire-call-order.test.ts`
+- `packages/core/src/threads/secondfire-late-lines-random.test.ts` — Pages, jumps and late lines in any order.
+- `packages/core/src/threads/secondfire-thread-jump.ts` — The chat an old page is opened beside.
+- `apps/mobile/lib/thread/secondfire-late-line.test.tsx` and `apps/web/src/pages/shell/chat/secondfire-late-line.test.tsx`
+- `scripts/secondfire/checks/unit-test-targets.mjs` — Which unit tests a pull request runs.
+- `scripts/checks/secondfire-unit-test-targets.test.mjs`
 
 ### Upstream hooks
 
@@ -2317,7 +2329,8 @@ A live voice keeps lines out of the chat until it knows who answers them, while 
 - `packages/db/src/threads/events.ts` puts the place in a sent message's event and adds the other rows of the request.
 - `packages/db/src/index.ts` exports these functions.
 - `packages/core/src/threads/thread-snapshot-events.ts` shows a late line at its place.
-- `packages/core/src/messages/message-pages.ts` merges pages with `orderBySeq` and remembers where the newest page starts while an old one is open.
+- `packages/core/src/messages/message-pages.ts` merges pages with `orderBySeq`, brings the kept late lines in with their page, and remembers where the newest page starts while an old one is open.
+- `packages/core/src/index.ts` exports `threadBesidePage`. `apps/mobile/lib/thread/thread-window.ts` and `apps/web/src/pages/shell/chat/use-message-jump.ts` jump with it; `use-message-jump.test.tsx` there gives it the chat on screen.
 
 ## `live-speed` — Prepared waits and live answer timing
 

@@ -1,14 +1,17 @@
 import type { RealtimeVoiceEvent } from "@secondfire/adapter-kit";
 import { UNENDED_SPEECH_MS } from "./live-voice-floor.js";
-import { continuesLine, spokenWords } from "./secondfire-spoken-words.js";
+import { spokenWords } from "./secondfire-spoken-words.js";
 
 type Transcript = Extract<RealtimeVoiceEvent, { type: "transcript" }>;
 
-/** So many words in common are no coincidence. */
-const SURE_WORDS = 3;
+/** Where a line goes. `sure`: the place is its own, by the service's name for it or its words. */
+interface LinePlace<Place> {
+  place: Place;
+  sure: boolean;
+}
 
-const goesFurther = (words: string[], before: string[]) =>
-  words.length > before.length || words.at(-1)!.length > before.at(-1)!.length;
+/** So many words at the start of a line are enough to know it again. */
+const KNOWN_WORDS = 3;
 
 interface Start<Place> {
   place: Place;
@@ -17,23 +20,31 @@ interface Start<Place> {
   /** The caller: the words recognized so far. */
   said: string[];
   /** The caller: something was recognized, so it is not just a noise. */
-  words: boolean;
+  spoke: boolean;
+  /** The caller: a later line was transcribed before this one. */
+  passed: boolean;
   /** The voice: the caller talked over it. */
   cut: boolean;
   at: number;
 }
 
+const letters = (words: string[]) => words.join("");
+const same = (one: string[], other: string[]) => letters(one) === letters(other);
+/** A service adds words to a line as it hears them; the last one may still be cut short. */
+const grows = (from: string[], to: string[]) => letters(to).startsWith(letters(from));
+
 /**
  * Where each line of a call began. A line takes its place once, at the first sign of it: for the
  * caller the start of their speech or the first recognized word, for the voice the first sound let
- * through. A new line begins when its speaker has none open, or when what arrives does not go on
- * with the open one. So a line whose transcript never comes leaves its place empty.
+ * through. A transcript takes the start with its id. Without one it takes the start whose words it
+ * begins with, or else the newest, and is `sure` only of one with exactly its words. The starts of
+ * other lines stay open for as long as they can be known again.
  */
 export class CallStarts<Place> {
   private caller: Start<Place>[] = [];
   private voice: Start<Place>[] = [];
-  /** The transcripts that came, by the service's name for the line. */
-  private readonly ended = new Map<string, string>();
+  /** The transcripts of this session, by speaker and the service's name for the line. */
+  private readonly transcribed = new Map<string, string[]>();
 
   constructor(
     private readonly next: () => Place,
@@ -42,47 +53,44 @@ export class CallStarts<Place> {
 
   /** The places of what is being said now. */
   get open(): Place[] {
-    return [...this.caller, ...this.voice].map(({ place }) => place);
+    const caller = this.caller.filter((line) => line.id || line.spoke);
+    return [...caller, ...this.voice].map(({ place }) => place);
   }
 
   callerStarts(id?: string): void {
     for (const line of this.voice) line.cut = true;
-    if (id && (this.ended.has(id) || this.caller.some((line) => line.id === id))) return;
-    // A start that gave no word before the next one was a noise.
-    if (!id) this.caller = this.caller.filter((line) => line.id || line.words);
+    if (id && (this.transcribed.has(`party ${id}`) || this.caller.some((line) => line.id === id)))
+      return;
+    this.dropNoise();
     this.caller.push(this.begin(id));
   }
 
   /** Words are recognized; `caption`: the line so far. */
-  callerSays(caption?: string): void {
-    const said = spokenWords(caption ?? "");
-    const last = this.caller.at(-1);
-    if (last?.id) {
-      last.words = true;
+  callerSays(caption = ""): void {
+    const said = spokenWords(caption);
+    const current = this.caller.filter((line) => !line.passed);
+    const last = current.at(-1);
+    if (last && (last.id || (last.spoke && (!said.length || grows(last.said, said))))) {
+      last.spoke = true;
+      if (said.length) last.said = said;
       return;
     }
-    // After another start, the line before it goes on only with more words, or with enough of them.
-    const known = this.caller.findLast(
-      (line) =>
-        continuesLine(said, line.said) &&
-        (line === last || line.said.length >= SURE_WORDS || goesFurther(said, line.said)),
-    );
-    if (known) {
-      // They only paused: the start in between was of the same line.
-      this.caller = this.caller.slice(0, this.caller.indexOf(known) + 1);
-      known.said = said;
-      return;
+    const before = last?.spoke ? undefined : current.findLast((line) => line.spoke);
+    let line = last && !last.spoke && this.recent(last) ? last : undefined;
+    // The same line with more words, or enough of them: the start in between was only a pause.
+    if (
+      before?.said.length &&
+      grows(before.said, said) &&
+      (said.length >= KNOWN_WORDS || !same(before.said, said))
+    )
+      line = before;
+    if (line !== last) this.dropNoise();
+    if (!line) {
+      line = this.begin();
+      this.caller.push(line);
     }
-    const goesOn = last?.words ? !said.length || !last.said.length : this.awaitsWords(last);
-    const line = goesOn && last ? last : this.begin();
-    if (line !== last) this.caller.push(line);
-    line.words = true;
-    if (said.length) line.said = said;
-  }
-
-  /** Speech with no word for this long was a noise. */
-  private awaitsWords(line: Start<Place> | undefined): boolean {
-    return !!line && this.now() - line.at < UNENDED_SPEECH_MS;
+    line.spoke = true;
+    line.said = said;
   }
 
   voiceSounds(id?: string): void {
@@ -92,59 +100,79 @@ export class CallStarts<Place> {
     this.voice.push(this.begin(id));
   }
 
-  /** The same transcript of the caller once more, not the same words said again. */
+  /** The service reports a transcript once more, which is not the same words said again. */
   repeats(event: RealtimeVoiceEvent): boolean {
-    if (event.type !== "transcript" || event.speaker !== "party" || !event.itemId) return false;
-    return this.ended.get(event.itemId) === event.text;
+    if (event.type !== "transcript" || !event.itemId) return false;
+    const name = `${event.speaker} ${event.itemId}`;
+    const texts = this.transcribed.get(name) ?? [];
+    if (texts.includes(event.text)) return true;
+    this.transcribed.set(name, [...texts, event.text]);
+    return false;
   }
 
-  /** The line is transcribed: gives its place. */
-  ends({ speaker, text, itemId }: Transcript): Place {
-    return (speaker === "party" ? this.callerEnds(text, itemId) : this.voiceEnds(itemId)).place;
+  /** The line is transcribed. */
+  ends({ speaker, text, itemId }: Transcript): LinePlace<Place> {
+    return speaker === "party"
+      ? this.callerEnds(spokenWords(text), itemId)
+      : this.voiceEnds(itemId);
   }
 
-  /** The session broke off: what was being said gets no transcript any more. */
+  /** The session broke off. Another one names its lines afresh and does not transcribe these. */
   reset(): void {
     this.caller = [];
     this.voice = [];
+    this.transcribed.clear();
   }
 
-  private callerEnds(text: string, id?: string): Start<Place> {
-    const own = id ? this.caller.find((line) => line.id === id) : undefined;
-    if (id) this.ended.set(id, text);
-    if (own) {
-      this.caller = this.caller.filter((line) => line !== own);
-      return own;
-    }
+  private callerEnds(said: string[], id?: string): LinePlace<Place> {
+    const line = id ? this.caller.find((start) => start.id === id) : this.likeliest(said);
+    if (!line) return { place: this.next(), sure: false };
+    const twins = this.caller.filter((start) => !start.id && same(start.said, said));
+    const at = this.caller.indexOf(line);
+    this.caller = this.caller.filter((start, i) => {
+      if (start.id || i > at) return start !== line;
+      start.passed = true;
+      return i < at && start.said.length > 0;
+    });
+    const sure = !!id || (said.length > 0 && twins.length === 1 && twins[0] === line);
+    return { place: line.place, sure };
+  }
+
+  private likeliest(said: string[]): Start<Place> | undefined {
     const nameless = this.caller.filter((line) => !line.id);
-    const said = spokenWords(text);
-    const last = nameless.at(-1);
-    // A start with no words came after it: a noise, or a new line. A few words can begin both.
-    const known = nameless.findLast(
-      ({ said: before }) =>
-        continuesLine(said, before) &&
-        (said.length === before.length || before.length >= SURE_WORDS),
+    const begun = nameless
+      .filter((line) => line.said.length && grows(line.said, said))
+      .sort((a, b) => letters(a.said).length - letters(b.said).length);
+    return (
+      begun.findLast((line) => line.said.length >= KNOWN_WORDS || same(line.said, said)) ??
+      nameless.findLast((line) => !line.passed && (line.spoke || this.recent(line))) ??
+      begun.at(-1)
     );
-    // A final transcript can differ from the words first recognized; then it is the newest line.
-    const line = known ?? (last?.words || this.awaitsWords(last) ? last : undefined);
-    const passed = line ? nameless.slice(0, nameless.indexOf(line) + 1) : nameless;
-    this.caller = this.caller.filter((one) => !passed.includes(one));
-    return line ?? this.begin();
   }
 
-  private voiceEnds(id?: string): Start<Place> {
+  private voiceEnds(id?: string): LinePlace<Place> {
     const own = id ? this.voice.findLast((line) => line.id === id) : undefined;
     if (own) {
       this.voice = this.voice.filter((line) => line !== own);
-      return own;
+      return { place: own.place, sure: true };
     }
     const nameless = id ? this.voice.filter((line) => !line.id) : this.voice;
-    const line = nameless.find(({ cut }) => !cut) ?? nameless.at(-1) ?? this.begin();
+    const line = nameless.find(({ cut }) => !cut) ?? nameless.at(-1);
     this.voice = this.voice.filter((one) => !nameless.includes(one));
-    return line;
+    return { place: line ? line.place : this.next(), sure: false };
+  }
+
+  /** A start with neither a name nor a word before the next sign of speech was a noise. */
+  private dropNoise(): void {
+    this.caller = this.caller.filter((line) => line.id || line.spoke);
+  }
+
+  private recent(line: Start<Place>): boolean {
+    return this.now() - line.at < UNENDED_SPEECH_MS;
   }
 
   private begin(id?: string): Start<Place> {
-    return { place: this.next(), id, said: [], words: false, cut: false, at: this.now() };
+    const line = { id, said: [], spoke: false, passed: false, cut: false };
+    return { place: this.next(), ...line, at: this.now() };
   }
 }

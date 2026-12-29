@@ -21,12 +21,19 @@ interface Line {
   speaker: Speaker;
   text: string;
   place: Place;
+  /** Its place is its own, not only the likeliest one. */
+  sure: boolean;
 }
 
 /** Lines that are written together, and the places of the call's words that are not written yet. */
 interface Taken {
   lines: Line[];
   others: Place[];
+}
+
+interface SpokenRow {
+  text: string;
+  place?: number;
 }
 
 interface CallChat {
@@ -36,8 +43,6 @@ interface CallChat {
   callId: string;
   threadId: string;
   bot: { id: string };
-  /** `readOut`: the text that the voice's last line was, of those it had been given. */
-  reply?: { readOut?: object };
 }
 
 const plain = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -103,13 +108,12 @@ export class CallOrder {
       this.heard.sound(event.payload);
     }
     if (event.type !== "transcript") return;
-    const place = this.starts.ends(event);
+    const line = this.starts.ends(event);
     const speaker = event.speaker === "party" ? "user" : "bot";
+    if (speaker === "bot") this.heard.says(event.text);
     // What reads out an answer is already in the chat.
     if (speaker === "user" || !event.relayed)
-      this.lines.push({ speaker, text: event.text.trim(), place });
-    const { readOut } = this.chat.reply ?? {};
-    if (speaker === "bot" && readOut) this.heard.readOut(readOut);
+      this.lines.push({ speaker, text: event.text.trim(), ...line });
   }
 
   /** Words of the caller are recognized; `caption`: all of the line so far. */
@@ -181,35 +185,43 @@ export class CallOrder {
     };
   }
 
-  /** Lines said in a row share one row of the chat, unless something has its place in between. */
-  private async rows(
-    text: string,
-    { lines, others }: Taken,
-  ): Promise<{ text: string; place?: number }[]> {
-    const placed = await Promise.all(
-      lines.map(async (line) => ({ text: line.text, place: await line.place })),
+  /**
+   * Lines said in a row share one row of the chat, unless something has its place in between. In
+   * doubt they do not: a row too many hides nothing, and two sentences made one do.
+   */
+  private async rows(text: string, { lines, others }: Taken): Promise<SpokenRow[]> {
+    if (!lines.length) return [{ text }];
+    const known = await Promise.all(
+      lines.map(async ({ text, place, sure }) => ({ text, place: await place, sure })),
     );
-    const places = placed.flatMap(({ place }) => place ?? []);
-    if (placed.length < 2 || places.length < placed.length) return [{ text, place: places[0] }];
-    const [from, to] = [Math.min(...places), Math.max(...places)];
-    const between = (await Promise.all(others)).flatMap((place) => place ?? []);
+    const last = Number.POSITIVE_INFINITY;
+    const places = (await Promise.all(others)).flatMap((place) => place ?? []);
+    const between = [...(await this.saved(known)), ...places];
+    const rows: (SpokenRow & { end: number; sure: boolean })[] = [];
+    for (const line of known.sort((a, b) => (a.place ?? last) - (b.place ?? last))) {
+      const { place = last } = line;
+      const row = rows.at(-1);
+      const apart = between.some((seq) => row && seq > row.end && seq < place);
+      if (row?.sure && line.sure && place < last && !apart) {
+        row.text += ` ${line.text}`;
+        row.end = place;
+      } else rows.push({ ...line, end: place });
+    }
+    return rows.map(({ text, place }) => ({ text, place }));
+  }
+
+  /** The places of the messages among these lines. */
+  private async saved(lines: SpokenRow[]): Promise<number[]> {
+    const places = lines.flatMap(({ place }) => place ?? []);
+    if (places.length < 2) return [];
     const { prisma, actor, threadId } = this.chat;
-    const saved = await runAsTenant(actor, () =>
+    const messages = await runAsTenant(actor, () =>
       prisma.message.findMany({
-        where: { threadId, seq: { gt: from, lt: to } },
+        where: { threadId, seq: { gt: Math.min(...places), lt: Math.max(...places) } },
         select: { seq: true },
       }),
     );
-    between.push(...saved.map(({ seq }) => seq));
-    const rows: { text: string; place: number; end: number }[] = [];
-    for (const { text, place = from } of placed.sort((a, b) => a.place! - b.place!)) {
-      const row = rows.at(-1);
-      if (row && !between.some((seq) => seq > row.end && seq < place)) {
-        row.text += ` ${text}`;
-        row.end = place;
-      } else rows.push({ text, place, end: place });
-    }
-    return rows;
+    return messages.map(({ seq }) => seq);
   }
 
   /** Lists of chats show which are unread. */

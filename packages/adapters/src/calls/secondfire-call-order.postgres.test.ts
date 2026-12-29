@@ -138,7 +138,7 @@ async function then(call: TestCall, happens: () => void) {
     call.voice.hear("Sì.", "b");
     call.voice.hear("Sì.", "c");
     await then(call, () => call.voice.handOver("yes"));
-    expect(await call.chat()).toEqual(["user: Conta i libri?", "user: Sì. Sì."]);
+    expect(await call.chat()).toEqual(["user: Conta i libri?", "user: Sì.", "user: Sì."]);
     await call.hangUp();
   });
 
@@ -160,13 +160,102 @@ async function then(call: TestCall, happens: () => void) {
     await call.answer("Ne hai due.");
     expect(await call.unread()).toBe(true);
     expect(call.voice.toolResults.some(({ respond }) => respond)).toBe(true);
-    call.voice.sound();
+    call.voice.sound(300);
     await then(call, () => call.voice.say("Ne hai due.", delegates));
+    await new Promise((resolve) => setTimeout(resolve, 400));
     await then(call, () => call.voice.start("b"));
     expect(await call.unread()).toBe(false);
     call.voice.hear("Grazie mille.", "b");
     await call.hangUp();
     expect(await call.unread()).toBe(false);
+  });
+
+  it.each([true, false])(
+    "leaves an answer unread when only another line was heard (delegates: %s)",
+    async (delegates) => {
+      const call = await connect({ delegates });
+      call.voice.hear("Quanti libri?", "a");
+      if (delegates) call.voice.handOver("count");
+      else call.voice.ask("count", "Quanti libri?");
+      await call.idle();
+      await call.answer("Ci sono sette libri rossi.");
+      call.voice.sound(250);
+      await then(call, () => call.voice.say("Un attimo.", delegates));
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      await call.hangUp();
+      expect(await call.unread()).toBe(true);
+    },
+  );
+
+  it("keeps two sentences around a message in two rows when the later one ends first", async () => {
+    const call = await connect();
+    await then(call, () => call.voice.words("Conta i libri"));
+    await call.type("Scritto");
+    await then(call, () => call.voice.words("Cerca le penne"));
+    call.voice.hear("Cerca le penne.");
+    call.voice.hear("Conta i libri.");
+    await then(call, () => call.voice.handOver("both"));
+    await call.hangUp();
+    expect(await call.chat()).toEqual([
+      "user: Conta i libri.",
+      "user: Scritto",
+      "user: Cerca le penne.",
+    ]);
+  });
+
+  it("keeps two sentences that begin alike around a message in two rows", async () => {
+    const call = await connect();
+    await then(call, () => call.voice.words("Vorrei sapere se domani"));
+    await call.type("Scritto");
+    await then(call, () => call.voice.start());
+    await then(call, () => call.voice.words("Vorrei sapere se venerdì"));
+    call.voice.hear("Vorrei sapere se domani è aperto.");
+    call.voice.hear("Vorrei sapere se venerdì è aperto.");
+    await then(call, () => call.voice.handOver("both"));
+    await call.hangUp();
+    expect(await call.chat()).toEqual([
+      "user: Vorrei sapere se domani è aperto.",
+      "user: Scritto",
+      "user: Vorrei sapere se venerdì è aperto.",
+    ]);
+  });
+
+  it("writes sentences it cannot place for certain in rows of their own", async () => {
+    const call = await connect();
+    // The service reports no start for the first, so the message may have come after it.
+    await call.type("Scritto");
+    call.voice.hear("Conta i libri.");
+    call.voice.hear("Cerca le penne.");
+    await then(call, () => call.voice.handOver("both"));
+    await call.hangUp();
+    expect(await call.chat()).toEqual([
+      "user: Scritto",
+      "user: Conta i libri.",
+      "user: Cerca le penne.",
+    ]);
+  });
+
+  it("writes a line of the voice once however often its transcript comes", async () => {
+    const call = await connect({ delegates: false });
+    call.voice.sound(20, "a");
+    call.voice.say("Buongiorno.", false, "a");
+    await then(call, () => call.voice.say("Buongiorno.", false, "a"));
+    call.voice.sound(20, "b");
+    await then(call, () => call.voice.say("Buongiorno.", false, "b"));
+    await call.hangUp();
+    expect(await call.chat()).toEqual(["bot: Buongiorno.", "bot: Buongiorno."]);
+  });
+
+  it("keeps the words of a new session that names its lines like the last one", async () => {
+    const call = await connect({ delegates: false });
+    call.voice.start("a");
+    await then(call, () => call.voice.hear("Sì.", "a"));
+    await call.renew();
+    await then(call, () => call.voice.start("a"));
+    await call.type("Scritto");
+    call.voice.hear("Sì.", "a");
+    await call.hangUp();
+    expect(await call.chat()).toEqual(["user: Sì. Sì.", "user: Scritto"]);
   });
 
   it("leaves an answer unread when the caller cuts it off", async () => {

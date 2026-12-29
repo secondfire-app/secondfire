@@ -10,14 +10,19 @@ import type { LiveVoiceNews } from "./live-voice-news.js";
 import { repeatsLiveModel } from "./live-voice-news.js";
 import { LastWords } from "./secondfire-call-last-words.js";
 import type { LivePace } from "./secondfire-live-pace.js";
-import { leftToRead, onlyAsks, reads, saysLine, spokenWords } from "./secondfire-spoken-words.js";
+import {
+  leftToRead,
+  mayTell,
+  onlyAsks,
+  reads,
+  saysLine,
+  spokenWords,
+} from "./secondfire-spoken-words.js";
 
 /** The model already said something of its own to these words. */
 const CUE_AFTER_REPLY_MS = 5_000;
 /** The muted voice counts as talking for this long after its last sound. */
 const MUTED_TAIL_MS = 1_500;
-/** An answer is read out when no more than this part of its words is missing. */
-const UNREAD_MAX = 0.25;
 /** Base64 of about 15 seconds. The server's lines and a short question are well below it. */
 const HELD_CHARS_MAX = 1_000_000;
 
@@ -78,11 +83,9 @@ class CallAnswer {
   /** The model is about to read what it was given, or reads it now. */
   private reading = false;
   /** What is left of the last thing it was given to read, to know it after an interruption. */
-  given = { words: [] as string[], read: true };
+  private given = { words: [] as string[], read: true };
   /** An answer waits for its turn to be said, so no line comes before it. */
   private answerReady = false;
-  /** The voice's last line was this, to its end. */
-  readOut?: object;
   private asked: CallLine | undefined;
   private cued = false;
   private cueTimer: ReturnType<typeof setTimeout> | undefined;
@@ -168,7 +171,6 @@ class CallAnswer {
     event: Extract<RealtimeVoiceEvent, { type: "transcript" }>,
     marks: boolean,
   ): RealtimeVoiceEvent[] {
-    this.readOut = undefined;
     const line = this.lineIn(spokenWords(event.text));
     if (line) {
       this.cued = true;
@@ -178,19 +180,22 @@ class CallAnswer {
       return this.pass({ ...event, relayed: line === "wait" });
     }
     const { given } = this;
+    const due = this.reading && !marks && !given.read;
+    // “One moment” before the answer is a line of its own.
+    const own = due && !event.relayed && !mayTell(event.text, given.words);
     const result =
-      reads(event.text, given.words) ||
-      (!given.read && (event.relayed || (this.reading && !marks)));
+      reads(event.text, given.words) || (!given.read && (event.relayed || (due && !own)));
     if (result && (!given.read || this.waiting)) {
       given.read = true;
-      const left = leftToRead(event.text, given.words);
-      // It can put an answer in its own words, unless only the text tells what it is reading.
-      if (event.relayed || this.reading || left.length <= given.words.length * UNREAD_MAX)
-        this.readOut = given;
-      given.words = left;
+      given.words = leftToRead(event.text, given.words);
       this.reading = false;
       // A tool-based model does not mark report transcripts. The bot already wrote the result.
       return this.pass(marks ? event : { ...event, relayed: true });
+    }
+    if (own) {
+      // It was let through already, and the reading is still to come.
+      this.reading = !this.pending.size;
+      return this.pass(event);
     }
     if (!this.pending.size) return this.pass(event);
     if (this.callerSpoke && onlyAsks(event.text)) {

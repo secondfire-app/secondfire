@@ -36,29 +36,14 @@ export function reads(text: string, given: string[]): boolean {
   return words.length > 0 && words.filter((word) => known.has(word)).length / words.length >= 0.75;
 }
 
+/** Whether a spoken line can be those words told in another way: it has at least one of them. */
+export function mayTell(text: string, given: string[]): boolean {
+  return !given.length || spokenWords(text).some((word) => given.includes(word));
+}
+
 /** What is left to read after this line. Reading goes in order. */
 export function leftToRead(text: string, given: string[]): string[] {
   let next = 0;
   for (const word of spokenWords(text)) next = given.indexOf(word, next) + 1 || next;
   return given.slice(next);
-}
-
-/** Recognition can drop or change a word of the line so far, and end it in the middle of one. */
-const CONTINUES_MIN = 0.75;
-const WORDS_MOVED_MAX = 2;
-
-/** Whether `words` are the line that began with `start`, now with as many words or more. */
-export function continuesLine(words: string[], start: string[]): boolean {
-  if (!start.length || words.length < start.length) return false;
-  let next = 0;
-  let kept = 0;
-  for (const [i, word] of start.entries()) {
-    const same = (other: string) =>
-      other === word || (i === start.length - 1 && other.startsWith(word));
-    const found = words.slice(next, next + WORDS_MOVED_MAX + 1).findIndex(same);
-    if (found < 0) continue;
-    kept += 1;
-    next += found + 1;
-  }
-  return kept / start.length >= CONTINUES_MIN;
 }
