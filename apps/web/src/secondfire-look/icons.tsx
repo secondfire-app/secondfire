@@ -39,10 +39,8 @@ export function Icon({
 
 export function AppMark({ name }: { name: AppMarkName }) {
   return (
-    <span className="look-app" aria-hidden="true">
-      <svg viewBox="0 0 16 16" width="100%" height="100%" focusable="false">
-        {appMarks[name].map(draw)}
-      </svg>
-    </span>
+    <svg viewBox="0 0 16 16" width="100%" height="100%" aria-hidden="true" focusable="false">
+      {appMarks[name].map(draw)}
+    </svg>
   );
 }

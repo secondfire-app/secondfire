@@ -188,7 +188,12 @@ export function MailFiles({ mail, card }: { mail: HomeMail; card: DashboardCardI
           <div inert>
             <Document source={first.preview} name={first.name} small />
           </div>
-          <button type="button" aria-label={label(first.name)} onClick={() => select(0)} />
+          <button
+            type="button"
+            aria-label={label(first.name)}
+            title={label(first.name)}
+            onClick={() => select(0)}
+          />
         </div>
       ) : null}
       {selected !== null && current?.previewable ? (

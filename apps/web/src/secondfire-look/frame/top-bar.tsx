@@ -42,6 +42,7 @@ export function TopBar({
         type="button"
         className="look-search app-no-drag"
         aria-label={t`Search or write to a bot`}
+        title={t`Search or write to a bot`}
         aria-keyshortcuts={apple ? "Meta+K" : "Control+K"}
         onClick={openSearch}
       >

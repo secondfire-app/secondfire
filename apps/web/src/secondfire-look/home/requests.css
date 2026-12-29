@@ -89,6 +89,12 @@
     box-shadow: 0 0 0 2px var(--look-tile);
   }
 
+  .look-app > :is(img, div) {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+  }
+
   [data-theme="light"] .look-app {
     box-shadow:
       0 0 0 1px rgb(24 24 34 / 12%),

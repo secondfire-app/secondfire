@@ -41,6 +41,7 @@ export function HomeDialog({
             type="button"
             className="look-dialog-close"
             aria-label={t`Close`}
+            title={t`Close`}
             onClick={onClose}
           >
             <Icon name="close" />

@@ -42,6 +42,7 @@ export function OtherJobs({ bot, userId }: { bot: Bot; userId: string }) {
         <button
           type="button"
           aria-label={t`Hide these suggestions`}
+          title={t`Hide these suggestions`}
           onClick={() => {
             setHidden(true);
             writeFlag(key, true);
