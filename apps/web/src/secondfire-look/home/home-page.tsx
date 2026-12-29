@@ -1,13 +1,16 @@
 import "./home.css";
 import "../look-button.css";
-import type { DayLane } from "@secondfire/core/secondfire-home";
-import { homeDay } from "@secondfire/core/secondfire-home";
+import { Trans } from "@lingui/react/macro";
+import type { DayLane, HomeTile } from "@secondfire/core/secondfire-home";
+import { homeDay, orderedTiles, showAllTiles } from "@secondfire/core/secondfire-home";
 import { cardInDay, jobTitle } from "@secondfire/i18n/secondfire-home";
-import { useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { useMinute } from "../clock";
 import { ANY_CHAT_PATH } from "../look-address";
 import { useWindowSpaceId } from "../look-reads";
+import { TileChooser } from "../tiles/tile-chooser";
+import { useTilePreferences } from "../tiles/tile-preferences";
 import { ComputerTile, computerActivity } from "./computer-tile";
 import { DayBones, DayTile, lanesIn } from "./day-tile";
 import { FewBots, NoBots } from "./few-bots";
@@ -17,7 +20,7 @@ import type { HomeListName } from "./home-lists";
 import { HomeListDialog } from "./home-lists";
 import { NeedsYouTile } from "./needs-you-tile";
 import type { Layout } from "./parts";
-import { layoutOf, NotFresh } from "./parts";
+import { Bones, layoutOf, NotFresh } from "./parts";
 import type { HomeModel } from "./use-home";
 import { useHome } from "./use-home";
 import type { Room } from "./use-room";
@@ -135,19 +138,61 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
   );
   const others = Number(working) + Number(finished) + Number(automations);
   const sideBySide = layout === "wide" || layout === "full" || layout === "snug";
-  const computers =
+  const canShowComputer =
     home.needs !== null &&
-    ((layout === "wide" && others === 3) || computerActivity(home).count > 0) &&
     !readings.working.missing &&
     !readings.working.old &&
     jobs.working.every(({ run }) => !!run.home);
-  const tiles = others + Number(computers);
+
   const dayKnown = [
     ...(cardPage ? [readings.needs] : []),
     readings.working,
     readings.finished,
     readings.automations,
   ].every(({ missing }) => missing !== "waiting");
+  const { settings, save, waiting } = useTilePreferences();
+  const customize = useRef<HTMLButtonElement>(null);
+  const [changing, setChanging] = useState(false);
+  const filled = {
+    working,
+    finished,
+    automations,
+    computers: canShowComputer && computerActivity(home).count > 0,
+    day: !dayKnown || day.length > 0,
+  };
+  const enabled = (tile: HomeTile) => !waiting && settings.show?.[tile] !== false;
+  const order = orderedTiles(settings).filter((id) => id !== "computers" || canShowComputer);
+  const shown = order.filter(
+    (id) =>
+      enabled(id) && (filled[id] || (id === "computers" && layout === "wide" && others === 3)),
+  );
+  const tiles = shown.length;
+  const showDay = enabled("day") && filled.day;
+  const restore =
+    !cardPage &&
+    !tiles &&
+    !showDay &&
+    !waiting &&
+    save &&
+    [...order, "day" as const].some((id) => !enabled(id));
+  const content = {
+    working: <WorkingTile home={home} now={now} onAll={() => onList("working")} />,
+    finished: <FinishedTile home={home} now={now} onAll={() => onList("finished")} />,
+    automations: (
+      <AutomationsTile
+        home={home}
+        now={now}
+        wide={
+          shown.at(-1) === "automations" &&
+          ((tiles === 3 && sideBySide) ||
+            (tiles === 4 && layout === "wide") ||
+            (tiles === 1 && sideBySide))
+        }
+        onAll={() => onList("automations")}
+      />
+    ),
+    computers: <ComputerTile home={home} onAll={() => onList("computers")} />,
+  };
   return (
     <>
       <HomeHead
@@ -155,10 +200,49 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
         now={now}
         onList={onList}
         onFailed={cardPage ? null : () => onList("failed")}
-      />
+      >
+        {save && roster ? (
+          <TileChooser
+            settings={settings}
+            save={(next) => {
+              // Save on the press. A page transition would cover the chooser until its last frame.
+              save(next);
+              if (next.show !== settings.show) setChanging(true);
+            }}
+            order={order}
+            buttonRef={customize}
+            filled={filled}
+            requests={cardPage}
+          />
+        ) : null}
+      </HomeHead>
+      {restore ? (
+        <div className="look-restore-tiles">
+          <p>
+            <Trans>All tiles are hidden.</Trans>
+          </p>
+          <button
+            type="button"
+            className="look-button"
+            data-tone="page"
+            onClick={() => {
+              save(showAllTiles(settings));
+              customize.current?.focus();
+            }}
+          >
+            <Trans>Show tiles</Trans>
+          </button>
+        </div>
+      ) : null}
       <div
         className="look-grid"
+        aria-busy={waiting || undefined}
+        data-changing={changing ? "" : undefined}
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget) setChanging(false);
+        }}
         data-tiles={tiles}
+        data-day-hidden={filled.day && !waiting && !enabled("day") ? "" : undefined}
         data-alone={cardPage ? undefined : ""}
         // How many bots there are decides the page, so its frame waits for them a moment.
         data-unknown={roster ? undefined : ""}
@@ -174,18 +258,11 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
             onFailed={() => onList("failed")}
           />
         ) : null}
-        {working ? <WorkingTile home={home} now={now} onAll={() => onList("working")} /> : null}
-        {finished ? <FinishedTile home={home} now={now} onAll={() => onList("finished")} /> : null}
-        {automations ? (
-          <AutomationsTile
-            home={home}
-            now={now}
-            wide={tiles === 3 && sideBySide && !computers}
-            onAll={() => onList("automations")}
-          />
-        ) : null}
-        {computers ? <ComputerTile home={home} onAll={() => onList("computers")} /> : null}
-        {!dayKnown ? (
+        {waiting && !cardPage ? <Bones rows={3} /> : null}
+        {shown.map((id) => (
+          <Fragment key={id}>{content[id]}</Fragment>
+        ))}
+        {!showDay ? null : !dayKnown ? (
           <DayBones lanes={Math.min(lanesIn(layout), bots.length || lanesIn(layout))} />
         ) : day.length > 0 ? (
           <DayTile day={day} home={home} layout={layout} now={now} onAll={() => onList("day")} />
