@@ -50,6 +50,7 @@ import {
   callbacksEnabled,
   initialFacts,
 } from "./callback/plan.js"; // SECONDFIRE: phone-callbacks
+import { NO_PENDING_HANGUP, transitionCall } from "./callback/secondfire-call-transition.js"; // SECONDFIRE: look
 import { notifyCallCard, notifyHomeCalls } from "./callback/secondfire-home-calls.js"; // SECONDFIRE: look
 import { blockedCall, refreshOutcome, reviewLostHandover } from "./callback/store.js"; // SECONDFIRE: phone-callbacks
 import type { PhoneCallBlock } from "./phone-call-cards.js";
@@ -78,8 +79,6 @@ import { createCallWake } from "./phone-call-wakes.js";
 import { userPhoneLine } from "./phone-lines.js";
 import { phoneDestination } from "./secondfire-destinations.js"; // SECONDFIRE: phone-destinations
 import { checkPhoneModel } from "./secondfire-phone-model.js"; // SECONDFIRE: phone-model
-
-const NO_PENDING_HANGUP = { endReason: null, userHangupPending: false } as const;
 
 export const PHONE_CALL_ROUTES = {
   media: "/api/phone-calls/media",
@@ -440,46 +439,14 @@ export class PhoneCallService {
     status: "connected" | "on_hold",
     lease: HeldLease,
   ): Promise<boolean> {
-    return this.transition(call, status === "connected" ? "on_hold" : "connected", status, lease);
+    // SECONDFIRE: look
+    const from = status === "connected" ? "on_hold" : "connected";
+    return transitionCall(this.deps, call, from, status, lease);
   }
 
   /** A late answer must never undo a hold or reset the connection time. */
   async answered(call: { id: string; threadId: string }, at = new Date()): Promise<void> {
-    await this.transition(call, "dialing", "connected", at);
-  }
-
-  private async transition(
-    call: { id: string; threadId: string },
-    from: "dialing" | "connected" | "on_hold",
-    status: "connected" | "on_hold",
-    source: Date | HeldLease,
-  ): Promise<boolean> {
-    const card = await runAsSystem("update a call's status", () =>
-      this.deps.prisma.$transaction(async (tx) => {
-        // Match finish and thread deletion: lock the thread before updating the call.
-        await tx.$queryRaw`SELECT id FROM threads WHERE id = ${call.threadId} FOR UPDATE`;
-        // SECONDFIRE: look
-        const [moved] = await tx.phoneCall.updateManyAndReturn({
-          select: { spaceId: true, userId: true, threadId: true },
-          where: {
-            id: call.id,
-            threadId: call.threadId,
-            status: from === "dialing" ? from : { in: [from, status] },
-            ...NO_PENDING_HANGUP,
-          },
-          data: { status, connectedAt: source instanceof Date ? source : undefined },
-        });
-        if (!moved) return false as const; // SECONDFIRE: look
-        if (!(source instanceof Date)) await assertLeaseHeld(tx, source);
-        // SECONDFIRE: look
-        const changed = await changePhoneCallCard(tx, call, (block) =>
-          block.status === status ? null : { ...block, status },
-        );
-        return changed && { ...changed, ...moved }; // SECONDFIRE: look
-      }, THREAD_LOCK_TRANSACTION_OPTIONS),
-    );
-    if (card) void notifyCallCard(this.deps.events, card, card.seq); // SECONDFIRE: look
-    return card !== false;
+    await transitionCall(this.deps, call, "dialing", "connected", at); // SECONDFIRE: look
   }
 
   /** Records transcript lines, refreshes the card's count, and returns how many fit. */

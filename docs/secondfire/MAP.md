@@ -1922,6 +1922,8 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 ### Secondfire files
 
 - `apps/api/src/threads/secondfire-home-sources.ts`, `packages/adapters/src/integrations/secondfire-home-sources.ts` and `packages/contracts/src/threads/secondfire-home-sources.ts`
+- `apps/api/src/spaces/secondfire-member-changes.ts` — The account subscription separates member-only topics from the Space for active sessions. Preserve meeting capability and native session checks together with the caller scope.
+- `packages/adapters/src/phone-calls/callback/secondfire-call-transition.ts` — The phone service delegates its existing transition transaction here. Keep the thread lock, media lease, no-pending-hangup guard and idempotent card update together. Only the return fields and post-commit notification change. Both callers are below the file size limit and no longer need a shared line allowance.
 - `apps/api/src/phone-calls/secondfire-home-calls.ts`
 - `apps/api/src/phone-calls/secondfire-home-calls.postgres.test.ts`
 - `apps/api/src/phone-calls/secondfire-home-calls.test.ts`
