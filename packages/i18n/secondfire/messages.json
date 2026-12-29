@@ -1909,6 +1909,10 @@
     "zMh1Fk": {
       "message": "{pages} pages",
       "translation": "{pages} pages"
+    },
+    "Hfe2fU": {
+      "message": "Add a file",
+      "translation": "Add a file"
     }
   },
   "es": {
@@ -6720,6 +6724,10 @@
     "zMh1Fk": {
       "message": "{pages} pages",
       "translation": "{pages} pagine"
+    },
+    "Hfe2fU": {
+      "message": "Add a file",
+      "translation": "Aggiungi un file"
     }
   },
   "ja": {

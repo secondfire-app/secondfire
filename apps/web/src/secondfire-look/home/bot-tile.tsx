@@ -1,35 +1,26 @@
 import { Icon } from "../icons";
 import "./bot-tile.css";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Bot, DashboardCardItem } from "@secondfire/contracts";
+import type { Bot } from "@secondfire/contracts";
 import { chatThreadKey } from "@secondfire/core";
 import type { HomeJob } from "@secondfire/core/secondfire-home";
 import { isOpening, waitsFor } from "@secondfire/core/secondfire-home";
-import {
-  cardTitle,
-  endedText,
-  jobResult,
-  jobTitle,
-  openingOffers,
-} from "@secondfire/i18n/secondfire-home";
-import { cn, FieldLabel } from "@secondfire/ui-web";
-import { useId, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { endedText, jobResult, jobTitle } from "@secondfire/i18n/secondfire-home";
+import { cn } from "@secondfire/ui-web";
+import { Link } from "react-router-dom";
 import { stopPilotChat } from "../../components/computers/secondfire-pilot";
-import { DraftReview } from "../../lib/composer/secondfire-draft-review";
 import { useSave } from "../../lib/query/query";
 import { spaceChanged } from "../../lib/query/space-changes";
-import { isComposingKey } from "../../pages/shell/shell-shortcuts";
 import { useWindowSpaceId } from "../look-reads";
 import { useOnline } from "../online";
 import { VoiceWave } from "../voice-wave";
-import { useChatDraft } from "./chat-draft";
 import { botColor } from "./day-tile";
 import type { HomeParts } from "./home-page";
 import { FailedLine, ScreenRow, spacesWaiting, WaitingSpaces } from "./needs-you-tile";
 import { Bones, BotFace, chatPath, NotFresh, WorkingWords } from "./parts";
 import { RequestCard, WholeRequest } from "./request";
 import type { HomeModel } from "./use-home";
+import { WriteTo } from "./write-to";
 
 /** No one has given it a job yet: all it does or asks is its greeting. */
 export const isFirstDay = (bot: Bot, { readings, needs, jobs, tried }: HomeModel) =>
@@ -91,6 +82,7 @@ export function BotTile({
       key={threadKey}
       threadKey={threadKey}
       bot={bot}
+      dictation={home.me?.phoneCallsEnabled === true}
       first={first}
       opening={first ? cards[0] : undefined}
     />
@@ -262,81 +254,5 @@ function AtWork({ job }: { job: HomeJob }) {
         </button>
       </div>
     </div>
-  );
-}
-
-/** The box of the bot's own chat: what is written here waits there too. Only the chat sends. */
-function WriteTo({
-  threadKey,
-  bot,
-  first,
-  opening,
-}: {
-  threadKey: string;
-  bot: Bot;
-  first: boolean;
-  /** What a new bot asks. The box answers it, and the jobs it proposes can fill the box. */
-  opening: DashboardCardItem | undefined;
-}) {
-  const { t } = useLingui();
-  const navigate = useNavigate();
-  const id = useId();
-  const box = useRef<HTMLTextAreaElement>(null);
-  const [text, write] = useChatDraft(threadKey);
-  const { name } = bot;
-  const offers = opening ? openingOffers(opening) : [];
-  const openChat = () => navigate(`/app/${bot.id}`);
-  const form = (
-    <form
-      className="look-write"
-      onSubmit={(event) => {
-        event.preventDefault();
-        openChat();
-      }}
-    >
-      {first ? (
-        <FieldLabel htmlFor={id} className="look-write-title">
-          {opening ? cardTitle(opening) : <Trans>The first job, in your own words</Trans>}
-        </FieldLabel>
-      ) : null}
-      <DraftReview threadKey={threadKey} />
-      <textarea
-        ref={box}
-        id={id}
-        rows={first ? 2 : 1}
-        value={text}
-        aria-label={first ? undefined : t`Write to ${name}`}
-        placeholder={t`Write to ${name}`}
-        onChange={(event) => write(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" || event.shiftKey || isComposingKey(event.nativeEvent)) return;
-          event.preventDefault();
-          openChat();
-        }}
-      />
-      <button type="submit" className="look-button" data-tone={first ? "decide" : "open"}>
-        <Trans>Continue in the chat</Trans>
-      </button>
-    </form>
-  );
-  if (offers.length === 0) return form;
-  const take = (offer: string) => {
-    // What the person has already written stays.
-    write(text.trim() && !offers.includes(text) ? `${text}\n${offer}` : offer);
-    box.current?.focus();
-  };
-  return (
-    <>
-      {form}
-      <ul className="look-offers" aria-label={t`Ideas to start from`}>
-        {offers.map((offer) => (
-          <li key={offer}>
-            <button type="button" onClick={() => take(offer)}>
-              {offer}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </>
   );
 }

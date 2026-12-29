@@ -8,6 +8,7 @@ import { SPACE_SELECTED_EVENT, selectedSpaceId } from "../lib/query/rpc";
 import { SpaceRpcProvider } from "../lib/query/space-rpc";
 import { LookFailed } from "./frame/frame-slot";
 import { showsChats } from "./frame/section";
+import { HomeFiles, useHomeFiles } from "./home-files";
 import { useWindowSpaceId } from "./look-reads";
 import { newLookShown } from "./look-shown";
 import { usePortraits } from "./portraits";
@@ -21,12 +22,15 @@ export function Workspace() {
   useState(() => bindWindowSpace(selectedSpaceId()));
   const selected = useWindowSpaceId();
   const portraits = usePortraits();
+  const files = useHomeFiles(pathname, selected);
   if (newLookShown() && !selected && !showsChats(pathname, params)) return <DefaultSpace />;
   return (
     <SpaceRpcProvider spaceId={selected}>
       <Portraits value={portraits}>
         <SwitchCall />
-        <Outlet />
+        <HomeFiles value={files}>
+          <Outlet />
+        </HomeFiles>
       </Portraits>
     </SpaceRpcProvider>
   );
