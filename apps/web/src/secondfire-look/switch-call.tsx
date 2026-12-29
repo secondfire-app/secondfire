@@ -1,4 +1,5 @@
 import { Trans } from "@lingui/react/macro";
+import { spaceLabel } from "@secondfire/secondfire-brand/look";
 import { useLayoutEffect, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import {
@@ -7,6 +8,7 @@ import {
   isLeavingSession,
   waitForCallClose,
 } from "../lib/calls/call-session";
+import { newLookShown } from "./look-shown";
 
 type Decision = (leave: boolean) => void;
 
@@ -43,14 +45,23 @@ export function SwitchCall() {
     };
   }, []);
   if (!decide) return null;
+  const look = newLookShown();
   const finish = (leave: boolean) => {
     setDecide(undefined);
     decide(leave);
   };
   return (
     <ConfirmDialog
-      title={<Trans>End the call before switching?</Trans>}
-      confirmLabel={<Trans>Hang up and switch</Trans>}
+      title={
+        look ? (
+          <Trans>End the call and switch {spaceLabel}s?</Trans>
+        ) : (
+          <Trans>End the call before switching?</Trans>
+        )
+      }
+      confirmLabel={
+        look ? <Trans>Hang up and switch {spaceLabel}s</Trans> : <Trans>Hang up and switch</Trans>
+      }
       onConfirm={() => finish(true)}
       onCancel={() => finish(false)}
     />

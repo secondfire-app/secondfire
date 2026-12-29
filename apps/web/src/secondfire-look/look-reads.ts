@@ -1,5 +1,5 @@
 import type { Me, SpaceNavigation } from "@secondfire/contracts";
-import { refreshQueriesAfterSignal } from "@secondfire/core";
+import { refreshQueriesAfterInFlight, refreshQueriesAfterSignal } from "@secondfire/core";
 import { readHomeRequests } from "@secondfire/core/secondfire-home";
 import type { QueryFilters, QueryFunctionContext } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
@@ -56,10 +56,16 @@ export function updateMe(
 export function lookSignalled(queries: SpaceQueries, signal: string): Promise<void> | undefined {
   const roster = signal === "roster" || signal === "organizations";
   if (!roster && signal !== "runs") return;
-  const refresh = (queryKey: QueryFilters["queryKey"]) =>
-    refreshQueriesAfterSignal<QueryFilters>(queryClient, { queryKey, exact: true });
-  const cards = refresh(cardsQuery(queries).queryKey);
+  // Finish all pages before catching up. Restarting on every run change can starve the count.
+  const cards = refreshQueriesAfterInFlight<QueryFilters>(queryClient, {
+    queryKey: cardsQuery(queries).queryKey,
+    exact: true,
+  });
   if (!roster) return cards;
   // A membership change can also revoke access to an existing request.
-  return Promise.all([cards, refresh(rosterQuery(queries).queryKey)]).then(() => undefined);
+  const spaces = refreshQueriesAfterSignal<QueryFilters>(queryClient, {
+    queryKey: rosterQuery(queries).queryKey,
+    exact: true,
+  });
+  return Promise.all([cards, spaces]).then(() => undefined);
 }

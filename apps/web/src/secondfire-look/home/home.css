@@ -435,19 +435,6 @@
     background: var(--look-line);
   }
 
-  .look-two ul {
-    display: grid;
-    grid-template-columns: 28px minmax(0, max-content) max-content;
-    column-gap: 12px;
-  }
-
-  .look-two li,
-  .look-two .look-row {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-  }
-
   /* The title of the second day stands beside the title of the tile. */
   .look-two .look-all {
     position: relative;

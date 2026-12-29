@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
+  at,
   bot,
   card,
   endWindow,
@@ -24,6 +26,40 @@ const stopped = Array.from({ length: 30 }, (_, index) =>
 );
 const takeovers = stopped.map(({ id, threadId }) => ({ botId: id, threadId, groupId: null }));
 const quote = card(stopped[0]!, "Send quote 14");
+
+it("finishes a paged count through repeated signals and then reads the latest requests once", async () => {
+  const server = standInServer({ bots: stopped.slice(0, 3) });
+  const lastPage = deferred();
+  const update = deferred();
+  const pages: number[] = [];
+  const next = { threadId: quote.threadId, seq: 1, createdAt: at(12) };
+  server.answers["dashboard/list"] = async ({ home }) => {
+    const continued = home && typeof home === "object" && "before" in home;
+    pages.push(continued ? 2 : 1);
+    if (pages.length === 1)
+      return { items: [quote], pendingCount: 1, bots: [], home: { takeovers: [], next } };
+    if (continued) await lastPage.promise;
+    else await update.promise;
+    const items = continued ? [card(stopped[1]!, "Review the order")] : [quote];
+    return { items, pendingCount: items.length, bots: [], home: { takeovers: [] } };
+  };
+  await openApp("/app");
+  await vi.waitFor(() => expect(pages).toContain(2));
+  const rosters = () => server.requests.filter((path) => path === "spaces/list").length;
+  const before = rosters();
+  for (let i = 0; i < 5; i++) server.signal({ type: "runs" });
+  // The roster refresh tells us the stream has delivered the preceding signals.
+  server.signal({ type: "roster" });
+  await vi.waitFor(() => expect(rosters()).toBeGreaterThan(before));
+  expect(text()).not.toMatch(/Nothing waits|Nothing to confirm|\d+ waits? for you/);
+  expect(pages).toEqual([1, 2]);
+  lastPage.resolve();
+  await shows("2 wait for you", "Review the order");
+  update.resolve();
+  await shows("1 waits for you", "Send quote 14");
+  expect(pages).toEqual([1, 2, 1]);
+  expect(text()).not.toContain("Review the order");
+}, 15_000);
 
 it.each([false, true])(
   "lists every computer request with its chat and keeps cards separate (mixed %s)",

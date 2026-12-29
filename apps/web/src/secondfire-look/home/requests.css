@@ -403,6 +403,33 @@
     margin-top: 14px;
   }
 
+  /* A wide tile can show the recipient and the message side by side. */
+  @container bot (width >= 60rem) {
+    .look-ask.look-ask-whole {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      grid-template-rows: auto 1fr auto;
+      gap: 0 28px;
+      padding: 20px;
+    }
+
+    .look-ask-whole > .look-letter {
+      grid-column: 2;
+      grid-row: 1 / -1;
+      align-self: stretch;
+      align-content: start;
+      margin: 0;
+      padding-block-start: 0;
+      padding-inline-start: 28px;
+      border-top: 0;
+      border-inline-start: 1px solid var(--look-line-soft);
+    }
+
+    .look-ask-whole > .look-actions {
+      grid-column: 1;
+    }
+  }
+
   /* The request to read first says all it asks, not only its first line. */
   .look-ask > .look-row-text > b {
     display: -webkit-box;

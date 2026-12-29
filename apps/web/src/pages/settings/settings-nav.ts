@@ -20,6 +20,7 @@ import {
 import type { ComponentType } from "react";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { useDesktopPhoneAccess } from "../../lib/platform/use-desktop-phone-access";
+import { spaceSettingsLabel } from "../../secondfire-look/space-words"; // SECONDFIRE: look
 import type { SettingsSection } from "../shell/shell-overlay-url";
 
 export type SettingsNavItem = {
@@ -91,7 +92,7 @@ export function useSettingsNavItems(available: {
     { id: "organization", label: t`Organization`, icon: Building2 },
     {
       id: "spaces",
-      label: t`Spaces`,
+      label: spaceSettingsLabel(t`Spaces`), // SECONDFIRE: look
       icon: Layers,
       description: t`Spaces keep work apart. Bots, chats, memory and computers never cross between them.`,
     },

@@ -6268,6 +6268,10 @@
       "message": "End the call before switching?",
       "translation": "Chiudere la chiamata per proseguire?"
     },
+    "3Rf32n": {
+      "message": "End the call and switch {spaceLabel}s?",
+      "translation": "Chiudere la chiamata e cambiare {spaceLabel}?"
+    },
     "SHV9h_": {
       "message": "From the <0>{spaceName}</0> {spaceLabel}",
       "translation": "Dallo {spaceLabel} <0>{spaceName}</0>"
@@ -6279,6 +6283,10 @@
     "CyeLHT": {
       "message": "Hang up and switch",
       "translation": "Chiudi e cambia"
+    },
+    "myMWyP": {
+      "message": "Hang up and switch {spaceLabel}s",
+      "translation": "Chiudi e cambia {spaceLabel}"
     },
     "XmFlgF": {
       "message": "New {spaceLabel}",

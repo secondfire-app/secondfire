@@ -107,8 +107,11 @@
 
   .look-bot-past {
     display: grid;
-    margin-top: auto;
     gap: 16px;
+  }
+
+  .look-bot-past:not(:empty) {
+    margin-bottom: 14px;
   }
 
   .look-bot .look-ask {
@@ -127,9 +130,7 @@
 
   .look-work {
     display: grid;
-    align-content: space-between;
     gap: 16px;
-    min-height: 10.25rem;
     padding: 18px 16px 14px;
     border-radius: 12px;
     background:
@@ -152,7 +153,6 @@
 
   .look-work > .look-actions {
     justify-content: space-between;
-    margin-top: 10px;
   }
 
   /* Where to write. It grows with what is written. */
@@ -168,9 +168,9 @@
     box-shadow: inset 0 0 0 1px var(--look-line-soft);
   }
 
-  /* Keep the field close to the last job, in both the reading and tab order. */
+  /* Finished jobs follow the current one. The field takes the bottom of the tile. */
   .look-bot > .look-write {
-    margin-top: 14px;
+    margin-top: auto;
   }
 
   [data-theme="light"] .look-write {
@@ -268,9 +268,20 @@
 
   /* One bot alone: larger, with its request whole. */
   .look-tile.look-bot-alone {
+    --reading-width: 55rem;
     --glow: 19%;
-    --glow-at: 620px 300px at 110px 70px;
+    --glow-at: 620px 300px at max(110px, 50% - var(--reading-width) / 2 + 90px) 70px;
     padding: 20px 18px 16px;
+  }
+
+  .look-bot-alone:has(.look-ask-whole) {
+    --reading-width: 78rem;
+  }
+
+  /* Even without a day beside it, keep the bot, request, results and field aligned. */
+  .look-bot-alone:not(.look-bot-centred) > * {
+    width: min(100%, var(--reading-width));
+    margin-inline: auto;
   }
 
   [data-theme="light"] .look-tile.look-bot-alone {
@@ -295,7 +306,7 @@
     font-size: 0.875rem;
   }
 
-  /* A page this wide has room for the last jobs side by side, each with its time after it. */
+  /* A page this wide has room for the last jobs side by side. */
   :is([data-layout="wide"], [data-layout="full"])
     .look-bot-alone:not(.look-bot-centred)
     .look-done
@@ -310,13 +321,6 @@
     li {
     flex: 1 1 0;
     min-width: 0;
-  }
-
-  :is([data-layout="wide"], [data-layout="full"])
-    .look-bot-alone:not(.look-bot-centred)
-    .look-done
-    .look-row {
-    grid-template-columns: 18px auto minmax(max-content, 1fr);
   }
 
   /* Nothing asked and nothing under way: the bot in the middle, and the place to write to it. */
@@ -433,7 +437,7 @@
     margin-top: 14px;
   }
 
-  .look-offers:has(> :last-child:nth-child(3)) {
+  .look-offers:where(:has(> :last-child:nth-child(3))) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
@@ -443,7 +447,7 @@
   }
 
   @container bot (width < 32rem) {
-    .look-bot .look-offers {
+    .look-offers {
       grid-template-columns: minmax(0, 1fr);
     }
   }
