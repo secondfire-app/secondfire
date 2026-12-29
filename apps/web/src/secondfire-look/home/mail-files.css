@@ -50,6 +50,14 @@
     color: var(--look-text-soft);
   }
 
+  .look-file-review {
+    margin-bottom: 12px;
+  }
+  .look-file-review .look-attachments .look-row-text > b {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .look-preview {
     display: none;
   }

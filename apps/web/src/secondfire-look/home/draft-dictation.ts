@@ -15,14 +15,14 @@ export function useDraftDictation(bot: Bot, key: string, enabled: boolean) {
   const queries = useLookQueries();
   const { data: voice } = useQuery({ ...queries.voice.status.queryOptions(), enabled: false });
   const own = useRef<(() => boolean) | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [otherMicInUse, setOtherMicInUse] = useState(false);
   const [snapshot, setSnapshot] = useState<DictationSnapshot>();
   useEffect(() => {
     setSnapshot(undefined);
     if (!enabled) return;
     const unsubscribe = dictation.subscribe((next) => {
       const current = own.current;
-      setBusy(!current && next.status !== "idle");
+      setOtherMicInUse(!current && next.status !== "idle");
       if (!current) return;
       setSnapshot(next);
       if (next.status !== "idle") return;
@@ -58,7 +58,7 @@ export function useDraftDictation(bot: Bot, key: string, enabled: boolean) {
     });
   };
   return {
-    disabled: onCall || busy || snapshot?.status === "transcribing",
+    disabled: onCall || otherMicInUse || snapshot?.status === "transcribing",
     recording: enabled && snapshot && snapshot.status !== "idle" ? snapshot : null,
     error: snapshot?.error,
     start,

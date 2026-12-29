@@ -16,7 +16,11 @@ type File = HomeMail["attachments"][number];
 type Preview = NonNullable<File["preview"]>;
 
 /** Only an expanded request can ask for more. A server without this read leaves the card intact. */
-export function useReviewedMail(card: DashboardCardItem, preview?: number) {
+export function useReviewedMail(
+  card: DashboardCardItem,
+  preview?: number,
+  mode: "read" | "observe" = "read",
+) {
   const { botId, threadId, messageId, blockIndex, runId, block } = card;
   const queries = useLookQueries();
   const input =
@@ -48,6 +52,7 @@ export function useReviewedMail(card: DashboardCardItem, preview?: number) {
             const until = deadlineSignal(30_000, signal);
             return withAbort(queries.dashboard.homeMail.call(input, { signal: until }), until);
           },
+    enabled: mode === "read" && input !== skipToken,
     refetchOnWindowFocus: true,
     retry: false,
     staleTime: 0,
@@ -216,4 +221,14 @@ export function MailFiles({ mail, card }: { mail: HomeMail; card: DashboardCardI
       ) : null}
     </>
   );
+}
+
+/** The original card keeps its own text and actions. Open the reviewed file here as well. */
+export function ReviewFiles({ card }: { card: DashboardCardItem }) {
+  const { mail } = useReviewedMail(card);
+  return mail ? (
+    <div className="look-file-review">
+      <MailFiles key={card.id} mail={mail} card={card} />
+    </div>
+  ) : null;
 }

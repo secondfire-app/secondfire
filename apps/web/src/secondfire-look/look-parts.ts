@@ -9,6 +9,9 @@ export const LookFrame = lazyComponent(() => pieces().then((module) => module.Lo
 export const BarSetting = lazyComponent(() => pieces().then((module) => module.BarSetting));
 export const HomePage = lazyComponent(() => pieces().then((module) => module.HomePage));
 
+export const ReviewFiles = lazyComponent(() => pieces().then((module) => module.ReviewFiles));
+export const RequestFace = lazyComponent(() => pieces().then((module) => module.RequestFace));
+
 /** Downloads it ahead of the switch, so turning the look on never shows an empty window. */
 export function loadLook() {
   return importChunk(pieces);

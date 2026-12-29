@@ -1,6 +1,3 @@
-import type { AppMarkName } from "@secondfire/secondfire-brand/look-app-marks";
-import { AppMark, Icon } from "../icons";
-import "./requests.css";
 import { Trans } from "@lingui/react/macro";
 import type { Bot, DashboardCardItem, HomeMail } from "@secondfire/contracts";
 import type { CardSubject } from "@secondfire/i18n/secondfire-home";
@@ -8,38 +5,13 @@ import { cardAction, cardSubject, cardTitle, waitText } from "@secondfire/i18n/s
 import { spaceLabel } from "@secondfire/secondfire-brand/look";
 import { cn } from "@secondfire/ui-web";
 import { Link } from "react-router-dom";
+import { Icon } from "../icons";
 import { cardPath } from "../look-address";
 import { useOnline } from "../online";
 import { MailFiles, useReviewedMail } from "./mail-files";
 import { BotFace, Dot } from "./parts";
-
-const marks: Record<CardSubject["kind"], AppMarkName | null> = {
-  email: "mail",
-  message: "message",
-  post: "website",
-  payment: "bank",
-  note: null,
-};
-
-/** Only a structured action names its app. Free text is never used to guess a destination. */
-function AskingFace({
-  bot,
-  card,
-  subject,
-}: {
-  bot: Bot | undefined;
-  card: DashboardCardItem;
-  subject: CardSubject | null;
-}) {
-  const connecting = card.block.kind === "app_connect" || card.block.kind === "mcp_approval";
-  const mark = connecting ? "key" : subject && marks[subject.kind];
-  return (
-    <span className="look-face">
-      <BotFace bot={bot} size={28} activity="waiting" />
-      {mark ? <AppMark name={mark} /> : null}
-    </span>
-  );
-}
+import { RequestFace } from "./request-face";
+import "./requests.css";
 
 /** Who asks, then what tells this request from the others. */
 function RequestLine({
@@ -78,7 +50,9 @@ export function RequestRow({
   const subject = cardSubject(card.block);
   return (
     <Link className="look-ask-row" to={cardPath(card.id)}>
-      <AskingFace bot={bot} card={card} subject={subject} />
+      <RequestFace card={card} subject={subject}>
+        <BotFace bot={bot} size={28} activity="waiting" />
+      </RequestFace>
       <span className="look-row-text">
         <b>{subject?.kind === "email" ? subject.title || cardAction(card) : cardTitle(card)}</b>
         <RequestLine
@@ -214,7 +188,11 @@ function Summary({
   const subject = about(card, mail);
   return (
     <article className={cn("look-ask", alone && "look-ask-alone")}>
-      {alone ? null : <AskingFace bot={bot} card={card} subject={subject} />}
+      {alone ? null : (
+        <RequestFace card={card} subject={subject}>
+          <BotFace bot={bot} size={28} activity="waiting" />
+        </RequestFace>
+      )}
       <div className={cn("look-row-text", mail && "look-mail-to")}>
         <b>
           {mail ? (

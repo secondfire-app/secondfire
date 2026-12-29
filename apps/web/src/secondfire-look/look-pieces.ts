@@ -4,3 +4,5 @@
 export { BarSetting } from "./frame/bar-chooser";
 export { LookFrame } from "./frame/look-frame";
 export { HomePage } from "./home/home-page";
+export { ReviewFiles } from "./home/mail-files";
+export { RequestFace } from "./home/request-face";

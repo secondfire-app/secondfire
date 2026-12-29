@@ -146,6 +146,54 @@ it("opens a linked card from a later page without selecting a neighbor", async (
   expect(server.requests).not.toContain("threads/markRead");
 }, 15_000);
 
+it.each(["new", "current"] as const)(
+  "reads files only for the pending card selected in the new look (%s)",
+  async (look) => {
+    startWindow(look);
+    const proposal = card(quotes, "Send the plan", {
+      block: {
+        kind: "ask",
+        status: "pending",
+        text: "Send the plan",
+        detailFormat: "text",
+        detail: "Plan",
+        approvalEffectId: "mail-effect",
+        actions: [{ id: "allow", label: "Send" }],
+      },
+    });
+    const server = standInServer({
+      bots,
+      cards: [proposal, cards[1]!],
+      account: { labs: ["dashboard"] },
+    });
+    server.answers["dashboard/homeMail"] = () => ({
+      to: "client@example.test",
+      cc: "",
+      bcc: "",
+      subject: "Plan",
+      body: "Plan",
+      reply: false,
+      html: false,
+      attachments: [{ name: "quote-14.pdf", mimeType: "application/pdf", pages: 2 }],
+    });
+    await openApp("/app/dashboard?card=message-quotes%3A0");
+    await part("dashboard-active-card");
+    if (look === "new") {
+      await shows("quote-14.pdf");
+      expect(server.requests.filter((path) => path === "dashboard/homeMail")).toHaveLength(1);
+      const selected = await part("dashboard-item-message-quotes:0");
+      await vi.waitFor(() => expect(selected.querySelector(".look-app")).toBeTruthy());
+      (await part("dashboard-item-message-agenda:0")).click();
+      await vi.waitFor(() => expect(text()).not.toContain("quote-14.pdf"));
+    } else {
+      expect(server.requests).not.toContain("dashboard/homeMail");
+      expect(text()).not.toContain("quote-14.pdf");
+    }
+    expect(server.requests).not.toContain("threads/answer");
+  },
+  15000,
+);
+
 it("ignores Home links in the original dashboard and still selects the first card", async () => {
   startWindow("current");
   standInServer({ bots, cards, account: { labs: ["dashboard"] } });

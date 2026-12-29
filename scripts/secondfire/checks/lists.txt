@@ -87,6 +87,7 @@
       "packages/contracts/src/bots/bot-secrets.ts:luhnValid",
       "packages/core/src/bots/bot-look.ts:NewBotLook",
       "packages/core/src/calls/voice-response.ts:VoiceErrorBody",
+      "packages/core/src/integrations/featured-connectors.ts:FeaturedConnectorId",
       "packages/core/src/runs/action-approval.ts:ActionApprovalResolved",
       "packages/db/src/encryption/content-migration.ts:ContentMigrationProgress",
       "packages/db/src/history/history-retrieval.ts:HistoryScope",
