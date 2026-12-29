@@ -213,6 +213,15 @@ test("a long title stays in the pinned column, and pinning keeps the sentence be
     (_, line) => `paragraph ${line + 1}: ${"words that run on to the edge ".repeat(6)}`,
   ).join("\n\n");
   await rpc(page, "threads/send", { botId: bot, text: history, clientNonce: "history" });
+  // The answer must be in before the reading place is taken, or it would move it.
+  await expect
+    .poll(
+      async () =>
+        (await rpc<{ run?: { status: string } | null }>(page, "threads/get", { botId: bot })).run
+          ?.status ?? "done",
+      { timeout: 30_000 },
+    )
+    .not.toMatch(/running|queued/);
   await page.addInitScript((mark) => {
     document.addEventListener(
       "readystatechange",
@@ -251,7 +260,13 @@ test("a long title stays in the pinned column, and pinning keeps the sentence be
       return null;
     }, scroll);
   await expect.poll(() => sentence(false)).not.toBeNull();
-  await page.waitForTimeout(1000);
+  await expect
+    .poll(() =>
+      transcript.evaluate(
+        (element) => element.scrollHeight - element.scrollTop - element.clientHeight,
+      ),
+    )
+    .toBeLessThan(200);
   await sentence(true);
   await bar.getByRole("button", { name: "Chat", exact: true }).click();
   const list = page.getByTestId("look-chats");
