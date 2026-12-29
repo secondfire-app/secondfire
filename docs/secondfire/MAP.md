@@ -3370,9 +3370,9 @@ Each organization and Space shows only its own bots and Spaces even when Unified
 - `packages/db/src/threads/unread-inbox-chats.postgres.test.ts` — Verifies the default `false` count before opting in to test cross-organization unread counts.
 - `apps/web/e2e/spaces/organizations.spec.ts` — Opts in to `unifiedInbox` and asserts two-way alignment between the organization rail and filter combobox.
 
-## `dependency-audit` — Property list dependencies
+## `dependency-audit` — Dependency versions fixed ahead of upstream
 
-Mac packaging and iOS tooling still require an older major version of plist. Upstream now holds the parse5, domutils and es-toolkit versions, with its own domutils patch, so ours is gone.
+Mac packaging and iOS tooling still require an older major version of plist. The Expo and EAS tools read keys and certificates with node-forge, which upstream holds at 1.4.4: two high-severity advisories need 1.5.0, so drop our line when upstream moves there. Upstream now holds the parse5, domutils and es-toolkit versions, with its own domutils patch, so ours is gone.
 
 **Activation.** Workspace installation. **Migrations.** None.
 
@@ -3380,7 +3380,7 @@ Mac packaging and iOS tooling still require an older major version of plist. Ups
 
 ### Upstream hooks
 
-- `pnpm-workspace.yaml` — Limit the override for plist.
+- `pnpm-workspace.yaml` — Limit the override for plist and raise the one for node-forge.
 - `pnpm-lock.yaml` — Regenerate the workspace dependency graph.
 
 ## `chatgpt-app-access` — ChatGPT plans through OpenAI's access for apps
