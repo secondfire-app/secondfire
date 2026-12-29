@@ -46,7 +46,7 @@ import {
   UserPlus,
   UserRound,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode } from "react"; // SECONDFIRE: look
 import { useLayoutEffect, useRef, useState } from "react";
 import { useSidebarUpdate } from "../../../components/DesktopUpdates";
 import { IconTooltip } from "../../../components/IconTooltip";
@@ -234,7 +234,8 @@ export function SidebarFooter({
               onSwitch={onSwitchOrganization}
               onCreate={onCreateOrganization}
             />
-            {(mini || trigger) && onIntegrations ? ( // SECONDFIRE: look
+            {/* SECONDFIRE: look */}
+            {(mini || trigger) && onIntegrations ? ( // SECONDFIRE: web-alias-access
               <Button
                 variant="ghost"
                 size="lg"
@@ -433,7 +434,8 @@ export function SidebarFooter({
           </PopoverContent>
         ) : null}
       </Popover>
-      {!mini && !trigger && onIntegrations ? ( // SECONDFIRE: look
+      {/* SECONDFIRE: look */}
+      {!mini && !trigger && onIntegrations ? ( // SECONDFIRE: web-alias-access
         <Button
           variant="secondary"
           ref={pillRef}
