@@ -46,6 +46,8 @@ it.each([
     language: "en",
     mediaDevices: { getUserMedia: () => new Promise(() => {}) },
   });
+  // The call reports its timing when it closes. Keep that request inside this test.
+  vi.stubGlobal("fetch", () => new Promise(() => {}));
   let refuse!: () => void;
   vi.stubGlobal(
     "WebSocket",
