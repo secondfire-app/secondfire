@@ -1,18 +1,20 @@
 import "./few-bots.css";
 import { Trans } from "@lingui/react/macro";
 import type { Bot } from "@secondfire/contracts";
-import { orderedDay } from "@secondfire/core/secondfire-home";
 import { clockText, dateText } from "@secondfire/i18n/secondfire-home";
 import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { openNewBot } from "../look-dialogs";
 import { BotTile, isFirstDay, knowsFirstDay } from "./bot-tile";
+import { dayEntries } from "./day-list";
 import { FirstSteps, useFirstSteps } from "./first-steps";
 import { DataTime, Greeting } from "./home-head";
 import type { HomeParts } from "./home-page";
 import { spacesWaiting, WaitingSpaces } from "./needs-you-tile";
 import { BotFace, Tile } from "./parts";
 import type { HomeModel } from "./use-home";
+import { routinePath } from "./work-tiles";
 
 /** With one or two bots the page speaks of them, with the day beside. */
 export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
@@ -102,11 +104,12 @@ function NewBotButton({ home }: { home: HomeModel }) {
 /** The day from top to bottom, with the line of the present in its place, then tomorrow. */
 function SideDay({ home, day, now }: Pick<HomeParts, "home" | "day" | "now">) {
   const nowMinute = now.getHours() * 60 + now.getMinutes();
-  const marks = orderedDay(day, nowMinute);
+  const marks = dayEntries({ home, day, now });
   const isPast = (mark: (typeof marks)[number]) => (mark.from ?? nowMinute) <= nowMinute;
-  const line = ({ id, botId, from, label, kind }: (typeof marks)[number]) => (
+  const line = ({ id, botId, from, label, kind, to }: (typeof marks)[number]) => (
     <DayLine
       key={id}
+      to={to}
       bot={home.botById.get(botId)}
       time={from === null ? "" : clockText(new Date(2000, 0, 1, 0, from))}
       title={label}
@@ -144,6 +147,7 @@ function SideDay({ home, day, now }: Pick<HomeParts, "home" | "day" | "now">) {
                 {home.starts.tomorrow.slice(0, 4).map(({ botId, routine, at }) => (
                   <DayLine
                     key={routine.id}
+                    to={routinePath({ botId, routine })}
                     bot={home.botById.get(botId)}
                     time={clockText(new Date(at))}
                     title={routine.name}
@@ -160,11 +164,13 @@ function SideDay({ home, day, now }: Pick<HomeParts, "home" | "day" | "now">) {
 }
 
 function DayLine({
+  to,
   bot,
   time,
   title,
   state,
 }: {
+  to: string;
   bot: Bot | undefined;
   time: string;
   title: string;
@@ -180,12 +186,14 @@ function DayLine({
   };
   return (
     <li data-state={state}>
-      <time>{time}</time>
-      <BotFace bot={bot} size={22} />
-      <span>
-        <b>{title}</b>
-        {news[state] ? <span>{news[state]}</span> : null}
-      </span>
+      <Link to={to}>
+        <time>{time}</time>
+        <BotFace bot={bot} size={22} />
+        <span>
+          <b>{title}</b>
+          {news[state] ? <span>{news[state]}</span> : null}
+        </span>
+      </Link>
     </li>
   );
 }

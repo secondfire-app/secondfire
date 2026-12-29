@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Actor } from "@secondfire/contracts";
+import { readHomeRequests } from "@secondfire/core/secondfire-home";
 import type { PrismaClient } from "@secondfire/db";
 import {
   asSystem,
@@ -124,13 +125,15 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
     expect(result.home).toEqual({ takeovers: [] });
   });
 
-  it("continues after a full page of other people's requests, including ties across chats", async () => {
+  it("finds my cards beyond the usual 500-message scan even when a page ends mid-tie", async () => {
     const { threadId, botId, spaceId } = identity;
     const second = await makeBot("Calendar");
+    const third = await makeBot("Orders");
     const createdAt = new Date("2027-01-12T10:00:00Z");
     for (const thread of [
       { threadId, botId },
       { threadId: second.threadId!, botId: second.id },
+      { threadId: third.threadId!, botId: third.id },
     ]) {
       const run = await system.run.create({
         data: {
@@ -143,29 +146,29 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
         },
       });
       await system.message.createMany({
-        data: Array.from({ length: 52 }, (_, index) => ({
+        data: Array.from({ length: 170 }, (_, index) => ({
           ...thread,
           seq: 100 + index,
           role: "bot",
           createdAt,
           runId: run.id,
+          // Three chats share each sequence. The viewer’s cards span rows 100–102 and 508–510.
           blocks:
-            index === 0
+            index === 136 || index === 0
               ? [{ kind: "choice", question: "Choose a day", options: [] }]
               : [{ kind: "ask", text: "Owner review", status: "pending" }],
         })),
       });
     }
-    const first = await read(member);
-    expect(first.items).toEqual([]);
-    const before = first.home?.next;
-    expect(before).toBeDefined();
-    const next = await runAsTenant(member, () =>
-      listDashboardCards(prisma, member, { status: "pending", limit: 50, home: { before } }),
+    const result = await readHomeRequests((before) =>
+      runAsTenant(member, () =>
+        listDashboardCards(prisma, member, { status: "pending", limit: 50, home: { before } }),
+      ),
     );
-    expect(next.home?.next).toBeUndefined();
-    expect(new Set(next.items.map((item) => item.threadId))).toEqual(
-      new Set([threadId, second.threadId]),
+    expect(result.pendingCount).toBe(6);
+    expect(new Set(result.items.map((item) => item.messageId)).size).toBe(6);
+    expect(new Set(result.items.map((item) => item.threadId))).toEqual(
+      new Set([threadId, second.threadId, third.threadId]),
     );
   });
 
@@ -180,18 +183,25 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
     const first = await read(member);
     const initial = reads;
     expect(first.home?.takeovers).toEqual([mine]);
-    const another = await add(member.userId, "Team");
+    const others: string[] = [];
+    for (let index = 1; index < 30; index++) {
+      const current = await add(member.userId, `Team ${index}`);
+      others.push(current.botId);
+    }
     reads = 0;
-    const both = await read(member);
-    expect(both.home?.takeovers).toHaveLength(2);
+    const all = await read(member);
+    expect(all.home?.takeovers).toHaveLength(30);
     expect(reads).toBe(initial);
     await system.bot.update({ where: { id: mine.botId }, data: { access: "selected" } });
     reads = 0;
     const next = await read(member);
-    expect(next.home?.takeovers).toEqual([another]);
+    expect(new Set(next.home?.takeovers.map((item) => item.botId))).toEqual(new Set(others));
     expect(reads).toBe(initial);
     expect((await read(owner)).home?.takeovers).toEqual([theirs]);
-    await system.bot.update({ where: { id: another.botId }, data: { archivedAt: new Date() } });
+    await system.bot.updateMany({
+      where: { id: { in: others } },
+      data: { archivedAt: new Date() },
+    });
     expect((await read(member)).home?.takeovers).toEqual([]);
   });
 

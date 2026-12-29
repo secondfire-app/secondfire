@@ -353,12 +353,15 @@ describeWithDatabase("API authorization and resource isolation", () => {
     const ownerShared = await listFor(owner);
     const peerShared = await listFor(peer);
     expect(peerShared).not.toEqual(ownerShared);
-    expect(await rpc(app, owner, "routines/listForMentions", { botIds }, space.id)).toEqual(
-      ownerShared,
-    );
-    expect(await rpc(app, peer, "routines/listForMentions", { botIds }, space.id)).toEqual(
-      peerShared,
-    );
+    // SECONDFIRE: look — Home's batch has no bot order. Require every permitted row and no extras.
+    for (const [cookie, allowed] of [
+      [owner, ownerShared],
+      [peer, peerShared],
+    ] as const) {
+      const batch = await rpc(app, cookie, "routines/listForMentions", { botIds }, space.id);
+      expect(batch).toHaveLength(allowed.length);
+      expect(batch).toEqual(expect.arrayContaining(allowed));
+    }
     const crossRows = await rpc<unknown[]>(
       app,
       owner,

@@ -47,7 +47,7 @@ export function HomeListDialog({
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogContent className="look-list" data-testid={`home-list-${list}`}>
-        <DialogHeader>
+        <DialogHeader className="pr-7">
           <DialogTitle>{titles[list]}</DialogTitle>
         </DialogHeader>
         {list === "requests" ? <AllRequests home={home} now={now} /> : null}

@@ -16,29 +16,30 @@ import { bindWindowSpace } from "./window-space";
 export function Workspace() {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
-  const userId = useQueryUserId();
-  const look = newLookShown();
   useState(() => bindWindowSpace(selectedSpaceId()));
   const selected = useWindowSpaceId();
-  const resolveDefault = look && !selected && !showsChats(pathname, params);
-  const account = useQuery({
-    ...spaceQueries(userId, null).me.queryOptions(),
-    enabled: resolveDefault,
-    refetchOnMount: true,
-  });
-  const me = account.data;
-  useLayoutEffect(() => {
-    if (!resolveDefault || !me || selectedSpaceId() || me.userId !== userId) return;
-    queryClient.setQueryData(spaceQueries(userId, me.spaceId).me.queryKey(), me);
-    applyAccountCapabilities(me);
-    bindWindowSpace(me.spaceId);
-    window.dispatchEvent(new Event(SPACE_SELECTED_EVENT));
-  }, [resolveDefault, me, userId]);
-  if (resolveDefault) return account.isError || account.isPaused ? <LookFailed /> : null;
+  if (newLookShown() && !selected && !showsChats(pathname, params)) return <DefaultSpace />;
   return (
     <SpaceRpcProvider spaceId={selected}>
       <SwitchCall />
       <Outlet />
     </SpaceRpcProvider>
   );
+}
+
+function DefaultSpace() {
+  const userId = useQueryUserId();
+  const account = useQuery({
+    ...spaceQueries(userId, null).me.queryOptions(),
+    refetchOnMount: true,
+  });
+  const me = account.data;
+  useLayoutEffect(() => {
+    if (!me || selectedSpaceId() || me.userId !== userId) return;
+    queryClient.setQueryData(spaceQueries(userId, me.spaceId).me.queryKey(), me);
+    applyAccountCapabilities(me);
+    bindWindowSpace(me.spaceId);
+    window.dispatchEvent(new Event(SPACE_SELECTED_EVENT));
+  }, [me, userId]);
+  return account.isError || account.isPaused ? <LookFailed /> : null;
 }

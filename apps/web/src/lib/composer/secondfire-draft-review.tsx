@@ -52,7 +52,7 @@ export function DraftReview({ threadKey }: { threadKey: string }) {
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent data-testid="draft-copies">
-          <DialogHeader>
+          <DialogHeader className="pr-7">
             <DialogTitle>
               <Trans>Drafts from another window</Trans>
             </DialogTitle>

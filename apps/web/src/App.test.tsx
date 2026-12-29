@@ -57,6 +57,7 @@ vi.mock("./lib/query/rpc", () => {
     collections: { list: vi.fn(async () => []) },
   };
   return {
+    SPACE_SELECTED_EVENT: "test:space-selected", // SECONDFIRE: look
     createSpaceRpc: () => rpc,
     rpc,
     rpcForSpace: () => rpc,

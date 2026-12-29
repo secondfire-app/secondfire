@@ -10,6 +10,7 @@ import {
   openApp,
   part,
   press,
+  routine,
   run,
   SPACE,
   SPACE_KEY,
@@ -222,6 +223,25 @@ it.each(["2 at work", "All jobs in progress"])(
   },
   15_000,
 );
+
+it("links each entry of the small team's schedule to its card, job or automation", async () => {
+  startWindow();
+  const server = standInServer({
+    bots: [quotes, agenda],
+    cards: [card(quotes, "Send quote 14")],
+    active: [run(agenda, "running", "Move the visit")],
+    routines: { quotes: [routine("sort", "Sort new requests", at(17))] },
+  });
+  await openApp("/app");
+  await shows("Sort new requests");
+  const links = [...document.querySelectorAll<HTMLAnchorElement>(".look-side-day li a")];
+  const destination = (name: string) =>
+    links.find((link) => link.textContent?.includes(name))?.getAttribute("href");
+  expect(destination("Send quote 14")).toBe("/app/dashboard?card=message-quotes%3A0");
+  expect(destination("Move the visit")).toBe("/app/agenda");
+  expect(destination("Sort new requests")).toBe("/app/quotes?routine=sort");
+  expect(server.requests).not.toContain("threads/markRead");
+}, 15_000);
 
 it("makes the time and words of a covered day mark visible from the keyboard", async () => {
   startWindow();

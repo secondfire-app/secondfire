@@ -634,6 +634,11 @@
     overflow: auto;
   }
 
+  .look-list > ul :focus-visible {
+    outline: 2px solid var(--look-focus);
+    outline-offset: -2px;
+  }
+
   .look-failed-job {
     display: flex;
     align-items: center;

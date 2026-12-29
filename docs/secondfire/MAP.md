@@ -1869,7 +1869,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 **Decisions.** Approved by the owner on 28 December 2026.
 
-- Opening Home or a list of active jobs never marks a chat as read. Only a selected row opens its own chat or card. The day has a keyboard-accessible text view with every title and known time.
+- Opening Home or a list of active jobs never marks a chat as read. Only a selected row opens its own chat or card. The day has a keyboard-accessible text view with every title and known time. Both text views link to the same card, chat or automation. Scrolling lists draw the focus ring inside each row to keep it visible at both ends.
 - The roster, two run lists, requests and automations usually take five reads. The server reads computer requests for the viewer in one query across visible threads. It scans pending messages in pages of 100, filters their cards before returning them and never splits a message. The client follows the cursor to the end before publishing any count. Large automation lists also use batches. The account preference stream signals changes.
 - A window resolves its default Space once. Its frame, pages, reads and decisions share the same selection. A link to an unavailable card never selects a different one. The old look ignores the Home card parameter.
 - The card page stays the only place for a yes. Home only links to it. The card page comes with the look even for an account that left the Dashboard lab off. When the install turned that page off, Home shows no requests at all.
@@ -1910,7 +1910,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 ### Upstream hooks
 
-- `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/threads.ts` — Register the separate Stop endpoint for a single job. `packages/testkit/src/product/authorization.test.ts` checks access.
+- `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/threads.ts` — Register the separate Stop endpoint for a single job. `packages/testkit/src/product/authorization.test.ts` checks access and compares the exact automations visible to each viewer without assuming a bot order.
 - `packages/adapters/src/runs/lifecycle/thread-stop.ts` — Scope the existing cancellation of one routine run to a selected job in the same chat. `packages/adapters/src/runs/tools/freefall/secondfire-pilot-stop.postgres.test.ts` checks the job, chat and caller.
 - `packages/contracts/src/threads/dashboard.ts` and `apps/api/src/threads/dashboard.ts` — Add optional paging and a viewer-specific list to the existing dashboard.
 - `apps/web/src/lib/query/rpc.ts` and `apps/web/src/components/call/CallLayout.tsx` — Follow the selection of this window, including the default Space.
@@ -1921,6 +1921,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/playwright.config.ts` — Runs the browser test on every pull request.
 - `apps/web/public/theme.js` — Sets the look before the first paint.
 - `apps/web/src/App.tsx` — Gives the app's bare address to Home and keeps the frame around every app page. The chats stay mounted when the look changes.
+- `apps/web/src/App.test.tsx` and `apps/web/src/call-routes.test.tsx` — Include the Space selection event in the existing route tests for the original look.
 - `apps/web/src/components/WindowChrome.tsx`, `apps/web/src/lib/platform/desktop.ts`, `apps/web/src/lib/pages/page-header.ts` and `apps/web/src/pages/settings/PeerMessagesOverlay.tsx` — Move the desktop window controls to the frame, except in full-screen panels.
 - `apps/web/src/components/account/OnboardingChecklist.tsx` — Shares the dismissal of the first steps with Home.
 - `apps/web/src/lib/bootstrap.ts` — Skips the first chat read when the page opens on Home and adds the card page to the enabled labs.
