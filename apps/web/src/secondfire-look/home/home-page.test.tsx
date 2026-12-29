@@ -67,6 +67,38 @@ it("shows who waits, who works and what is done, and opens no chat to know it", 
   expect(server.requests.filter((path) => path.startsWith("routines/"))).toHaveLength(1);
 }, 15_000);
 
+it("keeps requests first and restores the hidden timeline for this person and company", async () => {
+  const personal = `secondfire.tiles.${JSON.stringify([USER, "org"])}`;
+  const other = `secondfire.tiles.${JSON.stringify([USER, "other"])}`;
+  localStorage.setItem(other, JSON.stringify({ show: { day: false } }));
+  standInServer({
+    bots: company,
+    cards: [card(quotes, "Approve the quote")],
+    active: [run(agenda, "running", "Moves the Thursday visit")],
+    recent: [run(site, "completed", "New prices on the oak page", at(13, 50))],
+  });
+  await openApp("/app");
+  await shows("Customize", "Approve the quote", "New prices on the oak page");
+  press("Customize");
+  await shows("always first");
+  const controls = [...document.querySelectorAll<HTMLElement>('[role="switch"]')];
+  expect(controls.some((el) => el.getAttribute("aria-label") === "Needs you")).toBe(false);
+  const day = controls.find((el) => el.getAttribute("aria-label") === "The day")!;
+  expect(day.getAttribute("aria-checked")).toBe("true");
+  day.click();
+  await vi.waitFor(() => expect(document.querySelector(".look-day")).toBeNull());
+  expect(JSON.parse(localStorage.getItem(personal)!).show.day).toBe(false);
+  expect(text()).toContain("Approve the quote");
+  await openApp("/app");
+  await shows("Customize", "Approve the quote");
+  expect(document.querySelector(".look-day")).toBeNull();
+  press("Customize");
+  await shows("always first");
+  press("Reset");
+  await vi.waitFor(() => expect(document.querySelector(".look-day")).not.toBeNull());
+  expect(JSON.parse(localStorage.getItem(other)!).show.day).toBe(false);
+}, 15_000);
+
 it("keeps earlier work visible and opens all computer jobs without starting a screen", async () => {
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1300);
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(200);
