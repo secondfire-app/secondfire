@@ -97,7 +97,7 @@ function Home() {
       ) : home.readings.roster.missing === "failed" ? (
         <Unread home={home} now={now} onList={setList} />
       ) : (
-        <ManyBots {...parts} />
+        <ManyBots {...parts} covered={list !== null} />
       )}
       {list ? (
         <HomeListDialog
@@ -125,7 +125,7 @@ function Unread({ home, now, onList }: Pick<HomeParts, "home" | "now" | "onList"
   );
 }
 
-function ManyBots({ home, now, layout, day, onList }: HomeParts) {
+function ManyBots({ home, now, layout, day, onList, covered }: HomeParts & { covered: boolean }) {
   const { needs, jobs, starts, readings, cardPage, spaces, roster, bots } = home;
   const spaceName = spaces.length > 1 ? (roster?.current.name ?? null) : null;
   // A tile stays while it is being read, so the page does not move twice, and goes when empty.
@@ -192,7 +192,13 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
         onAll={() => onList("automations")}
       />
     ),
-    computers: <ComputerTile home={home} onAll={() => onList("computers")} />,
+    computers: (
+      <ComputerTile
+        key={covered ? "covered" : "visible"}
+        home={home}
+        onAll={() => onList("computers")}
+      />
+    ),
   };
   return (
     <>

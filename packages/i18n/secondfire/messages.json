@@ -2365,6 +2365,30 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Draft updated. Review the new request."
+    },
+    "QRS-H0": {
+      "message": "Watch {name} at the computer",
+      "translation": "Watch {name} at the computer"
+    },
+    "w67iN6": {
+      "message": "Screen of {name}",
+      "translation": "Screen of {name}"
+    },
+    "4r0jCc": {
+      "message": "Screen unavailable",
+      "translation": "Screen unavailable"
+    },
+    "UpYSyF": {
+      "message": "Opening screen…",
+      "translation": "Opening screen…"
+    },
+    "6LGx_y": {
+      "message": "Open chat with {name}",
+      "translation": "Open chat with {name}"
+    },
+    "S8lXI5": {
+      "message": "Stop watching",
+      "translation": "Stop watching"
     }
   },
   "es": {
@@ -7788,6 +7812,30 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Bozza modificata. Controlla la nuova richiesta."
+    },
+    "QRS-H0": {
+      "message": "Watch {name} at the computer",
+      "translation": "Guarda {name} al computer"
+    },
+    "w67iN6": {
+      "message": "Screen of {name}",
+      "translation": "Schermo di {name}"
+    },
+    "4r0jCc": {
+      "message": "Screen unavailable",
+      "translation": "Schermo non disponibile"
+    },
+    "UpYSyF": {
+      "message": "Opening screen…",
+      "translation": "Apro lo schermo…"
+    },
+    "6LGx_y": {
+      "message": "Open chat with {name}",
+      "translation": "Apri la chat con {name}"
+    },
+    "S8lXI5": {
+      "message": "Stop watching",
+      "translation": "Chiudi la vista"
     }
   },
   "ja": {

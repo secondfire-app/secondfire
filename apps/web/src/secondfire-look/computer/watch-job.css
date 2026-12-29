@@ -1,0 +1,98 @@
+@media screen {
+  .look-computer-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .look-computer-row .look-row {
+    flex: 1;
+    min-width: 0;
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+  .look-computers:has(.look-watch) {
+    padding: 13px 6px 6px;
+  }
+  .look-computers:has(.look-watch) > header {
+    padding: 0 10px;
+  }
+  .look-computers:has(.look-watch) > .look-tile-body {
+    margin-top: 8px;
+  }
+  .look-watch {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 9px;
+    box-shadow: 0 0 0 1px var(--look-line);
+    background: var(--look-raised);
+  }
+  .look-list .look-watch {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    margin-bottom: 12px;
+  }
+  .look-watch iframe,
+  .look-watch-chat {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .look-watch iframe {
+    pointer-events: none;
+  }
+  .look-watch-state {
+    position: absolute;
+    inset: 0;
+    padding: 0 10px;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    font: 510 0.875rem / 1.25rem var(--font-sans);
+    background: var(--look-raised);
+    color: var(--look-text);
+  }
+  .look-watch-chat > span,
+  .look-watch-close {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    background: rgba(27, 27, 31, 0.9);
+    color: #f4f4f5;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
+  }
+  .look-watch-chat > span {
+    left: 9px;
+    bottom: 9px;
+    max-width: calc(100% - 18px);
+    gap: 6px;
+    height: 1.75rem;
+    padding: 0 12px 0 5px;
+    border-radius: 0.875rem;
+    font: 450 0.8125rem / 1.125rem var(--font-sans);
+    white-space: nowrap;
+  }
+  .look-watch-chat b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 590;
+  }
+  .look-watch-chat time {
+    color: #b9b9c0;
+  }
+  .look-watch-chat:focus-visible {
+    outline-offset: -3px;
+  }
+  .look-watch-close {
+    right: 9px;
+    top: 9px;
+    width: 1.875rem;
+    height: 1.875rem;
+    justify-content: center;
+    border-radius: 50%;
+  }
+  .look-watch-close:hover {
+    background: #1b1b1f;
+  }
+}
