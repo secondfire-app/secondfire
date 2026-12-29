@@ -1,6 +1,7 @@
 import "./day.css";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot } from "@secondfire/contracts";
+import { portraitValue } from "@secondfire/core";
 import type { DayLane, DayMark } from "@secondfire/core/secondfire-home";
 import { dayHours } from "@secondfire/core/secondfire-home";
 import { clockText, hourText } from "@secondfire/i18n/secondfire-home";
@@ -16,7 +17,9 @@ import type { HomeModel } from "./use-home";
 
 /** Lets a sheet paint with the colour of a bot. */
 export const botColor = (bot: Bot | undefined) =>
-  ({ "--bot": resolvePersonaColorDef(bot?.id ?? "", bot?.color).hex }) as CSSProperties;
+  ({
+    "--bot": resolvePersonaColorDef(bot?.id ?? "", bot && portraitValue(bot)).hex,
+  }) as CSSProperties;
 
 const percent = (value: number) => `${value.toFixed(3)}%`;
 

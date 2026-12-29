@@ -188,7 +188,7 @@ function DayLine({
     <li data-state={state}>
       <Link to={to}>
         <time>{time}</time>
-        <BotFace bot={bot} size={22} />
+        <BotFace bot={bot} size={22} activity={state === "running" ? "working" : "waiting"} />
         <span>
           <b>{title}</b>
           {news[state] ? <span>{news[state]}</span> : null}

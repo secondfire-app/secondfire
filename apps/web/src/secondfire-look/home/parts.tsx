@@ -49,7 +49,7 @@ export function BotFace({
 }: {
   bot: Bot | undefined;
   size: number;
-  activity?: "working" | "waiting";
+  activity?: "working" | "waiting" | "finished";
 }) {
   // A bot can leave the Space while its last job is still listed.
   return bot ? (
@@ -58,8 +58,8 @@ export function BotFace({
       color={bot.color}
       avatarSet={bot.avatarSet}
       isPrimary={bot.isPrimary}
-      status={bot.status}
-      activity={activity}
+      status={activity === "finished" ? "completed" : bot.status}
+      activity={activity === "finished" ? "idle" : activity}
       size={size}
     />
   ) : (
@@ -76,11 +76,18 @@ export function ChatFace({
   run: RunActivityRow;
   chats: Chats;
   size: number;
-  activity?: "working" | "waiting";
+  activity?: "working" | "waiting" | "finished";
 }) {
   const group: Group | undefined = run.groupId ? chats.groupById.get(run.groupId) : undefined;
   return group ? (
-    <GroupAvatar members={group.members} size={size} />
+    <GroupAvatar
+      members={
+        activity === "finished"
+          ? group.members.map((member) => ({ ...member, status: "completed" }))
+          : group.members
+      }
+      size={size}
+    />
   ) : (
     <BotFace bot={chats.botById.get(run.botId)} size={size} activity={activity} />
   );

@@ -31,6 +31,7 @@ import {
   organizationsChanged,
   organizationUnreadMayHaveChanged,
 } from "../../lib/spaces/organizations";
+import { useNewLook } from "../../secondfire-look/look-choice"; // SECONDFIRE: look
 
 /** How many held alerts survive a long session without a permission answer. */
 const PENDING_ALERT_LIMIT = 10;
@@ -152,6 +153,7 @@ export function useBrowserNotifications(
   meIdRef.current = meId;
   const soundEnabled = useRef(false);
   soundEnabled.current = notificationSounds === true;
+  const portraits = useNewLook(meId); // SECONDFIRE: look
   const icons = useRef<NotificationIcons | undefined>(undefined);
   useEffect(() => {
     if (icons.current) return icons.current.prepareNotificationIcons(bots);
@@ -167,7 +169,7 @@ export function useBrowserNotifications(
     return () => {
       cancelled = true;
     };
-  }, [bots]);
+  }, [bots, portraits]); // SECONDFIRE: look
   const openChatRef = useRef(openChat);
   openChatRef.current = openChat;
   const rosterRef = useRef(roster);

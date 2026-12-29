@@ -1,3 +1,4 @@
+import "../portrait.css";
 import "./look-frame.css";
 import "../look-button.css";
 import type { Space } from "@secondfire/contracts";

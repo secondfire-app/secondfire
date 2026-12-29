@@ -9,6 +9,7 @@ import {
   newBotLookInput,
   newBotPreviewIdentity,
   newFlameInput, // SECONDFIRE: flames
+  newPortraitInput, // SECONDFIRE: look
   ORGANIC_PREVIEW_IDENTITIES,
 } from "@secondfire/core";
 import {
@@ -29,6 +30,7 @@ import { useSave } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
 import { useMemberLimits } from "../../../lib/spaces/space-policy";
+import { newLookShown } from "../../../secondfire-look/look-shown"; // SECONDFIRE: look
 import { AvatarDownloadMenu } from "./avatar-download-menu";
 import { BotLookPicker } from "./avatar-studio-popover";
 
@@ -78,9 +80,10 @@ export function CreateBotDialog({
   // SECONDFIRE: flames
   const pilot = import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT;
   const identity = pilot ? look.id : newBotPreviewIdentity(avatarSet, look);
+  const createLook = newLookShown() ? newPortraitInput : newFlameInput; // SECONDFIRE: look
   const appearance = useMemo(
-    () => (pilot ? newFlameInput(look, targetBots, name) : newBotLookInput(avatarSet, look)),
-    [pilot, look, targetBots, avatarSet, name], // SECONDFIRE: flames
+    () => (pilot ? createLook(look, targetBots, name) : newBotLookInput(avatarSet, look)),
+    [pilot, look, targetBots, avatarSet, name, createLook], // SECONDFIRE: look
   );
   // Creating the bot closes this dialog, so a success keeps it held.
   const save = useSave({ save: onCreate, closesScreen: true });

@@ -1,6 +1,7 @@
 // SECONDFIRE: flames
 import { flameNotification, notificationAvatarSource as originalSource } from "@secondfire/core";
 import { bestEffort } from "@secondfire/logging/best-effort";
+import { portraitIcon, portraitKey } from "../../secondfire-look/portrait-icon"; // SECONDFIRE: look
 
 // SECONDFIRE: flames
 const notificationAvatarSource =
@@ -41,7 +42,7 @@ export function trayIcon(
   previousIcons: IconCache,
   nextIcons: IconCache,
 ) {
-  const avatar = notificationAvatarSource(bot);
+  const avatar = portraitIcon(bot) ?? notificationAvatarSource(bot); // SECONDFIRE: look
   // Keep the native menu independent of network loads. Photo avatars use the bot's
   // generated silhouette here, so a slow image never holds up a menu update.
   const source = avatar.startsWith("data:image/svg+xml,")
@@ -59,7 +60,8 @@ type AvatarBot = { id: string; color: string; avatarSet?: string | null };
 
 const icons = new Map<string, { key: string; icon?: string }>();
 
-const avatarKey = (bot: AvatarBot) => `${bot.avatarSet ?? ""}\n${bot.color}`;
+// SECONDFIRE: look
+const avatarKey = (bot: AvatarBot) => portraitKey(bot) ?? `${bot.avatarSet ?? ""}\n${bot.color}`;
 
 /** Renders these bots' icons ahead of their notifications and forgets every other bot. */
 export function prepareNotificationIcons(bots: readonly AvatarBot[]) {
@@ -70,7 +72,7 @@ export function prepareNotificationIcons(bots: readonly AvatarBot[]) {
     if (icons.get(bot.id)?.key === key) continue;
     const entry: { key: string; icon?: string } = { key };
     icons.set(bot.id, entry);
-    const source = notificationAvatarSource(bot);
+    const source = portraitIcon(bot) ?? notificationAvatarSource(bot); // SECONDFIRE: look
     if (!source.startsWith("data:image/svg+xml,")) {
       entry.icon = source;
       continue;

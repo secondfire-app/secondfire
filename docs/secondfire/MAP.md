@@ -1884,6 +1884,8 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - A person can spend the day without opening a chat, so the frame also does there what the chats do for an account. It settles the language, the time zone and the computer of the bots, and says when the credits are over. Both use what the app has already read.
 - Only the frame and Home use the classes named `look-*`. The rules that touch other pages are scoped by `[data-look="new"]`, because a loaded stylesheet stays after the switch goes off.
 
+- With the new look on, the frame shares its existing roster with all avatar placements, including chat and groups. Job names and descriptions select one of the shared drawings locally. Unknown jobs keep a simple drawing chosen by bot ID. A saved Secondfire choice or a personal picture wins. Display choices never update the bot.
+
 ### Secondfire files
 
 - `apps/api/src/threads/secondfire-home-stop.ts`
@@ -1909,6 +1911,11 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `packages/secondfire-brand/src/look/`
 
 ### Upstream hooks
+
+- `packages/core/src/index.ts` exports the shared job and expression selection from the avatars catalog.
+- `packages/ui-web/src/group-avatar.tsx` draws the first two members when the frame provides portraits.
+- `apps/web/src/pages/shell/bots/create-bot-dialog.tsx` previews the drawing chosen for a new job. `apps/web/src/pages/shell/sidebar/archived-chats.tsx` handles bots outside the live roster.
+- `apps/web/src/lib/platform/notification-icon.ts`, `apps/web/src/pages/shell/use-browser-notifications.ts` and `apps/web/src/pages/shell/sidebar/use-desktop-recent-bots.ts` refresh local artwork when switching looks.
 
 - `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/threads.ts` — Register the separate Stop endpoint for a single job.
 - `packages/testkit/src/product/authorization.test.ts` — Checks access to Stop and compares the exact automations visible to the owner and a peer without assuming a bot order.

@@ -73,7 +73,7 @@ export function FinishedRows({ home, now, limit }: { home: HomeModel; now: Date;
         <Row
           key={job.run.runId}
           to={chatPath(job.run)}
-          face={<ChatFace run={job.run} chats={home} size={26} />}
+          face={<ChatFace run={job.run} chats={home} size={26} activity="finished" />}
           title={jobResult(job)}
           detail={
             <>

@@ -331,7 +331,7 @@ export const objects = jobs.map(({ id, message, art }, i) => ({
   shapeLabel: { id: `secondfire.object.${id}`, message },
 }));
 
-function fold(text: string) {
+export function fold(text: string) {
   return text
     .normalize("NFD")
     .replace(/\p{M}+/gu, "")

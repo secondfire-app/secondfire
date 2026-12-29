@@ -5,6 +5,7 @@ import { bestEffort } from "@secondfire/logging/best-effort";
 import type { RefObject } from "react";
 import { useEffect, useEffectEvent, useMemo, useReducer, useRef } from "react";
 import { desktopBridge } from "../../../lib/platform/desktop";
+import { useNewLook } from "../../../secondfire-look/look-choice"; // SECONDFIRE: look
 
 export function useDesktopRecentBots(
   spaces: readonly Pick<Space, "bots">[],
@@ -13,6 +14,7 @@ export function useDesktopRecentBots(
   openSpaceChat: RefObject<(spaceId: string, path: string) => void>,
   retryTray: RefObject<(() => void) | null>,
 ) {
+  const portraits = useNewLook(userId); // SECONDFIRE: look
   const tray = desktopBridge()?.tray;
   const recent = useMemo(
     () =>
@@ -82,5 +84,5 @@ export function useDesktopRecentBots(
     return () => {
       cancelled = true;
     };
-  }, [tray, userId, recent, retryTray, retry]);
+  }, [tray, userId, recent, retryTray, retry, portraits]); // SECONDFIRE: look
 }

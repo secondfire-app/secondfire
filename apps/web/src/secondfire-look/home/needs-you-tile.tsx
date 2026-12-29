@@ -196,7 +196,7 @@ function NothingWaits({ home }: { home: HomeModel }) {
   const elsewhere = spacesWaiting(spaces, roster?.current.id);
   return (
     <div className="look-nothing">
-      <BotFace bot={bots[0]} size={40} />
+      <BotFace bot={bots[0]} size={56} activity="finished" />
       <b>
         <Trans>Nothing to confirm</Trans>
       </b>

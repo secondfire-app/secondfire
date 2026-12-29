@@ -13,5 +13,5 @@ export function useSecondfireAppearance(id: string) {
 
 export { isSecondfireRenderer } from "./bot-colors.js";
 export { Flame } from "./flame.js";
-
+export { Portrait } from "./look/portrait.js";
 export { SecondfireLogo, SecondfireMark } from "./secondfire-logo.js";

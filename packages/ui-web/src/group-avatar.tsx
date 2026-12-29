@@ -2,9 +2,10 @@ import type { BotAvatarSet } from "@secondfire/contracts";
 import type { GroupAvatarSlot } from "@secondfire/core";
 import { groupAvatarLayout } from "@secondfire/core";
 import type { CSSProperties } from "react";
-import { memo } from "react";
+import { memo, useContext } from "react"; // SECONDFIRE: look
 import { BotAvatar } from "./bot-avatar.js";
 import { cn } from "./lib/utils.js";
+import { Portraits } from "./secondfire-avatar.js"; // SECONDFIRE: look
 
 export interface GroupAvatarMember {
   botId?: string;
@@ -25,6 +26,7 @@ export const GroupAvatar = memo(function GroupAvatar({
   size = 38,
   className,
 }: GroupAvatarProps) {
+  const pair = useContext(Portraits) !== null; // SECONDFIRE: look
   const firstMember = members[0];
   if (!firstMember) {
     return (
@@ -67,8 +69,9 @@ export const GroupAvatar = memo(function GroupAvatar({
     );
   }
 
-  const layout = groupAvatarLayout(members);
-  const miniSize = Math.round(size * layout.scale);
+  // SECONDFIRE: look
+  const layout = groupAvatarLayout(pair ? members.slice(0, 2) : members);
+  const miniSize = Math.round(size * (pair ? 0.62 : layout.scale));
   const place = (slot: GroupAvatarSlot): CSSProperties => ({
     ...(slot.x === "end"
       ? { right: 0 }
@@ -88,7 +91,7 @@ export const GroupAvatar = memo(function GroupAvatar({
           style={{
             ...place(slot),
             zIndex: index + 1,
-            filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.6))",
+            filter: pair ? undefined : "drop-shadow(0 1px 2px rgba(0,0,0,0.6))", // SECONDFIRE: look
           }}
         >
           <BotAvatar
