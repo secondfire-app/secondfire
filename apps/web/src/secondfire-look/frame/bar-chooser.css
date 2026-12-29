@@ -81,6 +81,10 @@
     background: var(--look-raised-strong);
     transition: background 0.2s;
   }
+  /* Keep the enlarged touch target inside the scrollable list at any text size. */
+  .look-choice [role="switch"]::after {
+    inset-inline: -8px;
+  }
   [data-theme="light"] .look-choice [role="switch"] {
     background: #cfcfd6;
   }
