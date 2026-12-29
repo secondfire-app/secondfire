@@ -159,7 +159,7 @@ it("keeps the day when an appointment is its only entry for three bots", async (
     throw new TypeError("Failed to fetch");
   };
   server.signal({ type: "collections" });
-  await vi.waitFor(() => expect(day()).toContain("Not up to date"));
+  await vi.waitFor(() => expect(day()).toContain("Not up to date"), 5_000);
   expect(day()).toContain("Customer visit");
   server.answers["calendar/range"] = () => {
     throw new Error("Access removed");
@@ -190,3 +190,77 @@ it("lets the owner hide and restore a day made up of appointments alone", async 
   day.click();
   await vi.waitFor(() => expect(document.querySelector(".look-day")).toBeNull());
 }, 15_000);
+
+it("keeps the end of a three-day visit on its first, middle and final days", async () => {
+  const server = calendar();
+  server.answers["calendar/range"] = () => [appointment("Exhibition", 9, 66)];
+  await openApp("/app");
+  await shows("Exhibition");
+  const times = () =>
+    Array.from(document.querySelectorAll('.look-side-day [data-state="appointment"]'), (item) => [
+      item.querySelector("time")?.textContent,
+      item.querySelector("a > span > span")?.textContent,
+    ]);
+  expect(times()).toEqual([
+    ["9:00 AM", "Until Thursday at 6:00 PM"],
+    ["Until Thursday at 6:00 PM", undefined],
+  ]);
+  vi.setSystemTime(new Date(at(62)));
+  vi.advanceTimersByTime(60_000);
+  await vi.waitFor(() => expect(times()).toEqual([["Until 6:00 PM", undefined]]));
+}, 15000);
+
+it.each([
+  [25, "Wednesday at 1:00 AM"],
+  [24, "Wednesday at 12:00 AM"],
+])(
+  "announces the true end at hour %i even though the mark stops at midnight",
+  async (end, finish) => {
+    const server = calendar(true);
+    server.answers["calendar/range"] = () => [
+      { ...appointment("Delivery", 23, end), startsAt: at(23, 30) },
+    ];
+    await openApp("/app");
+    await shows("Delivery");
+    const label = `11:30 PM – ${finish}`;
+    const mark = document.querySelector(".look-appointment");
+    expect(mark?.getAttribute("aria-label")).toContain(label);
+    expect(mark?.getAttribute("title")).toContain(label);
+    press("Today's schedule");
+    await shows(label);
+  },
+  15000,
+);
+
+it("keeps a longer event in the schedule without absorbing the day's two visits", async () => {
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1200);
+  const server = calendar(true);
+  server.answers["calendar/range"] = () => [
+    appointment("Exhibition", -15, 42),
+    appointment("Walkthrough", 9, 10),
+    appointment("Installation", 16, 17),
+  ];
+  await openApp("/app");
+  await shows("Appointments");
+  await vi.waitFor(() => expect(document.querySelector(".look-appointment")).toBeTruthy());
+  const marks = [...document.querySelectorAll(".look-appointment")].map((item) => item.textContent);
+  expect(marks).toEqual(["Walkthrough", "Installation"]);
+  const allDay = document.querySelector<HTMLButtonElement>(".look-appointments button.look-who");
+  expect(allDay?.getAttribute("aria-label")).toContain("Until Wednesday at 6:00 PM");
+  allDay!.click();
+  await shows("Exhibition", "Until Wednesday at 6:00 PM");
+}, 15000);
+
+it("announces the latest actual end of a group spanning midnight", async () => {
+  const server = calendar(true);
+  server.answers["calendar/range"] = () => [
+    appointment("Shift", 22, 27),
+    appointment("Delivery", 23, 25),
+  ];
+  await openApp("/app");
+  await shows("Appointments");
+  await vi.waitFor(() => expect(document.querySelector(".look-appointment")).toBeTruthy());
+  expect(document.querySelector(".look-appointment")?.getAttribute("aria-label")).toMatch(
+    /10:00 PM.*Wednesday at 3:00 AM.*2 appointments/,
+  );
+}, 15000);

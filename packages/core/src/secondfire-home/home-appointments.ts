@@ -19,7 +19,10 @@ export type HomeAppointment = {
   elapsed: boolean;
   /** A date without a time belongs in the list, never at an invented hour. */
   from: number | null;
+  /** The right edge of the mark, clipped to this local day. */
   until: number | null;
+  /** A timed event that reaches the next day needs its true end in the schedule. */
+  laterEnd?: { at: Date; distant: boolean };
   continues: boolean;
 };
 
@@ -53,10 +56,19 @@ export function homeAppointments(entries: readonly CalendarEntry[], now: Date) {
       from,
       // After a daylight-saving rollback a later instant can have an earlier clock time.
       until: from !== null && until !== null && until > from ? until : null,
+      laterEnd:
+        !entry.allDay && ends && ends >= end
+          ? { at: ends, distant: ends >= homeMidnight(start, 7) }
+          : undefined,
       continues,
     });
   }
   return appointments.sort((a, b) => (a.from ?? -1) - (b.from ?? -1));
+}
+
+/** Covering the whole axis would swallow every other appointment. */
+export function coversDay(item: HomeAppointment) {
+  return item.from === null || (item.from === 0 && item.until === 1440);
 }
 
 /** Adjacent tiny marks share a single target that opens the complete list. */
@@ -69,11 +81,12 @@ export function appointmentSlots(
     from: number;
     until: number;
     first: HomeAppointment;
+    laterEnd: HomeAppointment["laterEnd"];
     count: number;
     past: boolean;
   }[] = [];
   for (const item of appointments) {
-    if (item.from === null) continue;
+    if (item.from === null || coversDay(item)) continue;
     const previous = slots.at(-1);
     const until = item.until ?? item.from;
     const past = item.done || item.elapsed;
@@ -83,10 +96,12 @@ export function appointmentSlots(
     const clearance = needsLeft ? labelMinutes * 2 : labelMinutes;
     if (previous && item.from < previous.until + clearance) {
       previous.until = Math.max(previous.until, until);
+      if (item.laterEnd && (!previous.laterEnd || item.laterEnd.at > previous.laterEnd.at))
+        previous.laterEnd = item.laterEnd;
       previous.past &&= past;
       previous.count++;
     } else {
-      slots.push({ from: item.from, until, first: item, count: 1, past });
+      slots.push({ from: item.from, until, first: item, laterEnd: item.laterEnd, count: 1, past });
     }
   }
   return slots;

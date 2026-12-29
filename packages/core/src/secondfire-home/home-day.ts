@@ -1,5 +1,6 @@
 import type { DashboardCardItem } from "@secondfire/contracts";
 import type { HomeAppointment } from "./home-appointments.js";
+import { coversDay } from "./home-appointments.js";
 import type { BotRoutines, HomeJob, HomeStart } from "./home-jobs.js";
 import { sameDay } from "./home-time.js";
 
@@ -139,8 +140,10 @@ export function dayHours(
 ): { firstHour: number; lastHour: number } {
   const minutes = [
     minuteOf(now),
-    ...appointments.flatMap(({ from, until }) =>
-      from === null ? [] : [from, until === null ? from : until - 1],
+    ...appointments.flatMap((item) =>
+      item.from === null || coversDay(item)
+        ? []
+        : [item.from, item.until === null ? item.from : item.until - 1],
     ),
     ...lanes.flatMap(({ marks }) =>
       marks.flatMap((mark) => (mark.from === null ? [] : [mark.since ?? mark.from, mark.from])),

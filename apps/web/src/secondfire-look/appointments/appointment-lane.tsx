@@ -1,12 +1,12 @@
 import "./appointment-lane.css";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { appointmentSlots } from "@secondfire/core/secondfire-home";
+import { appointmentSlots, coversDay } from "@secondfire/core/secondfire-home";
 import { minuteText } from "@secondfire/i18n/secondfire-home";
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import type { HomeModel } from "../home/use-home";
 import { AppMark } from "../icons";
-import { appointmentState, appointmentWords } from "./words";
+import { appointmentState, appointmentWords, laterTime } from "./words";
 
 export function CalendarMark() {
   return (
@@ -49,9 +49,14 @@ export function AppointmentLane({
     if (!previous) return at(from - wanted) >= 0 ? 0 : undefined;
     return from - previous.until >= 2 * labelMinutes ? (previous.until + from) / 2 : undefined;
   });
-  const allDay = items.filter(({ from }) => from === null);
+  const allDay = items.filter(coversDay);
   const count = allDay.length;
   const allDayLabel = t({ message: `${count} all day`, context: "all-day appointments" });
+  const single = count === 1 ? allDay[0] : undefined;
+  const covering = single?.laterEnd ? appointmentWords(single) : null;
+  const allDayDetails = covering
+    ? [allDayLabel, covering.title, covering.span].join(", ")
+    : undefined;
   const heading = (
     <>
       <CalendarMark />
@@ -64,7 +69,13 @@ export function AppointmentLane({
   return (
     <li ref={lane} tabIndex={-1} className="look-appointments">
       {count && slots.length ? (
-        <button type="button" className="look-who" onClick={onAll} title={allDayLabel}>
+        <button
+          type="button"
+          className="look-who"
+          onClick={onAll}
+          title={allDayDetails ?? allDayLabel}
+          aria-label={covering ? [covering.name, allDayDetails].join(", ") : undefined}
+        >
           {heading}
         </button>
       ) : (
@@ -94,11 +105,23 @@ export function AppointmentLane({
           </Link>
         ) : null}
         {count && !slots.length ? (
-          <button className="look-calendar-note" type="button" onClick={onAll}>
-            {allDayLabel}
+          <button
+            className="look-calendar-note"
+            type="button"
+            onClick={onAll}
+            aria-label={allDayDetails}
+            title={allDayDetails}
+          >
+            {covering ? (
+              <>
+                <b>{covering.title}</b> {covering.span}
+              </>
+            ) : (
+              allDayLabel
+            )}
           </button>
         ) : null}
-        {slots.map(({ from, until, count, first, past }, index) => {
+        {slots.map(({ from, until, count, first, past, laterEnd }, index) => {
           const turn = turns[index];
           const before = turn !== undefined;
           const left = before ? Math.max(at(turn), 0) : at(from);
@@ -115,8 +138,8 @@ export function AppointmentLane({
           const label = count === 1 ? title : t`${count} appointments`;
           const available = before ? from - turn : right - (inside ? from : until);
           const compact = count > 1 && available < groupMinutes;
-          const interval =
-            from === until ? minuteText(from) : `${minuteText(from)} – ${minuteText(until)}`;
+          const finish = laterEnd ? laterTime(laterEnd) : minuteText(until);
+          const interval = from === until ? minuteText(from) : `${minuteText(from)} – ${finish}`;
           const spoken =
             count === 1
               ? [span, title, first.note].filter(Boolean).join(", ")

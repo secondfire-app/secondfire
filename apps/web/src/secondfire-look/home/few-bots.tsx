@@ -267,7 +267,7 @@ function DayLine({
   to: string;
   locationState?: unknown;
   past?: boolean;
-  note?: string;
+  note?: ReactNode;
   bot: Bot | undefined;
   time: string;
   title: string;

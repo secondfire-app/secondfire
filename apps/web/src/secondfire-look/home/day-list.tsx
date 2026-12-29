@@ -49,7 +49,7 @@ export function dayEntries({ day, home, now }: Schedule) {
 
 export function calendarEntries(home: HomeParts["home"], items: readonly HomeAppointment[] = []) {
   return items.map((item) => {
-    const { name, title, time, span } = appointmentWords(item);
+    const { name, title, time, span, sideNote } = appointmentWords(item);
     return {
       id: `appointment:${item.id}`,
       kind: "appointment" as const,
@@ -57,7 +57,16 @@ export function calendarEntries(home: HomeParts["home"], items: readonly HomeApp
       from: item.from,
       order: item.from ?? -1,
       label: title,
-      note: item.note,
+      note:
+        sideNote && item.note ? (
+          <>
+            {sideNote}
+            <br />
+            {item.note}
+          </>
+        ) : (
+          (sideNote ?? item.note)
+        ),
       done: item.done || item.elapsed,
       name: (
         <>
