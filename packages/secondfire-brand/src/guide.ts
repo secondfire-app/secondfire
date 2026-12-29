@@ -1,3 +1,5 @@
+import { spaceLabel } from "./look/look.js";
+
 export const guide = [
   [
     "primi-passi",
@@ -20,6 +22,36 @@ Per Acero, collega l’app solo se la pratica può usare quei dati. Un testo Ris
 
 ## Integrazioni dell’organizzazione
 Se gestisci l’organizzazione e hai uno spazio attivo, apri **Impostazioni → Organizzazione → Integrazioni**. Per ogni voce vedi quanti membri hanno un collegamento personale e quanti collegamenti sono condivisi. Il conteggio dei membri esclude gli ospiti.`,
+  ],
+  [
+    "nuovo-aspetto",
+    "Nuovo aspetto",
+    `Sul web e nell’app per computer puoi provare il nuovo aspetto di Secondfire. Aggiunge la pagina **Inizio** e, a sinistra, una barra con i nomi. Sul telefono non cambia niente.
+
+## Accendere e spegnere
+Apri **Impostazioni → Generale** e, sotto **Aspetto**, accendi **Nuovo aspetto**. Per tornare a prima, spegnilo nello stesso punto.
+
+Puoi farlo in qualsiasi momento. Il testo che stai scrivendo resta nella chat e una chiamata aperta continua. La scelta vale per il tuo account, in questa finestra e in quelle che apri dopo. Le finestre già aperte restano come sono.
+
+## Che cosa trovi in Inizio
+- **Richieste per te** raccoglie le schede da leggere e i bot che ti aspettano al computer. Con **Leggi e decidi** apri la scheda prima di scegliere.
+- **Al lavoro adesso** mostra chi sta lavorando e che cosa fa. Con **Tutti** vedi l’elenco completo.
+- **Ultime chat concluse**: i lavori finiti da poco.
+- **Più tardi oggi** e **Domani**: le automazioni che partono da sole.
+- **Oggi** mostra la giornata di ogni bot, ora per ora. Con il pulsante accanto al titolo apri l’elenco con gli orari e i dettagli.
+
+Se un lavoro di oggi non è riuscito, Inizio lo dice in una riga. Premila per leggere il motivo. Se il lavoro si può ripetere, trovi **Riprova**.
+
+Aprire Inizio non segna nessuna chat come letta. Se leggi **Non aggiornato**, i dati non sono recenti: premi **Riprova**.
+
+Con uno o due bot, ogni bot ha un riquadro dove scrivere. Premi **Continua nella chat** per rileggere il testo e inviarlo. Se due finestre modificano la stessa bozza e ne rimangono due versioni, **Rivedi le bozze salvate** ti permette di scegliere quale usare.
+
+Se i crediti sono finiti, lo leggi in fondo a ogni pagina. Con **Guarda i consumi** vedi come li hai usati. Se gestisci i pagamenti, trovi anche **Aggiungi crediti**.
+
+## Muoversi
+In alto a sinistra leggi l’azienda e lo **${spaceLabel}** in cui ti trovi. Premi il nome per cambiarlo in questa finestra. Un punto ambra dice che un bot ti aspetta in un altro ${spaceLabel}. Durante una chiamata puoi annullare il cambio o confermare che vuoi chiudere la chiamata.
+
+**Altro** apre **Progetti**, **Pratiche**, **Squadre** e **Guida**. Il menu dell’account resta in fondo alla lista delle chat.`,
   ],
   [
     "agenti",

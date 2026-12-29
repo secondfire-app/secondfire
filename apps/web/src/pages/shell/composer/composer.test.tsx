@@ -23,10 +23,12 @@ vi.mock("../../../components/billing/SubscriptionGate", () => ({
 
 import { dictation } from "../../../lib/calls/dictation";
 import {
+  composerDraftStorageKey, // SECONDFIRE: look
   composerHoldsUnsavedWork,
   forgetUnsavedDrafts,
   readComposerDraft,
   replaceComposerDraft,
+  writeComposerRetryNonce, // SECONDFIRE: look
 } from "../../../lib/composer/composer-draft";
 import { createPageSession, PagesProvider } from "../../../lib/pages/pages";
 import { Composer, LARGE_PASTE_THRESHOLD } from "./composer";
@@ -2108,6 +2110,22 @@ it("keeps a reply-linked dictation's words without its nonce", async () => {
   } finally {
     listen.mockRestore();
   }
+});
+
+// SECONDFIRE: look
+it("keeps the original send identity when another window restores a retry", async () => {
+  const send = vi.fn(async (_text: string, _mentions: unknown[], _nonce: string) => true);
+  const input = renderComposer(send);
+  const key = "bot:bot-1";
+  localStorage.setItem(composerDraftStorageKey(key), "The revised quote");
+  writeComposerRetryNonce(key, "retry-message");
+  act(() => {
+    window.dispatchEvent(new Event("focus"));
+  });
+  expect(input.value).toBe("The revised quote");
+  pressEnter(input);
+  await act(async () => {});
+  expect(send.mock.calls[0]?.[2]).toBe("retry-message");
 });
 
 it("reuses the stored nonce when a send that lost its answer is retried from the saved draft", async () => {

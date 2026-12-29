@@ -1,0 +1,474 @@
+/* What waits for the person: the first request with what it would send, then one row for each. */
+@media screen {
+  .look-needs {
+    grid-row: span 2;
+    padding: 13px 6px 6px;
+  }
+
+  .look-needs > header {
+    padding: 0 10px;
+  }
+
+  .look-needs > .look-tile-body {
+    display: flex;
+    flex-direction: column;
+    margin-top: 8px;
+  }
+
+  .look-needs .look-bones {
+    padding: 0 10px;
+  }
+
+  .look-needs > .look-stale {
+    padding-inline: 10px;
+  }
+
+  .look-amber {
+    display: grid;
+    place-items: center;
+    min-width: 22px;
+    height: 1.1875rem;
+    padding: 0 6px;
+    border-radius: 0.625rem;
+    background: var(--look-needs-you-fill);
+    color: var(--look-needs-you);
+    font: 650 0.75rem / 1 var(--font-sans);
+    font-feature-settings: "tnum";
+  }
+
+  .look-asks {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .look-ask-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 15px;
+    width: 100%;
+    height: 3.5rem;
+    padding: 0 12px 0 11px;
+    border-radius: 11px;
+    text-align: start;
+  }
+
+  .look-asks > li + li > .look-ask-row {
+    border-radius: 0;
+    box-shadow: inset 0 1px 0 var(--look-line-soft);
+  }
+
+  .look-ask-row > time {
+    align-self: start;
+    margin-top: 0.6875rem;
+  }
+
+  .look-ask-row > svg {
+    width: 16px;
+    height: 16px;
+    color: var(--look-text-faint);
+    stroke-width: 1.65;
+  }
+
+  .look-face {
+    position: relative;
+    display: block;
+    width: 28px;
+    height: 28px;
+  }
+
+  .look-app {
+    position: absolute;
+    right: -6px;
+    bottom: -4px;
+    display: grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 5px;
+    background: #fff;
+    box-shadow: 0 0 0 2px var(--look-tile);
+    color: #26262a;
+  }
+
+  .look-app > svg {
+    width: 12px;
+    height: 12px;
+    stroke-width: 2;
+  }
+
+  .look-ask {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 12px 15px;
+    margin-bottom: 5px;
+    padding: 12px 12px 12px 11px;
+    border-radius: 12px;
+    background:
+      radial-gradient(420px 130px at 12% 0, var(--look-needs-you-glow), transparent),
+      var(--look-needs-you-wash);
+    box-shadow: inset 0 0 0 1px var(--look-needs-you-edge);
+  }
+
+  .look-ask > :is(.look-subject, .look-from, .look-actions) {
+    grid-column: 1 / -1;
+  }
+
+  .look-needs .look-ask:has(.look-recipient) {
+    row-gap: 8px;
+  }
+
+  .look-recipient {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    grid-column: 1 / -1;
+    margin: -4px 2px 0;
+    font: var(--look-type-second);
+  }
+
+  .look-recipient > span {
+    color: var(--look-text-soft);
+  }
+
+  .look-recipient > bdi {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .look-bot .look-subject .look-row-text > :is(b, span) {
+    display: -webkit-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .look-bot .look-subject .look-row-text > span {
+    margin-top: 3px;
+    -webkit-line-clamp: 3;
+  }
+
+  .look-ask > time {
+    margin-top: 1px;
+    color: var(--look-text-soft);
+    font: var(--look-type-second);
+    font-feature-settings: "tnum";
+  }
+
+  .look-subject {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 7px 14px 7px 9px;
+    border-radius: 9px;
+    background: var(--look-sheen);
+    box-shadow: inset 0 0 0 1px var(--look-line-soft);
+  }
+
+  .look-subject > .look-row-text {
+    flex: 1;
+  }
+
+  .look-subject b {
+    font: 560 0.8125rem / 1.125rem var(--font-sans);
+  }
+
+  .look-subject strong {
+    font: 620 0.9375rem / 1.25rem var(--font-sans);
+    font-feature-settings: "tnum";
+    letter-spacing: -0.012em;
+    white-space: nowrap;
+  }
+
+  /* The sheet or the message that would leave, drawn small. */
+  .look-paper {
+    flex: none;
+    width: 30px;
+    height: 38px;
+    padding: 6px 5px;
+    border-radius: 3px;
+    background: #fbfbf9;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.4),
+      0 4px 10px rgba(0, 0, 0, 0.25);
+  }
+
+  [data-theme="light"] .look-paper {
+    box-shadow:
+      0 0 0 1px rgba(24, 24, 34, 0.1),
+      0 3px 8px rgba(24, 24, 34, 0.12);
+  }
+
+  .look-paper > i {
+    display: block;
+    height: 2px;
+    margin-bottom: 3px;
+    border-radius: 1px;
+    background: #c8c8cc;
+  }
+
+  .look-paper > i:first-child {
+    margin-bottom: 5px;
+    background: #3a3a40;
+  }
+
+  .look-paper > i:last-child {
+    width: 44%;
+    height: 3px;
+    margin: 5px 0 0 auto;
+    background: #3a3a40;
+  }
+
+  .look-bubbles {
+    flex: none;
+    width: 30px;
+    padding: 5px 0;
+  }
+
+  .look-bubbles > i {
+    display: block;
+    width: 26px;
+    height: 12px;
+    border-radius: 7px 7px 7px 2px;
+    background: #c8c8cc;
+  }
+
+  .look-bubbles > i + i {
+    width: 24px;
+    margin: 4px 0 0 6px;
+    border-radius: 7px 7px 2px;
+    background: #23b65f;
+  }
+
+  .look-from,
+  .look-off {
+    display: flex;
+    gap: 8px;
+    color: var(--look-text-soft);
+    font: 400 0.8125rem / 1.0625rem var(--font-sans);
+  }
+
+  .look-from {
+    align-items: flex-start;
+    margin: -3px 0 -2px;
+    padding: 0 2px;
+  }
+
+  .look-off {
+    flex: 1;
+    align-items: center;
+  }
+
+  .look-from > svg,
+  .look-off > svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: var(--look-text-faint);
+    stroke-width: 1.65;
+  }
+
+  .look-from > svg {
+    margin-top: 1px;
+  }
+
+  .look-from b {
+    color: var(--look-text);
+    font-weight: 560;
+  }
+
+  .look-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    height: 1.75rem;
+    margin-left: 1px;
+    padding: 0 10px;
+    border-radius: 9px;
+    color: var(--look-text-soft);
+    font: var(--look-type-second);
+  }
+
+  .look-more:hover {
+    color: var(--look-text);
+  }
+
+  .look-faces {
+    display: flex;
+    gap: 3px;
+    margin-inline-end: 2px;
+  }
+
+  /* Jobs that did not succeed: one line under the requests, apart from them. */
+  .look-failed-line {
+    flex: none;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    border-radius: 0;
+    box-shadow: inset 0 1px 0 var(--look-line-soft);
+  }
+
+  .look-failed-line > .look-faces {
+    gap: 0;
+    margin: 0;
+  }
+
+  .look-failed-line > .look-faces > * + * {
+    margin-inline-start: -6px;
+  }
+
+  /* The request read whole: who receives it, then every word that would leave. */
+  .look-ask.look-ask-whole {
+    display: block;
+    padding: 16px 16px 16px 18px;
+    border-radius: 14px;
+  }
+
+  .look-ask-whole > header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .look-ask-whole > header > b {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font: 600 1rem / 1.375rem var(--font-sans);
+    letter-spacing: -0.014em;
+  }
+
+  .look-ask-whole > header > time {
+    color: var(--look-text-soft);
+    font: var(--look-type-second);
+    font-feature-settings: "tnum";
+  }
+
+  .look-ask-whole dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 16px;
+  }
+
+  .look-ask-whole dl > div {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    gap: 12px;
+    padding: 3px 0;
+    font: 400 0.84375rem / 1.125rem var(--font-sans);
+  }
+
+  .look-ask-whole dt {
+    color: var(--look-text-soft);
+  }
+
+  .look-ask-whole dd {
+    overflow-wrap: anywhere;
+  }
+
+  .look-ask-whole dd > b {
+    font-weight: 560;
+  }
+
+  .look-letter {
+    display: grid;
+    box-sizing: content-box;
+    gap: 6px;
+    max-height: 10lh;
+    margin-top: 11px;
+    padding-top: 12px;
+    overflow: auto;
+    border-top: 1px solid var(--look-line-soft);
+    font: 400 0.90625rem / 1.375rem var(--font-sans);
+    letter-spacing: var(--look-tracking-second);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .look-letter.scroll-fade-y {
+    --scroll-fade-size: 3lh;
+    --scroll-fade-reveal: 1lh;
+    gap: 1lh;
+  }
+
+  /* With a static fade, leave room to scroll both ends fully into view. */
+  @supports not (animation-timeline: scroll()) {
+    .look-letter.scroll-fade-y {
+      --scroll-fade-size: 1lh;
+    }
+
+    .look-letter.scroll-fade-y::before,
+    .look-letter.scroll-fade-y::after {
+      content: "";
+    }
+  }
+
+  .look-letter > p {
+    max-width: 68ch;
+    text-wrap: pretty;
+  }
+
+  .look-needs .look-bones > p {
+    height: 3.5rem;
+  }
+
+  .look-ask-whole > .look-actions {
+    margin-top: 14px;
+  }
+
+  /* A wide tile can show the recipient and the message side by side. */
+  @container bot (width >= 60rem) {
+    .look-ask.look-ask-whole {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      grid-template-rows: auto 1fr auto;
+      gap: 0 28px;
+      padding: 20px;
+    }
+
+    .look-ask-whole > .look-letter {
+      grid-column: 2;
+      grid-row: 1 / -1;
+      align-self: stretch;
+      align-content: start;
+      margin: 0;
+      padding-block-start: 0;
+      padding-inline-start: 28px;
+      border-top: 0;
+      border-inline-start: 1px solid var(--look-line-soft);
+    }
+
+    .look-ask-whole > .look-actions {
+      grid-column: 1;
+    }
+  }
+
+  /* The request to read first says all it asks, not only its first line. */
+  .look-ask > .look-row-text > b {
+    display: -webkit-box;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  /* Under the bot drawn large: its words, with nothing else of it. */
+  .look-ask.look-ask-alone {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 16px 16px 16px 18px;
+    border-radius: 14px;
+  }
+
+  .look-ask-alone > .look-row-text > b {
+    font: 600 1rem / 1.375rem var(--font-sans);
+    letter-spacing: -0.014em;
+    text-wrap: pretty;
+    -webkit-line-clamp: 8;
+  }
+}

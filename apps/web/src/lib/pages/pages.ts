@@ -35,6 +35,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useSearchParams } from "react-router-dom";
+import { usePainted } from "../../secondfire-look/look-painted"; // SECONDFIRE: look
 import { promptDataConsent } from "../calls/voice-consent";
 import { appVisible } from "../platform/app-visible";
 import { useSpaceQueries } from "../query/query";
@@ -165,8 +166,9 @@ export function usePageDocument(
 ): { document: string | null; failed: boolean; retry: () => void } {
   const { t, i18n } = useLingui();
   const theme = useAppTheme();
+  const painted = usePainted(); // SECONDFIRE: look
   // The surface follows the theme, so it is read again whenever the theme changes.
-  const surface = useMemo(() => (theme ? readSurface(on) : ""), [theme, on]);
+  const surface = useMemo(() => (painted ? readSurface(on) : ""), [painted, on]);
   const touch = useMedia("(pointer: coarse)");
   // Fetched again on every mount; the browser revalidates the server's no-cache runtime.
   const runtime = useQuery({ queryKey: ["page-runtime"], queryFn: fetchPageRuntime });

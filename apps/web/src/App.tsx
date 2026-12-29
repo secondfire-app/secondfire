@@ -14,8 +14,9 @@ import {
 import { analyticsScreen } from "@secondfire/core";
 import { Button } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react"; // SECONDFIRE: look
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
 import { LoadingState } from "./components/ai/primitives";
 import { SubscriptionGate } from "./components/billing/SubscriptionGate";
 import { AiDataConsentPrompt } from "./components/call/AiDataConsentPrompt";
@@ -62,6 +63,11 @@ import { IntegrationCallbackPage } from "./pages/integrations/IntegrationCallbac
 import { ShellPage } from "./pages/Shell";
 import { AppRailLayout } from "./pages/shell/app-rail";
 import { readShellOverlay, shellOverlayAnalyticsScreen } from "./pages/shell/shell-overlay-url";
+// SECONDFIRE: look
+import { homeRoute } from "./secondfire-look/home/home-route";
+import { isHomeAddress } from "./secondfire-look/look-address";
+import { useNewLookOnPage } from "./secondfire-look/look-choice";
+import { Workspace } from "./secondfire-look/workspace"; // SECONDFIRE: look
 
 const IntegrationSetupPage = lazyComponent(() =>
   import("./pages/integrations/IntegrationSetup").then((module) => module.IntegrationSetupPage),
@@ -210,7 +216,8 @@ export function App() {
   );
 }
 
-function WorkspaceAppRailLayout() {
+// SECONDFIRE: look
+function WorkspaceAppRailLayout({ children }: { children?: ReactNode }) {
   const { pathname } = useLocation();
   const collectionsEnabled = useCollectionsEnabled(); // SECONDFIRE: guests
   const collectionsRail = collectionsRailPreference.use();
@@ -224,7 +231,7 @@ function WorkspaceAppRailLayout() {
     (collectionsRail === "auto" &&
       ((collectionsQuery.data?.length ?? 0) > 0 || pathname.startsWith("/app/collections")));
   const workspaceApps = useWorkspaceApps(collectionsEnabled && showCollectionsInRail); // SECONDFIRE: guests
-  return <AppRailLayout apps={workspaceApps} />;
+  return <AppRailLayout apps={workspaceApps}>{children}</AppRailLayout>; // SECONDFIRE: look
 }
 
 function SessionApp() {
@@ -233,7 +240,9 @@ function SessionApp() {
   const next = signInNext(searchParams.get("next"));
   const session = authClient.useSession();
   const { pathname, search } = useLocation();
+  const look = useNewLookOnPage(session, pathname); // SECONDFIRE: look
   const workspaceApps = useWorkspaceApps();
+  const calls = <CallLayout />; // SECONDFIRE: look
   const dashboardEnabled = workspaceApps.some((app) => app.id === "dashboard");
   const mailEnabled = workspaceApps.some((app) => app.id === "mail");
   const calendarEnabled = workspaceApps.some((app) => app.id === "calendar");
@@ -551,7 +560,8 @@ function SessionApp() {
                 element={
                   user ? (
                     <SubscriptionGate fallback={<PageLoading />}>
-                      <Outlet />
+                      {/* SECONDFIRE: look */}
+                      <Workspace />
                     </SubscriptionGate>
                   ) : (
                     <Navigate
@@ -570,11 +580,16 @@ function SessionApp() {
                 }
               >
                 <Route element={<WorkspaceAppRailLayout />}>
+                  {/* SECONDFIRE: look */}
+                  {look && isHomeAddress(pathname, searchParams) ? homeRoute : null}
                   <Route path="/app" element={<ShellPage />} />
                   <Route path="/app/g/:groupId" element={<ShellPage />} />
                   <Route path="/app/:botId" element={<ShellPage />} />
                   {dashboardEnabled ? (
-                    <Route path="/app/dashboard" element={<DashboardPage />} />
+                    // SECONDFIRE: look
+                    <Route element={look ? calls : null}>
+                      <Route path="/app/dashboard" element={<DashboardPage />} />
+                    </Route>
                   ) : null}
                   {mailEnabled ? (
                     <Route element={<CallLayout />}>
@@ -603,7 +618,10 @@ function SessionApp() {
                     </>
                   ) : null}
                 </Route>
-                <Route element={<CallLayout />}>
+                {/* SECONDFIRE: look */}
+                <Route
+                  element={look ? <WorkspaceAppRailLayout>{calls}</WorkspaceAppRailLayout> : calls}
+                >
                   <Route path="/onboarding/:step?" element={<OnboardingPage />} />
                   <Route path="/app/artifacts" element={<ArtifactsPage />} />
                   <Route path="/app/artifacts/:artifactId" element={<ArtifactsPage />} />

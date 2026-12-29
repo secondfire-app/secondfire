@@ -1,0 +1,686 @@
+/*
+ * Home in the new look: the page, its greeting, its tiles and rows. One design point that grows with
+ * the person's text size is 0.0625rem, and distances that stay the same are in px. The page writes
+ * its own width class in data-layout, and the tiles their number, so the grid never leaves a hole.
+ */
+@media screen {
+  .look-home {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 18px 24px 12px;
+    overflow: hidden auto;
+    scrollbar-width: none;
+    background:
+      radial-gradient(900px 240px at 50% -60px, var(--look-sheen), transparent), var(--look-page);
+    color: var(--look-text);
+    font: var(--look-type-row);
+    letter-spacing: var(--look-tracking-row);
+  }
+
+  .look-home:is([data-layout="snug"], [data-layout="medium"], [data-layout="narrow"]) {
+    padding-inline: 18px;
+  }
+
+  /* The tiles. */
+  .look-grid {
+    display: grid;
+    flex: 1 0 auto;
+    grid-template-columns: 32rem minmax(0, 1fr) 21rem;
+    grid-template-rows: minmax(11.8125rem, 204fr) minmax(12.1875rem, 180fr);
+    grid-auto-rows: auto;
+    gap: 12px;
+    margin-top: 11px;
+  }
+
+  .look-grid[data-unknown] {
+    animation: look-appear 0.2s 0.3s both;
+  }
+
+  [data-layout="wide"] > .look-grid {
+    grid-template-columns: 35rem minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  [data-layout="snug"] > .look-grid {
+    grid-template-columns: 25.5rem minmax(0, 1fr) 17.875rem;
+  }
+
+  .look-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 13px 16px 8px;
+    overflow: hidden;
+    border-radius: var(--look-radius-tile);
+    background: linear-gradient(to bottom, var(--look-tile-top), var(--look-tile));
+    box-shadow:
+      inset 0 0 0 1px var(--look-line),
+      inset 0 1.5px 0 -0.5px var(--look-sheen);
+  }
+
+  [data-theme="light"] .look-tile {
+    box-shadow:
+      inset 0 0 0 1px var(--look-line),
+      0 1px 2px rgba(24, 24, 34, 0.04);
+  }
+
+  /* The grid gives these their height, and they fill it with whole rows. */
+  .look-grid > .look-tile:not(.look-day) {
+    contain: size layout paint;
+  }
+
+  .look-tile > header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 1.25rem;
+    white-space: nowrap;
+  }
+
+  .look-tile h2 {
+    font: var(--look-type-tile-title);
+    letter-spacing: var(--look-tracking-tile-title);
+  }
+
+  .look-tile > header > b:not(.look-amber) {
+    color: var(--look-text-faint);
+    font-weight: 510;
+    line-height: 1.25rem;
+    font-feature-settings: "tnum";
+  }
+
+  .look-all {
+    display: flex;
+    align-items: center;
+    height: 1.625rem;
+    margin: 0 -6px 0 auto;
+    padding: 0 6px;
+    border-radius: 7px;
+    color: var(--look-text-soft);
+    font: 510 0.8125rem / 1.125rem var(--font-sans);
+  }
+
+  .look-all:hover {
+    background: var(--look-sheen);
+    color: var(--look-text);
+  }
+
+  .look-tile-body {
+    flex: 1;
+    min-height: 0;
+    margin-top: 7px;
+  }
+
+  /* Nothing could be read, so the notice comes right under the title. */
+  .look-tile > .look-tile-body:empty {
+    flex: none;
+  }
+
+  .look-tile h3 {
+    display: flex;
+    align-items: flex-end;
+    height: 1.875rem;
+    padding: 0 0 3px 2px;
+    color: var(--look-text-soft);
+    font: 530 0.8125rem / 1.125rem var(--font-sans);
+  }
+
+  .look-quiet {
+    display: flex;
+    align-items: center;
+    min-height: 2.875rem;
+    color: var(--look-text-soft);
+  }
+
+  .look-unread {
+    padding: 10px 16px;
+  }
+
+  /* One row: who, what, when. */
+  .look-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    height: 2.875rem;
+    margin: 0 -8px;
+    padding: 0 8px;
+    border-radius: var(--look-radius-row);
+  }
+
+  /* A longer job uses two lines only when there is room for every row in the tile. */
+  .look-grid .look-jobs {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  :where(.look-grid) .look-jobs > li {
+    container: job / size;
+    flex: 1;
+    max-height: 4rem;
+  }
+
+  :where(.look-grid) .look-jobs .look-row {
+    height: 100%;
+  }
+
+  @container job (height >= 3.375rem) {
+    .look-jobs .look-row-text > :is(.look-shine, b:not(:has(+ .look-shine))) {
+      display: -webkit-box;
+      line-height: 1.125rem;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+  }
+
+  .look-row:hover,
+  .look-ask-row:hover,
+  .look-more:hover {
+    background: var(--look-sheen);
+  }
+
+  [data-theme="light"] :is(.look-row, .look-ask-row, .look-more, .look-all):hover {
+    background: var(--look-field);
+  }
+
+  .look-row time,
+  .look-ask-row time {
+    color: var(--look-text-faint);
+    font: var(--look-type-second);
+    font-feature-settings: "tnum";
+    white-space: nowrap;
+  }
+
+  .look-row-text time {
+    color: inherit;
+  }
+
+  .look-row > svg {
+    width: 17px;
+    height: 17px;
+    color: var(--look-text-soft);
+    stroke-width: 1.65;
+  }
+
+  .look-row > .look-warning {
+    color: var(--look-needs-you);
+  }
+
+  .look-row-text {
+    display: block;
+    min-width: 0;
+  }
+
+  .look-row-text > :is(b, span) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .look-row-text > b {
+    font: var(--look-type-row);
+    letter-spacing: var(--look-tracking-row);
+  }
+
+  .look-row-text > span {
+    color: var(--look-text-soft);
+    font: 400 0.8125rem / 1.0625rem var(--font-sans);
+    letter-spacing: var(--look-tracking-second);
+  }
+
+  .look-sep {
+    display: inline-block;
+    width: 0.15em;
+    height: 0.15em;
+    margin: 0 0.35em;
+    border-radius: 50%;
+    background: currentColor;
+    vertical-align: middle;
+  }
+
+  .look-row-text > .look-shine {
+    background:
+      linear-gradient(
+        90deg,
+        var(--look-text-soft) 0 38%,
+        var(--look-text) 50%,
+        var(--look-text-soft) 62% 100%
+      )
+      130% 0 / 260% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: look-shine var(--look-motion-working) infinite;
+  }
+
+  @keyframes look-shine {
+    to {
+      background-position: -30% 0;
+    }
+  }
+
+  .look-no-face {
+    display: block;
+    border-radius: 50%;
+    background: var(--look-raised);
+  }
+
+  /* Read from a while ago, or not at all. */
+  .look-stale {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0 6px;
+    color: var(--look-text-soft);
+    font: var(--look-type-second);
+  }
+
+  .look-stale > svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    stroke-width: 1.65;
+  }
+
+  .look-stale > span {
+    flex: 1;
+  }
+
+  .look-stale > .look-button {
+    height: 1.75rem;
+    padding: 0 12px;
+    font-weight: 560;
+  }
+
+  /* The greeting and the counts. */
+  .look-head {
+    position: relative;
+    flex: none;
+    min-height: 4.5rem;
+    padding-bottom: 10px;
+  }
+
+  .look-head h1 {
+    padding-right: 9.375rem;
+    font: var(--look-type-greeting);
+    letter-spacing: var(--look-tracking-greeting);
+  }
+
+  .look-head h1 > span {
+    display: inline-block;
+    color: var(--look-text-faint);
+    text-wrap: balance;
+  }
+
+  .look-head > p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 20px;
+    margin-top: 6px;
+    color: var(--look-text-soft);
+    font: 400 0.875rem / 1.25rem var(--font-sans);
+    font-feature-settings: "tnum";
+  }
+
+  .look-head > p:empty {
+    display: none;
+  }
+
+  .look-head > p > * {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    border-radius: 6px;
+  }
+
+  .look-head > p > :is(a, button):hover {
+    color: var(--look-text);
+  }
+
+  .look-head > p > .look-credits-out {
+    color: var(--look-needs-you);
+    font-weight: 530;
+  }
+
+  .look-credits-out > svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 1.65;
+  }
+
+  .look-head b {
+    margin-inline-end: 3px;
+    color: var(--look-text);
+    font-weight: 590;
+  }
+
+  .look-dot.look-dot-work {
+    margin-inline-start: 3px;
+    background: var(--look-text);
+    box-shadow: 0 0 0 3.5px var(--look-raised-strong);
+  }
+
+  .look-data-time > svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 1.65;
+  }
+
+  .look-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* The other Spaces where someone waits, and what a page says when nothing does. */
+  .look-nothing {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 28px;
+    color: var(--look-text-soft);
+    font: 400 0.84375rem / 1.25rem var(--font-sans);
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .look-nothing > b {
+    margin-top: 14px;
+    color: var(--look-text);
+    font: 590 0.9375rem / 1.3125rem var(--font-sans);
+  }
+
+  .look-elsewhere {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .look-elsewhere > .look-button {
+    height: 1.75rem;
+    padding: 0 12px;
+  }
+
+  /* As many tiles as have something to say, and no hole where one is missing. */
+  .look-two {
+    grid-column: span 2;
+  }
+
+  .look-two > .look-tile-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 2.75rem;
+  }
+
+  .look-two > .look-tile-body > div + div {
+    position: relative;
+  }
+
+  .look-two > .look-tile-body > div + div::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1.25rem - 7px) auto 8px -1.375rem;
+    width: 1px;
+    background: var(--look-line);
+  }
+
+  /* The title of the second day stands beside the title of the tile. */
+  .look-two .look-all {
+    position: relative;
+    z-index: 1;
+  }
+
+  .look-two h3 {
+    align-items: flex-start;
+    height: calc(1.25rem + 7px);
+    margin-top: calc(-1.25rem - 7px);
+    padding: 0;
+    color: var(--look-text);
+    font: var(--look-type-tile-title);
+    letter-spacing: var(--look-tracking-tile-title);
+  }
+
+  .look-grid[data-tiles="2"] > .look-tile:not(.look-needs, .look-day) {
+    grid-row: span 2;
+  }
+
+  .look-grid[data-tiles="1"] > .look-tile:not(.look-needs, .look-day) {
+    grid-row: span 2;
+    grid-column: span 2;
+  }
+
+  .look-grid[data-tiles="0"] > .look-needs {
+    grid-column: 1 / -1;
+  }
+
+  .look-grid[data-alone] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  /* Less room: the day comes before what matters least, then everything is in one column. */
+  [data-layout="medium"] > .look-grid {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-auto-rows: 12.1875rem;
+  }
+
+  [data-layout="medium"] > .look-grid > .look-day {
+    grid-row: 3;
+    align-self: start;
+    height: max-content;
+  }
+
+  [data-layout="medium"] > .look-grid:has(> .look-day) {
+    grid-template-rows: minmax(11.8125rem, 204fr) minmax(12.1875rem, 180fr) auto;
+  }
+
+  [data-layout="medium"] > .look-grid > .look-tile:not(.look-needs, .look-day):nth-of-type(n + 4) {
+    grid-column: 1 / -1;
+  }
+
+  [data-layout="medium"] > .look-grid[data-tiles="1"] > .look-tile:not(.look-needs, .look-day) {
+    grid-column: auto;
+  }
+
+  [data-layout="narrow"] > .look-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: 12.1875rem;
+  }
+
+  [data-layout="narrow"] > .look-grid > .look-needs {
+    grid-row: auto;
+    grid-column: 1 / -1;
+    height: max-content;
+    min-height: 100%;
+    contain: none;
+  }
+
+  [data-layout="narrow"] > .look-grid:has(> .look-needs) {
+    grid-template-rows: auto;
+  }
+
+  [data-layout="narrow"] > .look-grid[data-tiles] > .look-tile:not(.look-needs, .look-day) {
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  [data-layout="narrow"]
+    > .look-grid:is([data-tiles="1"], [data-tiles="3"])
+    > .look-tile:not(.look-needs, .look-day):nth-last-of-type(-n + 1),
+  [data-layout="narrow"]
+    > .look-grid:is([data-tiles="1"], [data-tiles="3"]):has(> .look-day)
+    > .look-tile:not(.look-needs, .look-day):nth-last-of-type(2) {
+    grid-column: 1 / -1;
+  }
+
+  [data-layout="narrow"] > .look-grid > .look-day {
+    height: max-content;
+  }
+
+  [data-layout="narrow"] .look-nothing {
+    min-height: 11rem;
+  }
+
+  @media (width < 36rem) {
+    .look-home[data-layout="narrow"] > .look-grid > .look-tile.look-tile {
+      grid-column: 1 / -1;
+    }
+
+    .look-head h1 {
+      padding-right: 0;
+      font-size: 1.5rem;
+      line-height: 1.2;
+      text-wrap: balance;
+    }
+
+    .look-head h1 > span {
+      display: block;
+      margin-top: 4px;
+      font-size: 1.0625rem;
+      line-height: 1.3;
+    }
+  }
+
+  /* While the first answer is on its way. It shows only if the wait is long enough to notice. */
+  .look-bones {
+    animation: look-appear 0.2s 0.3s both;
+  }
+
+  .look-bones i {
+    display: block;
+    height: 9px;
+    border-radius: 5px;
+    background: var(--look-raised);
+    animation: look-breathe 1.7s ease-in-out infinite;
+  }
+
+  .look-bones-counts {
+    display: flex;
+    gap: 10px;
+    height: 1.25rem;
+  }
+
+  .look-bones-counts > i {
+    width: 88px;
+  }
+
+  .look-bones > p {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    height: 2.875rem;
+  }
+
+  .look-bones > p:nth-child(2n) {
+    padding-inline-end: 20%;
+  }
+
+  .look-bones > p > i {
+    height: 28px;
+    border-radius: 9px;
+  }
+
+  .look-bones > p > span {
+    display: grid;
+    gap: 7px;
+  }
+
+  .look-bones > p > span > i {
+    width: 62%;
+  }
+
+  .look-bones > p > span > i + i {
+    width: 80%;
+    height: 7px;
+    opacity: 0.6;
+  }
+
+  /* The whole of a list, over the page. */
+  .look-list {
+    max-width: min(31rem, calc(100% - 2rem));
+    font: var(--look-type-row);
+    letter-spacing: var(--look-tracking-row);
+  }
+
+  .look-list > ul {
+    max-height: min(32rem, 70vh);
+    padding: 0 8px;
+    margin: 0 -8px;
+    overflow: auto;
+  }
+
+  .look-list > ul :focus-visible {
+    outline: 2px solid var(--look-focus);
+    outline-offset: -2px;
+  }
+
+  .look-failed-job {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .look-failed-job > .look-row {
+    flex: 1;
+    height: auto;
+    min-height: 3.5rem;
+    margin-right: 0;
+    padding-block: 9px;
+  }
+
+  .look-failed-job .look-row-text > span {
+    white-space: normal;
+    text-wrap: pretty;
+  }
+
+  @keyframes look-appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes look-breathe {
+    50% {
+      opacity: 0.55;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .look-row-text > .look-shine {
+      background: none;
+      color: var(--look-text-soft);
+      animation: none;
+    }
+
+    .look-bones,
+    .look-bones i,
+    .look-grid[data-unknown] {
+      animation: none;
+    }
+  }
+}
+
+@media screen {
+  .look-list :is(.look-row, .look-ask-row) {
+    height: auto;
+    min-height: 3.5rem;
+    padding-block: 9px;
+  }
+
+  .look-list .look-row-text > :is(b, span) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

@@ -68,7 +68,7 @@ The v0.44 command gate uses the upstream command classifier, site rules and away
 
 - Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat), [interrupted-actions](#interrupted-actions--no-second-send-after-a-crash).
-- Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text), [routine-menu](#routine-menu--steady-trigger-menu).
+- Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [look](#look--new-look-and-home), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text), [routine-menu](#routine-menu--steady-trigger-menu).
 - Upkeep: [install](#install--install-and-services), [transfer](#transfer--moving-spaces-between-installs), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [nightly-database](#nightly-database--every-database-suite-at-night), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `mcp-refusal` — MCP refusals
@@ -1872,6 +1872,86 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `packages/adapters/src/providers/agent-cli/kimi-code/kimi-code-agent.test.ts` — Expects the Koala Kimi profile directory and agent description.
 - `docs/bot-api.md`, `apps/cli/README.md`, `apps/www/src/agent-integration.ts` and `server.json` — Name Secondfire and use the Secondfire address in the API guide, the CLI readme and the MCP server card. The MCP and CLI guides stay as upstream wrote them: the site publishes them through the same name rewrite as the other guides.
 
+## `look` — New look and Home
+
+On the web and in the Mac app a person can turn on **New look** in Settings, General, below Appearance. It adds a bar with named sections, a top bar with the Space and the search, and a Home page. Home shows who waits for the person, who is at work, the chats finished last, the automations still to come and the day of each bot. With one or two bots each bot has its own tile, and on the first day Home suggests a first job. Every other page keeps its content in the new colors and type. With the switch off, the existing pages and wording stay in place. Both looks keep Space selection in the window, confirm before a Space change ends a call, and follow changes to the same draft across windows.
+
+**Activation and migrations.** Off until the person turns it on, in the web and Electron renderer built with `SECONDFIRE_PILOT=1`. No migration. The optional Home view of `dashboard.list` returns the viewer’s requests. Older clients still get the ordinary queue. An older API cannot supply the count, so Home offers a retry. The choice belongs to one account in one window, and a new window starts from the last choice on that device. It lives in the browser storage under `secondfire.look`. `apps/web/public/theme.js` reads it before the first paint. The small Point and Ask window, sign-in, invitations, onboarding, the admin pages and shared pages keep their look. The iPhone and Android apps do not change.
+
+**Test.** `pnpm exec vitest run apps/web/src/secondfire-look packages/core/src/secondfire-home packages/i18n/src/secondfire/home.test.ts packages/i18n/src/secondfire/home-words.test.ts packages/secondfire-brand/src/look apps/api/src/threads/secondfire-home-jobs.test.ts packages/adapters/src/routines/secondfire-home-jobs.test.ts`. The last two build what a job was asked with the server's own functions, so a new wording there fails here first. With the PostgreSQL test database configured and `VERIFY_DATABASE=1`, run `pnpm exec vitest run apps/api/src/threads/secondfire-home-requests.postgres.test.ts` for permissions and paging. The browser test `apps/web/e2e/shell/secondfire-look.spec.ts` runs on every pull request against the real API. It follows a request from Home to its card and changes look twice around an unsent text.
+
+**Shared values.** `packages/secondfire-brand/src/look/look.ts` holds the colors, type, radii, heights and motion for web and phone. After a change run `pnpm tsx packages/secondfire-brand/src/look/generate-look-css.ts`, which writes the stylesheet the web loads. A test compares the two and checks the contrast of every text color. `packages/core/src/secondfire-home` decides what Home shows. `packages/i18n/src/secondfire/home.ts` writes its times and `home-words.ts` its titles. The phone can reuse all of them.
+
+**Decisions.** Approved by the owner on 28 December 2026.
+
+- Opening Home or a list of active jobs never marks a chat as read. Only a selected row opens its own chat or card. The day has a keyboard-accessible text view with every title and known time. Both text views link to the same card, chat or automation. Scrolling lists draw the focus ring inside each row to keep it visible at both ends.
+- The roster, two run lists, requests and automations usually take five reads. The server reads computer requests for the viewer in one query across visible threads. It scans pending messages in pages of 100, filters their cards before returning them and never splits a message. The client follows the cursor to the end before publishing any count. Changes signalled during that read trigger one more read after it finishes. Each page has 30 seconds to arrive, so a long list on a slow connection can still finish. A timeout hides the count and offers Retry until a signal or a manual retry brings the whole list back. Large automation lists also use batches. The account preference stream signals changes.
+- A window resolves its default Space once. Its frame, pages, reads and decisions share the same selection. A link to an unavailable card never selects a different one. The old look ignores the Home card parameter.
+- The card page stays the only place for a yes. Home only links to it. The card page comes with the look even for an account that left the Dashboard lab off. When the install turned that page off, Home shows no requests at all.
+- A number appears only after its read succeeded. A failed read says so and offers a retry. A part with nothing to show is left out.
+- A job goes by the name of its automation or by the words of the person who asked. The product starts some jobs with a text for the model: `jobRequest` recognizes those, and Home names them itself. A finished chat shows the bot's last message.
+- The Space label for this look lives in `packages/secondfire-brand/src/look/look.ts`. On narrow windows the bottom bar keeps the current section and moves the others into More. Bot names open their chats. In an active bot's tile, finished jobs follow the current card and the writing field stays at the bottom. A free bot alone keeps its recent work next to the field. Wide tiles show the recipient and the message side by side. Long messages scroll in a whole number of lines and fade toward the rest of the text.
+- Stop on Home names the displayed run. Its own endpoint checks the same chat and caller under the thread lock, so it cannot cancel a later run. A server without that endpoint rejects the request. Stop in the chat itself keeps its chat-wide scope.
+- The amber color and the words «waits for you» appear only when the bot can be waiting for this person alone. Otherwise the bot waits for an answer.
+- The box where Home lets a person write to a bot holds the draft of that bot's chat, saved at every key. Only the chat sends it. Concurrent edits remain separate in the same browser under `secondfire.composerCopies.` with the thread key. A restored, unedited draft keeps the original retry nonce. Chat deletion and sign-out remove the saved copies.
+- A job that did not succeed shows the reason the app already gives in the chat. **Retry** appears only where the server says the run can be retried.
+- On pages other than the chats the frame hosts the search, the settings and the other dialogs, so they open without loading a chat. If the new look cannot load, a notice offers the way back.
+- A person can spend the day without opening a chat, so the frame also does there what the chats do for an account. It settles the language, the time zone and the computer of the bots, and says when the credits are over. Both use what the app has already read.
+- Only the frame and Home use the classes named `look-*`. The rules that touch other pages are scoped by `[data-look="new"]`, because a loaded stylesheet stays after the switch goes off.
+
+### Secondfire files
+
+- `apps/api/src/threads/secondfire-home-stop.ts`
+- `apps/api/src/threads/secondfire-home-jobs.test.ts`
+- `apps/api/src/threads/secondfire-home-requests.ts`
+- `apps/api/src/threads/secondfire-home-requests.postgres.test.ts`
+- `apps/web/src/lib/calls/secondfire-call-lifecycle.ts`
+- `apps/web/src/lib/composer/secondfire-draft-copies.ts`
+- `apps/web/src/lib/composer/secondfire-draft-copies.test.ts`
+- `apps/web/src/lib/composer/secondfire-draft-review.tsx`
+- `apps/web/e2e/shell/secondfire-look.spec.ts`
+- `apps/web/src/secondfire-look/`
+- `docs/secondfire/look/`
+- `packages/adapters/src/routines/secondfire-home-jobs.test.ts`
+- `packages/contracts/src/threads/secondfire-home-requests.ts`
+- `packages/contracts/src/threads/secondfire-home-stop.ts`
+- `packages/core/src/secondfire-home/`
+- `packages/i18n/src/secondfire/home.ts`
+- `packages/i18n/src/secondfire/home.test.ts`
+- `packages/i18n/src/secondfire/home-words.ts`
+- `packages/i18n/src/secondfire/home-words.test.ts`
+- `packages/secondfire-brand/assets/look/`
+- `packages/secondfire-brand/src/look/`
+
+### Upstream hooks
+
+- `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/threads.ts` — Register the separate Stop endpoint for a single job.
+- `packages/testkit/src/product/authorization.test.ts` — Checks access to Stop and compares the exact automations visible to the owner and a peer without assuming a bot order.
+- `packages/adapters/src/runs/lifecycle/thread-stop.ts` — Scope the existing cancellation of one routine run to a selected job in the same chat. `packages/adapters/src/runs/tools/freefall/secondfire-pilot-stop.postgres.test.ts` checks the job, chat and caller.
+- `packages/contracts/src/threads/dashboard.ts` and `apps/api/src/threads/dashboard.ts` — Add optional paging and a viewer-specific list to the existing dashboard.
+- `apps/web/src/lib/query/rpc.ts` and `apps/web/src/components/call/CallLayout.tsx` — Follow the selection of this window, including the default Space.
+- `scripts/secondfire/checks/limits.json` — Retire the size allowance after separating sign-out from in-session call handling.
+- `apps/web/src/lib/calls/call-session.ts`, `apps/web/src/pages/shell/use-space-switch.ts` and `apps/web/src/lib/spaces/organizations.ts` — Confirm a switch during a call and let the existing call client close it before leaving.
+- `apps/web/src/pages/shell/create-delete-dialogs.tsx` — Use the Space label of the new look only when that look is on.
+- `apps/web/src/lib/composer/composer-draft.ts`, `apps/web/src/pages/shell/composer/composer.tsx` and `apps/web/src/pages/shell/composer/composer.test.tsx` — Follow draft changes in other windows, preserve a recovered send's identity and keep competing edits for review.
+- `apps/web/playwright.config.ts` — Runs the browser test on every pull request.
+- `apps/web/public/theme.js` — Sets the look before the first paint.
+- `apps/web/src/App.tsx` — Gives the app's bare address to Home and keeps the frame around every app page. The chats stay mounted when the look changes.
+- `apps/web/src/App.test.tsx` and `apps/web/src/call-routes.test.tsx` — Include the Space selection event in the existing route tests for the original look.
+- `apps/web/src/components/WindowChrome.tsx`, `apps/web/src/lib/platform/desktop.ts`, `apps/web/src/lib/pages/page-header.ts` and `apps/web/src/pages/settings/PeerMessagesOverlay.tsx` — Move the desktop window controls to the frame, except in full-screen panels.
+- `apps/web/src/components/account/OnboardingChecklist.tsx` — Shares the dismissal of the first steps with Home.
+- `apps/web/src/lib/bootstrap.ts` — Skips the first chat read when the page opens on Home and adds the card page to the enabled labs.
+- `apps/web/src/lib/pages/pages.ts` — Paints a page built by a bot again when the look changes.
+- `apps/web/src/lib/preferences/bots-sidebar-pref.ts` and `apps/web/src/pages/shell/resizable-side-panel.tsx` — Leave the chats the room the bar takes.
+- `apps/web/src/lib/preferences/ui-appearance.ts` — Gives the browser's own bar the color of the frame.
+- `apps/web/src/lib/spaces/last-chat.ts` — Exports the last chat for the bar and for the way back from Home.
+- `apps/web/src/pages/shell/sidebar/use-space-roster.ts` and `apps/web/src/pages/shell/shell-dialogs.tsx` — Share the chats' roster and dialogs with the frame.
+- `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the switch under Appearance.
+- `apps/web/src/pages/settings/settings-nav.ts` and `apps/web/src/pages/settings/SpacesSettingsPanel.tsx` — Use the same Italian Space label in the menu, title, description and creation button as in the new bar.
+- `apps/web/src/pages/shell/app-rail.tsx` — Draws the frame in place of the rail around the same page element.
+- `apps/web/src/pages/space/Dashboard.tsx` — Opens the card named in the address.
+- `apps/web/src/styles.css` — Loads the shared values.
+
 ## `database-rename` — Offline database cutover
 
 **Activation.** Owner-approved downtime only. Drain requests, stop every API and worker, back up and rehearse a restore. Run the previous revision's memory preflight before the rename (from commit `614346b99d` when Stage 4 is not already installed) and this revision's afterwards. Apply `20270309000000_secondfire_database` through the usual migration command, then start only matching binaries. Do not mix versions: the SQL names, transaction settings and advisory locks change together. No data copies, duplicate triggers or compatibility views. If the migration fails, inspect PostgreSQL logs for the real error, fix the cause, verify the old table names remain intact, run `prisma migrate resolve --rolled-back 20270309000000_secondfire_database`, and retry. Do not add new `secondfire_` database objects while the rollback window is open; open-branch migrations must carry a timestamp after `20270309000000` and use the new names.
@@ -2515,7 +2595,7 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `packages/auth/src/exact-sign-in.ts` — Issues one-time codes for the configured desktop return.
 - `packages/auth/src/oidc.test.ts` — Checks return parameters, verifier exchange and replay refusal.
 - `packages/contracts/src/clients/desktop.ts` — Makes the return URL available to the renderer.
-- `packages/core/package.json` — Exposes the desktop scheme to the auth server, web callback and Electron preset, and `./published-copy` to the site, auth emails and offline evaluation fixtures.
+- `packages/core/package.json` — Exposes the desktop scheme to the auth server, web callback and Electron preset, and `./published-copy` to the site, auth emails and offline evaluation fixtures. Also exposes `./secondfire-home` (`look`) to the web app.
 
 ## `translations` — Italian
 
@@ -3049,13 +3129,13 @@ The list includes only upstream files that change. Brand images are new Secondfi
 | `package.json`                                                                       | `map`                   | JSON has no comments. It registers the map check and points translation extraction at the source template.                                            |
 | `packages/adapters/package.json`                                                     | `install`               | JSON has no comments. It connects adapters to the pilot checks and the notice catalog.                                                                |
 | `packages/secondfire/package.json`                                                   | `memory`                | JSON has no comments. It exports the organization document access and the Reserved marker.                                                            |
-| `packages/i18n/package.json`                                                         | `bot-computer-defaults` | JSON has no comments. It exports the localized computer and Pilot messages and the Koala catalog build tools.                                         |
+| `packages/i18n/package.json`                                                         | `bot-computer-defaults` | JSON has no comments. It exports the localized computer and Pilot messages, the Koala catalog build tools and the times on Home.                      |
 | `packages/testkit/package.json`                                                      | `tests`                 | JSON has no comments. It connects the product testkit to the pilot.                                                                                   |
 | `packages/ui-web/package.json`                                                       | `brand`                 | JSON has no comments. It connects the shared web components to the brand.                                                                             |
 | `apps/mobile/certs/certificate.pem`                                                  | `distribution`          | The public certificate of the Secondfire update service. PEM cannot contain a marker.                                                                 |
 | `pnpm-lock.yaml`                                                                     | `install`               | Lockfile regenerated by pnpm for the shared dependencies.                                                                                             |
 | `packages/chat-ui/package.json`                                                      | `agent-desktop`         | JSON has no comments. Exports the shared computer preview hint and the Reserved chat image rule.                                                      |
-| `packages/core/package.json`                                                         | `distribution`          | Exports the desktop scheme and `./published-copy` for the site, auth emails and offline evaluation fixtures.                                          |
+| `packages/core/package.json`                                                         | `distribution`          | Exports the desktop scheme, `./published-copy` for the site, auth emails and offline evaluation fixtures, and `./secondfire-home`.                    |
 | `scripts/checks/ratchets/ui/no-raw-timers-and-listeners-in-components.baseline.json` | `teach-fast-input`      | Removes the listener exception for the overlay after capture moved to a plain module.                                                                 |
 | `vitest.processes.json`                                                              | `tests`                 | JSON has no comments. It registers the product tests that start processes.                                                                            |
 

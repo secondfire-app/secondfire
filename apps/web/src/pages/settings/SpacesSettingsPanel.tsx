@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Button } from "@secondfire/ui-web";
 import { ChevronRight, Plus } from "lucide-react";
 import { SettingsGroup } from "../../components/settings/SettingsRows";
+import { spaceSettingsWords } from "../../secondfire-look/space-words"; // SECONDFIRE: look
 
 /** Every Space this person can open, each by name, even when there is only one. */
 export function SpacesSettingsPanel({
@@ -21,7 +22,8 @@ export function SpacesSettingsPanel({
           onNewSpace ? (
             <Button variant="secondary" onClick={onNewSpace}>
               <Plus data-icon="inline-start" />
-              {t`New private space`}
+              {/* SECONDFIRE: look */}
+              {spaceSettingsWords()?.create ?? t`New private space`}
             </Button>
           ) : null
         }

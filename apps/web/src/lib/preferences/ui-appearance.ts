@@ -40,7 +40,8 @@ export function applyResolvedAppearance(
   if (meta) {
     // The applied background, so an instance theme's color reaches the browser chrome too.
     const applied = getComputedStyle(root).getPropertyValue("--background").trim();
-    meta.setAttribute("content", applied || webTokensForAppearance(appearance).background);
+    const frame = getComputedStyle(root).getPropertyValue("--look-frame").trim(); // SECONDFIRE: look
+    meta.setAttribute("content", frame || applied || webTokensForAppearance(appearance).background);
   }
 }
 

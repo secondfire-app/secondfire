@@ -1,0 +1,99 @@
+/*
+ * The new look's window: a bar above, a bar beside, and the page on a rounded sheet. It is loaded
+ * with the app, because the page lays out before the bars arrive. Their own styles come with them.
+ */
+@media screen {
+  .look-frame {
+    --look-top: 40px;
+    display: grid;
+    grid-template:
+      "top top top" var(--look-top)
+      "bar sheet ." minmax(0, 1fr)
+      "bar notice ." auto
+      ". . ." 8px / calc(3.5rem + 40px) minmax(0, 1fr) 8px;
+    height: 100%;
+    min-width: 0;
+    background: var(--look-frame);
+    color: var(--look-text);
+  }
+
+  /* The native traffic lights sit lower than the bar's middle would be, so the bar grows. */
+  .look-frame[data-chrome="darwin"] {
+    --look-top: 46px;
+  }
+
+  .look-sheet {
+    grid-area: sheet;
+    position: relative;
+    /* Panels and sidebars that fill the window stay inside the sheet. */
+    contain: layout;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: var(--look-radius-sheet);
+    background: var(--look-page);
+  }
+
+  /* Above the page, so no panel of it can cover the edge. */
+  .look-sheet::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--look-line);
+    pointer-events: none;
+  }
+
+  .look-sheet :is(.h-dvh, .h-svh, .h-screen) {
+    height: 100%;
+  }
+
+  .look-sheet .min-h-svh {
+    min-height: 0;
+  }
+
+  /* The bar beside the page is outside the sheet, so the chat list starts at its edge. */
+  .look-sheet [data-testid="bots-sidebar"] {
+    inset-inline: 0 auto;
+  }
+
+  .look-sheet [data-testid="computer-viewport"] {
+    max-height: 100%;
+  }
+
+  .look-sheet [data-testid="call-view"] {
+    max-height: calc(100% - 5rem);
+  }
+
+  .look-failed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-self: center;
+    justify-content: center;
+    gap: 8px 12px;
+    padding: 4px 12px;
+    font: var(--look-type-second);
+  }
+
+  .look-frame > .look-failed {
+    grid-area: top;
+  }
+
+  /* Narrow windows keep the names, along the bottom. */
+  @media (width < 48rem) {
+    .look-frame,
+    .look-frame[data-chrome="darwin"] {
+      grid-template:
+        "top" var(--look-top)
+        "sheet" minmax(0, 1fr)
+        "notice" auto
+        "bar" auto / minmax(0, 1fr);
+    }
+
+    .look-sheet {
+      border-radius: 0;
+    }
+  }
+}

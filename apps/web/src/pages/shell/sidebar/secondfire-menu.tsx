@@ -35,7 +35,8 @@ export function useMenuStatus(open: boolean, space: string | undefined) {
   return data;
 }
 
-const icons = {
+/** One drawing for each of our pages, wherever a menu lists them. */
+export const menuIcons = {
   "koala-projects": FolderKanban,
   "koala-chats": MessagesSquare,
   "koala-teams": Users,
@@ -66,7 +67,7 @@ export function footerMenu(
 
 function renderLinks(links: NavLink[], onLink?: (link: NavLink) => void) {
   return links.map((link) => {
-    const Icon = icons[link.id as keyof typeof icons];
+    const Icon = menuIcons[link.id as keyof typeof menuIcons];
     return (
       <Button
         key={link.id}

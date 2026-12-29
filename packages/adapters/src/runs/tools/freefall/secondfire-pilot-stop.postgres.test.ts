@@ -640,6 +640,27 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
     }
   });
 
+  it("stops only the job shown on Home, even after the chat starts another job", async () => {
+    const threadId = await chat();
+    const target = { kind: "bot" as const, botId: identity.botId, threadId };
+    const old = await startRun(threadId);
+    const current = await startRun(threadId);
+    const elsewhere = await startRun(await chat());
+    const status = async (id: string) =>
+      (await system.run.findUniqueOrThrow({ where: { id } })).status;
+    const stopOne = (runId: string, onlyUserId?: string) =>
+      stopThreadRuns(deps(), actor(), { ...target, onlyUserId }, { runId }, randomUUID());
+
+    await stopOne(elsewhere);
+    await stopOne(current, randomUUID());
+    expect(await status(elsewhere)).toBe("running");
+    expect(await status(current)).toBe("running");
+    await stopOne(old);
+    expect(await status(old)).toBe("cancelled");
+    await stopOne(old);
+    expect(await status(current)).toBe("running");
+  });
+
   it("asks again, without an id, only what this chat left unconfirmed for what it stops now", async () => {
     const nothing = { state: "nothing", commandStarted: false };
     const stopped = { state: "stopped", commandStarted: false };

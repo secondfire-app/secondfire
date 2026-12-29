@@ -1,0 +1,302 @@
+/* Today, bot by bot, along the hours. */
+@media screen {
+  .look-day {
+    grid-column: 1 / -1;
+    padding: 9px 16px 0;
+  }
+
+  .look-hours,
+  .look-day li {
+    display: grid;
+    grid-template-columns: 9.375rem minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .look-hours {
+    height: 2.125rem;
+    color: var(--look-text-soft);
+    font: var(--look-type-second);
+  }
+
+  .look-hours h2 {
+    color: var(--look-text);
+  }
+
+  .look-hours h2 > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 1.75rem;
+    margin-left: -6px;
+    padding: 0 5px 0 6px;
+    border-radius: 8px;
+  }
+
+  .look-hours h2 > a:hover {
+    background: var(--look-sheen);
+  }
+
+  .look-hours h2 svg {
+    width: 15px;
+    height: 15px;
+    color: var(--look-text-faint);
+    stroke-width: 1.65;
+  }
+
+  .look-axis {
+    position: relative;
+    height: 100%;
+  }
+
+  .look-hours .look-axis > span {
+    position: absolute;
+    top: 0.5625rem;
+    transform: translateX(-50%);
+    font-feature-settings: "tnum";
+    white-space: nowrap;
+  }
+
+  .look-hours .look-axis > [data-first] {
+    transform: none;
+  }
+
+  .look-day li {
+    height: 2.25rem;
+    margin: 0 -16px;
+    padding: 0 16px;
+    border-top: 1px solid var(--look-line-soft);
+  }
+
+  .look-who {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding-right: 10px;
+  }
+
+  .look-who > b {
+    min-width: 0;
+    overflow: hidden;
+    font: 540 0.84375rem / 1.125rem var(--font-sans);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :where(.look-who):hover > b {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  .look-mark {
+    position: absolute;
+    top: 0.4375rem;
+    width: 9px;
+    height: 1.3125rem;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--bot) 20%, var(--look-tile));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bot) 42%, transparent);
+  }
+
+  /* It ended without a result: an empty mark. */
+  [data-kind="failed"] > .look-mark {
+    background: none;
+  }
+
+  [data-kind="planned"] > .look-mark {
+    width: 18px;
+    border: 1px dashed color-mix(in srgb, var(--bot) 62%, transparent);
+    background: none;
+    box-shadow: none;
+  }
+
+  [data-kind="running"] > .look-mark {
+    width: auto;
+    min-width: 6px;
+    border-radius: 6px 0 0 6px;
+    background: color-mix(in srgb, var(--bot) 42%, var(--look-tile));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bot) 85%, transparent);
+  }
+
+  [data-kind="waiting"] > .look-mark {
+    width: auto;
+    min-width: 6px;
+    border-radius: 6px 0 0 6px;
+    background: var(--look-needs-you-fill);
+    box-shadow: inset 0 0 0 1px var(--look-needs-you-edge);
+  }
+
+  /* It is under way, but nobody recorded since when. */
+  [data-kind="running"][data-open] > .look-mark {
+    width: 40px;
+    mask-image: linear-gradient(90deg, transparent, #000 85%);
+  }
+
+  [data-kind="waiting"][data-open] > .look-mark {
+    border-radius: 0;
+  }
+
+  .look-veil,
+  .look-now {
+    position: absolute;
+    inset: 9px 16px 0;
+    padding-left: 9.375rem;
+    pointer-events: none;
+  }
+
+  .look-veil {
+    top: calc(9px + 2.125rem);
+  }
+
+  .look-future {
+    position: absolute;
+    inset: 0 -16px 0 auto;
+    background: repeating-linear-gradient(-45deg, var(--look-hatch) 0 6px, transparent 6px 13px);
+  }
+
+  .look-tick {
+    position: absolute;
+    inset-block: 0;
+    width: 1px;
+    background: var(--look-line-soft);
+    opacity: 0.75;
+  }
+
+  .look-now i {
+    position: absolute;
+    top: 1.75rem;
+    bottom: 1px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--look-text);
+  }
+
+  .look-now b {
+    position: absolute;
+    top: -1.28125rem;
+    left: 50%;
+    height: 1.3125rem;
+    padding: 0 8px;
+    border-radius: 7px;
+    background: var(--look-text);
+    color: var(--look-page);
+    font: 650 0.8125rem / 1.3125rem var(--font-sans);
+    font-feature-settings: "tnum";
+    font-style: normal;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  .look-name {
+    position: absolute;
+    top: 0.53125rem;
+    z-index: 1;
+    display: flex;
+    column-gap: 7px;
+    height: 1.125rem;
+    padding: 0 6px 0 15px;
+    overflow: hidden;
+    color: var(--look-text-soft);
+    font: var(--look-type-day);
+    letter-spacing: var(--look-tracking-day);
+    white-space: nowrap;
+  }
+
+  .look-name[data-left] {
+    justify-content: flex-end;
+    padding: 0 8px 0 0;
+  }
+
+  [data-kind="planned"] > .look-name:not([data-left]) {
+    padding-left: 25px;
+  }
+
+  :is([data-kind="running"], [data-kind="waiting"]) > .look-name {
+    padding-left: 9px;
+  }
+
+  /* The name gives way before the words that say how things stand. */
+  .look-name > b {
+    overflow: hidden;
+    color: color-mix(in srgb, var(--look-text) 45%, var(--look-text-soft));
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+
+  :is([data-kind="running"], [data-kind="waiting"]) > .look-name > b {
+    color: var(--look-text);
+    font-weight: 560;
+  }
+
+  [data-kind="waiting"] > .look-name > span:not(.sr-only) {
+    color: var(--look-needs-you);
+    font-weight: 530;
+  }
+
+  /* While the day is read. */
+  .look-day.look-bones i {
+    width: 72px;
+  }
+
+  .look-day.look-bones li > i {
+    width: 14%;
+    height: 16px;
+    margin-inline-start: 12%;
+  }
+
+  .look-day.look-bones li:nth-child(2n) > i {
+    width: 18%;
+    margin-inline-start: 26%;
+  }
+
+  .look-day.look-bones .look-who > i:first-child {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+  }
+
+  @media (width < 36rem) {
+    .look-hours,
+    .look-day li {
+      grid-template-columns: 7rem minmax(0, 1fr);
+    }
+
+    .look-veil,
+    .look-now {
+      padding-left: 7rem;
+    }
+  }
+}
+
+@media screen {
+  .look-hours h2 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .look-day-list {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: 8px;
+  }
+
+  .look-day-list:hover {
+    background: var(--look-sheen);
+  }
+
+  .look-day-list:hover svg {
+    color: var(--look-text);
+  }
+
+  .look-schedule .look-row {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+  }
+
+  .look-schedule time {
+    font-variant-numeric: tabular-nums;
+  }
+}

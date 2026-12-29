@@ -57,8 +57,13 @@ const findStop = (rpc: Pick<typeof spaceRpc, "pilot">, chat: PilotChat) => (stop
 export async function stopPilotChat(
   rpc: Pick<typeof spaceRpc, "threads" | "pilot">,
   chat: PilotChat,
+  runId?: string,
 ) {
-  const { pilotStop } = await sendStop(chat, (stopId) => rpc.threads.stop({ ...chat, stopId }));
+  const { pilotStop } = await sendStop(chat, (stopId) =>
+    runId === undefined
+      ? rpc.threads.stop({ ...chat, stopId })
+      : rpc.threads.stopRun({ ...chat, runId, stopId }),
+  );
   showPilotStop(await withLostStops(chat, findStop(rpc, chat), pilotStop));
 }
 

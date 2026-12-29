@@ -8,7 +8,10 @@ import { isSecondfireRenderer } from "@secondfire/secondfire-brand/web";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
+import { useNewLook } from "../../secondfire-look/look-choice";
+import { lookSignalled, useWindowSpaceId } from "../../secondfire-look/look-reads";
 import { authClient } from "../auth/auth";
+import { spaceQueries } from "../query/query";
 import { rpc, selectedSpaceId } from "../query/rpc";
 import { uiAppearancePreference } from "./ui-appearance";
 
@@ -42,19 +45,29 @@ function SignedInPreferences({ children }: { children: ReactNode }) {
     retry: false,
     refetchOnWindowFocus: "always",
   });
+  // The new look's bars are on every page, and this stream already is: they follow it.
+  const look = useNewLook(userId);
+  const spaceId = useWindowSpaceId();
+  const lookQueries = look && userId ? spaceQueries(userId, spaceId) : null;
   useEffect(() => {
     if (!enabled) return;
     return followStream(
       async (signal) => {
-        const stream = await rpc.notifications.subscribe(undefined, { signal });
+        // Bound to this window's Space: another tab may have selected another one meanwhile.
+        const stream = lookQueries
+          ? await lookQueries.notifications.subscribe.call(undefined, { signal })
+          : await rpc.notifications.subscribe(undefined, { signal });
         void refetch();
+        // What changed while nobody listened. The roster has a signal of its own at the start.
+        if (lookQueries) void lookSignalled(lookQueries, "runs");
         return stream;
       },
       (frame) => {
         if (frame.type === "preferences") void refetch();
+        if (lookQueries) void lookSignalled(lookQueries, frame.type);
       },
     );
-  }, [enabled, refetch, userId]);
+  }, [enabled, refetch, userId, lookQueries]);
   useEffect(() => {
     if (enabled && data) uiAppearancePreference.set(data.theme);
   }, [enabled, data]);

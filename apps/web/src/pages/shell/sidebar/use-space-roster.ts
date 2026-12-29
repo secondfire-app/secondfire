@@ -49,6 +49,7 @@ import { rpcForSpace } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
 import { useEventListener } from "../../../lib/use-event-listener";
 import { readLabSnapshot } from "../../../lib/use-lab";
+import { useShellInFrame } from "../../../secondfire-look/look-shell"; // SECONDFIRE: look
 import type { ThreadState } from "../chat/use-thread-state";
 import type { useShellNavigation } from "../use-shell-navigation";
 import { firstThreadRoute } from "../use-shell-navigation";
@@ -587,6 +588,7 @@ export function useSpaceBootstrap({
     liveRoute,
     refreshBots,
   } = roster;
+  useShellInFrame(roster, shellSpaceId, userId); // SECONDFIRE: look
   const { snapshotRef, commitSnapshot, setRoutines, setRoutinesBotId, bootstrappedThread } = thread;
   // Until the route names the chat reopened from cache, that chat stands in for it.
   const routeChat = botId || groupId ? undefined : startChat;

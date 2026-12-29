@@ -82,6 +82,7 @@ vi.mock("./lib/query/rpc", () => {
     },
   };
   return {
+    SPACE_SELECTED_EVENT: "test:space-selected", // SECONDFIRE: look
     clearSpaceSelection: vi.fn(),
     createSpaceRpc: (spaceId: string | null) => {
       mocks.createSpaceRpc(spaceId);

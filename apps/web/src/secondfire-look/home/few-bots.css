@@ -1,0 +1,232 @@
+/* One or two bots: a tile for each, the day beside. */
+@media screen {
+  .look-head-few {
+    min-height: 3.25rem;
+  }
+
+  .look-head-few > .look-button {
+    position: absolute;
+    top: 3px;
+    right: 0;
+  }
+
+  /* The greeting takes the whole width there. */
+  @media (width < 36rem) {
+    .look-head-few > .look-button {
+      position: static;
+      margin-top: 12px;
+    }
+  }
+
+  .look-few {
+    --side: 21rem;
+    display: flex;
+    flex: 1 0 auto;
+    gap: 12px;
+  }
+
+  .look-few[data-first] {
+    --side: 24.5rem;
+    min-height: 34.25rem;
+  }
+
+  [data-layout="wide"] > .look-few {
+    --side: 27rem;
+  }
+
+  [data-layout="wide"] > .look-few[data-first] {
+    --side: 28.75rem;
+  }
+
+  :is([data-layout="snug"], [data-layout="medium"]) > .look-few {
+    --side: 18.75rem;
+  }
+
+  :is([data-layout="snug"], [data-layout="medium"]) > .look-few[data-first] {
+    --side: 21.25rem;
+  }
+
+  .look-few > .look-bot {
+    flex: 1 1 0;
+  }
+
+  .look-side {
+    display: flex;
+    flex: 0 0 var(--side);
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  [data-layout="narrow"] > .look-few {
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  [data-layout="narrow"] > .look-few > .look-bot {
+    flex: 1 0 auto;
+  }
+
+  [data-layout="narrow"] > .look-few > .look-side {
+    flex: none;
+  }
+
+  /* Less room: the day goes below two bots, and shows its beginning at the foot of the page. */
+  :is([data-layout="snug"], [data-layout="medium"]) > .look-few[data-bots="2"] {
+    flex-wrap: wrap;
+  }
+
+  :is([data-layout="snug"], [data-layout="medium"]) > .look-few[data-bots="2"] > .look-bot {
+    flex-basis: 40%;
+  }
+
+  :is([data-layout="snug"], [data-layout="medium"]) > .look-few[data-bots="2"] > .look-side {
+    flex-basis: 100%;
+  }
+
+  /* A Space with no bots. */
+  .look-empty {
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .look-empty > b {
+    font: var(--look-type-request);
+  }
+
+  .look-empty > .look-nothing {
+    flex: none;
+  }
+
+  /* The day from top to bottom. */
+  .look-side-day {
+    flex: 1;
+    padding: 14px 10px 10px;
+  }
+
+  .look-side-day > header {
+    padding: 0 6px;
+  }
+
+  /* One column of times for both days, as wide as the language writes them. */
+  .look-side-day > .look-tile-body {
+    display: grid;
+    grid-template-columns: minmax(calc(2.75rem + 6px), max-content) 22px minmax(0, 1fr);
+    align-content: start;
+    column-gap: 12px;
+    margin-top: 0;
+  }
+
+  .look-side-day > .look-tile-body > *,
+  .look-side-day :is(li, a) {
+    grid-column: 1 / -1;
+  }
+
+  .look-side-day :is(ol, li, a) {
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+
+  .look-side-day > .look-stale {
+    padding-inline: 6px;
+  }
+
+  .look-side-day li {
+    position: relative;
+  }
+
+  .look-side-day a {
+    border-radius: var(--look-radius-row);
+    align-items: start;
+    min-height: 2.5rem;
+    padding: 8px 6px;
+  }
+
+  .look-side-day a:hover {
+    background: var(--look-field);
+  }
+
+  .look-side-day li:not(.look-present, :last-child, :has(+ .look-present))::after {
+    content: "";
+    position: absolute;
+    top: calc(15px + 1.125rem);
+    bottom: -3px;
+    pointer-events: none;
+    left: 10.5px;
+    grid-column: 2;
+    width: 1px;
+    background: var(--look-line-strong);
+  }
+
+  .look-side-day time {
+    color: var(--look-text-soft);
+    font: 400 0.875rem / 1.25rem var(--font-sans);
+    font-feature-settings: "tnum";
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .look-side-day li b,
+  .look-side-day a > span > span {
+    display: block;
+    text-wrap: pretty;
+  }
+
+  .look-side-day a > span > b {
+    display: -webkit-box;
+    overflow: hidden;
+    font: 540 0.90625rem / 1.25rem var(--font-sans);
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .look-side-day a > span > span {
+    color: var(--look-text-soft);
+    font: 400 0.84375rem / 1.125rem var(--font-sans);
+  }
+
+  .look-side-day li[data-state="waiting"] a > span > span {
+    color: var(--look-needs-you);
+    font-weight: 560;
+  }
+
+  .look-side-day .look-present {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    min-height: 1.875rem;
+    padding: 0 6px 0 0;
+  }
+
+  .look-side-day .look-present > b {
+    padding: 0 8px;
+    border-radius: 7px;
+    background: var(--look-text);
+    color: var(--look-page);
+    font: 650 0.8125rem / 1.375rem var(--font-sans);
+    font-feature-settings: "tnum";
+  }
+
+  .look-side-day li:is([data-state="done"], [data-state="ran"], [data-state="failed"]) b {
+    color: var(--look-text-soft);
+    font-weight: 500;
+  }
+
+  .look-present > i {
+    flex: 1;
+    height: 2px;
+    background: var(--look-text);
+  }
+
+  .look-side-day h3 {
+    height: auto;
+    margin-top: 8px;
+    padding: 12px 6px 4px;
+    border-top: 1px solid var(--look-line-soft);
+    font: 560 0.84375rem / 1.25rem var(--font-sans);
+  }
+}

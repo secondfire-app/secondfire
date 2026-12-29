@@ -7,8 +7,13 @@ import {
   resolvePersonaColorDef as originalColor,
 } from "@secondfire/core";
 
+/** What the Secondfire build writes on the page before it draws anything. */
+export const RENDERER_MARK = "koalaPilot";
+
 export function isSecondfireRenderer() {
-  return typeof document !== "undefined" && document.documentElement.dataset.koalaPilot === "true";
+  return (
+    typeof document !== "undefined" && document.documentElement.dataset[RENDERER_MARK] === "true"
+  );
 }
 
 function usesFlames() {

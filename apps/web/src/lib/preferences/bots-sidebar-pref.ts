@@ -1,3 +1,4 @@
+import { frameWidth } from "../../secondfire-look/look-shown"; // SECONDFIRE: look
 import { readStoredString, writeStoredString } from "./stored-preference";
 
 const STORAGE_PREFIX = "rakazo:bots-sidebar-collapsed:";
@@ -34,7 +35,7 @@ export function botsSidebarWidthStorageKey(userId: string | null | undefined): s
 export function maximumBotsSidebarWidth(viewportWidth: number): number {
   return Math.max(
     BOTS_SIDEBAR_MIN_WIDTH,
-    Math.min(BOTS_SIDEBAR_MAX_WIDTH, viewportWidth - MIN_CHAT_WIDTH),
+    Math.min(BOTS_SIDEBAR_MAX_WIDTH, viewportWidth - frameWidth() - MIN_CHAT_WIDTH), // SECONDFIRE: look
   );
 }
 

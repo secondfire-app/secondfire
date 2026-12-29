@@ -5,6 +5,7 @@ import { useCallVoice } from "../../lib/calls/device-voice";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { useSpaceQueries } from "../../lib/query/query";
 import { selectedSpaceId } from "../../lib/query/rpc";
+import { useBoundSpaceId } from "../../lib/query/space-rpc"; // SECONDFIRE: look
 import { CallCard, CallReturnBar } from "./CallCard";
 import { LazyIncomingCall } from "./LazyIncomingCall";
 import { useIncomingCalls } from "./use-incoming-calls";
@@ -16,7 +17,9 @@ import { useIncomingCalls } from "./use-incoming-calls";
 export function CallLayout() {
   const navigate = useNavigate();
   useDesktopMenu();
-  const [spaceId] = useState(selectedSpaceId);
+  // SECONDFIRE: look
+  const [initialSpace] = useState(selectedSpaceId);
+  const spaceId = useBoundSpaceId() ?? initialSpace;
   const queries = useSpaceQueries(spaceId);
   const me = useQuery(queries.me.queryOptions()).data;
   const callsEnabled = me?.phoneCallsEnabled === true;

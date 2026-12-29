@@ -11,6 +11,17 @@
   const theme = preference === "system" ? (systemLight ? "light" : "dark") : preference;
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
+  // SECONDFIRE: look
+  try {
+    const key = "secondfire.look";
+    const look = sessionStorage.getItem(key) ?? localStorage.getItem(key);
+    if (
+      look === "new" &&
+      !window.rakazoDesktop?.pointAsk &&
+      /^\/(app(\/|$)|$)/.test(location.pathname)
+    )
+      document.documentElement.dataset.look = look;
+  } catch {}
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", theme === "light" ? "#ffffff" : "#0a0a0a");
   // macOS draws regular text at 420 (see --font-weight-normal); iPads report a Mac platform too.

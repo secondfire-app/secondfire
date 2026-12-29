@@ -59,7 +59,6 @@
       "apps/mobile/scripts/publish-update.mjs:parseXcodeEnvLocal",
       "apps/mobile/scripts/publish-update.mjs:signManifest",
       "apps/secondfire/electron-builder.mjs:defaultDesktopUpdateUrl",
-      "apps/secondfire/nav-links.ts:navLinkSegment",
       "packages/i18n/src/secondfire-freefall-actions.ts:freefallActionLabel",
       "packages/i18n/src/secondfire-freefall-actions.ts:launchBrowserLabel",
       "packages/secondfire/src/mobile-updates.ts:MobileUpdatesOptions",
@@ -73,6 +72,7 @@
       "packages/secondfire/src/web-alias-access.ts:normalizeHostHeader"
     ],
     "remove": [
+      "apps/web/src/lib/auth/session-gate.ts:SessionGateInput",
       "apps/web/src/lib/calls/dictation.ts:DictationMode",
       "apps/web/src/lib/calls/tts.ts:SpeechSnapshot",
       "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx:AvatarStudioPopoverProps",

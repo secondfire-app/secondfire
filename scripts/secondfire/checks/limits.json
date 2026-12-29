@@ -42,7 +42,6 @@
     "apps/mobile/components/composer/thread-composer.tsx": 3,
     "apps/mobile/lib/calls/call-session.ts": 46,
     "apps/mobile/lib/voice/voice.ts": 14,
-    "apps/web/src/lib/calls/call-session.ts": 33,
     "apps/web/src/pages/Shell.tsx": 81,
     "apps/web/src/pages/shell/bots/bot-panel.tsx": 1,
     "apps/web/src/pages/shell/composer/use-composer-actions.ts": 5,

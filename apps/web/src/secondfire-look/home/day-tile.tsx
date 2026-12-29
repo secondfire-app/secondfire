@@ -1,0 +1,303 @@
+import "./day.css";
+import { Trans, useLingui } from "@lingui/react/macro";
+import type { Bot } from "@secondfire/contracts";
+import type { DayLane, DayMark } from "@secondfire/core/secondfire-home";
+import { dayHours } from "@secondfire/core/secondfire-home";
+import { clockText, hourText } from "@secondfire/i18n/secondfire-home";
+import { resolvePersonaColorDef } from "@secondfire/secondfire-brand/bot-colors";
+import { ChevronRight, List } from "lucide-react";
+import type { CSSProperties } from "react";
+import { useId } from "react";
+import { Link } from "react-router-dom";
+import { useLab } from "../../lib/use-lab";
+import type { Layout } from "./parts";
+import { BotFace } from "./parts";
+import type { HomeModel } from "./use-home";
+
+/** Lets a sheet paint with the colour of a bot. */
+export const botColor = (bot: Bot | undefined) =>
+  ({ "--bot": resolvePersonaColorDef(bot?.id ?? "", bot?.color).hex }) as CSSProperties;
+
+const percent = (value: number) => `${value.toFixed(3)}%`;
+
+export const lanesIn = (layout: Layout) => (layout === "wide" ? 8 : 5);
+
+/** Today bot by bot, along the hours, with what is still to come beyond the line of the present. */
+export function DayTile({
+  day,
+  home,
+  layout,
+  now,
+  onAll,
+}: {
+  onAll: () => void;
+  day: readonly DayLane[];
+  home: HomeModel;
+  layout: Layout;
+  now: Date;
+}) {
+  const { t } = useLingui();
+  const id = useId();
+  const calendar = useLab("calendar");
+  const lanes = day.slice(0, lanesIn(layout));
+  const { firstHour, lastHour } = dayHours(lanes, now);
+  const nowMinute = now.getHours() * 60 + now.getMinutes();
+  const at = (minute: number) =>
+    ((minute / 60 - firstHour) / Math.max(1, lastHour - firstHour)) * 100;
+  const tight = layout !== "wide" && layout !== "full";
+  const hours = Array.from({ length: lastHour - firstHour }, (_, index) => firstHour + index);
+  const title = <Trans context="the day on Home">Today</Trans>;
+  return (
+    <section className="look-tile look-day" aria-labelledby={id}>
+      <div className="look-hours">
+        <h2 id={id}>
+          {calendar ? (
+            <Link to="/app/calendar">
+              {title}
+              <ChevronRight aria-hidden="true" />
+            </Link>
+          ) : (
+            title
+          )}
+          <button
+            type="button"
+            className="look-day-list"
+            aria-label={t`Today's schedule`}
+            title={t`Today's schedule`}
+            onClick={onAll}
+          >
+            <List aria-hidden="true" />
+          </button>
+        </h2>
+        <div className="look-axis" aria-hidden="true">
+          {hours.map((hour, index) =>
+            // The line of the present carries its own time, so the hours near it step aside.
+            Math.abs(hour * 60 - nowMinute) < (tight ? 45 : 26) ||
+            (layout === "narrow" && index % 2 === 1) ? null : (
+              <span
+                key={hour}
+                data-first={index === 0 || undefined}
+                style={{ left: percent(at(hour * 60)) }}
+              >
+                {hourText(hour)}
+              </span>
+            ),
+          )}
+        </div>
+      </div>
+      <ul>
+        {lanes.map(({ botId, marks }) => {
+          const bot = home.botById.get(botId);
+          return (
+            <li key={botId} style={botColor(bot)}>
+              {bot ? (
+                <Link className="look-who" to={`/app/${bot.id}`}>
+                  <BotFace bot={bot} size={20} />
+                  <b>{bot.name}</b>
+                </Link>
+              ) : (
+                <span />
+              )}
+              <Lane
+                marks={marks}
+                nowMinute={nowMinute}
+                at={at}
+                start={firstHour * 60}
+                end={lastHour * 60}
+                least={tight ? 70 : 45}
+              />
+            </li>
+          );
+        })}
+      </ul>
+      <div className="look-veil" aria-hidden="true">
+        <div className="look-axis">
+          <i className="look-future" style={{ left: percent(at(nowMinute)) }} />
+          {hours.map((hour) => (
+            <i key={hour} className="look-tick" style={{ left: percent(at(hour * 60)) }} />
+          ))}
+        </div>
+      </div>
+      <div className="look-now" aria-hidden="true">
+        <div className="look-axis">
+          <i style={{ left: percent(at(nowMinute)) }}>
+            <b>{clockText(now)}</b>
+          </i>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Where the day will be, so the tiles above it do not move when it comes. */
+export function DayBones({ lanes }: { lanes: number }) {
+  return (
+    <section className="look-tile look-day look-bones" aria-hidden="true">
+      <div className="look-hours">
+        <h2>
+          <Trans context="the day on Home">Today</Trans>
+        </h2>
+      </div>
+      <ul>
+        {Array.from({ length: lanes }, (_, index) => (
+          <li key={index}>
+            <span className="look-who">
+              <i />
+              <i />
+            </span>
+            <i />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export const minuteText = (minute: number) => clockText(new Date(2000, 0, 1, 0, minute));
+
+/** What a mark says on hover when its name has no room beside it. */
+const markTitle = ({ label, from }: DayMark, status: string | null) => {
+  const name = from === null ? label : `${minuteText(from)} ${label}`;
+  return status ? `${name}, ${status}` : name;
+};
+
+export function useDayStatuses(): Partial<Record<DayMark["kind"], string>> {
+  const { t } = useLingui();
+  return {
+    waiting: t({ message: "waits for you", context: "a bot in the day" }),
+    failed: t({ message: "did not succeed", context: "a job in the day" }),
+  };
+}
+
+/** One bot's day. What reaches the present is a bar, and the rest is a point: its end is unknown. */
+function Lane({
+  marks,
+  nowMinute,
+  at,
+  start: axisStart,
+  end,
+  least,
+}: {
+  marks: readonly DayMark[];
+  nowMinute: number;
+  at: (minute: number) => number;
+  /** The first and the last minute the axis shows. */
+  start: number;
+  end: number;
+  /** The minutes of room a name needs before it can be read. */
+  least: number;
+}) {
+  const statuses = useDayStatuses();
+  const open = marks.find(({ kind }) => kind === "waiting" || kind === "running");
+  const openFrom = open ? (open.from ?? 0) : null;
+  const firstPlanned = marks.find(({ kind }) => kind === "planned")?.from ?? end;
+  return (
+    <div className="look-axis">
+      {marks.map((mark, index) => {
+        const { id, kind, label, from } = mark;
+        const status = statuses[kind] ?? null;
+        if (mark === open) {
+          const room = firstPlanned - nowMinute;
+          const right = percent(100 - at(nowMinute));
+          const hidden = room < least;
+          return (
+            <span
+              key={id}
+              data-kind={kind}
+              data-open={from === null || undefined}
+              title={hidden ? markTitle(mark, status) : undefined}
+            >
+              <i
+                className="look-mark"
+                style={
+                  from === null && kind === "running"
+                    ? { right }
+                    : { left: percent(at(from ?? axisStart)), right }
+                }
+              />
+              <Name
+                label={label}
+                status={status}
+                // The bar already has the colour of what waits, so its name comes first.
+                brief={room < least * 2}
+                time={from}
+                style={{
+                  left: percent(at(nowMinute)),
+                  maxWidth: percent(at(nowMinute + room) - at(nowMinute)),
+                }}
+                hidden={hidden}
+              />
+            </span>
+          );
+        }
+        const start = from ?? 0;
+        const next =
+          marks.slice(index + 1).find((item) => item.from !== null && item !== open)?.from ?? end;
+        const covered = openFrom !== null && start >= openFrom && start <= nowMinute;
+        const limit =
+          start < nowMinute
+            ? Math.min(next, openFrom !== null && openFrom > start ? openFrom : nowMinute)
+            : next;
+        const room = limit - start;
+        // Near the end of the day there is room only on the left.
+        const onLeft = kind === "planned" && room < least && !open && start - nowMinute > least;
+        // A job that failed never shows its name alone, or it would read as done.
+        const needed = kind === "failed" ? least * 2 : least;
+        // Leave one readable label by the present. The list includes every mark.
+        const hidden = covered || Boolean(open && start < nowMinute) || (room < needed && !onLeft);
+        return (
+          <span key={id} data-kind={kind} title={hidden ? markTitle(mark, status) : undefined}>
+            <i className="look-mark" style={{ left: percent(at(start)) }} />
+            <Name
+              label={label}
+              status={status}
+              time={from}
+              style={
+                onLeft
+                  ? {
+                      right: percent(100 - at(start)),
+                      maxWidth: percent(at(start) - at(nowMinute)),
+                    }
+                  : { left: percent(at(start)), maxWidth: percent(at(limit) - at(start)) }
+              }
+              left={onLeft}
+              hidden={hidden}
+            />
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function Name({
+  label,
+  status,
+  brief = false,
+  time,
+  style,
+  left = false,
+  hidden,
+}: {
+  label: string;
+  status: string | null;
+  /** Room for the name alone. */
+  brief?: boolean;
+  time: number | null;
+  style: CSSProperties;
+  left?: boolean;
+  /** Too little room to read it here. A screen reader still says it. */
+  hidden: boolean;
+}) {
+  return (
+    <span
+      className={hidden ? "sr-only" : "look-name"}
+      data-left={left || undefined}
+      style={hidden ? undefined : style}
+    >
+      <b>{label}</b>
+      {status ? <span className={brief ? "sr-only" : undefined}>{status}</span> : null}
+      {time === null ? null : <time className="sr-only">{minuteText(time)}</time>}
+    </span>
+  );
+}

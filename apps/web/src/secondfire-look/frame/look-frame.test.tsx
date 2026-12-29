@@ -1,0 +1,154 @@
+// @vitest-environment jsdom
+import { localTimezone } from "@secondfire/core";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  bot,
+  card,
+  endWindow,
+  openApp,
+  part,
+  press,
+  shown,
+  shows,
+  standInServer,
+  startWindow,
+  text,
+} from "../look.test-support";
+
+beforeEach(() => startWindow());
+afterEach(endWindow);
+
+const quotes = bot("quotes", "Quotes");
+const company = [quotes, bot("agenda", "Agenda"), bot("site", "Site")];
+
+const pressSearch = () => press("Search or write to a bot");
+const pressShortcut = () =>
+  document.body.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "k", code: "KeyK", ctrlKey: true, bubbles: true }),
+  );
+
+it.each([
+  ["its place in the bar", pressSearch],
+  ["the keyboard", pressShortcut],
+])(
+  "opens search from %s over a page that is not a chat, and opens no chat",
+  async (_, open) => {
+    const server = standInServer({ bots: company });
+    const address = await openApp("/app/artifacts");
+    await part("look-bar");
+    await vi.waitFor(() => expect(server.requests).toContain("spaces/list"));
+    const before = server.requests.length;
+    open();
+    await part("command-palette");
+    await shows("Agenda");
+    expect(
+      server.requests.slice(before).filter((path) => /^(bootstrap|threads)\b/.test(path)),
+    ).toEqual([]);
+    expect(address()).toBe("/app/artifacts");
+  },
+  15_000,
+);
+
+it("opens the chats' own search while one is on screen", async () => {
+  standInServer({ bots: company });
+  await openApp("/app/quotes");
+  await part("shell-root");
+  await part("look-bar");
+  pressSearch();
+  await part("command-palette");
+}, 15_000);
+
+it("tells who waits on the pages where Home is not on screen", async () => {
+  standInServer({ bots: company, cards: [card(quotes, "Send quote 14")] });
+  await openApp("/app/artifacts");
+  await shows("Needs you1 request");
+  press("Needs you1");
+  expect((await part("home-list-requests")).textContent).toContain("Send quote 14");
+  expect(document.querySelector(".look-top .look-waiting")).toBeNull();
+}, 15_000);
+
+it("says below any page that the credits are over, until the person closes it", async () => {
+  standInServer({ bots: company, billing: { funding: "credits", balanceUsd: 0 } });
+  const address = await openApp("/app/artifacts");
+  await part("look-credits-notice");
+  press("Add credits");
+  await vi.waitFor(() => expect(address()).toBe("/app/artifacts?settings=billing"));
+  await openApp("/app/artifacts");
+  await part("look-credits-notice");
+  press("Dismiss notice");
+  await vi.waitFor(() => expect(shown("look-credits-notice")).toBeNull());
+  press("Home");
+  await shows("Out of credits");
+  expect(shown("look-credits-notice")).toBeNull();
+}, 15_000);
+
+it("leaves it to the message box while a chat is open", async () => {
+  const server = standInServer({
+    bots: company,
+    billing: { funding: "credits", balanceUsd: 0 },
+  });
+  await openApp("/app/quotes");
+  await part("look-bar");
+  await vi.waitFor(() => expect(server.requests).toContain("billing/status"));
+  press("Home");
+  await part("look-credits-notice");
+  press("Chat");
+  await part("shell-root");
+  expect(shown("look-credits-notice")).toBeNull();
+}, 15_000);
+
+it("settles the language and the time zone of the account without opening a chat", async () => {
+  const server = standInServer({
+    bots: company,
+    account: { timezone: "Pacific/Kiritimati", locale: "it" },
+  });
+  const saved: object[] = [];
+  server.answers["preferences/update"] = (input) => {
+    saved.push(input);
+    return { ...(server.answers.me?.({}) as object), ...input };
+  };
+  await openApp("/app");
+  await part("timezone-prompt");
+  press("Switch");
+  await vi.waitFor(() => expect(shown("timezone-prompt")).toBeNull());
+  expect(saved).toEqual([{ locale: "en" }, { timezone: localTimezone() }]);
+}, 15_000);
+
+it("does not ask again what was just answered in a chat", async () => {
+  const server = standInServer({ bots: company, account: { timezone: "Pacific/Kiritimati" } });
+  server.answers["preferences/update"] = (input) => ({
+    ...(server.answers.me?.({}) as object),
+    ...input,
+  });
+  await openApp("/app/quotes");
+  await part("timezone-prompt");
+  press("Switch");
+  await vi.waitFor(() => expect(shown("timezone-prompt")).toBeNull());
+  server.answers.me = () => new Promise(() => {});
+  press("Home");
+  await part("look-home");
+  expect(shown("timezone-prompt")).toBeNull();
+}, 15_000);
+
+it("lists the news of the install under More when there is some", async () => {
+  standInServer({ bots: company, news: true });
+  await openApp("/app");
+  await shows("More");
+  press("More");
+  await shows("Guide", "What changed");
+}, 15_000);
+
+it("takes away all of a Space as soon as another one is chosen", async () => {
+  standInServer({
+    bots: company,
+    cards: [card(quotes, "Send quote 14")],
+    otherSpace: "Shop",
+  });
+  await openApp("/app");
+  await shows("Send quote 14");
+  (await part("look-space-menu")).click();
+  await vi.waitFor(() => press("Shop"));
+  await vi.waitFor(() => expect(text()).not.toMatch(/Send quote 14|waits for you/));
+  expect(shown("look-home")).not.toBeNull();
+  expect(shown("look-space-menu")?.textContent).toContain("Shop");
+}, 15_000);

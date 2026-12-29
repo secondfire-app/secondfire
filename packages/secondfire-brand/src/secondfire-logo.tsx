@@ -4,6 +4,17 @@ import "./secondfire-logo.css";
 const light = new URL("../assets/wordmark.svg", import.meta.url).href;
 const dark = new URL("../assets/wordmark-dark.svg", import.meta.url).href;
 
+/** The flame of the logo by itself, in the color of the text around it. */
+export function SecondfireMark({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
+      {symbolCuts.map((d) => (
+        <path d={d} key={d} />
+      ))}
+    </svg>
+  );
+}
+
 export function SecondfireLogo({
   size,
   label,

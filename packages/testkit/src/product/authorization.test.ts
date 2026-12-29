@@ -353,12 +353,16 @@ describeWithDatabase("API authorization and resource isolation", () => {
     const ownerShared = await listFor(owner);
     const peerShared = await listFor(peer);
     expect(peerShared).not.toEqual(ownerShared);
-    expect(await rpc(app, owner, "routines/listForMentions", { botIds }, space.id)).toEqual(
-      ownerShared,
-    );
-    expect(await rpc(app, peer, "routines/listForMentions", { botIds }, space.id)).toEqual(
-      peerShared,
-    );
+    // SECONDFIRE: look
+    // Home's batch has no bot order. Require every permitted row and no extras.
+    for (const [cookie, allowed] of [
+      [owner, ownerShared],
+      [peer, peerShared],
+    ] as const) {
+      const batch = await rpc(app, cookie, "routines/listForMentions", { botIds }, space.id);
+      expect(batch).toHaveLength(allowed.length);
+      expect(batch).toEqual(expect.arrayContaining(allowed));
+    }
     const crossRows = await rpc<unknown[]>(
       app,
       owner,
@@ -685,6 +689,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
         { botId: "missing-bot", messageId: "missing-message", artifactId: "missing-artifact" },
       ],
       ["threads/stop", { botId: "missing-bot" }],
+      ["threads/stopRun", { botId: "missing-bot", runId: "missing-run", stopId: randomUUID() }], // SECONDFIRE: look
       ["threads/stopHelper", { botId: "missing-bot", messageId: "missing-message" }],
       ["threads/retry", { botId: "missing-bot", runId: "missing-run" }],
       ["threads/clear", { botId: "missing-bot" }],
@@ -1324,6 +1329,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["threads/send", { botId: ownerBot.id, text: "intruder message" }],
       ["threads/send", { botId: ownerBot.id, artifactIds: [ownerArtifact.id] }],
       ["threads/stop", { botId: ownerBot.id }],
+      ["threads/stopRun", { botId: ownerBot.id, runId: ownerRun.id, stopId: randomUUID() }], // SECONDFIRE: look
       ["threads/stopHelper", { botId: ownerBot.id, messageId: "missing-message" }],
       ["threads/retry", { botId: ownerBot.id, runId: ownerRun.id }],
       ["threads/clear", { botId: ownerBot.id }],
@@ -1413,6 +1419,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["threads/subscribe", { groupId: ownerGroup.id, cursor: -1 }],
       ["threads/send", { groupId: ownerGroup.id, text: "intruder group message" }],
       ["threads/stop", { groupId: ownerGroup.id }],
+      ["threads/stopRun", { groupId: ownerGroup.id, runId: ownerRun.id, stopId: randomUUID() }], // SECONDFIRE: look
       ["threads/followUp", { groupId: ownerGroup.id, text: "intruder follow-up" }],
       ["threads/markRead", { groupId: ownerGroup.id }],
       ["threads/markUnread", { groupId: ownerGroup.id }],

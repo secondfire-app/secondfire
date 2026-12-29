@@ -14,6 +14,7 @@ import { queryClient, spaceQueries, spaceSeedKey } from "../../lib/query/query";
 import { selectedSpaceId, selectSpace } from "../../lib/query/rpc";
 import { leaveOrganization } from "../../lib/spaces/organizations";
 import { useEventListener } from "../../lib/use-event-listener";
+import { canLeaveCall } from "../../secondfire-look/switch-call"; // SECONDFIRE: look
 import { readShellOverlay, searchString, withShellOverlay } from "./shell-overlay-url";
 import { remountShellForSpace, spaceSwitchDecision } from "./space-switch";
 import type { useShellNavigation } from "./use-shell-navigation";
@@ -80,6 +81,8 @@ export function useOpenSpaceChat({
       const current = () => decision() !== "abandon";
       const reload = async () => {
         await leaveOrganization(userId ?? null, previousEffective, spaceId);
+        // SECONDFIRE: look
+        if (!current() || (getCallSnapshot() && !(await canLeaveCall()))) return false;
         if (!current() || !selectSpace(spaceId)) return false;
         window.location.assign(destination());
         return true;
