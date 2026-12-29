@@ -12,6 +12,7 @@ import {
   newPortraitInput, // SECONDFIRE: look
   ORGANIC_PREVIEW_IDENTITIES,
 } from "@secondfire/core";
+import { spaceLabel } from "@secondfire/secondfire-brand/look"; // SECONDFIRE: look
 import {
   BotAvatar,
   Button,
@@ -64,7 +65,7 @@ export function CreateBotDialog({
   onCancel: () => void;
   onCreate: (input: CreateBotDialogInput, client: RpcClient) => Promise<void>;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui(); // SECONDFIRE: look
   const spaceSelectId = useId();
   const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(initialName); // SECONDFIRE: look
@@ -143,7 +144,8 @@ export function CreateBotDialog({
           {spaces.length > 1 ? (
             <Field>
               <FieldLabel htmlFor={spaceSelectId}>
-                <Trans>Space</Trans>
+                {/* SECONDFIRE: look */}
+                {newLookShown() && i18n.locale === "it" ? spaceLabel : <Trans>Space</Trans>}
               </FieldLabel>
               <OptionSelect
                 id={spaceSelectId}
