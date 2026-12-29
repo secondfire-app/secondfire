@@ -340,7 +340,7 @@
     box-shadow:
       inset 0 0 0 1px var(--look-line-strong),
       var(--look-shadow);
-    animation: look-rise var(--look-motion-page) 0.3s both;
+    animation: look-rise var(--look-motion-page);
   }
 
   .look-notice > svg {

@@ -26,10 +26,13 @@
     --look-height-bar-item: 3.125rem;
     --look-height-top-bar: 2.5rem;
     --look-motion-page: 420ms cubic-bezier(0.3, 1.18, 0.4, 1);
+    --look-motion-surface: 260ms cubic-bezier(0.25, 0.1, 0.25, 1);
     --look-motion-list: 300ms cubic-bezier(0.2, 0.95, 0.3, 1);
     --look-motion-menu: 200ms cubic-bezier(0.2, 0.9, 0.3, 1);
     --look-motion-press: 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
     --look-motion-working: 3600ms cubic-bezier(0, 0, 1, 1);
+    --look-motion-voice: 1100ms cubic-bezier(0.42, 0, 0.58, 1);
+    --look-motion-blink: 6000ms cubic-bezier(0.25, 0.1, 0.25, 1);
     --look-type-amount: 620 2rem / 2.375rem var(--font-sans);
     --look-tracking-amount: -0.028em;
     --look-type-greeting: 620 1.8125rem / 2.25rem var(--font-sans);

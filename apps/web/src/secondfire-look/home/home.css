@@ -216,26 +216,6 @@
     vertical-align: middle;
   }
 
-  .look-row-text > .look-shine {
-    background:
-      linear-gradient(
-        90deg,
-        var(--look-text-soft) 0 38%,
-        var(--look-text) 50%,
-        var(--look-text-soft) 62% 100%
-      )
-      130% 0 / 260% 100%;
-    background-clip: text;
-    color: transparent;
-    animation: look-shine var(--look-motion-working) infinite;
-  }
-
-  @keyframes look-shine {
-    to {
-      background-position: -30% 0;
-    }
-  }
-
   .look-no-face {
     display: block;
     border-radius: 50%;
@@ -632,12 +612,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .look-row-text > .look-shine {
-      background: none;
-      color: var(--look-text-soft);
-      animation: none;
-    }
-
     .look-bones,
     .look-bones i,
     .look-grid[data-unknown] {

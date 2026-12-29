@@ -203,7 +203,9 @@ function DayLine({
         <BotFace bot={bot} size={22} activity={state === "running" ? "working" : "waiting"} />
         <span>
           <b>{title}</b>
-          {news[state] ? <span>{news[state]}</span> : null}
+          {news[state] ? (
+            <span className={state === "running" ? "look-shine" : undefined}>{news[state]}</span>
+          ) : null}
         </span>
       </Link>
     </li>

@@ -980,3 +980,11 @@ function sealStream() {
 function replyStillWritten() {
   return streamRunId !== null && runStillWorking(thread, streamRunId, finishedRunIds);
 }
+
+// SECONDFIRE: look
+export function callVoicePlaying(runId?: string) {
+  if (state?.phase !== "speaking" || state.reconnecting || (runId && runId !== awaitedRunId))
+    return false;
+  // Automatic language selection marks a turn as speaking while the first clip is still preparing.
+  return liveMode || (speaker.state.status === "speaking" && speaker.state.botId === state.botId);
+}

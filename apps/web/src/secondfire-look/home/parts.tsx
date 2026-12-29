@@ -179,20 +179,34 @@ export function NotFresh({ reading }: { reading: Reading }) {
 /** A small dot between two facts on one line. */
 export const Dot = () => <i className="look-sep" aria-hidden="true" />;
 
+/** Keep numbers steady under the light, including decimals and non-Latin digits. */
+export function WorkingWords({ text }: { text: string }) {
+  return (
+    <span className="look-shine">
+      {text.split(/(\p{N}+(?:[.,:/]\p{N}+)*%?)/u).map((part, index) =>
+        index % 2 ? (
+          <span className="look-number" key={index}>
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </span>
+  );
+}
+
 export function Row({
   to,
   face,
   title,
   detail,
-  working = false,
   end,
 }: {
   to: string;
   face: ReactNode;
   title: ReactNode;
   detail: ReactNode;
-  /** The second line shines while the work goes on. */
-  working?: boolean;
   end?: ReactNode;
 }) {
   return (
@@ -201,7 +215,7 @@ export function Row({
         {face}
         <span className="look-row-text">
           <b>{title}</b>
-          <span className={working ? "look-shine" : undefined}>{detail}</span>
+          <span>{detail}</span>
         </span>
         {end}
       </Link>

@@ -9,6 +9,7 @@ import {
 } from "@secondfire/i18n/secondfire-home";
 import type { ReactNode } from "react";
 import { Icon } from "../icons";
+import { VoiceWave } from "../voice-wave";
 import {
   BotFace,
   ChatFace,
@@ -21,6 +22,7 @@ import {
   rowsIn,
   Tile,
   Warning,
+  WorkingWords,
 } from "./parts";
 import type { HomeModel } from "./use-home";
 
@@ -58,8 +60,8 @@ export function WorkingRows({ home, limit }: { home: HomeModel; limit?: number }
           to={chatPath(job.run)}
           face={<ChatFace run={job.run} chats={home} size={26} activity="working" />}
           title={chatName(job.run, home)}
-          detail={jobTitle(job)}
-          working
+          detail={<WorkingWords text={jobTitle(job)} />}
+          end={<VoiceWave runId={job.run.runId} />}
         />
       ))}
     </ul>

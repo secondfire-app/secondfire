@@ -222,9 +222,12 @@ export const lookHeight = {
 /** Durations in milliseconds and their curves. With reduced motion none of them runs. */
 export const lookMotion = {
   page: { duration: 420, curve: [0.3, 1.18, 0.4, 1] },
+  surface: { duration: 260, curve: [0.25, 0.1, 0.25, 1] },
   list: { duration: 300, curve: [0.2, 0.95, 0.3, 1] },
   menu: { duration: 200, curve: [0.2, 0.9, 0.3, 1] },
   press: { duration: 180, curve: [0.2, 0.9, 0.3, 1] },
   /** The light that crosses the words of a job under way. */
   working: { duration: 3600, curve: [0, 0, 1, 1] },
+  voice: { duration: 1100, curve: [0.42, 0, 0.58, 1] },
+  blink: { duration: 6000, curve: [0.25, 0.1, 0.25, 1] },
 } as const;

@@ -1,0 +1,152 @@
+/* Move the ink, keeping links, focus rings and the window controls in their final positions. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .look-sheet > :not([hidden]) {
+    animation: look-in var(--look-motion-surface);
+  }
+  :is(.look-home, .look-list) :is(.look-row-text, .look-head h1, .look-side-day li > a > span) {
+    animation: look-arrive var(--look-motion-page);
+  }
+  .look-sheet [data-testid="bots-sidebar"] {
+    animation: look-list-in var(--look-motion-list);
+  }
+  .look-menu:not([data-ending-style]) {
+    animation: look-menu-in var(--look-motion-menu);
+  }
+  .look-frame
+    :is(.look-all, .look-more, .look-search, .look-write button, .look-me, .look-offers button):not(
+      .look-button
+    ),
+  .look-file-close {
+    transition:
+      scale var(--look-motion-press),
+      background-color 0.18s;
+  }
+  .look-frame
+    :is(.look-all, .look-more, .look-search, .look-write button, .look-me, .look-offers button):not(
+      .look-button
+    ):active,
+  .look-file-close:active {
+    scale: 0.97;
+  }
+  .look-portrait[data-gaze="watching"]:not([data-still]) .look-eyes {
+    animation: look-blink var(--look-motion-blink) var(--look-blink-delay) infinite;
+  }
+
+  @keyframes look-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes look-arrive {
+    from {
+      translate: 0 0.5rem;
+    }
+  }
+  @keyframes look-list-in {
+    from {
+      opacity: 0;
+      translate: -14px 0;
+    }
+  }
+  @keyframes look-menu-in {
+    from {
+      opacity: 0;
+      translate: 0 4px;
+    }
+  }
+  @keyframes look-blink {
+    0%,
+    95.5%,
+    100% {
+      transform: none;
+    }
+    97.6% {
+      transform: scaleY(0.1);
+    }
+  }
+}
+
+@media screen {
+  .look-wave {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 16px;
+  }
+  .look-wave i {
+    width: 3px;
+    border-radius: 2px;
+    background: var(--look-text);
+    animation: look-wave var(--look-motion-voice) infinite;
+  }
+  .look-wave i:nth-child(1) {
+    height: 6px;
+  }
+  .look-wave i:nth-child(2) {
+    height: 12px;
+    animation-delay: -0.7s;
+  }
+  .look-wave i:nth-child(3) {
+    height: 16px;
+    animation-delay: -0.3s;
+  }
+  .look-wave i:nth-child(4) {
+    height: 9px;
+    animation-delay: -0.9s;
+  }
+  .look-wave i:nth-child(5) {
+    height: 5px;
+    animation-delay: -0.5s;
+  }
+  @keyframes look-wave {
+    50% {
+      transform: scaleY(0.4);
+    }
+  }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  :is(.look-row-text, .look-work, .look-side-day) .look-shine {
+    color: var(--look-text-soft);
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (background-clip: text) {
+    :is(.look-row-text, .look-work, .look-side-day) .look-shine {
+      background:
+        linear-gradient(
+          90deg,
+          var(--look-text-soft) 0 38%,
+          var(--look-text) 50%,
+          var(--look-text-soft) 62% 100%
+        )
+        130% 0 / 260% 100%;
+      background-clip: text;
+      color: transparent;
+      animation: look-shine var(--look-motion-working) infinite;
+    }
+    .look-shine .look-number {
+      color: var(--look-text-soft);
+    }
+    @keyframes look-shine {
+      to {
+        background-position: -30% 0;
+      }
+    }
+  }
+}
+
+@media screen {
+  html[data-look="new"]:is([data-look-motion="reduced"], [data-look-motion="hidden"]) body *,
+  html[data-look="new"]:is([data-look-motion="reduced"], [data-look-motion="hidden"])
+    body
+    *::before,
+  html[data-look="new"]:is([data-look-motion="reduced"], [data-look-motion="hidden"])
+    body
+    *::after {
+    animation: none;
+    transition: none;
+    scroll-behavior: auto;
+  }
+}

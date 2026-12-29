@@ -22,11 +22,12 @@ import { spaceChanged } from "../../lib/query/space-changes";
 import { isComposingKey } from "../../pages/shell/shell-shortcuts";
 import { useWindowSpaceId } from "../look-reads";
 import { useOnline } from "../online";
+import { VoiceWave } from "../voice-wave";
 import { useChatDraft } from "./chat-draft";
 import { botColor } from "./day-tile";
 import type { HomeParts } from "./home-page";
 import { FailedLine, ScreenRow, spacesWaiting, WaitingSpaces } from "./needs-you-tile";
-import { Bones, BotFace, chatPath, NotFresh } from "./parts";
+import { Bones, BotFace, chatPath, NotFresh, WorkingWords } from "./parts";
 import { RequestCard, WholeRequest } from "./request";
 import type { HomeModel } from "./use-home";
 
@@ -243,7 +244,9 @@ function AtWork({ job }: { job: HomeJob }) {
   });
   return (
     <div className="look-work">
-      <b>{jobTitle(job)}</b>
+      <b>
+        <WorkingWords text={jobTitle(job)} /> <VoiceWave runId={run.runId} />
+      </b>
       <div className="look-actions">
         <Link className="look-button" to={chatPath(run)}>
           <Trans>Watch</Trans>
