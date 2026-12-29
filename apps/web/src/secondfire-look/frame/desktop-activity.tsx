@@ -12,12 +12,12 @@ import { bestEffort } from "@secondfire/logging/best-effort";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useReducer, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { desktopBridge } from "../lib/platform/desktop";
-import { useQueryUserId } from "../lib/query/query";
-import { useLab } from "../lib/use-lab";
-import { chatName, chatPath } from "./home/parts";
-import { cardPath } from "./look-address";
-import { cardsQuery, rosterQuery, useLookQueries, useWindowSpaceId } from "./look-reads";
+import { desktopBridge } from "../../lib/platform/desktop";
+import { useQueryUserId } from "../../lib/query/query";
+import { useLab } from "../../lib/use-lab";
+import { chatName, chatPath } from "../home/parts";
+import { cardPath } from "../look-address";
+import { cardsQuery, rosterQuery, useLookQueries, useWindowSpaceId } from "../look-reads";
 
 /** Tells the Mac app what to show in its menu bar and around the camera housing. */
 export function DesktopActivityReport() {
@@ -122,7 +122,7 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
     void bestEffort(
       "describe desktop activity",
       (async () => {
-        const artwork = await import("../lib/platform/notification-icon.js");
+        const artwork = await import("../../lib/platform/notification-icon.js");
         const icon = async (bot: Bot | undefined) =>
           bot && artwork.trayIcon(bot, previous, next, () => !cancelled && again());
         const message: DesktopActivity = {

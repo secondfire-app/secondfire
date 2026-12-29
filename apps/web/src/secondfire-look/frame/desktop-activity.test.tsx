@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import type { DesktopActivity } from "@secondfire/contracts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { bot, card, endWindow, openApp, standInServer, startWindow } from "./look.test-support";
+import { bot, card, endWindow, openApp, standInServer, startWindow } from "../look.test-support";
 
 const desktop = vi.hoisted(() => ({ bridge: undefined as object | undefined }));
-vi.mock("../lib/platform/desktop", async (actual) => ({
+vi.mock("../../lib/platform/desktop", async (actual) => ({
   ...(await actual<object>()),
   desktopBridge: () => desktop.bridge,
 }));
 // jsdom never loads an image, so no avatar would ever be drawn.
-vi.mock("../lib/platform/notification-icon.js", () => ({ trayIcon: async () => undefined }));
+vi.mock("../../lib/platform/notification-icon.js", () => ({ trayIcon: async () => undefined }));
 
 const quotes = bot("quotes", "Quotes");
 let sent: (DesktopActivity | null)[];
