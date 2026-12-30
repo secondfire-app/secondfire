@@ -173,6 +173,16 @@ describe("notifyRun chat alerts", () => {
     await expect(send.mock.calls[0]?.[0].alertPublishedAt).resolves.toBeInstanceOf(Date);
   });
 
+  // SECONDFIRE: reversing-marks
+  it("keeps the sign of a mark that shortening the live alert leaves out", async () => {
+    const { value, publish } = deps();
+    const long = `${"word ".repeat(400)}\u202Efdp.exe`;
+    await notifyRun(value, run, { ...message, title: long, body: long });
+    const [, alert] = publish.mock.calls[0] as unknown as [string, { title: string; body: string }];
+    expect(alert.title).toMatch(/\u202E\u202C$/);
+    expect(alert.body).toMatch(/\u202E\u202C$/);
+  });
+
   it("names the group a bot's alert came from", async () => {
     const { value, publish } = deps({ notifyOnFinish: false, groupId: "group-1" });
     await notifyRun(value, run, message);
