@@ -1,31 +1,22 @@
 import type { AppMarkName } from "@secondfire/secondfire-brand/look-app-marks";
 import { appMarks } from "@secondfire/secondfire-brand/look-app-marks";
 import type { DrawingPart, IconName } from "@secondfire/secondfire-brand/look-icons";
-import { icons } from "@secondfire/secondfire-brand/look-icons";
+import { drawingElement, icons, lineIcon } from "@secondfire/secondfire-brand/look-icons";
 import { symbolColors, symbolCuts, symbolTransform } from "@secondfire/secondfire-brand/symbol";
 import { View } from "react-native";
 import Svg, { Circle, G, Path, Rect } from "react-native-svg";
 
+const primitives = { path: Path, rect: Rect, circle: Circle };
+
 function draw(part: DrawingPart) {
-  if ("d" in part) return <Path key={part.d} {...part} />;
-  if ("r" in part) return <Circle key={`${part.cx} ${part.cy} ${part.r}`} {...part} />;
-  return <Rect key={`${part.x} ${part.y} ${part.width} ${part.height}`} {...part} />;
+  const { shape, key } = drawingElement(part);
+  const Shape = primitives[shape];
+  return <Shape key={key} {...part} />;
 }
 
 export function Icon({ name, size = 20, color }: { name: IconName; size?: number; color: string }) {
   return (
-    <Svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      color={color}
-      strokeWidth={1.65}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      accessible={false}
-    >
+    <Svg width={size} height={size} {...lineIcon} stroke={color} color={color} accessible={false}>
       {icons[name].map(draw)}
     </Svg>
   );
