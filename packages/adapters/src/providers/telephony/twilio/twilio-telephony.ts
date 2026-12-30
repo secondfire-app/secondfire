@@ -66,6 +66,7 @@ export class TwilioTelephonyProvider implements TelephonyProvider {
     };
   }
 
+  // SECONDFIRE: phone-line-once
   async buyNumber(input: { voiceUrl: string; name: string }, signal: AbortSignal) {
     const query = new URLSearchParams({ VoiceEnabled: "true", PageSize: "1" });
     const { available_phone_numbers: available } = await this.read(
@@ -96,6 +97,7 @@ export class TwilioTelephonyProvider implements TelephonyProvider {
       ownedNumbers,
       signal,
     );
+    // SECONDFIRE: phone-line-once
     return owned
       .filter((number) => number.friendly_name === name)
       .map((number) => ({ externalId: number.sid, number: number.phone_number }));

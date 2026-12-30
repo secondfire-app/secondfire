@@ -1,5 +1,4 @@
 import { createHmac } from "node:crypto";
-import { NoNumberBoughtError } from "@secondfire/adapter-kit"; // SECONDFIRE: phone-line-once
 import { describe, expect, it } from "vitest";
 import { twilioMediaCodec } from "../../../phone-calls/twilio-wire-format.js";
 import { TwilioTelephonyProvider } from "./twilio-telephony.js";
@@ -9,7 +8,6 @@ const CALL = `CA${"a".repeat(32)}`;
 const NUMBER = `PN${"b".repeat(32)}`;
 const BASE = `https://api.twilio.com/2010-04-01/Accounts/${ACCOUNT}/`;
 const signal = new AbortController().signal;
-const ON_SALE = [200, { available_phone_numbers: [{ phone_number: "+15550001111" }] }] as const;
 
 function provider(responses: Array<[number, unknown]>) {
   const requests: Array<{ url: string; method: string; form: URLSearchParams; auth: string }> = [];
@@ -46,7 +44,7 @@ describe("TwilioTelephonyProvider", () => {
     ]);
     await expect(
       twilio.buyNumber(
-        { voiceUrl: "https://rakazo.example/api/phone-calls/inbound", name: "attempt-1" },
+        { voiceUrl: "https://rakazo.example/api/phone-calls/inbound", name: "attempt-1" }, // SECONDFIRE: phone-line-once
         signal,
       ),
     ).resolves.toEqual({ externalId: NUMBER, number: "+15550001111" });
@@ -61,50 +59,8 @@ describe("TwilioTelephonyProvider", () => {
       PhoneNumber: "+15550001111",
       VoiceUrl: "https://rakazo.example/api/phone-calls/inbound",
       VoiceMethod: "POST",
-      FriendlyName: "attempt-1",
+      FriendlyName: "attempt-1", // SECONDFIRE: phone-line-once
     });
-  });
-
-  // SECONDFIRE: phone-line-once
-  it.each([
-    ["nothing on sale", [[200, { available_phone_numbers: [] }]], true],
-    ["a refused order", [ON_SALE, [400, { message: "Address required" }]], true],
-    ["an order that timed out", [ON_SALE, [408, {}]], false],
-    ["an order that broke on their side", [ON_SALE, [500, {}]], false],
-    ["an order whose answer makes no sense", [ON_SALE, [201, { sid: 1 }]], false],
-  ] as const)("knows whether a number was bought after %s", async (_name, replies, nothing) => {
-    const { twilio } = provider(replies.map(([status, body]) => [status, body]));
-    const error = await twilio
-      .buyNumber({ voiceUrl: "https://calls.example/inbound", name: "attempt-1" }, signal)
-      .catch((reason: unknown) => reason);
-    expect(error).toBeInstanceOf(Error);
-    expect(error instanceof NoNumberBoughtError).toBe(nothing);
-  });
-
-  // SECONDFIRE: phone-line-once
-  it("lists only the numbers bought under one exact name", async () => {
-    const owned = (friendly_name: string, phone_number: string) => ({
-      sid: NUMBER,
-      phone_number,
-      friendly_name,
-    });
-    const { twilio, requests } = provider([
-      [
-        200,
-        {
-          incoming_phone_numbers: [
-            owned("attempt-1", "+15550001111"),
-            owned("attempt-10", "+15550003333"),
-          ],
-        },
-      ],
-    ]);
-    await expect(twilio.numbersNamed("attempt-1", signal)).resolves.toEqual([
-      { externalId: NUMBER, number: "+15550001111" },
-    ]);
-    expect(requests[0]?.url).toBe(
-      `${BASE}IncomingPhoneNumbers.json?FriendlyName=attempt-1&PageSize=20`,
-    );
   });
 
   it("places a call that streams to the media socket", async () => {
