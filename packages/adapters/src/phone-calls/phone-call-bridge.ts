@@ -23,6 +23,8 @@ import {
 import { bestEffort, getLogger } from "@secondfire/logging";
 import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";
+import { ToolCallLog, toolCallsOnce } from "../voice/secondfire-tool-calls-once.js"; // SECONDFIRE: tool-calls-once
+import { TOOL_CALL_REPLIES } from "../voice/secondfire-tool-calls-once.prompt.js"; // SECONDFIRE: tool-calls-once
 import {
   CALL_AGENT_INTERRUPTED_NOTE,
   CALL_AGENT_TIME_WARNING,
@@ -494,6 +496,12 @@ export class PhoneCallBridge {
 
     const toolCalls: Promise<void>[] = [];
     let session: RealtimeVoiceSession | undefined;
+    // SECONDFIRE: tool-calls-once
+    const taken = new ToolCallLog();
+    const answerTool = (id: string, output: string, respond: boolean) => {
+      taken.answered(id, output, respond);
+      session?.toolResult(id, output, respond);
+    };
     let heardAudio = false;
     let closing: Promise<unknown> | undefined;
     const closeSession = () => {
@@ -616,13 +624,16 @@ export class PhoneCallBridge {
         case "tool_call":
           if (lifecycle.phase !== "live" && event.name !== "stop_callbacks") {
             // SECONDFIRE: phone-callbacks
-            session?.toolResult(event.callId, CALL_AGENT_TOOL_REPLIES.hangupPending, false);
+            answerTool(event.callId, CALL_AGENT_TOOL_REPLIES.hangupPending, false); // SECONDFIRE: tool-calls-once
             return;
           }
           toolCalls.push(
-            handleTool(event.callId, event.name, event.arguments).catch((error: unknown) =>
-              getLogger().error("phone_call.tool_failed", { callId: call.id, error }),
-            ),
+            handleTool(event.callId, event.name, event.arguments).catch((error: unknown) => {
+              getLogger().error("phone_call.tool_failed", { callId: call.id, error });
+              // SECONDFIRE: tool-calls-once
+              if (taken.open(event.callId) && !done.signal.aborted)
+                answerTool(event.callId, TOOL_CALL_REPLIES.failed, !muted());
+            }),
           );
           return;
         case "closed":
@@ -647,8 +658,7 @@ export class PhoneCallBridge {
 
     const handleTool = async (toolCallId: string, name: string, rawArgs: string) => {
       const args = parseArgs(rawArgs);
-      const reply = (output: string, respond: boolean) =>
-        session?.toolResult(toolCallId, output, respond);
+      const reply = (output: string, respond: boolean) => answerTool(toolCallId, output, respond); // SECONDFIRE: tool-calls-once
       // SECONDFIRE: phone-callbacks
       if (callback?.tools.some((tool) => tool.name === name)) {
         const result = await callback.handle(name, args, clearPlayback);
@@ -778,7 +788,7 @@ export class PhoneCallBridge {
           }, // SECONDFIRE: phone-callbacks
           tools: callback ? [...CALL_AGENT_TOOLS, ...callback.tools] : CALL_AGENT_TOOLS, // SECONDFIRE: phone-callbacks
           language: call.language ?? undefined,
-          onEvent,
+          onEvent: toolCallsOnce(taken, () => session, onEvent), // SECONDFIRE: tool-calls-once
           signal: AbortSignal.any([opening.signal, lease.signal]),
           ...prepared, // SECONDFIRE: phone-agent-voices
         },

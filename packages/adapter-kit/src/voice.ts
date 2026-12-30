@@ -202,6 +202,9 @@ export interface RealtimeVoiceSession {
   // SECONDFIRE: call-answer
   /** Nothing but the one answer to a tool call makes it speak. */
   readonly speaksOncePerCall?: boolean;
+  // SECONDFIRE: tool-calls-once
+  /** A tool call it reports again waits for its result again. */
+  readonly awaitsRepeatedCalls?: boolean;
   /** The language it is set to speak. Missing when it follows the caller. */
   readonly language?: string;
   /** Available after close when the provider reported priced turns. */
