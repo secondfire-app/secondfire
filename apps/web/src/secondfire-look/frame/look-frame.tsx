@@ -5,11 +5,15 @@ import "../look-button.css";
 import type { Space } from "@secondfire/contracts";
 import { needsYou } from "@secondfire/core/secondfire-home";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { authClient } from "../../lib/auth/auth";
 import { applyAccountCapabilities } from "../../lib/bootstrap";
+import { desktopBridge } from "../../lib/platform/desktop";
+import { lazyComponent } from "../../lib/platform/preload-recovery";
 import { useLab } from "../../lib/use-lab";
+import { ChatList } from "../chats/chat-list";
+import { chatListReplacesSidebar } from "../chats/replaces-sidebar";
 import { cardsQuery, rosterQuery, useLookQueries, useWindowSpaceId } from "../look-reads";
 import { watchLookMotion } from "../motion";
 import { CreditsNotice } from "./credits-notice";
@@ -19,6 +23,9 @@ import { SectionBar } from "./section-bar";
 import { TopBar } from "./top-bar";
 
 const NO_SPACES: readonly Space[] = [];
+const PointAskOffer = lazyComponent(() =>
+  import("../../pages/shell/sidebar/PointAskOffer").then((m) => m.PointAskOffer),
+);
 
 /** What surrounds every page in the new look: the Space and the search above, the sections beside. */
 export function LookFrame() {
@@ -55,6 +62,13 @@ export function LookFrame() {
         waiting={showCount && cards.data ? needsYou(cards.data) : null}
       />
       <SectionBar section={section} person={user ?? {}} />
+      <ChatList />
+      {chatListReplacesSidebar() && desktopBridge()?.pointAskSettings?.setup && (
+        <Suspense fallback={null}>
+          {/* The sidebar held the Mac app's shortcut setup, and the list took its place. */}
+          <PointAskOffer visible={false} />
+        </Suspense>
+      )}
       <CreditsNotice silent={chats} />
       {chats ? null : (
         <PageDialogs me={me} roster={roster} queries={queries} spaceId={currentSpaceId} />

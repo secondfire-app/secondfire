@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/server";
-import { decideSend, readProposal } from "@secondfire/adapters";
+import { decideSend, readProposal, reviseMail } from "@secondfire/adapters";
 import type { Actor, HomeMailRequest } from "@secondfire/contracts";
 import type { PrismaClient } from "@secondfire/db";
 import { pilotEnabled, pilotWorkspaceAppEnabled } from "@secondfire/secondfire/runtime";
@@ -29,5 +29,13 @@ export function homeSend({ deps, authed }: RouterContext) {
     )
       throw new ORPCError("NOT_FOUND");
     return decideSend(deps, context.actor, context.sessionId, input);
+  });
+}
+
+export function reviseHomeMail({ deps, authed }: RouterContext) {
+  return authed.dashboard.reviseHomeMail.handler(({ context, input }) => {
+    if (!context.sessionId || !pilotEnabled() || !pilotWorkspaceAppEnabled("dashboard"))
+      throw new ORPCError("NOT_FOUND");
+    return reviseMail(deps, context.actor, context.sessionId, input);
   });
 }

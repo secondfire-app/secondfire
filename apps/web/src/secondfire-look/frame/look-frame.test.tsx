@@ -94,7 +94,11 @@ it("leaves it to the message box while a chat is open", async () => {
   await vi.waitFor(() => expect(server.requests).toContain("billing/status"));
   press("Home");
   await part("look-credits-notice");
+  // «Chat» brings the list; the chat opens from its row.
   press("Chat");
+  await part("look-chats");
+  await shows("Agenda");
+  press("Quotes");
   await part("shell-root");
   expect(shown("look-credits-notice")).toBeNull();
 }, 15_000);

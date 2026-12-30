@@ -3,7 +3,15 @@ import type { ShellDialogsState } from "../pages/shell/shell-dialogs";
 
 type LookDialogs = Pick<
   ShellDialogsState,
-  "setCommandPaletteOpen" | "setCreateBotOpen" | "setNewSpaceOpen"
+  | "setCommandPaletteOpen"
+  | "setCreateBotOpen"
+  | "setNewSpaceOpen"
+  | "setClearTarget"
+  | "setDeleteTarget"
+  | "setDeleteGroupTarget"
+  | "setNewSectionTarget"
+  | "setRenameSectionTarget"
+  | "setDeleteSectionTarget"
 >;
 
 let onScreen: LookDialogs | null = null;
@@ -21,6 +29,7 @@ export function useDialogsOnScreen(dialogs: LookDialogs) {
   }, [dialogs]);
 }
 
+export const dialogsOnScreen = () => onScreen;
 export const openSearch = () => onScreen?.setCommandPaletteOpen(true);
 export const openNewBot = () => onScreen?.setCreateBotOpen(true);
 export const suggestNewBot = (name: string) => onScreen?.setCreateBotOpen({ name });

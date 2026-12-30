@@ -3,12 +3,14 @@ import { SidebarProvider } from "@secondfire/ui-web";
 import type { ComponentProps, CSSProperties } from "react";
 import { createContext, useContext } from "react";
 import { BOTS_SIDEBAR_DEFAULT_WIDTH } from "../../../lib/preferences/bots-sidebar-pref";
+import { chatListReplacesSidebar } from "../../../secondfire-look/chats/replaces-sidebar"; // SECONDFIRE: look
 import { useSidebarResize } from "./use-sidebar-resize";
 
 const SidebarWidthContext = createContext(BOTS_SIDEBAR_DEFAULT_WIDTH);
 
 export function useBotsSidebarWidth() {
-  return useContext(SidebarWidthContext);
+  const width = useContext(SidebarWidthContext);
+  return chatListReplacesSidebar() ? 0 : width; // SECONDFIRE: look
 }
 
 export function BotsSidebarLayout({
@@ -47,7 +49,7 @@ export function BotsSidebarLayout({
       >
         {children}
         {/* The full-screen computer covers the sidebar, so its edge must not catch clicks there. */}
-        {computerOpen ? null : (
+        {computerOpen || chatListReplacesSidebar() ? null : ( // SECONDFIRE: look
           <hr
             {...handleProps}
             data-testid="bots-sidebar-edge"
