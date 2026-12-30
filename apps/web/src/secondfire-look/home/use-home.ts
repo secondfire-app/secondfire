@@ -1,9 +1,18 @@
 import type { Bot, Group, RunActivityRow, Space } from "@secondfire/contracts";
 import { ROUTINE_MENTION_BATCH_MAX } from "@secondfire/contracts";
+import { errorCode } from "@secondfire/core";
 import type { HomeJob } from "@secondfire/core/secondfire-home";
-import { homeJobs, homeStarts, needsYou } from "@secondfire/core/secondfire-home";
+import {
+  appointmentRange,
+  homeAppointments,
+  homeJobs,
+  homeMidnight,
+  homeStarts,
+  isOpening,
+  needsYou,
+} from "@secondfire/core/secondfire-home";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import { useLab } from "../../lib/use-lab";
 import { cardsQuery, rosterQuery, useLookQueries } from "../look-reads";
 
@@ -46,8 +55,8 @@ const NO_RUNS: RunActivityRow[] = [];
 const NO_JOBS: HomeJob[] = [];
 const NO_SPACES: readonly Space[] = [];
 
-/** Everything Home shows, from the app's own lists: six reads, however many bots there are. */
-export function useHome(now: Date) {
+/** Read the bot lists once, however many bots there are. */
+function useBotDay(now: Date) {
   const queries = useLookQueries();
   const cardPage = useLab("dashboard");
   const me = useQuery(queries.me.queryOptions());
@@ -93,6 +102,7 @@ export function useHome(now: Date) {
     now,
   });
   return {
+    rosterDenied: denied(roster.error),
     me: me.data,
     roster: roster.data,
     space: roster.data?.spaces.find(({ id }) => id === roster.data.current.id),
@@ -123,6 +133,86 @@ export function useHome(now: Date) {
       automations: botIds.length > 0 ? readingOf(roster, automations) : readingOf(roster),
     },
   };
+}
+
+type BotDay = ReturnType<typeof useBotDay>;
+
+/** No one has given it a job yet: all it does or asks is its greeting. */
+export const isFirstDay = (bot: Bot, { readings, needs, jobs, tried }: BotDay) =>
+  !readings.bot.missing &&
+  !tried.has(bot.id) &&
+  !needs?.screens.length &&
+  jobs.working.every(({ run }) => run.trigger === "created") &&
+  (needs?.cards.every(isOpening) ?? true);
+
+/**
+ * Whether Home can already tell. A real request, or a stop at a screen, says at once that the bot
+ * is not new. Otherwise its jobs say it, so what differs on the first day waits for them.
+ */
+export const knowsFirstDay = ({ readings, needs }: BotDay) =>
+  readings.bot.missing !== "waiting" ||
+  Boolean(needs?.screens.length) ||
+  needs?.cards.every(isOpening) === false;
+
+function denied(error: unknown) {
+  const code = errorCode(error);
+  return code === "UNAUTHORIZED" || code === "FORBIDDEN" || code === "NOT_FOUND";
+}
+
+export function useHome(now: Date) {
+  const day = useBotDay(now);
+  const queries = useLookQueries();
+  const [bot] = day.bots;
+  const calendar = useLab("calendar");
+  const show =
+    calendar &&
+    !!bot &&
+    !day.rosterDenied &&
+    (day.bots.length > 1 || (knowsFirstDay(day) && !isFirstDay(bot, day)));
+  const includeTomorrow = day.bots.length <= 2;
+  const range = appointmentRange(now, includeTomorrow);
+  const read = useQuery({
+    queryKey: [...queries.calendar.range.key(), { home: range }],
+    queryFn: async ({ signal }) => {
+      try {
+        return await queries.calendar.range.call(range, { signal });
+      } catch (error) {
+        // Replace the cached titles on refusal. A later network failure must not revive them.
+        if (denied(error)) return null;
+        throw error;
+      }
+    },
+    ...live,
+    enabled: show,
+    meta: { homeAppointments: true },
+  });
+  const connection = useQuery({
+    ...queries.meetingCalendar.status.queryOptions({
+      input: bot ? { botId: bot.id, includeConnection: true } : skipToken,
+    }),
+    ...live,
+    enabled: show && includeTomorrow,
+    retry: false,
+  });
+  const entries = read.data;
+  const reading: Reading =
+    entries === null
+      ? {
+          old: false,
+          missing: "failed",
+          at: 0,
+          retry: () => void read.refetch(),
+        }
+      : readingOf(read);
+  const appointments = show
+    ? {
+        items: entries ? homeAppointments(entries, now) : [],
+        tomorrow: entries && includeTomorrow ? homeAppointments(entries, homeMidnight(now, 1)) : [],
+        external: includeTomorrow && connection.isSuccess && !!connection.data.connected,
+        reading,
+      }
+    : null;
+  return { ...day, appointments };
 }
 
 export type HomeModel = ReturnType<typeof useHome>;
