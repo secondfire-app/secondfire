@@ -3,12 +3,14 @@ import { isDeepStrictEqual } from "node:util";
 import type { ListedBot } from "@secondfire/contracts";
 import {
   createRefreshCoalescer,
+  cutWholeMarks, // SECONDFIRE: reversing-marks
   deadlineSignal,
   errorCode,
   followStream,
   isRetryableError,
   nextChatWake,
   plainTextFromMarkdown,
+  readablePreview, // SECONDFIRE: reversing-marks
   sliceWellFormed,
 } from "@secondfire/core";
 import { bestEffort } from "@secondfire/logging";
@@ -346,7 +348,10 @@ export function createMiniChat(options: Options) {
     if (pages.notice && pages.notice.botId !== bot.id) return false;
     const anchor = options.anchor();
     if (!anchor) return false;
-    const text = sliceWellFormed(body, 1024);
+    // SECONDFIRE: reversing-marks
+    // The row this notice is matched with is shown the same way, so the two still compare.
+    const shown = readablePreview({ title: "", body }).body;
+    const text = cutWholeMarks(shown, sliceWellFormed(shown, 1024).length);
     if (
       !write({ type: "alert", session, botId: bot.id, threadId: bot.threadId, text, anchor, sound })
     ) {

@@ -1023,6 +1023,25 @@ it("preserves a non-message completion without inventing a transcript row", asyn
   expect(f.updates("preview").at(-1)?.separateNotice).toBeUndefined();
 });
 
+// SECONDFIRE: reversing-marks
+it("shows the marks in a notice, never half a code, and still knows the reply it announces", async () => {
+  const f = await readyPanel();
+  f.previewSource = "page";
+  const warning = "⚠ Segni invisibili · Invisible characters\n";
+  const reply = "Open **the** \u202Efdp.exe now";
+  f.nextPage.set("a", snapshot(studio, { cursor: 5, messages: [textMessage(5, reply)] }));
+  expect(f.chat.alert("one", reply, "completion", false)).toBe(true);
+  await flush();
+  expect(f.updates("alert").at(-1)?.text).toBe(`${warning}Open **the** \\u{202e}fdp.exe now`);
+  expect(f.updates("preview").at(-1)).toMatchObject({
+    messages: [{ text: `${warning}Open **the** \\u{202e}fdp.exe now` }],
+  });
+  expect(f.updates("preview").at(-1)?.separateNotice).toBeUndefined();
+  const room = 1024 - warning.length - 4;
+  expect(f.chat.alert("one", `${"A".repeat(room)}\u202Efdp`, "message", false)).toBe(true);
+  expect(f.updates("alert").at(-1)?.text).toBe(`${warning}${"A".repeat(room)}`);
+});
+
 it("prepares the full accepted reply and its history without hovering or claiming the live thread", async () => {
   const f = await readyPanel();
   f.previewSource = "page";

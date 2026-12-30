@@ -2,6 +2,7 @@ import type { Bot, ChatAlert, ProductEvent } from "@secondfire/contracts";
 import { botAvatarPhoto, chatAlertNeedsAttention } from "@secondfire/contracts";
 import {
   chatSnoozed,
+  cutWholeMarks, // SECONDFIRE: reversing-marks
   followStream,
   // SECONDFIRE: reversing-marks
   readablePreview,
@@ -136,7 +137,8 @@ async function showNotification(
       if (
         await offer(
           preview.threadId,
-          sliceWellFormed(options.body, 1024),
+          // SECONDFIRE: reversing-marks
+          cutWholeMarks(options.body, sliceWellFormed(options.body, 1024).length),
           preview.kind,
           options.silent === false,
         )

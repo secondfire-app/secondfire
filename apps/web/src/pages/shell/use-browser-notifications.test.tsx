@@ -262,6 +262,17 @@ describe("useBrowserNotifications chat alerts", () => {
     ]);
   });
 
+  // SECONDFIRE: reversing-marks
+  it("offers the panel no half of a code", async () => {
+    const previewReply = vi.fn().mockResolvedValue(true);
+    vi.stubGlobal("rakazoDesktop", { previewReply });
+    await open({ botId: "bot-a", notificationSounds: true });
+    const warning = "⚠ Segni invisibili · Invisible characters\n";
+    const words = "A".repeat(1024 - warning.length - 4);
+    await send({ body: `${words}\u202Efdp` });
+    expect(previewReply.mock.lastCall?.[1]).toBe(`${warning}${words}`);
+  });
+
   it("keeps desktop alerts silent by default", async () => {
     vi.stubGlobal("rakazoDesktop", {});
     await open({ botId: "bot-a" });

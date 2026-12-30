@@ -12,6 +12,7 @@ import type {
   SpaceNavigation,
 } from "@secondfire/contracts";
 import { DESKTOP_ACTIVITY_JOBS, DESKTOP_ACTIVITY_REQUESTS } from "@secondfire/contracts";
+import { cutWholeMarks, showReversingMarks } from "@secondfire/core";
 import { homeJobs, needsYou } from "@secondfire/core/secondfire-home";
 import { cardSubject, cardTitle } from "@secondfire/i18n/secondfire-home";
 import { bestEffort } from "@secondfire/logging/best-effort";
@@ -244,13 +245,18 @@ function Report({ bridge }: { bridge: DesktopActivityBridge }) {
 function inBox(card: DashboardCardItem) {
   const subject = cardSubject(card.block)?.title;
   if (subject) return subject;
-  if (card.block.kind !== "ask" || card.block.text.trim() === cardTitle(card).trim()) return "";
+  if (card.block.kind !== "ask") return "";
+  // The title comes with its marks shown, so the text is compared the same way.
+  if (showReversingMarks(card.block.text).trim() === cardTitle(card).trim()) return "";
   return card.block.text;
 }
 
-/** One readable line within the contract's length, cut between characters and never inside one. */
+/**
+ * One readable line within the contract's length, with the marks that reverse text shown, cut
+ * between characters and never inside one or inside a code.
+ */
 function cut(text: string) {
-  const line = text
+  const line = showReversingMarks(text)
     .replace(/\p{Cs}/gu, "\uFFFD")
     .replace(/\s+/g, " ")
     .trim();
@@ -260,5 +266,5 @@ function cut(text: string) {
     if (kept.length + segment.length > 199) break;
     kept += segment;
   }
-  return `${kept}…`;
+  return `${cutWholeMarks(line, kept.length)}…`;
 }

@@ -141,6 +141,22 @@ describe("desktop tray quick ask", () => {
     expect(menuItems().some(({ label }) => label === "Recent Bots")).toBe(false);
   });
 
+  // SECONDFIRE: reversing-marks
+  it("shows the marks that reverse a recent bot's name as codes, and never half a code", () => {
+    const window = testWindow();
+    desktop.mainWindow = window.browserWindow;
+    registerTray()();
+    handler("desktop.tray.setRecentBots")({ sender: window.webContents } as never, [
+      { ...bot, name: "Pay\u202Efdp\u2066" },
+      { ...bot, id: "bot-2", name: `${"A".repeat(75)}\u202Efdp` },
+    ]);
+    expect(menuItems()[1]).toMatchObject({
+      label: "Pay\\u{202e}fdp\\u{2066}",
+      accessibilityLabel: "Pay\\u{202e}fdp\\u{2066}, unread",
+    });
+    expect(menuItems()[2]?.label).toBe("A".repeat(75));
+  });
+
   it("marks unread bots in the label on macOS versions without native menu badges", () => {
     const win = testWindow();
     desktop.mainWindow = win.browserWindow;

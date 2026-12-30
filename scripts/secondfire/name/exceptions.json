@@ -1032,7 +1032,7 @@
   "apps/web/src/pages/shell/sidebar/use-desktop-recent-bots.test.tsx": "2 5fb4e14f49d01d9d426deb409082b97059ecab07eb53cf9bc1491c00a1625f47 existing client or data fixture",
   "apps/web/src/pages/shell/sidebar/use-sidebar-expansion.ts": "1 3dbdb383a22cbf2c6641291fd42394993aca9c8473de4f1a7a8600dd4644c816 installed app, origin or deep link",
   "apps/web/src/pages/shell/use-active-chat.test.tsx": "2 f21e88c724c6efc7a34c5b4d2de577647699dbf7dd5d7db6622d6e9b987138b0 existing client or data fixture",
-  "apps/web/src/pages/shell/use-browser-notifications.test.tsx": "9 4529d438047c453bc0c8a92977325d956a433dc3b56f4b55a632c29ee3b4fffb existing client or data fixture",
+  "apps/web/src/pages/shell/use-browser-notifications.test.tsx": "10 612c81800eea7eb3a32cc49a40875bdcf34285bb4cd00cc40cf6d452137a018e existing client or data fixture",
   "apps/web/src/pages/space/Artifacts.test.tsx": "2 2f407c9766fe57e0a09cfdbddf8c9658f86d07b687139f7f29f7072216a0bf0b existing client or data fixture",
   "apps/web/src/pages/space/Artifacts.tsx": "1 ce287b2bfc673db0f6e0ea73a5d9def165bee559b2a0c69d027557b1a3846a01 installed app, origin or deep link",
   "apps/web/src/pages/space/Collections.tsx": "1 c1f4465888a2ee3b3a43d227d1cd91d620bf58b93f86d3f194bd2e495829c782 installed app, origin or deep link",

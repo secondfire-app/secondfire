@@ -2,9 +2,12 @@ import type { ListedBot } from "@secondfire/contracts";
 import { parseBotAvatarValue } from "@secondfire/contracts";
 import {
   chatSnoozed,
+  cutWholeMarks, // SECONDFIRE: reversing-marks
   displayName,
   isOpaqueName,
   notificationAvatarSource,
+  showReversingMarks, // SECONDFIRE: reversing-marks
+  sliceWellFormed, // SECONDFIRE: reversing-marks
   truncatedPlainText,
 } from "@secondfire/core";
 import { desktopBot } from "../desktop-bot.js";
@@ -31,7 +34,16 @@ function snippet(bot: ListedBot) {
     text !== bot.threadId &&
     text !== bot.spaceId
   )
-    return text;
+    return shownSnippet(bot.preview); // SECONDFIRE: reversing-marks
+}
+
+// SECONDFIRE: reversing-marks
+/** The same words as they read. Whether there is anything to show was decided as written. */
+function shownSnippet(preview: string) {
+  const shown = showReversingMarks(truncatedPlainText(preview, miniSnippetLength))
+    .replace(/[\p{Cc}\p{Bidi_Control}]/gu, " ")
+    .trim();
+  return cutWholeMarks(shown, sliceWellFormed(shown, miniSnippetLength).length);
 }
 
 function artwork({ id, color, avatarSet }: MenuBot) {

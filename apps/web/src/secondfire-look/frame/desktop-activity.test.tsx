@@ -1,5 +1,10 @@
 // @vitest-environment jsdom
-import type { DesktopActivityBridge, DesktopRecentBot, DesktopReport } from "@secondfire/contracts";
+import type {
+  DesktopActivityBridge,
+  DesktopRecentBot,
+  DesktopReport,
+  SpaceNavigation,
+} from "@secondfire/contracts";
 import { deferred } from "@secondfire/core/test-async";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -157,6 +162,52 @@ it("cuts no character in half", async () => {
   await openApp("/app/artifacts");
   await vi.waitFor(() => expect(summary()?.waiting).toBe(1), SLOW);
   expect(summary()?.requests[0]?.title).toBe(`${"A".repeat(198)}\u2026`);
+}, 20_000);
+
+const RLO = "\u202E";
+const CODE = "\\u{202e}";
+
+/** The report of an account where every name and text holds a mark that reverses what follows. */
+async function markedReport(title = `Open ${RLO}fdp`) {
+  const marked = bot("quotes", `Quotes${RLO}`, { unread: true });
+  const asked = card(marked, title);
+  asked.block = { ...asked.block, detail: "" } as typeof asked.block;
+  const server = standInServer({
+    bots: [marked],
+    cards: [asked],
+    active: [run(marked, "running", `Read ${RLO}fdp`)],
+  });
+  const answer = server.answers["spaces/list"]!;
+  server.answers["spaces/list"] = async (input) => {
+    const list = structuredClone(await answer(input)) as SpaceNavigation;
+    for (const space of [...list.spaces, list.current]) space.name = `Office${RLO}`;
+    return list;
+  };
+  await openApp("/app/artifacts");
+  await vi.waitFor(() => expect(summary()?.waiting).toBe(1), SLOW);
+  return summary()!;
+}
+
+it("shows the marks in a request's title, bot and Space, and does not repeat the title below", async () => {
+  expect((await markedReport()).requests).toMatchObject([
+    {
+      title: `Open ${CODE}fdp`,
+      bot: `Quotes${CODE}`,
+      detail: "",
+      from: `From the Office${CODE} Space`,
+    },
+  ]);
+}, 20_000);
+
+it("shows the marks in the name and the words of a job", async () => {
+  expect((await markedReport()).working).toMatchObject([
+    { name: `Quotes${CODE}`, detail: `Read ${CODE}fdp` },
+  ]);
+}, 20_000);
+
+it("cuts no code in half", async () => {
+  const { requests } = await markedReport(`${"A".repeat(195)}${RLO}fdp`);
+  expect(requests[0]?.title).toBe(`${"A".repeat(195)}\u2026`);
 }, 20_000);
 
 it.each(["/app", "/app/quotes", "/app/artifacts"])(
