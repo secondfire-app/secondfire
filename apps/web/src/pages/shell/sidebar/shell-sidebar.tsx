@@ -22,7 +22,8 @@ import {
   TooltipProvider,
 } from "@secondfire/ui-web";
 import { Search, SlidersHorizontal } from "lucide-react";
-import type { ReactNode, Ref, UIEvent } from "react";
+// SECONDFIRE: look
+import type { ComponentProps, ReactNode, Ref, UIEvent } from "react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { FeedbackDialog } from "../../../components/account/FeedbackDialog";
 import { PasskeyOffer } from "../../../components/account/PasskeyOffer";
@@ -51,6 +52,7 @@ import { useQueryUserId } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { switchOrganization, useOrganizations } from "../../../lib/spaces/organizations";
 import { useWorkspaceApps } from "../../../lib/use-lab";
+import { chatListReplacesSidebar } from "../../../secondfire-look/chats/replaces-sidebar"; // SECONDFIRE: look
 import { SpaceSearchResults } from "../../space/SpaceSearch";
 import { isWideAppRail, SIDEBAR_TOOLTIP_DELAY_MS, useAppRail } from "../app-rail";
 import type { ChatMenuState } from "../chat/chat-context-menu";
@@ -209,7 +211,7 @@ export function ShellSidebar({
     activityFiltersId,
     activityFilterCount,
   } = search;
-  return (
+  return chatListReplacesSidebar() ? null : ( // SECONDFIRE: look
     <>
       <button
         type="button"
@@ -515,7 +517,9 @@ export function ShellSidebar({
   );
 }
 
-function ShellSidebarFooter({
+export function ShellSidebarFooter({
+  // SECONDFIRE: look
+  trigger,
   mini,
   logos,
   user,
@@ -533,6 +537,7 @@ function ShellSidebarFooter({
   openTemplates,
   openSpaceChat,
 }: {
+  trigger?: ComponentProps<typeof SidebarFooter>["trigger"]; // SECONDFIRE: look
   mini: boolean;
   logos: Array<{ name: string; logo?: string | null }>;
   user: User | undefined;
@@ -596,6 +601,7 @@ function ShellSidebarFooter({
   return (
     <>
       <SidebarFooter
+        trigger={trigger} // SECONDFIRE: look
         mini={mini}
         logos={logos}
         name={userName}

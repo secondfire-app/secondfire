@@ -864,6 +864,8 @@ People working on Secondfire find features, hooks and tests from the repository 
 
 **Tests.** `node --test scripts/checks/secondfire-map.test.mjs scripts/checks/secondfire-rename-markers.test.mjs scripts/checks/secondfire-rename-code.test.mjs`, then `pnpm secondfire:check-map` on the commit. The rename-code test needs `pnpm install`. The workflow `secondfire-checks.yml` runs every `scripts/checks/secondfire-*.test.mjs`, so a new test with that name needs no list.
 
+The Freefall navigation job runs the process tests in `packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts` on changes to approvals, tools, Pilot or the test selection itself. It compares the merge with its first parent, including both sides of renames. Pushes to the active branch always run the file. Exercise the selection with `node --test scripts/checks/secondfire-confirmation-paths.test.mjs`.
+
 The check refuses the markers and the owned-files heading used before December 2026 and names the fix. A branch opened before then runs `node scripts/secondfire/rename-markers.mjs` on a clean worktree and commits the staged result. The script moves the map, the check and their tests, updates the references, renames the markers and lowers the rename ratchet. A second run changes nothing. Applied migrations keep their wording.
 
 A branch opened before the package move runs `node scripts/secondfire/rename-code.mjs` on a clean worktree and commits the staged result, then runs `pnpm install` and the type check. The script moves the Secondfire packages, folders and files to the new name and renames the code symbols. It keeps the old spelling wherever a name is stored, sent or read by name: property names, strings, routes, environment variables, migrations, Expo route files and agent computers. Later stages rename those with an alias or a migration. A second run changes nothing.
@@ -881,6 +883,8 @@ Run `node --test scripts/checks/secondfire-findings.test.mjs scripts/checks/comp
 ### Secondfire files
 
 - `.github/workflows/secondfire-checks.yml`
+- `scripts/secondfire/checks/confirmation-paths.mjs`
+- `scripts/checks/secondfire-confirmation-paths.test.mjs`
 - `scripts/secondfire/checks/compatibility.json`
 - `scripts/secondfire/checks/findings.json`
 - `scripts/secondfire/checks/findings.mjs`
@@ -1904,6 +1908,8 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - A job that did not succeed shows the reason the app already gives in the chat. **Retry** appears only where the server says the run can be retried.
 - On pages other than the chats the frame hosts the search, the settings and the other dialogs, so they open without loading a chat. If the new look cannot load, a notice offers the way back.
 - A person can spend the day without opening a chat, so the frame also does there what the chats do for an account. It settles the language, the time zone and the computer of the bots, and says when the credits are over. Both use what the app has already read.
+- Beside the page, the new look replaces the chats' sidebar with a list that lies over the page. **Chat** in the bar and Cmd/Ctrl+B open it, and Escape closes it and gives the keyboard back. In a window of at least 1180 points it can be pinned as a column beside every page. The pin and whether a pinned list is open are saved per account under `secondfire.chatList.`. The search and the filter last while the window does, and the list opens where it was scrolled, with the keyboard on the row last focused if that row is in sight. Over a page, the page behind it is inert. Opening, pinning or closing it keeps the draft and the reading place of the chat on screen. Going to another chat opens at its latest message, as without the new look. Escape does not close a pinned list. Opening it reads the roster, the cards and the archived chats, and marks nothing as read. The narrow web keeps the chats' own drawer.
+- The list keeps the chats' own menu on each row, the snoozed and archived chats and the pinned pages, and at its end the first steps, the passkey offer and the news. **Activity** under More shows the list of runs with its filters in the same panel. The account menu, with the other accounts and connected apps, is at the avatar in the bar. Rows are ordered by the latest news outside the pinned chats and the saved sections. Not carried over: reordering by dragging (the row menu pins and moves to a section) and the count of unread messages (a dot shows that there are some).
 - Only the frame and Home use the classes named `look-*`. The rules that touch other pages are scoped by `[data-look="new"]`, because a loaded stylesheet stays after the switch goes off.
 
 - Motion uses shared timing and stops for reduced motion. The section chooser, the complete lists and the file preview share the dialog timing and a veil for each theme. Lists and previews start with focus on the close button. Each group of bot links uses the shared section heading to name the action once. Menus use a shorter entrance. Hiding the frame stops all motion, including blinks, on the visibility event. Input finishes entrances. Numbers stay still under the working light. The five bars require actual call audio and an exact run match on Home.
@@ -1921,6 +1927,8 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - The existing avatar catalog also exports the shared job and expression selection. A connection request prefers the supplied app logo on white and falls back to a drawn mark. Icon-only controls have hover and spoken names. The shared brand package exports 24-unit line icons and 16-unit app marks as drawing data. The new frame and Home paint those shapes locally. A mark in a request comes only from the action type or a connection in the shared catalog.
 - With the new look on, the frame shares its existing roster with all avatar placements, including chat and groups. Job names and descriptions select one of the shared drawings locally. Unknown jobs keep a simple drawing chosen by bot ID. A saved Secondfire choice or a personal picture wins. Display choices never update the bot.
 
+**Desktop file reader.** The window test checks the actual Electron constructor arguments. It fails if plugins are enabled or the sandbox is removed. Electron omits the plugin flag after launch. The dedicated Linux workflow also watches PDF preparation, Home selection, shared styles and the reader dialog. It builds the web renderer and desktop app. A local fixture serves the build with the installed renderer’s security headers and a proposed email containing a green PDF. After the first page finishes loading, the check selects the new look in the test window and for its account before navigating to Home. It measures green pixels inside the thumbnail and opens the full document with the real control. It saves both screens. Other desktop runs report an explicit skip without a private Xvfb screen. The dedicated job requires both files. The name inventory allows only the two existing Electron launch settings used by the fixture for its temporary profile and loopback renderer. This covers the unpackaged Linux window, with synthetic data and no outside mail service.
+
 ### Secondfire files
 
 - `apps/desktop/src/main/secondfire-activity/`
@@ -1928,6 +1936,11 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/desktop/src/main/mini-chat/secondfire-late-actions.test.ts`
 - `packages/contracts/src/clients/secondfire-activity.ts`
 - `apps/api/src/threads/secondfire-home-sources.ts`, `packages/adapters/src/integrations/secondfire-home-sources.ts` and `packages/contracts/src/threads/secondfire-home-sources.ts`
+- `.github/workflows/secondfire-reader.yml`
+- `apps/desktop/e2e/secondfire-reader.ts`
+- `apps/desktop/e2e/secondfire-reader-server.ts`
+- `apps/desktop/e2e/secondfire-reader.spec.ts`
+- `apps/desktop/src/main/windows/secondfire-reader.test-support.ts`
 - `apps/api/src/threads/secondfire-home-activity.ts`
 - `packages/contracts/src/runs/secondfire-home.ts`
 - `apps/api/src/threads/secondfire-home-mail.ts`
@@ -1945,6 +1958,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/lib/composer/secondfire-draft-review.tsx`
 - `apps/web/e2e/shell/secondfire-look.spec.ts`
 - `apps/web/src/secondfire-look/`
+- `apps/web/src/secondfire-look/chats/` — The chat list of the new look, its state, rows and actions.
 - `docs/secondfire/look/` — Screenshots of Home, a proposed document and two bots in the new look. The people, company and work are fictional.
 - `packages/adapters/src/routines/secondfire-home-jobs.test.ts`
 - `packages/contracts/src/threads/secondfire-home-requests.ts`
@@ -1966,6 +1980,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `packages/contracts/src/threads/threads-rpc.ts`, `packages/contracts/src/index.ts` and `apps/api/src/routes/threads.ts` register a read-only summary of sources for a visible bot.
 - `packages/contracts/src/meetings/calendar.ts` and `apps/api/src/meetings/calendar/calendar-routes.ts` — A request for connection status can include a single boolean for the signed-in person after the existing bot access check. Earlier callers still receive just availability.
 - `apps/web/src/pages/space/Calendar.tsx` — Uses the same selection for its own clicks and a verified appointment link from Home. In the new look the two pages share meeting titles based on the calendar source and known platform names.
+- `apps/desktop/src/main/windows/app-window.test.ts` — Check the actual application window options before native construction.
 - `packages/ui-web/src/group-avatar.tsx` draws the first two members when the frame provides portraits.
 - `apps/web/src/pages/shell/bots/create-bot-dialog.tsx` reads the shared Italian Space label without loading Settings, previews the drawing chosen for a new job and accepts an initial name from `apps/web/src/pages/shell/shell-dialogs.tsx`. `apps/web/src/pages/shell/sidebar/archived-chats.tsx` handles bots outside the live roster.
 - `apps/web/src/lib/platform/notification-icon.ts`, `apps/web/src/pages/shell/use-browser-notifications.ts` and `apps/web/src/pages/shell/sidebar/use-desktop-recent-bots.ts` refresh local artwork when switching looks. In the new look the desktop menu shows names immediately. It adds a 32-pixel copy of a saved photo when it arrives and discards late results after a roster or account change. The portrait test uses the installed desktop bridge key to simulate the tray. Its single reference is recorded in the reviewed name list.
@@ -1995,12 +2010,15 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/lib/spaces/last-chat.ts` — Exports the last chat for the bar and for the way back from Home.
 - `apps/web/src/pages/shell/sidebar/use-space-roster.ts` and `apps/web/src/pages/shell/shell-dialogs.tsx` — Share the chats' roster and dialogs with the frame.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the look and bar settings under Appearance and opens the account name editor from the profile.
-- `apps/web/src/pages/shell/use-right-panel.ts` — Honors a request from the bar to open the selected bot's automation list or its settings with the computer card.
+- `apps/web/src/pages/shell/use-right-panel.ts` — Honors a request from the bar to open the selected bot's automation list or its settings with the computer card, and one from the chat list to open a chat's settings or a new group.
 - `apps/web/src/pages/settings/settings-nav.ts` and `apps/web/src/pages/settings/SpacesSettingsPanel.tsx` — Use the same Italian Space label in the menu, title, description and creation button as in the new bar.
 - `apps/web/src/pages/shell/app-rail.tsx` — Draws the frame in place of the rail around the same page element.
 - `apps/web/src/pages/space/Dashboard.tsx` — Opens the card named in the address. In the new frame it shares Home’s request badges and reviewed attachments, keeping the original answer controls.
 - `apps/web/src/pages/shell/chat/message-view.tsx` and `apps/web/src/components/messages/AskCard.tsx` — A pending question in chat can show the same files as Home. It must match the thread, message, run, effect and displayed detail already in the frame’s list. The original block index comes from that list, never the filtered transcript. When files arrive, a shared event listener applies the follow rules only to the containing chat so the buttons stay in view without moving a reader who scrolled back.
 - `apps/web/src/styles.css` — Loads the shared values.
+- `apps/web/src/pages/shell/sidebar/sidebar-layout.tsx` and `apps/web/src/pages/shell/use-shell-shortcut-actions.ts` — Beside the page, leave the sidebar out, give its width back and send its shortcuts to the chat list.
+- `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` and `apps/web/src/pages/shell/sidebar/sidebar-footer.tsx` — Share the account menu with the avatar in the bar, and draw nothing where the list takes the sidebar's place.
+- `apps/web/src/pages/shell/shell-dialogs.tsx` — Registers the confirmation dialogs too, so the list's menu opens the set on screen.
 
 ## `home-send` — Five seconds to cancel a reviewed email
 
@@ -2011,6 +2029,8 @@ A person can reserve one approval for one complete, verified message. The server
 **Migration.** The columns, receipt and permissions live in one transactional block so the migration runner can retry a lock conflict. The database guard is deferred until the previous release has left its return window. Without an enforced guard Home never offers reservations. The regular read returns the same attachment-only response, without the account or deadline. Update workers before exposing the new control. The receipt contains no draft or token. The migration grants access to the existing database role, recorded in the reviewed name list. Separating approval fields removes the previous size allowance for `thread-ask.ts` from `scripts/secondfire/checks/limits.json`.
 
 **Rollback.** First stop accepting reservations. Keep the current API, cancellation route and release worker running until outstanding holds have settled. Before reverting any of them, check as the database owner that both `SELECT count(*) FROM pilot_home_sends WHERE state = 'held'` and `SELECT count(*) FROM external_effects WHERE "homeSendId" IS NOT NULL` return zero. Do not remove the guard to unlock an approval. With an open hold and the guard present, the previous writer fails to approve and can deny without settling the receipt. Rehearsed against `d6ae667a86`.
+
+**Correcting a proposal.** A signed-in owner can change a simple message before reserving it. The replacement detail uses the same `markCardText` as an initial approval. Typed codes stay distinct from invisible marks and message content is unchanged. A new pending message replaces the old ask inside the same transaction. The old message cannot answer the new one. The connection, effect, file and deadline remain unchanged. A file keeps its original recipient. A plain message without a file can use a new single address. Multiple addresses and hidden writing direction changes keep the ordinary decision path. The executor accepts the exact saved turn or the corrected version and hands only the corrected arguments to the transport. Verify both direct and catalog replay with the Gmail send confirmation tests and concurrent revisions with PostgreSQL.
 
 **Recovery.** The revision binds the exact persisted proposal, account, author and source card. The same key works from another device of the same person. A cancellation can arrive before creation. Cancellation rotates the revision and the old receipt remains readable. PostgreSQL time at the start of the cancellation transaction decides the cutoff. The tests set its exact relationship to the deadline at 200, 4,999 and 5,000 milliseconds. The local process attempts release directly. A keyed Graphile job saved with the receipt recovers a crash. An ordinary refusal cancels the receipt and denies the action in the same transaction, up to the point where authorization commits. Thirty seconds after the release time, a status check, another reservation, a cancellation or an ordinary approval attempt can retire the hold even if both release paths stopped. An old tap cannot authorize the stale request. A new approval is required.
 
@@ -3093,11 +3113,11 @@ U+202A–U+202E and U+2066–U+2069 draw the letters after them backwards, so a 
 
 A field a person can edit (recipients, subject, message, instructions, values a tool filled in) is editable only while it holds no mark, and then sends exactly what it holds; a mark pasted or dictated into it is removed and the field says so. A field that starts with a mark is read-only and shows codes, and left alone it sends the original bytes. **Remove the marks and edit** strips the nine marks and unlocks it; **Undo the edit** brings the original back. A field never rebuilds a mark from a code, because the two look the same. A written code raises no warning, except on approval cards, where the server has already drawn real marks as codes and tells the two apart. Markdown is checked after character references are decoded, and link addresses stay as written; a formatted email sends a reference to one of the nine marks as that text. A card replaced while open starts again from the new content. A warned card shows its detail in full. Standing answers about recipients come after the list and the fields, never in a menu above them. A shortened text stays within its bound and keeps the sign of a mark it cut off. Notifications and one-line previews share one format, `readablePreview`: a bilingual warning line before the content. Text is never cut inside a code. On the web the notice itself links the controls around it to the warning.
 
-Covered on web and Electron: chat card (pending and answered), secret and question cards, draft card, Dashboard list and detail, computer command previews, Point and Ask, MCP and tool questions, browser and desktop notifications, web push, the floating mini chat, the Mac's notch, menu and recent bots, and Home with its mail files in the new look. On the phone: chat cards, answered rows, draft card, login and question cards, Dashboard list and card, MCP and tool questions. On the server: phone and desktop push, and chat apps, which warn in both languages.
+Covered on web and Electron: chat card (pending and answered), secret and question cards, draft card, Dashboard list and detail, computer command previews, Point and Ask, MCP and tool questions, browser and desktop notifications, web push, the floating mini chat, the Mac's notch, menu and recent bots, Home with its mail files in the new look, and the names, Spaces, previews and section titles in its chat list. On the phone: chat cards, answered rows, draft card, login and question cards, Dashboard list and card, MCP and tool questions. On the server: phone and desktop push, and chat apps, which warn in both languages.
 
 In the floating mini chat every notice, received message, bot name and last words show the codes, because they open over other apps like a notification. An own message stays as written there, because the panel pairs it with what it sent by its text.
 
-Left out: ordinary messages in the chat itself and copied or exported text, which are not requests; sidebar previews; voice, which asks to approve on screen; desktop device and app permission dialogs, which show host names and local app names; the MCP client consent page, whose client name is a parsed URL host; app connection cards, whose names come from the connector catalog.
+Left out: ordinary chat messages and copied or exported text, which are not requests; sidebar previews, with the pinned documents, snoozed chats and archived chats that the new list shares with it; voice, which asks to approve on screen; desktop device and app permission dialogs, which show host names and local app names; the MCP client consent page, whose client name is a parsed URL host; app connection cards, whose names come from the connector catalog.
 
 **Activation and migrations.** Always on. No setting, no migration, no native module.
 

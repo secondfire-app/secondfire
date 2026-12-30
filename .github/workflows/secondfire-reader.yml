@@ -1,0 +1,60 @@
+name: Secondfire attachment reader
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/secondfire-reader.yml"
+      - "apps/desktop/e2e/**"
+      - "apps/desktop/src/main/windows/**"
+      - "apps/desktop/package.json"
+      - "apps/secondfire/renderer-build.mjs"
+      - "apps/web/src/secondfire-look/**"
+      - "apps/web/src/lib/pages/**"
+      - "packages/core/src/secondfire-home/**"
+      - "packages/secondfire-brand/**"
+      - "packages/ui-web/**"
+      - "apps/web/vite.config.ts"
+      - "apps/web/package.json"
+      - "packages/contracts/src/clients/content-security-policy.ts"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: secondfire-reader-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reader:
+    name: Open a PDF in Electron on Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          electron: "true"
+      - run: pnpm exec vitest run --maxWorkers=2 apps/desktop/src/main/windows/app-window.test.ts
+      - run: pnpm --filter @secondfire/desktop build:web
+        env:
+          SECONDFIRE_PILOT: "1"
+      - run: pnpm --filter @secondfire/desktop build
+      - name: Read the attachment in Home and open the document
+        env:
+          electron_config_cache: ${{ runner.temp }}/electron-cache
+        run: |
+          screen="$(mktemp -d)"
+          export SECONDFIRE_READER_SCREEN="$screen/Xvfb_screen0"
+          xvfb-run --auto-servernum --server-args="-screen 0 1512x1000x24 -fbdir $screen -nolisten tcp" \
+            pnpm --filter @secondfire/desktop exec playwright test --config e2e/playwright.config.ts secondfire-reader.spec.ts
+          test -s apps/desktop/test-results/*/thumbnail.xwd
+          test -s apps/desktop/test-results/*/document.xwd
+      - name: Save the generated document
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: secondfire-reader
+          path: apps/desktop/test-results/*/*.xwd
+          if-no-files-found: error
+          retention-days: 7
