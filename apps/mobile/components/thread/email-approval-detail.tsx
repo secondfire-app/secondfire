@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { MessageBlock } from "@secondfire/contracts";
-import { emailApprovalContent } from "@secondfire/core";
+// SECONDFIRE: reversing-marks
+import { askHasReversingMarks, emailApprovalContent } from "@secondfire/core";
 import { fontWeight, typeScale } from "@secondfire/ui-tokens";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -10,7 +11,10 @@ export function EmailApprovalDetail({ block }: { block: Extract<MessageBlock, { 
   const { t } = useLingui();
   const tokens = useMobileTokens();
   const [open, setOpen] = useState(false);
-  const email = emailApprovalContent(block.detail ?? "", open);
+  // A warned card hides none of its text behind a button.
+  // SECONDFIRE: reversing-marks
+  const marked = askHasReversingMarks(block);
+  const email = emailApprovalContent(block.detail ?? "", open || marked); // SECONDFIRE: reversing-marks
   return (
     <View style={{ gap: 6, marginTop: 8 }}>
       {(["to", "cc"] as const).map((field) =>
@@ -48,7 +52,8 @@ export function EmailApprovalDetail({ block }: { block: Extract<MessageBlock, { 
         </Text>
       ) : null}
       <Text style={{ ...typeScale.body, color: tokens.foreground }}>{email.body}</Text>
-      {email.long ? (
+      {/* SECONDFIRE: reversing-marks */}
+      {email.long && !marked ? (
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
