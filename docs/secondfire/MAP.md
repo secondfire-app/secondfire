@@ -1896,6 +1896,9 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - The Space label for this look lives in `packages/secondfire-brand/src/look/look.ts`. On narrow windows the bottom bar keeps the current section and moves the others into More. Bot names open their chats. In an active bot's tile, finished jobs follow the current card and the writing field stays at the bottom. A free bot alone keeps its recent work next to the field. Wide tiles show the recipient and the message side by side. Long messages scroll in a whole number of lines and fade toward the rest of the text.
 - Stop on Home names the displayed run. Its own endpoint checks the same chat and caller under the thread lock, so it cannot cancel a later run. A server without that endpoint rejects the request. Stop in the chat itself keeps its chat-wide scope.
 - The amber color and the words «waits for you» appear only when the bot can be waiting for this person alone. Otherwise the bot waits for an answer.
+- On the first day an opening question takes precedence over an example. A choice, edit or explicit handoff accepts it. Attaching a file does not. Clearing the box hides the example for this account, Space and chat in the current window. Cancelling dictation restores the untouched example.
+- The same first steps and completion count apply before and after the first message. A working mailbox adds a completed row only when the steps have no rewards. A linked meeting calendar can complete the app step. A separate message step remains until the first message is sent. Credit-bearing tasks use only the account checklist. On a failed refresh, the last confirmed state stays on the page.
+- Suggested jobs that read mail or calendars require an app grant available to the viewer and bot, including after the checklist is dismissed. The bot’s mailbox and a meeting connection count only towards the checklist. Wait before showing or counting the last connection step. An example transferred to chat stays dismissed for that chat and window after the draft is cleared. The optional source read checks saved grants and policies locally. It never requests mail, events or provider data. Restricted tool assignments and unknown providers get a self-contained suggestion. A remote revocation becomes visible when the saved status changes.
 - The box where Home lets a person write to a bot holds the draft of that bot's chat, saved at every key. Only the chat sends it. Dictation appends to that draft with the chat's own voice restrictions. Files picked on Home reach the same chat's picker in memory for review, without being uploaded or saved in history. Concurrent edits remain separate in the same browser under `secondfire.composerCopies.` with the thread key. A restored, unedited draft keeps the original retry nonce. Chat deletion and sign-out remove the saved copies.
 - A job that did not succeed shows the reason the app already gives in the chat. **Retry** appears only where the server says the run can be retried.
 - On pages other than the chats the frame hosts the search, the settings and the other dialogs, so they open without loading a chat. If the new look cannot load, a notice offers the way back.
@@ -1913,6 +1916,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 ### Secondfire files
 
+- `apps/api/src/threads/secondfire-home-sources.ts`, `packages/adapters/src/integrations/secondfire-home-sources.ts` and `packages/contracts/src/threads/secondfire-home-sources.ts`
 - `apps/api/src/threads/secondfire-home-activity.ts`
 - `packages/contracts/src/runs/secondfire-home.ts`
 - `apps/api/src/threads/secondfire-home-mail.ts`
@@ -1937,6 +1941,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `packages/core/src/secondfire-home/`
 - `packages/i18n/src/secondfire/home.ts`
 - `packages/i18n/src/secondfire/home.test.ts`
+- `packages/i18n/src/secondfire/home-first.ts`
 - `packages/i18n/src/secondfire/home-words.ts`
 - `packages/i18n/src/secondfire/home-words.test.ts`
 - `packages/secondfire-brand/assets/look/`
@@ -1944,14 +1949,16 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 ### Upstream hooks
 
+- `packages/contracts/src/threads/threads-rpc.ts`, `packages/contracts/src/index.ts` and `apps/api/src/routes/threads.ts` register a read-only summary of sources for a visible bot.
+- `packages/contracts/src/meetings/calendar.ts` and `apps/api/src/meetings/calendar/calendar-routes.ts` — A request for connection status can include a single boolean for the signed-in person after the existing bot access check. Earlier callers still receive just availability.
 - `packages/ui-web/src/group-avatar.tsx` draws the first two members when the frame provides portraits.
 - `apps/web/src/pages/shell/bots/create-bot-dialog.tsx` reads the shared Italian Space label without loading Settings, previews the drawing chosen for a new job and accepts an initial name from `apps/web/src/pages/shell/shell-dialogs.tsx`. `apps/web/src/pages/shell/sidebar/archived-chats.tsx` handles bots outside the live roster.
 - `apps/web/src/lib/platform/notification-icon.ts`, `apps/web/src/pages/shell/use-browser-notifications.ts` and `apps/web/src/pages/shell/sidebar/use-desktop-recent-bots.ts` refresh local artwork when switching looks. In the new look the desktop menu shows names immediately. It adds a 32-pixel copy of a saved photo when it arrives and discards late results after a roster or account change. The portrait test uses the installed desktop bridge key to simulate the tray. Its single reference is recorded in the reviewed name list.
 
 - `apps/web/src/components/call/CallCard.tsx` uses the new wave only in the new frame. `apps/web/src/lib/calls/call-session.ts` and `apps/web/src/lib/calls/call-session.test.ts` expose and check the existing playback signal.
-- `packages/adapters/src/index.ts` exports the reviewed fields and attachments for the Home read.
+- `packages/adapters/src/index.ts` exports the reviewed fields and attachments for the Home read and the first job source check.
 - `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/threads.ts` — Register the separate Stop endpoint for a single job and a read for one pending mail proposal.
-- `packages/testkit/src/product/authorization.test.ts` — Checks access to Stop and the mail read, and compares the exact automations visible to the owner and a peer without assuming a bot order.
+- `packages/testkit/src/product/authorization.test.ts` — Checks access to Stop, the mail read and first-job sources, and compares the exact automations visible to the owner and a peer without assuming a bot order.
 - `packages/adapters/src/runs/lifecycle/thread-stop.ts` — Scope the existing cancellation of one routine run to a selected job in the same chat. `packages/adapters/src/runs/tools/freefall/secondfire-pilot-stop.postgres.test.ts` checks the job, chat and caller.
 - `packages/contracts/src/runs/runs.ts`, `packages/contracts/src/runs/runs-rpc.ts`, `apps/api/src/routes/content.ts` and `apps/api/src/threads/runs.ts` — Add optional Home details to the existing list of visible jobs.
 - `packages/contracts/src/threads/dashboard.ts` and `apps/api/src/threads/dashboard.ts` — Add optional paging and a viewer-specific list to the existing dashboard. Share thread visibility with the read for one mail proposal.
@@ -3798,6 +3805,36 @@ A signed-in browser or installed Home Screen site can receive and test private b
 - The four Compose configurations under `infra/compose` pass server settings. `docs/self-host-clients.md` links the guide. The adapters and i18n manifests and lockfile register the library, types and catalog.
 
 Run `pnpm exec vitest run packages/adapters/src/providers/notifications/web-push apps/web/src/pwa/secondfire-web-push.test.ts packages/adapters/src/notifications/expo-push.test.ts apps/web/src/pages/shell/use-browser-notifications.test.tsx` with the [local test database](LOCAL-DATABASE.md) and `VERIFY_DATABASE=1`. No test contacts a push service.
+
+## `tool-calls-once` — A repeated tool call does its work once
+
+A voice service can report the same tool call twice, with the same `callId`. The second one used to go to the bot as another request, or press the keys of a phone call again. `ToolCallLog` remembers the calls of one voice session and says what each one is, in live calls and in outbound phone calls:
+
+- **New.** It is done. So is every call with a missing or empty id, each on its own.
+- **At work.** The first is not finished, and its outcome answers both.
+- **Done.** Nothing runs again. Where the session waits for a result each time it reports a call (`awaitsRepeatedCalls`, today Gemini Live), the model gets the same outcome again. Elsewhere it has it already, and would say it twice.
+- **Failed.** The outcome is that it broke off and may have been done all the same. The model is told once, and a repeat gets that too, never a second try.
+- **In conflict.** The id belongs to another tool or other arguments. It is not done and the log says so, without the arguments. Where the session waits, the model is asked for a new call.
+
+**Always guaranteed** within one voice session: a call with an id runs at most once. **Not guaranteed:** a service that gives a repeat another id, or none, is taken for a new request; and a session that takes over numbers its calls afresh, so work it asks for again runs again. So does work asked for again after the server restarts.
+
+An adapter that keeps its own list of calls it waits for asks `ToolCallLog.take` before it adds one, and tells it the outcome with `answered`. A repeat then never opens a wait that nothing will close.
+
+A hand-over without a tool (`delegation`) was already safe: each thing the caller says is handed over at most once.
+
+**Versions.** No migration or setting, and one optional field for voice adapters. The memory lives with the voice session, in the one process that has it, so older servers and apps are not affected.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/voice/secondfire-tool-calls-once.test.ts`. With the [disposable database](LOCAL-DATABASE.md), `VERIFY_DATABASE=1 pnpm exec vitest run --maxWorkers=1 packages/adapters/src/calls/live-voice-bridge.postgres.test.ts packages/adapters/src/phone-calls/phone-call-bridge.postgres.test.ts`.
+
+### Secondfire files
+
+- `packages/adapters/src/voice/secondfire-tool-calls-once.ts`
+- `packages/adapters/src/voice/secondfire-tool-calls-once.prompt.ts` — What the model reads of a failed or mistaken call.
+- `packages/adapters/src/voice/secondfire-tool-calls-once.test.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/calls/live-voice-model.ts` and `packages/adapters/src/phone-calls/phone-call-bridge.ts` listen to a session through it and tell it each outcome. `packages/adapters/src/calls/live-voice-bridge.ts` reports a tool that failed. `packages/adapter-kit/src/voice.ts` and `packages/adapters/src/providers/voice/google/google-realtime.ts` say that Gemini Live waits for a repeated call. `packages/adapters/src/calls/live-voice-bridge.postgres.test.ts` and `packages/adapters/src/phone-calls/phone-call-bridge.postgres.test.ts` repeat a call.
 
 ## `phone-model` — Outbound voice selection
 

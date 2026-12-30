@@ -20,7 +20,7 @@ const saved = (on: boolean) => (on ? "new" : "current");
 const choices = new Map<string, boolean>();
 const listeners = new Set<() => void>();
 
-function readWindowString(key: string): string | null {
+export function readWindowString(key: string): string | null {
   try {
     return sessionStorage.getItem(key);
   } catch {
@@ -28,7 +28,7 @@ function readWindowString(key: string): string | null {
   }
 }
 
-function writeWindowString(key: string, value: string) {
+export function writeWindowString(key: string, value: string) {
   try {
     sessionStorage.setItem(key, value);
   } catch {

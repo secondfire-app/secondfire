@@ -31,7 +31,11 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
     home.bots.length,
     settled && !first && !readings.bot.missing,
   );
-  const checklist = useFirstSteps(alone && home.me !== undefined && !home.me.webAliasRestricted);
+  const { checklist, setup, sources } = useFirstSteps(
+    alone && home.me !== undefined && !home.me.webAliasRestricted,
+    bot,
+    first,
+  );
   const steps = settled ? checklist : null;
   const hasDay =
     !first &&
@@ -49,7 +53,13 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
         </p>
         {settled && !first ? <NewBotButton home={home} /> : null}
       </header>
-      <div className="look-few" data-bots={bots.length} data-first={first || undefined}>
+      <div
+        ref={setup.panel}
+        tabIndex={-1}
+        className="look-few"
+        data-bots={bots.length}
+        data-first={first || undefined}
+      >
         {bots.map((item) => (
           <BotTile
             key={item.id}
@@ -61,6 +71,7 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
             alone={alone}
             placed={settled}
             first={first}
+            sources={sources}
             onFailed={() => onList("failed")}
             onList={onList}
           />
@@ -73,6 +84,7 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
           </div>
         ) : null}
       </div>
+      {setup.dialog}
     </>
   );
 }
