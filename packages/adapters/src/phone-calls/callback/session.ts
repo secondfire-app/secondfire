@@ -19,6 +19,7 @@ import type { Judge, Reviewer } from "./review.js";
 import { review, SpeechWindow, suppressionReview } from "./review.js";
 import type { Change } from "./store.js";
 import { callbackStore, withoutClaims } from "./store.js";
+import { AFTER_CHECK } from "./suspension.js";
 
 export function openCallback(
   deps: CalendarDeps & { review?: Reviewer },
@@ -315,9 +316,10 @@ export class CallbackSession {
     const answer = [...earlier, ...this.partyLines, this.partial].join("\n").trim();
     if (!answer) return false;
     const result = await suppressionReview(this.judge, answer);
-    if (result === "unchecked") return false;
     if (result === "block") await this.handle("stop_callbacks", {});
-    if (result !== "clear" && !this.stopped) await this.save({ kind: "unchecked" });
+    // A request that could not be saved as a block keeps the number waiting for its check.
+    if (!this.stopped)
+      await this.save({ kind: result === "block" ? "unchecked" : AFTER_CHECK[result] });
     return this.stopped;
   }
   input(payload: string) {

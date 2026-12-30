@@ -70,6 +70,7 @@ export const REQUIRED_CONTENT: Readonly<Record<string, Readonly<Record<string, s
   "callback restrictions and upcoming appointments": {
     phone_callback_claims:
       'ends > now() AND call_id IN (SELECT id FROM phone_calls WHERE "spaceId" = ANY($1))',
+    phone_callback_checks: '"spaceId" = ANY($1)',
   },
   "messages waiting to be sent": {
     secondfire_chat_send_queue: SPACE,
@@ -120,6 +121,8 @@ export const SECONDFIRE_TABLE_PLANS: Readonly<Record<string, SkippedTable>> = {
     count: '"userId" = ANY($2)',
   },
   pilot_web_push_deliveries: { skip: ENDED, leaves: SPACE },
+  // The number stays with the phone account of this installation, which settles it by itself.
+  phone_line_purchases: { skip: ENDED },
   // A yes of ten minutes, for a computer that does not move with the Space.
   // It is about the keys of this installation, not about a Space.
   pilot_key_change: { skip: ENDED },

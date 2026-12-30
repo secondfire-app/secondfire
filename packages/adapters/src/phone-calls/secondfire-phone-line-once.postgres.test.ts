@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { NoNumberBoughtError, RetryJobLaterError } from "@secondfire/adapter-kit";
 import { withLease } from "@secondfire/db";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { TelephonyEmulator } from "../providers/telephony/emulator/telephony-emulator.js";
 import { openCallback } from "./callback/session.js";
 import {
   fakeJobs,
@@ -10,7 +12,7 @@ import {
 } from "./phone-call.test-support.js";
 import { PHONE_CALL_LEASE_MS, phoneCallLeaseKey } from "./phone-call-recovery.js";
 import { userPhoneLine } from "./phone-lines.js";
-import { releaseUnusedNumber } from "./secondfire-phone-line-once.js";
+import { settlePhonePurchase } from "./secondfire-phone-line-once.js";
 
 describe.runIf(postgresOnly)("a user's phone line", () => {
   const db = phoneCallFixture();
@@ -64,43 +66,225 @@ describe.runIf(postgresOnly)("a user's phone line", () => {
     expect(other).toBeDefined();
   });
 
-  it("gives back a number nobody got, again later when the provider refuses", async () => {
-    const run = await db.seed();
+  const VOICE_URL = "http://127.0.0.1/inbound";
+  const MINUTE = 60_000;
+  function purchases(maxNumbers = 100) {
     const jobs = fakeJobs();
-    const { prisma, telephony } = db;
+    const telephony = new TelephonyEmulator();
     const deps = {
-      prisma,
+      prisma: db.prisma,
       telephony,
       jobs,
       providerId: `emulator-${randomUUID()}`,
-      limits: { maxNumbers: 100, dailyCalls: 10, maxCallMinutes: 5 },
+      limits: { maxNumbers, dailyCalls: 10, maxCallMinutes: 5 },
     };
-    const owned = [...telephony.numbers.keys()];
-    vi.spyOn(telephony, "releaseNumber").mockRejectedValueOnce(new Error("unavailable"));
-    // The space is deleted while the number is being bought, so the line cannot be recorded.
-    await expect(
-      userPhoneLine(deps, { ...run, spaceId: "a-deleted-space" }, "http://127.0.0.1/inbound"),
-    ).rejects.toThrow();
-    const [extra] = [...telephony.numbers.keys()].filter((id) => !owned.includes(id));
-    const job = {
-      name: "phone_line.release",
-      payload: { provider: deps.providerId, externalId: extra },
+    const { providerId: provider } = deps;
+    const lines = () => db.fixture(() => db.prisma.phoneLine.findMany({ where: { provider } }));
+    const open = () =>
+      db.fixture(
+        () =>
+          db.prisma.$queryRaw<{ id: string }[]>`
+            SELECT id FROM phone_line_purchases WHERE provider=${provider}`,
+      );
+    /** Time goes by: the stopped server's lease lapses and no request is under way any more. */
+    const later = (ms: number) =>
+      db.fixture(async () => {
+        await db.prisma
+          .$executeRaw`DELETE FROM leases WHERE key LIKE ${`phone-line:${provider}:%`}`;
+        await db.prisma.$executeRaw`
+          UPDATE phone_line_purchases SET started_at=started_at-${ms}::float8*interval '1 millisecond'
+          WHERE provider=${provider}`;
+      });
+    const job = async () => {
+      for (const { id } of await open())
+        await settlePhonePurchase(deps, { provider, attemptId: id }).catch((error) => {
+          if (!(error instanceof RetryJobLaterError)) throw error;
+        });
     };
-    expect(jobs.enqueue).toHaveBeenCalledWith(expect.objectContaining(job));
-    expect(jobs.cancel).not.toHaveBeenCalled();
-    await releaseUnusedNumber(deps, { provider: deps.providerId, externalId: extra! });
-    expect([...telephony.numbers.keys()]).toEqual(owned);
+    return { deps, jobs, telephony, lines, open, later, job };
+  }
+
+  type Stop = "before" | "uncommitted" | "after";
+  /** A server that stops for good at its nth step outside itself, with or without its effect. */
+  function stopping({ deps }: ReturnType<typeof purchases>, at: number, how: Stop) {
+    let steps = 0;
+    const gone = () => Promise.reject(new Error("This server has stopped"));
+    const step = async (work: (undo: boolean) => Promise<unknown>) => {
+      const now = ++steps;
+      if (now > at || (now === at && how === "before")) return gone();
+      const result = await work(now === at && how === "uncommitted");
+      return now === at ? gone() : result;
+    };
+    const watch = <T extends object>(target: T, names: string[]) =>
+      new Proxy(target, {
+        get(from, name) {
+          const value = Reflect.get(from, name);
+          if (typeof value !== "function" || !names.includes(String(name)))
+            return typeof value === "function" ? value.bind(from) : value;
+          return (...args: unknown[]) =>
+            step((undo) => {
+              if (undo && name === "$transaction")
+                return value.call(from, async (tx: unknown) => {
+                  await (args[0] as (tx: unknown) => Promise<unknown>)(tx);
+                  return gone();
+                });
+              return value.apply(from, args);
+            });
+        },
+      });
+    return {
+      deps: {
+        ...deps,
+        prisma: watch(deps.prisma, ["$transaction", "$executeRaw", "$queryRaw"]),
+        telephony: watch(deps.telephony, ["buyNumber", "releaseNumber", "numbersNamed"]),
+      },
+      stopped: () => steps >= at,
+    };
+  }
+
+  it.each<Stop>(["before", "uncommitted", "after"])(
+    "is never paid for twice, wherever a server stops (%s the step)",
+    async (how) => {
+      const run = await db.seed();
+      let reached = true;
+      for (let at = 1; reached; at++) {
+        const market = purchases();
+        const { deps, telephony, lines, open, later, job } = market;
+        const server = stopping(market, at, how);
+        await userPhoneLine(server.deps, run, VOICE_URL).catch(() => undefined);
+        reached = server.stopped();
+        const paid = () => expect(telephony.numbers.size, `step ${at}`).toBeLessThanOrEqual(1);
+        paid();
+        // Another server is asked at once, then again when the first one is known to be gone.
+        await later(0);
+        await userPhoneLine(deps, run, VOICE_URL);
+        paid();
+        await job();
+        paid();
+        await later(11 * MINUTE);
+        await job();
+        await expect(userPhoneLine(deps, run, VOICE_URL)).resolves.toHaveProperty("number");
+        expect((await lines()).map(({ externalId }) => externalId)).toEqual([
+          ...telephony.numbers.keys(),
+        ]);
+        expect(telephony.numbers.size).toBe(1);
+        expect(await open()).toEqual([]);
+        await db.fixture(() =>
+          db.prisma.phoneLine.deleteMany({ where: { provider: deps.providerId } }),
+        );
+      }
+    },
+  );
+
+  it("is the number the provider names when its answer was lost", async () => {
+    const run = await db.seed();
+    const { deps, telephony, lines } = purchases();
+    const buy = telephony.buyNumber.bind(telephony);
+    vi.spyOn(telephony, "buyNumber").mockImplementationOnce(async (request) => {
+      await buy(request);
+      throw new Error("The answer was lost");
+    });
+    const line = await userPhoneLine(deps, run, VOICE_URL);
+    expect(line).toMatchObject({ number: [...telephony.numbers.values()][0]!.number });
+    expect(await lines()).toHaveLength(1);
   });
 
-  it("is never given back while it is on record", async () => {
+  it.each(["cannot be asked", "names two numbers"])(
+    "is not bought, and says so, while the provider %s",
+    async (what) => {
+      const run = await db.seed();
+      const { deps, telephony, later, job, open } = purchases();
+      const buy = vi.spyOn(telephony, "buyNumber").mockRejectedValue(new Error("lost"));
+      const ask = vi.spyOn(telephony, "numbersNamed");
+      if (what === "cannot be asked") ask.mockRejectedValue(new Error("unavailable"));
+      else ask.mockResolvedValue(["PN-1", "PN-2"].map((id) => ({ externalId: id, number: id })));
+      const release = vi.spyOn(telephony, "releaseNumber");
+      for (const minutes of [0, 11, 60]) {
+        await later(minutes * MINUTE);
+        await expect(userPhoneLine(deps, run, VOICE_URL)).resolves.toEqual({
+          error: expect.stringContaining("may already have been bought"),
+        });
+        await job();
+      }
+      expect(buy).toHaveBeenCalledOnce();
+      expect(release).not.toHaveBeenCalled();
+      expect(await open()).toHaveLength(1);
+    },
+  );
+
+  it("is bought on the next call when the provider certainly sold none", async () => {
     const run = await db.seed();
-    const { calls } = db.service();
-    await db.placed(calls, run);
-    const { provider, externalId } = await db.fixture(() =>
-      db.prisma.phoneLine.findFirstOrThrow({ where: { userId: run.userId } }),
-    );
-    await calls.releaseNumber({ provider, externalId });
-    expect(db.telephony.numbers.has(externalId)).toBe(true);
+    const { deps, telephony, open } = purchases();
+    vi.spyOn(telephony, "buyNumber").mockRejectedValueOnce(new NoNumberBoughtError("none left"));
+    await expect(userPhoneLine(deps, run, VOICE_URL)).resolves.toHaveProperty("error");
+    expect(await open()).toEqual([]);
+    await expect(userPhoneLine(deps, run, VOICE_URL)).resolves.toHaveProperty("number");
+  });
+
+  it("goes back when nobody can have it, and nothing is bought until it did", async () => {
+    const run = await db.seed();
+    const { deps, telephony, open, job, later } = purchases();
+    const release = vi.spyOn(telephony, "releaseNumber");
+    release.mockRejectedValueOnce(new Error("unavailable"));
+    release.mockRejectedValueOnce(new Error("unavailable"));
+    // The space is deleted while the number is being bought, so the line cannot be recorded.
+    const gone = { ...run, spaceId: "a-deleted-space" };
+    await expect(userPhoneLine(deps, gone, VOICE_URL)).resolves.toHaveProperty("error");
+    await expect(userPhoneLine(deps, run, VOICE_URL)).resolves.toHaveProperty("error");
+    expect(telephony.numbers.size).toBe(1);
+    expect(await open()).toHaveLength(1);
+    await later(0);
+    await job();
+    expect(telephony.numbers.size).toBe(0);
+    expect(await open()).toEqual([]);
+  });
+
+  it("is never given back when only its name says it is ours", async () => {
+    const run = await db.seed();
+    const { deps, telephony, job } = purchases();
+    const buy = telephony.buyNumber.bind(telephony);
+    vi.spyOn(telephony, "buyNumber").mockImplementationOnce(async (request) => {
+      await buy(request);
+      throw new Error("The answer was lost");
+    });
+    const release = vi.spyOn(telephony, "releaseNumber");
+    await userPhoneLine(deps, { ...run, spaceId: "a-deleted-space" }, VOICE_URL);
+    await job();
+    expect(release).not.toHaveBeenCalled();
+    expect(telephony.numbers.size).toBe(1);
+  });
+
+  it("is kept when an earlier release recorded a line meanwhile, and the extra one goes", async () => {
+    const run = await db.seed();
+    const { deps, telephony, lines, job } = purchases();
+    const buy = telephony.buyNumber.bind(telephony);
+    vi.spyOn(telephony, "buyNumber").mockImplementationOnce(async (request) => {
+      const theirs = await buy(request);
+      await db.fixture(() =>
+        db.prisma.phoneLine.create({
+          data: {
+            ...theirs,
+            provider: deps.providerId,
+            userId: run.userId,
+            spaceId: run.spaceId,
+          },
+        }),
+      );
+      return buy(request);
+    });
+    const given = await userPhoneLine(deps, run, VOICE_URL);
+    await job();
+    const [line] = await lines();
+    expect(given).toEqual({ id: line!.id, number: line!.number });
+    expect([...telephony.numbers.keys()]).toEqual([line!.externalId]);
+  });
+
+  it("does not go over the deployment's limit when two people buy at once", async () => {
+    const [one, two] = [await db.seed(), await db.seed()];
+    const { deps, telephony } = purchases(1);
+    const results = await Promise.all([one, two].map((run) => userPhoneLine(deps, run, VOICE_URL)));
+    expect(results.filter((result) => "number" in result)).toHaveLength(1);
+    expect(telephony.numbers.size).toBe(1);
   });
 
   it("reports the answers given in words next to the numbers", async () => {

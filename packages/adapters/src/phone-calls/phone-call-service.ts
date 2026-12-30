@@ -50,7 +50,8 @@ import {
   callbacksEnabled,
   initialFacts,
 } from "./callback/plan.js"; // SECONDFIRE: phone-callbacks
-import { blockedCall, refreshOutcome, reviewLostHandover } from "./callback/store.js"; // SECONDFIRE: phone-callbacks
+import { blockedCall, refreshOutcome } from "./callback/store.js"; // SECONDFIRE: phone-callbacks
+import { awaitCheck, completeCheck, refusedCall, refusedNow } from "./callback/suspension.js"; // SECONDFIRE: phone-callbacks
 import type { PhoneCallBlock } from "./phone-call-cards.js";
 import {
   appendPhoneCallLines,
@@ -74,9 +75,9 @@ import {
 } from "./phone-call-recovery.js";
 import type { PlaceCallInput } from "./phone-call-request.js";
 import { createCallWake } from "./phone-call-wakes.js";
-import type { UnusedNumber } from "./phone-lines.js"; // SECONDFIRE: phone-line-once
-import { releaseUnusedNumber, userPhoneLine } from "./phone-lines.js"; // SECONDFIRE: phone-line-once
+import { userPhoneLine } from "./phone-lines.js";
 import { phoneDestination } from "./secondfire-destinations.js"; // SECONDFIRE: phone-destinations
+import { purchaseSettler } from "./secondfire-phone-line-once.js"; // SECONDFIRE: phone-line-once
 import { checkPhoneModel } from "./secondfire-phone-model.js"; // SECONDFIRE: phone-model
 
 const NO_PENDING_HANGUP = { endReason: null, userHangupPending: false } as const;
@@ -179,12 +180,8 @@ export class PhoneCallService {
     return new URL(PHONE_CALL_ROUTES.status, this.deps.publicOrigin).href;
   }
 
-  // SECONDFIRE: phone-callbacks
-  checkBlocked(spaceId: string, number: string) {
-    return runAsSystem("check callback suppression", () =>
-      blockedCall(this.deps.prisma, spaceId, number),
-    );
-  }
+  checkBlocked = (spaceId: string, to: string) => refusedCall(this.deps, spaceId, to); // SECONDFIRE: phone-callbacks
+  settlePurchase = purchaseSettler(() => this.deps); // SECONDFIRE: phone-line-once
 
   /** Whether the user still needs a number bought before their first call. */
   async needsLine(userId: string): Promise<boolean> {
@@ -196,8 +193,6 @@ export class PhoneCallService {
     );
     return !line;
   }
-
-  releaseNumber = (unused: UnusedNumber) => releaseUnusedNumber(this.deps, unused); // SECONDFIRE: phone-line-once
 
   /** Places an approved call. Returns what the bot should know, never throws for a refusal. */
   async place(
@@ -340,6 +335,9 @@ export class PhoneCallService {
       await this.deps.jobs.enqueue(phoneCallHoldJob(callId, time.checkAt));
       await bestEffort("show a call's time limit", this.showTimeLimit(callId));
     }
+    const late = await refusedNow(this.deps.prisma, run.spaceId, input.to);
+    if (late) await this.finish(callId, { reason: "failed", outcome: late.error, wake: false });
+    if (late) return late; // SECONDFIRE: phone-callbacks
     let placed: { externalId: string };
     try {
       placed = await this.deps.telephony.placeCall(
@@ -494,9 +492,11 @@ export class PhoneCallService {
     batchId?: string,
   ): Promise<number> {
     const { length, added } = await runAsSystem("record call transcript lines", () =>
-      this.deps.prisma.$transaction((tx) =>
-        appendPhoneCallLines(tx, call.id, lines, source, batchId),
-      ),
+      this.deps.prisma.$transaction(async (tx) => {
+        const kept = await appendPhoneCallLines(tx, call.id, lines, source, batchId);
+        await awaitCheck(tx, this.deps.prisma, call.id, lines); // SECONDFIRE: phone-callbacks
+        return kept;
+      }),
     );
     // Lines the call recorded as it ended still count, so the card can show them.
     await updatePhoneCallCard(
@@ -663,7 +663,7 @@ export class PhoneCallService {
       );
     await this.signal(callId);
     if (call.handoverUntil)
-      await bestEffort("review an interrupted handover", reviewLostHandover(this.deps, call.id)); // SECONDFIRE: phone-callbacks
+      await bestEffort("review an interrupted handover", completeCheck(this.deps, call.id)); // SECONDFIRE: phone-callbacks
     if (result.opening) {
       await abortableDelay(PHONE_MEDIA_TAIL_MS);
       await this.wakeAfterMedia(callId, call.threadId);

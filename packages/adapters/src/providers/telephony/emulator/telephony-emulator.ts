@@ -21,7 +21,7 @@ interface EmulatedCall extends PlacePhoneCallRequest {
  */
 export class TelephonyEmulator implements TelephonyProvider {
   readonly media = twilioMediaCodec;
-  readonly numbers = new Map<string, { number: string; voiceUrl: string }>();
+  readonly numbers = new Map<string, { number: string; voiceUrl: string; name: string }>(); // SECONDFIRE: phone-line-once
   readonly calls = new Map<string, EmulatedCall>();
   private sequence = 0;
 
@@ -34,10 +34,17 @@ export class TelephonyEmulator implements TelephonyProvider {
     };
   }
 
-  async buyNumber({ voiceUrl }: { voiceUrl: string }) {
+  // SECONDFIRE: phone-line-once
+  async numbersNamed(name: string) {
+    return [...this.numbers].flatMap(([externalId, owned]) =>
+      owned.name === name ? { externalId, number: owned.number } : [],
+    );
+  }
+
+  async buyNumber({ voiceUrl, name }: { voiceUrl: string; name: string }) {
     const externalId = `PN-emulator-${++this.sequence}`;
     const number = `+1555${String(this.sequence).padStart(7, "0")}`;
-    this.numbers.set(externalId, { number, voiceUrl });
+    this.numbers.set(externalId, { number, voiceUrl, name }); // SECONDFIRE: phone-line-once
     return { externalId, number };
   }
 

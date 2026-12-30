@@ -42,6 +42,17 @@ Twilio must reach the API at a public HTTPS and WSS origin: the API's public add
 
 Secondfire buys each user a US number of their own when their first call is approved, and the operator's account pays for it: about $1.15 a month per number, plus Twilio's per-minute call charges. Release numbers you no longer need from the Twilio Console.
 
+<!-- SECONDFIRE: phone-line-once -->
+### When a purchase is interrupted
+
+Secondfire writes a purchase down before it asks Twilio, and buys nothing else for that user until it knows what became of it. It names each number `Secondfire` followed by a random id, so after a stop or a lost answer it can ask Twilio which numbers the account has. A number it finds becomes the user's line. If Twilio lists none ten minutes later, none was bought and the next call can buy one. If Twilio cannot be asked, or lists more than one, the call is refused with that reason, nothing is bought, and the worker looks again every two minutes for a week.
+
+- A number that was bought and that nobody can have, for example because its Space was deleted meanwhile, is given back. The next purchase for that user waits until Twilio has taken it back.
+- A number is given back only if Twilio's answer to that purchase carried its id and no user has it. One that only the name connects to a purchase is left alone and logged as `phone_line.number_without_an_owner`.
+- Open purchases count toward `TELEPHONY_MAX_NUMBERS`.
+
+These log lines need the operator: `phone_line.purchase_unknown`, `phone_line.numbers_with_one_name`, `phone_line.number_without_an_owner` and `phone_line.purchase_needs_a_person`. Look for the name in the Twilio Console. `SELECT id, started_at, "externalId" FROM phone_line_purchases;` lists what is open. Do not rename these numbers in the Console while a purchase is open.
+
 ## Limits
 
 - The deployment owns at most `TELEPHONY_MAX_NUMBERS` numbers. Once it reaches that, users without a number cannot place calls.
@@ -67,7 +78,11 @@ Leave `SECONDFIRE_PHONE_CALLBACKS` empty on the API and worker until the databas
 
 To reconcile an uncertain claim, wait for the call and all provider requests to finish. Have the calendar owner check the event and the provider write history. Keep the claim if either is inconclusive. An authorized database operator can then match the ended call ID, calendar key and exact interval in `phone_callback_claims` in a transaction. Mark only that unresolved row confirmed by setting `confirmed_at` to the current time if the event exists, or remove only that unresolved row after verified absence. Never retry the original write. Communicate the verified result separately, as the original call report records what was known at hangup.
 
-All outbound calls, including ordinary calls with plans disabled, accept stop requests. Only a connected personal model can check caller speech after hangup. Without one, including when using credits or an installation or organization model, only the voice agent’s explicit stop action can block a number. No review warning appears in that case. Only an explicit stop action or a clear final request blocks the number. If review is inconclusive, unavailable or times out, the owner sees a warning to read the transcript. A server handover defers review until the replacement finishes or the provider reports that the call ended before a replacement connected. Final review runs after the media socket closes. Only the call owner receives the call report. An attempt to call a blocked number shows the refusal even when the contact is private. Space transfers carry the keyed blocks, while unresolved future booking claims prevent transfer.
+All outbound calls, including ordinary calls with plans disabled, accept stop requests. Only a connected personal model can check caller speech after hangup. Without one, including when using credits or an installation or organization model, only the voice agent’s explicit stop action can block a number. No review warning appears in that case.
+
+From the moment the other person's words are in the transcript, no new call to that number starts in the same Space. The check after hangup then blocks the number or releases it. It is looked at once more right before dialing. If the check could not be completed, the number stays on hold and the next attempt to call it runs the check again, for up to 15 seconds. That attempt goes on only with a clear answer. The API runs these checks, so an attempt that only a worker carries out is refused until one on the API has succeeded. Without a personal model the number is released at hangup.
+
+Only an explicit stop action or a clear final request blocks the number. If review is inconclusive, unavailable or times out, the owner sees a warning to read the transcript. A server handover defers review until the replacement finishes or the provider reports that the call ended before a replacement connected. Final review runs after the media socket closes. Only the call owner receives the call report. An attempt to call a blocked number shows the refusal even when the contact is private. Space transfers carry the keyed blocks, while unresolved future booking claims and calls still waiting for their check prevent transfer.
 
 **Before rollback, disable outbound calls and drain active calls. Keep telephony disabled on older versions. They ignore number blocks even when requested callbacks are off.** Restore the current server and verify the blocks before resuming calls.
 

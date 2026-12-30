@@ -1,19 +1,21 @@
 import type { BackgroundJob } from "../background-jobs.js";
 
-type BoughtNumber = { provider: string; externalId: string };
+/** The provider certainly bought nothing. After any other failure a number may have been bought. */
+export class NoNumberBoughtError extends Error {
+  override readonly name = "NoNumberBoughtError";
+}
 
-export const phoneLineReleaseJobKey = ({ provider, externalId }: BoughtNumber) =>
-  `phone_line.release:${provider}:${externalId}`;
+export const phoneLinePurchaseJobKey = (attemptId: string) => `phone_line.purchase:${attemptId}`;
 
-/** Gives back a number that was bought and that no one got. */
-export function phoneLineReleaseJob(
-  { provider, externalId }: BoughtNumber,
+/** Finds out what became of a phone number that was being bought, until that is settled. */
+export function phoneLinePurchaseJob(
+  { provider, attemptId }: { provider: string; attemptId: string },
   availableAt: Date,
 ): BackgroundJob {
   return {
-    name: "phone_line.release",
-    payload: { provider, externalId },
+    name: "phone_line.purchase",
+    payload: { provider, attemptId },
     availableAt,
-    replaceKey: phoneLineReleaseJobKey({ provider, externalId }),
+    replaceKey: phoneLinePurchaseJobKey(attemptId),
   };
 }

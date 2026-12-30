@@ -5,6 +5,7 @@ import type {
   PlacePhoneCallRequest,
   TelephonyProvider,
 } from "@secondfire/adapter-kit";
+import { NoNumberBoughtError } from "@secondfire/adapter-kit"; // SECONDFIRE: phone-line-once
 import { cancelResponseBody, deadlineSignal, readBoundedJsonResponse } from "@secondfire/core";
 import { z } from "zod";
 import {
@@ -26,6 +27,10 @@ const callResource = z.object({
   duration: z.string().nullish(),
 });
 const numberResource = z.object({ sid: z.string().regex(NUMBER_SID), phone_number: z.string() });
+// SECONDFIRE: phone-line-once
+const ownedNumbers = z.object({
+  incoming_phone_numbers: z.array(numberResource.extend({ friendly_name: z.string().nullish() })),
+});
 const availableNumbers = z.object({
   available_phone_numbers: z.array(z.object({ phone_number: z.string() })),
 });
@@ -61,25 +66,39 @@ export class TwilioTelephonyProvider implements TelephonyProvider {
     };
   }
 
-  async buyNumber(input: { voiceUrl: string }, signal: AbortSignal) {
+  async buyNumber(input: { voiceUrl: string; name: string }, signal: AbortSignal) {
     const query = new URLSearchParams({ VoiceEnabled: "true", PageSize: "1" });
     const { available_phone_numbers: available } = await this.read(
       await this.call(`AvailablePhoneNumbers/US/Local.json?${query}`, signal),
       availableNumbers,
       signal,
-    );
+    ).catch(nothingBought); // SECONDFIRE: phone-line-once
     const candidate = available[0];
-    if (!candidate) throw new Error("Telephony provider has no numbers available");
-    const bought = await this.read(
-      await this.call("IncomingPhoneNumbers.json", signal, "POST", {
-        PhoneNumber: candidate.phone_number,
-        VoiceUrl: input.voiceUrl,
-        VoiceMethod: "POST",
-      }),
-      numberResource,
+    if (!candidate) throw new NoNumberBoughtError("Telephony provider has no numbers available"); // SECONDFIRE: phone-line-once
+    const response = await this.call("IncomingPhoneNumbers.json", signal, "POST", {
+      PhoneNumber: candidate.phone_number,
+      VoiceUrl: input.voiceUrl,
+      VoiceMethod: "POST",
+      FriendlyName: input.name, // SECONDFIRE: phone-line-once
+    });
+    // SECONDFIRE: phone-line-once
+    if (response.status >= 400 && response.status < 500 && response.status !== 408)
+      return this.fail(response, signal).catch(nothingBought);
+    const bought = await this.read(response, numberResource, signal);
+    return { externalId: bought.sid, number: bought.phone_number };
+  }
+
+  // SECONDFIRE: phone-line-once
+  async numbersNamed(name: string, signal: AbortSignal) {
+    const query = new URLSearchParams({ FriendlyName: name, PageSize: "20" });
+    const { incoming_phone_numbers: owned } = await this.read(
+      await this.call(`IncomingPhoneNumbers.json?${query}`, signal),
+      ownedNumbers,
       signal,
     );
-    return { externalId: bought.sid, number: bought.phone_number };
+    return owned
+      .filter((number) => number.friendly_name === name)
+      .map((number) => ({ externalId: number.sid, number: number.phone_number }));
   }
 
   async releaseNumber(externalId: string, signal: AbortSignal) {
@@ -210,6 +229,11 @@ export class TwilioTelephonyProvider implements TelephonyProvider {
       `Telephony provider returned HTTP ${response.status}${code ? ` (code ${code})` : ""}`,
     );
   }
+}
+
+// SECONDFIRE: phone-line-once
+function nothingBought(cause: unknown): never {
+  throw new NoNumberBoughtError("Telephony provider sold no number", { cause });
 }
 
 function sid(value: string, pattern: RegExp) {

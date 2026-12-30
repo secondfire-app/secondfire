@@ -1583,7 +1583,7 @@
   "packages/adapters/src/providers/remote-disk/archil/archil-remote-disk.test.ts": "6 0c1975edc55e1cef1d7b167636bccbccae1dd98f1061a18708734bfe6fdf4127 existing client or data fixture",
   "packages/adapters/src/providers/remote-disk/archil/archil-remote-disk.ts": "2 95af3b9f46de276d343e63d1980d21cf245855fcc56ea2a2310dc8d5f3c29fd9 persisted identifier or shared protocol",
   "packages/adapters/src/providers/secret-store/infisical/infisical-secret-store.ts": "4 12c476488ebf178af7939ff8378be88959eb3c70fe3cc430020a9a7ebe5c8b1e persisted identifier or shared protocol",
-  "packages/adapters/src/providers/telephony/twilio/twilio-telephony.test.ts": "6 bc27b140fb0873afd514ff1136b83ce5490032a1400593172ae3c26932bec04c existing client or data fixture",
+  "packages/adapters/src/providers/telephony/twilio/twilio-telephony.test.ts": "6 f0bddd1b929119666e89507bab1a04169b3322f9d9d5d22913b2171b888e6679 existing client or data fixture",
   "packages/adapters/src/providers/triggers/github/github-trigger.test.ts": "5 75e85b706456a00196e3a98722fd751e1eb8e6df902bfbf9a8c6ee021f18da3f existing client or data fixture",
   "packages/adapters/src/providers/voice/macos/macos-voice.ts": "1 7d2deba67c8d866c3f8a1444cff3a91714d566b03853f915564e5b0b85487306 persisted identifier or shared protocol",
   "packages/adapters/src/providers/voice/openai-compatible/openai-compatible-voice.test.ts": "3 f5eb41a900f6efc99d8038b2cf190d7145d9502f7fd2ad9b9e31de0cc6953430 existing client or data fixture",

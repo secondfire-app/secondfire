@@ -48,7 +48,7 @@ export interface BackgroundJobPayloads {
   "phone_call.hangup": { callId: string };
   /** Wake the thread once the media holder finishes writing the final transcript. */
   "phone_call.wake": { callId: string; threadId: string };
-  "phone_line.release": { provider: string; externalId: string }; // SECONDFIRE: phone-line-once
+  "phone_line.purchase": { provider: string; attemptId: string }; // SECONDFIRE: phone-line-once
   "history.compact": { threadId: string; userId?: string };
   "koala.memory.sync": { organizationId: string }; // SECONDFIRE: memory
   /** Retry a failed post-clear purge without relying on deleted thread/run rows. */
@@ -363,7 +363,7 @@ const payloadSchemas = {
   "phone_call.recover": z.object({ callId: z.uuid(), hold: z.boolean().optional() }),
   "phone_call.hangup": z.object({ callId: z.uuid() }),
   "phone_call.wake": z.object({ callId: z.uuid(), threadId: z.string().min(1) }),
-  "phone_line.release": z.object({ provider: z.string(), externalId: z.string() }), // SECONDFIRE: phone-line-once
+  "phone_line.purchase": z.object({ provider: z.string(), attemptId: z.string() }), // SECONDFIRE: phone-line-once
   // The member whose turn asked for it, who pays; older jobs name only the thread.
   "history.compact": z.object({
     threadId: z.string().min(1),

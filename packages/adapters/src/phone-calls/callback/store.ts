@@ -9,11 +9,9 @@ import {
 } from "@secondfire/db";
 import { advisoryLock } from "../../locks/advisory-lock.js";
 import { updatePhoneCallCard } from "../phone-call-cards.js";
-import { readPhoneCallLines } from "../phone-call-readers.js";
+import { mediaPending } from "../phone-call-recovery.js";
 import type { Slot, State } from "./plan.js";
 import { callbackOutcome, PlanState } from "./plan.js";
-import type { Reviewer } from "./review.js";
-import { suppressionReview } from "./review.js";
 
 export async function destination(prisma: unknown, spaceId: string, to: string) {
   const ring = contentEncryptionOf(prisma)?.ring;
@@ -31,10 +29,18 @@ export async function blockedCall(
   prisma: unknown = tx,
 ) {
   const token = await destination(prisma, spaceId, to);
-  const rows = await tx.$queryRaw<
-    unknown[]
-  >`SELECT 1 FROM phone_callback_blocks WHERE "spaceId"=${spaceId} AND destination=${token}`;
-  return rows.length ? { error: "This number is blocked in this Space." } : undefined;
+  const [found] = await tx.$queryRaw<{ blocked: boolean; unchecked: boolean }[]>`
+    SELECT EXISTS (SELECT 1 FROM phone_callback_blocks
+        WHERE "spaceId"=${spaceId} AND destination=${token}) AS blocked,
+      EXISTS (SELECT 1 FROM phone_callback_checks
+        WHERE "spaceId"=${spaceId} AND destination=${token}) AS unchecked`;
+  if (found?.blocked) return { error: "This number is blocked in this Space." };
+  if (found?.unchecked)
+    return {
+      error:
+        "This number cannot be called for now. What was said on a call with it may be a request not to be called again, and that has not been checked yet. Try again once that call is over, or later.",
+    };
+  return undefined;
 }
 
 export async function withoutClaims(prisma: PrismaClient, key: string, slots: Slot[]) {
@@ -80,7 +86,16 @@ export async function unblockNumber(
 }
 
 export type Change =
-  | { kind: "check_booking" | "change_requested" | "human" | "stop" | "doubt" | "unchecked" }
+  | {
+      kind:
+        | "check_booking"
+        | "change_requested"
+        | "human"
+        | "stop"
+        | "doubt"
+        | "unchecked"
+        | "checked";
+    }
   | { kind: "answer"; index: number; value: State["answers"][number] }
   | { kind: "claim" | "booked" | "withdrawn"; slot: Slot };
 
@@ -102,13 +117,20 @@ export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease
             status: true,
             endReason: true,
             userHangupPending: true,
+            wakePending: true,
           },
         });
         if (
           lease === "ended" &&
-          (call.status !== "ended" || !(change.kind === "stop" || change.kind === "unchecked"))
+          (call.status !== "ended" || !["stop", "unchecked", "checked"].includes(change.kind))
         )
           return false;
+        if (change.kind === "checked" || change.kind === "stop") {
+          // Without the line, its last words may still be on their way.
+          const over = lease !== "ended" || !(call.wakePending || (await mediaPending(tx, id)));
+          if (change.kind === "checked" && !over) return false;
+          await tx.$executeRaw`DELETE FROM phone_callback_checks WHERE call_id=${id}`;
+        }
         const state = PlanState.parse(
           Array.isArray(call.facts)
             ? {
@@ -123,6 +145,10 @@ export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease
         switch (change.kind) {
           case "unchecked":
             state.unchecked = true;
+            break;
+          case "checked":
+            if (!state.unchecked) return true;
+            delete state.unchecked;
             break;
           case "stop": {
             const token = await destination(prisma, call.spaceId, call.toNumber);
@@ -235,44 +261,4 @@ export async function refreshOutcome(
     (block) => (block.outcome === outcome ? null : { ...block, outcome }),
     true,
   );
-}
-
-// A completed redirect may never acquire a second media holder.
-export async function reviewLostHandover(
-  deps: Parameters<typeof refreshOutcome>[0] & { review?: Reviewer },
-  id: string,
-) {
-  const call = await runAsSystem("read a call that ended between media holders", () =>
-    deps.prisma.phoneCall.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        threadId: true,
-        userId: true,
-        spaceId: true,
-        botId: true,
-        transcript: true,
-        facts: true,
-      },
-    }),
-  );
-  if (!call || PlanState.safeParse(call.facts).data?.optedOut) return;
-  const answer = readPhoneCallLines(call)
-    .filter((l) => l.speaker === "party")
-    .map((l) => l.text)
-    .join("\n")
-    .trim();
-  const judge = deps.review;
-  if (!answer) return;
-  const result = await suppressionReview(
-    judge ? (input, signal) => judge(call, input, signal) : undefined,
-    answer,
-  );
-  if (result === "clear" || result === "unchecked") return;
-  await callbackStore(
-    deps.prisma,
-    id,
-    "ended",
-  )({ kind: result === "block" ? "stop" : "unchecked" });
-  await refreshOutcome(deps, call);
 }
