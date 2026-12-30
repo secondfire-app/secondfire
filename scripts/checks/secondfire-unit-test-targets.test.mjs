@@ -28,6 +28,39 @@ test("the unit test job uses this selection and fails when Vitest leaves a file 
     workflow,
     /git diff --name-only HEAD\^1 HEAD \| node scripts\/secondfire\/checks\/unit-test-targets\.mjs/,
   );
-  assert.match(workflow, /vitest list --filesOnly --project shared-jsdom "\$\{required\[@\]\}"/);
   assert.match(workflow, /for file in \$REQUIRED; do/);
+});
+
+/** The projects each Vitest command of the job really gets: a name in a comment is not one. */
+function passedProjects(job) {
+  const code = job.replace(/(^|\s)#.*$/gm, "$1").replace(/\\\n/g, " ");
+  const listed = /^\s*projects=\(([^)]*)\)/m.exec(code)?.[1] ?? "";
+  return [...code.matchAll(/\bvitest (?:list|run)\b.*$/gm)].map(([command]) => {
+    const words = command.replace('"${projects[@]}"', listed);
+    return [...words.matchAll(/--project ([\w-]+)/g)].map(([, name]) => name).sort();
+  });
+}
+
+// A renamed or added project would otherwise leave the job without a word, with all its files.
+test("the unit test job runs every Vitest project except the files that start processes", () => {
+  const config = readFileSync("vitest.config.ts", "utf8");
+  const projects = [...config.slice(config.indexOf("projects: [")).matchAll(/\bname: "([^"]+)"/g)];
+  const expected = projects
+    .map(([, name]) => name)
+    .filter((name) => name !== "processes")
+    .sort();
+  const workflow = readFileSync(".github/workflows/secondfire-checks.yml", "utf8");
+  const job = /\n {2}unit-tests:\n[\s\S]*?(?=\n {2}[\w-]+:\n)/.exec(workflow)?.[0] ?? "";
+  const commands = passedProjects(job);
+  assert.ok(commands.length);
+  for (const chosen of commands) assert.deepEqual(chosen, expected);
+});
+
+test("a project left only in a comment is not passed to Vitest", () => {
+  const job = [
+    "# --project shared",
+    "projects=(--project isolated) # --project shared-dom",
+    'pnpm exec vitest run "${projects[@]}" # --project isolated-dom',
+  ].join("\n");
+  assert.deepEqual(passedProjects(job), [["isolated"]]);
 });

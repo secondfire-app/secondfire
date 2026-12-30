@@ -58,6 +58,7 @@ import {
   verifyModelServesAgents,
   withHostComputerScreen,
 } from "@secondfire/adapters"; // SECONDFIRE: memory
+import type { AuthEnv } from "@secondfire/auth";
 import { createAuth, emailCopyAvailable, isBlockedAuthPath } from "@secondfire/auth";
 import type { ModelCredential } from "@secondfire/contracts";
 import { settleWithTimeout } from "@secondfire/core";
@@ -201,6 +202,8 @@ type CreateAppOverrides = Partial<AppEnv> &
   AppTestOverrides & {
     composio?: ComposioProvider;
     pipedream?: ManagedConnectorProvider;
+    /** Test-only password hasher override; defaults to Better Auth's built-in scrypt. */
+    passwordHasher?: AuthEnv["passwordHasher"];
   };
 
 async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
@@ -226,6 +229,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     web,
     browser,
     cloudAgent: cloudAgentOverride,
+    passwordHasher,
     now,
     ...envOverrides
   } = overrides;
@@ -393,6 +397,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     jobs,
     encryptionKey: env.encryptionKey,
     expoAccessToken: env.expoAccessToken,
+    pushPreviewsEnabled: env.pushPreviewsEnabled,
     apnsVoip: env.apnsVoip,
     notifications: notificationsOverride,
   });
@@ -447,6 +452,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     analytics,
     partnerProgram,
     passwordAuth: env.passwordAuth,
+    passwordHasher,
     breachedPasswordCheck: env.breachedPasswordCheck,
     oidc: env.oidc,
     social: env.social,

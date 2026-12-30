@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { tokensForAppearance } from "@secondfire/ui-tokens";
 import type { CSSProperties, ReactNode } from "react";

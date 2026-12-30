@@ -59,6 +59,7 @@ export function planMigrations({ done, inUse, next, deferred }) {
     "20270320000003_retire_tasks",
     "20270325000000_drop_computer_allowance_grants",
     "20270325000000_pilot_login_without_proof",
+    "20270329000000_drop_billing_entry_service_kind",
   ]) {
     if (pending.includes(name) && !deferred.includes(name))
       throw new Error(
@@ -157,6 +158,18 @@ function isHarmless({ table, text, columns, type, trial }, needs, now, accepts) 
 }
 
 /**
+ * Rules read by hand, because the comparison cannot tell a wider one from a stricter one. Each
+ * counts only in place of the narrower one.
+ */
+const WIDER_RULES = new Map([
+  // v0.48.0: a live call with a price of zero records its usage too.
+  [
+    `public.speech_costs CHECK ((("reservedMicros" > 0) OR (("reservedMicros" = 0) AND (operation = 'live'::text) AND (unit = 'seconds'::text) AND ("microsPerUnit" = (0)::double precision))))`,
+    'public.speech_costs CHECK (("reservedMicros" > 0))',
+  ],
+]);
+
+/**
  * Why a version that needs one shape cannot work with another one. Empty when it can. `accepts`
  * tells whether a CHECK lets the defaults of its columns through.
  */
@@ -182,6 +195,7 @@ export function losses(needs, now, accepts = () => false) {
         (rule) =>
           hasTable.has(rule.table) &&
           !rules.has(`${rule.table} ${rule.text}`) &&
+          !rules.has(WIDER_RULES.get(`${rule.table} ${rule.text}`)) &&
           !isHarmless(rule, needs, now, accepts),
       )
       .map(

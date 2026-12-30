@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import { i18n } from "@lingui/core";
 import type { SearchHit } from "@secondfire/contracts";
 import { SEARCH_QUERY_MAX_LENGTH } from "@secondfire/contracts";

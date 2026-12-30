@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { MCP_OAUTH_CLIENT_REQUIRED } from "@secondfire/contracts";
 import { flush } from "@secondfire/core/test-async";

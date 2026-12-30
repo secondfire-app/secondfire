@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import type { Bot, MessageBlock, ThreadMessage } from "@secondfire/contracts";
 import { MODEL_RETRY_ACTIVITY, reduceLiveMessageBlocks } from "@secondfire/core";
 import { act, useCallback, useMemo, useRef } from "react";

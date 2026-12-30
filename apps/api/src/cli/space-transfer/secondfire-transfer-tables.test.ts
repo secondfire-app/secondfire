@@ -18,7 +18,16 @@ function migrations() {
 
 function tablesLeftBy(scripts: string[]) {
   const tables = new Set<string>();
-  for (const sql of scripts) {
+  for (const script of scripts) {
+    // One statement can drop several tables.
+    const sql = script.replace(
+      /^(\s*DROP TABLE (?:IF EXISTS )?)([^;]*,[^;]*);/gim,
+      (_all, drop: string, names: string) =>
+        names
+          .split(",")
+          .map((name) => `${drop}${name.trim()};`)
+          .join("\n"),
+    );
     for (const match of sql.matchAll(
       /^\s*(?:(CREATE|DROP) (?:UNLOGGED )?TABLE (?:IF (?:NOT )?EXISTS )?|(ALTER) TABLE (?:IF EXISTS )?(?:ONLY )?)(?:"?public"?\.)?"?(\w+)\b(?!"?\.)"?(?:\s+RENAME TO "?(\w+)"?)?/gim,
     )) {

@@ -15,8 +15,7 @@ export const meetingPage = `<!doctype html>
 <script src="${MEETING_MEDIA_PATH}/bridge.js" defer></script>
 </head>
 <body>
-<!-- SECONDFIRE: brand -->
-<img class="bg" src="${MEETING_MEDIA_PATH}/mark.webp" alt="${productName}">
+<img class="bg" src="${MEETING_MEDIA_PATH}/mark.webp" alt="">
 <main>
   <!-- SECONDFIRE: brand -->
   <span class="wordmark">${productName}</span>

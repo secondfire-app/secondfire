@@ -59,6 +59,7 @@ export function AppConnectCard({
   threadId,
   messageId,
   block,
+  onDone,
   accessibilityActions,
   onAccessibilityAction,
 }: {
@@ -66,13 +67,16 @@ export function AppConnectCard({
   threadId?: string;
   messageId?: string;
   block: Extract<MessageBlock, { kind: "app_connect" }>;
+  onDone?: () => void | Promise<void>;
   accessibilityActions?: ViewProps["accessibilityActions"];
   onAccessibilityAction?: ViewProps["onAccessibilityAction"];
 }) {
   const { t } = useLingui();
   const readOnly = useThreadReadOnly();
   const tokens = useMobileTokens();
-  const [localStatus, setLocalStatus] = useState<"pending" | "connected">(block.status);
+  const [localStatus, setLocalStatus] = useState<"pending" | "connected" | "dismissed">(
+    block.status,
+  );
   const preset = mcpPresetForBlock(block);
   const [endpointUrl, setEndpointUrl] = useState(preset?.defaultUrl ?? "");
   const [token, setToken] = useState("");
@@ -252,6 +256,7 @@ export function AppConnectCard({
       if (!connected) return;
       setToken("");
       setLocalStatus("connected");
+      void onDone?.();
     },
   });
 
@@ -261,11 +266,13 @@ export function AppConnectCard({
       setOauthSetupServer(null);
       setLocalStatus("connected");
       void refreshRpcQueries("connections/list");
-      if (appCard) return;
-      await bestEffort(
-        "notify connected app",
-        send("onboarding/appConnected", appConnectedInput(botId, threadId, block, messageId)),
-      );
+      if (!appCard) {
+        await bestEffort(
+          "notify connected app",
+          send("onboarding/appConnected", appConnectedInput(botId, threadId, block, messageId)),
+        );
+      }
+      await onDone?.();
     },
   });
 
@@ -335,7 +342,11 @@ export function AppConnectCard({
         </View>
         {!view.showAuthorize ? (
           <Text
-            style={{ color: tokens.success, ...typeScale.secondary, fontWeight: fontWeight.medium }}
+            style={{
+              color: view.dismissed ? tokens.mutedForeground : tokens.success,
+              ...typeScale.secondary,
+              fontWeight: fontWeight.medium,
+            }}
           >
             {view.actionLabel}
           </Text>

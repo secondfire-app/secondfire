@@ -36,6 +36,7 @@ import {
 import { MODEL_CONNECT_TIMEOUT_MS } from "../pi-runtime-limits.js";
 import { maximumModelCallCost } from "../usage/pi-usage.js";
 import { piBuiltinModels } from "./pi-builtin-models.js";
+import { isChatModelId } from "./pi-live-model.js";
 import { LOCAL_PROVIDER_ID, registerLocalProvider } from "./pi-local-provider.js";
 import { applyPiModelCompatibility } from "./pi-model-compat.js";
 import { loadProviderOAuth } from "./pi-oauth.js";
@@ -101,8 +102,8 @@ export function catalogModelServesAgents(
 ): boolean {
   const provider = canonicalPiProviderId(model.provider);
   if (savedModelOnly(provider, model.id)) return false; // SECONDFIRE: model-catalog
-  // OpenRouter's `:batch` variants only exist on its batch endpoint, never on chat completions.
-  if (model.id.endsWith(":batch")) return false;
+  // Batch, voice/audio, image/video, and safety-guard models cannot serve agent chat runs.
+  if (!isChatModelId(model.id)) return false;
   // OpenCode's free tier only answers its own app; the registry prices those models at zero.
   if (provider === "opencode" && model.cost?.input === 0 && model.cost.output === 0) return false;
   return !modelProviderDefinition(provider)?.unservedModels?.includes(model.id);

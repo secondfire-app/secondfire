@@ -823,6 +823,7 @@ async function loadRunSourceMessage({ deps, run }: RunHold) {
             clientNonce: true,
             role: true,
             blocks: true,
+            replyQuotes: true,
             threadId: true,
             // SECONDFIRE: call-answer
             authorUserId: true,

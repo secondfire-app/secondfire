@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import { takeVoiceStop } from "@secondfire/core"; // SECONDFIRE: continuous-voice
 import type { ReactNode } from "react";
 import { act } from "react";

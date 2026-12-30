@@ -2107,6 +2107,11 @@
       "context": "Mandatory confirmation",
       "translation": "send a message from the Mac"
     },
+    "biNGR9": {
+      "message": "reply to an outside contact",
+      "context": "Mandatory confirmation",
+      "translation": "reply to an outside contact"
+    },
     "vp8gwz": {
       "message": "make a payment",
       "context": "Mandatory confirmation",
@@ -4981,6 +4986,30 @@
       "message": "A new computer started",
       "translation": "È partito un computer nuovo"
     },
+    "UGBJro": {
+      "message": "Could not dismiss card",
+      "translation": "Impossibile ignorare la scheda"
+    },
+    "Gk2UNe": {
+      "message": "Could not dismiss this card",
+      "translation": "Impossibile ignorare questa scheda"
+    },
+    "dU9SK8": {
+      "message": "This card is no longer available.",
+      "translation": "Questa scheda non è più disponibile."
+    },
+    "QyNV9m": {
+      "message": "Only the person who started this work can dismiss this card.",
+      "translation": "Solo chi ha avviato questo lavoro può ignorare questa scheda."
+    },
+    "BZ7F26": {
+      "message": "Fullscreen {name}",
+      "translation": "{name} a schermo intero"
+    },
+    "fqqdSD": {
+      "message": "Generating video…",
+      "translation": "Creo il video…"
+    },
     "CJznzL": {
       "message": "The previous one no longer exists, so its temporary files are gone. The personal folder is still there.",
       "translation": "Quello di prima non esiste più, quindi i suoi file temporanei sono andati persi. La cartella personale c’è ancora."
@@ -7529,6 +7558,11 @@
       "message": "send a message from the Mac",
       "context": "Mandatory confirmation",
       "translation": "inviare un messaggio dal Mac"
+    },
+    "biNGR9": {
+      "message": "reply to an outside contact",
+      "context": "Mandatory confirmation",
+      "translation": "rispondere a un contatto esterno"
     },
     "vp8gwz": {
       "message": "make a payment",

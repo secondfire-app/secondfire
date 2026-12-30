@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import type { Me, SecondfireDesktop } from "@secondfire/contracts";
 import { deferred, flush } from "@secondfire/core/test-async";
 import type { ComponentProps, ReactNode } from "react";

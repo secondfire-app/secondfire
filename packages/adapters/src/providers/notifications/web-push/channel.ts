@@ -104,7 +104,14 @@ export function webPayload<
     NotificationMessage,
     "sender" | "botId" | "threadId" | "groupId" | "externalConversationId" | "badge"
   >,
->(message: T, notice: Notice, locale: string | null, spaceId: string, sound: boolean) {
+>(
+  message: T,
+  notice: Notice,
+  locale: string | null,
+  spaceId: string,
+  sound: boolean,
+  previews = true,
+) {
   const copy = webPushCopy(locale);
   const name = message.sender?.name.trim().slice(0, 100) || "Bot";
   const path = message.externalConversationId
@@ -117,7 +124,7 @@ export function webPayload<
       : `/app/${encodeURIComponent(message.botId)}`;
   return {
     // SECONDFIRE: reversing-marks
-    title: warnedTitle(copy[notice.kind].replace("{bot}", () => name)),
+    title: previews ? warnedTitle(copy[notice.kind].replace("{bot}", () => name)) : copy.hidden,
     path,
     badge: message.badge,
     silent: !sound,
@@ -355,7 +362,8 @@ export class WebPushChannel {
     });
   }
 
-  async attempt(id: string, jobs?: JobPublisher) {
+  /** `previews` is read at each send, so a retry never shows a name that was turned off since. */
+  async attempt(id: string, jobs?: JobPublisher, previews = true) {
     return runAsSystem("attempt a web notification", async () => {
       const [row] = await this.prisma.$queryRaw<
         Delivery[]
@@ -379,6 +387,7 @@ export class WebPushChannel {
         device.locale,
         spaceId,
         sound,
+        previews,
       );
       const result = await this.send(
         device,
@@ -415,6 +424,7 @@ export class WebPushChannel {
     context: AdapterContext,
     sound: boolean,
     jobs?: JobPublisher,
+    previews = true,
   ): Promise<"delivered" | "undeliverable"> {
     const { userId, spaceId, operationId } = context;
     const completion = message.kind === "completion";
@@ -483,7 +493,7 @@ export class WebPushChannel {
           return false;
         }
       } else if (!notice.call) await delay(1500);
-      return (await Promise.all(ids.map((id) => this.attempt(id, jobs)))).some(Boolean);
+      return (await Promise.all(ids.map((id) => this.attempt(id, jobs, previews)))).some(Boolean);
     };
     if (jobs) {
       void start().catch(() => warnPush("browser", "delivery"));

@@ -25,11 +25,13 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@secondfire/ui-web", () => ({
   BotAvatar: () => null,
+  Spinner: () => null,
   cn: (...classes: unknown[]) => classes.filter(Boolean).join(" "),
   defaultBotAvatarValue: () => "",
   Button: ({ children, ...props }: { children: ReactNode }) => (
     <button {...props}>{children}</button>
   ),
+  // SECONDFIRE: tests
 }));
 vi.mock("@secondfire/core", async (importOriginal) => ({
   ...(await importOriginal<typeof CoreModule>()),
@@ -121,11 +123,10 @@ function button(name: string): HTMLButtonElement | null {
   return container.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
 }
 
+/** Pages and the incoming-call window load on demand, so each step waits for those imports too. */
 async function settle() {
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    await act(async () => {
-      await flush();
-    });
+    await act(() => vi.dynamicImportSettled());
   }
 }
 

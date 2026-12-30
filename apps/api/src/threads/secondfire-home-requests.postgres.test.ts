@@ -396,7 +396,7 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
     expect(await expanded(0)).toBeNull();
   });
 
-  it("finds my request behind fifty for a colleague and leaves the ordinary queue intact", async () => {
+  it("finds my request behind fifty for a colleague, on Home and in the ordinary queue", async () => {
     const { threadId, botId, spaceId } = identity;
     const run = async (userId: string) =>
       system.run.create({
@@ -432,8 +432,8 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
     const ordinary = await runAsTenant(member, () =>
       listDashboardCards(prisma, member, { status: "pending", limit: 50 }),
     );
-    expect(ordinary.pendingCount).toBe(51);
-    expect(ordinary.items.every((item) => !item.canAnswer)).toBe(true);
+    expect(ordinary.pendingCount).toBe(1);
+    expect(ordinary.items).toMatchObject([{ messageId: first.id, canAnswer: true }]);
     const result = await read(member);
     expect(result.items.map((item) => item.messageId)).toEqual([first.id]);
     expect(result.pendingCount).toBe(1);

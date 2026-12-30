@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { CHART_CATALOG } from "@secondfire/core/plot-catalog";
 import { act } from "react";

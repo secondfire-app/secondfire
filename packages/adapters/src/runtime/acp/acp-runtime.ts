@@ -182,8 +182,7 @@ async function runAcpTurn(
 ): Promise<void> {
   const refusal = options.accessCheck
     ? await options.accessCheck()
-    : // SECONDFIRE: brand
-      `${descriptor.label} runs only inside the Secondfire API and worker.`;
+    : `${descriptor.label} runs only inside the Secondfire API and worker.`; // SECONDFIRE: brand
   if (refusal) throw new Error(refusal);
   signal.throwIfAborted();
 
@@ -320,6 +319,9 @@ async function runAcpTurn(
       }
     };
 
+    const isDeniedOwnTool = (name: string | undefined) =>
+      name !== undefined && Boolean(descriptor.deniedOwnTools?.has(name));
+
     const refuse = (reason: string) => {
       violation ??= new OwnToolUseError(
         // SECONDFIRE: brand
@@ -367,7 +369,10 @@ async function runAcpTurn(
           // Every call the CLI reports must be one of Secondfire's; anything else means its own
           // tools were not off after all.
           if (update.sessionUpdate === "tool_call" || name !== undefined) {
-            if (!name || !isOwnServerTool(name)) refuse(name ?? "an unnamed tool");
+            if (!name || !isOwnServerTool(name)) {
+              if (isDeniedOwnTool(name)) return;
+              refuse(name ?? "an unnamed tool");
+            }
           }
           return;
         }
@@ -449,6 +454,9 @@ async function runAcpTurn(
               if (allow) {
                 return { outcome: { outcome: "selected", optionId: allow.optionId } };
               }
+            }
+            if (isDeniedOwnTool(reqName)) {
+              return { outcome: { outcome: "cancelled" } };
             }
             refuse(String(toolCall.name ?? toolCall.title ?? "a permission request"));
             return { outcome: { outcome: "cancelled" } };

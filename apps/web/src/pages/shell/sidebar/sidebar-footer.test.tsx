@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 // SECONDFIRE: guide-news
 import type { DesktopUpdateState, NavLink, WorkspaceAppDescriptor } from "@secondfire/contracts";
 import { CHANGELOG_URL, WORKSPACE_APPS } from "@secondfire/contracts";

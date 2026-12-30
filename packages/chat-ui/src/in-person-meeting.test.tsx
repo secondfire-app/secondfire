@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import { messageTextFits, threadSendInput } from "@secondfire/contracts";
 import type { Recording, RecordingStore } from "@secondfire/core";
 import {

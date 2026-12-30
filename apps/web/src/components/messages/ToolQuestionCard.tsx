@@ -137,11 +137,13 @@ export function ToolQuestionCard({
   messageId,
   target,
   canAnswer,
+  onDone,
 }: {
   block: ToolQuestionBlock;
   messageId: string;
   target: ArtifactTarget;
   canAnswer: boolean;
+  onDone?: () => void | Promise<void>;
 }) {
   const { t } = useLingui();
   // SECONDFIRE: reversing-marks
@@ -149,6 +151,9 @@ export function ToolQuestionCard({
   const answer = useSave({
     save: (input: ToolAnswer, rpc) =>
       rpc.threads.answerToolQuestion({ ...target, messageId, ...input }),
+    onSaved: () => {
+      void onDone?.();
+    },
   });
   const { approval, receipt, status, accept, decline, fieldProps } = useToolQuestion(block, answer);
   const open = status === "pending" && canAnswer;

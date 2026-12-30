@@ -36,7 +36,7 @@ describe("meeting media bridge", () => {
     expect(page.headers.get("content-security-policy")).toContain("worker-src 'self' blob:;");
     expect(page.headers.get("content-security-policy")).toContain("font-src 'self';");
     // SECONDFIRE: brand
-    expect(await page.text()).toContain('alt="Secondfire"');
+    expect(await page.text()).toContain('<span class="wordmark">Secondfire</span>');
     const font = await app.request(`${MEETING_MEDIA_PATH}/font.woff`);
     expect(font.status).toBe(200);
     expect(font.headers.get("content-type")).toBe("font/woff");

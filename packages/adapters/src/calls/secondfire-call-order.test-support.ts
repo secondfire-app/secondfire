@@ -9,6 +9,8 @@ import type {
 import type { Actor, MessageBlock } from "@secondfire/contracts";
 import type { LiveVoiceServerMessage } from "@secondfire/contracts/voice-live";
 import type { LiveThreadSnapshot, ThreadHistory, ThreadSnapshotEvent } from "@secondfire/core";
+import { BACKGROUND_HELPER_TRIGGER } from "@secondfire/core";
+import type { Run } from "@secondfire/db";
 import {
   appendEventInTransaction,
   createDb,
@@ -21,6 +23,7 @@ import { expect, vi } from "vitest";
 import { WebSocket } from "ws";
 import { InMemoryRealtimeFanout } from "../notifications/realtime.js";
 import { fakeJobs, phoneCallFixture } from "../phone-calls/phone-call.test-support.js";
+import { returnHelperOutcome, startBackgroundHelper } from "../tasks/background-helpers.js";
 import { LiveVoiceBridge } from "./live-voice-bridge.js";
 import { marked, TestDevice } from "./secondfire-call-device.test-support.js";
 
@@ -139,10 +142,10 @@ export function liveCallFixture() {
     const realtime = new InMemoryRealtimeFanout();
     let voice: TestVoice | undefined;
     const toolResults: ToolResult[] = [];
+    const events = createThreadEvents(prisma, realtime);
+    const jobs = fakeJobs();
     const bridge = new LiveVoiceBridge({
-      prisma,
-      events: createThreadEvents(prisma, realtime),
-      jobs: fakeJobs(),
+      ...{ prisma, events, jobs },
       realtime,
       authenticate: async () => ({ userId, spaceId }) as Actor,
       trustedOrigin: () => true,
@@ -221,6 +224,29 @@ export function liveCallFixture() {
           });
         }),
       );
+    /** The bot answers and its run ends, as the worker does it. */
+    const answer = async (text: string, before?: (runId: string) => Promise<void>) => {
+      // The bot answers only a request that was saved, however long that took.
+      const run = await vi.waitFor(
+        () =>
+          fixture(() =>
+            prisma.run.findFirstOrThrow({
+              where: { threadId, status: "queued", trigger: { not: BACKGROUND_HELPER_TRIGGER } },
+              orderBy: { createdAt: "asc" },
+            }),
+          ),
+        SLOW,
+      );
+      await before?.(run.id);
+      await write("bot", text, run.id);
+      await fixture(async () => {
+        const claimed = { claimedAt: new Date() };
+        await prisma.steeringMessage.updateMany({ where: { runId: run.id }, data: claimed });
+        await prisma.run.update({ where: { id: run.id }, data: { status: "completed" } });
+      });
+      await realtime.publish(`thread:${threadId}`, "1");
+      await idle();
+    };
     return {
       /** Its newest session. */
       get voice() {
@@ -251,27 +277,37 @@ export function liveCallFixture() {
           }),
         ),
       steered: () => fixture(() => prisma.steeringMessage.findMany({ where: { botId } })),
-      /** The bot answers and its run ends, as the worker does it. */
-      answer: async (text: string) => {
-        // The bot answers only a request that was saved, however long that took.
-        const run = await vi.waitFor(
-          () =>
-            fixture(() =>
-              prisma.run.findFirstOrThrow({
-                where: { threadId, status: "queued" },
-                orderBy: { createdAt: "asc" },
-              }),
-            ),
-          SLOW,
+      answer: (text: string) => answer(text),
+      /** The bot gives its work to a helper and says so; gives what brings the helper's result. */
+      answerThroughHelper: async (text: string) => {
+        let helper = { id: "" } as Run;
+        await answer(text, (runId) =>
+          fixture(async () => {
+            const [run, bot, thread] = await Promise.all([
+              prisma.run.findUniqueOrThrow({ where: { id: runId } }),
+              prisma.bot.findUniqueOrThrow({ where: { id: botId } }),
+              prisma.thread.findUniqueOrThrow({ where: { id: threadId } }),
+            ]);
+            const deps = { prisma, events, jobs };
+            const started = await startBackgroundHelper(
+              { ...{ deps, run, runId, bot, thread }, secrets: [] } as never,
+              {
+                ...{ name: "Helper", task: "Work", instructions: "" },
+                ...{ modelProvider: "", modelId: "", executionId: "helper", effectKey: runId },
+              },
+            );
+            if (!("id" in started)) throw new Error("The helper did not start");
+            helper = await prisma.run.findFirstOrThrow({ where: { sourceMessageId: started.id } });
+          }),
         );
-        await write("bot", text, run.id);
-        await fixture(async () => {
-          const claimed = { claimedAt: new Date() };
-          await prisma.steeringMessage.updateMany({ where: { runId: run.id }, data: claimed });
-          await prisma.run.update({ where: { id: run.id }, data: { status: "completed" } });
-        });
-        await realtime.publish(`thread:${threadId}`, "1");
-        await idle();
+        return async (result: string) => {
+          await fixture(async () => {
+            await prisma.run.update({ where: { id: helper.id }, data: { status: "completed" } });
+            const done = { status: "completed" as const, text: result };
+            await returnHelperOutcome({ prisma, events, jobs }, helper, done);
+          });
+          await answer(result);
+        };
       },
       type: (text: string) => write("user", text),
       unread: () =>

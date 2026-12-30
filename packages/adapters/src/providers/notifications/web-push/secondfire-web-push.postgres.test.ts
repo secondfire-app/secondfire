@@ -9,6 +9,7 @@ import type { ExecutorDeps } from "../../../runs/executor/executor-deps.js";
 import { notifyRun } from "../../../runs/lifecycle/run-notifications.js";
 import { EncryptedSecretStore } from "../../../secrets/secrets.js";
 import { WebPushChannel } from "./channel.js";
+import type { postPush } from "./transport.js";
 
 it.skipIf(!process.env.VERIFY_DATABASE || !process.env.DATABASE_URL)(
   "binds web push to the current session, owner and membership and retires rejected endpoints",
@@ -23,6 +24,7 @@ it.skipIf(!process.env.VERIFY_DATABASE || !process.env.DATABASE_URL)(
     const sent: string[] = [];
     const checks: string[] = [];
     const tags: string[] = [];
+    const payloads: Parameters<typeof postPush>[2][] = [];
     const channel = new WebPushChannel(
       db.prisma,
       new EncryptedSecretStore("offline-push-encryption-key"),
@@ -31,6 +33,7 @@ it.skipIf(!process.env.VERIFY_DATABASE || !process.env.DATABASE_URL)(
         if (!(await current())) return "skipped";
         if (gone) return "gone";
         requests++;
+        payloads.push(payload);
         if (retryAt) return { retryAt };
         if (payload.check) checks.push(payload.check);
         tags.push(payload.tag);
@@ -227,12 +230,70 @@ it.skipIf(!process.env.VERIFY_DATABASE || !process.env.DATABASE_URL)(
       });
       expect(await channel.open(check, b, b)).toBe(false);
 
+      // The name stays out of the first send and of its retry, whatever the job was reserved with.
+      await system.user.update({ where: { id: b }, data: { locale: "it" } });
+      const tokens = Object.assign(new MemoryPushTokenStore(), { web: channel });
+      for (const [index, [first, retry]] of [
+        [true, true],
+        [false, false],
+        [true, false],
+      ].entries()) {
+        const asked = await system.message.create({
+          data: {
+            threadId,
+            botId: bot.id,
+            seq: index + 3,
+            role: "bot",
+            blocks: [{ kind: "ask", text: "private", status: "pending" }],
+          },
+        });
+        const scheduled = deferred<string>();
+        let queued = 0;
+        const jobs: JobPublisher = {
+          async enqueueIn(_tx, job) {
+            if (job.name === "web.push" && ++queued === 2) scheduled.resolve(job.payload.id);
+          },
+          async enqueue() {},
+          async enqueueManyIn() {},
+          async cancelIn() {},
+          async close() {},
+          async cancel() {},
+        };
+        const provider = (previews?: boolean) => new ExpoPushProvider(tokens, { jobs, previews });
+        payloads.length = 0;
+        retryAt = Date.now() + 90000;
+        await provider(first).deliver(
+          { ...message, webMessageId: asked.id, skipPhonePush: async () => false },
+          contextForPush,
+        );
+        const id = await scheduled.promise;
+        retryAt = 0;
+        await system.$executeRaw`UPDATE pilot_web_push_deliveries SET due=clock_timestamp() WHERE id=${id}`;
+        await provider(retry).retryWebPush(id);
+        const title = (previews?: boolean) =>
+          previews ? "Luna ti ha fatto una domanda" : "Nuovo messaggio";
+        expect(payloads).toEqual(
+          [first, retry].map((previews) => ({
+            title: title(previews),
+            path: `/app/${bot.id}`,
+            badge: undefined,
+            silent: true,
+            tag: expect.stringMatching(/^[a-f0-9]{32}$/),
+            check: id,
+            closed: "Richiesta chiusa",
+          })),
+        );
+        expect(JSON.stringify(payloads[1]).includes("Luna")).toBe(retry);
+      }
+
+      await system.user.update({ where: { id: b }, data: { locale: null } });
+
       for (const [index, state] of ["pending", "answered", "read"].entries()) {
         const pending = await system.message.create({
           data: {
             threadId,
             botId: bot.id,
-            seq: index + 3,
+            seq: index + 6,
             role: "bot",
             blocks: [{ kind: "ask", text: "private", status: "pending" }],
           },

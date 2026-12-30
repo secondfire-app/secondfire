@@ -119,6 +119,9 @@ it("states the deadline on the person's own clock and only when the card has one
     expect(await waitNote(context("routine", "it", zone).ctx, ["send_email"], NINE)).toContain(
       "20:45 UTC",
     );
+  expect(await waitNote(rome, ["reply_business_chat"], NINE)).toContain(
+    "rispondere a un contatto esterno",
+  );
   expect(await waitNote(rome, [], NINE)).toBeUndefined();
   expect(await waitNote(rome, ["delete_email"], undefined)).toBeUndefined();
 });

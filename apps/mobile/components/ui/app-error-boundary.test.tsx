@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { deferred, flush } from "@secondfire/core/test-async";
 import * as SplashScreen from "expo-splash-screen";

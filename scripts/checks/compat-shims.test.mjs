@@ -12,6 +12,8 @@ import { checkCompatibility } from "../secondfire/checks/findings.mjs"; // SECON
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SELF = "scripts/checks/compat-shims.test.mjs";
 const SCANNED = /\.(?:[cm]?[jt]sx?|sql|prisma|sh|ya?ml|py|kt|swift)$/;
+// An applied migration never changes (its checksum is part of the schema); a later one undoes its shim.
+const APPLIED_MIGRATIONS = "packages/db/prisma/migrations/";
 const MARKER = /compat-shim\(after v(\d+\.\d+\.\d+)\)/g;
 const RELEASE_HEADING = /^## \[(\d+\.\d+\.\d+)\]/gm;
 const RELEASES_UNTIL_DUE = 2;
@@ -55,7 +57,7 @@ test("compatibility shims are removed once nothing running needs them", () => {
   assert.ok(released.length > 0, "CHANGELOG.md lists no releases");
   const files = gitGrep("compat-shim(after")
     .split("\0")
-    .filter((file) => SCANNED.test(file) && file !== SELF);
+    .filter((file) => SCANNED.test(file) && file !== SELF && !file.startsWith(APPLIED_MIGRATIONS));
   const problems = files.flatMap((file) =>
     shimProblems(file, readFileSync(path.join(root, file), "utf8"), released),
   );

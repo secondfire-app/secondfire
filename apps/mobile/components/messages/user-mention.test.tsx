@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { userMentionTargets } from "@secondfire/core";
 import type { ReactNode } from "react";

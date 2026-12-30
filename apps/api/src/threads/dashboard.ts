@@ -3,15 +3,38 @@ import type {
   DashboardCardItem,
   DashboardCardKind,
   DashboardCardStatus,
+  DashboardDismissInput,
+  DashboardDismissOutput,
   DashboardListInput,
   DashboardListOutput,
   MessageBlock,
 } from "@secondfire/contracts";
-import { DASHBOARD_CARD_KINDS, GROUP_MEMBER_MIN } from "@secondfire/contracts";
-import { resolveInteractiveCardState } from "@secondfire/core";
-import type { Prisma, PrismaClient } from "@secondfire/db";
-import { dashboardVisibility, storedMessageBlocks } from "@secondfire/db"; // SECONDFIRE: look
-import type { PendingRow } from "./secondfire-home-requests.js";
+import {
+  DASHBOARD_CARD_GONE_ERROR,
+  DASHBOARD_CARD_KINDS,
+  DASHBOARD_CARD_NOT_YOURS_ERROR,
+  GROUP_MEMBER_MIN,
+} from "@secondfire/contracts"; // SECONDFIRE: translations
+import {
+  ClientError,
+  canTransitionInteractiveCard,
+  dismissInteractiveCardBlock,
+  isApprovalAskBlock,
+  resolveInteractiveCardState,
+} from "@secondfire/core";
+import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
+import {
+  answerToolQuestion,
+  appendEventInTransaction,
+  cancelRunsInTransaction,
+  changeMessageBlocks,
+  contentEncryptionOf,
+  dashboardVisibility, // SECONDFIRE: look
+  storedMessageBlocks,
+  THREAD_LOCK_TRANSACTION_OPTIONS,
+  ToolQuestionAnswerError,
+} from "@secondfire/db";
+import type { PendingRow } from "./secondfire-home-requests.js"; // SECONDFIRE: look
 import { homeRequests, homeScan } from "./secondfire-home-requests.js"; // SECONDFIRE: look
 import { canReadThreadBlocks } from "./thread-message-pages.js";
 
@@ -70,6 +93,16 @@ function classifyDashboardBlock(
 
   const status: DashboardCardStatus = state === "pending" ? "pending" : "resolved";
   const ownsRun = !context.runUserId || context.runUserId === context.viewerUserId;
+
+  // Another member's active run cannot be answered or dismissed by this viewer, so keep it out
+  // of their Pending approval queue instead of showing a disabled card.
+  if (
+    status === "pending" &&
+    !ownsRun &&
+    (block.kind === "ask" || block.kind === "tool_question")
+  ) {
+    return null;
+  }
 
   switch (block.kind) {
     case "ask":
@@ -184,6 +217,7 @@ const RUN_SELECT = {
   bot: { select: { id: true, name: true, color: true } },
 } as const satisfies Prisma.RunSelect;
 
+// SECONDFIRE: look
 export async function listDashboardCards(
   prisma: PrismaClient,
   actor: Actor,
@@ -222,8 +256,8 @@ export async function listDashboardCards(
   const kinds = [...DASHBOARD_CARD_KINDS];
 
   // Query pending candidates directly by unencrypted JSONB kind/status (and active run status
-  // for run-bound cards) so older pending cards are never crowded out by answered or timed-out
-  // ones, then load through Prisma for decryption/RLS.
+  // + ownership for run-bound cards) so older pending cards are never crowded out by answered
+  // or timed-out ones, then load through Prisma for decryption/RLS.
   // SECONDFIRE: look
   const scan = homeScan(page, PENDING_MESSAGE_SCAN);
   const scanned = await prisma.$queryRaw<PendingRow[]>`
@@ -241,8 +275,17 @@ export async function listDashboardCards(
           AND blk->>'answerId' IS NULL
           AND COALESCE(blk->>'expired', 'false') <> 'true'
           AND COALESCE(blk->>'dismissed', 'false') <> 'true'
-          AND (blk->>'kind' <> 'ask' OR r.status = 'waiting_input')
-          AND (blk->>'kind' <> 'tool_question' OR r.status IN ('running', 'waiting_input'))
+          AND (
+            blk->>'kind' <> 'ask'
+            OR (r.status = 'waiting_input' AND (r."userId" IS NULL OR r."userId" = ${actor.userId}))
+          )
+          AND (
+            blk->>'kind' <> 'tool_question'
+            OR (
+              r.status IN ('running', 'waiting_input')
+              AND (r."userId" IS NULL OR r."userId" = ${actor.userId})
+            )
+          )
       )
     -- SECONDFIRE: look
     ${scan.before}
@@ -316,4 +359,207 @@ export async function listDashboardCards(
 
   const bots = [...botsById.entries()].map(([id, name]) => ({ id, name }));
   return { items, pendingCount, bots, ...requests }; // SECONDFIRE: look
+}
+
+function isDashboardCardKind(kind: string): kind is DashboardCardKind {
+  return (DASHBOARD_CARD_KINDS as readonly string[]).includes(kind);
+}
+
+/**
+ * Transitions a pending interactive card to `dismissed` directly from the Dashboard, cancelling
+ * its waiting run (for `ask`) or declining its live prompt (for `tool_question`). Idempotent
+ * when the card is already settled.
+ */
+export async function dismissDashboardCard(
+  deps: { prisma: PrismaClient; events: ThreadEvents },
+  actor: Actor,
+  input: DashboardDismissInput,
+): Promise<DashboardDismissOutput> {
+  const { where } = await dashboardVisibility(deps.prisma, actor); // SECONDFIRE: look
+  const message = await deps.prisma.message.findFirst({
+    where: {
+      id: input.messageId,
+      role: "bot",
+      thread: where, // SECONDFIRE: look
+    },
+    select: {
+      id: true,
+      threadId: true,
+      botId: true,
+      runId: true,
+      blocks: true,
+      thread: {
+        select: {
+          botId: true,
+          memberBotId: true,
+          groupId: true,
+          group: {
+            select: {
+              members: {
+                where: { bot: { archivedAt: null } },
+                select: { botId: true },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+  if (
+    !message ||
+    (message.thread.groupId !== null &&
+      (message.thread.group?.members.length ?? 0) < GROUP_MEMBER_MIN) ||
+    !canReadThreadBlocks(message.blocks, actor.userId)
+  ) {
+    throw new ClientError("NOT_FOUND", DASHBOARD_CARD_GONE_ERROR); // SECONDFIRE: translations
+  }
+
+  const blocks = storedMessageBlocks(message);
+  const block = blocks[input.blockIndex];
+  if (!block || !isDashboardCardKind(block.kind)) {
+    throw new ClientError("NOT_FOUND", DASHBOARD_CARD_GONE_ERROR); // SECONDFIRE: translations
+  }
+
+  const run = message.runId
+    ? await deps.prisma.run.findFirst({
+        where: { id: message.runId, spaceId: actor.spaceId },
+        select: { id: true, status: true, userId: true, botId: true },
+      })
+    : null;
+
+  const ownsRun = !run?.userId || run.userId === actor.userId;
+  if (
+    !ownsRun &&
+    (block.kind === "ask" || block.kind === "tool_question" || block.kind === "mcp_approval")
+  ) {
+    throw new ClientError("FORBIDDEN", DASHBOARD_CARD_NOT_YOURS_ERROR); // SECONDFIRE: translations
+  }
+
+  const state = resolveInteractiveCardState(block, {
+    runId: message.runId,
+    runStatus: run?.status ?? null,
+    nowMs: Date.now(),
+  });
+  if (!state || !canTransitionInteractiveCard(state, "dismiss")) {
+    return { ok: true, status: "already_resolved" };
+  }
+
+  if (block.kind === "tool_question" && run?.status === "running") {
+    try {
+      const committed = await answerToolQuestion(deps.prisma, {
+        spaceId: actor.spaceId,
+        threadId: message.threadId,
+        messageId: message.id,
+        userId: actor.userId,
+        action: "decline",
+      });
+      if (committed) await deps.events.notify(committed.threadId, committed.seq);
+      await deps.events.publishSpaceChange?.(actor.spaceId, "runs");
+      return { ok: true, status: "dismissed" };
+    } catch (error) {
+      if (error instanceof ToolQuestionAnswerError) {
+        return { ok: true, status: "already_resolved" };
+      }
+      throw error;
+    }
+  }
+
+  await contentEncryptionOf(deps.prisma)?.ring.all(actor.spaceId);
+  const committed = await deps.prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM threads WHERE id = ${message.threadId} FOR UPDATE`;
+    const lockedMessage = await tx.message.findUnique({
+      where: { id: message.id },
+      select: { id: true, threadId: true, botId: true, runId: true, blocks: true },
+    });
+    if (!lockedMessage) return { status: "already_resolved" as const, seq: null };
+
+    const lockedBlocks = storedMessageBlocks(lockedMessage);
+    const lockedBlock = lockedBlocks[input.blockIndex];
+    if (!lockedBlock || !isDashboardCardKind(lockedBlock.kind)) {
+      return { status: "already_resolved" as const, seq: null };
+    }
+
+    const lockedRun = lockedMessage.runId
+      ? await tx.run.findFirst({
+          where: { id: lockedMessage.runId, spaceId: actor.spaceId },
+          select: { id: true, status: true, userId: true, botId: true },
+        })
+      : null;
+
+    if (
+      lockedRun?.userId &&
+      lockedRun.userId !== actor.userId &&
+      (lockedBlock.kind === "ask" ||
+        lockedBlock.kind === "tool_question" ||
+        lockedBlock.kind === "mcp_approval")
+    ) {
+      throw new ClientError("FORBIDDEN", DASHBOARD_CARD_NOT_YOURS_ERROR); // SECONDFIRE: translations
+    }
+
+    const currentState = resolveInteractiveCardState(lockedBlock, {
+      runId: lockedMessage.runId,
+      runStatus: lockedRun?.status ?? null,
+      nowMs: Date.now(),
+    });
+    if (!currentState || !canTransitionInteractiveCard(currentState, "dismiss")) {
+      return { status: "already_resolved" as const, seq: null };
+    }
+
+    let messageToUpdate = lockedMessage;
+    let cancelledWaitingAsk = false;
+    if (lockedBlock.kind === "ask" && lockedRun?.status === "waiting_input") {
+      await cancelRunsInTransaction(tx, [{ id: lockedRun.id }], new Date());
+      cancelledWaitingAsk = true;
+      const refreshed = await tx.message.findUnique({
+        where: { id: message.id },
+        select: { id: true, threadId: true, botId: true, runId: true, blocks: true },
+      });
+      if (refreshed) messageToUpdate = refreshed;
+    }
+
+    let index = 0;
+    const updated = changeMessageBlocks(messageToUpdate, (candidate) => {
+      const currentIndex = index;
+      index += 1;
+      if (currentIndex !== input.blockIndex) return candidate;
+      if (cancelledWaitingAsk && candidate.kind === "ask") {
+        // cancelRunsInTransaction marks open ask blocks expired; record this explicit clear as dismissed.
+        const { expired: _expired, ...rest } = candidate;
+        return {
+          ...rest,
+          status: "answered",
+          dismissed: true,
+          ...(isApprovalAskBlock(candidate) ? { answer: "deny" } : {}),
+        };
+      }
+      return dismissInteractiveCardBlock(candidate) ?? candidate;
+    });
+    if (!updated) return { status: "already_resolved" as const, seq: null };
+
+    await tx.message.update({
+      where: { id: message.id },
+      data: { blocks: updated.stored },
+    });
+
+    const eventBotId =
+      lockedMessage.botId ?? lockedRun?.botId ?? message.thread.botId ?? message.thread.memberBotId;
+    if (!eventBotId) return { status: "dismissed" as const, seq: null };
+
+    const event = await appendEventInTransaction(tx, {
+      spaceId: actor.spaceId,
+      threadId: message.threadId,
+      botId: eventBotId,
+      ...(lockedMessage.runId ? { runId: lockedMessage.runId } : {}),
+      allowCancelledRun: true,
+      type: "thread.message.updated",
+      payload: { messageId: message.id, role: "bot", blocks: updated.blocks },
+    });
+    return { status: "dismissed" as const, seq: event.seq };
+  }, THREAD_LOCK_TRANSACTION_OPTIONS);
+
+  if (committed.seq !== null) await deps.events.notify(message.threadId, committed.seq);
+  if (committed.status === "dismissed") {
+    await deps.events.publishSpaceChange?.(actor.spaceId, "runs");
+  }
+  return { ok: true, status: committed.status };
 }

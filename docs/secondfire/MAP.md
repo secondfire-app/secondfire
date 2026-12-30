@@ -40,6 +40,12 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 In v0.43 the live screen hook in `packages/adapters/src/calls/live-screen.ts` checks the same computer boundary as the action gate. The account capability also hides disabled lists and their preferences in the web and mobile shell. The pins service in `apps/api/src/content/sidebar-pins.ts` checks the same membership before returning a list title. The collections route in `apps/api/src/routes/collections.ts` checks workspace access. The hooks in `packages/db/src/artifacts/migrate-boards-to-collections.ts` and `packages/db/src/artifacts/collections.ts` write and preserve the private copy receipts required by the deferred drop. The database rehearsal also attempts a premature drop and requires the original ticket and comment to survive. The browser rechecks download targets after scrolling. The Pilot read hooks in `running-helpers.ts`, `run-tools-memory.ts`, `run-tools-pages.ts`, `run-tool-request.ts` and `run-model-turn.ts` also record stopped helper requests, listed page titles, recalled text, code history, saved page reads, connector errors and new meeting transcripts after the general taint flag was retired. The Compose image copies the Secondfire workspace package before the combined server and web build. The generated preset enables its theme. The browser tool describes scrolling as a distance in pixels. The cache regression fixture in `packages/db/src/threads/history-message-cache.postgres.test.ts` creates a real space membership. The single-turn hook in `run-assembly-records.ts` reads the waiting count with the thread to avoid a second query in chats without open cards. The iOS fingerprint excludes the Android Gradle performance plugin. `apps/mobile/lib/api/mobile-types.ts` and `apps/mobile/lib/inbox/use-inbox.ts` carry the list capability to the inbox. The web app and call route fixtures provide the same capability through bootstrap.
 
+The v0.48.0 integration stops at `9c8f817fc8ec633483e61d67d308bcfbfa60c243`, 99 commits after v0.47.0. The release tag is inside this range. Two upstream migrations run on top of 0.47.0. `20270329000000_drop_billing_entry_service_kind` waits, marked by us, because 0.44.1 still relies on the trigger it removes. See [update and return](update-and-return.md).
+
+During tool work upstream recalls saved notes that did not fit the prompt. The local word match stays on. Asking a hosted decision model sends notes and tool results to it and costs money, so with the Pilot build it waits for `SECONDFIRE_LIVE_MEMORY_MODEL=1` (`pilotLiveMemoryModelAllowed` in `packages/secondfire/src/runtime.ts`). Reserved chats skip this recall. Dismissing a Dashboard card uses the same visibility as the list and stays off with the Dashboard. In a live call every verified answer is read in full, also when the model had said something by itself (see [call-answer](#call-answer--one-answer-per-call-request)). A reply to a Telegram Business contact asks every time with the Pilot build, like an email, also without the computer lab. With `PUSH_PREVIEWS_ENABLED=false` browser alerts lose the bot's name too, and every channel says “New message” in the recipient's language. The Secondfire checks run every Vitest project except the files that start processes, and a check fails when one is left out. The website shows the enterprise, services and contact links only for the upstream project.
+
+The server image builds the server and the web app in separate stages. Each one copies the Secondfire packages it needs, and `server-dockerfile.mjs` applies the preset to both. The authorization, journey and page suites are split into smaller files, and our expectations moved with them.
+
 The v0.47.0 integration stops at `abf49b8452edcaccd9ed24425b7d77cebe2227b9`, 139 commits after the previous base. The first update from the active v0.44.1 line applies 18 migrations and waits on six, including the computer allowance and Pilot cleanup. See [update and return](update-and-return.md). No earlier migration changes. The upstream checks keep their converted lists. Limits and exclusions specific to this tree live in `scripts/secondfire/checks`. The ChatGPT installation test checks that an explicit choice cannot be replaced by the suggested model.
 
 The phone callback and block checks follow the request into `phone-call-request.ts`. The Mac approval fixtures use a private device source and Pilot offers each simulated local tool. Neither path bypasses the per-run tool list. The ChatGPT catalog rejects unavailable saved choices. Kimi login and execution use the same profile. Live Hindsight suggestions require an explicit choice even with session memory enabled. The site reads prices only from a configured endpoint. The Mac package includes the menu helper. Verify the catalog, Hindsight, executor approvals, Freefall gate, desktop mini-chat and update tests before release.
@@ -348,7 +354,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/adapters/src/runs/tools/freefall/secondfire-engine.prompt.ts`
 - `packages/adapters/src/runs/tools/freefall/secondfire-engine.ts`
 - `packages/adapters/src/runs/tools/freefall/status.ts`
-- `packages/chat-ui/src/secondfire-engine-card.ts`
+- `packages/chat-ui/src/pilot/secondfire-engine-card.ts`
 - `packages/contracts/src/computers/secondfire-engine.ts`
 - `packages/db/src/computers/secondfire-freefall-access.ts`
 - `packages/db/src/threads/approval/secondfire-standing.ts`
@@ -854,7 +860,7 @@ The private workspace packages, imports, internal symbols, native module directo
 
 **Refresh a pending conversion.** Once the latest active branch is fetched, run `node scripts/secondfire/name/normalize.mjs --refresh origin/secondfire/linea-attiva` on the clean rename branch. This normalizes the shared base and the target, then compares both sides with `git merge-tree` to stage the product changes exactly once. A repeated run after committing the same refresh leaves the tree unchanged. An overlapping hook stops the command before checkout. Review the staged result and any changed references before committing. To repeat a rehearsal in one command, save the reviewed output of `node scripts/secondfire/name/exceptions.mjs` outside the checkout. Append `--reviewed FILE` to the refresh command. It stages that list only if every path, count, reason and digest still matches the candidate tree. Staging alone does not move the merge base of an existing PR. If its base has advanced, append `--branch NAME` to stage on a fresh local branch at the target commit. This leaves the original PR untouched. No branch is fetched, merged, published or force-updated by the command.
 
-**Hooks.** The longer package scope wraps imports. Keep the event label and call types separate and reference the sign-in result type directly to avoid growing oversized files. Keep the viewport and keyboard hooks in `secondfire-thread-layout.ts`, the password field with the existing sign-in components and the Pilot activity guard in `secondfire-pilot-activity.ts`. Preserve the same screen layout and hook order. The RPC router uses two named groups so TypeScript can serialize its type. The Mac screenshot selector follows its setup test title while the installed executable keeps its name. The chat replay selects the base web app by path and maps the shared fixtures to each revision’s installed package scope. The normalizer formats the product runbooks that were already failing lint, so updates to their tables do not conflict with a formatting patch. The clients share the Pilot history row hook in chat-ui. The desktop demo has fallback headings until its local data loads.
+**Hooks.** The longer package scope wraps imports. Keep the event label separate and reference the sign-in result type directly to avoid growing oversized files. Keep the viewport and keyboard hooks in `secondfire-thread-layout.ts`, the password field with the existing sign-in components and the Pilot activity guard in `secondfire-pilot-activity.ts`. Preserve the same screen layout and hook order. The RPC router uses two named groups so TypeScript can serialize its type. The Mac screenshot selector follows its setup test title while the installed executable keeps its name. The chat replay selects the base web app by path and maps the shared fixtures to each revision’s installed package scope. The normalizer formats the product runbooks that were already failing lint, so updates to their tables do not conflict with a formatting patch. The clients share the Pilot history row hook in chat-ui. The desktop demo has fallback headings until its local data loads.
 
 **Display review.** Run `node scripts/secondfire/name/normalize.mjs --inspect REV --pending` from the repository root before importing. Keep the output private. The conversion lists all input files with unapproved display or quoted symbol rewrites and stops before staging. Inspection prints the full candidate count and digest for each such file. It hides matching pairs of original and converted lines from the approved version in `UPSTREAM`, once per occurrence. When that version is unavailable or unapproved, it shows the whole candidate. A changed order or deletion can leave an empty row list. Omit `--pending` to see all pairs in order. Neither inspection mode writes a tree.
 
@@ -878,7 +884,6 @@ Keep the stored paired phone prefix, the model credits error, email and web tran
 - `.github/scripts/secondfire-replay.mjs`
 - `packages/chat-ui/src/pilot/secondfire-pilot-history.tsx`
 - `apps/mobile/components/thread/secondfire-agent-event-label.tsx`
-- `apps/web/src/lib/calls/secondfire-call-types.ts`
 - `apps/mobile/components/thread/secondfire-thread-layout.ts`
 - `packages/adapters/src/computers/secondfire-pilot-activity.ts`
 - `scripts/secondfire/name/experimental-clients.mjs` — Run with Node from the root of a full checkout to print the retired client patch against the normalized v0.46.0 source. It includes the pairing, privacy, display and test changes. No app or CI build depends on those clients.
@@ -1086,6 +1091,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `packages/db/src/artifacts/secondfire-board-copy.postgres.test.ts` — Run with the PostgreSQL suite to verify the encrypted copy, changed comments, return, account deletion and final drop.
 - `packages/secondfire/migrations/20270316010000_drop_legacy_boards/migration.sql` — Replaces the deferred drop in the combined migration directory.
 - `scripts/secondfire/update-lib-database.mjs`
+- `packages/db/src/billing/secondfire-return-kind.postgres.test.ts` — A paid service written by 0.44.1 after a return keeps its kind.
 - `scripts/secondfire/update-lib-lock.mjs`
 - `scripts/secondfire/update-open.mjs`
 - `scripts/secondfire/update-return.mjs`
@@ -1099,6 +1105,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 
 ### Upstream hooks
 
+- `packages/db/prisma/migrations/20270329000000_drop_billing_entry_service_kind/migration.sql` — Waits with `-- deferred` until no install can return to a version older than 0.47.0.
 - `.github/workflows/preview-build.yml` — Generates the Secondfire Dockerfile so preview builds include the pilot migrations and load the preset during the web build.
 - `.github/workflows/security.yml` — Gates Dependency review and CodeQL behind the `CODE_SECURITY` repository variable.
 - `apps/api/src/account/onboarding.test.ts` — Runs the Koala focus cases with the existing fixtures.
@@ -2114,7 +2121,7 @@ Internal members use base notes. An organization owner can connect Arkbrain for 
 
 The move review lists each document by title and shows its type, space and reason in secondary text. The settings route offers archive restoration only from a readable settings object.
 
-**Activation.** Base notes open from agent settings. With `SECONDFIRE_PILOT=1`, the owner connects Arkbrain under Organization settings. The Memory page shows sheets, rules and proposals for internal members of a connected organization. A pending directory update blocks memory access for the affected member. A temporary outage leaves a notice in the turn and disables note writes. Web and Electron request consent when an external model needs memory. The member can grant or withdraw it and download their own ZIP in General settings. The owner can download the ZIP of the organization’s linked Arkbrain people and spaces from Organization settings. Mobile callers use the same consent check in turns and can manage consent and download archives in the web app.
+**Activation.** Base notes open from agent settings. `SECONDFIRE_LIVE_MEMORY_MODEL=1` lets the hosted decision model pick notes during tool work, off by default with the Pilot build. With `SECONDFIRE_PILOT=1`, the owner connects Arkbrain under Organization settings. The Memory page shows sheets, rules and proposals for internal members of a connected organization. A pending directory update blocks memory access for the affected member. A temporary outage leaves a notice in the turn and disables note writes. Web and Electron request consent when an external model needs memory. The member can grant or withdraw it and download their own ZIP in General settings. The owner can download the ZIP of the organization’s linked Arkbrain people and spaces from Organization settings. Mobile callers use the same consent check in turns and can manage consent and download archives in the web app.
 
 **Migrations.** `20270130060000_koala_memory`, `20270130160000_koala_base_memory`, `20270130170000_koala_erasure_receipt_space_name`, `20270130190000_koala_organization_memory`, `20270130200000_koala_memory_sync_state`, `20270130210000_koala_arkbrain_documents`, `20270130220000_koala_arkbrain_lifecycle`, `20270130230000_koala_arkbrain_deferred_purge`, `20270130240000_koala_memory_migration`, `20270130260000_koala_arkbrain_loopback`, `20270130270000_koala_arkbrain_rejoin_lock`, `20270131000000_koala_arkbrain_import_receipts` and `20270131010000_koala_arkbrain_external_consent`.
 
@@ -2304,6 +2311,8 @@ The app reads only a saved reply. Until the run commits, a check, a cancel, a lo
 
 **Live calls.** While a question waits for the bot, the voice's sound is held until its words are known. Three things are heard: a line the server asked for, one short question to the caller, and the reading of what the bot wrote. The server asks for “One moment” about 1.5 seconds after the hand-over, once, only if no answer is ready, and again only when the caller speaks. The lines exist in every app language and must be said word for word. A question opens with its own answer, not with a notice, another answer or the end of an earlier sentence. The comparison uses only what the bot wrote and is still to be read, never the instructions around it. The lines use the language chosen for the call, then the one the voice is set to, then the app’s. The check on words can still pass a denial phrased as a short question.
 
+**Every answer is read.** GPT Live can answer before it hands a request over. The verified result is still read in full, so the caller may hear an answer twice. The model is never allowed to stay silent on a result: that it was heard speaking does not show that it said this answer, and a silent result leaves the voice open to a guess about another request. The reading itself opens the voice, also while another request waits, and this check does not stop a model that says something else instead.
+
 **Order in the chat.** See `call-order` below.
 
 **By service.** OpenAI Realtime, compatible services and xAI hold each reply until it is complete and drop it if it also asks the bot. A reply over about four minutes of sound is dropped too. ElevenLabs reads only server reports, whether their words come before or after the sound. It reads one again that an interruption swallowed or that was never spoken, and shuts when the reading ends, also without an end event. Gemini Live and GPT Live can still speak before they declare a hand-over, because they do not say in time that one is coming. Gemini duplex accepts one result per question and no other instruction, so it stays silent while it waits: silence was preferred over a possible denial. Words said during that silence are only recorded unless it hands them over.
@@ -2314,13 +2323,14 @@ Measurements use fresh random keys, separate from account analytics, with the pr
 
 A failed `/api/voice/*` request logs `voice.provider`, `voice.in_call`, `voice.failure` (`client_gone` when the app gave up) and `voice.cause`, the network's error code, on its completion line. No provider message is logged. A provider that cannot be reached answers 503 like any other outage.
 
-**Tests.** `pnpm exec vitest run packages/adapters/src/calls/secondfire-call-answer.test.ts packages/adapters/src/voice/secondfire-held-reply.test.ts packages/adapters/src/providers/voice packages/adapters/src/runs/executor/executor-user-progress.test.ts apps/api/src/voice/deployment-config.test.ts apps/api/src/calls/secondfire-voice-timing.test.ts apps/api/src/threads/router-threads.test.ts apps/api/src/voice/secondfire-voice-failure.test.ts packages/adapters/src/calls/secondfire-call-turns.test.ts packages/adapters/src/runs/turn/run-turn-images.test.ts packages/core/src/calls apps/web/src/lib/calls apps/mobile/lib/calls apps/mobile/lib/voice`. With the [disposable database](LOCAL-DATABASE.md), `VERIFY_DATABASE=1 pnpm exec vitest run --maxWorkers=1 packages/testkit/src/product/secondfire-call-answer.postgres.test.ts packages/adapters/src/calls/live-voice-bridge.postgres.test.ts packages/adapters/src/providers/voice/elevenlabs/secondfire-live.postgres.test.ts`.
+**Tests.** `pnpm exec vitest run packages/adapters/src/calls/secondfire-call-answer.test.ts packages/adapters/src/voice/secondfire-held-reply.test.ts packages/adapters/src/providers/voice packages/adapters/src/runs/executor/executor-user-progress.test.ts apps/api/src/voice/deployment-config.test.ts apps/api/src/calls/secondfire-voice-timing.test.ts apps/api/src/threads/router-threads.test.ts apps/api/src/voice/secondfire-voice-failure.test.ts packages/adapters/src/calls/secondfire-call-turns.test.ts packages/adapters/src/runs/turn/run-turn-images.test.ts packages/core/src/calls apps/web/src/lib/calls apps/mobile/lib/calls apps/mobile/lib/voice`. With the [disposable database](LOCAL-DATABASE.md), `VERIFY_DATABASE=1 pnpm exec vitest run --maxWorkers=1 packages/testkit/src/product/secondfire-call-answer.postgres.test.ts packages/adapters/src/calls/live-voice-bridge.postgres.test.ts packages/adapters/src/calls/secondfire-call-repeats.postgres.test.ts packages/adapters/src/providers/voice/elevenlabs/secondfire-live.postgres.test.ts`.
 
 ### Secondfire files
 
 - `apps/api/src/calls/secondfire-voice-timing.ts`
 - `apps/api/src/calls/secondfire-voice-timing.test.ts`
 - `packages/adapters/src/calls/secondfire-call-answer.ts` — What is heard while a question waits.
+- `packages/adapters/src/calls/secondfire-call-repeats.postgres.test.ts` — Whole calls in which the model answers first, is held back, is cut off, or gets a late result.
 - `packages/adapters/src/calls/secondfire-spoken-words.ts` — How words are compared.
 - `packages/adapters/src/calls/secondfire-call-turns.ts` — Which saved words were heard before a cut, and the server's times for a turn.
 - `packages/adapters/src/calls/secondfire-call-turns.prompt.ts` — Where the caller cut the bot off.
@@ -2363,7 +2373,7 @@ A failed `/api/voice/*` request logs `voice.provider`, `voice.in_call`, `voice.f
 
 - `apps/api/src/routes/threads.ts` closes the voice card of a call whose client ended without reporting it. Upstream retired the generated wrap-up.
 - `apps/api/src/analytics/analytics-routes.ts`, `apps/api/src/router.test.ts`, `packages/logging/src/context.ts` and `packages/logging/src/index.ts` keep request identifiers out of call measurements.
-- `packages/adapters/src/index.ts`, `packages/adapters/src/calls/live-voice-bridge.ts`, `packages/adapters/src/calls/live-voice-model.ts` and `packages/adapters/src/calls/live-voice-bridge.postgres.test.ts` share the marker, fence live playback during a lookup and pass on the last words.
+- `packages/adapters/src/index.ts`, `packages/adapters/src/calls/live-voice-bridge.ts`, `packages/adapters/src/calls/live-voice-model.ts` and `packages/adapters/src/calls/live-voice-bridge.postgres.test.ts` share the marker, fence live playback during a lookup and pass on the last words. The bridge never tells the model that it may leave a result unsaid.
 - `packages/adapters/src/calls/live-voice-floor.ts`, `packages/adapters/src/calls/live-voice-run.ts` and `packages/adapters/src/calls/live-voice-delegations.ts` wait for a voice nobody hears, say which news ends a question, and give back unanswered words.
 - `packages/adapter-kit/src/voice.ts` and `packages/adapters/src/providers/voice/google/google-duplex.ts` declare a service that speaks once per question. `apps/api/src/calls/app-live-voice.ts` keeps that and the language on metered sessions, checked in `apps/api/src/voice/deployment-config.test.ts`. `packages/adapters/src/providers/voice/google/google-realtime.ts` and `packages/adapters/src/providers/voice/google/google-realtime.test.ts` report unfinished words when the call closes.
 - `packages/adapters/src/voice/realtime-ws.ts` holds whole replies. `packages/adapters/src/providers/voice/xai/xai-realtime.test.ts` ends a reply before expecting its sound.
@@ -2872,6 +2882,9 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 - `packages/i18n/secondfire/`
 - `packages/i18n/src/secondfire/integration-copy.ts`
 - `packages/i18n/src/secondfire/password-error.ts` — Says a wrong password in the reader's language.
+- `packages/i18n/src/secondfire/dashboard-refusals.ts` and `packages/contracts/src/threads/secondfire-dashboard-refusals.ts` — Say in the reader's language why a Dashboard card cannot be dismissed, on web and phone.
+- `packages/i18n/src/secondfire/dashboard-refusals.test.ts`
+- `scripts/checks/ratchets/ui/secondfire-plain-translation-macro.mjs` — Refuses a translation written as `x.t`, which the macro does not see and the built app shows empty.
 - `apps/mobile/lib/api/secondfire-password-error.test.ts`
 - `packages/i18n/src/secondfire/computer-defaults.ts`
 - `packages/secondfire-brand/src/auth-copy.ts`
@@ -2892,7 +2905,9 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 - `apps/web/src/pages/plugins/plugin-browse.tsx` — Localizes preset descriptions.
 - `apps/web/src/pages/plugins/source-form.tsx` — Localizes preset descriptions and connection hints.
 - `apps/web/src/pages/shell/chat/message-cards.tsx` — Localizes the connection hint.
-- `packages/i18n/src/user-error.ts` — Reads the wrong-password text from our catalog.
+- `packages/i18n/src/user-error.ts` — Reads the wrong-password text and the Dashboard refusals from our catalog.
+- `apps/api/src/threads/dashboard.ts` and `packages/contracts/src/index.ts` — Share the two refusals that the apps translate.
+- `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Uses the plain `t` macro for the two side chat notices.
 - `packages/i18n/src/plugin-catalog.ts` — Exposes the shared translations for preset text.
 - `apps/web/src/pages/shell/bots/bot-settings-sections.tsx` — Separates chat visibility from the computer choice in the description.
 - `apps/web/vite.config.ts` — Compiles and watches the merged catalogs for web and the Electron renderer.
@@ -3168,7 +3183,7 @@ In a bot's direct chat (shared or per-member private thread), at most one in-cha
 - `packages/adapters/src/runs/wakeups/wakeup.postgres.test.ts` — Adds `"steering.release"` to the exhaustive handler fixture.
 - `packages/adapters/src/runs/wakeups/wakeup.test.ts` — Adds `"steering.release"` to the exhaustive handler fixture.
 - `packages/adapters/src/runtime/pi/pi-runtime-turn.ts` — Delegates replay to `secondfire-intervening-resume.ts`. A resumed approval points back to its original request using the upstream note. An answered question keeps the selected answer at the end of the turn.
-- `packages/testkit/src/product/journeys.test.ts` — Stopping a helper expires the unanswered card and denies the underlying action.
+- `packages/testkit/src/product/journeys-subagents.postgres.test.ts` — Stopping a helper expires the unanswered card and denies the underlying action.
 - `packages/db/src/index.ts` — Exports the private-chat single-turn helpers.
 - `packages/db/src/threads/events.test.ts` — Updates the unit test for `createPendingSteeringRun` to match holding pending steering behind a fresh private-chat `waiting_input` run.
 - `packages/db/src/threads/events.ts` — Calls `settlePrivateWaitingRunInSendUserMessage` in `sendUserMessage` so direct-line messaging (answering only 1:1 `messaging` questions and retiring others into a new `messaging` run) and live voice follow private-chat waiting-question rules.
@@ -3405,6 +3420,7 @@ Until then the suites run only on pull requests that change the run itself. Loca
 - `.github/actions/start-postgres/action.yml` — Makes the saved test schema again when one of our migrations changes.
 - `packages/db/src/database/row-security.postgres.test.ts` — Checks the upstream lists and requires row security on both phone callback tables, which use SQL directly and have no Prisma models. Marked `tests`.
 - `apps/api/src/threads/thread-send-db-budget.postgres.test.ts` — Counts our own reads apart, with a limit of their own. Marked `tests`.
+- `packages/adapters/src/mcp/oauth/mcp-oauth.postgres.test.ts` — Compares the digest that upstream now publishes for a changed secret. Its own test still expected the secret reference. Marked `tests`.
 
 These upstream suites were written before our rules and now follow them, with the feature in each marker:
 
@@ -3735,7 +3751,7 @@ Each organization and Space shows only its own bots and Spaces even when Unified
 
 ## `dependency-audit` — Dependency versions fixed ahead of upstream
 
-Mac packaging and iOS tooling still require an older major version of plist. The Expo and EAS tools read keys and certificates with node-forge, which upstream holds at 1.4.4: two high-severity advisories need 1.5.0, so drop our line when upstream moves there. Upstream now holds the parse5, domutils and es-toolkit versions, with its own domutils patch, so ours is gone.
+Mac packaging and iOS tooling still require an older major version of plist. The Expo and EAS tools read keys and certificates with node-forge, which upstream holds at 1.4.4: two high-severity advisories need 1.5.0, so drop our line when upstream moves there. The same holds for tar: upstream stops at 8.0.3 and two high-severity advisories need 8.1.5. Upstream now holds the parse5, domutils and es-toolkit versions, with its own domutils patch, so ours is gone.
 
 **Activation.** Workspace installation. **Migrations.** None.
 
@@ -3743,7 +3759,7 @@ Mac packaging and iOS tooling still require an older major version of plist. The
 
 ### Upstream hooks
 
-- `pnpm-workspace.yaml` — Limit the override for plist and raise the one for node-forge.
+- `pnpm-workspace.yaml` — Limit the override for plist and raise the ones for node-forge and tar.
 - `pnpm-lock.yaml` — Regenerate the workspace dependency graph.
 
 ## `chatgpt-app-access` — ChatGPT plans through OpenAI's access for apps
@@ -4010,7 +4026,7 @@ A signed-in browser or installed Home Screen site can receive and test private b
 - `packages/contracts/src/threads/thread.ts` and `packages/adapters/src/runs/lifecycle/run-notifications.ts` mark live alerts covered by Web Push. `packages/adapters/src/runs/lifecycle/run-notifications.test.ts` and `apps/web/src/pages/shell/use-browser-notifications.test.tsx` cover browser coexistence.
 - `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/account.ts` expose authenticated controls. The Space transfer skip list omits browser devices.
 - `packages/adapter-kit/src/notifications.ts`, `packages/adapters/src/runs/turn/run-turn-pause.ts`, `packages/adapters/src/runs/tools/run-tool-questions.ts`, `packages/adapters/src/runs/tools/run-tools-secrets.ts` and `packages/adapters/src/runs/tools/freefall/card.ts` identify the exact card to recheck without changing native payloads.
-- `packages/adapters/src/notifications/push-token-store.ts` and `packages/adapters/src/notifications/expo-push.ts` share the existing API and worker delivery decisions. The new channel generates VAPID headers and ciphertext with a lazy import and posts through the checked server transport.
+- `packages/adapters/src/notifications/push-token-store.ts` and `packages/adapters/src/notifications/expo-push.ts` share the existing API and worker delivery decisions. Without previews, `expo-push.ts` replaces the text for every channel in the recipient's language, which `packages/adapters/src/server/server-foundation.ts` reads from the account; the web channel reads the setting at each attempt, so a retry hides the bot's name too. The new channel generates VAPID headers and ciphertext with a lazy import and posts through the checked server transport.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx`, `apps/web/src/pages/shell/use-browser-notifications.ts` and `apps/web/src/lib/auth/sign-in-next.ts` add the device controls, avoid duplicate browser alerts and preserve group destinations after login.
 - The four Compose configurations under `infra/compose` pass server settings. `docs/self-host-clients.md` links the guide. The adapters and i18n manifests and lockfile register the library, types and catalog.
 

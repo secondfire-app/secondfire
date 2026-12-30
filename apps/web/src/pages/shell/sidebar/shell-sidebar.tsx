@@ -51,10 +51,9 @@ import type { SpaceQueries } from "../../../lib/query/query";
 import { useQueryUserId } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { switchOrganization, useOrganizations } from "../../../lib/spaces/organizations";
-import { useWorkspaceApps } from "../../../lib/use-lab";
 import { chatListReplacesSidebar } from "../../../secondfire-look/chats/replaces-sidebar"; // SECONDFIRE: look
 import { SpaceSearchResults } from "../../space/SpaceSearch";
-import { isWideAppRail, SIDEBAR_TOOLTIP_DELAY_MS, useAppRail } from "../app-rail";
+import { isWideAppRail, SIDEBAR_TOOLTIP_DELAY_MS, useAppRail, useRailApps } from "../app-rail";
 import type { ChatMenuState } from "../chat/chat-context-menu";
 import { CreateOrganizationDialog, InviteDialog } from "../organization-dialogs";
 import type { Panel } from "../right-panel-state";
@@ -189,7 +188,7 @@ export function ShellSidebar({
   const rail = useAppRail();
   const wideRail = isWideAppRail();
   const [onboardingVisible, setOnboardingVisible] = useState(true);
-  const workspaceApps = useWorkspaceApps();
+  const workspaceApps = useRailApps();
   const dragEdgeScroll = useDragEdgeScroll();
   const {
     query,

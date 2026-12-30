@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { BotAvatarSet } from "@secondfire/contracts";
 import { DEFAULT_BOT_AVATAR_COLOR } from "@secondfire/ui-web";

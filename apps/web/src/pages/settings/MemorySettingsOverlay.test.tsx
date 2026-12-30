@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { MemoryProviderDescriptor, SpaceMemoryConfig } from "@secondfire/contracts";
 import { flush } from "@secondfire/core/test-async";

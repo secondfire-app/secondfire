@@ -5,6 +5,7 @@ import { asSystem, createDb, runAsTenant } from "@secondfire/db";
 import type { Pool } from "pg";
 import { afterAll, describe, expect, it } from "vitest";
 import { PostgresRealtimeFanout } from "../../notifications/realtime.js";
+import { secretRefDigest } from "../../secrets/secret-changes.js"; // SECONDFIRE: tests
 import { fakeCleanupJobs } from "../../secrets/secret-cleanup.test-support.js";
 import { withSecretPersistence } from "../../secrets/secret-persistence.js";
 import { ComposedSecretStore } from "../../secrets/secret-store-factory.js";
@@ -401,7 +402,7 @@ describePostgres("MCP OAuth refresh (PostgreSQL contract)", () => {
       expect(
         JSON.parse(await secrets.load(row.ciphertext, row.id)).oauth.tokens.refresh_token,
       ).toBe("refresh-1");
-      expect(notified).toContain(row.ciphertext);
+      expect(notified).toContain(secretRefDigest(row.ciphertext)); // SECONDFIRE: tests
     }
   }, 30_000);
 });
