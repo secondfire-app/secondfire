@@ -5,6 +5,8 @@ import { toHast } from "mdast-util-to-hast";
 import remarkBreaks from "remark-breaks";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
+// SECONDFIRE: reversing-marks
+import { replaceMarkReferences } from "../secondfire-marks/references.js";
 import { chatGfm } from "../user-markdown/chat-gfm.js";
 
 const markdownParser = unified().use(remarkParse).use(chatGfm).use(remarkBreaks);
@@ -86,7 +88,12 @@ export function emailHtmlFromMarkdown(
   markdown: string,
   { redact, maxChars }: { redact: Redact; maxChars: number },
 ): { html: string; visibleText: string } | undefined {
-  const mdast = markdownParser.parse(markdown);
+  // The person confirmed the source: a mark written as a reference is sent as that text.
+  // SECONDFIRE: reversing-marks
+  const source = replaceMarkReferences(markdown, (ref) => `&amp;${ref.slice(1)}`, {
+    destinations: true,
+  });
+  const mdast = markdownParser.parse(source);
   markdownParser.runSync(mdast);
   const root = toHast(mdast) as Root;
   if (contentLength(root.children) > maxChars) return undefined;

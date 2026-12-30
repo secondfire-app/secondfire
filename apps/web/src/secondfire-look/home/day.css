@@ -22,7 +22,7 @@
     color: var(--look-text);
   }
 
-  .look-hours h2 > a {
+  :is(.look-hours, .look-side-day) h2 > a {
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -32,11 +32,11 @@
     border-radius: 8px;
   }
 
-  .look-hours h2 > a:hover {
+  :is(.look-hours, .look-side-day) h2 > a:hover {
     background: var(--look-sheen);
   }
 
-  .look-hours h2 svg {
+  :is(.look-hours, .look-side-day) h2 svg {
     width: 15px;
     height: 15px;
     color: var(--look-text-faint);
@@ -209,7 +209,7 @@
     padding: 0 8px 0 0;
   }
 
-  [data-kind="planned"] > .look-name:not([data-left]) {
+  [data-kind="planned"]:not([data-span]) > .look-name:not([data-left]) {
     padding-left: 25px;
   }
 
@@ -298,7 +298,9 @@
     grid-template-columns: 3.5rem minmax(0, 1fr);
   }
 
-  .look-schedule time {
+  .look-schedule .look-row time {
+    white-space: normal;
+    overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
   }
 }

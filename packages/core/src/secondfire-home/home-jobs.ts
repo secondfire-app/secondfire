@@ -4,7 +4,7 @@ import { inboundRoutineBlock } from "../routines/inbound-routine.js";
 import { activitySections } from "../runs/activity-sections.js";
 import { isRunWorking } from "../runs/run-state.js";
 import { chatSnoozed } from "../threads/chat-snooze.js";
-import { sameDay } from "./home-time.js";
+import { homeMidnight, sameDay } from "./home-time.js";
 
 export type BotRoutines = { botId: string; routines: readonly Routine[] };
 
@@ -134,7 +134,7 @@ export function homeStarts(
       ),
     )
     .sort((a, b) => a.at - b.at);
-  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const tomorrow = homeMidnight(now, 1);
   const late = starts.filter((start) => start.routine.scheduleDelayed);
   const due = starts.filter((start) => !start.routine.scheduleDelayed);
   return {
