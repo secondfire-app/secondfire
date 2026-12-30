@@ -46,6 +46,7 @@ import {
   UserPlus,
   UserRound,
 } from "lucide-react";
+import type { ReactNode } from "react"; // SECONDFIRE: look
 import { useLayoutEffect, useRef, useState } from "react";
 import { useSidebarUpdate } from "../../../components/DesktopUpdates";
 import { IconTooltip } from "../../../components/IconTooltip";
@@ -55,6 +56,7 @@ import { SkillsMenuItem } from "./skills-menu-item-secondfire"; // SECONDFIRE: g
 
 type Props = {
   mini?: boolean;
+  trigger?: { className: string; label: string; content: ReactNode }; // SECONDFIRE: look
   name: string;
   initials: string | null;
   image?: string | null;
@@ -107,6 +109,7 @@ const UPDATE_RING_CIRCUMFERENCE = 2 * Math.PI * UPDATE_RING_RADIUS;
 
 export function SidebarFooter({
   mini = false,
+  trigger, // SECONDFIRE: look
   name,
   initials,
   image,
@@ -175,15 +178,27 @@ export function SidebarFooter({
   return (
     <div
       data-testid="sidebar-footer"
-      className={`flex shrink-0 items-center bg-transparent ${mini ? "flex-col gap-2 px-1 py-2" : "gap-3 px-2.5 py-3"}`}
+      // SECONDFIRE: look
+      className={
+        trigger
+          ? "contents"
+          : `flex shrink-0 items-center bg-transparent ${mini ? "flex-col gap-2 px-1 py-2" : "gap-3 px-2.5 py-3"}`
+      }
     >
       <Popover open={open} onOpenChange={onOpenChange}>
         <PopoverTrigger
           data-testid="user-menu-trigger"
-          aria-label={t`Account menu for ${name}`}
-          className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-secondary bg-clip-padding text-body font-semibold text-secondary-foreground outline-none hover:ring-2 hover:ring-foreground/15 focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={trigger?.label ?? t`Account menu for ${name}`} // SECONDFIRE: look
+          // SECONDFIRE: look
+          className={
+            trigger?.className ??
+            "grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-secondary bg-clip-padding text-body font-semibold text-secondary-foreground outline-none hover:ring-2 hover:ring-foreground/15 focus-visible:ring-2 focus-visible:ring-ring"
+          }
         >
-          {image && failedImage !== image ? (
+          {/* SECONDFIRE: look */}
+          {trigger ? (
+            trigger.content
+          ) : image && failedImage !== image ? (
             <img
               src={image}
               alt=""
@@ -198,9 +213,9 @@ export function SidebarFooter({
         </PopoverTrigger>
         {open ? (
           <PopoverContent
-            side="top"
+            side={trigger ? "right" : "top"} // SECONDFIRE: look
             sideOffset={8}
-            align="start"
+            align={trigger ? "end" : "start"} // SECONDFIRE: look
             className="max-h-(--available-height) w-[295px] max-w-[calc(100vw-69px)] gap-0 overflow-y-auto p-1 *:shrink-0 data-closed:animate-none"
           >
             <AccountRow
@@ -219,7 +234,8 @@ export function SidebarFooter({
               onSwitch={onSwitchOrganization}
               onCreate={onCreateOrganization}
             />
-            {mini && onIntegrations ? ( // SECONDFIRE: web-alias-access
+            {/* SECONDFIRE: look */}
+            {(mini || trigger) && onIntegrations ? ( // SECONDFIRE: web-alias-access
               <Button
                 variant="ghost"
                 size="lg"
@@ -418,7 +434,8 @@ export function SidebarFooter({
           </PopoverContent>
         ) : null}
       </Popover>
-      {!mini && onIntegrations ? ( // SECONDFIRE: web-alias-access
+      {/* SECONDFIRE: look */}
+      {!mini && !trigger && onIntegrations ? ( // SECONDFIRE: web-alias-access
         <Button
           variant="secondary"
           ref={pillRef}

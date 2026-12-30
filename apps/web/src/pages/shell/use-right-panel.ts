@@ -189,7 +189,7 @@ export function useRightPanelRestore({
       return;
     writeRightPanelState(panelStorageKey, panel, editingRoutineId);
   }, [panelStorageKey, restoredPanelKey, panel, editingRoutineId]);
-  useRequestedBotPanel(inGroup ? undefined : activeId, rightPanel, searchParams); // SECONDFIRE: look
+  useRequestedBotPanel(panelTarget, rightPanel, searchParams, inGroup); // SECONDFIRE: look
 }
 
 export function chatSettingsOpener(

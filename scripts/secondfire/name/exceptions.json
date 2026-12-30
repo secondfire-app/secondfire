@@ -201,6 +201,7 @@
   "apps/cli/src/main.ts": "7 16a94481449354dd6becc2e3e6a0f0ac3b04ba35705a27fdb8469531cada72cd existing configuration or constant, persisted identifier or shared protocol",
   "apps/desktop/assets/installer.nsh": "3 843207ddec2f2311b701278df2f08c911a77a3986ffee75d5406ae7cce210258 lookup key or build-time brand substitution",
   "apps/desktop/e2e/local-stack.spec.ts": "27 4c95f3321078cb07d177e66b8078b49ad08802c5ca951ef059ccb037d587a4a4 existing client or data fixture",
+  "apps/desktop/e2e/secondfire-reader.spec.ts": "2 abf8c51273009a47ec4d04403fdc9b69f942dc0ea6111ba8a4e42e750fac5389 existing client or data fixture",
   "apps/desktop/e2e/setup.spec.ts": "30 b605534054dbae3e2df9c43c9778a8cda5436f84ea93e5a7d6f14069b3d90621 existing client or data fixture",
   "apps/desktop/e2e/smoke.spec.ts": "7 a7b77eee5a69181b0e357e065ad0c3fa98dc338c5dbfa83d882f1de5ea58f97b existing client or data fixture",
   "apps/desktop/e2e/window-drag.spec.ts": "2 a41811347fda66e7ca275262114b753a8ba45822116c60a60b8f43e988c02e22 existing client or data fixture",

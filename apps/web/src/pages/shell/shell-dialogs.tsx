@@ -74,7 +74,17 @@ export function useShellDialogs() {
   const [createBotOpen, setCreateBotOpen] = useState<boolean | { name: string }>(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   // SECONDFIRE: look
-  useDialogsOnScreen({ setCommandPaletteOpen, setCreateBotOpen, setNewSpaceOpen });
+  useDialogsOnScreen({
+    setCommandPaletteOpen,
+    setCreateBotOpen,
+    setNewSpaceOpen,
+    setClearTarget,
+    setDeleteTarget,
+    setDeleteGroupTarget,
+    setNewSectionTarget,
+    setRenameSectionTarget,
+    setDeleteSectionTarget,
+  });
   return {
     deleteTarget,
     setDeleteTarget,
