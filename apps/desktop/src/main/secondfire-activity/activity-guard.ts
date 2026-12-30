@@ -1,8 +1,11 @@
 /**
- * What takes the screen away from the person. Each ends only with its own event, but for a cover
- * that no event told of, which is asked of the system until it is gone.
+ * What takes the screen away from the person. Each ends with its own event, but for a cover the
+ * system tells of, or cannot rule out, which is asked of it until it is gone.
  */
 type Absence = "locked" | "asleep" | "elsewhere" | "covered";
+
+/** What the system answers when asked for the screen. */
+export type ScreenAnswer = "free" | "locked" | "unknown";
 
 type Held<Report> = {
   round: number | null;
@@ -12,6 +15,8 @@ type Held<Report> = {
 };
 
 const LOOK_AGAIN_MS = 1000;
+/** A press this soon after the screen went may have been made before. */
+const LATE_PRESS_MS = 2000;
 
 /**
  * The one place that decides whether anything of the person's may show outside the app's windows,
@@ -19,6 +24,10 @@ const LOOK_AGAIN_MS = 1000;
  *
  * The shutter is the Mac's: a locked or sleeping screen, or another user, closes everything for
  * every window. A page that does not report, as in the current look, shows again what it had.
+ * No event opens it by itself: a Mac can wake under its lock. The system has to say that the
+ * screen is free. Where it cannot tell, an unlock heard since the screen went is enough, and so is
+ * a press in one of the app's windows, which no one can make behind a lock. Without that last one
+ * an unlock that never came would keep everything empty for good.
  *
  * Under it, a page is held from the first time it begins to report, and shows only its last
  * report, whole or not at all. Every closing voids its round, so what was asked before is refused
@@ -29,13 +38,13 @@ const LOOK_AGAIN_MS = 1000;
  * `view` changes with every closing the owner goes through, so a click made before one is told.
  */
 export function createActivityGuard<Page extends object, Report extends { round: number }>({
-  covered,
+  screen,
   filled,
   changed,
   readAgain,
 }: {
-  /** Whether the system says the screen is covered, for what no event tells. */
-  covered: () => boolean;
+  /** What the system says of the screen now. */
+  screen: () => ScreenAnswer;
   /** What a held page has to show changed: to a report, or to nothing. */
   filled: (page: Page, report: Report | null) => void;
   /**
@@ -52,6 +61,9 @@ export function createActivityGuard<Page extends object, Report extends { round:
   let rounds = 0;
   let view = 0;
   let looking: NodeJS.Timeout | undefined;
+  /** Whether an unlock was heard since the screen last went, and when that was. */
+  let unlocked = false;
+  let wentAt = 0;
 
   function close(page: Page, round: number | null, leaving: Held<Report>["leaving"]) {
     pages.set(page, { round, report: null, leaving });
@@ -67,9 +79,10 @@ export function createActivityGuard<Page extends object, Report extends { round:
     for (const page of closing) if (!pages.get(page)?.leaving) readAgain(page);
   }
 
-  function leave(why: Absence) {
+  function shut(why: Absence) {
     const open = !away.size;
     away.add(why);
+    wentAt = performance.now();
     if (why === "covered") looking ??= setInterval(uncover, LOOK_AGAIN_MS);
     if (!open) return;
     view++;
@@ -78,27 +91,51 @@ export function createActivityGuard<Page extends object, Report extends { round:
   }
 
   /** What was read while the screen was away does not count either. */
-  function comeBack(why: Absence) {
-    away.delete(why);
-    if (away.has("covered") && !covered()) away.delete("covered");
-    if (!away.has("covered")) {
-      clearInterval(looking);
-      looking = undefined;
-    }
-    if (away.size) return;
+  function open() {
+    away.clear();
+    clearInterval(looking);
+    looking = undefined;
     view++;
     restart(pages.keys());
     changed(true);
   }
 
+  function leave(why: Absence) {
+    unlocked = false;
+    shut(why);
+  }
+
+  function isFree() {
+    const state = screen();
+    return state === "free" || (state === "unknown" && unlocked);
+  }
+
+  const onlyCovered = () => [...away].every((why) => why === "covered");
+
+  function comeBack(why: Absence) {
+    away.delete(why);
+    if (why === "locked") unlocked = true;
+    if (!onlyCovered()) return;
+    if (isFree()) return open();
+    shut("covered");
+    // The system may hear of the same unlock right after this.
+    if (unlocked) setImmediate(uncover);
+  }
+
   function uncover() {
-    if (away.has("covered") && !covered()) comeBack("covered");
+    if (away.size && onlyCovered() && isFree()) open();
+  }
+
+  /** The person pressed something in one of the app's windows. */
+  function pressed() {
+    if (!away.size || performance.now() - wentAt < LATE_PRESS_MS) return;
+    if (screen() !== "locked") open();
   }
 
   /** Whether the screen is there to show on, by what the system says at this moment. */
   function present() {
     if (away.size) uncover();
-    else if (covered()) leave("covered");
+    else if (screen() === "locked") leave("covered");
     return !away.size;
   }
 
@@ -162,11 +199,12 @@ export function createActivityGuard<Page extends object, Report extends { round:
       owner = page;
       view++;
       restart(pages.keys());
-      changed(pages.size > 0);
+      changed(true);
     },
     leave,
     comeBack,
     uncover,
+    pressed,
     present,
     isShut: () => away.size > 0,
     holds: (page: Page) => pages.has(page),

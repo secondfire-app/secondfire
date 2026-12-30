@@ -65,6 +65,8 @@ export function createMiniChat(options: Options) {
   let closings = 0;
   let readAfter = 0;
   const mayShow = () => !options.closed?.() && readAfter === closings;
+  /** Put away and not asked to show since, so whatever the panel still says is from before. */
+  let putAway = false;
 
   function bindAccount(
     userId: string,
@@ -156,7 +158,10 @@ export function createMiniChat(options: Options) {
     if (update.type === "thread" && retained)
       update = { ...update, retained, messages: update.messages.slice(retained) };
     const parsed = miniChatUpdate.safeParse(update);
-    if (parsed.success && panel.pipe.write(parsed.data)) return true;
+    if (parsed.success && panel.pipe.write(parsed.data)) {
+      if (update.type === "toggle" || update.type === "alert") putAway = false; // SECONDFIRE: look
+      return true;
+    }
     if (parsed.success || update.type !== "preview") fail();
     return false;
   }
@@ -285,6 +290,7 @@ export function createMiniChat(options: Options) {
     }
   }
   function receive(action: MiniChatAction) {
+    if (putAway || !mayShow()) return; // SECONDFIRE: look
     if (action.type === "tray") {
       options.coverTray(action.covered);
       if (!action.covered && action.nonce)
@@ -428,6 +434,9 @@ export function createMiniChat(options: Options) {
     hide(forget: boolean) {
       close();
       write({ type: "hide", session, forget });
+      putAway = true;
+      // The panel gives the icon back too, but what it says is no longer heard.
+      options.coverTray(false);
     },
     /** Lets the panel be used again, `anew` only once the roster has been read again. */
     resume(anew: boolean) {

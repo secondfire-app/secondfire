@@ -364,6 +364,15 @@ describe("with two windows", () => {
     expect(readable()).toEqual({ ...NOTHING, title: "9", dock: 9, menu: ["Bruno"] });
   });
 
+  it("closes the menu the app opened itself when the window changes, where none reports", async () => {
+    mac.chat.installed = true;
+    page.tellMenu("Marta", 4);
+    openMenu();
+    expect(readable().open).toEqual(["Marta"]);
+    await other.toFront();
+    expect(readable().open).toEqual([]);
+  });
+
   it("follows the strip's window once it comes to the front", async () => {
     reads(other, "Bruno");
     await other.toFront();

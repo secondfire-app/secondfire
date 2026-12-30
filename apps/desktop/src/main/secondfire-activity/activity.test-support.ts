@@ -213,8 +213,8 @@ export function appPage({ front = true } = {}) {
   } as never;
   if (front) desktop.mainWindow = win;
   const call = (name: string, value?: unknown) => mac.handlers.get(name)?.({ sender }, value);
-  const emit = (name: string, event?: unknown) => {
-    for (const listener of page.get(name) ?? []) listener(event);
+  const emit = (name: string, event?: unknown, value?: unknown) => {
+    for (const listener of page.get(name) ?? []) listener(event, value);
   };
   return {
     sender,
@@ -229,6 +229,8 @@ export function appPage({ front = true } = {}) {
     },
     /** The page is asked to load again, and the server has not answered yet. */
     reload: () => emit("did-start-navigation", { isMainFrame: true, isSameDocument: false }),
+    /** The person does something in the window. */
+    press: (type = "mouseDown") => emit("input-event", {}, { type }),
     depart: () => call("desktop.activity.depart"),
     cookie(name = "__Secure-better-auth.session_token", domain = "office.example.test") {
       for (const listener of cookies) listener({}, { name, domain });

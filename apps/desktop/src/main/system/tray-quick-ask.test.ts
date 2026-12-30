@@ -21,6 +21,7 @@ const native = vi.hoisted(() => ({
     setTitle: vi.fn(),
     setToolTip: vi.fn(),
     setContextMenu: vi.fn(),
+    closeContextMenu: vi.fn(), // SECONDFIRE: look
     destroy: vi.fn(),
   },
 }));
@@ -40,6 +41,7 @@ vi.mock("electron", () => ({
     setTitle = native.tray.setTitle;
     setToolTip = native.tray.setToolTip;
     setContextMenu = native.tray.setContextMenu;
+    closeContextMenu = native.tray.closeContextMenu; // SECONDFIRE: look
     destroy = native.tray.destroy;
   },
 }));

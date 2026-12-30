@@ -52,13 +52,18 @@ export function installDesktopActivity({
   /** Whether the menu was last built with a panel on the left button. */
   let panelInMenu = false;
   const followed = new WeakSet<WebContents>();
+  const pressable = new WeakSet<WebContents>();
   const windows = new WeakSet<BrowserWindow>();
   const images = new Map<string, Electron.NativeImage>();
 
   const popup = createMenuPopup({ tray, closed: changed });
   const guard = createActivityGuard<WebContents, DesktopReport>({
-    // True during a screen saver too, whose end no event tells.
-    covered: () => powerMonitor.getSystemIdleState(60) === "locked",
+    screen() {
+      const state = powerMonitor.getSystemIdleState(60);
+      // Also said during a screen saver, whose end no event tells.
+      if (state === "locked") return "locked";
+      return state === "active" || state === "idle" ? "free" : "unknown";
+    },
     filled(page, report) {
       if (!report) images.clear();
       // Back in the current look, its number counts again as any page's that does not report.
@@ -160,7 +165,16 @@ export function installDesktopActivity({
     if (desktop.quitting) return;
     const shown = page();
     guard.own(shown);
+    if (shown) hearPresses(shown);
     if (shown && guard.holds(shown)) followWindow(desktop.mainWindow!);
+  }
+
+  function hearPresses(shown: WebContents) {
+    if (pressable.has(shown)) return;
+    pressable.add(shown);
+    shown.on("input-event", (_event, { type }) => {
+      if (type === "mouseDown" || type === "rawKeyDown" || type === "keyDown") guard.pressed();
+    });
   }
 
   /** The strip changes screen with the window, and holds back what the window already shows. */

@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { desktop } from "../desktop-state.js";
 import { registerDesktopTrayQuickAsk } from "../system/tray-quick-ask.js";
 import {
@@ -19,8 +19,12 @@ vi.mock(
   "../mini-chat/install.js",
   async () => (await import("./activity.test-support.js")).miniChat,
 );
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setImmediate", "performance"] });
+});
 afterEach(() => {
   desktop.mainWindow = null;
+  vi.useRealTimers();
 });
 
 /**
@@ -33,6 +37,9 @@ type Reading = { round: number; begun: number; look: Look };
 
 let now: number;
 let away: Set<string>;
+/** Whether an unlock came since the screen last went, and when it went. */
+let unlocked: boolean;
+let wentAt: number;
 let front: number;
 let windows: ReturnType<typeof openWindow>[];
 /** A click made on a row that names a bot, and when. */
@@ -63,9 +70,28 @@ const closes = (win: Win) => {
   if (win.held) win.shows = null;
 };
 
+const onlyCovered = () => [...away].every((why) => why === "covered");
+const isFree = () => mac.idle === "active" || (mac.idle === "unknown" && unlocked);
+function goes(why: string) {
+  unlocked = false;
+  wentAt = performance.now();
+  away.add(why);
+  everyWindow(closes);
+}
+function comes() {
+  away.clear();
+  everyWindow(closes);
+}
+/** Anything a page says makes the Mac app ask the system for the screen. */
+function asksForTheScreen() {
+  if (!away.size && mac.idle === "locked") goes("covered");
+  else if (away.size && onlyCovered() && isFree()) comes();
+}
+
 /** The page in this window begins to read, as its look has it. */
 function begin(win: Win) {
   if (win.look === "current" && !win.held) return;
+  asksForTheScreen();
   win.held = true;
   closes(win);
   const round = win.look === "new" ? win.page.begin() : win.page.leave()!;
@@ -89,6 +115,7 @@ function answer(win: Win, index: number) {
   const [found] = win.readings.splice(index, 1);
   if (!found) return;
   const { round, begun, look } = found;
+  asksForTheScreen();
   const report = reportOf(round, `${win.name}-${begun}`, begun, begun);
   if (!win.page.report(look === "new" ? report : { ...report, activity: null })) return;
   win.shows = { at: begun, look };
@@ -99,14 +126,26 @@ const everyWindow = (happens: (win: Win) => void) => {
   for (const win of windows) happens(win);
 };
 const leave = (event: string, why: string) => () => {
-  away.add(why);
-  everyWindow(closes);
+  goes(why);
   power(event);
 };
 const back = (event: string, why: string) => () => {
   away.delete(why);
-  if (!away.size) everyWindow(closes);
+  if (why === "locked") unlocked = true;
+  if (onlyCovered()) {
+    if (isFree()) comes();
+    else {
+      wentAt = performance.now();
+      away.add("covered");
+    }
+  }
   power(event);
+};
+/** The system's answer changes, and time enough goes by for it to be asked again. */
+const says = (state: string) => () => {
+  mac.idle = state;
+  if (away.has("covered") && onlyCovered() && isFree()) comes();
+  vi.advanceTimersByTime(1000);
 };
 
 const ofTheMac: Record<string, () => unknown> = {
@@ -116,6 +155,13 @@ const ofTheMac: Record<string, () => unknown> = {
   wake: back("resume", "asleep"),
   "other user": leave("user-did-resign-active", "elsewhere"),
   "this user": back("user-did-become-active", "elsewhere"),
+  "the system says free": says("active"),
+  "the system says locked": says("locked"),
+  "the system says nothing": says("unknown"),
+  "a press in the window": () => {
+    if (away.size && performance.now() - wentAt >= 2000 && mac.idle !== "locked") comes();
+    windows[front]!.page.press();
+  },
   "other window": async () => {
     front = 1 - front;
     everyWindow(closes);
@@ -214,6 +260,7 @@ const ofAPage: Record<string, (win: Win) => void> = {
     begin(win);
   },
   "its own list": (win) => {
+    asksForTheScreen();
     const at = ++now;
     win.page.tellMenu(`${win.name}-${at}`, at);
     if (!win.held) win.shows = { at, look: "current" };
@@ -228,8 +275,11 @@ const names = Object.keys(steps);
 
 async function start(looks: [Look, Look]) {
   resetMac();
+  vi.clearAllTimers();
   now = 0;
   away = new Set();
+  unlocked = false;
+  wentAt = 0;
   front = 0;
   queued = null;
   windows = [openWindow(0, looks[0]), openWindow(1, looks[1])];
@@ -284,7 +334,7 @@ async function follow(order: string[]) {
 /** All is well again: whoever was away is back, the pages load and the server answers. */
 async function recover(order: string[]) {
   const at = `${order.join(", ")}, and all is well again`;
-  await follow(["unlock", "wake", "this user"]);
+  await follow(["the system says free", "unlock", "wake", "this user"]);
   for (const win of windows) {
     if (win.leaving) ofAPage["another document"]!(win);
     ofAPage["after the outage"]!(win);
