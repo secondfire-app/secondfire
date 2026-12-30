@@ -20,6 +20,7 @@ import {
 import { chatQueueErrorText } from "./secondfire/chat-send-queue.js";
 // SECONDFIRE: bot-computer-defaults
 import { computerChoiceErrorText } from "./secondfire/computer-defaults.js";
+import { dashboardRefusalText } from "./secondfire/dashboard-refusals.js"; // SECONDFIRE: translations
 import { dataLevelErrorText } from "./secondfire/data-levels.js"; // SECONDFIRE: data-levels
 import { modelSignInErrorText } from "./secondfire/model-sign-in.js"; // SECONDFIRE: chatgpt-app-access
 import { speechRetirementError } from "./secondfire/openai-retirement.js"; // SECONDFIRE: local-voice
@@ -56,6 +57,7 @@ export function errorText(error: unknown, fallback = t`Something went wrong. Try
     // SECONDFIRE: bot-computer-defaults
     computerChoiceErrorText(error) ??
     chatQueueErrorText(error) ?? // SECONDFIRE: chat-send-queue
+    dashboardRefusalText(message) ?? // SECONDFIRE: translations
     dataLevelErrorText(error) ?? // SECONDFIRE: data-levels
     modelSignInErrorText(message) ?? // SECONDFIRE: chatgpt-app-access
     pilotErrorText(error) ?? // SECONDFIRE: freefall-engine

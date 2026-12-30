@@ -4994,6 +4994,14 @@
       "message": "Could not dismiss this card",
       "translation": "Impossibile ignorare questa scheda"
     },
+    "dU9SK8": {
+      "message": "This card is no longer available.",
+      "translation": "Questa scheda non è più disponibile."
+    },
+    "QyNV9m": {
+      "message": "Only the person who started this work can dismiss this card.",
+      "translation": "Solo chi ha avviato questo lavoro può ignorare questa scheda."
+    },
     "BZ7F26": {
       "message": "Fullscreen {name}",
       "translation": "{name} a schermo intero"

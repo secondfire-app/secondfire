@@ -9,7 +9,12 @@ import type {
   DashboardListOutput,
   MessageBlock,
 } from "@secondfire/contracts";
-import { DASHBOARD_CARD_KINDS, GROUP_MEMBER_MIN } from "@secondfire/contracts";
+import {
+  DASHBOARD_CARD_GONE_ERROR,
+  DASHBOARD_CARD_KINDS,
+  DASHBOARD_CARD_NOT_YOURS_ERROR,
+  GROUP_MEMBER_MIN,
+} from "@secondfire/contracts"; // SECONDFIRE: translations
 import {
   ClientError,
   canTransitionInteractiveCard,
@@ -406,13 +411,13 @@ export async function dismissDashboardCard(
       (message.thread.group?.members.length ?? 0) < GROUP_MEMBER_MIN) ||
     !canReadThreadBlocks(message.blocks, actor.userId)
   ) {
-    throw new ClientError("NOT_FOUND", "Card not found.");
+    throw new ClientError("NOT_FOUND", DASHBOARD_CARD_GONE_ERROR); // SECONDFIRE: translations
   }
 
   const blocks = storedMessageBlocks(message);
   const block = blocks[input.blockIndex];
   if (!block || !isDashboardCardKind(block.kind)) {
-    throw new ClientError("NOT_FOUND", "Card not found.");
+    throw new ClientError("NOT_FOUND", DASHBOARD_CARD_GONE_ERROR); // SECONDFIRE: translations
   }
 
   const run = message.runId
@@ -427,10 +432,7 @@ export async function dismissDashboardCard(
     !ownsRun &&
     (block.kind === "ask" || block.kind === "tool_question" || block.kind === "mcp_approval")
   ) {
-    throw new ClientError(
-      "FORBIDDEN",
-      "Only the person who started this run can dismiss this card.",
-    );
+    throw new ClientError("FORBIDDEN", DASHBOARD_CARD_NOT_YOURS_ERROR); // SECONDFIRE: translations
   }
 
   const state = resolveInteractiveCardState(block, {
@@ -491,10 +493,7 @@ export async function dismissDashboardCard(
         lockedBlock.kind === "tool_question" ||
         lockedBlock.kind === "mcp_approval")
     ) {
-      throw new ClientError(
-        "FORBIDDEN",
-        "Only the person who started this run can dismiss this card.",
-      );
+      throw new ClientError("FORBIDDEN", DASHBOARD_CARD_NOT_YOURS_ERROR); // SECONDFIRE: translations
     }
 
     const currentState = resolveInteractiveCardState(lockedBlock, {
