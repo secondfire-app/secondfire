@@ -5,6 +5,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { NavigateFunction } from "react-router-dom";
 import { hasOpenDialog } from "../../lib/platform/has-open-dialog";
+import { runChatListShortcut } from "../../secondfire-look/chats/replaces-sidebar"; // SECONDFIRE: look
 import type { Panel } from "./right-panel-state";
 import type { ShellOverlay } from "./shell-overlay-url";
 import { cycleBotId, findPanelAction, useShellShortcuts } from "./shell-shortcuts";
@@ -126,6 +127,7 @@ export function useShellShortcutActions({
       }
       // The full-screen computer covers the sidebar and takes the keyboard.
       if (computerOpen) return false;
+      if (runChatListShortcut(shortcut.type)) return true; // SECONDFIRE: look
       if (shortcut.type === "toggle-sidebar") {
         if (isMobileSidebar) setMobileSidebarOpen((open) => !open);
         else setSidebarCollapsed(!sidebarCollapsed);
