@@ -1,5 +1,5 @@
 import type { ConnectorTool } from "@secondfire/adapter-kit";
-import type { Actor, MessageBlock } from "@secondfire/contracts";
+import type { Actor, HomeMailRevision, MessageBlock } from "@secondfire/contracts";
 import { CATALOG_APPROVAL_TOOL } from "@secondfire/contracts";
 import {
   ClientError,
@@ -20,7 +20,9 @@ import {
   catalogApprovalInnerArgs,
   catalogIdForRoute,
 } from "../approvals/approval-effect.js";
+import { mcpAccount } from "../integrations/secondfire-connected-source.js";
 import type { RunContext } from "../runs/assembly/run-context.js";
+import { fingerprintOf } from "../runs/tools/freefall/confirmed/fingerprint.js";
 import { isGmail, messagesFor } from "./secondfire-gmail.js";
 
 type Args = Record<string, unknown>;
@@ -46,7 +48,27 @@ function savedSend(request: unknown) {
   const args = catalog
     ? catalogApprovalInnerArgs(catalog)
     : boundDirectApprovalDetails(request, CATALOG_APPROVAL_TOOL)?.args;
-  if (args) return { route, args };
+  if (!args) return;
+  const original = "homeOriginal" in route ? route.homeOriginal : undefined;
+  if (
+    original !== undefined &&
+    (!isRecord(original) ||
+      typeof original.subject !== "string" ||
+      typeof original.body !== "string" ||
+      !headers(original.to))
+  )
+    return;
+  return { route, args, original };
+}
+
+/** The saved turn can still contain the original text. Restore only a correction made on the
+ * server, for precisely that turn. A different tool argument, including a file, still retires it. */
+function matchesTurn(saved: NonNullable<ReturnType<typeof savedSend>>, turn: Args) {
+  const value = stableJsonValue(turn);
+  if (stableJsonValue(saved.args) === value) return true;
+  if (!saved.original) return false;
+  const { to, subject, body } = saved.original;
+  return stableJsonValue({ ...saved.args, to, subject, body }) === value;
 }
 
 // Other connectors restore the old arguments on replay. A changed Gmail message needs a new card.
@@ -64,12 +86,7 @@ export async function retireChangedSend(
   if (!next || !key || (!catalog && next !== name)) return;
   const current = catalog ? args.arguments : args;
   const sameTarget = !catalog || args.id === catalogIdForRoute(previous.route);
-  if (
-    sameTarget &&
-    isRecord(current) &&
-    stableJsonValue(previous.args) === stableJsonValue(current)
-  )
-    return;
+  if (sameTarget && isRecord(current) && matchesTurn(previous, current)) return;
   const { claimEffect, completeEffect } = await import("../runs/lifecycle/run-effects.js");
   const row = await ctx.deps.prisma.externalEffect.findUnique({ where: { idempotencyKey: key } });
   if (
@@ -167,6 +184,67 @@ function mailFields(args: Args, m: Awaited<ReturnType<typeof messagesFor>>) {
     reply: Boolean(replyThreadId || replyToMessageId),
     html: Boolean(htmlBody),
   };
+}
+
+/** Only fields the owner can correct. Never accept a tool, route or attachment from the client. */
+export function correctMail(
+  request: unknown,
+  { subject, body, address }: Pick<HomeMailRevision, "subject" | "body" | "address">,
+  messages: Awaited<ReturnType<typeof messagesFor>>,
+) {
+  const next = structuredClone(request);
+  const saved = savedSend(next);
+  if (!saved || !subject.trim() || !body.trim() || /\p{Bidi_Control}/u.test(subject + body)) return;
+  const { args, route, original } = saved;
+  const before = mailFields(args, messages);
+  if (
+    !before ||
+    before.html ||
+    before.reply ||
+    before.cc ||
+    before.bcc ||
+    !before.to ||
+    (address && before.attachments.length > 0)
+  )
+    return;
+  if (subject === before.subject && body === before.body && (!address || address === before.to))
+    return;
+  if (!original)
+    Object.assign(route, {
+      homeOriginal: { to: args.to, subject: args.subject, body: args.body },
+    });
+  if (address) args.to = Array.isArray(args.to) ? [address] : address;
+  args.subject = subject;
+  args.body = body;
+  const after = mailFields(args, messages);
+  if (after) return { request: next, detail: after.detail, before: before.detail };
+}
+
+/** The fingerprint of a saved send, as its card keeps it and as the call that leaves has it. */
+export function mailFingerprint(request: unknown) {
+  const saved = savedSend(request);
+  if (!saved) return;
+  const { route, args } = saved;
+  const { resourceId, resourceRevision, toolName } = route;
+  return fingerprintOf({ action: toolName, args, ref: mcpAccount(resourceId, resourceRevision) });
+}
+
+/** Flattening an address array into its display string must not hide another recipient. */
+export function singleMailbox(request: unknown) {
+  const saved = savedSend(request);
+  if (!saved) return false;
+  const { to, cc, bcc } = saved.args;
+  const empty = (field: unknown) =>
+    field === undefined || field === "" || (Array.isArray(field) && field.length === 0);
+  return (!Array.isArray(to) || to.length === 1) && empty(cc) && empty(bcc);
+}
+
+export function originalMail(request: unknown) {
+  const original = savedSend(request)?.original;
+  if (!original) return;
+  const { to, subject, body } = original;
+  if (typeof subject === "string" && typeof body === "string")
+    return { to: headers(to)!, subject, body };
 }
 
 /** An exact replay-only send. Refuse a different account, revision, or displayed proposal. */

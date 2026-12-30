@@ -1,7 +1,5 @@
-import { createHash } from "node:crypto";
 import type { ConnectorCall } from "@secondfire/adapter-kit";
 import type { OutgoingDraft } from "@secondfire/contracts";
-import { stableJsonValue } from "@secondfire/core/node/approval-effect-key";
 import { bestEffort } from "@secondfire/logging";
 import type { ApprovalCardOptions } from "../../../../approvals/approval-ask.js";
 import type { RunContext } from "../../../assembly/run-context.js";
@@ -14,6 +12,7 @@ import type { Draft } from "../outgoing-mail.js";
 import { shownEmail } from "../outgoing-mail.js";
 import type { OutgoingFile } from "./attachments.js";
 import { carriedFiles, computerFiles, listed } from "./attachments.js";
+import { fingerprintOf } from "./fingerprint.js";
 
 type Fields = Record<string, unknown>;
 
@@ -112,11 +111,16 @@ export async function lookAt(
       : { lines: {} };
   if ("problem" in email) return email;
   const attached = listed([...files, ...carried]);
-  const decides = [action, fixed(own, editable), used.ref ?? null, email.seen ?? null, files];
   return {
     account: used.name,
     lines: { ...(attached ? { attached_files: attached } : {}), ...email.lines },
-    fingerprint: createHash("sha256").update(stableJsonValue(decides)).digest("hex"),
+    fingerprint: fingerprintOf({
+      action,
+      args: fixed(own, editable),
+      ref: used.ref,
+      seen: email.seen,
+      files,
+    }),
     holds: email.holds,
   };
 }

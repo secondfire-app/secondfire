@@ -45,10 +45,36 @@ const SendInput = Target.extend({
 export type HomeSendInput = z.infer<typeof SendInput>;
 export const homeSend = oc.input(SendInput).output(Receipt.nullable());
 
+const Revision = Target.extend({
+  version,
+  /** A file stays bound to its original recipient. */
+  address: z.email().max(254).optional(),
+  subject: z
+    .string()
+    .min(1)
+    .max(500)
+    .regex(/^[^\r\n]+$/)
+    .refine((value) => !value.includes("\0")),
+  body: z
+    .string()
+    .min(1)
+    .max(20_000)
+    .refine((value) => !value.includes("\0")),
+}).strict();
+export type HomeMailRevision = z.infer<typeof Revision>;
+export const reviseHomeMail = oc.input(Revision).output(Target.nullable());
+
 const Mail = z.object({
   account: z.string().optional(),
   deadline: IsoDate.optional(),
-  review: z.object({ version, held: Receipt.optional() }).optional(),
+  review: z
+    .object({
+      version,
+      held: Receipt.optional(),
+      editable: z.literal(true).optional(),
+      original: z.object({ to: z.string(), subject: z.string(), body: z.string() }).optional(),
+    })
+    .optional(),
   to: z.string(),
   cc: z.string(),
   bcc: z.string(),
@@ -60,5 +86,5 @@ const Mail = z.object({
 });
 export type HomeMail = z.infer<typeof Mail>;
 
-/** Read-only. This preview never becomes an editable draft or an answer to a card. */
+/** This read cannot authorize or change a proposal. */
 export const homeMail = oc.input(Request).output(Mail.nullable());

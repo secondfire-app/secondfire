@@ -2292,6 +2292,11 @@
       "message": "Until {end}",
       "context": "appointment ending on a later day",
       "translation": "Until {end}"
+    },
+    "NlbcGK": {
+      "message": "Draft updated. Review the new request.",
+      "context": "replaces a superseded email confirmation",
+      "translation": "Draft updated. Review the new request."
     }
   },
   "es": {
@@ -7642,6 +7647,11 @@
       "message": "Until {end}",
       "context": "appointment ending on a later day",
       "translation": "Fino a {end}"
+    },
+    "NlbcGK": {
+      "message": "Draft updated. Review the new request.",
+      "context": "replaces a superseded email confirmation",
+      "translation": "Bozza modificata. Controlla la nuova richiesta."
     }
   },
   "ja": {

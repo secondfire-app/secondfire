@@ -5,6 +5,8 @@ import { mcpToolFields } from "../../integrations/mcp-tool-metadata.js";
 import { mcpPermissionTools } from "../../mcp/mcp-tool-permissions.js";
 import { McpSession } from "../../mcp/mcp-transport.js";
 import { callRemoteMcpTool } from "../../mcp/remote-mcp.js";
+import { messagesFor } from "../../mcp/secondfire-gmail.js";
+import { checkSend, correctMail } from "../../mcp/secondfire-gmail-send.js";
 
 type GmailFixture = (options: {
   name: string;
@@ -20,7 +22,7 @@ type GmailFixture = (options: {
 }) => {
   setCalls(calls: { name?: string; args: Record<string, unknown>; executionId: string }[]): void;
   run(): Promise<void>;
-  effects: { status: string }[];
+  effects: { status: string; request: unknown }[];
   execute: { mock: { calls: [ConnectorCall][] } };
   pauseRunForInput: { mock: { calls: unknown[] } };
   results: unknown[];
@@ -161,6 +163,51 @@ export function gmailSendTests(fixture: GmailFixture) {
         } finally {
           await session.close();
         }
+      },
+    );
+
+    it.each([false, true])(
+      "replays the corrected email, never the older turn (catalog %s)",
+      async (catalog) => {
+        const first = {
+          to: ["one@example.test"],
+          subject: "Plan",
+          body: "Monday",
+          attachments: args.attachments,
+        };
+        const f = fixture({
+          name,
+          fields,
+          route,
+          skipApprovals: true,
+          catalogPrefix: catalog ? "connectors" : undefined,
+        });
+        f.setCalls([
+          {
+            executionId: "earlier",
+            ...(catalog
+              ? {
+                  name: "connectors_execute_tool",
+                  args: { id: "mail:send_message", arguments: first },
+                }
+              : { args: first }),
+          },
+        ]);
+        await f.run();
+        const effect = f.effects[0]!;
+        const changes = { subject: "Review", body: "Tuesday" };
+        const saved = correctMail(effect.request, changes, await messagesFor());
+        expect(saved).toBeDefined();
+        effect.request = saved!.request;
+        effect.status = "approved";
+        await f.run();
+        expect(f.execute).toHaveBeenCalledOnce();
+        const call = f.execute.mock.calls[0]![0];
+        expect(call.args).toEqual({ ...first, ...changes });
+        const origin = new URL(endpoint).origin;
+        expect(checkSend(origin, "send_message", first)).toBeUndefined();
+        expect(checkSend(origin, "send_message", call.args)).toEqual({ ...first, ...changes });
+        expect(checkSend(origin, "send_message", call.args)).toBeUndefined();
       },
     );
 

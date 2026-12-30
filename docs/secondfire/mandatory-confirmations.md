@@ -96,6 +96,7 @@ A connector that uploads files asks for the same check once more, before the fir
 
 - **A group leaves one action at a time**, each with its own check. The next one leaves only when the one before succeeded for sure, as below. What already left stays sent.
 - **A draft on a card stays as it is.** While its card waits or its send runs, a bot's connected tools cannot change, send or delete that draft, nor delete its conversation. They can read it. This compares the codes in the arguments and the account, for the cards of the same person in the same Space. The same code in another account of the same connector is another draft. An account that is unknown, or behind another connector, counts as the same mailbox. The person, or another program, can still change it in the app: then nothing is sent.
+- **An email corrected in Home** gets a new fingerprint, from the corrected text, when the correction is saved. It is saved only while everything else is what the first card showed.
 - **An editable card** compares the fields the person can edit with the answer they gave, and everything else with the fingerprint.
 
 ### How far a group got
