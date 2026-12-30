@@ -266,6 +266,74 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
         readCompanyTotals(prisma, actor, { cursor, timezone: "Europe/Rome" }, now),
       );
 
+    const preview = (actor: Actor) =>
+      runAsTenant(actor, () =>
+        readCompanyTotals(prisma, actor, { preview: true, timezone: "Europe/Rome" }, now),
+      );
+
+    it("reads a bounded set of visible jobs only when Home opens the company", async () => {
+      const orders = await space("Orders");
+      const source = await bot(orders);
+      const work = { ...source, userId: owner.userId, trigger: "user", prompt: "Check orders" };
+      const starts = new Date(now.getTime() - 70_000);
+      await system.run.createMany({
+        data: [
+          ...Array.from({ length: 11 }, (_, i) => ({
+            ...work,
+            status: "completed",
+            completedAt: new Date(now.getTime() - i * 60_000),
+          })),
+          { ...work, trigger: "helper", status: "completed", completedAt: now },
+          { ...work, status: "running", startedAt: starts },
+        ],
+      });
+      const base = (await counts(owner))!.spaces.find((s) => s.spaceId === orders.spaceId)!;
+      expect(base).toMatchObject({ today: 11, working: 1 });
+      expect(base).not.toHaveProperty("preview");
+      const selected = (await preview(owner))!.spaces.find((s) => s.spaceId === orders.spaceId)!;
+      expect(selected).toMatchObject(base);
+      expect(selected.preview?.working).toEqual([
+        {
+          botId: source.botId,
+          threadId: source.threadId,
+          groupId: null,
+          startedAt: starts.toISOString(),
+          computer: false,
+          label: "Check orders",
+        },
+      ]);
+      const rows = selected.preview!.finished;
+      expect(rows).toHaveLength(8);
+      expect(rows[0]?.completedAt).toBe(now.toISOString());
+      expect(rows.at(-1)?.completedAt).toBe(new Date(now.getTime() - 7 * 60_000).toISOString());
+      expect(rows.every((row) => row.botId === source.botId && !row.label)).toBe(true);
+    });
+
+    it("never exports a private activity or result to a member who cannot see the bot", async () => {
+      const orders = await space("Orders");
+      await addMember(colleague, owner.spaceId, orders.spaceId);
+      const source = await bot(orders);
+      await system.bot.update({ where: { id: source.botId }, data: { access: "selected" } });
+      const work = { ...source, userId: owner.userId, trigger: "user", prompt: "Deliver samples" };
+      await system.run.createMany({
+        data: [
+          { ...work, status: "completed", completedAt: now },
+          { ...work, status: "running", startedAt: now },
+        ],
+      });
+      const everyone = await preview(owner);
+      expect(
+        everyone?.spaces.find((s) => s.spaceId === orders.spaceId)?.preview?.finished,
+      ).toHaveLength(1);
+      const peer = await preview({ ...colleague, spaceId: orders.spaceId });
+      expect(peer?.spaces.find((s) => s.spaceId === orders.spaceId)?.preview).toEqual({
+        working: [],
+        finished: [],
+      });
+      expect(JSON.stringify(peer)).not.toContain(source.threadId);
+      expect(JSON.stringify(peer)).not.toContain(work.prompt);
+    });
+
     it("counts people once and shows the same local day, jobs and automations in every Space", async () => {
       const orders = await space("Orders");
       await addMember(colleague, owner.spaceId, orders.spaceId);
@@ -318,6 +386,9 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       expect((await counts(owner))?.spaces.find((s) => s.spaceId === orders.spaceId)?.working).toBe(
         0,
       );
+      expect(
+        (await preview(owner))?.spaces.find((s) => s.spaceId === orders.spaceId)?.preview?.working,
+      ).toEqual([]);
     });
 
     it("keeps a private bot and its results out of a colleague’s totals", async () => {
@@ -375,6 +446,7 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       };
       expect(await runWithWebAliasAccess(config, () => all(owner))).toEqual([]);
       expect(await runWithWebAliasAccess(config, () => counts(owner))).toBeNull();
+      expect(await runWithWebAliasAccess(config, () => preview(owner))).toBeNull();
     });
   },
 );

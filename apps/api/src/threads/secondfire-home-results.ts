@@ -22,8 +22,6 @@ export function homeResultsRoute({ authed, deps }: RouterContext) {
   );
 }
 
-const pageSize = 50;
-
 // Older, already unlinked timers have no reliable audience. Never infer one from the run owner.
 const automated = Prisma.sql`(r."routineId" IS NOT NULL OR r."homeRoutineAudience" IS NOT NULL)`;
 
@@ -209,6 +207,7 @@ export async function readHomeResults(
   actor: Actor,
   input: HomeResultsQuery,
   now = new Date(),
+  pageSize = 50,
 ): Promise<HomeResults | null> {
   if (!isSecondfirePilot()) return null;
   const range = weeks(now, input.timezone);

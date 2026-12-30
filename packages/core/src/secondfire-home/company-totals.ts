@@ -1,6 +1,6 @@
 import type { CompanyTotalsPage, CompanyTotalsQuery, SpaceTotals } from "@secondfire/contracts";
 
-type CompanyActivity = Omit<SpaceTotals, "spaceId" | "name"> & {
+type CompanyActivity = Omit<SpaceTotals, "spaceId" | "name" | "preview"> & {
   day: string;
   spaces: SpaceTotals[];
 };
