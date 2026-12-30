@@ -12,7 +12,7 @@ import { isPageCardMessage } from "@secondfire/core/message-quote";
 import type { PrismaClient } from "@secondfire/db";
 import { storedMessageBlocks, storedReplyQuotes } from "@secondfire/db";
 import { replyTargetNote } from "../../runtime/context/history-replay.prompt.js";
-import { stepsWithoutPilotWords } from "../tools/freefall/pilot-result.js"; // SECONDFIRE: freefall-engine
+import { stepsWithoutPilotWords } from "../tools/freefall/saved-results/pilot-result.js"; // SECONDFIRE: freefall-engine
 
 type QuotedMessage = {
   id: string;

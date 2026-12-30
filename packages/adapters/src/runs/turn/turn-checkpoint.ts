@@ -11,7 +11,7 @@ import {
 } from "../../runtime/context/tool-result-recovery.prompt.js";
 import { READ_TOOL_RESULT } from "../../runtime/context/tool-result-recovery.tool-definition.js";
 import { withoutThinkingFrom } from "../../runtime/thinking-signatures.js";
-import { withoutPilotWords } from "../tools/freefall/pilot-result.js"; // SECONDFIRE: freefall-engine
+import { withoutPilotWords } from "../tools/freefall/saved-results/pilot-result.js"; // SECONDFIRE: freefall-engine
 import { isAnsweredOnResumeCall } from "./answered-on-resume.js";
 
 export interface TurnModelSelection {

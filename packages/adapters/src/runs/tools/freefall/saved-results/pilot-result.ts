@@ -1,7 +1,7 @@
 import type { Message } from "@earendil-works/pi-ai";
 import type { AgentRunRequest } from "@secondfire/adapter-kit";
 import { isRecord } from "@secondfire/core";
-import { USE_TOOL } from "../../../tools/bridge-tool-names.js";
+import { USE_TOOL } from "../../../../tools/bridge-tool-names.js";
 
 const PILOT_WORK = "pilot_work";
 type Segment = NonNullable<AgentRunRequest["history"][number]["segments"]>[number];

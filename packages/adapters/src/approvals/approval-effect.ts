@@ -4,7 +4,7 @@ import { FLEET_WRITE_TOOL_NAMES, renamedBuiltinToolName } from "@secondfire/cont
 import { APPROVED_ACTION_NOT_RUN_ERROR } from "@secondfire/core";
 import { APPROVAL_EXPIRED_RESULT } from "@secondfire/db";
 import { argumentGiven } from "../bots/update-bot-patch.js";
-import { savedPilotResult } from "../runs/tools/freefall/pilot-result.js"; // SECONDFIRE: freefall-engine
+import { savedPilotResult } from "../runs/tools/freefall/saved-results/pilot-result.js"; // SECONDFIRE: freefall-engine
 
 export type ApprovalPausedToolResult = AgentToolExecutionResult & { terminate: true };
 
