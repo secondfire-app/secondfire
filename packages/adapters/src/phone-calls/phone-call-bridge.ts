@@ -574,7 +574,7 @@ export class PhoneCallBridge {
           ) {
             callback?.agentAudio(); // SECONDFIRE: phone-callbacks
             send(codec.audio(streamId, event.payload));
-            watch.agent(event.payload); // SECONDFIRE: phone-agent-voices
+            watch.agent(event.payload, event.itemId); // SECONDFIRE: phone-agent-voices
             sentAudio.add(event.itemId);
           } else droppedAudio.add(event.itemId);
           return;
@@ -661,7 +661,8 @@ export class PhoneCallBridge {
       const reply = (output: string, respond: boolean) => answerTool(toolCallId, output, respond); // SECONDFIRE: tool-calls-once
       // SECONDFIRE: phone-callbacks
       if (callback?.tools.some((tool) => tool.name === name)) {
-        const result = await callback.handle(name, args, clearPlayback);
+        const typed = agent ? callback.typed(args) : args; // SECONDFIRE: phone-agent-voices
+        const result = await callback.handle(name, typed, clearPlayback);
         if (result && !done.signal.aborted)
           reply(callback.response(result), result !== "stale" && !muted());
         return;
@@ -674,6 +675,7 @@ export class PhoneCallBridge {
             reply(CALL_AGENT_TOOL_REPLIES.badKeys, true);
             return;
           }
+          await watch.forget(); // SECONDFIRE: phone-agent-voices
           send(codec.keys(streamId, digits));
           await record({ speaker: "note", text: "Used the keypad", atMs: atMs() });
           reply(CALL_AGENT_TOOL_REPLIES.pressed, false);
@@ -688,6 +690,7 @@ export class PhoneCallBridge {
           }
           const change = statusWrite.then(async () => {
             try {
+              if (!hold) await watch.forget(); // SECONDFIRE: phone-agent-voices
               if (!(await service.setStatus(call, hold ? "on_hold" : "connected", lease))) {
                 // Our own hangup intent rejects queued changes while the goodbye plays.
                 if (lifecycle.phase === "live") stop();
@@ -704,6 +707,7 @@ export class PhoneCallBridge {
             } finally {
               if (hold) pendingHolds--;
             }
+            if (!hold && !muted()) session?.introduce?.(); // SECONDFIRE: phone-agent-voices
             if (!done.signal.aborted)
               reply(
                 hold ? CALL_AGENT_TOOL_REPLIES.onHold : CALL_AGENT_TOOL_REPLIES.personAnswered,
@@ -758,31 +762,29 @@ export class PhoneCallBridge {
     const opening = new AbortController();
     const cancelOpen = () => opening.abort();
     done.signal.addEventListener("abort", cancelOpen, { once: true });
-    let agent: PhoneAgentSession | undefined; // SECONDFIRE: phone-agent-voices
+    // SECONDFIRE: phone-agent-voices
+    let agent: PhoneAgentSession | undefined;
+    const briefing = {
+      userName,
+      toLabel: call.toLabel,
+      goal: call.goal,
+      facts: readPhoneCallFacts(call),
+      language: call.language ?? undefined,
+      callback: callback?.instructions, // SECONDFIRE: phone-callbacks
+    };
     try {
       // SECONDFIRE: phone-agent-voices
-      const prepared = await service.agents.session(call, {
-        name: owner?.name,
-        transcript,
-        onHold,
-      });
+      const live = { name: owner?.name, transcript, onHold };
+      const prepared = await service.agents.session(call, live);
       agent = prepared.phoneAgent;
+      if (agent)
+        agent.instructions = async () =>
+          callAgentInstructions(briefing, await service.agents.said(call, writing));
       session = await this.deps.openRealtime(
         // SECONDFIRE: local-voice
         { userId: call.userId, spaceId: call.spaceId, botId: call.botId, threadId: call.threadId },
         {
-          instructions: callAgentInstructions(
-            {
-              userName,
-              toLabel: call.toLabel,
-              goal: call.goal,
-              facts: readPhoneCallFacts(call),
-              language: call.language ?? undefined,
-              callback: callback?.instructions, // SECONDFIRE: phone-callbacks
-            },
-            earlier,
-            onHold,
-          ),
+          instructions: callAgentInstructions(briefing, earlier, onHold), // SECONDFIRE: phone-agent-voices
           onCaption: (speaker, text) => {
             if (speaker === "party") callback?.caption(text);
           }, // SECONDFIRE: phone-callbacks
@@ -796,10 +798,13 @@ export class PhoneCallBridge {
       // SECONDFIRE: phone-agent-voices
       watch.opened(
         agent && {
-          opening: !!agent.opening,
-          onHold: muted,
-          end: giveUp,
-          times: this.deps.exitTimes,
+          ...{ agent, session, streamId, onHold: muted, end: giveUp, times: this.deps.exitTimes },
+          mark: (id) => send(codec.mark(streamId, id)),
+          save: (told) => service.agents.listener(call, told, lease),
+          introduced(itemId, text) {
+            sentAudio.delete(itemId);
+            if (text) void record({ speaker: "agent", text, atMs: atMs() });
+          },
         },
       ); // SECONDFIRE: phone-agent-voices
     } catch (error) {
@@ -810,20 +815,19 @@ export class PhoneCallBridge {
       // Nobody would speak on the line: end the call rather than leave it silent.
       getLogger().warn("phone_call.voice_unavailable", { callId: call.id, error });
       // SECONDFIRE: phone-agent-voices
-      if (agent || error instanceof PhoneOpeningError) {
-        await service.agents.end("opening", line);
-        if (socket.readyState === socket.OPEN) socket.close(1000, "done");
-        return false;
-      } // SECONDFIRE: phone-agent-voices
-      const requested = await service.requestHangup(call.id, {
-        lease,
-        reason: "failed",
-        // SECONDFIRE: phone-model
-        outcome:
-          error instanceof PhoneModelError
-            ? error.message
-            : "The call could not start because the voice connection was unavailable.",
-      });
+      const ended = agent || error instanceof PhoneOpeningError;
+      if (ended) await service.agents.end("opening", line);
+      const requested =
+        !ended && // SECONDFIRE: phone-agent-voices
+        (await service.requestHangup(call.id, {
+          lease,
+          reason: "failed",
+          // SECONDFIRE: phone-model
+          outcome:
+            error instanceof PhoneModelError
+              ? error.message
+              : "The call could not start because the voice connection was unavailable.",
+        }));
       if (requested) await service.completeHangup(call.id, externalId, "failed");
       if (socket.readyState === socket.OPEN) socket.close(1000, "done");
       return false;
@@ -875,13 +879,9 @@ export class PhoneCallBridge {
       }
       listen((event, replay) => {
         if (event.type === "playback") {
+          if (watch.played(event)) return; // SECONDFIRE: phone-agent-voices
           const line = awaitingPlayback.get(event.id);
           if (line) callback?.played(line.text); // SECONDFIRE: phone-callbacks
-          // SECONDFIRE: phone-agent-voices
-          if (line) {
-            session?.played?.(line.text);
-            watch.played();
-          } // SECONDFIRE: phone-agent-voices
           if (line) void record(line);
           awaitingPlayback.delete(event.id);
           return;

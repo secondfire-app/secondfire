@@ -1,9 +1,9 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import type { JobPublisher, SecretStore } from "@secondfire/adapter-kit";
 import { phoneCallAgentJob, phoneCallAgentJobKey } from "@secondfire/adapter-kit";
 import { deadlineSignal } from "@secondfire/core";
-import type { PrismaClient } from "@secondfire/db";
-import { runAsSystem } from "@secondfire/db";
+import type { HeldLease, Prisma, PrismaClient } from "@secondfire/db";
+import { assertLeaseHeld, runAsSystem } from "@secondfire/db";
 import { z } from "zod";
 import { PHONE_OPENING_LANGUAGES } from "./secondfire-phone-opening.prompt.js";
 
@@ -13,16 +13,21 @@ const FIRST_LOOK_MS = 3 * 60_000;
 
 const attemptContent = z.object({
   spaceId: z.string(),
+  /** The chat the call was asked from, where its owner is told of an agent that was left. */
+  threadId: z.string(),
+  botId: z.string(),
   provider: z.string(),
   language: z.enum(PHONE_OPENING_LANGUAGES),
   /** The very key the agent was made with. No other key is ever used on it. */
   secretId: z.string(),
-  proof: z.string(),
   startedAt: z.number(),
+  /** Missing when the answer that carries it was lost. Such an agent is never removed by us. */
   agentId: z.string().optional(),
   address: z.object({ url: z.string(), expiresAt: z.number() }).optional(),
   /** The call went out with this agent. */
   placed: z.boolean().optional(),
+  /** Whoever listens on the line now has heard the whole introduction. */
+  told: z.boolean().optional(),
 });
 type AttemptContent = z.infer<typeof attemptContent>;
 
@@ -42,14 +47,16 @@ export class PhoneAgentLedger {
   ) {}
 
   async start(
-    owner: { callId: string; userId: string; spaceId: string },
-    chosen: Pick<AttemptContent, "provider" | "secretId" | "language">,
+    owner: { callId: string; userId: string },
+    chosen: Pick<
+      AttemptContent,
+      "spaceId" | "threadId" | "botId" | "provider" | "secretId" | "language"
+    >,
   ): Promise<PhoneAgentAttempt> {
     const attempt: PhoneAgentAttempt = {
       id: randomUUID(),
       ...owner,
       ...chosen,
-      proof: randomBytes(16).toString("hex"),
       startedAt: Date.now(),
     };
     const ciphertext = await this.seal(attempt);
@@ -73,22 +80,36 @@ export class PhoneAgentLedger {
     return attempt;
   }
 
-  async update(attempt: PhoneAgentAttempt, change: Partial<AttemptContent>) {
-    Object.assign(attempt, change);
-    const ciphertext = await this.seal(attempt);
+  /** Changes only what is named, whatever another process recorded meanwhile. */
+  async update(attempt: PhoneAgentAttempt, change: Partial<AttemptContent>, lease?: HeldLease) {
     await runAsSystem("record what is known about a phone agent", () =>
-      this.deps.prisma.secret.updateMany({ where: { id: attempt.id }, data: { ciphertext } }),
+      this.deps.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM secrets WHERE id = ${attempt.id} FOR UPDATE`;
+        if (lease) await assertLeaseHeld(tx, lease);
+        const row = await tx.secret.findUnique({ where: { id: attempt.id } });
+        if (!row) throw new Error("The phone agent is no longer on record");
+        const ciphertext = await this.seal({ ...(await this.open(row)), ...change });
+        await tx.secret.update({ where: { id: attempt.id }, data: { ciphertext } });
+      }),
     );
+    Object.assign(attempt, change);
   }
 
   /** The agent is gone, so nothing is left to look for. */
   forget(attempt: PhoneAgentAttempt) {
     return runAsSystem("forget a removed phone agent", () =>
-      this.deps.prisma.$transaction(async (tx) => {
-        await tx.secret.deleteMany({ where: { id: attempt.id } });
-        await this.deps.jobs.cancelIn(tx, phoneCallAgentJobKey(attempt.id));
-      }),
+      this.deps.prisma.$transaction((tx) => this.forgetIn(tx, attempt)),
     );
+  }
+
+  async forgetIn(tx: Prisma.TransactionClient, attempt: PhoneAgentAttempt) {
+    await this.stopLookingIn(tx, attempt);
+    await tx.secret.deleteMany({ where: { id: attempt.id } });
+  }
+
+  /** It stays on record, for when its account is disconnected. */
+  stopLookingIn(tx: Prisma.TransactionClient, attempt: PhoneAgentAttempt) {
+    return this.deps.jobs.cancelIn(tx, phoneCallAgentJobKey(attempt.id));
   }
 
   ofCall(callId: string) {

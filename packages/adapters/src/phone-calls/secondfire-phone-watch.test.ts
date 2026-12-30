@@ -17,11 +17,34 @@ function call({ opening = false, onHold = false } = {}) {
   const end = vi.fn();
   const watch = new PhoneWatch();
   const state = { onHold };
-  watch.opened({ opening, onHold: () => state.onHold, end });
+  const session = { instruct: vi.fn(), introduce: vi.fn(), introduced: vi.fn() };
+  const mark = vi.fn<(id: string) => void>();
+  const listener = opening ? ("new" as const) : ("told" as const);
+  watch.opened({
+    agent: { opening: { text: "", required: [], question: "", listener } } as never,
+    session: session as never,
+    streamId: "stream",
+    mark,
+    save: async () => {},
+    introduced: vi.fn(),
+    onHold: () => state.onHold,
+    end,
+  });
   return {
     watch,
     end,
     state,
+    session,
+    /** The line plays the whole introduction. */
+    introduced: async () => {
+      watch.agent(sound(20, 0x10), "introduction");
+      watch.event({ type: "introduction", sound: { itemId: "introduction", bytes: 160 } });
+      vi.advanceTimersByTime(20);
+      expect(
+        watch.played({ type: "playback", id: mark.mock.calls[0]![0], streamId: "stream" }),
+      ).toBe(true);
+      await vi.advanceTimersByTimeAsync(0);
+    },
     speaks: (ms: number) => {
       for (let at = 0; at < ms; at += 20) {
         vi.advanceTimersByTime(20);
@@ -34,12 +57,12 @@ function call({ opening = false, onHold = false } = {}) {
   };
 }
 
-it("gives the introduction its own limit, then counts words left unanswered from its end", () => {
-  const { watch, end, says, speaks } = call({ opening: true });
+it("gives the introduction its own limit, then counts words left unanswered from its end", async () => {
+  const { introduced, end, says, speaks } = call({ opening: true });
   says("Pronto?");
   vi.advanceTimersByTime(PHONE_EXIT_MS.introduction - 1_000);
   expect(end).not.toHaveBeenCalled();
-  watch.played();
+  await introduced();
   speaks(200);
   vi.advanceTimersByTime(PHONE_EXIT_MS.mute - 2_000);
   expect(end).not.toHaveBeenCalled();
@@ -63,6 +86,40 @@ it("does not take a chosen silence or a tool at work for a voice that broke", ()
   asks("available_times");
   vi.advanceTimersByTime(PHONE_EXIT_MS.mute + 5_000);
   expect(end).not.toHaveBeenCalled();
+});
+
+it("lets them look something up, then asks before it closes", () => {
+  const { watch, end, says, speaks, session } = call();
+  says("Aspetti, cerco l'agenda.");
+  watch.event({ type: "turn_skipped" });
+  vi.advanceTimersByTime(PHONE_EXIT_MS.silence + 30_000);
+  expect(end).not.toHaveBeenCalled();
+  expect(session.instruct).not.toHaveBeenCalled();
+  // A page turned near the phone starts the wait over. It does not make it shorter.
+  speaks(200);
+  vi.advanceTimersByTime(PHONE_EXIT_MS.waiting - 2_000);
+  expect(session.instruct).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(3_000);
+  expect(session.instruct).toHaveBeenCalledOnce();
+  watch.agent(sound(1_000, 0x10));
+  vi.advanceTimersByTime(PHONE_EXIT_MS.asked - 2_000);
+  expect(end).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(5_000);
+  expect(end.mock.calls).toEqual([["silence"]]);
+});
+
+it("counts the time to reply from their last finished sentence, and never while they talk", () => {
+  const { end, says, speaks } = call();
+  says("Allora, le spiego.");
+  speaks(PHONE_EXIT_MS.mute - 2_000);
+  says("Prima di tutto servono due documenti.");
+  speaks(PHONE_EXIT_MS.mute + 5_000);
+  expect(end).not.toHaveBeenCalled();
+  says("Ha capito?");
+  vi.advanceTimersByTime(PHONE_EXIT_MS.mute - 2_000);
+  expect(end).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(3_000);
+  expect(end.mock.calls).toEqual([["mute"]]);
 });
 
 it("does not wait for an answer to a yes said over its own sentence", () => {
@@ -91,6 +148,8 @@ it("waits longer on hold and while the owner is asked, though not forever", () =
   expect(asked.end).not.toHaveBeenCalled();
   vi.advanceTimersByTime(4_000);
   expect(held.end.mock.calls).toEqual([["hold"]]);
+  expect(asked.session.instruct).toHaveBeenCalledOnce();
+  vi.advanceTimersByTime(PHONE_EXIT_MS.asked);
   expect(asked.end.mock.calls).toEqual([["silence"]]);
 });
 

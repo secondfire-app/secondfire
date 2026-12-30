@@ -4,6 +4,7 @@ import {
   CALLBACK_INPUT,
   elevenPhoneSimulator,
   INTRODUCTION as INTRO,
+  QUESTION,
   soon,
 } from "./secondfire-phone-agents.test-support.js";
 
@@ -50,12 +51,14 @@ describe.runIf(postgresOnly)("ElevenLabs on the phone emulator", { timeout: 40_0
     // Whoever answers speaks first. It must not cut the introduction off.
     void call.line.say("Pronto?");
     await vi.waitFor(async () => expect(await call.said()).toContain(`agent: ${INTRO}`), soon);
+    expect(call.line.heard).toBe(INTRO);
     expect(call.line.sounds).toHaveLength(1);
+    await vi.waitFor(async () => expect(await call.said()).toContain(`agent: ${QUESTION}`), soon);
 
     await call.line.say("Sì, mi dica.");
-    await vi.waitFor(() => expect(call.line.sounds).toHaveLength(2), soon);
+    await vi.waitFor(() => expect(call.line.sounds).toHaveLength(3), soon);
     await call.line.say("No, aspetti, qual è il codice?");
-    expect(call.line.sounds[1]).toMatchObject({ cleared: true });
+    expect(call.line.sounds[2]).toMatchObject({ cleared: true });
     await vi.waitFor(
       async () =>
         expect(await db.card(run, call.callId)).toMatchObject({
@@ -80,6 +83,7 @@ describe.runIf(postgresOnly)("ElevenLabs on the phone emulator", { timeout: 40_0
     expect(await call.said()).toEqual([
       "party: Pronto?",
       `agent: ${INTRO}`,
+      `agent: ${QUESTION}`,
       "party: Sì, mi dica.",
       "party: No, aspetti, qual è il codice?",
       "agent: Un attimo, chiedo.",
@@ -98,7 +102,7 @@ describe.runIf(postgresOnly)("ElevenLabs on the phone emulator", { timeout: 40_0
     await gone();
   });
 
-  it("presses menu keys and stays silent on hold until a person answers", async () => {
+  it("introduces itself again to the person the menu and the hold lead to", async () => {
     sim.eleven.model = (heard) => {
       if (heard === "Per gli uffici prema due.")
         return [{ tool: "press_keys", args: { digits: "2" } }];
@@ -106,24 +110,34 @@ describe.runIf(postgresOnly)("ElevenLabs on the phone emulator", { timeout: 40_0
       if (heard === "Resti in linea.") return [{ tool: "wait_on_hold" }];
       if (heard.startsWith("tool:wait_on_hold")) return [{ say: "Resto in attesa." }];
       if (heard === "Uffici, dica.") return [{ tool: "person_answered" }];
-      if (heard.startsWith("tool:person_answered")) return [{ say: "Buongiorno." }];
+      if (heard === "Sì, dica pure.") return [{ say: "Le propongo martedì." }];
       return [];
     };
     const call = await sim.answered(await sim.owner());
-    await vi.waitFor(async () => expect(await call.said()).toHaveLength(1), soon);
+    await vi.waitFor(async () => expect(await call.said()).toHaveLength(2), soon);
     await call.line.say("Per gli uffici prema due.");
     await vi.waitFor(() => expect(call.line.keys).toEqual(["2"]), soon);
     await call.line.say("Resti in linea.");
     await vi.waitFor(async () => expect((await db.row(call.callId)).status).toBe("on_hold"), soon);
     await call.line.say("Uffici, dica.");
-    await vi.waitFor(async () => expect(await call.said()).toContain("agent: Buongiorno."), soon);
-    expect(call.line.sounds).toHaveLength(2);
+    await vi.waitFor(async () => expect(await call.said()).toHaveLength(6), soon);
+    await call.line.say("Sì, dica pure.");
+    await vi.waitFor(async () => expect(await call.said()).toHaveLength(8), soon);
     expect(await call.said()).toEqual([
       `agent: ${INTRO}`,
+      `agent: ${QUESTION}`,
       "party: Per gli uffici prema due.",
       "party: Resti in linea.",
-      "agent: Buongiorno.",
+      `agent: ${INTRO}`,
+      `agent: ${QUESTION}`,
+      "party: Sì, dica pure.",
+      "agent: Le propongo martedì.",
     ]);
+    expect(call.line.heard).toBe(INTRO + QUESTION + INTRO + QUESTION + "Le propongo martedì.");
+    // The second conversation knows what the call is about and what was said in the first.
+    const { prompt } = sim.eleven.conversation.opening!.conversation_config_override.agent.prompt;
+    expect(prompt).toContain(CALLBACK_INPUT.goal);
+    expect(prompt).toContain("Per gli uffici prema due.");
   });
 
   it("runs a tool that was sent twice only once, and still delivers the owner's message", async () => {
@@ -136,12 +150,32 @@ describe.runIf(postgresOnly)("ElevenLabs on the phone emulator", { timeout: 40_0
     };
     const run = await sim.owner();
     const call = await sim.answered(run);
-    await vi.waitFor(() => expect(call.line.heard).toBe(INTRO), soon);
+    await vi.waitFor(() => expect(call.line.heard).toBe(INTRO + QUESTION), soon);
     await call.line.say("Prema due.");
     await vi.waitFor(() => expect(call.line.keys).toEqual(["2"]), soon);
     await calls.say(run, call.callId, "Chiudi subito");
     await vi.waitFor(() => expect(call.line.heard).toContain("Devo chiudere"), soon);
     expect(call.line.keys).toEqual(["2"]);
+  });
+
+  it("keeps a number the other person gave, which this engine sends as text", async () => {
+    vi.stubEnv("SECONDFIRE_PHONE_CALLBACKS", "1");
+    sim.eleven.model = (heard) =>
+      heard === "Siamo in dodici."
+        ? [{ tool: "save_answer", args: { field: "Ospiti", value: "12" } }]
+        : [];
+    const run = await sim.owner();
+    const callback = { fields: [{ name: "Ospiti", type: "number" as const }] };
+    const call = await sim.answered(run, { input: { ...CALLBACK_INPUT, callback } });
+    await vi.waitFor(() => expect(call.line.heard).toBe(INTRO + QUESTION), soon);
+    await call.line.say("Siamo in dodici.");
+    await vi.waitFor(
+      async () =>
+        expect(await sim.calls.readForBot(run, call.callId)).toMatchObject({
+          callback: { answers: [{ name: "Ospiti", value: 12 }] },
+        }),
+      soon,
+    );
   });
 
   it("removes the agent when the line drops", async () => {
@@ -164,7 +198,7 @@ describe.runIf(postgresOnly)("ElevenLabs on the phone emulator", { timeout: 40_0
     const { eleven } = sim;
     eleven.model = (heard) => (heard === "Ci sente ancora?" ? [{ say: "Sì, la sento." }] : []);
     const call = await sim.answered(await sim.owner());
-    await vi.waitFor(async () => expect(await call.said()).toHaveLength(1), soon);
+    await vi.waitFor(async () => expect(await call.said()).toHaveLength(2), soon);
     await call.process.drain();
     const line = sim.connect(sim.bridge(), call.externalId);
     await vi.waitFor(() => expect(eleven.conversations).toHaveLength(2), soon);
@@ -248,7 +282,7 @@ describe.runIf(postgresOnly)("ElevenLabs on the phone emulator", { timeout: 40_0
     );
     const { externalId } = await db.row(placed.callId);
     const line = sim.connect(sim.bridge(), externalId!);
-    await vi.waitFor(() => expect(line.heard).toBe(INTRO), soon);
+    await vi.waitFor(() => expect(line.heard).toContain(INTRO), soon);
     // Nothing is asked of the account while the other person waits.
     expect(signed()).toBe(1);
     expect(sim.eleven.agents.size).toBe(1);
@@ -259,7 +293,7 @@ describe.runIf(postgresOnly)("ElevenLabs on the phone emulator", { timeout: 40_0
     vi.stubEnv("SECONDFIRE_PHONE_AGENT_VOICES", "");
     await call.process.drain();
     const line = sim.connect(sim.bridge(), call.externalId);
-    await vi.waitFor(() => expect(line.heard).toBe(INTRO), soon);
+    await vi.waitFor(() => expect(line.heard).toContain(INTRO), soon);
     line.close();
     await call.completed();
     await gone();

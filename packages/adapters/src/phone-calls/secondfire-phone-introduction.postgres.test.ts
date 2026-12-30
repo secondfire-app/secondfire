@@ -1,11 +1,15 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Fault } from "../providers/voice/elevenlabs/secondfire-phone.test-support.js";
 import { phoneCallFixture, postgresOnly } from "./phone-call.test-support.js";
+import { PhoneCallAgents } from "./secondfire-phone-agents.js";
 import {
   CALLBACK_INPUT,
   elevenPhoneSimulator,
   INTRODUCTION,
+  QUESTION,
   soon,
 } from "./secondfire-phone-agents.test-support.js";
+import type { PhoneLine } from "./secondfire-phone-line.test-support.js";
 
 const PROMISE = "Le prometto una visita domani.";
 
@@ -18,41 +22,124 @@ describe.runIf(postgresOnly)("what someone hears first", { timeout: 40_000 }, ()
   afterEach(() => sim.close());
   afterAll(() => db.close());
 
-  it.each([{ correction: true }, { correction: false }])(
-    "is both notices in full before any promise, after an interruption with %o",
-    async ({ correction }) => {
-      const { eleven } = sim;
-      eleven.cutsIntroductions = [{ afterMs: 400, correction }];
-      eleven.model = (heard) => (heard.includes("Aspetti") ? [{ say: PROMISE }] : []);
-      const call = await sim.answered(await sim.owner());
-      await call.line.say("Aspetti!");
-      await vi.waitFor(() => expect(call.line.heard).toContain(PROMISE), soon);
-      // The first attempt breaks off. What follows it is the whole introduction, then the promise.
-      const [cut, after] = call.line.heard.split(INTRODUCTION);
-      expect(cut).toContain("Salve");
-      expect(INTRODUCTION.startsWith(cut!)).toBe(true);
-      expect(cut).not.toContain("trascritta");
-      expect(after).toBe(PROMISE);
-      await vi.waitFor(async () => expect(await call.said()).toContain(`agent: ${PROMISE}`), soon);
-      expect(await call.said()).toEqual([
-        "party: Aspetti!",
-        `agent: ${INTRODUCTION}`,
-        `agent: ${PROMISE}`,
-      ]);
-    },
-  );
+  /** Whatever happened, nobody hears a promise before the whole introduction. */
+  function promised(line: PhoneLine) {
+    const [before] = line.heard.split(PROMISE);
+    if (line.heard.includes(PROMISE)) expect(before).toContain(INTRODUCTION);
+  }
 
-  it("is both notices again when another server takes over before they were played", async () => {
+  it.each<[string, Fault | undefined, PhoneLine["echoes"]]>([
+    ["the service cut it off", { cut: 400, correction: true }, "played"],
+    ["the service cut it off without a word", { cut: 400, correction: false }, "played"],
+    ["the service said something else", { says: PROMISE.slice(3) }, "played"],
+    ["the rest of its sound was another turn", { otherTurn: 400 }, "played"],
+    ["its sound stopped halfway", { stops: 400 }, "played"],
+    ["its sound was never declared complete", "undeclared", "played"],
+    ["the line did not confirm it", undefined, "never"],
+    ["the line confirmed it on arrival", undefined, "early"],
+    ["another stream confirmed it", undefined, "other_stream"],
+  ])("is both notices in full before any promise when %s", async (_, fault, echoes) => {
+    const { eleven } = sim;
+    eleven.faults = [fault];
+    eleven.model = (heard) => (heard.includes("Aspetti") ? [{ say: PROMISE }] : []);
+    const call = await sim.answered(await sim.owner());
+    call.line.echoes = echoes;
+    await call.line.say("Aspetti!");
+    await vi.waitFor(() => expect(eleven.conversations).toHaveLength(2), soon);
+    expect(call.line.heard).not.toContain(PROMISE);
+    expect((await call.said()).filter((line) => line.startsWith("agent"))).toEqual([]);
+    call.line.echoes = "played";
+    await vi.waitFor(async () => expect(await call.said()).toContain(`agent: ${PROMISE}`), soon);
+    promised(call.line);
+    expect(await call.said()).toEqual([
+      "party: Aspetti!",
+      `agent: ${INTRODUCTION}`,
+      `agent: ${PROMISE}`,
+    ]);
+  });
+
+  it("is confirmed without a word in the transcript when the service gave none", async () => {
+    const { eleven } = sim;
+    eleven.words = "never";
+    const call = await sim.answered(await sim.owner());
+    await vi.waitFor(() => expect(call.line.heard).toBe(INTRODUCTION + QUESTION), soon);
+    expect(await call.said()).toEqual([]);
+  });
+
+  it("is said again when the database could not keep that it was heard", async () => {
     const { eleven } = sim;
     eleven.model = (heard) => (heard.includes("Pronto") ? [{ say: PROMISE }] : []);
+    const keep = vi
+      .spyOn(PhoneCallAgents.prototype, "listener")
+      .mockRejectedValueOnce(new Error("away"))
+      .mockRejectedValueOnce(new Error("away"))
+      .mockRejectedValueOnce(new Error("away"));
     const call = await sim.answered(await sim.owner());
     void call.line.say("Pronto?");
-    await vi.waitFor(async () => expect(await call.said()).toEqual(["party: Pronto?"]), soon);
+    await vi.waitFor(() => expect(call.line.heard).toContain(PROMISE), soon);
+    keep.mockRestore();
+    expect(call.line.heard).toBe(INTRODUCTION + INTRODUCTION + PROMISE);
+  });
+
+  it("is said again by another server, whenever the first one stops before it was confirmed", async () => {
+    const { eleven } = sim;
+    eleven.model = (heard) => (heard.includes("Pronto") ? [{ say: PROMISE }] : []);
+    const run = await sim.owner();
+    const whole = INTRODUCTION.length;
+    // After the first sound, halfway, and with only the confirmation missing.
+    for (const letters of [1, whole / 2, whole - 1]) {
+      const call = await sim.answered(run);
+      void call.line.say("Pronto?");
+      await vi.waitFor(() => expect(call.line.heard.length).toBeGreaterThanOrEqual(letters), soon);
+      if (letters === whole - 1) call.line.echoes = "never";
+      await call.process.drain();
+      expect(call.line.heard).not.toContain(PROMISE);
+      const line = sim.connect(sim.bridge(), call.externalId);
+      await vi.waitFor(() => expect(line.heard).toContain(PROMISE), soon);
+      promised(line);
+      line.stop();
+      line.close();
+      await call.completed();
+    }
+  });
+
+  it("is said again to whoever the keys lead to, on another server too", async () => {
+    const { eleven } = sim;
+    eleven.model = (heard) => {
+      if (heard === "Prema due.") return [{ tool: "press_keys", args: { digits: "2" } }];
+      return heard.includes("Ufficio") ? [{ say: PROMISE }] : [];
+    };
+    const call = await sim.answered(await sim.owner());
+    await vi.waitFor(() => expect(call.line.heard).toBe(INTRODUCTION + QUESTION), soon);
+    await call.line.say("Prema due.");
+    await vi.waitFor(() => expect(call.line.keys).toEqual(["2"]), soon);
     await call.process.drain();
-    expect(call.line.heard).not.toContain(INTRODUCTION);
     const line = sim.connect(sim.bridge(), call.externalId);
-    await vi.waitFor(() => expect(line.heard).toBe(INTRODUCTION + PROMISE), soon);
-    expect(eleven.agents.size).toBe(1);
+    void line.say("Ufficio, dica.");
+    await vi.waitFor(() => expect(line.heard).toContain(PROMISE), soon);
+    promised(line);
+  });
+
+  it("does not press a key while it cannot be kept that somebody else may listen", async () => {
+    const { eleven } = sim;
+    eleven.model = (heard) =>
+      heard === "Prema due." ? [{ tool: "press_keys", args: { digits: "2" } }] : [];
+    const call = await sim.answered(await sim.owner());
+    await vi.waitFor(() => expect(call.line.heard).toBe(INTRODUCTION + QUESTION), soon);
+    const keep = vi
+      .spyOn(PhoneCallAgents.prototype, "listener")
+      .mockRejectedValue(new Error("away"));
+    await call.line.say("Prema due.");
+    await vi.waitFor(() => expect(keep).toHaveBeenCalled(), soon);
+    await vi.waitFor(
+      () =>
+        expect(eleven.conversation.frames).toContainEqual(
+          expect.objectContaining({ type: "client_tool_result" }),
+        ),
+      soon,
+    );
+    keep.mockRestore();
+    expect(call.line.keys).toEqual([]);
   });
 
   it("is nothing more once they hang up during it", async () => {

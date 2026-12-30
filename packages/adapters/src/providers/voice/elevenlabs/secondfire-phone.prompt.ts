@@ -29,12 +29,17 @@ On this line:
 - When nothing should be said, call skip_turn.
 - Leave no message on voicemail or an answering machine. Call end_call and say so in the outcome.${
     opening
-      ? `\n- You have already said: "${opening.text}" Do not introduce yourself again, except to a different person.`
+      ? `\n- Everyone who comes on the line is told for you, word for word: "${opening.text}" Never say it yourself. When a different person comes on, call person_answered before anything else.`
       : ""
   }`;
 }
 
-/** Words said over the introduction, for a conversation that did not answer them by itself. */
-export function elevenSaidMeanwhile(words: string[]) {
-  return `While you introduced yourself they said: ${words.map((line) => `"${line.replaceAll('"', "'")}"`).join(" ")} Do not repeat the introduction. Answer what needs an answer, and respect a refusal. If it was only a greeting, call skip_turn.`;
+/** Sent once they have heard the introduction. `words` are what they said over it. */
+export function elevenIntroduced(words: string[], question: string) {
+  if (!words.length) return `They heard the introduction. Now ask only: "${question}"`;
+  return `They heard the introduction. Meanwhile they said: ${words.map((line) => `"${line.replaceAll('"', "'")}"`).join(" ")} Answer what needs an answer, and respect a refusal. If it was only a greeting, ask only: "${question}"`;
 }
+
+/** Answers a tool that needs someone who has heard the introduction. */
+export const ELEVEN_NOBODY_LISTENS =
+  "Not done: nobody on the line has heard the introduction. When a person answers, call person_answered first.";

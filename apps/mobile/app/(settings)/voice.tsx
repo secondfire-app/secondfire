@@ -485,6 +485,8 @@ export default function VoiceSettings() {
       await load(selected.id, { keepForm: true }).catch((err: unknown) =>
         setError(errorText(err, t`Could not load voice settings`)),
       );
+      const left = leftPhoneAgentsText(connected); // SECONDFIRE: phone-agent-voices
+      if (left) setError(left); // SECONDFIRE: phone-agent-voices
       return true;
     } catch (err) {
       setError(errorText(err, t`Could not connect`));

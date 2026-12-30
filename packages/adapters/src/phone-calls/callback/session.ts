@@ -580,6 +580,11 @@ export class CallbackSession {
       this.busy = false;
     }
   }
+  /** The arguments of a voice engine that sends every answer as text. */
+  typed(args: Record<string, unknown>) {
+    const field = this.state.plan.fields.find(({ name }) => name === args.field);
+    return "value" in args ? { ...args, value: plainAnswer(args.value, field?.type) } : args;
+  }
   async handle(name: string, args: Record<string, unknown>, clearPlayback?: () => void) {
     const result = await this.perform(name, args, clearPlayback);
     return result === "uncertain" ? this.reportUncertain() : result;
@@ -616,9 +621,7 @@ export class CallbackSession {
       if (name === "save_answer") {
         this.reset();
         const index = this.state.plan.fields.findIndex((f) => f.name === args.field);
-        const value = args.asText
-          ? plainAnswer(args.value, this.state.plan.fields[index]?.type)
-          : args.value;
+        const value = args.value;
         if (
           index < 0 ||
           (value !== null &&

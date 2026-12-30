@@ -10,6 +10,7 @@ const FRAME_MS = 20;
 const FRAME_BYTES = 160;
 const SILENCE = Buffer.alloc(FRAME_BYTES, 0xff);
 const VOICE = voiceSound(FRAME_MS);
+export const STREAM = "MZ-line";
 
 type Outgoing =
   | { event: "media"; media: { payload: string } }
@@ -34,6 +35,9 @@ export class PhoneLine extends EventEmitter {
   private readonly timer = setInterval(() => this.tick(), FRAME_MS);
   private ticks = 0;
   private readonly startedAt = performance.now();
+
+  /** How this line confirms what it played. `early` is a network that echoes on arrival. */
+  echoes: "played" | "never" | "early" | "other_stream" = "played";
 
   constructor(private readonly words: string[]) {
     super();
@@ -61,7 +65,7 @@ export class PhoneLine extends EventEmitter {
   }
 
   start(callSid: string, customParameters: Record<string, string>) {
-    this.receive({ event: "start", start: { streamSid: "MZ-line", callSid, customParameters } });
+    this.receive({ event: "start", start: { streamSid: STREAM, callSid, customParameters } });
   }
 
   /** The network reports the end of the stream, then closes the socket. */
@@ -85,17 +89,20 @@ export class PhoneLine extends EventEmitter {
     const message = JSON.parse(raw) as Outgoing;
     if (message.event === "media") {
       const sound = Buffer.from(message.media.payload, "base64");
+      // Frames that are due were played before this arrived.
+      this.tick();
       if (!this.playing) this.sounds.push({ started: performance.now() });
       this.queue.push({ sound });
     } else if (message.event === "mark") {
-      this.queue.push({ mark: message.mark.name });
+      if (this.echoes === "early") this.confirm(message.mark.name);
+      else this.queue.push({ mark: message.mark.name });
       this.echo();
     } else if (message.event === "dtmf") this.keys.push(message.dtmf.digits);
     else {
       if (this.playing) this.silence(true);
       const marks = this.queue.flatMap((item) => ("mark" in item ? [item.mark] : []));
       this.queue = [];
-      for (const name of marks) this.receive({ event: "mark", mark: { name } });
+      for (const name of marks) this.confirm(name);
     }
   }
 
@@ -108,8 +115,14 @@ export class PhoneLine extends EventEmitter {
   private echo() {
     for (let next = this.queue[0]; next && "mark" in next; next = this.queue[0]) {
       this.queue.shift();
-      this.receive({ event: "mark", mark: { name: next.mark } });
+      this.confirm(next.mark);
     }
+  }
+
+  private confirm(name: string) {
+    if (this.echoes === "never") return;
+    const streamSid = this.echoes === "other_stream" ? "MZ-other" : STREAM;
+    this.receive({ event: "mark", streamSid, mark: { name } });
   }
 
   private receive(message: object) {

@@ -1,8 +1,10 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { phoneCallFixture, postgresOnly } from "./phone-call.test-support.js";
+import { PhoneCallAgents } from "./secondfire-phone-agents.js";
 import {
   elevenPhoneSimulator,
   INTRODUCTION,
+  QUESTION,
   soon,
 } from "./secondfire-phone-agents.test-support.js";
 import { PHONE_APOLOGY } from "./secondfire-phone-opening.prompt.js";
@@ -37,7 +39,7 @@ describe.runIf(postgresOnly)("a call nobody can use any more", { timeout: 40_000
   }
   const said = (call: { externalId: string }) => sim.telephony.calls.get(call.externalId)!.said;
   const introduced = (call: Awaited<ReturnType<Sim["answered"]>>) =>
-    vi.waitFor(() => expect(call.line.heard).toBe(INTRODUCTION), soon);
+    vi.waitFor(() => expect(call.line.heard).toBe(INTRODUCTION + QUESTION), soon);
 
   it("closes by itself when the connection to ElevenLabs drops", async () => {
     const run = await sim.owner();
@@ -47,6 +49,47 @@ describe.runIf(postgresOnly)("a call nobody can use any more", { timeout: 40_000
     await closed(call, run, "Il collegamento con la voce è caduto");
     // The person on the line is not left with silence.
     expect(said(call)).toBe(PHONE_APOLOGY.it);
+  });
+
+  const away = () => Promise.reject(new Error("The database is away"));
+  it.each<[string, () => { mockRestore: () => void }]>([
+    [
+      "who reads the reason",
+      () => vi.spyOn(PhoneCallAgents.prototype, "reader").mockImplementation(away),
+    ],
+    ["the end of the call", () => vi.spyOn(sim.calls, "requestHangup").mockImplementation(away)],
+  ])("leaves no line without a voice when %s cannot be read or kept", async (_, fail) => {
+    const run = await sim.owner();
+    const call = await sim.answered(run);
+    await introduced(call);
+    const broken = fail();
+    sim.eleven.conversation.socket.close(1011, "error");
+    await vi.waitFor(async () => expect((await db.row(call.callId)).status).toBe("ended"), soon);
+    broken.mockRestore();
+    expect(sim.telephony.calls.get(call.externalId)).toMatchObject({
+      status: "completed",
+      said: PHONE_APOLOGY.it,
+      redirects: [],
+    });
+    expect(await db.card(run, call.callId)).toMatchObject({
+      status: "ended",
+      outcome: expect.stringContaining("Il collegamento con la voce è caduto"),
+    });
+  });
+
+  it("closes an answered call when nothing it was prepared with can be read", async () => {
+    const placed = await sim.place(await sim.owner());
+    if (!("ok" in placed)) throw new Error(placed.error);
+    const { externalId } = await db.row(placed.callId);
+    vi.spyOn(sim.secrets, "load").mockImplementation(away);
+    const reader = vi.spyOn(PhoneCallAgents.prototype, "reader").mockImplementation(away);
+    sim.connect(sim.bridge(), externalId!);
+    await vi.waitFor(async () => expect((await db.row(placed.callId)).status).toBe("ended"), soon);
+    reader.mockRestore();
+    expect(sim.telephony.calls.get(externalId!)).toMatchObject({
+      status: "completed",
+      said: PHONE_APOLOGY.it,
+    });
   });
 
   it("closes with a sentence and a reason when the voice refuses to open", async () => {

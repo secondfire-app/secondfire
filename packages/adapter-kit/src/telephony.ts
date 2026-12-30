@@ -34,7 +34,7 @@ export type PhoneMediaEvent =
   | { type: "audio"; payload: string }
   /** A key the far end pressed. */
   | { type: "keys"; digits: string }
-  | { type: "playback"; id: string }
+  | { type: "playback"; id: string; streamId?: string } // SECONDFIRE: phone-agent-voices
   | { type: "stop" };
 
 /** Reads and writes the provider's media socket messages. */

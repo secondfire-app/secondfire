@@ -772,7 +772,7 @@ export function accountRoutes(ctx: RouterContext) {
         });
       }),
       connect: authed.voice.connect.handler(async ({ context, input }) => {
-        await releasePhoneAgents(deps, context.actor.userId, input.provider); // SECONDFIRE: phone-agent-voices
+        const leftAgents = await releasePhoneAgents(deps, context.actor.userId, input.provider); // SECONDFIRE: phone-agent-voices
         const credential = await persistVoiceCredential(deps, context.actor, {
           provider: input.provider,
           plaintext: input.apiKey,
@@ -790,7 +790,7 @@ export function accountRoutes(ctx: RouterContext) {
           signal: context.signal,
         });
         await preferencesChanged(context.actor.userId);
-        return credential;
+        return { ...credential, ...(leftAgents.length && { leftAgents }) }; // SECONDFIRE: phone-agent-voices
       }),
       disconnect: authed.voice.disconnect.handler(async ({ context, input }) => {
         const leftAgents = await releasePhoneAgents(deps, context.actor.userId, input.provider); // SECONDFIRE: phone-agent-voices

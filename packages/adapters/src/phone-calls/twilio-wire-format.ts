@@ -58,7 +58,12 @@ const streamMessage = z.discriminatedUnion("event", [
     media: z.object({ payload: z.string(), track: z.string().optional() }),
   }),
   z.object({ event: z.literal("dtmf"), dtmf: z.object({ digit: z.string() }) }),
-  z.object({ event: z.literal("mark"), mark: z.object({ name: z.string() }) }),
+  // SECONDFIRE: phone-agent-voices
+  z.object({
+    event: z.literal("mark"),
+    streamSid: z.string().optional(),
+    mark: z.object({ name: z.string() }),
+  }), // SECONDFIRE: phone-agent-voices
   z.object({ event: z.literal("stop") }),
 ]);
 
@@ -90,7 +95,7 @@ export const twilioMediaCodec: PhoneMediaCodec = {
       case "dtmf":
         return { type: "keys", digits: value.dtmf.digit };
       case "mark":
-        return { type: "playback", id: value.mark.name };
+        return { type: "playback", id: value.mark.name, streamId: value.streamSid }; // SECONDFIRE: phone-agent-voices
       case "stop":
         return { type: "stop" };
     }

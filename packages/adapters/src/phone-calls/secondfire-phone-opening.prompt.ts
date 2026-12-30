@@ -1,14 +1,11 @@
-import type { PhoneCallLine } from "@secondfire/contracts";
-import { saysAll } from "../voice/secondfire-phone-agent.js";
-
 /** The languages with a checked introduction. A phone agent calls in no other. */
 export const PHONE_OPENING_LANGUAGES = ["it", "en"] as const;
 export type PhoneOpeningLanguage = (typeof PHONE_OPENING_LANGUAGES)[number];
 
 /**
- * What the call agent says word for word as the line opens. Nothing else may be said or done until
- * the other person has heard every `required` part: that this is an AI, for whom it calls, and
- * that the call is transcribed.
+ * What the call agent says word for word to everyone who comes on the line. Nothing else may be
+ * said or done until they have heard all of it: that this is an AI, for whom it calls, and that
+ * the call is transcribed. The `question` comes after.
  */
 export function phoneOpening(language: PhoneOpeningLanguage, name: string | undefined) {
   const [greeting, identity, notice, question] = {
@@ -26,18 +23,15 @@ export function phoneOpening(language: PhoneOpeningLanguage, name: string | unde
     ],
   }[language] as [string, string, string, string];
   return {
-    text: `${greeting} ${identity} ${notice} ${question}`,
+    text: `${greeting} ${identity} ${notice}`,
     required: [identity, notice],
+    question,
   };
 }
 
-/** An agent's line is written down only once the phone network has played it to the end. */
-export function wasIntroduced(
-  { required }: { required: string[] },
-  transcript: readonly PhoneCallLine[],
-) {
-  return transcript.some((line) => line.speaker === "agent" && saysAll(line.text, required));
-}
+/** Sent after a long silence the other person had asked for. */
+export const PHONE_STILL_THERE =
+  "The line has been silent for a long time. Ask once, briefly, whether they are still there. Without an answer the call ends.";
 
 /** Read out by the phone network itself when the voice cannot speak any more. */
 export const PHONE_APOLOGY: Record<PhoneOpeningLanguage, string> = {

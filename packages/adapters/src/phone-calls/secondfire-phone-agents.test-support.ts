@@ -14,16 +14,18 @@ import { EncryptedSecretStore } from "../secrets/secrets.js";
 import type { phoneCallFixture } from "./phone-call.test-support.js";
 import { CALLER_NAME, fakeJobs, PHONE_CALL_INPUT } from "./phone-call.test-support.js";
 import { PhoneCallBridge } from "./phone-call-bridge.js";
+import type { PlaceCallInput } from "./phone-call-request.js";
 import type { PlaceCallRun } from "./phone-call-service.js";
 import { PhoneLine } from "./secondfire-phone-line.test-support.js";
 import { offerPhoneAgentVoices } from "./secondfire-phone-voices-offer.js";
 import type { PhoneExitTimes } from "./secondfire-phone-watch.js";
 
-export const INTRODUCTION = `Salve, sono un assistente di intelligenza artificiale e chiamo per conto di ${CALLER_NAME}. La chiamata viene trascritta. Ha un momento?`;
+export const INTRODUCTION = `Salve, sono un assistente di intelligenza artificiale e chiamo per conto di ${CALLER_NAME}. La chiamata viene trascritta.`;
+export const QUESTION = "Ha un momento?";
 /** For what happens by itself in a call that runs in real time. */
 export const soon = { timeout: 15_000, interval: 25 };
 
-export const CALLBACK_INPUT = {
+export const CALLBACK_INPUT: PlaceCallInput = {
   ...PHONE_CALL_INPUT,
   name: "Marta Bianchi",
   goal: "Conferma il preventivo inventato per tre scrivanie",
@@ -107,10 +109,7 @@ export function elevenPhoneSimulator(db: ReturnType<typeof phoneCallFixture>) {
 
   async function answered(
     run: PlaceCallRun,
-    {
-      exitTimes,
-      input,
-    }: { exitTimes?: Partial<PhoneExitTimes>; input?: typeof CALLBACK_INPUT } = {},
+    { exitTimes, input }: { exitTimes?: Partial<PhoneExitTimes>; input?: PlaceCallInput } = {},
   ) {
     const result = await place(run, input);
     if (!("ok" in result)) throw new Error(result.error);

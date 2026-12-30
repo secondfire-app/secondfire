@@ -1,9 +1,16 @@
-import type { AdapterContext, JobPublisher, SecretStore } from "@secondfire/adapter-kit";
+import type {
+  AdapterContext,
+  JobPublisher,
+  PhoneAgentSession,
+  SecretStore,
+} from "@secondfire/adapter-kit";
 import { RetryJobLaterError } from "@secondfire/adapter-kit";
 import type { PhoneCallLine } from "@secondfire/contracts";
 import { ClientError, deadlineSignal } from "@secondfire/core";
-import type { PrismaClient, ThreadEvents } from "@secondfire/db";
+import type { HeldLease, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
+  appendEventInTransaction,
+  createThreadMessageInTransaction,
   findDefaultVoiceCredential,
   runAsSystem,
   runAsTenant,
@@ -18,7 +25,7 @@ import { knownVoiceProvider } from "../voice/voice-providers.js";
 import { CALL_AGENT_TOOLS } from "./call-agent.tool-definition.js";
 import { initialFacts } from "./callback/plan.js";
 import { callbackToolsFor } from "./callback/session.js";
-import { changePhoneCallCard } from "./phone-call-cards.js";
+import { readPhoneCallLines } from "./phone-call-readers.js";
 import { mediaPending } from "./phone-call-recovery.js";
 import type { PlaceCallInput } from "./phone-call-request.js";
 import type { PhoneAgentAttempt } from "./secondfire-phone-agent-ledger.js";
@@ -27,21 +34,19 @@ import type { EndingLine } from "./secondfire-phone-ending.js";
 import { endPhoneCall, PhoneOpeningError } from "./secondfire-phone-ending.js";
 import { phoneLanguage } from "./secondfire-phone-language.js";
 import { PhoneModelError, phoneAgentVoices } from "./secondfire-phone-model.js";
-import { phoneOpening, wasIntroduced } from "./secondfire-phone-opening.prompt.js";
+import { phoneOpening } from "./secondfire-phone-opening.prompt.js";
 import type { PhoneEnding, PhoneRefusal } from "./secondfire-phone-texts.js";
-import { leftAgentText, refusalText } from "./secondfire-phone-texts.js";
+import { leftAgentText, leftAgentTime, refusalText } from "./secondfire-phone-texts.js";
 import { phoneAgentVoicesOffered } from "./secondfire-phone-voices-offer.js";
 
 const NEXT_LOOK_MS = 5 * 60_000;
-/** By then the account's list shows every agent made before, so a missing one was never made. */
-const LIST_SETTLES_MS = 60 * 60_000;
 /** An account that has refused for this long needs a person. */
 const GIVE_UP_MS = 24 * 60 * 60_000;
 /** A call is on record this soon after its agent, unless it was never placed. */
 const PLACING_MS = 2 * 60_000;
 
 type Owner = { userId: string; spaceId: string };
-type Call = Owner & { id: string; botId: string };
+type Call = Owner & { id: string; botId: string; threadId: string };
 type Connection = {
   agents: PhoneAgents;
   provider: string;
@@ -67,8 +72,8 @@ type Deps = {
 const voiceName = (provider: string) => knownVoiceProvider(provider)?.catalog.name ?? provider;
 
 /**
- * The agents some voice providers need for a phone call: made before dialing, found again after a
- * restart, and removed once the call is over. Does nothing for every other provider.
+ * The agents some voice providers need for a phone call: made before dialing, kept over a restart,
+ * and removed once the call is over. Does nothing for every other provider.
  */
 export class PhoneCallAgents {
   private readonly ledger: PhoneAgentLedger;
@@ -108,12 +113,22 @@ export class PhoneCallAgents {
    * What the live session needs, from what was prepared before dialing. Neither a server that
    * takes over nor a preference changed meanwhile can bring in another account or a new agent.
    */
-  async session(
+  async session(...asked: Parameters<PhoneCallAgents["prepared"]>) {
+    try {
+      return await this.prepared(...asked);
+    } catch (error) {
+      if (error instanceof PhoneOpeningError) throw error;
+      throw new PhoneOpeningError("What the call was prepared with could not be read", {
+        cause: error,
+      });
+    }
+  }
+
+  private async prepared(
     call: Call,
     live: { name?: string | null; transcript: readonly PhoneCallLine[]; onHold: boolean },
   ) {
-    const attempts = (await this.ledger.ofCall(call.id)).filter(({ address }) => address);
-    const attempt = attempts.find(({ placed }) => placed) ?? attempts.at(-1);
+    const attempt = await this.carrying(call);
     if (!attempt) {
       if (await this.chosen(call))
         throw new PhoneOpeningError("The call was prepared for another voice");
@@ -122,8 +137,11 @@ export class PhoneCallAgents {
     const apiKey = await this.key(attempt);
     if (!apiKey) throw new PhoneOpeningError("The key the call was prepared with is gone");
     const { language } = attempt;
-    const opening = phoneOpening(language, live.name?.trim() || undefined);
-    const heard = live.transcript.flatMap(({ speaker, text }) => (speaker === "party" ? text : []));
+    // What they said since the last words of ours they heard, and nobody answered.
+    const heard = live.transcript
+      .slice(live.transcript.findLastIndex(({ speaker }) => speaker === "agent") + 1)
+      .flatMap(({ speaker, text }) => (speaker === "party" ? text : []));
+    const listener = live.onHold ? "held" : attempt.told ? "told" : "new";
     return {
       phoneAgent: {
         id: attempt.agentId!,
@@ -131,15 +149,39 @@ export class PhoneCallAgents {
         apiKey,
         language,
         address: attempt.address,
-        ...(!live.onHold &&
-          !wasIntroduced(opening, live.transcript) && { opening: { ...opening, heard } }),
-      },
+        opening: { ...phoneOpening(language, live.name?.trim() || undefined), listener, heard },
+      } satisfies PhoneAgentSession,
     };
   }
 
+  /** The attempt whose agent carries the call. */
+  private async carrying({ id }: { id: string }) {
+    const attempts = (await this.ledger.ofCall(id)).filter(({ address }) => address);
+    return attempts.find(({ placed }) => placed) ?? attempts.at(-1);
+  }
+
+  /** The call's lines so far, once those on their way have been `written`. */
+  async said({ id }: { id: string }, written: Promise<unknown>) {
+    await written;
+    const call = await runAsSystem("read what was said on a call", () =>
+      this.deps.prisma.phoneCall.findUniqueOrThrow({
+        where: { id },
+        select: { id: true, transcript: true },
+      }),
+    );
+    return readPhoneCallLines(call);
+  }
+
+  /** Records whether whoever listens now has heard the whole introduction. */
+  async listener(call: { id: string }, told: boolean, lease: HeldLease) {
+    const attempt = await this.carrying(call);
+    if (!attempt) throw new Error("The call has no agent on record");
+    await this.ledger.update(attempt, { told }, lease);
+  }
+
   /** Closes an answered call that cannot go on, for a reason its owner can read. */
-  async end(why: PhoneEnding, line: EndingLine) {
-    return endPhoneCall(why, await this.reader(line.call.userId), line);
+  end(why: PhoneEnding, line: EndingLine) {
+    return endPhoneCall(why, () => this.reader(line.call.userId), line);
   }
 
   /** Removes a finished call's agents now. Each has a job that looks again. */
@@ -155,7 +197,7 @@ export class PhoneCallAgents {
     const attempt = await this.ledger.find(attemptId);
     if (!attempt) return;
     if (await this.busy(attempt)) throw new RetryJobLaterError(NEXT_LOOK_MS);
-    if ((await this.clean(attempt)) === "gone") return;
+    if ((await this.clean(attempt)) !== "later") return;
     if (Date.now() - attempt.startedAt < GIVE_UP_MS) throw new RetryJobLaterError(NEXT_LOOK_MS);
     await this.leave(attempt);
   }
@@ -174,7 +216,9 @@ export class PhoneCallAgents {
       const outcome = await this.clean(attempt);
       if (outcome === "gone") continue;
       if (outcome === "later") await this.leave(attempt);
-      left.push(agents.nameOf(attempt.callId));
+      left.push(await this.described(attempt, agents));
+      // Told here, where the account is being let go. Nothing can be done with it after.
+      await this.ledger.forget(attempt);
     }
     return left;
   }
@@ -193,60 +237,74 @@ export class PhoneCallAgents {
   /** `left` once a person was told to look for it, `later` while asking again can still help. */
   private async clean(attempt: PhoneAgentAttempt): Promise<"gone" | "left" | "later"> {
     const agents = knownVoiceProvider(attempt.provider)?.phoneAgents;
-    const apiKey = agents && (await this.key(attempt));
-    if (!apiKey) return this.leave(attempt);
-    if (!attempt.agentId) {
-      // Its answer was lost. Only an agent that carries this attempt's own proof is ours.
-      const found = await agents.find({ apiKey, ...attempt });
-      if (found === "failed") return "later";
-      if (found === "denied" || found.ids.length > 1) return this.leave(attempt);
-      if (!found.ids.length) {
-        if (Date.now() - attempt.startedAt < LIST_SETTLES_MS) return "later";
-        await this.ledger.forget(attempt);
-        return "gone";
-      }
-      await this.ledger.update(attempt, { agentId: found.ids[0] });
-    }
-    const removed = await agents.remove({ apiKey, agentId: attempt.agentId! });
+    // Without the id the account gave, nothing there is certainly ours, so nothing is removed.
+    const apiKey = agents && attempt.agentId && (await this.key(attempt));
+    if (!apiKey || !attempt.agentId) return this.leave(attempt);
+    const removed = await agents.remove({ apiKey, agentId: attempt.agentId });
     if (removed === "failed") return "later";
     if (removed === "denied") return this.leave(attempt);
     await this.ledger.forget(attempt);
     return "gone";
   }
 
-  /** Tells the owner which agent to look for, on the card of its call, and stops looking. */
+  /**
+   * Tells the owner which agent to look for, and stops looking. It is said in the chat the call
+   * was asked from, which is there even when nobody was ever dialed.
+   */
   private async leave(attempt: PhoneAgentAttempt): Promise<"left"> {
-    const { callId, provider, userId } = attempt;
-    const agent = knownVoiceProvider(provider)?.phoneAgents?.nameOf(callId) ?? callId;
+    const { callId, provider, userId, spaceId, threadId, botId } = attempt;
     getLogger().warn("phone_call.agent_left", { callId, provider });
+    const agent = await this.described(attempt, knownVoiceProvider(provider)?.phoneAgents);
     const text = leftAgentText(await this.reader(userId), voiceName(provider), agent);
+    const blocks = [{ kind: "text" as const, text }];
     const { prisma, events } = this.deps;
-    const changed = await runAsSystem("name an agent to delete by hand", () =>
+    const seq = await runAsSystem("name an agent to delete by hand", () =>
       prisma.$transaction(async (tx) => {
-        const call = await tx.phoneCall.findUnique({
-          where: { id: callId },
-          select: { id: true, threadId: true, outcome: true },
+        // Another process may have said it already.
+        const [open] = await tx.$queryRaw<
+          unknown[]
+        >`SELECT id FROM secrets WHERE id = ${attempt.id} FOR UPDATE`;
+        if (!open) return;
+        if (!(await tx.thread.findUnique({ where: { id: threadId }, select: { id: true } }))) {
+          await this.ledger.stopLookingIn(tx, attempt);
+          return;
+        }
+        const message = await createThreadMessageInTransaction(tx, {
+          threadId,
+          botId,
+          role: "bot",
+          blocks,
+          clientNonce: `phone-agent-left:${attempt.id}`,
         });
-        if (!call) return;
-        const outcome = [call.outcome, text].filter(Boolean).join(" ");
-        const card = await changePhoneCallCard(tx, call, (block) => ({ ...block, outcome }), true);
-        await tx.phoneCall.update({ where: { id: callId }, data: { outcome } });
-        return card && { threadId: call.threadId, seq: card.seq };
+        const event = await appendEventInTransaction(tx, {
+          spaceId,
+          threadId,
+          botId,
+          type: "thread.message.created",
+          payload: { messageId: message.id, role: "bot", blocks },
+        });
+        await this.ledger.forgetIn(tx, attempt);
+        return event.seq;
       }, THREAD_LOCK_TRANSACTION_OPTIONS),
     );
-    await this.ledger.forget(attempt);
-    if (changed)
-      void bestEffort(
-        "notify a phone call card change",
-        events.notify(changed.threadId, changed.seq),
-      );
+    if (seq !== undefined)
+      void bestEffort("notify a message about a voice agent", events.notify(threadId, seq));
     return "left";
+  }
+
+  /** The agent's name and when it was made, as a person finds it in the account. */
+  private async described({ callId, startedAt, userId }: PhoneAgentAttempt, agents?: PhoneAgents) {
+    const madeAt = leftAgentTime(await this.reader(userId), startedAt);
+    return `${agents?.nameOf(callId) ?? callId} (${madeAt})`;
   }
 
   /** Who reads what happened, and in which language. */
   reader(userId: string) {
     return runAsSystem("read a caller's language", () =>
-      this.deps.prisma.user.findUnique({ where: { id: userId }, select: { locale: true } }),
+      this.deps.prisma.user.findUnique({
+        where: { id: userId },
+        select: { locale: true, timezone: true },
+      }),
     );
   }
 
@@ -304,15 +362,20 @@ export class PhoneCallAgents {
       const connection = { agents, provider, secretId, apiKey, voiceId };
       const chosenVoice = await this.voice(call, connection, bot?.voiceId);
       const attempt = await this.ledger.start(
-        { ...owner, callId: call.id },
-        { provider, secretId, language },
+        { callId: call.id, userId: call.userId },
+        {
+          spaceId: call.spaceId,
+          threadId: call.threadId,
+          botId: call.botId,
+          provider,
+          secretId,
+          language,
+        },
       );
       try {
         const agentId = await agents.create({
           apiKey,
           callId: call.id,
-          proof: attempt.proof,
-          startedAt: attempt.startedAt,
           voiceId: chosenVoice,
           language,
           tools: [...CALL_AGENT_TOOLS, ...callbackToolsFor(initialFacts(input))],
@@ -323,7 +386,7 @@ export class PhoneCallAgents {
           address: await agents.confirm({ apiKey, agentId }),
         });
       } catch (error) {
-        // A plain refusal made nothing. Anything else may have, so its job keeps looking.
+        // A plain refusal made nothing. Anything else may have, so its owner is told or it is removed.
         const nothing = !attempt.agentId && error instanceof PhoneAgentError && !error.uncertain;
         const removed: Promise<unknown> = nothing
           ? this.ledger.forget(attempt)
@@ -376,7 +439,8 @@ export class PhoneCallAgents {
 
 /**
  * Before a voice connection is removed or gets another key: removes every agent made with it,
- * while its key still opens the account. Returns the names of those a person has to look for.
+ * while its key still opens the account. Returns the name and time of those a person has to look
+ * for.
  */
 export async function releasePhoneAgents(deps: Deps, userId: string, provider: string) {
   const agents = knownVoiceProvider(provider.trim())?.phoneAgents;

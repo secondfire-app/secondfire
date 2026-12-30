@@ -50,6 +50,10 @@ const OrganizationModelConnectionSchema = z.object({
   label: z.string(),
 });
 
+// SECONDFIRE: phone-agent-voices
+/** Temporary agents of phone calls that the person has to delete in the account let go. */
+const LeftAgents = z.array(z.string()).optional(); // SECONDFIRE: phone-agent-voices
+
 export const modelsRpc = {
   models: {
     organizationConnections: {
@@ -309,13 +313,11 @@ export const modelsRpc = {
             }
           }),
       )
-      .output(VoiceCredentialSchema),
+      .output(VoiceCredentialSchema.extend({ leftAgents: LeftAgents })), // SECONDFIRE: phone-agent-voices
     disconnect: oc.input(z.object({ provider: z.string().min(1) })).output(
       z.object({
         ok: z.literal(true),
-        // SECONDFIRE: phone-agent-voices
-        /** Temporary agents of phone calls that the person has to delete in that account. */
-        leftAgents: z.array(z.string()).optional(),
+        leftAgents: LeftAgents, // SECONDFIRE: phone-agent-voices
       }),
     ),
     setVoice: oc

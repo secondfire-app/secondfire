@@ -85,17 +85,33 @@ const ENDINGS: Record<PhoneEnding, Texts> = {
 };
 
 const LEFT = (voice: string, agent: string): Texts => ({
-  it: `Controlla nel tuo account ${voice} se è rimasto l’agente temporaneo «${agent}» ed eliminalo.`,
-  en: `Check your ${voice} account for the temporary agent “${agent}” and delete it.`,
+  it: `Nel tuo account ${voice} può essere rimasto un agente temporaneo di una telefonata: ${agent}. Se lo trovi, eliminalo.`,
+  en: `Your ${voice} account may still hold a temporary agent of a phone call: ${agent}. If you find it, delete it.`,
 });
 
 /** The language the owner reads the app in. */
-export type Reader = { locale?: string | null } | null | undefined;
-const inWords = (texts: Texts, reader: Reader) =>
-  texts[reader?.locale?.split("-")[0]?.toLowerCase() === "it" ? "it" : "en"];
+export type Reader = { locale?: string | null; timezone?: string | null } | null | undefined;
+const languageOf = (reader: Reader) =>
+  reader?.locale?.split("-")[0]?.toLowerCase() === "it" ? "it" : "en";
+const inWords = (texts: Texts, reader: Reader) => texts[languageOf(reader)];
 
 export const refusalText = (reader: Reader, why: PhoneRefusal, voice: string, bot = "") =>
   inWords(REFUSALS[why](voice, bot), reader);
 export const endingText = (reader: Reader, why: PhoneEnding) => inWords(ENDINGS[why], reader);
 export const leftAgentText = (reader: Reader, voice: string, agent: string) =>
   inWords(LEFT(voice, agent), reader);
+
+/** When an agent was made, as its account shows it to this person. */
+export function leftAgentTime(reader: Reader, at: number) {
+  const time = (timeZone: string) =>
+    new Intl.DateTimeFormat(languageOf(reader), {
+      dateStyle: "medium",
+      timeStyle: "long",
+      timeZone,
+    }).format(at);
+  try {
+    return time(reader?.timezone ?? "UTC");
+  } catch {
+    return time("UTC");
+  }
+}

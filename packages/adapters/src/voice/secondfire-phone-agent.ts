@@ -21,15 +21,8 @@ export class PhoneAgentError extends Error {
   }
 }
 
-/** Marks an agent as ours. The proof is random, secret until it is sent, and used only once. */
-export interface PhoneAgentIdentity {
+export interface PhoneAgentRequest {
   callId: string;
-  proof: string;
-  /** When making it began, in Unix milliseconds. */
-  startedAt: number;
-}
-
-export interface PhoneAgentRequest extends PhoneAgentIdentity {
   apiKey: string;
   voiceId: string;
   /** ISO 639-1 code of the call's language. */
@@ -58,10 +51,6 @@ export interface PhoneAgents {
   confirm(request: { apiKey: string; agentId: string }): Promise<PhoneAgentAccess>;
   /** Removes one agent by its id. `denied` when the key no longer opens the account. */
   remove(request: { apiKey: string; agentId: string }): Promise<"removed" | "denied" | "failed">;
-  /** The agents that carry this proof, or why the account could not be read in full. */
-  find(
-    request: PhoneAgentIdentity & { apiKey: string },
-  ): Promise<{ ids: string[] } | "denied" | "failed">;
 }
 
 export const spokenWords = (text: string): string[] =>

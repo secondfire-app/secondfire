@@ -387,7 +387,7 @@ export function VoiceSettingsOverlay({
     setError(null);
     markPending("connect");
     try {
-      let connected: VoiceCredential;
+      let connected: Awaited<ReturnType<typeof rpc.voice.connect>>; // SECONDFIRE: phone-agent-voices
       try {
         connected = await rpc.voice.connect({
           scope,
@@ -412,6 +412,8 @@ export function VoiceSettingsOverlay({
       await refresh(selected.id, { keepForm: true }).catch((err: unknown) =>
         setError(errorText(err, t`Could not load voice settings`)),
       );
+      const left = leftPhoneAgentsText(connected); // SECONDFIRE: phone-agent-voices
+      if (left) setError(left); // SECONDFIRE: phone-agent-voices
       return true;
     } finally {
       markPending(null);

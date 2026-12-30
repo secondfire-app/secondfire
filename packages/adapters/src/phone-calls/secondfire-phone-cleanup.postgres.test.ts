@@ -1,14 +1,14 @@
 import { RetryJobLaterError } from "@secondfire/adapter-kit";
+import { storedMessageBlocks } from "@secondfire/db";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { phoneCallFixture, postgresOnly } from "./phone-call.test-support.js";
+import { PhoneAgentLedger } from "./secondfire-phone-agent-ledger.js";
 import { releasePhoneAgents } from "./secondfire-phone-agents.js";
 import {
   CALLBACK_INPUT,
   elevenPhoneSimulator,
   soon,
 } from "./secondfire-phone-agents.test-support.js";
-
-const HOUR = 60 * 60_000;
 
 describe.runIf(postgresOnly)("the temporary agent of a call", { timeout: 40_000 }, () => {
   const db = phoneCallFixture();
@@ -17,12 +17,10 @@ describe.runIf(postgresOnly)("the temporary agent of a call", { timeout: 40_000 
     sim = elevenPhoneSimulator(db);
   });
   afterEach(async () => {
-    vi.useRealTimers();
     await sim.close();
   });
   afterAll(() => db.close());
 
-  const later = (ms: number) => vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + ms });
   const gone = () => vi.waitFor(() => expect(sim.eleven.agents.size).toBe(0), soon);
   const deps = () => ({
     prisma: db.prisma,
@@ -30,6 +28,18 @@ describe.runIf(postgresOnly)("the temporary agent of a call", { timeout: 40_000 
     events: { notify: vi.fn(async () => {}) },
     secrets: sim.secrets,
   });
+
+  /** What the owner reads in the chat the call was asked from. */
+  const told = async ({ threadId }: { threadId: string }) => {
+    const messages = await db.fixture(() =>
+      db.prisma.message.findMany({ where: { threadId, role: "bot" } }),
+    );
+    return messages
+      .flatMap((message) => storedMessageBlocks(message))
+      .flatMap((block) => (block.kind === "text" ? block.text : []));
+  };
+  const named = (name: string) =>
+    expect.stringMatching(new RegExp(`${name} \\(.*\\d{2}:\\d{2}:\\d{2}.*\\).*eliminalo`));
 
   async function placed(run: Awaited<ReturnType<typeof sim.owner>>) {
     const result = await sim.place(run);
@@ -45,7 +55,7 @@ describe.runIf(postgresOnly)("the temporary agent of a call", { timeout: 40_000 
     const { agents } = sim.eleven;
     const call = await placed(await sim.owner());
     const [[id, made]] = [...agents] as [[string, NonNullable<ReturnType<typeof agents.get>>]];
-    agents.set("agent_copy", structuredClone({ ...made, tags: [] }));
+    agents.set("agent_copy", structuredClone(made));
     await call.ends();
     await vi.waitFor(() => expect([...agents.keys()]).toEqual(["agent_copy"]), soon);
     expect(sim.eleven.requests.filter(({ method }) => method === "DELETE")).toEqual([
@@ -71,33 +81,66 @@ describe.runIf(postgresOnly)("the temporary agent of a call", { timeout: 40_000 
     expect(sim.waiting(call.callId)).toEqual([]);
   });
 
-  it("is looked for until the account's list can be trusted when its id never arrived", async () => {
+  it.each([
+    ["there", false],
+    ["gone", true],
+  ])(
+    "is never removed when its id did not arrive, and is named in the chat (%s)",
+    async (_, gone) => {
+      const { eleven } = sim;
+      eleven.losesAnswer = true;
+      const run = await sim.owner();
+      const dialed = sim.telephony.calls.size;
+      await expect(sim.place(run)).resolves.toEqual({
+        error: expect.stringContaining("non è pronto per la telefonata"),
+      });
+      expect(sim.telephony.calls.size).toBe(dialed);
+      const [[id, agent]] = [...eleven.agents] as [
+        [string, NonNullable<ReturnType<typeof eleven.agents.get>>],
+      ];
+      if (gone) eleven.agents.clear();
+      const [callId] = attempted();
+      await sim.sweep(callId!);
+      await sim.sweep(callId!);
+      expect([...eleven.agents.keys()]).toEqual(gone ? [] : [id]);
+      // Only what was made for this call is ever asked of the account.
+      expect(eleven.requests.map(({ method, path }) => `${method} ${path}`)).toEqual([
+        "GET /voices",
+        "POST /convai/agents/create",
+      ]);
+      expect(await told(run)).toEqual([named(agent.name)]);
+      expect(sim.waiting(callId!)).toEqual([]);
+    },
+  );
+
+  it("is named, not removed, when its id arrived but could not be kept", async () => {
     const { eleven } = sim;
-    eleven.losesAnswer = true;
-    eleven.listLags = true;
     const run = await sim.owner();
-    const dialed = sim.telephony.calls.size;
-    await expect(sim.place(run)).resolves.toEqual({
-      error: expect.stringContaining("non è pronto per la telefonata"),
-    });
-    expect(sim.telephony.calls.size).toBe(dialed);
-    const [callId] = attempted();
-    later(5 * 60_000);
-    // An empty list proves nothing yet.
-    await expect(sim.sweep(callId!)).rejects.toBeInstanceOf(RetryJobLaterError);
-    eleven.listLags = false;
-    await sim.sweep(callId!);
-    expect(eleven.agents.size).toBe(0);
+    const keep = vi
+      .spyOn(PhoneAgentLedger.prototype, "update")
+      .mockRejectedValue(new Error("The database is away"));
+    await expect(sim.place(run)).rejects.toThrow("away");
+    keep.mockRestore();
+    const [agent] = [...eleven.agents.values()];
+    expect(eleven.requests.some(({ method }) => method === "DELETE")).toBe(false);
+    expect(await told(run)).toEqual([named(agent!.name)]);
   });
 
-  it("is given up as never made once the list has settled without it", async () => {
-    sim.eleven.losesAnswer = true;
-    await sim.place(await sim.owner());
-    sim.eleven.agents.clear();
+  it("is named again later when the first message could not be saved", async () => {
+    const { eleven } = sim;
+    eleven.losesAnswer = true;
+    const run = await sim.owner();
+    const say = vi
+      .spyOn(PhoneAgentLedger.prototype, "forgetIn")
+      .mockRejectedValue(new Error("The database is away"));
+    await sim.place(run);
+    say.mockRestore();
+    expect(await told(run)).toEqual([]);
     const [callId] = attempted();
-    later(2 * HOUR);
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 5 * 60_000 });
     await sim.sweep(callId!);
-    expect(sim.waiting(callId!)).toEqual([]);
+    vi.useRealTimers();
+    expect(await told(run)).toHaveLength(1);
   });
 
   it("is never confused with another attempt at the same call", async () => {
@@ -147,14 +190,27 @@ describe.runIf(postgresOnly)("the temporary agent of a call", { timeout: 40_000 
     const [agent] = [...eleven.agents.values()];
     eleven.key = null;
     await call.ends();
-    await vi.waitFor(
-      async () => expect((await db.row(call.callId)).outcome).toContain(agent!.name),
-      soon,
-    );
-    expect(await db.card(run, call.callId)).toMatchObject({
-      outcome: expect.stringContaining("eliminalo"),
-    });
+    await vi.waitFor(async () => expect(await told(run)).toEqual([named(agent!.name)]), soon);
     await vi.waitFor(() => expect(sim.waiting(call.callId)).toEqual([]), soon);
+  });
+
+  it("is named with its time when the key is replaced, even with its id never known", async () => {
+    const { eleven } = sim;
+    const run = await sim.owner();
+    const call = await placed(run);
+    const [agent] = [...eleven.agents.values()];
+    // The other server stopped before it could say anything about it.
+    const attempts = new PhoneAgentLedger({ ...deps(), jobs: sim.jobs });
+    const [attempt] = await attempts.ofCall(call.callId);
+    await attempts.update(attempt!, { agentId: undefined });
+    await db.fixture(() =>
+      db.prisma.phoneCall.update({ where: { id: call.callId }, data: { status: "ended" } }),
+    );
+    const left = await releasePhoneAgents(deps(), run.userId, "elevenlabs");
+    expect(left).toEqual([expect.stringMatching(/^Secondfire call .* \(.*\d{2}:\d{2}:\d{2}.*\)$/)]);
+    expect(left[0]).toContain(agent!.name);
+    expect(await told(run)).toEqual([named(agent!.name)]);
+    expect(eleven.agents.size).toBe(1);
   });
 
   it("is never looked for in an account connected later", async () => {
@@ -170,10 +226,7 @@ describe.runIf(postgresOnly)("the temporary agent of a call", { timeout: 40_000 
     });
     const before = eleven.requests.length;
     await call.ends();
-    await vi.waitFor(
-      async () => expect((await db.row(call.callId)).outcome).toContain("eliminalo"),
-      soon,
-    );
+    await vi.waitFor(async () => expect(await told(run)).toHaveLength(1), soon);
     expect(eleven.requests.slice(before)).toEqual([]);
   });
 

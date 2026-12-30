@@ -12,8 +12,12 @@ import { openRealtimeSocket } from "../../../voice/realtime-ws.js";
 import { mulawLoudness } from "../../../voice/secondfire-mulaw.js";
 import { saysAll, spokenWords } from "../../../voice/secondfire-phone-agent.js";
 import { conversationUrl, ElevenAgentError, knownErrorCode } from "./secondfire-agent-api.js";
-import { elevenPhoneInstructions, elevenSaidMeanwhile } from "./secondfire-phone.prompt.js";
-import { flattenedTools, PHONE_FORMAT, phoneAddress } from "./secondfire-phone-agent.js";
+import {
+  ELEVEN_NOBODY_LISTENS,
+  elevenIntroduced,
+  elevenPhoneInstructions,
+} from "./secondfire-phone.prompt.js";
+import { PHONE_FORMAT, phoneAddress } from "./secondfire-phone-agent.js";
 
 const BYTES_PER_MS = 8;
 /** Loud enough to be a voice on the line, only used to tell when words began. */
@@ -27,6 +31,13 @@ const LAST_WORDS_MS = 1_500;
 /** Words said over the introduction may only be written down once it is over. */
 const LAST_WORDS_OVER_INTRODUCTION_MS = 4_000;
 const INTRODUCTION_TRIES = 3;
+/** An introduction whose sound stops for this long before it was declared complete is broken. */
+const STALLED_MS = 4_000;
+/** After these somebody else may be on the line. */
+const HOLDS = new Set(["wait_on_hold", "person_answered"]);
+const CHANGES_LISTENER = new Set([...HOLDS, "press_keys"]);
+/** What may be done while nobody on the line has heard the introduction. None of it is heard. */
+const UNHEARD_TOOLS = new Set([...CHANGES_LISTENER, "ask_user", "end_call", "stop_callbacks"]);
 /** How long the service has to answer by itself what was said over the introduction. */
 const OWN_ANSWER_MS = 1_500;
 /** What shows that the service took up what was said. The end of a reply alone does not. */
@@ -61,12 +72,16 @@ interface PhoneEvent {
 
 type Reply = { id: string; text: string; heard: boolean; final: boolean; muted: boolean };
 
-/** The introduction, from the moment the line opens until the line has played all of it. */
-type Introduction = NonNullable<PhoneAgentSession["opening"]> & {
+/** The introduction, from its first word until the line has played all of it. */
+type Introduction = {
   tries: number;
+  itemId: string;
   eventId?: number;
-  /** Its words, once all of its sound is with the line. */
-  sent?: string;
+  bytes: number;
+  /** The service declared its sound complete, and all of it was handed over. */
+  sent?: boolean;
+  /** Its words, when the service has given them. */
+  text?: string;
   /** What the service sent after it. Nobody hears it or acts on it before the introduction. */
   later: PhoneEvent[];
   /** What the other person said to this conversation, and to earlier ones. */
@@ -74,15 +89,23 @@ type Introduction = NonNullable<PhoneAgentSession["opening"]> & {
   missed: string[];
 };
 
+const newIntroduction = (missed: string[] = [], tries = 1): Introduction => ({
+  tries,
+  itemId: randomUUID(),
+  bytes: 0,
+  later: [],
+  said: [],
+  missed: [...missed],
+});
+
 /**
  * Turns ElevenLabs' conversation into the events every phone engine sends. ElevenLabs decides
  * when to speak: this session holds back what the call must not hear and hands over the owner's
- * messages only between turns. Nothing passes before the line has played the introduction, except
- * the other person's words and their request never to be called again.
+ * messages only between turns. Nothing passes before whoever listens has heard the introduction,
+ * except their own words and their request never to be called again.
  */
 class ElevenPhoneSession implements RealtimeVoiceSession {
   readonly quietDuringTools = true;
-  private readonly flattened: Set<string>;
   private handle?: RealtimeSocketHandle;
   private reply?: Reply;
   private replyTimer?: ReturnType<typeof setTimeout>;
@@ -97,16 +120,28 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
   private speech?: { id: string; startMs?: number; told: boolean };
   /** The next reply answers something that needed no answer. */
   private hush = false;
-  /** Tools waiting for their result, and every tool ever asked for. */
-  private readonly tools = new Set<string>();
+  /** Tools waiting for their result, by name, and every tool ever asked for. */
+  private readonly tools = new Map<string, string>();
   private readonly asked = new Set<string>();
   private answerWanted = false;
   private readonly messages: string[] = [];
+  /** The message handed over last, until something was heard or done because of it. */
+  private unmet?: string;
   private answerBy = 0;
   private messageTimer?: ReturnType<typeof setTimeout>;
   private recapTimer?: ReturnType<typeof setTimeout>;
   private lastWords?: () => void;
+  private readonly opening: PhoneAgentSession["opening"];
+  /** Whoever listens now has heard the introduction, or none is needed. */
+  private told: boolean;
+  /** Nobody listens until the call says that someone answered. */
+  private onHold: boolean;
   private introduction?: Introduction;
+  /** The introduction this listener heard, whose words can still arrive. */
+  private introducedId?: number;
+  /** What they said last, until they heard an answer. */
+  private lastSaid?: string;
+  private stalled?: ReturnType<typeof setTimeout>;
   /** Set while the conversation opens again. */
   private backlog?: string[];
   /** Sound over the introduction, from the first voice, that has not become words yet. */
@@ -118,17 +153,18 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
     private readonly request: RealtimeVoiceSessionRequest,
     { opening }: PhoneAgentSession,
     private readonly mark: string,
-    private readonly dial: () => Promise<unknown>,
+    /** Opens the conversation, with the introduction as its first words or without any. */
+    private readonly dial: (introducing: boolean) => Promise<unknown>,
   ) {
-    this.flattened = flattenedTools(request.tools);
-    if (opening)
-      this.introduction = {
-        ...opening,
-        tries: 1,
-        later: [],
-        said: [],
-        missed: [...(opening.heard ?? [])],
-      };
+    this.opening = opening;
+    this.told = !opening || opening.listener === "told";
+    this.onHold = opening?.listener === "held";
+    if (opening?.listener === "new") this.introduction = newIntroduction(opening.heard);
+  }
+
+  async start() {
+    await this.dial(!!this.introduction);
+    this.stallAfter();
   }
 
   /** From here on only this socket's events count. */
@@ -141,7 +177,9 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
   }
 
   receive(event: PhoneEvent) {
+    if (this.failure) return;
     if (this.introduction && this.introducing(this.introduction, event)) return;
+    if (!this.told && !this.introduction && this.unheardOf(event)) return;
     switch (event.type) {
       case "interruption": {
         const id = event.interruption_event?.event_id;
@@ -158,6 +196,9 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
       case "agent_response": {
         const { agent_response: text, event_id: id } = event.agent_response_event ?? {};
         if (typeof text !== "string" || !text.trim() || this.wasCut(id)) return;
+        // Words of the introduction that arrive once it was heard belong to no reply.
+        if (id === undefined ? this.opening && this.complete(text) : id === this.introducedId)
+          return;
         clearTimeout(this.recapTimer);
         const reply = this.current();
         reply.text = `${reply.text} ${text.trim()}`.trim();
@@ -186,6 +227,36 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
     }
   }
 
+  /** True when nobody who heard the introduction is there for what the event would say or do. */
+  private unheardOf(event: PhoneEvent): boolean {
+    switch (event.type) {
+      case "audio":
+        // What it says of the keys it pressed, or on hold, is for nobody.
+        if (!this.onHold && !this.listenerMayChange() && !this.current().muted) this.introduce();
+        return true;
+      case "agent_response":
+      case "agent_response_correction":
+        return true;
+      case "client_tool_call": {
+        const { tool_name: name = "", tool_call_id: id } = event.client_tool_call ?? {};
+        if (UNHEARD_TOOLS.has(name)) return false;
+        this.handle?.send({
+          type: "client_tool_result",
+          tool_call_id: id,
+          result: ELEVEN_NOBODY_LISTENS,
+          is_error: true,
+        });
+        return true;
+      }
+      default:
+        return false;
+    }
+  }
+
+  private listenerMayChange() {
+    return [...this.tools.values()].some((name) => CHANGES_LISTENER.has(name));
+  }
+
   /** True when the introduction took the event, so nothing else may happen because of it. */
   private introducing(introduction: Introduction, event: PhoneEvent): boolean {
     switch (event.type) {
@@ -200,10 +271,9 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
         return true;
       case "interruption":
       case "agent_response_correction": {
-        if (introduction.sent === undefined) {
+        if (!introduction.sent) {
           const heard = event.agent_response_correction_event?.corrected_agent_response;
-          if (typeof heard !== "string" || !saysAll(heard, introduction.required))
-            this.introduceAgain();
+          if (typeof heard !== "string" || !this.complete(heard)) this.introduceAgain();
           return true;
         }
         // The line still plays the whole introduction. Only a reply nobody has heard is over.
@@ -213,47 +283,81 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
         introduction.later = introduction.later.filter(({ type }) => type === "client_tool_call");
         return true;
       }
-      case "audio": {
-        const id = event.audio_event?.event_id;
-        if (introduction.sent === undefined) {
-          introduction.eventId ??= id;
-          if (id === introduction.eventId) return false;
-          // The next reply has begun, so this one is all here.
-          this.settle();
-        }
-        // Sound of a conversation that has just been given up is dropped with it.
-        if (this.introduction?.sent !== undefined) introduction.later.push(event);
+      case "audio":
+        if (introduction.sent) introduction.later.push(event);
+        else this.introductionSound(introduction, event.audio_event);
+        return true;
+      case "agent_response": {
+        const { agent_response: text, event_id: id } = event.agent_response_event ?? {};
+        if (typeof text !== "string" || !text.trim()) return true;
+        introduction.eventId ??= id;
+        const own =
+          id === undefined
+            ? !introduction.sent || this.complete(text)
+            : id === introduction.eventId;
+        if (!own) introduction.later.push(event);
+        // The service said something else in its place.
+        else if (!this.complete(text)) this.introduceAgain();
+        else introduction.text = text.trim();
         return true;
       }
-      case "agent_response_complete":
-        if (introduction.sent === undefined) this.settle();
-        else introduction.later.push(event);
-        return true;
       default:
-        if (introduction.sent === undefined) return false;
-        introduction.later.push(event);
+        // The end of a reply says nothing about its sound.
+        if (introduction.sent) introduction.later.push(event);
         return true;
     }
   }
 
-  /** All of the introduction is with the line, unless a part of it is missing. */
-  private introduced(introduction: Introduction, reply: Reply | undefined) {
-    const text = reply?.text || introduction.text;
-    if (!reply?.heard || !saysAll(text, introduction.required)) return this.introduceAgain();
-    introduction.sent = text;
-    this.request.onEvent({ type: "transcript", speaker: "agent", text, itemId: reply.id });
+  private complete(text: string) {
+    return saysAll(text, this.opening?.required ?? []);
   }
 
-  /** An introduction that was cut off starts over, in a new conversation that begins with it. */
+  /** Only the service can say that the sound of this turn is complete. A pause proves nothing. */
+  private introductionSound(introduction: Introduction, audio: PhoneEvent["audio_event"]) {
+    introduction.eventId ??= audio?.event_id;
+    if (audio?.event_id !== introduction.eventId) return this.introduceAgain();
+    const { itemId } = introduction;
+    const payload = audio?.audio_base_64;
+    if (payload) {
+      introduction.bytes += Buffer.byteLength(payload, "base64");
+      this.request.onEvent({ type: "audio", payload, itemId });
+    }
+    if (!audio?.is_final) return this.stallAfter();
+    clearTimeout(this.stalled);
+    introduction.sent = true;
+    this.request.onEvent({ type: "introduction", sound: { itemId, bytes: introduction.bytes } });
+  }
+
+  private stallAfter() {
+    clearTimeout(this.stalled);
+    if (this.introduction && !this.introduction.sent)
+      this.stalled = setTimeout(() => this.introduceAgain(), STALLED_MS);
+  }
+
+  /** Whoever listens now has not heard it, or not all of it. */
+  introduce() {
+    if (this.closed || !this.opening) return;
+    if (!this.introduction) {
+      this.told = this.onHold = false;
+      this.introduction = newIntroduction(this.lastSaid ? [this.lastSaid] : [], 0);
+      this.request.onEvent({ type: "introduction" });
+    }
+    this.introduceAgain();
+  }
+
+  /** It is said in a new conversation, because only the first words of one are said as written. */
   private introduceAgain() {
-    const introduction = this.introduction!;
+    const { tries, missed, said } = this.introduction!;
     this.drop();
-    if (++introduction.tries > INTRODUCTION_TRIES)
-      return this.fail("The introduction could not be completed.");
-    introduction.missed.push(...introduction.said.splice(0));
-    introduction.later = [];
-    introduction.eventId = undefined;
+    if (this.unmet) this.messages.unshift(this.unmet);
+    this.unmet = undefined;
+    clearTimeout(this.stalled);
+    clearTimeout(this.recapTimer);
+    if (tries >= INTRODUCTION_TRIES) return this.fail("The introduction could not be completed.");
+    this.introduction = newIntroduction([...missed, ...said], tries + 1);
+    this.introducedId = undefined;
     this.tools.clear();
+    this.answerWanted = this.hush = false;
     this.cut = this.lastTurn = -1;
     this.playingUntil = 0;
     this.backlog = [...this.unheard];
@@ -261,11 +365,12 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
     const old = this.handle;
     this.handle = undefined;
     void old?.close();
-    this.dial().then(
+    this.dial(true).then(
       () => {
         if (this.closed) return void this.handle?.close();
         for (const payload of this.backlog ?? []) this.handle?.send({ user_audio_chunk: payload });
         this.backlog = undefined;
+        this.stallAfter();
       },
       () => this.fail("The voice could not be reached again."),
     );
@@ -280,23 +385,34 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
     this.request.onEvent({ type: "closed", error });
   }
 
-  played(text: string) {
+  introduced() {
     const introduction = this.introduction;
-    if (introduction?.sent === undefined || introduction.sent !== text) return;
+    if (!introduction?.sent) return;
     this.introduction = undefined;
+    this.told = true;
+    this.introducedId = introduction.eventId;
     this.unheard = [];
     this.playingUntil = 0;
     this.answerBy = Date.now() + ANSWER_MS;
-    const { later, missed, said } = introduction;
+    const { later, missed, said, text } = introduction;
+    // The owner's messages come after the question and after what was said meanwhile.
+    const waiting = this.messages.splice(0);
     for (const event of later) this.receive(event);
-    if (missed.length) this.recap([...missed, ...said]);
-    else if (said.length && !later.some(({ type }) => type && ANSWERS.has(type)))
-      this.recapTimer = setTimeout(() => this.recap(said), OWN_ANSWER_MS);
+    this.messages.push(...waiting);
+    const answered = later.some(({ type }) => type && ANSWERS.has(type));
+    if (this.told && (missed.length || !answered)) {
+      this.answerBy = Date.now() + ANSWER_MS;
+      const words = [...missed, ...said];
+      // The service may still answer by itself what was said over the introduction.
+      if (missed.length || !said.length) this.recap(words);
+      else this.recapTimer = setTimeout(() => this.recap(words), OWN_ANSWER_MS);
+    }
     this.deliver();
+    return text;
   }
 
   private recap(said: string[]) {
-    this.messages.unshift(elevenSaidMeanwhile(said));
+    this.messages.unshift(elevenIntroduced(said, this.opening!.question));
     this.answerBy = 0;
     this.deliver();
   }
@@ -334,7 +450,7 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
   private watch() {
     clearTimeout(this.replyTimer);
     this.replyTimer = setTimeout(() => {
-      if (this.reply?.text || this.introduction) this.settle();
+      if (this.reply?.text) this.settle();
     }, REPLY_GAP_MS);
   }
 
@@ -342,15 +458,14 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
   private settle() {
     const reply = this.reply;
     this.drop();
-    if (this.introduction && this.introduction.sent === undefined)
-      return this.introduced(this.introduction, reply);
-    if (reply?.heard && reply.text)
-      this.request.onEvent({
-        type: "transcript",
-        speaker: "agent",
-        text: reply.text,
-        itemId: reply.id,
-      });
+    if (!reply?.heard || !reply.text) return;
+    this.lastSaid = this.unmet = undefined;
+    this.request.onEvent({
+      type: "transcript",
+      speaker: "agent",
+      text: reply.text,
+      itemId: reply.id,
+    });
   }
 
   private tellSpeech() {
@@ -372,10 +487,10 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
       this.lastTurn = line.event_id;
     }
     clearTimeout(this.recapTimer);
-    if (this.introduction) {
-      this.introduction.said.push(text);
-      this.unheard = [];
-    } else if (Date.now() >= this.playingUntil) {
+    this.lastSaid = text;
+    this.unheard = [];
+    if (this.introduction) this.introduction.said.push(text);
+    else if (Date.now() >= this.playingUntil) {
       // A short "yes" over a reply leaves it playing, so it must not clear the line either.
       this.settle();
       if (!this.speech?.told) this.tellSpeech();
@@ -398,15 +513,18 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
     clearTimeout(this.recapTimer);
     if (this.introduction) this.hush = false;
     else if (this.reply?.text || this.reply?.muted) this.settle();
-    this.tools.add(callId);
+    this.tools.set(callId, name);
+    if (name !== "person_answered") this.unmet = undefined;
+    if (this.opening && CHANGES_LISTENER.has(name)) {
+      this.told = false;
+      this.onHold ||= HOLDS.has(name);
+      if (name !== "person_answered") this.lastSaid = undefined;
+    }
     this.request.onEvent({
       type: "tool_call",
       callId,
       name,
-      arguments: JSON.stringify({
-        ...parameters,
-        ...(this.flattened.has(name) && { asText: true }),
-      }),
+      arguments: JSON.stringify(parameters ?? {}),
     });
   }
 
@@ -421,7 +539,8 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
     }
     this.hush = false;
     this.answerBy = Date.now() + ANSWER_MS;
-    this.handle?.send({ type: "user_message", text: `${this.mark} ${this.messages.shift()}` });
+    this.unmet = this.messages.shift();
+    this.handle?.send({ type: "user_message", text: `${this.mark} ${this.unmet}` });
     this.deliver();
   }
 
@@ -433,7 +552,7 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
       return false;
     const frame = Buffer.from(payload, "base64");
     const voiced = mulawLoudness(frame) >= VOICE_LEVEL;
-    if (this.introduction && (voiced || this.unheard.length)) {
+    if (!this.told && (voiced || this.unheard.length)) {
       this.unheard.push(payload);
       if (this.unheard.length > UNHEARD_FRAMES) this.unheard.shift();
     }
@@ -499,6 +618,7 @@ class ElevenPhoneSession implements RealtimeVoiceSession {
     this.lastWords?.();
     clearTimeout(this.messageTimer);
     clearTimeout(this.recapTimer);
+    clearTimeout(this.stalled);
   }
 
   async close() {
@@ -523,7 +643,7 @@ export async function openElevenPhone(
     });
   };
   /** Resolves once the conversation takes sound. */
-  const converse = () => {
+  const converse = (introducing: boolean, instructions: string) => {
     let ready = false;
     let own: RealtimeSocketHandle;
     return connect(
@@ -537,8 +657,8 @@ export async function openElevenPhone(
             type: "conversation_initiation_client_data",
             conversation_config_override: {
               agent: {
-                first_message: agent.opening?.text ?? "",
-                prompt: { prompt: elevenPhoneInstructions(request.instructions, agent, mark) },
+                first_message: introducing ? agent.opening!.text : "",
+                prompt: { prompt: elevenPhoneInstructions(instructions, agent, mark) },
               },
             },
           });
@@ -581,17 +701,21 @@ export async function openElevenPhone(
       },
     );
   };
-  const dial = async () => {
+  let opened = false;
+  const dial = async (introducing: boolean) => {
+    const again = opened ? await agent.instructions?.() : undefined;
+    const instructions = again ?? request.instructions;
+    opened = true;
     const kept = !!address && address.expiresAt > Date.now();
     if (!kept) await ask();
-    await converse().catch(async (error: unknown) => {
+    await converse(introducing, instructions).catch(async (error: unknown) => {
       // An address asked for before the phone rang may have been withdrawn since.
       if (!kept || request.signal?.aborted || context.signal.aborted) throw error;
       await ask();
-      await converse();
+      await converse(introducing, instructions);
     });
   };
   const session = new ElevenPhoneSession(request, agent, mark, dial);
-  await dial();
+  await session.start();
   return session;
 }

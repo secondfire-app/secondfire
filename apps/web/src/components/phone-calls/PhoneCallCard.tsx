@@ -4,7 +4,6 @@ import { PHONE_CALL_SAY_MAX_CHARS } from "@secondfire/contracts";
 import { displayPhoneNumber } from "@secondfire/core";
 import type { PhoneCallBlock } from "@secondfire/i18n/phone-call";
 import { phoneCallLive, phoneCallSpeaker, phoneCallStatusLine } from "@secondfire/i18n/phone-call";
-import { phoneCallText } from "@secondfire/i18n/secondfire-phone-texts"; // SECONDFIRE: phone-agent-voices
 import { Button, Collapsible, CollapsibleContent, cn, Input } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUp, ChevronDown, PhoneOff, PhoneOutgoing } from "lucide-react";
@@ -90,8 +89,7 @@ export function PhoneCallCard({ block }: { block: PhoneCallBlock }) {
       {!live && block.outcome ? (
         // The far end's words, summarized: plain text, never markup.
         <p className="whitespace-pre-wrap wrap-anywhere text-body text-foreground" dir="auto">
-          {/* SECONDFIRE: phone-agent-voices */}
-          {phoneCallText(block.outcome)}
+          {block.outcome}
         </p>
       ) : null}
       {block.lines > 0 ? (
@@ -195,10 +193,7 @@ function PhoneCallTranscript({ block }: { block: PhoneCallBlock }) {
       {transcript.data.lines.map((line, index) => (
         <li key={index} dir="auto" className="whitespace-pre-wrap wrap-anywhere">
           {line.speaker === "note" ? (
-            <span className="text-muted-foreground">
-              {/* SECONDFIRE: phone-agent-voices */}
-              {phoneCallText(line.text)}
-            </span>
+            <span className="text-muted-foreground">{line.text}</span>
           ) : (
             <>
               <span className="font-medium text-foreground">

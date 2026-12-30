@@ -4,7 +4,6 @@ import { PHONE_CALL_SAY_MAX_CHARS } from "@secondfire/contracts";
 import { displayPhoneNumber } from "@secondfire/core";
 import type { PhoneCallBlock } from "@secondfire/i18n/phone-call";
 import { phoneCallLive, phoneCallSpeaker, phoneCallStatusLine } from "@secondfire/i18n/phone-call";
-import { phoneCallText } from "@secondfire/i18n/secondfire-phone-texts"; // SECONDFIRE: phone-agent-voices
 import { typeScale } from "@secondfire/ui-tokens";
 import { useEffect, useState } from "react";
 import {
@@ -98,10 +97,7 @@ export function PhoneCallCard({ block }: { block: PhoneCallBlock }) {
       {live && !readOnly ? <PhoneCallSay callId={block.callId} /> : null}
       {!live && block.outcome ? (
         // The far end's words, summarized: plain text, never markup.
-        <Text style={[styles.body, { color: tokens.foreground }]}>
-          {/* SECONDFIRE: phone-agent-voices */}
-          {phoneCallText(block.outcome)}
-        </Text>
+        <Text style={[styles.body, { color: tokens.foreground }]}>{block.outcome}</Text>
       ) : null}
       {block.lines > 0 ? (
         <Pressable
@@ -199,8 +195,7 @@ function PhoneCallTranscript({ block }: { block: PhoneCallBlock }) {
       {transcript.data.lines.map((line, index) =>
         line.speaker === "note" ? (
           <Text key={index} style={[styles.secondary, { color: tokens.mutedForeground }]}>
-            {/* SECONDFIRE: phone-agent-voices */}
-            {phoneCallText(line.text)}
+            {line.text}
           </Text>
         ) : (
           <Text key={index} style={[styles.secondary, { color: tokens.foreground }]}>

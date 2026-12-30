@@ -15,7 +15,7 @@ const BYTES_PER_MS = 8;
 const VOICE_LEVEL = 400;
 const CHUNK_MS = 200;
 
-type AgentConfig = ReturnType<typeof phoneAgentConfig> & { created_at_unix_secs?: number };
+type AgentConfig = ReturnType<typeof phoneAgentConfig>;
 type Frame = Record<string, unknown> & { type?: string };
 /** What the stand-in's model does with what it heard. A tool can be sent `twice`, by mistake. */
 export type Step =
@@ -57,6 +57,19 @@ export function lettersIn(sound: Buffer) {
 /** Times a real account would add. Invented, so tests can subtract them. */
 const DELAYS = { rest: 0, open: 0, transcript: 60, think: 80 };
 
+/** What can go wrong while the first message is said. */
+export type Fault =
+  /** Cut off, as by a service that ignored our setting. */
+  | { cut: number; correction?: boolean }
+  /** Its sound stops here. The service goes on as if nothing had happened. */
+  | { stops: number }
+  /** All of its sound comes, but it is never declared complete. */
+  | "undeclared"
+  /** The rest of its sound belongs to another turn. */
+  | { otherTurn: number }
+  /** The service says something else in its place. */
+  | { says: string };
+
 /**
  * A stand-in for ElevenLabs' agent API and conversation socket, in the documented message format.
  * It hears loudness only: the words come from `spoken`, in order.
@@ -76,17 +89,22 @@ export class FakeElevenLabs {
   retention: "allowed" | "refused" | "ignored" = "allowed";
   /** The model the account stores instead of the one asked for. */
   forcedModel?: string;
+  /** The backup models it stores instead. */
+  forcedBackup?: string[];
   /** Status of every signed address, and how often one is refused once it was given. */
   signStatus = 200;
-  /** A new agent is not in the account's list yet. */
-  listLags = false;
   /** An agent is made, but its id never arrives. */
   losesAnswer = false;
   deleteStatus = 200;
   /** What the account accepts as its key. */
   key: string | null = FAKE_KEY;
-  /** Stops an introduction after this long, as a service that ignored our setting would. */
-  cutsIntroductions: { afterMs: number; correction?: boolean }[] = [];
+  /** What goes wrong with the next first messages, in order. */
+  faults: (Fault | undefined)[] = [];
+  /**
+   * When the words of a reply are sent. The documentation only says that they usually come after
+   * its sound has begun, so nothing may depend on having them.
+   */
+  words: "after_sound" | "with_sound" | "never" = "after_sound";
   delays = { ...DELAYS };
   /** Answers a phrase, a message (`message:`) or a tool's result (`tool:name:`). */
   model: (heard: string) => Step[] = () => [];
@@ -145,25 +163,12 @@ export class FakeElevenLabs {
       const stored = structuredClone(body as AgentConfig);
       if (this.retention === "ignored")
         stored.platform_settings.privacy.zero_retention_mode = false;
-      if (this.forcedModel) stored.conversation_config.agent.prompt.llm = this.forcedModel;
-      this.agents.set(id, { ...stored, created_at_unix_secs: Math.floor(Date.now() / 1_000) });
+      const { prompt } = stored.conversation_config.agent;
+      if (this.forcedModel) prompt.llm = this.forcedModel;
+      if (this.forcedBackup) prompt.backup_llm_config.order = this.forcedBackup;
+      this.agents.set(id, stored);
       if (this.losesAnswer) throw new TypeError("fetch failed");
       return Response.json({ agent_id: id });
-    }
-    if (path === "/convai/agents") {
-      const wanted = url.searchParams.getAll("tags");
-      const agents = [...this.agents]
-        .filter(
-          ([, agent]) =>
-            !this.listLags && (!wanted.length || agent.tags.some((tag) => wanted.includes(tag))),
-        )
-        .map(([agent_id, { name, tags, created_at_unix_secs }]) => ({
-          agent_id,
-          name,
-          tags,
-          created_at_unix_secs,
-        }));
-      return Response.json({ agents, has_more: false, next_cursor: null });
     }
     if (path === "/convai/conversation/get-signed-url") {
       const id = url.searchParams.get("agent_id")!;
@@ -307,16 +312,18 @@ class FakeConversation {
   }
 
   private introducing = false;
+  private fault?: Fault;
 
   private async introduce(say: string) {
     this.introducing = true;
-    const cut = this.fake.cutsIntroductions.shift();
-    if (cut)
+    const fault = this.fake.faults.shift();
+    if (typeof fault === "object" && "cut" in fault)
       setTimeout(() => {
         this.introducing = false;
-        this.interrupt(cut.correction);
-      }, cut.afterMs);
-    await this.reply([{ say }]);
+        this.interrupt(fault.correction);
+      }, fault.cut);
+    this.fault = fault;
+    await this.reply([{ say: typeof fault === "object" && "says" in fault ? fault.says : say }]);
   }
 
   private async phrase() {
@@ -344,7 +351,11 @@ class FakeConversation {
 
   private async answer(heard: string) {
     this.introducing = false;
-    await this.reply(this.fake.model(heard), this.fake.delays.think);
+    this.fault = undefined;
+    // It does as a message tells it, unless a test says otherwise.
+    const asked = /ask only: "(.*)"$/.exec(heard)?.[1];
+    const steps = this.fake.model(heard);
+    await this.reply(asked && !steps.length ? [{ say: asked }] : steps, this.fake.delays.think);
   }
 
   /** Audio is made four times faster than it plays, as the service does. */
@@ -390,13 +401,22 @@ class FakeConversation {
   private speaking?: { text: string; from: number };
 
   private async speak(text: string, signal: AbortSignal) {
-    const event_id = ++this.event;
+    let event_id = ++this.event;
+    const { fault } = this;
+    const words = () =>
+      this.send({
+        type: "agent_response",
+        agent_response_event: { agent_response: text, event_id },
+      });
     const total = speechMs(text);
     const sound = sentenceSound(text);
     const from = Math.max(performance.now(), this.playingUntil);
     this.speaking = { text, from };
     for (let sent = 0; sent < total; sent += CHUNK_MS) {
       if (signal.aborted) return;
+      if (typeof fault === "object" && "stops" in fault && sent >= fault.stops) break;
+      if (typeof fault === "object" && "otherTurn" in fault && sent === fault.otherTurn)
+        event_id = ++this.event;
       if (!sent) this.sentAt.push({ type: "audio", at: performance.now() });
       const ms = Math.min(CHUNK_MS, total - sent);
       this.playingUntil = Math.max(from + sent + ms, performance.now());
@@ -407,16 +427,13 @@ class FakeConversation {
             .subarray(sent * BYTES_PER_MS, (sent + ms) * BYTES_PER_MS)
             .toString("base64"),
           event_id,
-          is_final: sent + ms >= total,
+          is_final: sent + ms >= total && fault !== "undeclared",
         },
       });
-      if (!sent)
-        this.send({
-          type: "agent_response",
-          agent_response_event: { agent_response: text, event_id },
-        });
+      if (!sent && this.fake.words === "with_sound") words();
       await abortableDelay(ms / 4, signal);
     }
+    if (this.fake.words === "after_sound" && !signal.aborted) words();
   }
 
   private interrupt(correction = true) {

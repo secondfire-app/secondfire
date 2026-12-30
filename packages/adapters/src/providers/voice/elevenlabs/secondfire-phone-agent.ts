@@ -1,11 +1,6 @@
 import type { RealtimeVoiceTool } from "@secondfire/adapter-kit";
 import { deadlineSignal } from "@secondfire/core";
-import { getLogger } from "@secondfire/logging";
-import type {
-  PhoneAgentIdentity,
-  PhoneAgentRequest,
-  PhoneAgents,
-} from "../../../voice/secondfire-phone-agent.js";
+import type { PhoneAgentRequest, PhoneAgents } from "../../../voice/secondfire-phone-agent.js";
 import { PhoneAgentError } from "../../../voice/secondfire-phone-agent.js";
 import { voiceAccountIssue } from "../../../voice/voice-http.js";
 import {
@@ -32,9 +27,6 @@ const [MIN_SECONDS, MAX_SECONDS] = [60, 7_200];
 
 /** An address is good for 15 minutes. One this old is asked for again. */
 const ADDRESS_MS = 13 * 60_000;
-/** An agent is made within this long of the request, whatever the two clocks say. */
-const CLOCK_SKEW_MS = 2 * 60_000;
-const MAX_PAGES = 20;
 
 /**
  * The models that reply on a phone call, best first. Both are on ElevenLabs' list for zero
@@ -78,15 +70,6 @@ type Property = {
   anyOf?: unknown[];
 };
 
-/** ElevenLabs has no union of plain values, so such a value travels as text. */
-export function flattenedTools(tools: readonly RealtimeVoiceTool[]) {
-  return new Set(
-    tools
-      .filter((tool) => Object.values(propertiesOf(tool)).some((property) => property.anyOf))
-      .map((tool) => tool.name),
-  );
-}
-
 function propertiesOf(tool: RealtimeVoiceTool) {
   return (tool.parameters.properties ?? {}) as Record<string, Property>;
 }
@@ -94,6 +77,7 @@ function propertiesOf(tool: RealtimeVoiceTool) {
 function clientTool(tool: RealtimeVoiceTool) {
   const properties = Object.entries(propertiesOf(tool)).map(([name, property]) => [
     name,
+    // ElevenLabs has no union of plain values, so such a value travels as text.
     property.anyOf
       ? { type: "string", description: ELEVEN_FLAT_VALUE }
       : {
@@ -122,13 +106,11 @@ function clientTool(tool: RealtimeVoiceTool) {
 }
 
 const nameOf = (callId: string) => `Secondfire call ${callId}`;
-const tagOf = (proof: string) => `secondfire-${proof}`;
 
 export function phoneAgentConfig(request: PhoneAgentRequest) {
   const { language } = request;
   return {
     name: nameOf(request.callId),
-    tags: [tagOf(request.proof)],
     platform_settings: {
       auth: { enable_auth: true },
       privacy: { zero_retention_mode: true, record_voice: false },
@@ -235,12 +217,13 @@ function checkStored(stored: StoredAgent | null) {
     throw new PhoneAgentError("retention");
   const agent = stored?.conversation_config?.agent;
   const backup = agent?.prompt?.backup_llm_config;
-  const allowed: readonly unknown[] = ELEVEN_PHONE_MODELS;
+  // The very pair that was asked for, in that order. With no backup of ours the provider picks one.
   if (
-    !allowed.includes(agent?.prompt?.llm) ||
+    agent?.prompt?.llm !== MODEL ||
     backup?.preference !== "override" ||
     !Array.isArray(backup.order) ||
-    !backup.order.every((model) => allowed.includes(model))
+    backup.order.length !== BACKUP_MODELS.length ||
+    !backup.order.every((model, index) => model === BACKUP_MODELS[index])
   )
     throw new PhoneAgentError("model");
   if (
@@ -263,39 +246,12 @@ export async function phoneAddress(apiKey: string, agentId: string, signal: Abor
   };
 }
 
-type AgentList = {
-  agents?: {
-    agent_id?: unknown;
-    name?: unknown;
-    tags?: unknown;
-    created_at_unix_secs?: unknown;
-  }[];
-  has_more?: unknown;
-  next_cursor?: unknown;
-};
-
-/** Only the account that got the request knows the tag, and only for this one attempt. */
-function carriesProof(
-  agent: NonNullable<AgentList["agents"]>[number],
-  { proof, startedAt }: PhoneAgentIdentity,
-) {
-  const madeAt = Number(agent.created_at_unix_secs) * 1_000;
-  return (
-    Array.isArray(agent.tags) &&
-    agent.tags.includes(tagOf(proof)) &&
-    Math.abs(madeAt - startedAt) <= CLOCK_SKEW_MS
-  );
-}
-
-const denied = (error: unknown) =>
-  error instanceof ElevenAgentError && (error.status === 401 || error.status === 403);
-
 export const elevenPhoneAgents: PhoneAgents = {
   nameOf,
 
   async create(request) {
     try {
-      // Never cancelled: an agent whose id is unknown takes longer to remove.
+      // Never cancelled: an agent whose id is unknown has to be removed by hand.
       const created = await elevenAgentRequest<{ agent_id?: unknown }>(
         request.apiKey,
         "/agents/create",
@@ -326,29 +282,4 @@ export const elevenPhoneAgents: PhoneAgents = {
   },
 
   remove: ({ apiKey, agentId }) => removeElevenAgent(apiKey, agentId, deadlineSignal(REQUEST_MS)),
-
-  async find({ apiKey, ...identity }) {
-    const signal = deadlineSignal(REQUEST_MS);
-    const query = new URLSearchParams({ tags: tagOf(identity.proof), page_size: "100" });
-    const ids: string[] = [];
-    try {
-      for (let page = 0; page < MAX_PAGES; page++) {
-        const list = await elevenAgentRequest<AgentList>(apiKey, `/agents?${query}`, {
-          step: "list",
-          signal,
-        });
-        if (!Array.isArray(list?.agents)) return "failed";
-        for (const agent of list.agents)
-          if (carriesProof(agent, identity) && isElevenAgentId(agent.agent_id))
-            ids.push(agent.agent_id);
-        if (list.has_more === false) return { ids };
-        if (typeof list.next_cursor !== "string") return "failed";
-        query.set("cursor", list.next_cursor);
-      }
-      return "failed";
-    } catch (error) {
-      getLogger().warn("Could not list the voice agents of a call", { error: problem(error) });
-      return denied(error) ? "denied" : "failed";
-    }
-  },
 };

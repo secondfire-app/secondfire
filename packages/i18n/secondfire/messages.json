@@ -6228,21 +6228,9 @@
       "message": "Personal client",
       "translation": "Client personale"
     },
-    "xKYX3T": {
-      "message": "The assistant's voice was interrupted",
-      "translation": "La voce dell’assistente è stata interrotta"
-    },
-    "uzZUCC": {
-      "message": "The assistant pressed keys on the phone",
-      "translation": "L’assistente ha premuto dei tasti sul telefono"
-    },
-    "Nv5C0h": {
-      "message": "The call could not start because the voice connection was unavailable.",
-      "translation": "La chiamata non è potuta iniziare perché il collegamento con la voce non era disponibile."
-    },
-    "FVzY17": {
-      "message": "Disconnected. Check that account for these temporary agents and delete them: {names}",
-      "translation": "Scollegato. Controlla in quell’account se sono rimasti questi agenti temporanei ed eliminali: {names}"
+    "Vasg8z": {
+      "message": "The previous account may still hold these temporary agents of phone calls. If you find them, delete them: {names}",
+      "translation": "Nell’account di prima possono essere rimasti questi agenti temporanei delle telefonate. Se li trovi, eliminali: {names}"
     },
     "ntkQdV": {
       "message": "A phone call is using this voice. End it, then try again.",

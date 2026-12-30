@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type {
   PhoneAgentSession,
   RealtimeVoiceEvent,
@@ -12,6 +11,7 @@ import { phoneOpening } from "../../../phone-calls/secondfire-phone-opening.prom
 import { ElevenLabsVoiceProvider } from "./elevenlabs-voice.js";
 import { context } from "./secondfire-live.test-support.js";
 import { openElevenPhone } from "./secondfire-phone.js";
+import type { Fault } from "./secondfire-phone.test-support.js";
 import { FAKE_KEY, FakeElevenLabs, voiceSound } from "./secondfire-phone.test-support.js";
 import { ELEVEN_PHONE_MODELS, elevenPhoneAgents } from "./secondfire-phone-agent.js";
 
@@ -27,15 +27,9 @@ beforeEach(() => {
 });
 afterEach(() => eleven.close());
 
-const identity = (callId = "call-1") => ({
-  callId,
-  proof: randomUUID().replaceAll("-", ""),
-  startedAt: Date.now(),
-});
-
-const makeAgent = (mine = identity()) =>
+const makeAgent = () =>
   elevenPhoneAgents.create({
-    ...mine,
+    callId: "call-1",
     apiKey: FAKE_KEY,
     voiceId: "voice_second",
     language: "it",
@@ -105,7 +99,7 @@ async function open(extra: Partial<RealtimeVoiceSessionRequest> = {}) {
 }
 
 it("keeps what the call is about out of the stored agent and gives it to the conversation", async () => {
-  const opening = phoneOpening("it", "Anna Prova");
+  const opening = { ...phoneOpening("it", "Anna Prova"), listener: "new" as const };
   await open({ phoneAgent: await phoneAgent({ opening }) });
   const created = eleven.requests.find(({ path }) => path === "/convai/agents/create")!.body!;
   expect(JSON.stringify(created)).not.toMatch(/00749|Marta|Anna/);
@@ -117,7 +111,7 @@ it("keeps what the call is about out of the stored agent and gives it to the con
   const { agent } = eleven.conversation.opening!.conversation_config_override;
   expect(agent.prompt.prompt).toContain(INSTRUCTIONS);
   expect(agent.first_message).toBe(
-    "Salve, sono un assistente di intelligenza artificiale e chiamo per conto di Anna Prova. La chiamata viene trascritta. Ha un momento?",
+    "Salve, sono un assistente di intelligenza artificiale e chiamo per conto di Anna Prova. La chiamata viene trascritta.",
   );
 });
 
@@ -165,34 +159,31 @@ it("names the language model itself and refuses an agent stored with another", a
   await expect(check()).rejects.toMatchObject({ problem: "model" });
 });
 
+it.each([
+  { llm: ELEVEN_PHONE_MODELS[1] },
+  { order: [] },
+  { order: [ELEVEN_PHONE_MODELS[0]] },
+  { order: [...ELEVEN_PHONE_MODELS].reverse() },
+])("refuses a main and backup model other than the pair it asked for: %o", async (stored) => {
+  eleven.forcedModel = stored.llm;
+  eleven.forcedBackup = stored.order;
+  await expect(check()).rejects.toMatchObject({ problem: "model" });
+});
+
 it("refuses an agent whose conversation cannot be opened", async () => {
   eleven.signStatus = 403;
   await expect(check()).rejects.toMatchObject({ problem: "key" });
 });
 
-it("finds only the agent that carries the proof of its own attempt", async () => {
-  const [mine, other] = [identity(), identity()];
-  const id = await makeAgent(mine);
-  await makeAgent(other);
-  // A copy someone made by hand keeps the name and the tag, at another time.
-  const copy = structuredClone(eleven.agents.get(id)!);
-  eleven.agents.set("agent_copy", {
-    ...copy,
-    created_at_unix_secs: copy.created_at_unix_secs! + 3_600,
-  });
-  eleven.agents.set("agent_namesake", { ...copy, tags: [] });
-  const find = () => elevenPhoneAgents.find({ ...mine, apiKey: FAKE_KEY });
-  await expect(find()).resolves.toEqual({ ids: [id] });
-  await expect(elevenPhoneAgents.remove({ apiKey: FAKE_KEY, agentId: id })).resolves.toBe(
-    "removed",
-  );
-  expect([...eleven.agents.keys()]).toEqual(
-    expect.arrayContaining(["agent_copy", "agent_namesake"]),
-  );
-  expect(eleven.agents.size).toBe(3);
+it("removes an agent only by its id, and says when the key no longer opens the account", async () => {
+  const id = await makeAgent();
+  // The account cannot show which of its agents this is: a copy made by hand has the same name.
+  const copy = await makeAgent();
+  const remove = () => elevenPhoneAgents.remove({ apiKey: FAKE_KEY, agentId: id });
+  await expect(remove()).resolves.toBe("removed");
+  expect([...eleven.agents.keys()]).toEqual([copy]);
   eleven.key = null;
-  await expect(find()).resolves.toBe("denied");
-  await expect(elevenPhoneAgents.remove({ apiKey: FAKE_KEY, agentId: id })).resolves.toBe("denied");
+  await expect(remove()).resolves.toBe("denied");
 });
 
 it("clears the line at each interruption, even after one that had no words", async () => {
@@ -246,7 +237,7 @@ it("is heard after its tools only when one of them wanted an answer", async () =
   );
 });
 
-it("sends an answer of any type as text and marks it for reading back", async () => {
+it("asks for an answer of any type as text, and hands it over as it came", async () => {
   const call = await open();
   const { tools: stored } = eleven.requests.find(({ path }) => path === "/convai/agents/create")!
     .body!.conversation_config.agent.prompt;
@@ -254,12 +245,11 @@ it("sends an answer of any type as text and marks it for reading back", async ()
     type: "string",
     description: expect.any(String),
   });
-  call.calls("save_answer", "save", { field: "desks", value: "3" });
+  const saved = { field: "desks", value: "3" };
+  call.calls("save_answer", "save", saved);
   await vi.waitFor(() =>
     expect(call.of("tool_call")).toEqual([
-      expect.objectContaining({
-        arguments: JSON.stringify({ field: "desks", value: "3", asText: true }),
-      }),
+      expect.objectContaining({ arguments: JSON.stringify(saved) }),
     ]),
   );
 });
@@ -327,57 +317,133 @@ it("opens with the address it was given and asks for another only when that one 
 });
 
 describe("before the introduction has been heard", () => {
-  const opening = { ...phoneOpening("it", "Anna Prova") };
-  const introduced = (call: Awaited<ReturnType<typeof open>>) =>
+  const opening = { ...phoneOpening("it", "Anna Prova"), listener: "new" as const };
+  type Call = Awaited<ReturnType<typeof open>>;
+  const opened = async (listener: "new" | "told" | "held" = "new") =>
+    open({ phoneAgent: await phoneAgent({ opening: { ...opening, listener } }) });
+  /** The service has declared its sound complete, and all of it was handed over. */
+  const complete = (call: Call, times = 1) =>
+    vi.waitFor(
+      () => expect(call.of("introduction").filter((event) => "sound" in event)).toHaveLength(times),
+      { timeout: 9_000 },
+    );
+  const says = (call: Call, text: string) =>
+    vi.waitFor(() =>
+      expect(call.of("transcript")).toContainEqual(expect.objectContaining({ text })),
+    );
+  const told = (text: string) =>
     vi.waitFor(
       () =>
-        expect(call.of("transcript")).toContainEqual(
-          expect.objectContaining({ speaker: "agent", text: opening.text }),
+        expect(eleven.conversation.frames).toContainEqual(
+          expect.objectContaining({ type: "user_message", text: expect.stringContaining(text) }),
         ),
-      { timeout: 5_000 },
+      { timeout: 3_000 },
     );
-  const opened = async () => open({ phoneAgent: await phoneAgent({ opening }) });
 
-  it("holds back every proposal, question and tool until the line has played it", async () => {
+  it("holds back every proposal, question and tool until it is confirmed", async () => {
     const call = await opened();
-    await introduced(call);
+    await complete(call);
     const before = call.of("audio").length;
     call.calls("ask_user", "early", { question: "Posso?" });
     call.says("Le prometto una visita domani.");
     call.line.transcript("Pronto?");
-    await vi.waitFor(() =>
-      expect(call.of("transcript")).toContainEqual(expect.objectContaining({ text: "Pronto?" })),
-    );
+    await says(call, "Pronto?");
     expect(call.of("audio")).toHaveLength(before);
     expect(call.of("tool_call")).toEqual([]);
-    call.session.played!("another line");
-    expect(call.of("tool_call")).toEqual([]);
-    call.session.played!(opening.text);
+    expect(call.sent("user_message")).toEqual([]);
+    expect(call.session.introduced!()).toBe(opening.text);
     expect(call.of("tool_call")).toHaveLength(1);
     expect(call.of("audio")).toHaveLength(before + 1);
+  });
+
+  it("asks for a moment only after it", async () => {
+    const call = await opened();
+    await complete(call);
+    expect(call.sent("user_message")).toEqual([]);
+    call.session.introduced!();
+    await told(`"${opening.question}"`);
+  });
+
+  it.each(["with_sound", "after_sound", "never"] as const)(
+    "gives its words only when the service did, here %s",
+    async (words) => {
+      eleven.words = words;
+      const call = await opened();
+      await complete(call);
+      // Another round trip, so that the words are here if they were sent.
+      call.line.transcript("Pronto?");
+      await says(call, "Pronto?");
+      expect(call.session.introduced!()).toBe(words === "never" ? undefined : opening.text);
+      const said = call
+        .of("transcript")
+        .filter((line) => "speaker" in line && line.speaker === "agent");
+      expect(said).toEqual([]);
+    },
+  );
+
+  it("leaves words that arrive late out of the next reply", async () => {
+    eleven.words = "never";
+    const call = await opened();
+    await complete(call);
+    call.session.introduced!();
+    for (const event_id of [1, undefined])
+      call.line.send({
+        type: "agent_response",
+        agent_response_event: { agent_response: opening.text, event_id },
+      });
+    call.says("Mi dica.");
+    await says(call, "Mi dica.");
+  });
+
+  it.each<[string, Fault]>([
+    ["the service cut it off", { cut: 300, correction: true }],
+    ["the service cut it off without a word", { cut: 300, correction: false }],
+    ["the service said something else", { says: "Salve, le offro uno sconto." }],
+    ["the rest of its sound was another turn", { otherTurn: 400 }],
+    ["its sound stopped halfway", { stops: 400 }],
+    ["its sound was never declared complete", "undeclared"],
+  ])(
+    "starts over in a new conversation when %s",
+    async (_, fault) => {
+      eleven.faults = [fault];
+      const call = await opened();
+      call.line.transcript("Aspetti!");
+      await vi.waitFor(() => expect(eleven.conversations).toHaveLength(2), { timeout: 9_000 });
+      // Its words can still show that a sound declared complete was not the introduction.
+      const wrong = typeof fault === "object" && "says" in fault ? 1 : 0;
+      expect(call.of("introduction").filter((event) => "sound" in event)).toHaveLength(wrong);
+      expect(call.session.appendAudio(voiceSound(20).toString("base64"))).toBe(true);
+      await complete(call, wrong + 1);
+      expect(eleven.conversation.opening!.conversation_config_override.agent.first_message).toBe(
+        opening.text,
+      );
+      // What the line still held of the first one is thrown away before the second begins.
+      expect(call.of("speech_started").length).toBeGreaterThan(0);
+      call.session.introduced!();
+      await told('"Aspetti!"');
+    },
+    20_000,
+  );
+
+  it("gives up after three attempts instead of going on without it", async () => {
+    eleven.faults = Array.from({ length: 5 }, () => ({ cut: 100 }));
+    const call = await opened();
+    await vi.waitFor(() => expect(call.of("closed")).toHaveLength(1), { timeout: 5_000 });
+    expect(call.of("closed")[0]).toMatchObject({ error: expect.any(String) });
+    expect(eleven.conversations).toHaveLength(3);
+    expect(call.of("tool_call")).toEqual([]);
   });
 
   it("answers what was said over it when the service only ends its own reply", async () => {
     const call = await opened();
     call.line.transcript("Chi parla?");
-    await introduced(call);
-    call.line.send({
-      type: "agent_response_complete",
-      agent_response_complete_event: { event_id: 1 },
-    });
+    await complete(call);
+    call.completes(1);
     // Another round trip, so that the end of the reply has arrived.
     call.line.transcript("Pronto?");
-    await vi.waitFor(() =>
-      expect(call.of("transcript")).toContainEqual(expect.objectContaining({ text: "Pronto?" })),
-    );
-    call.session.played!(opening.text);
-    await vi.waitFor(
-      () =>
-        expect(call.line.frames).toContainEqual(
-          expect.objectContaining({ text: expect.stringContaining('"Chi parla?"') }),
-        ),
-      { timeout: 3_000 },
-    );
+    await says(call, "Pronto?");
+    call.session.introduced!();
+    await told('"Chi parla?"');
   });
 
   it("waits at the end only for words that have not arrived", async () => {
@@ -389,9 +455,7 @@ describe("before the introduction has been heard", () => {
     };
     for (let i = 0; i < 10; i++) call.session.appendAudio(voiceSound(20).toString("base64"));
     call.line.transcript("Pronto?");
-    await vi.waitFor(() =>
-      expect(call.of("transcript")).toContainEqual(expect.objectContaining({ text: "Pronto?" })),
-    );
+    await says(call, "Pronto?");
     expect(await written()).toBeLessThan(500);
     for (let i = 0; i < 10; i++) call.session.appendAudio(voiceSound(20).toString("base64"));
     eleven.spoken.push("Un'ultima cosa.");
@@ -407,38 +471,42 @@ describe("before the introduction has been heard", () => {
     await vi.waitFor(() => expect(call.of("tool_call")).toHaveLength(1));
   });
 
-  it.each([{ correction: true }, { correction: false }])(
-    "starts over in a new conversation when it was cut off with %o, and keeps what was said",
-    async ({ correction }) => {
-      eleven.cutsIntroductions = [{ afterMs: 300, correction }];
-      const call = await opened();
-      call.line.transcript("Aspetti!");
-      await vi.waitFor(() => expect(eleven.conversations).toHaveLength(2), { timeout: 5_000 });
-      expect(call.session.appendAudio(voiceSound(20).toString("base64"))).toBe(true);
-      await introduced(call);
-      expect(eleven.conversation.opening!.conversation_config_override.agent.first_message).toBe(
-        opening.text,
-      );
-      // What the line still held of the first one is thrown away before the second begins.
-      expect(call.of("speech_started").length).toBeGreaterThan(0);
-      call.session.played!(opening.text);
-      await vi.waitFor(() =>
-        expect(eleven.conversation.frames).toContainEqual(
-          expect.objectContaining({
-            type: "user_message",
-            text: expect.stringContaining('"Aspetti!"'),
-          }),
-        ),
-      );
-    },
-  );
+  it("is due again before a word reaches whoever the keys lead to", async () => {
+    const call = await opened("told");
+    call.calls("press_keys", "keys", { digits: "2" });
+    await vi.waitFor(() => expect(call.of("tool_call")).toHaveLength(1));
+    call.session.toolResult("keys", "Pressed.", false);
+    // What it says of the keys is for nobody. It may press more, but not propose anything.
+    call.completes(call.says("Ho premuto due."));
+    call.calls("available_times", "times");
+    call.calls("press_keys", "more", { digits: "1" });
+    await vi.waitFor(() => expect(call.of("tool_call")).toHaveLength(2));
+    call.session.toolResult("more", "Pressed.", false);
+    expect(call.sent("client_tool_result")).toContainEqual(
+      expect.objectContaining({ tool_call_id: "times", is_error: true }),
+    );
+    expect(eleven.conversations).toHaveLength(1);
+    call.line.transcript("Ufficio, dica.");
+    await says(call, "Ufficio, dica.");
+    call.says("Le propongo martedì.");
+    await complete(call);
+    expect(eleven.conversations).toHaveLength(2);
+    call.session.introduced!();
+    await told('"Ufficio, dica."');
+  });
 
-  it("gives up after three attempts instead of going on without it", async () => {
-    eleven.cutsIntroductions = Array.from({ length: 5 }, () => ({ afterMs: 100 }));
-    const call = await opened();
-    await vi.waitFor(() => expect(call.of("closed")).toHaveLength(1), { timeout: 5_000 });
-    expect(call.of("closed")[0]).toMatchObject({ error: expect.any(String) });
-    expect(eleven.conversations).toHaveLength(3);
-    expect(call.of("tool_call")).toEqual([]);
+  it("waits on hold for someone to answer, whatever is heard meanwhile", async () => {
+    const call = await opened("held");
+    expect(call.line.opening!.conversation_config_override.agent.first_message).toBe("");
+    call.line.transcript("Resti in linea.");
+    await says(call, "Resti in linea.");
+    call.says("Resto in attesa.");
+    call.calls("person_answered", "answered");
+    await vi.waitFor(() => expect(call.of("tool_call")).toHaveLength(1));
+    expect(call.of("audio")).toEqual([]);
+    expect(eleven.conversations).toHaveLength(1);
+    call.session.introduce!();
+    await complete(call);
+    expect(eleven.conversations).toHaveLength(2);
   });
 });
