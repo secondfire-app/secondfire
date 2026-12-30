@@ -2010,6 +2010,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 - `apps/mobile/app/(settings)/general.tsx` puts the switch below Appearance when an iPhone account is available.
 - `apps/mobile/components/bots/group-avatar.tsx` uses the first pair and the 62 percent size from the web.
+- `apps/mobile/components/bots/bot-avatar-render.test.tsx` checks the pair, a photo and changing eyes using the same native test setup as the other avatar shapes.
 - `packages/contracts/src/threads/threads-rpc.ts`, `packages/contracts/src/index.ts` and `apps/api/src/routes/threads.ts` register a read-only summary of sources for a visible bot.
 - `packages/contracts/src/meetings/calendar.ts` and `apps/api/src/meetings/calendar/calendar-routes.ts` — A request for connection status can include a single boolean for the signed-in person after the existing bot access check. Earlier callers still receive just availability.
 - `apps/web/src/pages/space/Calendar.tsx` — Uses the same selection for its own clicks and a verified appointment link from Home. In the new look the two pages share meeting titles based on the calendar source and known platform names.
@@ -3448,6 +3449,7 @@ The list includes only upstream files that change. Brand images are new Secondfi
 | `packages/chat-ui/package.json`                                                      | `agent-desktop`         | JSON has no comments. Exports the shared computer preview hint and the Reserved chat image rule.                                                      |
 | `packages/core/package.json`                                                         | `distribution`          | Exports the desktop scheme, `./published-copy` for the site, auth emails and offline evaluation fixtures, and `./secondfire-home`.                    |
 | `scripts/checks/ratchets/no-vendor-names-outside-adapters.baseline.json`             | `command-lab`           | Counts one name fewer in the approval rules after the payment apps moved to the MCP catalog.                                                          |
+| `scripts/checks/no-unreferenced-exports.baseline.json`                                | `look`                   | JSON has no comments. The phone now uses `isBotAvatarFileUrl` to validate the relative path before attaching session headers. |
 | `scripts/checks/ratchets/ui/no-raw-timers-and-listeners-in-components.baseline.json` | `teach-fast-input`      | Removes the listener exception for the overlay after capture moved to a plain module.                                                                 |
 | `vitest.processes.json`                                                              | `tests`                 | JSON has no comments. It registers the product tests that start processes.                                                                            |
 

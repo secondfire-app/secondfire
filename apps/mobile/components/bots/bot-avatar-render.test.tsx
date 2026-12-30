@@ -19,6 +19,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { nativeMotion, nativeProps } from "../../lib/bots/avatar-animation.test-support";
 import { AvatarScreenFocus } from "../../lib/bots/avatar-life";
 import { mobileLogoAvatarActivity } from "../../lib/bots/logo-avatar-activity";
+import { assertPhonePair } from "../secondfire/look/portrait.test-support"; // SECONDFIRE: look
 import type { BotAvatarProps } from "./bot-avatar";
 import { BotAvatar } from "./bot-avatar";
 
@@ -42,6 +43,11 @@ vi.mock("react-native", () => ({
       },
       children,
     ),
+  // SECONDFIRE: look
+  AccessibilityInfo: {
+    isReduceMotionEnabled: async () => true,
+    addEventListener: () => ({ remove: () => undefined }),
+  },
   AppState: { currentState: "active", addEventListener: () => ({ remove: () => undefined }) },
   Pressable: ({
     children,
@@ -64,6 +70,9 @@ vi.mock("../native/native-symbol", () => ({
   NativeSymbol: ({ color }: { color: string }) => createElement("i", { "data-color": color }),
 }));
 vi.mock("../../lib/native/native", () => ({
+  // SECONDFIRE: look
+  useResolvedAppearance: () => "light",
+  useThemedStyles: () => ({}),
   useMobileTokens: () =>
     mobileTokens.current ?? {
       background: "#FFF",
@@ -76,6 +85,8 @@ vi.mock("../../lib/native/native", () => ({
 }));
 
 describe("BotAvatar", () => {
+  // SECONDFIRE: look
+  it("keeps a personal photo and the job’s eyes as the first pair changes status", assertPhonePair);
   it("renders the thinking pose only while the production mobile store has a genuine marker", () => {
     mobileLogoAvatarActivity.hydrate("native-test", {
       threadId: "native-thread",

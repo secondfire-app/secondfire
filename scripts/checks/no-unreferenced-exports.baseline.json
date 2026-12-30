@@ -491,7 +491,6 @@
   "packages/contracts/src/bot-access/bot-access.ts:PublicBotSchema",
   "packages/contracts/src/bot-access/bot-access.ts:TaskCallbackBodySchema",
   "packages/contracts/src/bot-access/bot-access.ts:TaskStatusSchema",
-  "packages/contracts/src/bots/bot-avatar.ts:isBotAvatarFileUrl",
   "packages/contracts/src/bots/bot-email.ts:BotEmailNameProblem",
   "packages/contracts/src/bots/bot-memory.ts:MemoryPromptDocumentUseSchema",
   "packages/contracts/src/bots/bot-secrets.ts:CardNumber",
