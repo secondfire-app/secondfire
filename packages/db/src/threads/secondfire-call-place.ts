@@ -82,5 +82,5 @@ export function callPlaceFields(message: { seq: number; clientNonce: string | nu
   const write = writes.getStore();
   if (!write?.rows.some((row) => row.clientNonce === message.clientNonce)) return { callId };
   const placeBefore = write.before.get(message.clientNonce ?? "");
-  return { callId, seq: message.seq, ...(placeBefore?.length ? { placeBefore } : {}) };
+  return { callId, seq: message.seq, ...(placeBefore?.length ? { placeBefore, late: true } : {}) };
 }

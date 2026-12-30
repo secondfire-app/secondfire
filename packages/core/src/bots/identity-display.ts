@@ -76,6 +76,12 @@ export function displayIdentityResult(
           blocks: list((block) => displayMessageBlock(block as MessageBlock, labels)),
         }),
       ),
+      // SECONDFIRE: call-order
+      placed: list((message) =>
+        fields(message, {
+          blocks: list((block) => displayMessageBlock(block as MessageBlock, labels)),
+        }),
+      ),
     });
   const space: Project = (value) =>
     fields(value, {

@@ -32,8 +32,15 @@ const row = (seq: number): MobileMessage => ({
   role: "user",
   blocks: [{ kind: "text", text: `Riga ${seq}` }],
 });
+/** The answer to `threads/get` of a server that lists the lines written late since `since`. */
+const newest = (snapshot: MobileSnapshot, ...late: number[]) =>
+  vi.fn(async (input: { since?: number | null }) => ({
+    ...{ ...snapshot, botId: "bot", cursor: 11 },
+    ...((input.since ?? 10) < 11 && { placed: late.map(row) }),
+  }));
 const chat = (olderCursor: number | null, ...seqs: number[]): MobileSnapshot => ({
   threadId: "thread",
+  botId: "bot",
   cursor: 10,
   olderCursor,
   run: null,
@@ -124,6 +131,26 @@ describe("a line that a call writes late, on the phone", () => {
       await jumping;
     });
     expect(phone.shown()).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    phone.close();
+  });
+
+  it("is not lost with its event when a jump to an old message is on its way", async () => {
+    const page = deferred<ThreadHistory<MobileMessage>>();
+    const get = newest(chat(4, 4, 5, 6), 0);
+    vi.mocked(rpc).mockImplementation((async (method: string, input: object) =>
+      method === "threads/get" ? get(input) : page.promise) as never);
+    const phone = open(chat(4, 4, 5, 6));
+    let jumping!: Promise<void>;
+    act(() => {
+      jumping = phone.jump("m1");
+    });
+    await act(async () => {
+      page.resolve(chat(null, 1, 2, 3));
+      await jumping;
+    });
+    expect(get).toHaveBeenCalledWith(expect.objectContaining({ since: 10 }));
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(phone.shown()).toEqual([0, 1, 2, 3, 4, 5, 6]);
     phone.close();
   });
 });

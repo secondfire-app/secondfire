@@ -41,10 +41,15 @@ const computerState = {
 };
 
 /** The chat of the web app; `page` answers when the test lets it. */
-async function open(snapshot: ThreadSnapshot, page: Promise<ThreadSnapshot>) {
+async function open(
+  snapshot: ThreadSnapshot,
+  page: Promise<ThreadSnapshot>,
+  /** What the server says when the chat is read again. */
+  get: (input: { since?: number | null }) => Promise<ThreadSnapshot> = async () => snapshot,
+) {
   const rpc = {
     threads: {
-      get: vi.fn(async () => snapshot),
+      get: vi.fn(get),
       messages: vi.fn(() => page),
     },
   };
@@ -80,6 +85,8 @@ async function open(snapshot: ThreadSnapshot, page: Promise<ThreadSnapshot>) {
     shown: () => thread.snapshot?.messages.map(({ seq }) => seq),
     loadOlder: () => void act(() => void sync.paging.onLoadOlder()),
     jump: (id: string) => act(() => void jump.jumpToReplyMessage(id)),
+    refresh: () => act(async () => void (await sync.refreshThread("bot"))),
+    asked: rpc.threads.get,
     /** A call writes the line that began at `seq` only now. */
     lateLine: (seq: number) =>
       act(() =>
@@ -119,4 +126,40 @@ describe("a line that a call writes late, on the web", () => {
       web.close();
     },
   );
+
+  /** The server lists the line at 0 for a chat that lacks its event, which never comes. */
+  const read =
+    (...seqs: number[]) =>
+    async ({ since }: { since?: number | null }) => ({
+      ...{ ...chat(seqs[0]!, ...seqs), cursor: 11 },
+      ...((since ?? 10) < 11 && { placed: [row(0)] }),
+    });
+
+  it.each(["scrolling back", "a jump to an old message"])(
+    "is not lost with its event when the page around it is on its way for %s",
+    async (reason) => {
+      const page = deferred<ThreadSnapshot>();
+      const web = await open(chat(4, 4, 5, 6), page.promise, read(4, 5, 6) as never);
+      if (reason === "scrolling back") {
+        web.loadOlder();
+        await web.refresh();
+        expect(web.shown()).toEqual([4, 5, 6]);
+      } else web.jump("m1");
+      await act(async () => page.resolve(chat(null, 1, 2, 3)));
+      expect(web.asked).toHaveBeenCalledTimes(1);
+      expect(web.asked.mock.calls[0]![0]).toMatchObject({ botId: "bot", since: 10 });
+      expect(web.shown()).toEqual([0, 1, 2, 3, 4, 5, 6]);
+      web.close();
+    },
+  );
+
+  it("is not lost with its event in what is already loaded, before the first row", async () => {
+    const page = deferred<ThreadSnapshot>();
+    const web = await open(chat(4, 4, 5, 6), page.promise, read(4, 5, 6) as never);
+    web.loadOlder();
+    await act(async () => page.resolve(chat(null, 1, 2, 3)));
+    await web.refresh();
+    expect(web.shown()).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    web.close();
+  });
 });

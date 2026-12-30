@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { CHAT_SCREEN_TESTS, unitTestTargets } from "../secondfire/checks/unit-test-targets.mjs";
 
-test("a change to the shared chat pages alone runs what phone and web do with them", () => {
+test("a change to the shared chat pages alone runs what the apps do with them", () => {
   const { targets, required } = unitTestTargets(["packages/core/src/messages/message-pages.ts"]);
   assert.deepEqual(targets, ["packages/core/", ...CHAT_SCREEN_TESTS]);
   assert.ok(required.includes("apps/mobile/lib/thread/thread-search-jump.test.tsx"));

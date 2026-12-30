@@ -1,5 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
-import { errorCode, isRetryableError, reconcileRefreshedThread } from "@secondfire/core";
+import {
+  errorCode,
+  isRetryableError,
+  readSince, // SECONDFIRE: call-order
+  reconcileRefreshedThread,
+} from "@secondfire/core";
 import { bestEffort } from "@secondfire/logging/best-effort";
 import { useFocusEffect } from "expo-router";
 import type { Dispatch, RefObject, SetStateAction } from "react";
@@ -171,7 +176,13 @@ export function useThreadSync({
     const generation = ++refreshGeneration.current;
     const next = await rpc(
       "threads/get",
-      targetGroupId ? { groupId: targetGroupId } : { botId: targetBotId!, sideThreadId },
+      targetGroupId
+        ? { groupId: targetGroupId }
+        : {
+            botId: targetBotId!,
+            sideThreadId,
+            ...readSince(snapRef.current, { botId: targetBotId }), // SECONDFIRE: call-order
+          },
       { requestContext: await threadContext() },
     ).catch((error: unknown) => {
       const chatId = sideThreadId ?? targetGroupId ?? targetBotId;

@@ -6,6 +6,9 @@ import {
   leaveThreadWindow,
   openThreadWindow,
   peerExchangeLines,
+  // SECONDFIRE: call-order
+  readSince,
+  readTooEarly,
   spaceAvailabilityGeneration,
   threadBesidePage, // SECONDFIRE: call-order
   waitForSpaceChange,
@@ -106,13 +109,19 @@ export async function applyThreadMessageJump(
   }
   // Reload the head and the requested window together after a pause so
   // a notification or search hit can still open at the original message.
+  let shown = jump.snapRef.current; // SECONDFIRE: call-order
   const load = () => {
+    shown = jump.snapRef.current; // SECONDFIRE: call-order
     const options = captureApiRequestContext(scope.spaceId).then((requestContext) => ({
       signal,
       requestContext,
     }));
     return Promise.allSettled([
-      options.then((context) => rpc("threads/get", threadTarget, context)),
+      // SECONDFIRE: call-order
+      options.then((context) => {
+        const since = { since: null, ...readSince(shown, threadTarget) };
+        return rpc("threads/get", { ...threadTarget, ...since }, context);
+      }),
       options.then((context) =>
         rpc(
           "threads/messages",
@@ -127,6 +136,10 @@ export async function applyThreadMessageJump(
   };
   let seen = spaceAvailabilityGeneration();
   let [snapResult, pageResult] = await load();
+  // SECONDFIRE: call-order
+  const read = snapResult.status === "fulfilled" ? snapResult.value : undefined;
+  if (read && readTooEarly<MobileSnapshot>(shown, jump.snapRef.current, read))
+    [snapResult, pageResult] = await load();
   while (isCurrent() && isVerifiedScopeCurrent(scope)) {
     const resume =
       (pageResult.status === "rejected"

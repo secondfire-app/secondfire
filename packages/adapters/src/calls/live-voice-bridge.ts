@@ -399,7 +399,7 @@ export class LiveVoiceBridge {
         const missed = replayMs ? "replayed" : unheard === undefined ? "nothing" : "to tell";
         log.info("live voice device back", { missed, missedMs, catchUpMs });
         floor.release({ catchUpMs, replayMs });
-        order?.heard.back({ replayMs, missedMs }); // SECONDFIRE: call-order
+        order?.heard.back(replayMs); // SECONDFIRE: call-order
         if (unheard === undefined) return;
         const backAt = Date.now();
         const tell = (lines: string) => model?.instruct(LIVE_VOICE_TOOL_REPLIES.missedWords(lines));
@@ -419,6 +419,7 @@ export class LiveVoiceBridge {
           stillTrue: () => true,
         });
       },
+      heard: () => order?.heard, // SECONDFIRE: call-order
       // SECONDFIRE: continuous-voice
       hungUp: (explicit) => {
         lost.disconnected = explicit === undefined; // SECONDFIRE: call-answer

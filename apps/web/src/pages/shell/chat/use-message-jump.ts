@@ -3,6 +3,9 @@ import {
   foldPeerReplies,
   jumpTargetId,
   openThreadWindow,
+  // SECONDFIRE: call-order
+  readSince,
+  readTooEarly,
   searchHitThreadTarget,
   threadBesidePage, // SECONDFIRE: call-order
 } from "@secondfire/core";
@@ -113,10 +116,18 @@ export function useMessageJump({
     const epoch = historyEpoch.current;
     jumpGeneration.current += 1;
     const jumpId = jumpGeneration.current;
-    const [snap, page] = await Promise.all([
-      rpc.threads.get(threadTarget),
-      rpc.threads.messages({ ...threadTarget, around: { messageId: target.messageId } }),
-    ]);
+    // SECONDFIRE: call-order
+    let shown = snapshotRef.current;
+    const read = () =>
+      Promise.all([
+        rpc.threads.get({ ...threadTarget, since: null, ...readSince(shown, threadTarget) }),
+        rpc.threads.messages({ ...threadTarget, around: { messageId: target.messageId } }),
+      ]);
+    let [snap, page] = await read();
+    if (readTooEarly(shown, snapshotRef.current, snap)) {
+      shown = snapshotRef.current;
+      [snap, page] = await read();
+    }
     // The epoch check drops a jump that raced a conversation clear (or a bot switch): applying
     // the fetched page would pin deleted messages that every later refresh keeps restoring.
     // jumpId drops an older jump that finished after a newer click.

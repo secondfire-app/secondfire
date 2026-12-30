@@ -2,8 +2,8 @@ import type { MessageBlock } from "@secondfire/contracts";
 // SECONDFIRE: call-order
 import {
   fromLatestPage,
+  insertPlacedLines,
   keepPlacedLines,
-  olderCursorAfter,
   olderCursorWith,
   orderBySeq,
   pageInside,
@@ -58,20 +58,32 @@ export function mergeThreadHistory<
     if (windowCursor !== null) {
       const pinned = previous.messages.filter((message) => isWindowMessage(message, windowCursor));
       if (pinned.length > 0) {
+        // SECONDFIRE: call-order
+        const { olderCursor } = previous;
+        const messages = insertPlacedLines<TMessage>(
+          { ...recent, olderCursor },
+          mergeMessagesBySeq(pinned, recent.messages),
+        );
         return {
           ...merged,
-          messages: applyImageSkips(merged, mergeMessagesBySeq(pinned, recent.messages)),
-          olderCursor: previous.olderCursor,
+          messages: applyImageSkips(merged, messages), // SECONDFIRE: call-order
+          olderCursor,
           latestFrom: recent.olderCursor, // SECONDFIRE: call-order
         };
       }
     }
     return { ...merged, messages: applyImageSkips(merged, recent.messages) };
   }
+  // SECONDFIRE: call-order
+  const { olderCursor } = previous;
+  const messages = insertPlacedLines<TMessage>(
+    { ...recent, olderCursor },
+    mergeMessagePages(previous.messages, recent.messages),
+  );
   return {
     ...merged,
-    messages: applyImageSkips(merged, mergeMessagePages(previous.messages, recent.messages)),
-    olderCursor: olderCursorAfter<TMessage>(previous, recent), // SECONDFIRE: call-order
+    messages: applyImageSkips(merged, messages), // SECONDFIRE: call-order
+    olderCursor,
     ...(windowCursor !== null && { latestFrom: previous.latestFrom }), // SECONDFIRE: call-order
   };
 }

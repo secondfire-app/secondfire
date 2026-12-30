@@ -1,5 +1,5 @@
 import type { ThreadSnapshot } from "@secondfire/contracts";
-import { reconcileRefreshedThread, withAbort } from "@secondfire/core";
+import { readSince, reconcileRefreshedThread, withAbort } from "@secondfire/core"; // SECONDFIRE: call-order
 import { bestEffort } from "@secondfire/logging/best-effort";
 import { useCallback, useEffect, useRef } from "react";
 import { localCache } from "../cache/local-cache";
@@ -59,7 +59,8 @@ export function prefetchThread(
   // Sidebar cleanup cancels its wait. An open chat may still need the shared read.
   const pending = sharedInflight(inflightThreads, key, async () => {
     const initial = queryClient.getQueryData<ThreadSnapshot>(queryKey);
-    const snap = await rpc.threads.get(target);
+    // SECONDFIRE: call-order
+    const snap = await rpc.threads.get({ ...target, ...readSince(initial, target) });
     // Cold prefetches need no merge. Read the latest cache again after the import.
     const updates = !queryClient.getQueryData<ThreadSnapshot>(queryKey)?.computer
       ? undefined

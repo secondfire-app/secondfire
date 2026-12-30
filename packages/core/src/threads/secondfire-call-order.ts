@@ -1,13 +1,14 @@
 interface Row {
   id: string;
   seq?: number;
-  callId?: string;
-  blocks?: readonly { kind: string }[];
 }
 
 interface Chat<T extends Row> {
   olderCursor: number | null;
-  /** Lines a call wrote late. A page read before one of them lacks it. */
+  /**
+   * Lines a call wrote late, from their events or, for events that never came, from the server.
+   * A page read before one of them lacks it.
+   */
   placed?: readonly T[];
 }
 
@@ -55,31 +56,6 @@ export function withPlacedLines<T extends Row>(
   return lines.length ? [...lines, ...chat.messages] : chat.messages;
 }
 
-/**
- * From where the chat still has every message once it is read again. The read can stand for events
- * that never came here, and a call may have written a late line in one of them: at a number that
- * is missing from what was loaded before `recent`. Older messages stay on screen, and are read
- * again from there when the person scrolls back. A chat without a call loads nothing twice: there
- * a missing number is a message the page leaves out.
- */
-export function olderCursorAfter<T extends Row>(
-  chat: Chat<T> & { messages: readonly T[]; cursor?: number },
-  recent: Chat<T> & { messages: readonly T[]; cursor?: number },
-): number | null {
-  const start = recent.olderCursor;
-  if (start === null || (recent.cursor ?? -1) <= (chat.cursor ?? -1)) return chat.olderCursor;
-  if (![...chat.messages, ...recent.messages].some(isFromCall)) return chat.olderCursor;
-  let next = start;
-  for (const { seq = next - 1 } of rowsBefore(chat.messages, recent.messages, start).reverse()) {
-    if (seq !== next - 1) return next;
-    next = seq;
-  }
-  return chat.olderCursor;
-}
-
-const isFromCall = ({ callId, blocks }: Row) =>
-  callId !== undefined || blocks?.some(({ kind }) => kind === "voice_call") === true;
-
 /** Where the chat starts with this page in it, which can lie inside what it has loaded. */
 export function olderCursorWith(chat: Chat<Row>, page: Chat<Row>): number | null {
   const starts = ({ olderCursor }: Chat<Row>) => olderCursor ?? Number.NEGATIVE_INFINITY;
@@ -94,14 +70,32 @@ export function pageInside(
   return newest !== null && chat.messages.length > 0 && newest >= (chat.olderCursor ?? newest);
 }
 
-/** `recent` has every message from where it starts, so only the lines before that are kept. */
+/**
+ * `recent` has every message from where it starts, so only the lines before that are kept: those
+ * whose events came, and those the server lists for the events that `recent` stands for.
+ */
 export function keepPlacedLines<T extends Row, S extends Chat<T>>(
-  { placed }: Chat<T>,
+  { placed = [] }: Chat<T>,
   recent: S,
 ): S {
-  const { olderCursor } = recent;
-  const before = placed?.filter(({ seq = 0 }) => olderCursor !== null && seq < olderCursor);
-  return before?.length ? { ...recent, placed: before } : recent;
+  const { olderCursor, placed: told = [] } = recent;
+  if (!placed.length && !told.length) return recent;
+  const known = new Set(told.map(({ id }) => id));
+  const lines = [...placed.filter(({ id }) => !known.has(id)), ...told];
+  return {
+    ...recent,
+    placed: lines.filter(({ seq = 0 }) => olderCursor !== null && seq < olderCursor),
+  };
+}
+
+/** The messages, which start at the chat's `olderCursor`, with the placed lines they lack. */
+export function insertPlacedLines<T extends Row>(
+  { olderCursor, placed = [] }: Chat<T>,
+  messages: readonly T[],
+): readonly T[] {
+  const known = new Set(messages.map(({ id }) => id));
+  const lines = placed.filter(({ id, seq = 0 }) => seq >= (olderCursor ?? 0) && !known.has(id));
+  return lines.length ? orderBySeq(messages, [...messages, ...lines]) : messages;
 }
 
 /**

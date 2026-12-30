@@ -7,8 +7,9 @@ import {
   prependThreadHistoryPage,
 } from "../messages/message-pages.js";
 import { placeCallMessage } from "./secondfire-call-order.js";
+import { threadBesidePage } from "./secondfire-thread-jump.js";
 import type { LiveThreadSnapshot } from "./thread-snapshot-events.js";
-import { reduceThreadSnapshot } from "./thread-snapshot-events.js";
+import { reconcileRefreshedThread, reduceThreadSnapshot } from "./thread-snapshot-events.js";
 
 const rows = (...names: string[]) => names.map((id) => ({ id }));
 const ids = (messages: readonly { id: string }[]) => messages.map(({ id }) => id);
@@ -200,19 +201,57 @@ describe("call words written after the answer to them", () => {
       expect(ids(opened.snapshot.messages)).toEqual(["m5", "m6", "m7", "m9"]);
     });
 
-    it.each([
-      ["a call", "call-1", 101],
-      ["no call", undefined, 61],
-    ])("reads again from a missing number only in a chat with %s", (_, callId, from) => {
-      const spoken = { ...row(200), callId };
-      const loaded = { ...without(100, page(61, 160)), cursor: 5 };
-      const read = { ...page(161, 200), messages: [...page(161, 199).messages, spoken], cursor: 9 };
-      const chat = mergeThreadHistory(loaded, read, true);
-      // The words at 100 were written in an event that the read stands for.
-      expect(chat.olderCursor).toBe(from);
-      expect(chat.messages).toHaveLength(139);
-      const older = page(from - 40, from - 1);
-      expect(seqs(prependThreadHistoryPage(chat, older))).toContain(from - 1);
+    describe("when the event of the words was lost", () => {
+      /** What the server gives a chat that has `has` when it asks for what came since. */
+      const reread = (read: ReturnType<typeof page>, ...late: number[]) => ({
+        ...{ ...read, cursor: 9, run: null, activeRuns: [] },
+        placed: late.map(row),
+      });
+      const open = (chat: ReturnType<typeof page>) => ({
+        ...{ ...chat, cursor: 5, run: null, activeRuns: [] },
+      });
+      const refresh = (chat: object, read: object, newer: number | null = null) =>
+        reconcileRefreshedThread(chat as never, read as never, null, true, newer).snapshot as never;
+
+      it("shows them in the loaded history, also before its first row", () => {
+        // The place of the first message was taken and empty: six messages, and then the words.
+        const chat = open({ ...page(1, 6), olderCursor: null });
+        const read = refresh(chat, reread({ ...page(4, 6), olderCursor: 4 }, 0));
+        expect(seqs(read)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+      });
+
+      it("shows them in a page that was on its way, and nothing else is read twice", () => {
+        const chat = open(page(4, 6));
+        const read = refresh(chat, reread(page(4, 6), 0)) as typeof chat;
+        expect(seqs(read)).toEqual([4, 5, 6]);
+        expect(read.olderCursor).toBe(4);
+        const older = { ...page(1, 3), olderCursor: null };
+        expect(seqs(prependThreadHistoryPage(read, older))).toEqual([0, 1, 2, 3, 4, 5, 6]);
+      });
+
+      it("shows them in an old page opened by a jump that was on its way", () => {
+        const latest = threadBesidePage(open(page(4, 6)), reread(page(4, 6), 0), null);
+        const old = { ...page(1, 3), olderCursor: null };
+        expect(seqs(openThreadWindow(latest, old).snapshot)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+      });
+
+      it.each([1, 100])("shows them in a long history of several pages: %i", (seq) => {
+        const chat = open({ ...without(seq, page(1, 141)), olderCursor: null });
+        expect(seqs(refresh(chat, reread(page(102, 141), seq)))).toEqual(all(1, 141));
+      });
+
+      it("shows them in an old page that is open beside the newest", () => {
+        const opened = openThreadWindow(open(page(161, 200)), without(20, page(1, 40)));
+        const read = refresh(opened.snapshot, reread(page(241, 280), 20), opened.newerCursor);
+        expect(seqs(read)).toEqual([...all(1, 40)!, ...all(241, 280)!]);
+      });
+    });
+
+    it("reads nothing again for a missing number that is no line of a call", () => {
+      const chat = { ...without(100, page(61, 160)), cursor: 5 };
+      const read = mergeThreadHistory(chat, { ...page(161, 200), cursor: 9 }, true);
+      expect(read.olderCursor).toBe(61);
+      expect(read.messages).toHaveLength(139);
     });
   });
 });

@@ -5,6 +5,7 @@ import {
   mergeThreadHistory,
   openThreadWindow,
   prependThreadHistoryPage,
+  readTooEarly,
   reduceThreadSnapshot,
   threadBesidePage,
   threadWindowMessages,
@@ -17,6 +18,11 @@ import { liveCallFixture } from "./secondfire-call-order.test-support.js";
 /** About a minute for all of them, with both kinds of voice. */
 const SEQUENCES = 40;
 const STEPS = 30;
+
+/** Enough sound for all the words of a line. */
+const SPOKEN_MS = 250;
+/** Until a device has played it, with some time to spare. */
+const played = () => new Promise((resolve) => setTimeout(resolve, SPOKEN_MS + 150));
 
 const calls = liveCallFixture();
 type Shown = LiveThreadSnapshot["messages"][number];
@@ -53,21 +59,33 @@ class Device {
   private constructor(
     private readonly call: TestCall,
     private chat: LiveThreadSnapshot,
+    /** Of its newest page, always the same. */
+    private readonly size: number,
+    /** No live event reaches it: it only reads the chat again. */
+    readonly deaf: boolean,
     private newerCursor: number | null = null,
   ) {}
 
-  static async open(call: TestCall, size: number) {
-    return new Device(call, await Device.latest(call, size));
+  static async open(call: TestCall, size: number, deaf = false) {
+    return new Device(call, await Device.latest(call, size, null), size, deaf);
   }
 
-  /** The newest page, as the server gives it. */
-  private static async latest(call: TestCall, size: number) {
+  /** The newest page, as the server gives it to a chat that has the events up to `since`. */
+  private static async latest(call: TestCall, size: number, since: number | null) {
     const page = await call.page(size);
-    const cursor = (await call.eventsAfter(-1)).at(-1)?.seq ?? -1;
-    return { ...page, cursor, run: null, activeRuns: [] } as unknown as LiveThreadSnapshot;
+    const { seq: cursor = -1, late = [] } = (await call.lastEvent(since)) ?? {};
+    const older = { id: { in: late }, seq: { lt: page.olderCursor ?? 0 } };
+    const placed = late.length ? await call.rows(older) : undefined;
+    return { ...page, cursor, placed, run: null, activeRuns: [] } as unknown as LiveThreadSnapshot;
+  }
+
+  /** Reads the chat again and keeps what it has loaded. */
+  async refresh() {
+    await (await this.read(0, 0, "refresh"))();
   }
 
   async keepUp() {
+    if (this.deaf) return;
     for (const event of await this.call.eventsAfter(this.chat.cursor ?? -1))
       this.chat = reduceThreadSnapshot<LiveThreadSnapshot>(this.chat, event)!;
   }
@@ -75,17 +93,24 @@ class Device {
   /** Scrolls back by one page; says if there was one. */
   async back(size: number) {
     if (this.chat.olderCursor == null) return false;
-    (await this.readBack(size))();
+    await (await this.readBack(size))();
     return true;
   }
 
   /** What is read now and shown only later, with the checks that the apps make then. */
-  async read(size: number, before: number, reason: "back" | "jump" | "refresh") {
+  async read(
+    size: number,
+    before: number,
+    reason: "back" | "jump" | "refresh",
+  ): Promise<() => Promise<void>> {
     if (reason === "back") return this.readBack(size);
     const page = await this.call.page(size, before);
-    const read = await Device.latest(this.call, 2);
+    const asked = this.chat;
+    const read = await Device.latest(this.call, this.size, this.chat.cursor ?? null);
     const opens = reason === "jump" && page.messages.length > 0;
-    return () => {
+    return async () => {
+      if (opens && readTooEarly(asked, this.chat, read))
+        return (await this.read(size, before, reason))();
       if (opens) {
         const latest = threadBesidePage<Shown, LiveThreadSnapshot>(
           ...([this.chat, read, this.newerCursor] as const),
@@ -103,7 +128,7 @@ class Device {
   private async readBack(size: number) {
     const { olderCursor } = this.chat;
     const page = await this.call.page(size, olderCursor ?? 0);
-    return () => {
+    return async () => {
       if (olderCursor === null || this.chat.olderCursor !== olderCursor) return;
       this.chat = prependThreadHistoryPage<Shown, LiveThreadSnapshot>(this.chat, page)!;
     };
@@ -383,17 +408,38 @@ class Story {
     if (!given || this.speaking || this.voiceBusy) return false;
     const whole = this.random.chance(0.5);
     const stalls = whole && !this.waiting && this.random.chance(0.4);
-    const late = !whole && this.random.chance(0.5);
+    const late = !whole && this.random.chance(0.6);
     const text = stalls ? "Un attimo." : given.text;
+    const id = this.name();
     if (stalls && !this.delegates) this.begins().text = text;
     given.over = true;
-    this.voice.sound(whole ? 300 : 60_000);
-    if (!late) this.voice.say(text, this.delegates);
-    if (whole) await new Promise((resolve) => setTimeout(resolve, 310));
+    // It can be interrupted before any of its sound is there.
+    const ms = whole ? SPOKEN_MS : this.random.pick([60_000, 0]);
+    if (ms) this.voice.sound(ms, id);
+    const ends = () => {
+      if (id) this.voice.soundDone(id);
+      this.voice.say(text, this.delegates, id);
+    };
+    if (!late) ends();
+    if (whole) await played();
     if (!this.begin(true)) this.start(this.name());
-    if (late) this.voice.say(text, this.delegates);
-    given.known ||= whole && !stalls;
+    if (late) await this.answersMeanwhile(ends);
+    // Without a name nobody can tell which sound was the answer.
+    given.known ||= whole && !stalls && id !== undefined;
     return true;
+  }
+
+  /** The voice goes on with another line, to its end, while the one before is still to close. */
+  private async answersMeanwhile(closes: () => void) {
+    if (this.waiting || this.voiceBusy || this.random.chance(0.3)) return closes();
+    const text = line(this.next());
+    const id = this.name();
+    this.voice.sound(SPOKEN_MS, id);
+    this.begins().text = text;
+    closes();
+    if (id) this.voice.soundDone(id);
+    this.voice.say(text, false, id);
+    await played();
   }
 
   /** The same person writes from another device, with the chat in front of them. */
@@ -425,13 +471,16 @@ const HAPPENS = [
       const story = new Story(call, delegates, random);
       const here = await Device.open(call, 100);
       let devices = [here];
-      let coming: (() => void)[] = [];
+      let coming: (() => Promise<void>)[] = [];
       let before: string[] = [];
-      const check = async () => {
+      const check = async (last = false) => {
         const what = `seed ${seed}: ${story.log.join(" ")}`;
         const saved = (await call.rows()) as TestRow[];
         for (const device of devices) {
           await device.keepUp();
+          // Without events it knows of the last things only once it reads the chat again.
+          if (device.deaf && !last && random.chance(0.5)) continue;
+          if (device.deaf) await device.refresh();
           const { shown, saved: due } = device.compare(saved);
           expect(shown, `the saved order on every device, ${what}`).toEqual(due);
         }
@@ -454,10 +503,14 @@ const HAPPENS = [
         const saved = await check();
         // Another device opens the chat, scrolls back, jumps to an old message or returns, and
         // what it reads for that can arrive after the next things that happen.
-        const other = devices[1];
-        if (random.chance(0.5)) for (const arrives of coming.splice(0)) arrives();
+        const other = random.pick(devices.slice(1));
+        if (random.chance(0.5)) for (const arrives of coming.splice(0)) await arrives();
         if (!other || random.chance(0.1)) {
-          devices = [here, await Device.open(call, 2)];
+          devices = [
+            here,
+            await Device.open(call, 2),
+            await Device.open(call, random.pick([2, 3]), true),
+          ];
           coming = [];
         } else if (random.chance(0.6)) {
           const reason = random.pick(["back", "back", "jump", "refresh"] as const);
@@ -467,9 +520,10 @@ const HAPPENS = [
       }
       await call.hangUp();
       for (const device of devices) device.leave();
-      while (devices[1] && (await devices[1].back(3)));
+      await check(true);
+      for (const device of devices.slice(1)) while (await device.back(3));
       devices.push(await Device.open(call, 1_000));
-      const saved = await check();
+      const saved = await check(true);
       expect(
         saved.flatMap(sentences).sort(),
         `every sentence once, seed ${seed}: ${story.log.join(" ")}`,

@@ -1,7 +1,7 @@
 /**
- * What the unit test job of a pull request runs: the packages its files touch. The phone and the
- * web app show a chat with functions of `packages/core`, so a change to those also runs the tests
- * of what the two do with them.
+ * What the unit test job of a pull request runs: the packages its files touch. The phone, the
+ * web app and the desktop mini chat show a chat with functions of `packages/core`, so a change to
+ * those also runs the tests of what they do with them.
  *
  * Reads the changed files from standard input and prints `targets` and `required` for GitHub;
  * the job fails if Vitest does not list a required file.
@@ -11,6 +11,7 @@ import { pathToFileURL } from "node:url";
 
 const SHARED_CHAT = /^packages\/core\/src\/(messages|threads)\//;
 export const CHAT_SCREEN_TESTS = [
+  "apps/desktop/src/main/mini-chat/thread.test.ts",
   "apps/mobile/lib/thread/secondfire-late-line.test.tsx",
   "apps/mobile/lib/thread/thread-latest.test.tsx",
   "apps/mobile/lib/thread/thread-paging.test.tsx",

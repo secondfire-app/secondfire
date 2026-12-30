@@ -88,29 +88,31 @@ export class CallOrder {
   /** Sees every event before the call does; `judge` says what of it goes on to the call. */
   accept(event: RealtimeVoiceEvent, judge: () => RealtimeVoiceEvent[]): RealtimeVoiceEvent[] {
     if (this.starts.repeats(event)) return [];
+    if (event.type === "audio") this.heard.made(event);
+    if (event.type === "audio_done") this.heard.complete(event.itemId);
     const passed = judge();
     // A line that is thrown away leaves its place empty.
     if (event.type === "transcript" && !passed.some(({ type }) => type === "transcript"))
       this.starts.ends(event);
-    if (event.type === "closed") this.starts.reset();
+    if (event.type === "closed") {
+      this.starts.reset();
+      this.heard.reset();
+    }
     return passed;
   }
 
   /** Follows what goes on to the call. Sound that is held back has not been heard yet. */
   follow(event: RealtimeVoiceEvent): void {
-    if (event.type === "speech_started") {
-      this.starts.callerStarts(event.itemId);
-      this.heard.cut();
-    }
+    if (event.type === "speech_started") this.starts.callerStarts(event.itemId);
     if (event.type === "party_speaking") this.starts.callerSays();
     if (event.type === "audio") {
       this.starts.voiceSounds(event.itemId);
-      this.heard.sound(event.payload);
+      this.heard.sound(event);
     }
     if (event.type !== "transcript") return;
     const line = this.starts.ends(event);
     const speaker = event.speaker === "party" ? "user" : "bot";
-    if (speaker === "bot") this.heard.says(event.text);
+    if (speaker === "bot") this.heard.says(event.text, event.itemId);
     // What reads out an answer is already in the chat.
     if (speaker === "user" || !event.relayed)
       this.lines.push({ speaker, text: event.text.trim(), ...line });

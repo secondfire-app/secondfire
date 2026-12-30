@@ -151,7 +151,10 @@ async function then(call: TestCall, happens: () => void) {
     expect(await call.unread()).toBe(true);
   });
 
-  it.each([true, false])("marks a heard answer read (delegates: %s)", async (delegates) => {
+  it.each([
+    ["marks a heard answer read where the service names its lines", false],
+    ["leaves it unread where sound and words have no name in common", true],
+  ])("%s", async (_, delegates) => {
     const call = await connect({ delegates });
     call.voice.hear("Nuovi lead?", "a");
     if (delegates) call.voice.handOver("check");
@@ -160,14 +163,39 @@ async function then(call: TestCall, happens: () => void) {
     await call.answer("Ne hai due.");
     expect(await call.unread()).toBe(true);
     expect(call.voice.toolResults.some(({ respond }) => respond)).toBe(true);
-    call.voice.sound(300);
-    await then(call, () => call.voice.say("Ne hai due.", delegates));
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    const item = delegates ? undefined : "answer";
+    call.voice.sound(300, item);
+    if (item) call.voice.soundDone(item);
+    await then(call, () => call.voice.say("Ne hai due.", delegates, item));
+    await new Promise((resolve) => setTimeout(resolve, 450));
     await then(call, () => call.voice.start("b"));
-    expect(await call.unread()).toBe(false);
+    expect(await call.unread()).toBe(delegates);
     call.voice.hear("Grazie mille.", "b");
     await call.hangUp();
-    expect(await call.unread()).toBe(false);
+    expect(await call.unread()).toBe(delegates);
+  });
+
+  it.each([
+    ["Ci sono sette libri rossi e nove quaderni verdi.", 8_000],
+    ["Due.", 8_000],
+    ["Ci sono sette libri rossi e nove quaderni verdi.", 0],
+  ])("does not take another line for an interrupted answer: %s (%i ms)", async (text, ms) => {
+    const call = await connect({ delegates: false });
+    call.voice.hear("Quanti sono?", "q");
+    await then(call, () => call.voice.ask("count", "Quanti sono?"));
+    await call.answer(text);
+    if (ms) call.voice.sound(ms, "a");
+    await then(call, () => call.voice.start("stop"));
+    call.voice.hear("Ferma.", "stop");
+    call.voice.sound(700, "b");
+    // The service closes the interrupted line late.
+    call.voice.soundDone("a");
+    call.voice.say(text, false, "a");
+    call.voice.soundDone("b");
+    await then(call, () => call.voice.say("Va bene.", false, "b"));
+    await new Promise((resolve) => setTimeout(resolve, 850));
+    await call.hangUp();
+    expect(await call.unread()).toBe(true);
   });
 
   it.each([true, false])(

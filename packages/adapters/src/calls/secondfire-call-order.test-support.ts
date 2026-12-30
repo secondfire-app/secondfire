@@ -14,6 +14,7 @@ import {
   createDb,
   createThreadEvents,
   createThreadMessageInTransaction,
+  lastEventWithLateLines,
   storedMessageBlocks,
 } from "@secondfire/db";
 import { expect, vi } from "vitest";
@@ -85,6 +86,10 @@ class TestVoice implements RealtimeVoiceSession {
   sound(ms = 0, itemId?: string) {
     this.emit({ type: "audio", payload: Buffer.alloc(ms * 48).toString("base64"), itemId });
   }
+  /** All of the line's sound was made. */
+  soundDone(itemId: string) {
+    this.emit({ type: "audio_done", itemId });
+  }
   say(text: string, relayed = false, itemId?: string) {
     this.emit({ type: "transcript", speaker: "agent", text, relayed, itemId });
   }
@@ -155,9 +160,12 @@ export function liveCallFixture() {
       SLOW,
     );
 
-    /** Waits until the call has written all it can write by itself. */
+    /**
+     * Waits until the call has written all it can write by itself. Between two writes it seals
+     * text off the main thread, for a few of these moments, or more on a busy machine.
+     */
     const idle = async () => {
-      for (let calm = 0; calm < 12; ) {
+      for (let calm = 0; calm < 25; ) {
         await new Promise((resolve) => setTimeout(resolve, 1));
         calm = pool.waitingCount || pool.idleCount < pool.totalCount ? 0 : calm + 1;
       }
@@ -226,11 +234,16 @@ export function liveCallFixture() {
       steered: () => fixture(() => prisma.steeringMessage.findMany({ where: { botId } })),
       /** The bot answers and its run ends, as the worker does it. */
       answer: async (text: string) => {
-        const run = await fixture(() =>
-          prisma.run.findFirstOrThrow({
-            where: { threadId, status: "queued" },
-            orderBy: { createdAt: "asc" },
-          }),
+        // The bot answers only a request that was saved, however long that took.
+        const run = await vi.waitFor(
+          () =>
+            fixture(() =>
+              prisma.run.findFirstOrThrow({
+                where: { threadId, status: "queued" },
+                orderBy: { createdAt: "asc" },
+              }),
+            ),
+          SLOW,
         );
         await write("bot", text, run.id);
         await fixture(async () => {
@@ -254,6 +267,9 @@ export function liveCallFixture() {
         const olderCursor = all.length > size ? messages[0]!.seq : null;
         return { threadId, messages, olderCursor };
       },
+      /** What the server tells a chat that is read again: the last event, and lines it can lack. */
+      lastEvent: (since: number | null) =>
+        fixture(() => prisma.$transaction((tx) => lastEventWithLateLines(tx, threadId, since))),
       eventsAfter: (cursor: number) =>
         fixture(async () => {
           const saved = await prisma.event.findMany({

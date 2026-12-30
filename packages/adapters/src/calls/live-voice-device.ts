@@ -8,6 +8,7 @@ import { LIVE_VOICE_ALIVE_EVERY_MS, LIVE_VOICE_SILENT_MS } from "@secondfire/con
 import type { RawData, WebSocket } from "ws";
 import { audioMs } from "../voice/pcm-duration.js";
 import { CallerLoudness } from "../voice/pcm-loudness.js";
+import type { CallHeard } from "./secondfire-call-heard.js"; // SECONDFIRE: call-order
 
 /** How long a call waits for a device that lost its connection. The voice service bills for it. */
 const HOLD_MS = 30_000;
@@ -61,6 +62,9 @@ interface LiveVoiceDeviceHost {
   /** The device is out of reach, and may come back. */
   away(): void;
   back(missed: LiveVoiceReturn): void;
+  // SECONDFIRE: call-order
+  /** Learns what the device plays to its end. */
+  heard?(): Pick<CallHeard, "cut" | "gap" | "doubt"> | undefined;
   hungUp(explicit?: boolean): void; // SECONDFIRE: continuous-voice
 }
 
@@ -140,6 +144,7 @@ export class LiveVoiceDevice {
 
   send(message: LiveVoiceCallMessage, awaited = false): void {
     if (this.ended) return;
+    if (message.type === "speech_started") this.host.heard?.()?.cut(); // SECONDFIRE: call-order
     // The call's time limit can be known while it opens; the client takes it once it is ready.
     if (message.type === "time_limit" && !this.started) {
       this.timeLimit = message;
@@ -242,6 +247,7 @@ export class LiveVoiceDevice {
     if (message.type === "audio") this.hear(message);
     else if (message.type === "alive") this.confirm(message.received);
     else {
+      if (message.type === "gap") this.host.heard?.()?.gap(message.ms); // SECONDFIRE: call-order
       this.host.other?.(message);
       return;
     }
@@ -351,7 +357,10 @@ export class LiveVoiceDevice {
   private transmit(message: LiveVoiceServerMessage): void {
     const { ws } = this;
     if (ws.readyState !== ws.OPEN) return;
-    if (message.type === "audio" && ws.bufferedAmount > MAX_CLIENT_BUFFERED_BYTES) return;
+    if (message.type === "audio" && ws.bufferedAmount > MAX_CLIENT_BUFFERED_BYTES) {
+      this.host.heard?.()?.doubt(); // SECONDFIRE: call-order
+      return;
+    }
     ws.send(JSON.stringify(message));
   }
 

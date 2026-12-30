@@ -40,6 +40,7 @@ const EVENT_PAYLOAD_PLAIN_KEYS = new Set([
   "state",
   "updatedAt",
   "streaming",
+  "late", // SECONDFIRE: call-order
 ]);
 
 // Limit observation to the caller's read, even when other queries run concurrently.
