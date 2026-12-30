@@ -14,8 +14,9 @@ import net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { encodeTerminalInput, encodeTerminalResize } from "@secondfire/contracts";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { interactiveScreenCommand, screenPorts, startTerminalCommand } from "./desktop-runtime.js";
+import { terminalFixture } from "./secondfire-desktop-root.test-support.js"; // SECONDFIRE: agent-desktop
 import { TERMINAL_SERVER_PROGRAM } from "./terminal-server.js";
 
 const cleanup: Array<() => void> = [];
@@ -117,66 +118,55 @@ describe("terminal server", () => {
 });
 
 // SECONDFIRE: agent-desktop
-// Runs the real start script against /tmp/secondfire-desktop on a display no computer uses.
+// Run the real start script against an isolated desktop on a display no computer uses.
 const canRunScript =
   process.platform === "linux" && spawnSync("sh", ["-c", "command -v pgrep"]).status === 0;
 describe.skipIf(!canRunScript)("terminal start script", () => {
   const layout = screenPorts(4000);
   const display = layout.displayNumber;
   // SECONDFIRE: agent-desktop
-  const target = `/tmp/secondfire-desktop/desktop-targets/terminal-${display}`;
-  const stop = () => {
-    spawnSync("pkill", ["-KILL", "-f", `/tmp/secondfire-desktop/sockets/terminal-${display}-`]);
-    // SECONDFIRE: agent-desktop
-    rmSync(`/tmp/secondfire-desktop/control-token-${display}`, { force: true });
-    rmSync(target, { recursive: true, force: true });
-    rmSync(`/tmp/secondfire-desktop/terminal-state-${display}`, { recursive: true, force: true });
-    // SECONDFIRE: agent-desktop
-    rmSync(`/tmp/secondfire-desktop/terminal-target-next-${display}`, {
-      recursive: true,
-      force: true,
-    });
-  };
-  afterEach(stop);
+  let files: ReturnType<typeof terminalFixture>;
+  beforeEach(() => {
+    files = terminalFixture(display);
+    cleanup.push(files.close);
+  });
 
   const start = (lease: string, token: string, cwd: string) => {
     // SECONDFIRE: agent-desktop
-    writeFileSync(`/tmp/secondfire-desktop/control-token-${display}`, lease);
+    writeFileSync(files.control, lease);
     return spawnSync(
       "bash",
-      ["-eu", "-c", startTerminalCommand(lease, token, cwd, undefined, layout)],
+      // SECONDFIRE: agent-desktop
+      ["-eu", "-c", files.local(startTerminalCommand(lease, token, cwd, undefined, layout))],
       {
         encoding: "utf8",
       },
     );
   };
   const entries = () =>
-    readFileSync(target, "utf8")
+    // SECONDFIRE: agent-desktop
+    readFileSync(files.target, "utf8")
       .trim()
       .split("\n")
       .map((line) => line.split(": unix_socket:"));
 
   it("stops before the gateway when the token cannot be published", () => {
-    stop();
-    // SECONDFIRE: agent-desktop
-    mkdirSync("/tmp/secondfire-desktop", { recursive: true });
     const cwd = mkdtempSync(path.join(tmpdir(), "terminal-cwd-"));
     cleanup.push(() => rmSync(cwd, { recursive: true, force: true }));
     // SECONDFIRE: agent-desktop
-    writeFileSync(`/tmp/secondfire-desktop/control-token-${display}`, "lease-a");
+    writeFileSync(files.control, "lease-a");
     // A directory where the target file is staged makes publishing fail.
-    mkdirSync(`/tmp/secondfire-desktop/terminal-target-next-${display}`);
+    mkdirSync(files.staging);
     // The Docker supervisor runs the script with plain `bash -c`, without -e.
-    const script = `${startTerminalCommand("lease-a", "tab-1", cwd, undefined, layout)}\necho reached-gateway`;
+    // SECONDFIRE: agent-desktop
+    const script = `${files.local(startTerminalCommand("lease-a", "tab-1", cwd, undefined, layout))}\necho reached-gateway`;
     const result = spawnSync("bash", ["-c", script], { encoding: "utf8" });
     expect(result.status).not.toBe(0);
     expect(result.stdout).not.toContain("reached-gateway");
   });
 
   it("keeps open shells when another tab joins, and replaces the server for a new lease", async () => {
-    stop();
     // SECONDFIRE: agent-desktop
-    mkdirSync("/tmp/secondfire-desktop", { recursive: true });
     const cwd = mkdtempSync(path.join(tmpdir(), "terminal-cwd-"));
     cleanup.push(() => rmSync(cwd, { recursive: true, force: true }));
 
@@ -206,22 +196,28 @@ describe.skipIf(!canRunScript)("terminal start script", () => {
     current.client.write(encodeTerminalInput("echo current-$((40 + 4))\n"));
     await current.waitFor(/current-44/);
     const release = (lease: string) =>
-      spawnSync("bash", ["-eu", "-c", interactiveScreenCommand(false, lease, layout)], {
-        encoding: "utf8",
-      });
+      // SECONDFIRE: agent-desktop
+      spawnSync(
+        "bash",
+        ["-eu", "-c", files.local(interactiveScreenCommand(false, lease, layout))],
+        {
+          encoding: "utf8",
+        },
+      );
     expect(release("lease-a").status).toBe(0);
     current.client.write(encodeTerminalInput("echo alive-$((40 + 5))\n"));
     await current.waitFor(/alive-45/);
     expect(release("lease-b").stdout).toContain("RAKAZO_CONTROL_RELEASED");
     await expect(current.closed).resolves.toBeDefined();
-    expect(readFileSync(target, "utf8")).toBe("");
+    expect(readFileSync(files.target, "utf8")).toBe("");
 
     expect(start("lease-c", "tab-4", cwd).status).toBe(0);
     // SECONDFIRE: agent-desktop
-    writeFileSync(`/tmp/secondfire-desktop/control-token-${display}`, "lease-d");
+    writeFileSync(files.control, "lease-d");
     const stale = spawnSync(
       "bash",
-      ["-eu", "-c", startTerminalCommand("lease-c", "tab-5", cwd, undefined, layout)],
+      // SECONDFIRE: agent-desktop
+      ["-eu", "-c", files.local(startTerminalCommand("lease-c", "tab-5", cwd, undefined, layout))],
       { encoding: "utf8" },
     );
     expect(stale.status).toBe(75);

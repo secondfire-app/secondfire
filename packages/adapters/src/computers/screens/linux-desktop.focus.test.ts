@@ -99,7 +99,9 @@ async function focusCommand(action: ComputerAction) {
 }
 
 function runFocus(command: string) {
-  return spawnSync("bash", ["-c", command], {
+  // SECONDFIRE: agent-desktop
+  const local = command.replaceAll("/tmp/secondfire-desktop", path.join(root, "runtime"));
+  return spawnSync("bash", ["-c", local], {
     cwd: root,
     env: {
       ...process.env,

@@ -839,6 +839,7 @@ On phones, Take control uses its intrinsic width beside the status. The primary 
 - `infra/sandboxes/supervisor/src/routes.ts` — Restores former home paths when provisioning and resolves workspace aliases before file, shell, terminal and open actions.
 - `infra/sandboxes/supervisor/src/exec.ts`, `supervisor-logic.ts` and `screens.ts` in the same directory — Use the private mount, the image's configured command environment and neutral display runtime paths.
 - `infra/sandboxes/computer/control.py` — Allows the stable profile path and resolves the image's compatibility commands in its restricted search path.
+- `packages/core/src/node/terminal-server.test.ts` and `packages/adapters/src/computers/screens/linux-desktop.focus.test.ts` — Give each test its own desktop. Publishing an ordinary directory under the shared name used to break other launchers on the same host.
 - `packages/core/src/node/desktop-runtime.test.ts` — Checks both VNC servers use the same capture options with compatible defaults.
 - `packages/core/src/node/control-x11vnc.ts` — Keeps the desktop capture options and log directory alongside keypad handling.
 - `packages/core/src/node/desktop-runtime.ts` and `packages/core/src/node/terminal-server.ts` — Start additional displays, share fast capture settings between view and control, and pass the desktop identity to interactive shells. Assigned browser profiles are scanned under the desktop runtime root.
