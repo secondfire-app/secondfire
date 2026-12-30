@@ -1,6 +1,6 @@
 import type { MeetingCalendarEvent, MeetingCalendarProvider } from "@secondfire/adapter-kit";
 import type { HeldLease, Prisma, PrismaClient } from "@secondfire/db";
-import { assertLeaseHeld } from "@secondfire/db";
+import { assertLeaseHeld, lockRows } from "@secondfire/db";
 import { meetingUtcDayStart } from "../meeting-quota.js";
 import { releaseSessionBooking } from "./calendar-release.js";
 import type { CalendarRule } from "./calendar-rules.js";
@@ -91,7 +91,7 @@ export async function reconcileBookingOwner(
   sessionId: string,
   now: Date,
 ) {
-  await tx.$queryRaw`SELECT id FROM meeting_sessions WHERE id = ${sessionId} FOR UPDATE`;
+  await lockRows(tx, { meeting_sessions: sessionId });
   const session = await tx.meetingSession.findFirst({
     where: { id: sessionId, status: "scheduled", receivedAt: null },
     select: { userId: true, spaceId: true },
@@ -220,7 +220,7 @@ export async function removeCalendarBooking(
   const leave = await prisma.$transaction(async (tx) => {
     await assertLeaseHeld(tx, lease);
     const { sessionId, eventId } = booking;
-    await tx.$queryRaw`SELECT id FROM meeting_sessions WHERE id = ${sessionId} FOR UPDATE`;
+    await lockRows(tx, { meeting_sessions: sessionId });
     const where = { connectionId, eventId, sessionId };
     if (failure)
       await tx.meetingCalendarBooking.updateMany({

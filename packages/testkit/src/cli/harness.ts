@@ -4,6 +4,7 @@ import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import type { createApp } from "@secondfire/api/app";
+import { errorMessage } from "@secondfire/core";
 import { loadRootEnv } from "@secondfire/core/node/load-root-env";
 import type { runAsSystem as RunAsSystem } from "@secondfire/db";
 import { stageSecondfireMigrations } from "@secondfire/secondfire/stage-migrations"; // SECONDFIRE: install
@@ -425,7 +426,7 @@ async function waitForHealth(url: string, ms: number) {
       if (res.ok) return;
       last = `${res.status}`;
     } catch (error) {
-      last = error instanceof Error ? error.message : String(error);
+      last = errorMessage(error);
     }
     await new Promise((r) => setTimeout(r, 200));
   }

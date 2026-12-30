@@ -22,20 +22,15 @@ import { skillsRpc } from "../skills/skills-rpc.js";
 import { spacesRpc } from "../spaces/spaces-rpc.js";
 import { threadsRpc } from "../threads/threads-rpc.js";
 
-// Split the declaration to stay within the compiler size limit.
-// SECONDFIRE: original-name
-const accountRoutes = {
+// Split the declaration so TypeScript can emit the router without expanding every schema inline.
+const otherRpc = {
   ...accountRpc,
   ...billingRpc,
   ...spacesRpc,
   ...serverRpc,
   ...browserSyncRpc,
-  ...computersRpc,
   ...devicesRpc,
   ...modelsRpc,
-};
-const workRoutes = {
-  // SECONDFIRE: original-name
   ...botsRpc,
   ...threadsRpc,
   ...meetingsRpc,
@@ -48,9 +43,8 @@ const workRoutes = {
   ...runsRpc,
 };
 
-// SECONDFIRE: original-name
-export type AppContract = typeof accountRoutes & typeof workRoutes;
-export const appContract: AppContract = { ...accountRoutes, ...workRoutes };
+export type AppContract = typeof otherRpc & typeof computersRpc;
+export const appContract: AppContract = { ...otherRpc, ...computersRpc };
 
 type ProcedurePaths<Router, Prefix extends string = ""> = {
   [Key in keyof Router & string]: Router[Key] extends AnyContractProcedure

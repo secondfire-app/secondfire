@@ -1,7 +1,7 @@
 import { setImmediate } from "node:timers/promises";
 import type { ProcessEvent } from "@secondfire/adapter-kit";
 import { SandboxCwdMissingError } from "@secondfire/adapter-kit";
-import { redactedRanges, redactSecrets } from "@secondfire/core";
+import { errorMessage, redactedRanges, redactSecrets, withAbort } from "@secondfire/core";
 import {
   BoundedCommandOutput,
   COMMAND_OUTPUT_OMITTED,
@@ -161,20 +161,12 @@ async function finishOrAbort(
     }),
   );
   if (!signal) return settled;
-  let onAbort: (() => void) | undefined;
-  return Promise.race([
-    settled,
-    new Promise<undefined>((resolve) => {
-      if (signal.aborted) {
-        resolve(undefined);
-        return;
-      }
-      onAbort = () => resolve(undefined);
-      signal.addEventListener("abort", onAbort, { once: true });
-    }),
-  ]).finally(() => {
-    if (onAbort) signal.removeEventListener("abort", onAbort);
-  });
+  try {
+    return await withAbort(settled, signal);
+  } catch (error) {
+    if (signal.aborted) return undefined;
+    throw error;
+  }
 }
 
 function redactCommandWindows(
@@ -317,9 +309,7 @@ export async function observeShellCommand(
       if (error instanceof SandboxCwdMissingError) {
         throw new SandboxCwdMissingError(error.workspace);
       }
-      throw new Error(
-        redactSecrets(error instanceof Error ? error.message : String(error), options.secrets),
-      );
+      throw new Error(redactSecrets(errorMessage(error), options.secrets));
     } finally {
       clearIdle();
       finished = true;

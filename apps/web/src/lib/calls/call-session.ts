@@ -34,6 +34,7 @@ import { errorText } from "../query/user-error";
 import { callDictationOptions, localDictationBlocksMic } from "./call-dictation-secondfire.js"; // SECONDFIRE: local-voice
 import { callAutoLanguage } from "./call-language-preference.js";
 import { pickUp } from "./call-pickup.js";
+import { registerCallRuntimeHooks, setActiveCall } from "./call-runtime-hooks.js";
 import type { CallApproval, CallState, StartCallOptions } from "./call-state.js";
 import type { CallThreadFeed } from "./call-thread.js";
 import {
@@ -165,6 +166,7 @@ export function useCallSession(): CallState | null {
 }
 
 function emit() {
+  setActiveCall(state !== null);
   for (const watcher of [...watchers]) watcher();
 }
 
@@ -966,3 +968,9 @@ export function callVoicePlaying(runId?: string) {
   // Automatic language selection marks a turn as speaking while the first clip is still preparing.
   return liveMode || (speaker.state.status === "speaking" && speaker.state.botId === state.botId);
 }
+registerCallRuntimeHooks({
+  syncCallIdentity,
+  endCallBeforeSignOut,
+  forgetSignedInUser,
+  sessionChangedUnderPage,
+});

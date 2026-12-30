@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
 import type {
   MeetingJoinRequest,
   MeetingObservation,
@@ -13,6 +13,7 @@ import {
   ResponseBodyTooLargeError,
   readBoundedJsonResponse,
 } from "@secondfire/core";
+import { secretEquals } from "@secondfire/core/node/secret-equals";
 import { z } from "zod";
 
 export function checkReservationRetry(response: Response) {
@@ -415,17 +416,7 @@ export class RecallMeetingProvider implements MeetingProvider {
   }
 
   private call(path: string, signal: AbortSignal, method = "GET", body?: unknown) {
-    return (this.config.fetch ?? fetch)(new URL(`/api/v1/${path}`, this.config.origin), {
-      method,
-      headers: {
-        Authorization: `Token ${this.config.apiKey}`,
-        Accept: "application/json",
-        ...(body !== undefined && { "Content-Type": "application/json" }),
-      },
-      signal,
-      redirect: "error",
-      ...(body !== undefined && { body: JSON.stringify(body) }),
-    });
+    return recallApiCall(this.config, path, signal, method, body);
   }
 
   /** Fetches one of the provider's signed download links, which carry their own authorization. */
@@ -459,6 +450,26 @@ export class RecallMeetingProvider implements MeetingProvider {
     if (!parsed.success) throw new Error("Meeting provider returned an unexpected response");
     return parsed.data;
   }
+}
+
+export function recallApiCall(
+  config: { origin: string; apiKey: string; fetch?: typeof fetch },
+  path: string,
+  signal: AbortSignal,
+  method = "GET",
+  body?: unknown,
+): Promise<Response> {
+  return (config.fetch ?? fetch)(new URL(`/api/v1/${path}`, config.origin), {
+    method,
+    headers: {
+      Authorization: `Token ${config.apiKey}`,
+      Accept: "application/json",
+      ...(body !== undefined && { "Content-Type": "application/json" }),
+    },
+    signal,
+    redirect: "error",
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+  });
 }
 
 async function classifyBotCommandRefusal(response: Response, signal: AbortSignal) {
@@ -532,8 +543,7 @@ export function verifyRecallSignature(
   const digest = createHmac("sha256", key).update(`${id}.${timestamp}.${body}`).digest();
   return signatures.split(" ").some((signature) => {
     if (!signature.startsWith("v1,")) return false;
-    const candidate = Buffer.from(signature.slice(3), "base64");
-    return candidate.length === digest.length && timingSafeEqual(digest, candidate);
+    return secretEquals(Buffer.from(signature.slice(3), "base64"), digest);
   });
 }
 

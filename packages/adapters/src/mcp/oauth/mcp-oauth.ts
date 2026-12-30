@@ -7,7 +7,7 @@ import type { RpcInput, RpcOutput } from "@secondfire/contracts";
 import { mcpOAuthStatePrefix } from "@secondfire/contracts";
 import { GOOGLE_MCP_ENDPOINTS, normalizeMcpEndpoint } from "@secondfire/core";
 import type { Prisma, PrismaClient } from "@secondfire/db";
-import { mcpServerIn, runAsSystem, serverSecretIn } from "@secondfire/db";
+import { mcpServerIn, runAsSystem, runAsTenant, serverSecretIn } from "@secondfire/db";
 import { bestEffort, getLogger } from "@secondfire/logging";
 import { ExcessGoogleScopeError } from "../secondfire-gmail.js"; // SECONDFIRE: gmail-scopes
 import type { PersonalServer } from "./mcp-oauth-reuse.js";
@@ -703,29 +703,24 @@ export class McpOAuthBroker {
       server.id,
       loaded.material,
       (material, storedGrantKey) =>
-        this.replaceMaterial(server.id, material, context, {
-          expectedEndpoint: endpoint,
-          onPersisted: options.onPersisted,
-          storedGrantKey,
-        }),
+        runAsTenant(context, () =>
+          this.replaceMaterial(server.id, material, context, {
+            expectedEndpoint: endpoint,
+            onPersisted: options.onPersisted,
+            storedGrantKey,
+          }),
+        ),
       {
-        ...(target
-          ? {
-              // The refresh writes its secret inside the lock transaction, so the change
-              // notification waits for that pooled connection to come back.
-              refresh: (held: string) =>
-                holdSecretNotifications(() =>
-                  this.refreshGrant(
-                    server.id,
-                    endpoint,
-                    target,
-                    context,
-                    held,
-                    options.onPersisted,
-                  ),
-                ),
-            }
-          : {}),
+        // The refresh writes its secret inside the lock transaction, so the change
+        // notification waits for that pooled connection to come back.
+        ...(target && {
+          refresh: (held: string) =>
+            runAsTenant(context, () =>
+              holdSecretNotifications(() =>
+                this.refreshGrant(server.id, endpoint, target, context, held, options.onPersisted),
+              ),
+            ),
+        }),
         allowPrivateEndpoint: this.allowPrivateEndpoint,
         mcpEndpoint: endpoint,
         ...options,

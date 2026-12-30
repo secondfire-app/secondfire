@@ -1,6 +1,7 @@
 import { t } from "@lingui/core/macro";
 import type { UserDeviceRequest } from "@secondfire/core";
 import {
+  cancelResponseBody,
   listPairedDevicesWith,
   readBoundedJsonResponse,
   removeUserDeviceWith,
@@ -11,7 +12,7 @@ const request: UserDeviceRequest = async (path, method) => {
     ...(method === "DELETE" ? { method } : {}),
     signal: AbortSignal.timeout(8_000),
   });
-  if (method === "DELETE") await response.body?.cancel();
+  if (method === "DELETE") cancelResponseBody(response);
   return {
     ok: response.ok,
     status: response.status,

@@ -304,18 +304,7 @@ describe("call session", () => {
   });
 
   it("tells the caller to enter a pending secret code on screen during a live call", async () => {
-    const secretSnapshot = snapshot(
-      [
-        {
-          id: "ask-secret",
-          role: "bot",
-          runId: "run-secret",
-          blocks: [{ kind: "ask", text: "Enter code", input: "secret", status: "pending" }],
-        } as ThreadMessage,
-      ],
-      { id: "run-secret", status: "waiting_input" } as ThreadSnapshot["run"],
-    );
-    getThread.mockResolvedValueOnce(secretSnapshot as never);
+    getThread.mockResolvedValueOnce(secretAskSnapshot() as never);
 
     const live = await liveCall();
     const client = vi.mocked(startLiveVoiceSession).mock.results[0]!.value as {
@@ -353,18 +342,7 @@ describe("call session", () => {
   });
 
   it("shows the secret code prompt if the thread loads after live voice connects", async () => {
-    const secretSnapshot = snapshot(
-      [
-        {
-          id: "ask-secret",
-          role: "bot",
-          runId: "run-secret",
-          blocks: [{ kind: "ask", text: "Enter code", input: "secret", status: "pending" }],
-        } as ThreadMessage,
-      ],
-      { id: "run-secret", status: "waiting_input" } as ThreadSnapshot["run"],
-    );
-    getThread.mockResolvedValueOnce(secretSnapshot as never);
+    getThread.mockResolvedValueOnce(secretAskSnapshot() as never);
 
     const live = await liveCall();
     const feed = vi.mocked(runThreadSubscription).mock.calls.at(-1)![0];
@@ -381,18 +359,7 @@ describe("call session", () => {
   });
 
   it("tells the caller to enter a pending secret code on screen in a turn-based call and resumes once cleared", async () => {
-    const secretSnapshot = snapshot(
-      [
-        {
-          id: "ask-secret",
-          role: "bot",
-          runId: "run-secret",
-          blocks: [{ kind: "ask", text: "Enter code", input: "secret", status: "pending" }],
-        } as ThreadMessage,
-      ],
-      { id: "run-secret", status: "waiting_input" } as ThreadSnapshot["run"],
-    );
-    getThread.mockResolvedValueOnce(secretSnapshot as never);
+    getThread.mockResolvedValueOnce(secretAskSnapshot() as never);
 
     await answeredCall({ botId: "call-bot", botName: "Ada", transcribe: false });
     const feed = vi.mocked(runThreadSubscription).mock.calls.at(-1)![0];
@@ -2609,6 +2576,20 @@ function snapshot(messages: ThreadMessage[], run: ThreadSnapshot["run"] = null):
     olderCursor: null,
     run,
   };
+}
+
+function secretAskSnapshot(): ThreadSnapshot {
+  return snapshot(
+    [
+      {
+        id: "ask-secret",
+        role: "bot",
+        runId: "run-secret",
+        blocks: [{ kind: "ask", text: "Enter code", input: "secret", status: "pending" }],
+      } as ThreadMessage,
+    ],
+    { id: "run-secret", status: "waiting_input" } as ThreadSnapshot["run"],
+  );
 }
 
 describe("call pickup", () => {

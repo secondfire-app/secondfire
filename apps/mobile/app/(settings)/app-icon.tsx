@@ -3,11 +3,11 @@ import type { AppIcon } from "@secondfire/contracts";
 import { APP_ICONS } from "@secondfire/contracts";
 import { appIconLabel } from "@secondfire/i18n/app-icon";
 import { Redirect } from "expo-router"; // SECONDFIRE: brand
-import { Image, ScrollView, StyleSheet, Text } from "react-native";
+import { Image, ScrollView, StyleSheet } from "react-native";
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
+import { ErrorText } from "../../components/ui/error-text";
 import { Checkmark } from "../../components/ui/row-accessories";
 import { APP_ICON_IMAGES, appIconRead, setAppIcon } from "../../lib/appearance/app-icon";
-import { mobileTokens } from "../../lib/appearance/appearance";
 import { useSideInsets } from "../../lib/layout/side-insets";
 import { native, useThemedStyles } from "../../lib/native/native";
 import { queryClient, useSave } from "../../lib/query/query";
@@ -62,23 +62,18 @@ function AppIconSettings() {
         })}
       </SettingsGroup>
       {change.error ? (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {t`Couldn't change the app icon`}
-        </Text>
+        <ErrorText style={styles.error}>{t`Couldn't change the app icon`}</ErrorText>
       ) : null}
     </ScrollView>
   );
 }
 
 function createStyles() {
-  const tokens = mobileTokens();
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: native.groupedPage },
     content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32 },
     icon: { width: 40, height: 40, borderRadius: 9, borderCurve: "continuous" },
     error: {
-      color: tokens.destructive,
-      fontSize: 15,
       paddingHorizontal: 16,
       paddingVertical: 10,
     },

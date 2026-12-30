@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "license": "Apache-2.0",
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     "./command-preview": "./src/secondfire-command-preview-entry.ts",
     "./computer-preview": "./src/secondfire-computer-preview.ts",

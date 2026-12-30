@@ -3,6 +3,7 @@ import { ModelAccountError, routineWakeupJob } from "@secondfire/adapter-kit";
 import type { RunErrorKind } from "@secondfire/contracts";
 import { nextCronDateAcross, nextRoutineRunDateAcross, normalizeRunError } from "@secondfire/core";
 import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
+import { lockRows } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
 
 /** The first account-error failure holds the routine this long; each further one doubles it. */
@@ -171,7 +172,7 @@ async function updateSchedule(
   const { routineId } = run;
   try {
     const changed = await deps.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      await tx.$queryRaw`SELECT id FROM routines WHERE id = ${routineId} FOR UPDATE`;
+      await lockRows(tx, { routines: routineId });
       const routine = await tx.routine.findUnique({
         where: { id: routineId },
         select: {

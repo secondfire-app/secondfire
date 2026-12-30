@@ -14,6 +14,8 @@ How to install, what the preset leaves on, how to prepare a disposable database,
 4. Update the map in the same commit. Under `### Secondfire files` use one Markdown bullet per path, with the path in backticks. The check verifies these paths in Git.
 5. After the commit run `pnpm secondfire:check-map` and the tests of the features you touched. The check reads only `HEAD`.
 
+The v0.49.0 integration through `9baaaf1ea7` keeps the existing Pilot boot, callback and web push keys in `packages/db/src/database/advisory-locks.ts` and uses shared row locks, transactions and pagination. The avatar controls moved to `apps/mobile/components/bots/bot-avatar-modal.tsx`. Both supervisor upload routes resolve the workspace home in `infra/sandboxes/supervisor/src/binary-file-write.ts`. The transcription language field is selected through `packages/adapters/src/voice/voice-http.ts`. Mandatory cards stay whole until the complete card check. Truncated approval details retain the warning about reversing marks. Test the approval, voice, supervisor and guest suites. The bot skill scope migration defaults to all visible skills.
+
 ## Merge an upstream version
 
 1. Start on a clean local integration branch with workspace dependencies available. Read the raw commit in `UPSTREAM` and resolve the incoming revision to a full commit ID. Compare the raw commits too. Use **the same version** of the normalizer and the pinned Biome for both inputs. Never merge a raw incoming tree into a renamed checkout.

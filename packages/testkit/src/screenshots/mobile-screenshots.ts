@@ -13,7 +13,7 @@ import {
   PipedreamConnector,
   ThirdPartyConnectorEmulator,
 } from "@secondfire/adapters";
-import { callRequestClientNonce } from "@secondfire/core";
+import { callRequestClientNonce, errorMessage } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
 import { createThreadMessage } from "@secondfire/db";
 import { disposableDatabaseEnv } from "../cli/postgres.js";
@@ -569,7 +569,7 @@ async function waitForHealth(url: string, timeoutMs: number) {
       if (response.ok) return;
       lastError = `HTTP ${response.status}`;
     } catch (error) {
-      lastError = error instanceof Error ? error.message : String(error);
+      lastError = errorMessage(error);
     }
     await new Promise((resolve) => setTimeout(resolve, 200));
   }

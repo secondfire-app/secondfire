@@ -11,6 +11,7 @@ import {
   CALL_NOT_RINGING_ERROR,
   errorCode,
   MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
   MODEL_IMAGE_INPUT_ERROR,
   MODEL_IMAGE_INPUT_UNKNOWN,
   MODEL_IMAGE_INPUT_UNVERIFIED, // SECONDFIRE: auto-models
@@ -52,6 +53,7 @@ export function errorText(error: unknown, fallback = t`Something went wrong. Try
     return t`This app needs its own sign-in setup to connect.`;
   if (errorCode(error) === MCP_OAUTH_CLIENT_REQUIRED) return t`Needs an OAuth client ID`;
   if (errorCode(error) === COMPUTER_RUNNING_ERROR) return t`Stop the computer first.`;
+  if (errorCode(error) === "INVALID_EMAIL") return credentialIssueText("email");
   // SECONDFIRE: bot-computer-defaults
   return (
     // SECONDFIRE: bot-computer-defaults
@@ -99,6 +101,18 @@ export function authErrorText(body: unknown, fallback: string): string {
   if (code === "PASSWORD_AUTH_DISABLED") return t`Password sign-in is turned off on this server`;
   if (code === "PASSWORD_COMPROMISED")
     return t`This password appeared in a data breach. Choose another.`;
+  if (code === "PASSWORD_TOO_SHORT") {
+    const min =
+      body &&
+      typeof body === "object" &&
+      "minLength" in body &&
+      typeof body.minLength === "number" &&
+      Number.isInteger(body.minLength) &&
+      body.minLength > 0
+        ? body.minLength
+        : MIN_PASSWORD_LENGTH;
+    return t`Password must be at least ${ph({ min })} characters`;
+  }
   if (code === "PASSWORD_TOO_LONG")
     return t`Password must be ${ph({ max: MAX_PASSWORD_LENGTH })} characters or fewer`;
   if (code === "EMAIL_DELETION_UNAVAILABLE") return t`Could not continue`;
