@@ -4,7 +4,7 @@ import type {
   CompanyRequestsPage,
 } from "@secondfire/contracts";
 
-export type OtherRequest = CompanyRequestLink & { spaceId: string; spaceName: string };
+type OtherRequest = CompanyRequestLink & { spaceId: string; spaceName: string };
 
 /** Publish one complete set. Never combine a revoked first page with later data. */
 export async function otherRequests(
