@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { companyBotCount } from "@secondfire/core/secondfire-home";
 import { workspaceAppLabel } from "@secondfire/i18n/workspace-apps";
 import type { IconName } from "@secondfire/secondfire-brand/look-icons";
 import { hasPixelMenu, pixelMenu } from "@secondfire/secondfire-brand/menu";
@@ -13,7 +14,6 @@ import { lastChatPath } from "../../lib/spaces/last-chat";
 import { useCollectionsEnabled, useLab } from "../../lib/use-lab";
 import type { SettingsSection } from "../../pages/shell/shell-overlay-url";
 import { useMenuStatus } from "../../pages/shell/sidebar/secondfire-menu";
-import { companyBotCount } from "../company/use-company-requests";
 import { ANY_CHAT_PATH } from "../look-address";
 import { rosterQuery, useLookQueries, useWindowSpaceId } from "../look-reads";
 import { barPreference, useBarGrowth } from "./bar-preferences";

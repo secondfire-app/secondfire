@@ -1,7 +1,7 @@
-import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { hasReversingMarks, readablePreview, showReversingMarks } from "@secondfire/core";
+import { Plural, Trans } from "@lingui/react/macro";
+import { showReversingMarks } from "@secondfire/core";
 import type { OtherRequest } from "@secondfire/core/secondfire-home";
-import { waitText } from "@secondfire/i18n/secondfire-home";
+import { otherRequestPreview, waitText } from "@secondfire/i18n/secondfire-home";
 import { BotFace, chatPath } from "../home/parts";
 import type { HomeModel } from "../home/use-home";
 import { cardPath } from "../look-address";
@@ -55,23 +55,9 @@ export function OtherRequestRow({
   now: Date;
 }) {
   const openSpace = useOpenSpace();
-  const { t } = useLingui();
   const bot = otherBot(company, link);
   const path = link.kind === "card" ? cardPath(link.id) : chatPath(link);
-  const name = link.kind === "card" && link.title;
-  const text =
-    link.kind === "screen"
-      ? t`Needs you at its computer`
-      : name
-        ? link.connect
-          ? t({ message: `Connect ${name}`, context: "a request on Home" })
-          : name
-        : t`Review the request`;
-  const source = showReversingMarks(link.spaceName);
-  const preview = readablePreview(
-    { title: text, body: "" },
-    (link.kind === "card" && link.marked) || hasReversingMarks([link.spaceName, text, bot?.name]),
-  );
+  const { preview, source } = otherRequestPreview(link, bot?.name);
   return (
     <button type="button" className="look-ask-row" onClick={() => openSpace(link.spaceId, path)}>
       <BotFace bot={bot} activity="waiting" size={28} />
