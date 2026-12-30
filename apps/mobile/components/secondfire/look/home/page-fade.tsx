@@ -38,9 +38,11 @@ export function PageFade() {
                   y2={first ? "0%" : "100%"}
                 >
                   <Stop offset="0" stopColor={ink.page} stopOpacity={0} />
-                  {!first && (
-                    <Stop offset={18 / (inset + 34)} stopColor={ink.page} stopOpacity={0.9} />
-                  )}
+                  <Stop
+                    offset={(first ? 0 : 18) / (inset + 34)}
+                    stopColor={ink.page}
+                    stopOpacity={first ? 0 : 0.9}
+                  />
                   <Stop offset={34 / (inset + 34)} stopColor={ink.page} />
                 </LinearGradient>
               </Defs>

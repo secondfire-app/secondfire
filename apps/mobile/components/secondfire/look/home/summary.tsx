@@ -17,7 +17,7 @@ export function Heading({
   spaces,
   second,
 }: {
-  me: MobileMe;
+  me: Pick<MobileMe, "name">;
   now: Date;
   space?: string;
   spaces: () => void;

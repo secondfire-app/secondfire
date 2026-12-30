@@ -2013,6 +2013,7 @@ The request drawing selects the same app mark on both surfaces. The browser and 
 ### Upstream hooks
 
 - `apps/mobile/app/index.tsx` makes the regular inbox a tab on a standalone iPhone with the setting on.
+- `apps/mobile/lib/inbox/use-inbox.ts` types the app list and Space restrictions already returned by `me`. Neither field is assumed present in an inbox restored from disk.
 - `apps/mobile/app/dashboard/index.tsx` can select a pending card from Home's authorized list.
 - `apps/mobile/lib/api/mobile-types.ts` keeps optional bot titles and descriptions already in the roster.
 - `apps/mobile/lib/native/native.ts` chooses the shared new palette when the iPhone setting is on.

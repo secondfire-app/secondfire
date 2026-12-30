@@ -230,7 +230,7 @@ export function PhoneHome(props: PhoneFrameProps) {
                   }
                 />
               ))}
-            {!me?.webAliasRestricted ? (
+            {me?.labsAvailable && !me.webAliasRestricted ? (
               <Row
                 icon="settings"
                 label={t`Manage Spaces`}

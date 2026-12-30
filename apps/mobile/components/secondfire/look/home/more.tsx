@@ -5,10 +5,10 @@ import type { IconName } from "@secondfire/secondfire-brand/look-icons";
 import type { Href } from "expo-router";
 import { useRouter } from "expo-router";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
-import type { MobileMe } from "../../../../lib/api/mobile-types";
 import { WORKSPACE_APP_META } from "../../../../lib/navigation/workspace-apps";
 import { Icon } from "./drawing";
 import { Row, Tile } from "./parts";
+import type { PhoneInbox } from "./tabs";
 import { type, useInk } from "./theme";
 
 type Link = { name: string; icon: IconName; to: Href };
@@ -18,7 +18,15 @@ const appIcons = {
   calendar: "calendar",
   collections: "table",
 } as const;
-export function More({ me, space, spaces }: { me: MobileMe; space?: string; spaces: () => void }) {
+export function More({
+  me,
+  space,
+  spaces,
+}: {
+  me: NonNullable<PhoneInbox["me"]>;
+  space?: string;
+  spaces: () => void;
+}) {
   const { t } = useLingui();
   const ink = useInk();
   const router = useRouter();

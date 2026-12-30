@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { showReversingMarks } from "@secondfire/core";
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import type { MobileBot } from "../../../../lib/api/mobile-types";
@@ -25,7 +26,7 @@ type EditorProps = {
 export function Draft({ userId, bot, open, example, dismissExample, focus }: EditorProps) {
   const { t } = useLingui();
   const ink = useInk();
-  const name = bot.name;
+  const name = showReversingMarks(bot.name);
   const [scope] = useState(() => composerDraftScope(userId, bot.id, undefined, bot.threadId));
   const [initial] = useState(() => readComposerDraft(scope));
   const [value, setValue] = useState<string | undefined>(initial.text || undefined);
@@ -99,7 +100,10 @@ export function Ask({
       cancel: t`Cancel`,
       more: t`More`,
       colorScheme: scheme,
-      actions: bots.map((item) => ({ text: item.name, onPress: () => choose(item.id) })),
+      actions: bots.map((item) => ({
+        text: showReversingMarks(item.name),
+        onPress: () => choose(item.id),
+      })),
     });
   return (
     <>
