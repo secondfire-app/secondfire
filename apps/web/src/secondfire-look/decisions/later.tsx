@@ -14,6 +14,7 @@ import { use, useState } from "react";
 import type { StoredPreference } from "../../lib/preferences/stored-preference";
 import { createStoredPreference } from "../../lib/preferences/stored-preference";
 import { useQueryUserId } from "../../lib/query/query";
+import { chordKeys, chordLabel, isApplePlatform } from "../../pages/shell/shell-shortcuts";
 import { requestPreview } from "../home/request-words";
 import { Icon } from "../icons";
 import { useWindowSpaceId } from "../look-reads";
@@ -80,8 +81,11 @@ export function useLater(card: DashboardCardItem, now: Date, mailDeadline?: stri
     if (!time) return remind(null);
     const date = new Date(time);
     const hour = dueTime(date);
+    const apple = isApplePlatform();
     remind({
       userId,
+      apple,
+      shortcut: chordLabel({ apple }, chordKeys({ apple }, "Z")),
       spaceId,
       time:
         time - now.getTime() === 3600000

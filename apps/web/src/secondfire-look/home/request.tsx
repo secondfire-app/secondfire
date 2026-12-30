@@ -6,9 +6,12 @@ import type { CardSubject } from "@secondfire/i18n/secondfire-home";
 import { cardAction, cardSubject, cardTitle, waitText } from "@secondfire/i18n/secondfire-home";
 import { spaceLabel } from "@secondfire/secondfire-brand/look";
 import { cn, Disclosure } from "@secondfire/ui-web";
+import type { ComponentProps } from "react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ReversingMarksNotice } from "../../components/messages/secondfire-marks-notice";
+import { useQueryUserId } from "../../lib/query/query";
+import { useChatListState } from "../chats/chat-list-state";
 import { Actions } from "../decisions/actions";
 import { Postponed, useLater, WhenDue } from "../decisions/later";
 import { UndoSpot, useActiveSend } from "../decisions/undo";
@@ -182,7 +185,7 @@ function Summary({
   const subject = about(card, mail);
   const reminder = useLater(card, now, mail?.deadline);
   const active = useActiveSend()(card);
-  if (active) return <UndoSpot entry={active} bot={bot} />;
+  if (active) return <CardUndo entry={active} bot={bot} />;
   if (reminder.at && !mail?.review?.held)
     return (
       <Postponed
@@ -316,7 +319,7 @@ function Letter({
 
   const reminder = useLater(card, now, mail?.deadline);
   const active = useActiveSend()(card);
-  if (active) return <UndoSpot entry={active} bot={bot} />;
+  if (active) return <CardUndo entry={active} bot={bot} />;
   if (reminder.at && !mail?.review?.held)
     return (
       <Postponed
@@ -473,4 +476,9 @@ function Letter({
       />
     </article>
   );
+}
+
+function CardUndo(props: Omit<ComponentProps<typeof UndoSpot>, "covered">) {
+  const { open } = useChatListState(useQueryUserId() ?? undefined);
+  return <UndoSpot {...props} covered={open} />;
 }

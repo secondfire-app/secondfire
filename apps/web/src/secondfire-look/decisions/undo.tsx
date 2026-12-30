@@ -19,8 +19,6 @@ import {
 import { createPortal } from "react-dom";
 import { queryClient, spaceQueries, useQueryUserId } from "../../lib/query/query";
 import { useEventListener } from "../../lib/use-event-listener";
-import { chordKeys, chordLabel, isApplePlatform } from "../../pages/shell/shell-shortcuts";
-import { useChatListState } from "../chats/chat-list-state";
 import { BotFace } from "../home/parts";
 import { Icon } from "../icons";
 import { cardsQuery, useWindowSpaceId } from "../look-reads";
@@ -33,19 +31,34 @@ const idle = homeDecisions(
 );
 const Receipts = createContext<Book>(idle);
 type Spots = Record<string, HTMLElement | undefined>;
-type ReminderNotice = { userId: string; spaceId: string; time: string; reopen: () => void };
+type ReminderNotice = {
+  userId: string;
+  spaceId: string;
+  time: string;
+  apple: boolean;
+  shortcut: string;
+  reopen: () => void;
+};
 export const Reminder = createContext<(notice: ReminderNotice | null) => void>(() => {});
 const Click = createContext<{ current: { x: number; y: number; at: number } | null } | null>(null);
 const Visible = createContext<React.Dispatch<React.SetStateAction<Spots>> | null>(null);
 
 /** Keep undo in the card while it is visible. A scroll or navigation moves it to the strip. */
-export function UndoSpot({ entry, bot }: { entry: HomeDecision; bot?: Bot }) {
+export function UndoSpot({
+  entry,
+  bot,
+  covered,
+}: {
+  entry: HomeDecision;
+  bot?: Bot;
+  covered: boolean;
+}) {
   const show = use(Visible);
   const version = entry.command.version;
   const spot = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = spot.current;
-    if (!el || !show) return;
+    if (!el || !show || covered) return;
     const remove = () =>
       show((current) => {
         if (current[version] !== el) return current;
@@ -66,7 +79,7 @@ export function UndoSpot({ entry, bot }: { entry: HomeDecision; bot?: Bot }) {
       observer.disconnect();
       remove();
     };
-  }, [show, version]);
+  }, [covered, show, version]);
   return (
     <article className="look-hold">
       {bot ? <BotFace bot={bot} activity="waiting" size={28} /> : null}
@@ -175,9 +188,7 @@ export function Decisions({ children }: { children: ReactNode }) {
   );
 }
 
-function Reopen({ time, reopen }: ReminderNotice) {
-  const apple = isApplePlatform();
-  const shortcut = chordLabel({ apple }, chordKeys({ apple }, "Z"));
+function Reopen({ time, reopen, apple, shortcut }: ReminderNotice) {
   return (
     <div className="look-receipts">
       <div role="status">
@@ -243,7 +254,7 @@ function Receipt({
   book,
   entry,
   userId,
-  spot: inline,
+  spot,
 }: {
   book: Book;
   entry: HomeDecision;
@@ -252,8 +263,6 @@ function Receipt({
 }) {
   const { t } = useLingui();
   const { state, until, recipient } = entry;
-  const chats = useChatListState(userId);
-  const spot = chats.open ? undefined : inline;
   const left = useMemo(
     () => ({ "--left": `${Math.max(0, until - performance.now())}ms` }) as CSSProperties,
     [until, spot],
