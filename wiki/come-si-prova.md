@@ -10,6 +10,14 @@ updated_at: 2026-12-19T03:05:00Z
 
 Tre prove: sul Mac, sul server di prova, sui telefoni. I clic e i comandi interi stanno sul ramo `secondfire/linea-attiva`, in inglese, nei file `docs/secondfire/PRODUCT-CHECK.md` (prova a mano), `CUTOVER.md` (installare e tornare indietro), `PHONES.md` (telefoni) e `LOCAL-DATABASE.md` (database di prova sul Mac). Fino al 10/12 erano in `docs/koala-nuovo/`, in italiano; quei file ora stanno negli artefatti. Qui c'è che cosa deve riuscire. Solo dati inventati. Le password non vanno nel repository. Le iscrizioni restano chiuse.
 
+## Testing changes after v0.47.0
+
+- Turn on **New look** in Settings, General. Check that Home opens, that a draft written there continues in the chat, and that turning the option off restores the previous layout (PRs 160 and 167).
+- Hide and reorder the Home tiles, then reset them. Pending requests must stay first even with every tile hidden (PR 178).
+- Add an invented appointment in Calendar and check that Home shows it. Disconnect the network: the last list stays, with a way to retry (PR 181).
+- Open an HTML preview in a chat through the public address, not only through the local server. The public front door has its own list of allowed files (PR 175).
+- For an update from v0.44.1, keep the PostgreSQL image already in use and confirm “Way back: open” on a copy first. The steps are in `docs/secondfire/update-and-return.md` on the development branch.
+
 ## Testing changes after v0.43.0
 
 - Every pull request and push on `secondfire/linea-attiva` runs workspace typechecks and code rule checks automatically (PR 151).

@@ -8,6 +8,14 @@ updated_at: 2026-12-19T03:05:00Z
 ---
 # Decisioni
 
+## 2026-12-29 — Italian voices for phone calls
+
+Phone calls to customers will use ElevenLabs voices, with two Italian voices to choose from. The integration is not in the development branch yet.
+
+## 2026-12-28 — An optional new look
+
+The redesign arrives as an option that each person can turn on and off. The current layout stays the default. The result must match the approved design, including portraits, icons, shading and motion (PRs 160 and 167).
+
 ## 2026-12-28 — Retire OpenAI read-aloud before shutdown
 
 Remove OpenAI read-aloud ahead of the January 6, 2027 shutdown and remove retiring direct GPT-4o and GPT-4.1 models from the picker ahead of January 14, 2027. Existing users see a notice and choose another voice; text is never routed automatically to another provider. Dictation moves to GPT Transcribe while live and phone calls stay available (PR 147).

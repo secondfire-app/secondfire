@@ -7,6 +7,10 @@ updated_at: 2026-12-19T03:05:00Z
 ---
 # Lezioni
 
+- 2026-12-29 — Tests against the local server missed files that the public front door refused, so previews stayed blank only on the public site. Test new pages and files through the public address, and list each new public file in the front door (PR 175).
+
+- 2026-12-29 — A minor PostgreSQL downgrade after migrations can break the next backup restore. Pin the database image in use for the whole return window, and update the engine separately with a verified backup (PR 161).
+
 - 2026-12-28 — Unit tests for voice errors and chat queue locks must stay isolated from the network and other sessions; otherwise unrelated sessions or offline environments cause flaky failures (PRs 159 and 163).
 
 - 2026-12-28 — Keeping an old table is insufficient for rollback. A new foreign key or unique index can still prevent the previous release from writing callbacks.

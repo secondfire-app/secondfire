@@ -32,7 +32,7 @@ Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. 
 | `koala-nuovo/pilota` | Prima copia e gruppi del 7/12 | `40fdaef597` (8/12) |
 | `koala-nuovo/unione-1` | Unioni e giri fino ai pacchetti telefono | `78c3365f72` (8/12) |
 | `koala-nuovo/unione-2` | Unioni fino alla v0.33.0 e Guida; fermo dal 18/12 | `96a771ef35` (18/12, solo sul Mac) |
-| `secondfire/linea-attiva` | Active development branch | Includes v0.46.0, OpenAI voice retirement, Pilot hardening and CI checks (through PR 163). |
+| `secondfire/linea-attiva` | Active development branch | Includes v0.47.0, the optional new look and unsigned preview builds (through PR 183). |
 
 I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I documenti stanno sul ramo, in inglese, nella cartella `docs/secondfire/`:
 
@@ -76,7 +76,31 @@ Dal 19/12 le unioni entrano con le PR sulla linea attiva:
 - v0.43.0 (PR 105) added list visibility settings in the sidebar. Board migrations check copied records before dropping old data.
 - In v0.43.0, Account on iPhone and Android shows the Secondfire release separately from the native build number. An over-the-air update can change the release while the build number stays the same (PR 111).
 
-### Changes after v0.43.0 on the development branch
+### In the code, not installed yet
+
+These changes entered the development branch after the build that runs on the test server.
+
+- An optional **New look** for web and desktop adds a Home page and a labeled section bar. It is off by default, and the phone apps do not change (PRs 160 and 167).
+- With the new look, each person can choose and order the Home tiles. Pending requests always stay first (PR 178).
+- On the first day, Home offers an editable first task and shows which accounts are connected. Only the chat sends the draft (PR 180).
+- Home shows today's appointments from the Secondfire calendar. It does not list events from an external calendar (PR 181).
+- The server can hold one reviewed email for five seconds so that the person can cancel it. The visible controls are not there yet (PR 169).
+- When a voice service repeats a tool request with the same identifier during a call, the work is done once (PR 183).
+- The public site serves the files that HTML previews and apps inside chats need, so they no longer stay blank (PR 175).
+- GitHub can build unsigned Mac and iPhone previews without Apple credentials. They are for checks only and do not update themselves (PR 168).
+
+### v0.47.0
+
+v0.47.0 (PR 161, 139 upstream commits) has run on the test server and in the Mac and iPhone apps since 29 December 2026. The build also includes PRs 164 to 166.
+
+- An explicit ChatGPT model choice is never replaced silently. Renewing access keeps the saved model.
+- Suggestions while the bot works stay off until a person selects them.
+- A saved **Always allow** covers the same command again when it reads a file or standard input. Protected files, variable paths and nested commands still ask (PR 166).
+- The iPhone app needs a native build for this version. An over-the-air update is not enough.
+
+### Changes between v0.43.0 and v0.47.0
+
+The v0.47.0 build includes everything in this list.
 
 - OpenAI read-aloud is retired ahead of the January 6, 2027 shutdown, and direct GPT-4o and GPT-4.1 models leave the picker ahead of January 14, 2027; existing read-aloud choices show a notice without switching providers, dictation moves to GPT Transcribe, and calls keep working (PR 147).
 - ChatGPT voice call failures explain the problem in Italian and prompt for a fresh sign-in on rejection (PR 157).
@@ -96,7 +120,7 @@ Per contare le novità si parte dal commit scritto in `docs/secondfire/UPSTREAM`
 
 ## Rinomina in Secondfire
 
-Il 23/12 il codice è passato al nome Secondfire, in tappe: segni e mappa (PR 68), pacchetti, cartelle e file (PR 69), indirizzi delle pagine (PR 70), file dei computer dei bot (PR 71), nomi salvati nei dati (PR 72), database (PR 73), contenitori, rete e volumi (PR 75), app per Mac e telefoni (PR 76). È solo nel codice, non installata. Gli indirizzi e i nomi vecchi nei dati si leggono ancora, così ciò che esiste non si rompe.
+Il 23/12 il codice è passato al nome Secondfire, in tappe: segni e mappa (PR 68), pacchetti, cartelle e file (PR 69), indirizzi delle pagine (PR 70), file dei computer dei bot (PR 71), nomi salvati nei dati (PR 72), database (PR 73), contenitori, rete e volumi (PR 75), app per Mac e telefoni (PR 76). The test server has since moved to these names. Gli indirizzi e i nomi vecchi nei dati si leggono ancora, così ciò che esiste non si rompe.
 
 Per un'installazione che c'è già il passaggio si fa a sito chiuso, con gli script e la guida `docs/secondfire/install-and-rollback.md`. La prova generale (PR 79) gira su GitHub con dati inventati: installazione, due modi per tornare indietro e ripartenza, anche con uno script interrotto a metà. Ogni comando che cambia qualcosa controlla prima di parlare con il Docker giusto. Il 24/12 il passaggio è riuscito anche su una copia dei dati, in una macchina temporanea isolata. Gli strumenti ora leggono il nome della banca dati da ciò che l'applicazione usa davvero e confrontano la copia con quella banca (PR 95).
 
