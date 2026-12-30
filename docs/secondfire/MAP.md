@@ -3797,7 +3797,7 @@ A voice service can report the same tool call twice, with the same `callId`. The
 - **Failed.** The outcome is that it broke off and may have been done all the same. The model is told once, and a repeat gets that too, never a second try.
 - **In conflict.** The id belongs to another tool or other arguments. It is not done and the log says so, without the arguments. Where the session waits, the model is asked for a new call.
 
-**Always guaranteed** within one voice session: a call with an id runs at most once. **Not guaranteed:** a service that gives a repeat another id, or none, is taken for a new request; and a session that takes over numbers its calls afresh, so work it asks for again runs again. So does work asked for again after the server restarts.
+**Always guaranteed** within one voice session: a call with an id runs at most once. **Not guaranteed:** a service that gives a repeat another id, or none, is taken for a new request; and a session that takes over numbers its calls afresh, so work it asks for again runs again. Each session has its own ids here, so what an earlier session's work ends with is never the outcome of a new call with the same id: a late result is told as news, and a late failure is not told. So does work asked for again after the server restarts.
 
 An adapter that keeps its own list of calls it waits for asks `ToolCallLog.take` before it adds one, and tells it the outcome with `answered`. A repeat then never opens a wait that nothing will close.
 
