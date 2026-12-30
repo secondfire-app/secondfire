@@ -50,7 +50,6 @@
   "apps/mobile/app/(settings)/models.tsx": 2,
   "apps/mobile/app/(settings)/organization/index.tsx": 1,
   "apps/mobile/app/(settings)/skills.tsx": 1,
-  "apps/mobile/app/bot-settings.tsx": 2,
   "apps/mobile/app/new-bot.tsx": 1,
   "apps/mobile/app/pair.tsx": 1,
   "apps/mobile/app/sign-in.tsx": 1,

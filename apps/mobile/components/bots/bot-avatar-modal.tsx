@@ -31,8 +31,7 @@ export function BotAvatarModal({
   const tokens = useMobileTokens();
   const sheetPadding = useSheetPadding();
   if (!visible) return null;
-  const flames =
-    (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"; // SECONDFIRE: flames
+  const flames = process.env.EXPO_PUBLIC_SECONDFIRE_PILOT === "1"; // SECONDFIRE: flames
   return (
     <Modal
       visible={visible}

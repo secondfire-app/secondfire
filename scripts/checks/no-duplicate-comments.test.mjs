@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
+import { adjustedLimits } from "../secondfire/checks/baselines.mjs"; // SECONDFIRE: map
 import {
   baselinePath,
   duplicateSlack,
@@ -68,9 +69,10 @@ test("flags a 5+-word comment sentence repeated across 3+ production files and s
 
 const found = findDuplicateComments();
 const baseline = readBaseline();
+const limits = adjustedLimits("duplicate-comments", baseline, found); // SECONDFIRE: map
 
 test("no new or expanded cross-file duplicate comment sentences", () => {
-  const offenders = duplicateViolations(baseline, found);
+  const offenders = duplicateViolations(limits, found); // SECONDFIRE: map
   if (offenders.length === 0) return;
   const lines = [
     "These comment sentences appear in 3 or more production files. Extract the shared primitive or check instead of repeating the note across files:",
@@ -85,7 +87,7 @@ test("no new or expanded cross-file duplicate comment sentences", () => {
 });
 
 test("duplicate-comment baseline allows no more than the code has", () => {
-  const loose = duplicateSlack(baseline, found);
+  const loose = duplicateSlack(limits, found); // SECONDFIRE: map
   if (loose.length === 0) return;
   const failure = new Error(
     [

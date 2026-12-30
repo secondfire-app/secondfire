@@ -4,18 +4,115 @@
     "apps/mobile/app/(settings)/(secondfire)/secondfire-window-watch.tsx 48e5a14e933a34c8",
     "apps/mobile/app/(settings)/(secondfire)/secondfire-workspace.tsx 48e5a14e933a34c8"
   ],
+  "no-direct-orpc-error": [
+    "apps/api/src/bots/model-pins.ts a7a0c4dfd11a6f11",
+    "apps/api/src/bots/model-pins.ts d9264b90451f5b29",
+    "apps/api/src/bots/model-pins.ts e9cc4b7adc73ef9a",
+    "apps/api/src/bots/model-pins.ts c4f1ff904148e423",
+    "apps/api/src/bots/model-pins.ts 51ba217075926bcf",
+    "apps/api/src/bots/model-pins.ts 0f7cc4d7f29267f1",
+    "apps/api/src/calls/voice-secondfire.ts c371cf5fc5230a2b",
+    "apps/api/src/computers/secondfire-command-preview.ts ddff4a6a8adf8e2b",
+    "apps/api/src/computers/secondfire-pilot-screen.ts 3265b35cfa3788ca",
+    "apps/api/src/http/rpc-route.ts f8da092de55f14ca",
+    "apps/api/src/http/rpc-route.ts b37875f1ec8a0667",
+    "apps/api/src/http/rpc-route.ts 8c71377b55492f1d",
+    "apps/api/src/routes/account.ts dc23209817ae2606",
+    "apps/api/src/routes/account.ts c1aa59a500c4c5fe",
+    "apps/api/src/routes/account.ts c1aa59a500c4c5fe",
+    "apps/api/src/routes/account.ts c1aa59a500c4c5fe",
+    "apps/api/src/routes/account.ts 0c3e9d471ad81b30",
+    "apps/api/src/routes/account.ts af5f4c6b9d26ce76",
+    "apps/api/src/routes/account.ts 509a1f7ff79203ed",
+    "apps/api/src/routes/account.ts 59dde0129d597880",
+    "apps/api/src/routes/account.ts 9e2bf914ee00cce2",
+    "apps/api/src/routes/account.ts c059cd429930013a",
+    "apps/api/src/routes/account.ts 0314cdb07c594889",
+    "apps/api/src/routes/account.ts 59dde0129d597880",
+    "apps/api/src/routes/account.ts 59dde0129d597880",
+    "apps/api/src/routes/account.ts cbb1ec3406eb1159",
+    "apps/api/src/routes/account.ts 338f6013a68b99e1",
+    "apps/api/src/routes/computer.ts 1ef3bb030a456284",
+    "apps/api/src/routes/context.ts 18f2cea0c7438428",
+    "apps/api/src/routes/context.ts 7a4c27c551517f1d",
+    "apps/api/src/routes/context.ts 18f2cea0c7438428",
+    "apps/api/src/routes/context.ts 30120a7f7def5227",
+    "apps/api/src/routes/context.ts edff61a3492d475a",
+    "apps/api/src/routes/context.ts 18f2cea0c7438428",
+    "apps/api/src/routes/context.ts a6e0633575960733",
+    "apps/api/src/routes/context.ts 744c7098512215bd",
+    "apps/api/src/routes/context.ts bf592cbfb98ab0b1",
+    "apps/api/src/routes/context.ts 88e7f0996ed960cf",
+    "apps/api/src/routes/context.ts e4e9738bd1f1b5aa",
+    "apps/api/src/routes/context.ts a0e81cff1dbcd716",
+    "apps/api/src/routes/context.ts 0a746045ec8816fa",
+    "apps/api/src/routes/context.ts a0e81cff1dbcd716",
+    "apps/api/src/routes/context.ts 344d3d6a4c6a4a81",
+    "apps/api/src/routes/threads.ts e89eccdaf52600b7",
+    "apps/api/src/routes/threads.ts 540371c45c1c4650",
+    "apps/api/src/routes/threads.ts d4910e508141872e",
+    "apps/api/src/routes/threads.ts 540371c45c1c4650",
+    "apps/api/src/routes/threads.ts c19907cfda79461a",
+    "apps/api/src/routes/threads.ts c19907cfda79461a",
+    "apps/api/src/threads/secondfire-home-mail.ts 554109d1204bc075",
+    "apps/api/src/threads/secondfire-home-mail.ts 595331690766340a",
+    "apps/api/src/threads/secondfire-home-mail.ts 595331690766340a",
+    "apps/api/src/threads/secondfire-home-sources.ts 595331690766340a",
+    "apps/api/src/threads/thread-image-admission.ts e89eccdaf52600b7",
+    "apps/api/src/threads/thread-image-admission.ts 9de0d1938809712a"
+  ],
   "no-hand-error-text": [
     "apps/web/src/pages/shell/computers/secondfire-command-lab.tsx f8bb061841485610"
+  ],
+  "no-hand-error-text-in-mobile": [
+    "apps/mobile/app/(settings)/models.tsx 4bdc15d39e84be63",
+    "apps/mobile/components/secondfire/controls.tsx 7a0f239d5d33fdbd"
+  ],
+  "no-hand-rolled-listeners": [
+    "apps/mobile/lib/bots/secondfire-reduced-motion.ts f914db53ffa5ca88",
+    "apps/mobile/lib/computers/secondfire-pilot-started.ts 63aca32c5e69976c",
+    "apps/web/src/lib/auth/secondfire-web-alias-ui.ts 63aca32c5e69976c",
+    "apps/web/src/secondfire-look/chats/chat-list-state.ts 63aca32c5e69976c",
+    "apps/web/src/secondfire-look/look-choice.ts 63aca32c5e69976c"
+  ],
+  "no-hand-rolled-opaque-token": [
+    "apps/api/src/computers/secondfire-pilot-screen.ts 587a0c70c39e3766",
+    "infra/sandboxes/supervisor/src/secondfire-computer-control.ts 57fc0d9c8987be02",
+    "packages/adapters/src/providers/model/openai-chatgpt/sign-in.ts 653b89b4dcff20e2",
+    "packages/adapters/src/runs/tools/freefall/model-bridge.ts 330f6916dc587cff",
+    "packages/auth/src/secondfire-email-change.ts cf95436aca03ed13"
   ],
   "no-hand-rolled-save-state": [
     "apps/mobile/components/secondfire/controls.tsx abe96c3f9948439e",
     "apps/web/src/pages/settings/SecondfireWebPush.tsx 8ec56b7686af441a"
   ],
+  "no-hand-rolled-timeout": [
+    "apps/mobile/lib/calls/microphone-handoff-secondfire.ts bcd66c1d4b6577f4",
+    "infra/sandboxes/supervisor/src/freefall/pilot-computer.ts fd95b22762257a93"
+  ],
   "no-inline-deadline-signal": [
     "packages/adapters/src/phone-calls/callback/calendar.ts 46e9a0b677f4283e"
   ],
+  "no-inline-error-message": [
+    "apps/desktop/src/main/updates/auto-update.ts d44764e7b9ca6aa3",
+    "apps/mobile/components/secondfire/controls.tsx 14cee0085202ba15",
+    "apps/mobile/lib/api/secondfire-mobile-update.ts 34d0d2e9c1e21530",
+    "apps/mobile/scripts/publish-update.mjs 8f3415809143c8c8",
+    "apps/secondfire/memory-page.tsx eb5f6d35c077b977",
+    "packages/adapters/src/runs/tools/freefall/pilot-models.ts 64f73799473d5fad",
+    "packages/adapters/src/runtime/pi/models/secondfire-dynamic-catalog.ts aa6a11ddfb320311",
+    "packages/adapters/src/runtime/pi/models/secondfire-dynamic-catalog.ts c3d4d77cc9bb3c13",
+    "packages/adapters/src/runtime/pi/models/secondfire-npm-verify.ts 5c9fb933c401d2d2",
+    "packages/adapters/src/runtime/pi/models/secondfire-npm-verify.ts 32b067f1fe2e1bac",
+    "packages/testkit/src/cli/measure-pilot.ts d9396b9cc9ddaeb8"
+  ],
   "no-json-column-cast": [
     "packages/adapters/src/providers/memory/arkbrain/arkbrain-workspace-documents.ts 673401903a6dfb67"
+  ],
+  "no-keep-in-sync-comments": [
+    "infra/sandboxes/computer/secondfire-desktop/desktop-root.sh 122c5b99666e083f",
+    "packages/adapters/src/runs/tools/freefall/confirmed/fingerprint.ts 9cf9740743820d07",
+    "packages/contracts/src/threads/secondfire-work-files.ts adfacbf681ebe2ae"
   ],
   "no-local-async-test-helpers": [
     "apps/api/src/computers/secondfire-command-preview.test.ts 5fe43f9bce998fc5",
@@ -29,8 +126,14 @@
     "apps/web/src/components/settings/SecondfireFreefallRules.test.tsx a09d11be71379e07",
     "packages/adapters/src/phone-calls/callback/session.test.ts 7863c8406c4f289d"
   ],
+  "no-local-record-guards": [
+    "packages/adapters/src/runs/tools/freefall/groups.ts bcfb4a00a66cfab2"
+  ],
   "no-local-retry-after-parser": [
     "packages/adapters/src/providers/notifications/web-push/transport.ts 688296db83916385"
+  ],
+  "no-local-time-constants": [
+    "packages/adapters/src/models/secondfire-sign-in-notice.test.ts bc6e8da850e21d7d"
   ],
   "no-middot-join": [
     "apps/mobile/app/(settings)/voice.tsx 249df4a6fdf46208",
@@ -60,6 +163,79 @@
     "apps/mobile/lib/voice/voice-consent-secondfire.test.ts 9b53719a1118e290",
     "apps/mobile/lib/voice/voice-secondfire.test.ts c403af1df41c1c2f"
   ],
+  "no-raw-advisory-locks": [
+    "apps/api/src/threads/secondfire-chat-send-queue-service.ts 0dc6b46afe28ccca",
+    "packages/adapters/src/providers/memory/arkbrain/secondfire-arkbrain-person-data.ts ac706447b89e330c",
+    "packages/adapters/src/providers/memory/arkbrain/secondfire-arkbrain-purge.postgres-fixture.ts 116a1a6062325b7b",
+    "packages/db/src/computers/secondfire-freefall-access.ts 4681200a19094eb5",
+    "packages/db/src/computers/secondfire-freefall-access.ts 9b440198a4a4150a",
+    "packages/db/src/computers/secondfire-pilot-sign-ins.ts 8b3ad7fc75cbeca9",
+    "packages/db/src/computers/secondfire-pilot-sign-ins.ts 2222ad9bbcc9b9da",
+    "packages/db/src/computers/secondfire-pilot-sign-ins.ts e7b893dc551e70c3"
+  ],
+  "no-raw-aes-gcm": [
+    "packages/adapters/src/providers/memory/arkbrain/arkbrain-memory-archive.ts 3c49d03e9d76eb88",
+    "packages/adapters/src/providers/memory/arkbrain/arkbrain-memory-archive.ts 9f16897d98cbbbe4"
+  ],
+  "no-raw-body-cancel": [
+    "packages/adapters/src/providers/model/openai-chatgpt/account-models.ts 6a7ed6c5862e5eba",
+    "packages/adapters/src/providers/model/openai-chatgpt/sign-in.ts 030f35db329576ad",
+    "packages/adapters/src/providers/notifications/web-push/transport.ts 67827b5a928437b2",
+    "packages/adapters/src/providers/voice/elevenlabs/secondfire-live-wait.ts b6ce0de253fa6279",
+    "packages/adapters/src/providers/voice/elevenlabs/secondfire-live.ts 6cc7c0b724c0a674",
+    "packages/adapters/src/runtime/pi/models/secondfire-dynamic-catalog.ts 97354b4c0bb9ba7b",
+    "packages/adapters/src/runtime/pi/models/secondfire-dynamic-catalog.ts 52512a29f6badaa2",
+    "packages/adapters/src/runtime/pi/models/secondfire-dynamic-catalog.ts 2209529b033d4488",
+    "packages/secondfire/src/deliveries.ts b181823fe0e19436",
+    "packages/secondfire/src/models/gateway.ts 903e128fd0fe4194"
+  ],
+  "no-raw-body-reader": [
+    "packages/adapters/src/runtime/pi/models/secondfire-dynamic-catalog.ts 36283ab0387b15d2"
+  ],
+  "no-raw-provider-fetch": [
+    "packages/adapters/src/providers/model/openai-chatgpt/account-models.ts 5424d931ac9d31fb",
+    "packages/adapters/src/providers/voice/elevenlabs/secondfire-live-wait.ts c393179529dd3e2a",
+    "packages/adapters/src/providers/voice/elevenlabs/secondfire-live.ts a7360c1df13fc02d",
+    "packages/adapters/src/providers/voice/elevenlabs/secondfire-live.ts b8418ec052929ba3"
+  ],
+  "no-raw-row-locks": [
+    "apps/api/src/computers/secondfire-teaching-input.ts 98485f9cf791a558",
+    "apps/api/src/computers/secondfire-teaching-input.ts 0d6939c455a1ed8d",
+    "apps/api/src/threads/secondfire-chat-send-queue-service.ts 2e3f5ed254bc5595",
+    "packages/adapters/src/approvals/home-send/review.ts 8fce4daa65f9563f",
+    "packages/adapters/src/approvals/home-send/review.ts bd00a13796f484ee",
+    "packages/adapters/src/approvals/home-send/review.ts cfe4061a360f8a60",
+    "packages/adapters/src/approvals/home-send/review.ts be75a9c988a339b5",
+    "packages/adapters/src/approvals/home-send/review.ts 243f7962d5a5c97a",
+    "packages/adapters/src/approvals/home-send/review.ts f7f012cd4408cac7",
+    "packages/adapters/src/phone-calls/callback/store.ts 34ca2d14c173207b",
+    "packages/adapters/src/providers/memory/arkbrain/arkbrain-memory-transition.ts 67ed4b24e6afec33",
+    "packages/adapters/src/providers/memory/arkbrain/organization-memory-sync.ts 736e22edfc24a543",
+    "packages/adapters/src/providers/memory/arkbrain/secondfire-arkbrain-consent.ts c9789d18bac1b45d",
+    "packages/adapters/src/providers/notifications/web-push/channel.ts 8d896d8bcd812a3e",
+    "packages/adapters/src/providers/notifications/web-push/channel.ts e338b07c2f91b8da",
+    "packages/adapters/src/runs/lifecycle/secondfire-pending-steering.ts 03b33e2b1d910f27",
+    "packages/adapters/src/runs/tools/freefall/pilot-stop.ts e70683954caab70e",
+    "packages/adapters/src/runs/tools/freefall/pilot-stop.ts 5445acb246e38f29",
+    "packages/db/src/computers/secondfire-computer-defaults.ts 72979fe917def458",
+    "packages/db/src/computers/secondfire-freefall-access.ts 8678923c8a7ba6c1",
+    "packages/db/src/computers/secondfire-freefall-access.ts e0e273b526d4d4be",
+    "packages/db/src/computers/secondfire-pilot-choice.ts 20e1d4eacc6f7e58",
+    "packages/db/src/computers/secondfire-pilot-choice.ts f898467f7403f569",
+    "packages/db/src/computers/secondfire-pilot-logins.ts e09b79a546784538",
+    "packages/db/src/computers/secondfire-pilot-logins.ts c6868397cfcfeeb2",
+    "packages/db/src/computers/secondfire-pilot-sign-ins.ts bb6c9a0e65c8f16c",
+    "packages/db/src/computers/secondfire-pilot-sign-ins.ts 95279e7f5dce47f4",
+    "packages/db/src/computers/secondfire-pilot-sign-ins.ts 7e45ebf3aa629a2c",
+    "packages/db/src/computers/secondfire-pilot-sign-ins.ts dd9b4d41a5f96109",
+    "packages/db/src/computers/secondfire-pilot-sign-ins.ts 8bfe555d9c5aa985",
+    "packages/db/src/computers/secondfire-pilot-work.ts 213426f17ddaa832",
+    "packages/db/src/threads/secondfire-call-rows.ts d6be7ae477a07d18",
+    "packages/db/src/threads/secondfire-call-rows.ts 43d43a26db54dcec",
+    "packages/secondfire/src/deliveries.ts cb9a833c290ddd02",
+    "packages/secondfire/src/johnny/cases.ts a83a17bb97defb99",
+    "packages/secondfire/src/johnny/cases.ts d1f14eb0bc6f4695"
+  ],
   "no-raw-sleep": [
     "infra/sandboxes/supervisor/src/freefall/pilot-computer.ts ebbbc67954687b06",
     "packages/adapters/src/phone-calls/callback/session.ts 23c2d9055eafd4a8",
@@ -68,8 +244,29 @@
     "packages/adapters/src/phone-calls/callback/session.ts a45c1acbfe1d3188",
     "packages/adapters/src/providers/notifications/web-push/channel.ts 2a5be7d9d3db024a"
   ],
+  "no-raw-space-member-lookup": [
+    "apps/api/src/auth/secondfire-web-alias.ts 8a422c0bef78ce3e",
+    "apps/api/src/cli/admin/secondfire-unblock.ts d362cf70a4f89ad6",
+    "apps/api/src/routes/context.ts 2dc7d6cb346b561a",
+    "apps/api/src/threads/secondfire-home-results.ts 7c769acfeb44203e",
+    "packages/adapters/src/phone-calls/callback/blocked-numbers.ts 1d5542d27e7cccfe",
+    "packages/adapters/src/runs/lifecycle/secondfire-hidden-run.ts f7564e68df5b370f",
+    "packages/db/src/computers/secondfire-computer-defaults.ts 2c017c77e72d9950",
+    "packages/db/src/computers/secondfire-computer-defaults.ts 58f269efefbe8345",
+    "packages/db/src/computers/secondfire-computer-defaults.ts bac92e0b8b24c54d",
+    "packages/secondfire/src/web-alias-access.ts e94112670b1fc376",
+    "packages/secondfire/src/web-alias-access.ts 97e6782e4c2d3e83"
+  ],
   "no-raw-timers-and-listeners-in-components": [
     "apps/web/src/pages/shell/chat/use-browser-read-aloud.ts e33c7a979d3a031c"
+  ],
+  "no-raw-timing-safe-equal": [
+    "apps/api/src/computers/secondfire-pilot-screen.ts 6b7ea55f406466bf",
+    "packages/adapters/src/runs/tools/freefall/model-bridge.ts b55de25140535af0",
+    "packages/adapters/src/runtime/pi/models/secondfire-npm-verify.ts 2a8e1fc0c8fdccf1",
+    "packages/adapters/src/runtime/pi/models/secondfire-npm-verify.ts fe2ff56b02359be0",
+    "packages/auth/src/secondfire-email-change.ts 50fa3f0bd2acdadd",
+    "packages/secondfire/src/models/gateway.ts 113e0be6e5070cb7"
   ],
   "no-silent-catch": [
     "apps/desktop/src/main/secondfire-window-watch/window-watch-host.ts 7e527b2177629803",
@@ -93,6 +290,12 @@
     "packages/adapters/src/runs/tools/freefall/pilot-models.ts 8e45c284cfd3a559",
     "packages/adapters/src/runs/tools/freefall/pilot-receivers.ts d64883bb9aca6ac4"
   ],
+  "no-unmarked-compat-shims": [
+    "packages/adapters/src/approvals/home-send/review.ts b72944476b86a3a2",
+    "packages/adapters/src/providers/memory/arkbrain/arkbrain-memory-migration.ts 3bb2c78b5c6f2e98",
+    "packages/core/src/computers/secondfire-freefall.ts 523006656b9f135d",
+    "packages/db/src/artifacts/secondfire-board-copy.ts 9dabd336c7aa2c9e"
+  ],
   "no-vendor-names-outside-adapters": [
     "apps/mobile/scripts/publish-update.mjs a397e23ca4bcc52e",
     "apps/secondfire/mobile-brand-transformer.cjs ba93f59494a70f49",
@@ -102,5 +305,6 @@
     "packages/secondfire-brand/src/guide.ts 335a84d4cf5ccd32",
     "packages/secondfire-brand/src/guide.ts 3611ea8819dddb1e",
     "packages/secondfire-brand/src/guide.ts 3611ea8819dddb1e"
-  ]
+  ],
+  "single-runtime-env-parser": ["packages/secondfire/src/runtime.ts a82f4b7f48b39601"]
 }

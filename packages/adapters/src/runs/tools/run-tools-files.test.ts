@@ -211,7 +211,11 @@ describe("attach_file with a path it cannot read", () => {
   it("names the size limit for a file too large to attach", async () => {
     // SECONDFIRE: agent-desktop
     const tooLarge = new SandboxFileTooLargeError(ATTACHMENT_MAX_BYTES);
-    await expect(attach("out/clip.mp4", "personal", tooLarge)).resolves.toMatchObject({
+    await expect(
+      attach("out/clip.mp4", "personal", async () => {
+        throw tooLarge;
+      }),
+    ).resolves.toMatchObject({
       error: expect.stringContaining("the limit is 250 MB"),
     });
   });

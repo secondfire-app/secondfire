@@ -929,6 +929,7 @@ The map check and tests that run Git in disposable checkouts strip inherited `GI
 
 The GitHub workflow runs `pnpm check`, `pnpm exec tsrs -p scripts/secondfire/checks/tsconfig.json`, `pnpm lint` and `pnpm checks` on every pull request and active branch push. Only pushes save the shared typecheck cache. The extra project includes tests and unimported files in the three Secondfire source trees without a Turbo check. It uses the web client’s asset declarations and the array APIs used by the runtime tests. Like the API project, it checks sources without generating declarations. These three workspaces export source files directly.
 
+The duplicate comment check uses the local offset only for the existing compatibility marker. New upstream ratchets fingerprint pre-existing product code in findings.json. The front door serves the URL polyfill and the plan introduction images. Metro supplies the current flag to the avatar modal even for older build profiles.\n
 Run `node --test scripts/checks/secondfire-findings.test.mjs scripts/checks/compat-shims.test.mjs` to check the allowances. Review existing shims on every release. Entries in `scripts/secondfire/checks/findings.json` and `compatibility.json` match by rule, file and source line fingerprint. Line numbers only locate errors. Each occurrence consumes one entry, even on a repeated line. Fix new findings in the code and remove each unused entry from the indicated list. Keep the six upstream JSON files unchanged after name normalization. Edit only the offsets in `scripts/secondfire/checks/limits.json` and additions or removals in `scripts/secondfire/checks/lists.txt`. The latter contains JSON in a text file so exported names do not count as uses of themselves. For shared files with no upstream line count, allow three lines either side of the recorded excess to absorb small upstream edits without fetching another tree. The margin never accumulates. The mobile computer offset includes the screen navigation check and its imports. Local files and existing upstream limits stay exact. If a local list entry becomes redundant, remove it from `lists.txt` as directed by the check.
 
 ### Secondfire files
@@ -1992,6 +1993,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `packages/contracts/src/runs/secondfire-home-results.ts`
 - `packages/contracts/src/runs/secondfire-home.ts`
 - `apps/api/src/threads/secondfire-home-mail.ts`
+- `packages/adapters/src/approvals/secondfire-card-detail.test.ts`
 - `packages/adapters/src/approvals/secondfire-mail-attachments.ts`
 - `packages/adapters/src/approvals/secondfire-mail-attachments.test.ts`
 - `packages/adapters/src/approvals/secondfire-pdf-pages.ts`
