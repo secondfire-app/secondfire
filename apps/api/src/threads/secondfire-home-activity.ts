@@ -1,4 +1,19 @@
+import type { Actor } from "@secondfire/contracts";
 import type { PrismaClient } from "@secondfire/db";
+import { businessVisibleSql, Prisma, visibleBotSql } from "@secondfire/db";
+
+/** Shared by the recent activity and completed task reads. Uses runs r, bots b and threads t. */
+export function activityChatSql(actor: Actor, spaceOwner: boolean) {
+  return Prisma.sql`r."spaceId" = ${actor.spaceId}
+        AND b."archivedAt" IS NULL
+        AND ${visibleBotSql(actor.userId, spaceOwner, "b")}
+        AND ${businessVisibleSql(actor.userId)}
+        AND (
+          t."groupId" IS NOT NULL
+          OR (t."memberUserId" IS NULL AND b."conversationMode" <> 'private')
+          OR (t."memberUserId" = ${actor.userId} AND b."conversationMode" = 'private')
+        )`;
+}
 
 type Job = {
   id: string;

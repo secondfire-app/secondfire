@@ -19,20 +19,18 @@ import {
 } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
 import {
-  businessVisibleSql,
-  businessVisibleWhere,
+  businessVisibleWhere, // SECONDFIRE: look
   chatMutedByDefault,
   memberVisibleWhere,
   Prisma,
   restrictedMemoryThreadIds, // SECONDFIRE: data-levels
   runAttentionHears,
   safeIsSpaceOwner,
-  visibleBotSql,
   visibleBotWhere,
   waitingCardMessages,
 } from "@secondfire/db";
 
-import { homeActivity } from "./secondfire-home-activity.js"; // SECONDFIRE: look
+import { activityChatSql, homeActivity } from "./secondfire-home-activity.js"; // SECONDFIRE: look
 
 const RECENT_LIMIT = 20;
 // Background ticket work belongs on the board, not in the activity list. A background helper and
@@ -280,15 +278,8 @@ async function latestFinishedRunPerChat(
       FROM runs r
       JOIN threads t ON t.id = r."threadId"
       JOIN bots b ON b.id = r."botId"
-      WHERE r."spaceId" = ${actor.spaceId}
-        AND b."archivedAt" IS NULL
-        AND ${visibleBotSql(actor.userId, spaceOwner, "b")}
-        AND ${businessVisibleSql(actor.userId)}
-        AND (
-          t."groupId" IS NOT NULL
-          OR (t."memberUserId" IS NULL AND b."conversationMode" <> 'private')
-          OR (t."memberUserId" = ${actor.userId} AND b."conversationMode" = 'private')
-        )
+      -- SECONDFIRE: look
+      WHERE ${activityChatSql(actor, spaceOwner)}
         AND r.trigger NOT IN (${Prisma.join([...ACTIVITY_HIDDEN_TRIGGERS])})
         AND r.status IN (${Prisma.join(statuses)})
         ${chats ? Prisma.sql`AND ((t."groupId" IS NULL AND r."botId" = ANY(${chats.bots}::text[])) OR t."groupId" = ANY(${chats.groups}::text[]))` : Prisma.empty}

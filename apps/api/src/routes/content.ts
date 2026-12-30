@@ -36,6 +36,7 @@ import {
 import { querySpaceSearch } from "../content/search.js";
 import { assertShownThread } from "../threads/chat-moved.js";
 import { listSpaceRuns } from "../threads/runs.js";
+import { homeResultsRoute } from "../threads/secondfire-home-results.js"; // SECONDFIRE: look
 import type { RouterContext } from "./context.js";
 
 export function contentRoutes(ctx: RouterContext) {
@@ -335,6 +336,7 @@ export function contentRoutes(ctx: RouterContext) {
       favicon: authed.links.favicon.handler(async ({ input }) => favicons.favicon(input.origin)),
     },
     runs: {
+      homeResults: homeResultsRoute(ctx), // SECONDFIRE: look
       list: authed.runs.list.handler(async ({ context, input }) => ({
         runs: await listSpaceRuns(
           deps.prisma,
