@@ -10,7 +10,14 @@ import type { LiveVoiceNews } from "./live-voice-news.js";
 import { repeatsLiveModel } from "./live-voice-news.js";
 import { LastWords } from "./secondfire-call-last-words.js";
 import type { LivePace } from "./secondfire-live-pace.js";
-import { leftToRead, onlyAsks, reads, saysLine, spokenWords } from "./secondfire-spoken-words.js";
+import {
+  leftToRead,
+  mayTell,
+  onlyAsks,
+  reads,
+  saysLine,
+  spokenWords,
+} from "./secondfire-spoken-words.js";
 
 /** The model already said something of its own to these words. */
 const CUE_AFTER_REPLY_MS = 5_000;
@@ -187,15 +194,22 @@ class CallAnswer {
       return this.pass({ ...event, relayed: line === "wait" });
     }
     const { given } = this;
+    const due = this.reading && !marks && !given.read;
+    // “One moment” before the answer is a line of its own.
+    const own = due && !event.relayed && !mayTell(event.text, given.words);
     const result =
-      reads(event.text, given.words) ||
-      (!given.read && (event.relayed || (this.reading && !marks)));
+      reads(event.text, given.words) || (!given.read && (event.relayed || (due && !own)));
     if (result && (!given.read || this.waiting)) {
       given.read = true;
       given.words = leftToRead(event.text, given.words);
       this.reading = false;
       // A tool-based model does not mark report transcripts. The bot already wrote the result.
       return this.pass(marks ? event : { ...event, relayed: true });
+    }
+    if (own) {
+      // It was let through already, and the reading is still to come.
+      this.reading = !this.pending.size;
+      return this.pass(event);
     }
     if (!this.pending.size) return this.pass(event);
     if (this.callerSpoke && onlyAsks(event.text)) {

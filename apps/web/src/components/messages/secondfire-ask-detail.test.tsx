@@ -186,6 +186,28 @@ it("uses SecondfireAskDetail with Show all / Show less for settled approvals and
   expect(buttonByText("Show less")).toBeDefined();
 });
 
+it("shows every line of a mandatory confirmation above its buttons", async () => {
+  const card: AskBlock = {
+    kind: "ask",
+    approvalEffectId: "eff-group",
+    text: "Allow these 30 actions?",
+    detail: Array.from({ length: 30 }, (_, i) => `Send Email ${i + 1}`).join("\n"),
+    detailFormat: "text",
+    status: "pending",
+    actions: [
+      { id: "allow", label: "Allow once" },
+      { id: "deny", label: "Deny" },
+    ],
+  };
+  await renderCard(card);
+  expect(buttonByText("Show all")).toBeDefined();
+  await renderCard({ ...card, secondfireGate: { mandatory: true } });
+  expect(container.querySelector('[data-testid="ask-detail"]')!.textContent).toContain(
+    "Send Email 30",
+  );
+  expect(buttonByText("Show all")).toBeUndefined();
+});
+
 it("never collapses a computer proposal detail or splits a Markdown fenced code block", async () => {
   const lines = Array.from({ length: 30 }, (_, i) => `step ${i + 1}: click button`);
   await renderCard({

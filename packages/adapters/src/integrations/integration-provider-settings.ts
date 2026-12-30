@@ -413,6 +413,10 @@ class ConfiguredIntegrationProvider implements ManagedConnectorProvider {
   async declaredReads(call: ConnectorCall, actions: readonly string[], context: AdapterContext) {
     return (await (await this.resolve())?.declaredReads?.(call, actions, context)) ?? new Set();
   }
+  // SECONDFIRE: command-lab
+  async localFiles(call: ConnectorCall, context: AdapterContext) {
+    return (await (await this.resolve())?.localFiles?.(call, context)) ?? [];
+  }
 }
 
 function integrationProviderRecord(id: string) {

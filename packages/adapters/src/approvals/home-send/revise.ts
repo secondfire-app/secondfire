@@ -8,7 +8,7 @@ import {
 } from "@secondfire/db";
 import { pilotEnabled, pilotWorkspaceAppEnabled } from "@secondfire/secondfire/runtime";
 import { messagesFor } from "../../mcp/secondfire-gmail.js";
-import { correctMail } from "../../mcp/secondfire-gmail-send.js";
+import { correctMail, mailFingerprint } from "../../mcp/secondfire-gmail-send.js";
 import { markCardText } from "../approval-ask.js";
 import type { Viewer } from "./receipt.js";
 import { liveSession, lockThread, readProposal } from "./review.js";
@@ -47,6 +47,16 @@ export async function reviseMail(
     });
     const pending = pendingAskIn(previous);
     if (!pending || pending.ask.approvalEffectId !== approvalEffectId) return;
+    const { secondfireGate: gate, detail = "" } = pending.ask;
+    // The corrected text gets a fingerprint of its own. Whatever else the card showed must still be
+    // what its first one says, and a card without one stays without: it cannot send anything.
+    const fingerprint = mailFingerprint(revision.request);
+    if (gate?.fingerprints && gate.fingerprints[0] !== mailFingerprint(effect.request)) return;
+    // What the work waits for and until when stays above the corrected text.
+    const text = [markCardText(revision.before), revision.before].find((own) =>
+      detail.endsWith(own),
+    );
+    const lead = text === undefined ? "" : detail.slice(0, -text.length);
     const retired = changeMessageBlocks(previous, (block) =>
       block === pending.entry ? { kind: "text", text: m.NlbcGK.translation } : block,
     );
@@ -65,7 +75,15 @@ export async function reviseMail(
       type: "thread.message.updated",
       payload: { messageId, role: "bot", blocks: retired.blocks },
     });
-    const blocks = [{ ...pending.ask, detail: markCardText(revision.detail) }];
+    const blocks = [
+      {
+        ...pending.ask,
+        detail: `${lead}${markCardText(revision.detail)}`,
+        ...(gate?.fingerprints && fingerprint
+          ? { secondfireGate: { ...gate, fingerprints: [fingerprint] } }
+          : {}),
+      },
+    ];
     const next = await createThreadMessageInTransaction(tx, {
       threadId,
       botId,

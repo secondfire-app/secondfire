@@ -150,7 +150,10 @@ export {
   PROACTIVE_PREFIX,
   STRATEGIC_INITIATIVE_NONCE_PREFIX,
 } from "./threads/run-analytics.js";
+export * from "./threads/secondfire-call-place.js"; // SECONDFIRE: call-order
+export { markHeardInCall, readToFirstUnknown } from "./threads/secondfire-call-rows.js"; // SECONDFIRE: call-order
 export { callAnswerText, ringingCallForThread } from "./threads/secondfire-call-text.js"; // SECONDFIRE: data-levels
+export { lastEventWithLateLines } from "./threads/secondfire-late-lines.js"; // SECONDFIRE: call-order
 export { settlePrivateWaitingQuestionsInTransaction } from "./threads/secondfire-single-turn-send.js"; // SECONDFIRE: single-turn-chat
 export {
   insiderHistorySql,

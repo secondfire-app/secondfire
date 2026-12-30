@@ -2092,6 +2092,81 @@
       "context": "an empty Home tile",
       "translation": "when needed"
     },
+    "wC9-fZ": {
+      "message": "This work is waiting for your yes to {action}. Deadline: {time}. After that, the action is refused.",
+      "context": "Mandatory confirmation",
+      "translation": "This work is waiting for your yes to {action}. Deadline: {time}. After that, the action is refused."
+    },
+    "grbJpt": {
+      "message": "send an email",
+      "context": "Mandatory confirmation",
+      "translation": "send an email"
+    },
+    "R8MOE-": {
+      "message": "send a message from the Mac",
+      "context": "Mandatory confirmation",
+      "translation": "send a message from the Mac"
+    },
+    "biNGR9": {
+      "message": "reply to an outside contact",
+      "context": "Mandatory confirmation",
+      "translation": "reply to an outside contact"
+    },
+    "vp8gwz": {
+      "message": "make a payment",
+      "context": "Mandatory confirmation",
+      "translation": "make a payment"
+    },
+    "wlWNez": {
+      "message": "use a saved secret",
+      "context": "Mandatory confirmation",
+      "translation": "use a saved secret"
+    },
+    "3RUvWk": {
+      "message": "delete a saved secret",
+      "context": "Mandatory confirmation",
+      "translation": "delete a saved secret"
+    },
+    "nJglNn": {
+      "message": "delete an email",
+      "context": "Mandatory confirmation",
+      "translation": "delete an email"
+    },
+    "Z1z3XG": {
+      "message": "delete a shared memory",
+      "context": "Mandatory confirmation",
+      "translation": "delete a shared memory"
+    },
+    "fHMD7D": {
+      "message": "delete one of the bot’s memories",
+      "context": "Mandatory confirmation",
+      "translation": "delete one of the bot’s memories"
+    },
+    "iKFLDZ": {
+      "message": "delete a skill",
+      "context": "Mandatory confirmation",
+      "translation": "delete a skill"
+    },
+    "Qm7qrR": {
+      "message": "remove an MCP server",
+      "context": "Mandatory confirmation",
+      "translation": "remove an MCP server"
+    },
+    "255_gc": {
+      "message": "run an action in a connected app",
+      "context": "Mandatory confirmation",
+      "translation": "run an action in a connected app"
+    },
+    "B-bdFG": {
+      "message": "Allow these {count} actions?",
+      "context": "Mandatory confirmation",
+      "translation": "Allow these {count} actions?"
+    },
+    "8iQcKX": {
+      "message": "[Only the first {shown} of {total} characters are shown.]",
+      "context": "Mandatory confirmation",
+      "translation": "[Only the first {shown} of {total} characters are shown.]"
+    },
     "-dyGoi": {
       "message": "Help me prepare a quote. Ask what you need and show me a draft.",
       "translation": "Help me prepare a quote. Ask what you need and show me a draft."
@@ -7460,6 +7535,81 @@
       "message": "when needed",
       "context": "an empty Home tile",
       "translation": "quando serve"
+    },
+    "wC9-fZ": {
+      "message": "This work is waiting for your yes to {action}. Deadline: {time}. After that, the action is refused.",
+      "context": "Mandatory confirmation",
+      "translation": "Questo lavoro aspetta il tuo sì per {action}. Scadenza: {time}. Dopo, l’azione viene rifiutata."
+    },
+    "grbJpt": {
+      "message": "send an email",
+      "context": "Mandatory confirmation",
+      "translation": "inviare un’email"
+    },
+    "R8MOE-": {
+      "message": "send a message from the Mac",
+      "context": "Mandatory confirmation",
+      "translation": "inviare un messaggio dal Mac"
+    },
+    "biNGR9": {
+      "message": "reply to an outside contact",
+      "context": "Mandatory confirmation",
+      "translation": "rispondere a un contatto esterno"
+    },
+    "vp8gwz": {
+      "message": "make a payment",
+      "context": "Mandatory confirmation",
+      "translation": "fare un pagamento"
+    },
+    "wlWNez": {
+      "message": "use a saved secret",
+      "context": "Mandatory confirmation",
+      "translation": "usare un segreto salvato"
+    },
+    "3RUvWk": {
+      "message": "delete a saved secret",
+      "context": "Mandatory confirmation",
+      "translation": "eliminare un segreto salvato"
+    },
+    "nJglNn": {
+      "message": "delete an email",
+      "context": "Mandatory confirmation",
+      "translation": "eliminare un’email"
+    },
+    "Z1z3XG": {
+      "message": "delete a shared memory",
+      "context": "Mandatory confirmation",
+      "translation": "eliminare una memoria condivisa"
+    },
+    "fHMD7D": {
+      "message": "delete one of the bot’s memories",
+      "context": "Mandatory confirmation",
+      "translation": "eliminare una memoria del bot"
+    },
+    "iKFLDZ": {
+      "message": "delete a skill",
+      "context": "Mandatory confirmation",
+      "translation": "eliminare una skill"
+    },
+    "Qm7qrR": {
+      "message": "remove an MCP server",
+      "context": "Mandatory confirmation",
+      "translation": "rimuovere un server MCP"
+    },
+    "255_gc": {
+      "message": "run an action in a connected app",
+      "context": "Mandatory confirmation",
+      "translation": "eseguire un’azione in un’app collegata"
+    },
+    "B-bdFG": {
+      "message": "Allow these {count} actions?",
+      "context": "Mandatory confirmation",
+      "translation": "Permettere queste {count} azioni?"
+    },
+    "8iQcKX": {
+      "message": "[Only the first {shown} of {total} characters are shown.]",
+      "context": "Mandatory confirmation",
+      "translation": "[Sono mostrati solo i primi {shown} caratteri su {total}.]"
     },
     "-dyGoi": {
       "message": "Help me prepare a quote. Ask what you need and show me a draft.",

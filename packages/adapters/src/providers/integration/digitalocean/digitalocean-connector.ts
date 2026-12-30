@@ -323,6 +323,7 @@ export class DigitalOceanConnector implements ManagedConnectorProvider {
         { ...context, organizationId: account.organizationId },
         call.route?.toolName ?? call.tool,
         call.args,
+        account.id, // SECONDFIRE: command-lab
       );
       if (result?.status === "succeeded") {
         yield { type: "result", data: redactConnectorPayload(result.output, [this.config.token]) };
@@ -347,10 +348,12 @@ export class DigitalOceanConnector implements ManagedConnectorProvider {
     context: AdapterContext,
     tool: string,
     args: unknown,
+    account: string, // SECONDFIRE: command-lab
   ): Promise<ToolResult | undefined> {
     const actorId = this.actorId(context);
-    const send = async (endpointId: string) =>
-      this.request<{ results?: Array<{ result?: ToolResult }> }>(
+    const send = async (endpointId: string) => {
+      await context.confirmCall?.(account); // SECONDFIRE: command-lab
+      return this.request<{ results?: Array<{ result?: ToolResult }> }>(
         `${ACTIONS_BASE}/tools/invoke`,
         {
           method: "POST",
@@ -359,6 +362,7 @@ export class DigitalOceanConnector implements ManagedConnectorProvider {
         },
         context.signal,
       );
+    }; // SECONDFIRE: command-lab
     const endpointId = await this.endpointFor(actorId, context.signal);
     try {
       return (await send(endpointId)).results?.[0]?.result;

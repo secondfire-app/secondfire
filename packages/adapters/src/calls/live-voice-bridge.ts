@@ -16,11 +16,7 @@ import type {
 import { LIVE_VOICE_PLAYERS, VOICE_LIVE_WS_PATH } from "@secondfire/contracts/voice-live";
 import { ClientError, callClientNonce, newClientId } from "@secondfire/core";
 import type { PrismaClient, ThreadEvents } from "@secondfire/db";
-import {
-  appendEventInTransaction,
-  createThreadMessageInTransaction,
-  runAsTenant,
-} from "@secondfire/db";
+import { runAsTenant } from "@secondfire/db";
 import { bestEffort, getLogger } from "@secondfire/logging";
 import { pilotLiveWithoutChatAllowed } from "@secondfire/secondfire/runtime"; // SECONDFIRE: local-voice
 import type { WebSocket } from "ws";
@@ -49,6 +45,7 @@ import { LiveVoicePlayback } from "./live-voice-playback.js";
 import { LiveVoiceRuns } from "./live-voice-run.js";
 import { callAnswer, deviceKind, endsQuestion } from "./secondfire-call-answer.js"; // SECONDFIRE: call-answer
 import { LostCall } from "./secondfire-call-close.js"; // SECONDFIRE: call-answer
+import { CallOrder } from "./secondfire-call-order.js"; // SECONDFIRE: call-order
 import { LivePace } from "./secondfire-live-pace.js"; // SECONDFIRE: live-speed
 import { liveVoiceLevelGuard } from "./secondfire-live-voice-level.js"; // SECONDFIRE: data-levels
 import type { StopVoiceWork, VoiceStop } from "./secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
@@ -344,6 +341,7 @@ export class LiveVoiceBridge {
     /** When the caller last said words, rather than made a sound. */
     let wordsAt = 0;
     let delegations: LiveVoiceDelegations | undefined;
+    let order: CallOrder | undefined; // SECONDFIRE: call-order
     // Wait to request speech instead of buffering audio while microphone permission is pending.
     let openingInstruction: string | undefined;
     const playbackReady = () => {
@@ -421,6 +419,7 @@ export class LiveVoiceBridge {
           stillTrue: () => true,
         });
       },
+      heard: () => (closed ? undefined : order?.heard), // SECONDFIRE: call-order
       // SECONDFIRE: continuous-voice
       hungUp: (explicit) => {
         lost.disconnected = explicit === undefined; // SECONDFIRE: call-answer
@@ -450,6 +449,7 @@ export class LiveVoiceBridge {
       releaseUserSlot();
       if (unsent) await reply.lastWords?.send(unsent); // SECONDFIRE: call-answer
       await bestEffort("live-voice.flush-transcripts", transcriptChain);
+      await order?.heard.end(); // SECONDFIRE: call-order
       error = (await stop?.failure) ?? error; // SECONDFIRE: continuous-voice
       if (!params.screen) reply.end(Boolean(error)); // SECONDFIRE: call-answer
       await lost.close(); // SECONDFIRE: call-answer
@@ -530,41 +530,19 @@ export class LiveVoiceBridge {
             };
           });
 
+      order = setup && new CallOrder({ ...this.deps, ...setup, actor, callId: params.callId }); // SECONDFIRE: call-order
       const persistTranscript = (speaker: "user" | "bot", text: string) => {
         if (!setup) return;
         const trimmed = text.trim();
         if (!trimmed) return;
-        const blocks = [{ kind: "text" as const, text: trimmed }];
+        const taken = order?.take(speaker, trimmed); // SECONDFIRE: call-order
         transcriptChain = transcriptChain.then(() =>
           bestEffort(
             "live-voice.persist-transcript",
             runAsTenant(actor, async () => {
               const target = await this.deps.resolveBotThread(actor, params.botId);
               if (!target || target.threadId !== setup.threadId) return;
-              const committed = await this.deps.prisma.$transaction(async (tx) => {
-                const message = await createThreadMessageInTransaction(tx, {
-                  threadId: setup.threadId,
-                  role: speaker,
-                  botId: speaker === "bot" ? setup.bot.id : undefined,
-                  authorUserId: speaker === "user" ? actor.userId : undefined,
-                  blocks,
-                  clientNonce: callClientNonce(params.callId),
-                });
-                const event = await appendEventInTransaction(tx, {
-                  spaceId: actor.spaceId,
-                  threadId: setup.threadId,
-                  botId: setup.bot.id,
-                  type: "thread.message.created",
-                  payload: {
-                    messageId: message.id,
-                    role: speaker,
-                    blocks,
-                    callId: params.callId,
-                  },
-                });
-                return { event };
-              });
-              await this.deps.events.notify(setup.threadId, committed.event.seq);
+              if (taken) await order?.write(speaker, trimmed, taken); // SECONDFIRE: call-order
             }),
           ).then(() => undefined),
         );
@@ -600,12 +578,17 @@ export class LiveVoiceBridge {
       const sendWords = (
         words: string, // SECONDFIRE: call-answer
         nonce = callClientNonce(params.callId, { live: true }), // SECONDFIRE: live-speed
-      ) =>
-        transcriptChain.then(async () => {
+      ) => {
+        const placed = order?.sending(words, nonce); // SECONDFIRE: call-order
+        return transcriptChain.then(async () => {
           const refused = await refusal();
           if (refused || !setup) return { refused: refused ?? "" };
-          return this.sendToBot(actor, setup.bot.id, setup.threadId, nonce, words, stop); // SECONDFIRE: continuous-voice
+          // SECONDFIRE: continuous-voice, call-order
+          return placed!((text) =>
+            this.sendToBot(actor, setup.bot.id, setup.threadId, nonce, text, stop),
+          );
         });
+      };
       if (setup && !params.screen) reply.keepLastWords(persistTranscript, sendWords);
       const answer = reply.answer; // SECONDFIRE: call-answer
       const hangUpAfterWords = (stillTrue: () => boolean) =>
@@ -649,6 +632,7 @@ export class LiveVoiceBridge {
                         answer(callId, said, true, news.kind, final, text, heard); // SECONDFIRE: call-answer
                       }
                       if (last) delegations?.settled(callId);
+                      order?.heard.give(news); // SECONDFIRE: call-order
                     });
                   },
                   unprompted: !repliesToCaller(news),
@@ -751,11 +735,13 @@ export class LiveVoiceBridge {
       // SECONDFIRE: live-speed
       const onProviderEvent = (event: RealtimeVoiceEvent) => {
         if (closed) return;
+        order?.follow(event); // SECONDFIRE: call-order
         switch (event.type) {
-          case "audio":
+          case "audio": {
             floor.modelSpoke(event.payload);
             playback.modelSpoke(event.payload, event.pauseMs);
-            device.send(
+            // SECONDFIRE: call-order
+            const seq = device.send(
               {
                 type: "audio",
                 payload: event.payload,
@@ -764,7 +750,8 @@ export class LiveVoiceBridge {
               },
               model?.owesWords,
             );
-            return;
+            return order?.heard.sent(event, seq); // SECONDFIRE: call-order
+          }
           case "speech_partial":
             screen?.preview(event.delta);
             return;
@@ -826,6 +813,8 @@ export class LiveVoiceBridge {
       model = new LiveVoiceModel({
         request: {
           onCaption: (speaker, text) => {
+            // SECONDFIRE: call-order
+            if (speaker === "party" && text.trim()) order?.words(text);
             if (closed || (speaker === "agent" && reply.waiting)) return; // SECONDFIRE: call-answer
             if (speaker === "agent" && hasWords(text)) delegations?.saying();
             device.send({
@@ -854,7 +843,11 @@ export class LiveVoiceBridge {
         },
         open: (request, account) => this.deps.openRealtime(actor, request, account),
         renewedContext: (said) => setup?.callContext({ said, working: !!runs?.working }) ?? said,
-        accept: (event) => reply.accept(event, model?.delegates), // SECONDFIRE: call-answer
+        // SECONDFIRE: call-answer
+        accept: (event) => {
+          const judge = () => reply.accept(event, model?.delegates);
+          return order?.accept(event, judge) ?? judge(); // SECONDFIRE: call-order
+        },
         onEvent: onProviderEvent,
       });
       const opened = await model.open();

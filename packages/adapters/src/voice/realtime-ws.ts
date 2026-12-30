@@ -328,6 +328,14 @@ export function openOpenAiStyleRealtimeSession(
               return held.add({ type: "audio", payload: event.delta, ...item });
             if (!interrupted && event.delta) emit({ type: "audio", payload: event.delta, ...item });
             return;
+          // SECONDFIRE: call-order
+          case "response.output_audio.done":
+          case "response.audio.done":
+            if (!event.item_id || interrupted) return;
+            return (held ? held.add.bind(held) : emit)({
+              type: "audio_done",
+              itemId: event.item_id,
+            });
           case "response.created":
             // A cancelled creation can arrive after the caller has already sent a correction.
             if (cancelledCreations) {

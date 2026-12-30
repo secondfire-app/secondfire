@@ -715,3 +715,6 @@ export function mcpPresetLogo(endpoint?: string | null): string | undefined {
   const key = normalizedPresetUrl(endpoint);
   return key ? presetByEndpoint.get(key)?.logo : undefined;
 }
+
+/** Apps that charge on the owner's behalf. */
+export const PURCHASE_CONNECTOR_SLUGS = new Set(["stripe", "shopify", "paypal", "square"]); // SECONDFIRE: command-lab

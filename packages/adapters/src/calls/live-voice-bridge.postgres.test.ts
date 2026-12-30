@@ -304,6 +304,12 @@ postgres("live voice bridge (PostgreSQL)", () => {
         return back;
       },
       runs,
+      // SECONDFIRE: call-order
+      nextPlace: () =>
+        fixture(async () => {
+          const thread = await prisma.thread.findUniqueOrThrow({ where: { id: threadId } });
+          return thread.nextMessageSeq;
+        }),
       newestRun: async (count: number) => {
         await vi.waitFor(async () => expect(await runs()).toHaveLength(count), { timeout: 5_000 });
         return (await runs()).at(-1)!;

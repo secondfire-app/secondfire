@@ -13,6 +13,7 @@ import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   botRunStatuses,
   isPrivateBot,
+  lastEventWithLateLines, // SECONDFIRE: call-order
   memberComputerScopeKey,
   Prisma,
   spaceIsShared,
@@ -27,6 +28,7 @@ import { resolveComputerWork, toComputerStatus } from "../computers/computer-sta
 import { findPendingComputerProposalFromMessages } from "../computers/secondfire-pending-proposal.js"; // SECONDFIRE: command-lab
 import type { RouterDeps } from "../router.js"; // SECONDFIRE: freefall-engine
 import { THREAD_INITIAL_PAGE_SIZE } from "../routes/shared.js";
+import { lateLinesBefore } from "./secondfire-late-lines.js"; // SECONDFIRE: call-order
 import { loadMessagePage } from "./thread-message-pages.js";
 import { findRetryableReplySource } from "./thread-retry.js";
 import type { ThreadTarget } from "./thread-target.js";
@@ -90,9 +92,10 @@ export async function threadSnapshot(
   deps: { prisma: PrismaClient; events?: ThreadEvents; secrets?: RouterDeps["secrets"] }, // SECONDFIRE: freefall-engine
   target: ThreadTarget,
   viewerId?: string,
+  since?: number | null, // SECONDFIRE: call-order
   // SECONDFIRE: local-voice
 ): Promise<ThreadSnapshot> {
-  const snapshot = await loadThreadSnapshot(deps, target, viewerId);
+  const snapshot = await loadThreadSnapshot(deps, target, viewerId, since);
   return { ...snapshot, ...(await threadLevelFields(deps.prisma, target.threadId)) };
 }
 
@@ -110,6 +113,7 @@ async function loadThreadSnapshot(
   deps: { prisma: PrismaClient; events?: ThreadEvents; secrets?: RouterDeps["secrets"] }, // SECONDFIRE: freefall-engine
   target: ThreadTarget,
   viewerId?: string,
+  since?: number | null, // SECONDFIRE: call-order
 ): Promise<ThreadSnapshot> {
   // Lock the thread row so the event cursor and every field a thread event can change are read
   // from one consistent commit: clients ignore events at or below the cursor, so a field read
@@ -135,11 +139,14 @@ async function loadThreadSnapshot(
           pendingVideos,
         ] = await Promise.all([
           loadMessagePage(tx, target.threadId, undefined, THREAD_INITIAL_PAGE_SIZE),
-          tx.event.findFirst({
-            where: { threadId: target.threadId },
-            orderBy: { seq: "desc" },
-            select: { seq: true },
-          }),
+          // SECONDFIRE: call-order
+          since !== undefined
+            ? lastEventWithLateLines(tx, target.threadId, since)
+            : tx.event.findFirst({
+                where: { threadId: target.threadId },
+                orderBy: { seq: "desc" },
+                select: { seq: true },
+              }),
           tx.run.findMany({
             where: {
               botId: target.botId,
@@ -217,8 +224,12 @@ async function loadThreadSnapshot(
           loadLiveEvents(tx, target.threadId, liveRuns),
           loadPendingToolQuestionHelperRuns(tx, target.threadId, messagePage.messages, activeRuns),
         ]);
+        // SECONDFIRE: call-order
+        const late = last && "late" in last ? last.late : undefined;
+        const { olderCursor } = messagePage;
         return {
           messagePage,
+          placed: await lateLinesBefore(tx, target.threadId, late, olderCursor), // SECONDFIRE: call-order
           last,
           run: currentRun ? await mapRunWithRetryEligibility(tx, currentRun, viewerId) : null,
           activeRuns: [...activeRuns, ...helperQuestionRuns],
@@ -242,6 +253,7 @@ async function loadThreadSnapshot(
       cursor: core.last?.seq ?? -1,
       messages: messagesWithLiveEvents(core.messagePage.messages, core.liveEvents, core.activeRuns),
       olderCursor: core.messagePage.olderCursor,
+      ...core.placed, // SECONDFIRE: call-order
       run: core.run,
       activeRuns: core.activeRuns.map(mapRun),
       // SECONDFIRE: command-lab

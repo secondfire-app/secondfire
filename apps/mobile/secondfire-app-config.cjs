@@ -6,7 +6,7 @@ const bundleId = "app.secondfire.mobile";
 const mobileSchemes = ["secondfire", "koalateam"];
 const UPDATE_CHANNEL = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const DISALLOWED_UPDATE_HOSTS = new Set(["u.expo.dev", "rakazo.com"]);
-const PERSONAL_TEAM_OMITTED_PLUGINS = new Set([
+const APP_ONLY_OMITTED_PLUGINS = new Set([
   "./plugins/with-share-extension",
   "./plugins/with-agent-notifications",
   "./plugins/with-app-intents",
@@ -74,6 +74,15 @@ function resolveSecondfireUpdates(existingUpdates, projectRoot) {
   };
 }
 
+/** App Store Connect refuses a build number it has already seen for the same version. */
+function testFlightBuildNumber() {
+  const value = process.env.SECONDFIRE_IOS_BUILD_NUMBER?.trim() ?? "";
+  if (!/^[1-9]\d{0,8}(\.\d{1,4}){0,2}$/.test(value)) {
+    throw new Error("SECONDFIRE_IOS_BUILD_NUMBER must be one to three numbers, such as 12.1.");
+  }
+  return value;
+}
+
 /** The Mac app's version is the release number of the whole product. */
 function releaseVersion(projectRoot) {
   return JSON.parse(readFileSync(path.join(projectRoot, "../desktop/package.json"), "utf8"))
@@ -107,13 +116,19 @@ function applySecondfireMobileConfig(result, projectRoot) {
   const updates = resolveSecondfireUpdates(result.updates, projectRoot);
   const otaEnabled = Boolean(process.env.RAKAZO_UPDATES_URL?.trim());
   const personalTeam = process.env.SECONDFIRE_IOS_PERSONAL_TEAM === "1";
+  const testFlight = process.env.SECONDFIRE_IOS_TESTFLIGHT === "1";
+  if (personalTeam && testFlight) {
+    throw new Error("Set SECONDFIRE_IOS_PERSONAL_TEAM or SECONDFIRE_IOS_TESTFLIGHT, not both.");
+  }
+  // One signed target. Every extension would need its own identifier and profile.
+  const appOnly = personalTeam || testFlight;
   const iosBase = {
     ...result.ios,
     icon: { light: `${assets}/icon.png`, dark: `${assets}/icon-dark.png` },
     scheme: mobileSchemes,
     infoPlist: secondfirePermissionText(result.ios?.infoPlist ?? {}),
   };
-  if (personalTeam) {
+  if (appOnly) {
     delete iosBase.entitlements;
     delete iosBase.icon;
     delete iosBase.associatedDomains;
@@ -121,6 +136,12 @@ function applySecondfireMobileConfig(result, projectRoot) {
       ...iosBase.infoPlist,
       UIBackgroundModes: ["audio"],
     };
+  }
+  if (testFlight) {
+    iosBase.buildNumber = testFlightBuildNumber();
+    // The account holder answers the encryption questions in App Store Connect.
+    const { usesNonExemptEncryption: _answer, ...iosConfig } = iosBase.config ?? {};
+    iosBase.config = iosConfig;
   }
   return {
     ...result,
@@ -156,7 +177,7 @@ function applySecondfireMobileConfig(result, projectRoot) {
       ?.filter((plugin) => {
         const name = Array.isArray(plugin) ? plugin[0] : plugin;
         if (name === "./plugins/with-alternate-app-icons") return false;
-        if (personalTeam && PERSONAL_TEAM_OMITTED_PLUGINS.has(name)) return false;
+        if (appOnly && APP_ONLY_OMITTED_PLUGINS.has(name)) return false;
         return true;
       })
       .map((plugin) => {
@@ -180,9 +201,10 @@ function applySecondfireMobileConfig(result, projectRoot) {
               ...options,
               icon: `${assets}/notification-icon.png`,
               ...(personalTeam ? { enableRemoteNotifications: false } : {}),
+              ...(testFlight ? { mode: "production" } : {}),
             },
           ];
-        if (personalTeam && name === "expo-sharing")
+        if (appOnly && name === "expo-sharing")
           return [name, { ...options, ios: { ...options?.ios, enabled: false } }];
         return [name, secondfirePermissionText(options ?? {})];
       }),

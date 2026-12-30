@@ -7,6 +7,7 @@ import {
   AiConsentBlocked,
   LiveVoiceLink,
   liveSound,
+  playedSound,
   takeVoiceStop,
   voiceTiming,
 } from "@secondfire/core"; // SECONDFIRE: continuous-voice
@@ -36,8 +37,11 @@ export interface NativeLiveAudioModule {
   supportsPauses?: boolean;
   /** Whether `onPlaybackGap` comes for each gap in the speech it plays. */
   reportsGaps?: boolean;
+  // SECONDFIRE: call-order
+  /** Whether `play` takes an `id`, and `onPlayed` tells of each chunk once it was played. */
+  reportsPlayed?: boolean;
   start(sampleRate: number): Promise<void>;
-  play(base64: string, pauseMs?: number): void;
+  play(base64: string, pauseMs?: number | null, id?: number): void; // SECONDFIRE: call-order
   flush(): void;
   setMuted(muted: boolean): void;
   stop(): Promise<void>;
@@ -49,6 +53,11 @@ export interface NativeLiveAudioModule {
   addListener(
     event: "onPlaybackGap",
     listener: (payload: { ms: number; lateMs: number }) => void,
+  ): LiveAudioSubscription;
+  // SECONDFIRE: call-order
+  addListener(
+    event: "onPlayed",
+    listener: (payload: { id: number }) => void,
   ): LiveAudioSubscription;
   /** `onFailed`: the system took the sound away and it did not come back. */
   addListener(
@@ -163,6 +172,7 @@ export function startMobileLiveVoiceSession(
   let drainTimer: ReturnType<typeof setTimeout> | null = null;
   let link: LiveVoiceLink | null = null;
   const sound = liveSound((event) => link?.send(event)); // SECONDFIRE: live-speed
+  const heard = playedSound((message) => link?.send(message)); // SECONDFIRE: call-order
   let callSounds = false;
   let awayAt: number | null = null;
   let awayCued = false;
@@ -199,6 +209,7 @@ export function startMobileLiveVoiceSession(
       audioStarted = false;
       stopping = bestEffort("live-voice.stop-native-audio", audio.stop());
     }
+    heard.cut(); // SECONDFIRE: call-order
     link?.end(reason ? undefined : takeVoiceStop(host.botId)); // SECONDFIRE: continuous-voice
     if (!reason || !host.isActive()) {
       timing?.finish("ended");
@@ -348,6 +359,9 @@ export function startMobileLiveVoiceSession(
           }),
         );
       }
+      // SECONDFIRE: call-order
+      if (audio.reportsPlayed)
+        audioSubs.push(audio.addListener("onPlayed", ({ id }) => heard.played(id)));
       if (audio.supportsTurnTiming) {
         audioSubs.push(
           audio.addListener("onPlaybackStarted", () => {
@@ -434,14 +448,18 @@ export function startMobileLiveVoiceSession(
           return;
         case "audio":
           timing?.mark("firstAudioReceivedMs");
-          if (!audioStarted || !audio) return;
+          if (!audioStarted || !audio) return heard.cut(); // SECONDFIRE: call-order
           if (!playing) {
             turn?.received();
             clearCaptureTimer();
           }
           sound.received(msg.sound); // SECONDFIRE: live-speed
           playing = true;
-          if (audio.supportsPauses && msg.pauseMs !== undefined) {
+          // SECONDFIRE: call-order
+          if (audio.reportsPlayed && msg.seq !== undefined) {
+            heard.queued(msg.seq);
+            audio.play(msg.payload, msg.pauseMs ?? null, msg.seq);
+          } else if (audio.supportsPauses && msg.pauseMs !== undefined) {
             audio.play(msg.payload, msg.pauseMs);
           } else audio.play(msg.payload);
           if (!audio.supportsTurnTiming) sound.started(0); // SECONDFIRE: live-speed
@@ -450,6 +468,7 @@ export function startMobileLiveVoiceSession(
         case "speech_started":
           sound.cancel(); // SECONDFIRE: live-speed
           turn?.reset();
+          heard.cut(); // SECONDFIRE: call-order
           audio?.flush();
           finishPlayback();
           return;
@@ -515,6 +534,7 @@ export function startMobileLiveVoiceSession(
           if (awayCued && callSounds) audio?.play(cueAudio(BACK_NOTES_HZ));
           awayAt = null;
           awayCued = false;
+          heard.again(); // SECONDFIRE: call-order
           if (host.isActive()) host.onUpdate({ reconnecting: false });
         },
         onLost: () => {

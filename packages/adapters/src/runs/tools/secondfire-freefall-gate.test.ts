@@ -4469,4 +4469,59 @@ describe("Pilot choice per bot", () => {
       await freefallAccess.pilotOn(h.prisma as never, { spaceId: "space-1", botId: "bot-1" }),
     ).toBe(false);
   });
+
+  const alwaysAsked = [
+    ["send_email", { to: "recipient@example.test", subject: "Test", body: "Body" }],
+    ["send_mac_message", { to: "recipient@example.test", text: "Ciao" }],
+    ["paid_request", { url: "https://example.test/" }],
+    ["secret_request", { name: "test" }],
+    ["forget_secret", { name: "test" }],
+    ["delete_email", { id: "fake-mail" }],
+    ["delete_shared_memory", { id: "fake-memory" }],
+    ["forget_memory", { id: "fake-memory" }],
+    ["skill_delete", { name: "test" }],
+    ["remove_mcp_server", { name: "test" }],
+  ] as const;
+
+  const switches = ["1", "0", undefined].flatMap((lab) =>
+    [true, false].flatMap((botPilot) =>
+      (["chat", "routine", "group"] as const).map((kind) => ({ lab, botPilot, kind })),
+    ),
+  );
+
+  it.each(switches)(
+    "asks before the ten actions with lab $lab, bot Pilot $botPilot, in a $kind",
+    async ({ lab, botPilot, kind }) => {
+      for (const [name, args] of alwaysAsked) {
+        const h = createHarness({
+          freefall: true,
+          approvalMode: "never",
+          approvalRules: [
+            {
+              id: "rule-1",
+              matchKind: "tool",
+              matchValue: name,
+              effect: "always_allow",
+              createdAt: "2026-01-01T00:00:00Z",
+            },
+          ],
+          pilotOff: botPilot ? [] : ["bot-1"],
+        });
+        delete process.env.SECONDFIRE_FREEFALL_BOTS;
+        if (lab === undefined) delete process.env.SECONDFIRE_COMPUTER_LAB;
+        else process.env.SECONDFIRE_COMPUTER_LAB = lab;
+        h.pilot.began = botPilot;
+        const ctx = h.makeCtx();
+        if (kind === "routine")
+          Object.assign(ctx.run, { trigger: "routine", routineId: "routine-1" });
+        if (kind === "group") ctx.thread.groupId = "group";
+        const request = await resolveToolRequest(ctx, name, args, "sensitive");
+        if ("error" in request) throw new Error(`${name}: ${request.error}`);
+        await gateToolCall(ctx, request, undefined);
+        expect(h.pausedMessages[0]?.blocks[0], name).toMatchObject({
+          actions: [{ id: "allow" }, { id: "deny" }],
+        });
+      }
+    },
+  );
 });

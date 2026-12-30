@@ -40,7 +40,8 @@ public class RakazoLiveAudioModule: Module {
     Constant("supportsTurnTiming") { true }
     Constant("supportsPauses") { true }
     Constant("reportsGaps") { true }
-    Events("onAudio", "onPlaybackStarted", "onPlaybackDrained", "onPlaybackGap", "onFailed", "onMeetingBlock", "onMeetingLevel", "onMeetingError", "onTurnSpeech") // SECONDFIRE: call-interrupt
+    Constant("reportsPlayed") { true } // SECONDFIRE: call-order
+    Events("onAudio", "onPlaybackStarted", "onPlaybackDrained", "onPlaybackGap", "onPlayed", "onFailed", "onMeetingBlock", "onMeetingLevel", "onMeetingError", "onTurnSpeech") // SECONDFIRE: call-interrupt, call-order
 
     // SECONDFIRE: call-interrupt
     Function("startTurnCapture") { (id: String, locale: String) in
@@ -86,10 +87,10 @@ public class RakazoLiveAudioModule: Module {
       try self.queue.sync { try self.start(sampleRate: sampleRate) }
     }
 
-    Function("play") { (base64: String, pauseMs: Double?) in
+    Function("play") { (base64: String, pauseMs: Double?, id: Int?) in // SECONDFIRE: call-order
       self.queue.async {
         guard self.running, let data = Data(base64Encoded: base64) else { return }
-        self.player?.enqueue(data, afterPause: pauseMs.map { $0 / 1000 })
+        self.player?.enqueue(data, afterPause: pauseMs.map { $0 / 1000 }, id: id)
       }
     }
 
@@ -136,6 +137,7 @@ public class RakazoLiveAudioModule: Module {
         "ms": Int((length * 1000).rounded()), "lateMs": Int((late * 1000).rounded()),
       ])
     }
+    player.onPlayed = { [weak self] in self?.sendEvent("onPlayed", ["id": $0]) } // SECONDFIRE: call-order
     self.player = player
     running = true
     // Voice processing can change the route and stop the engine as soon as it has started.

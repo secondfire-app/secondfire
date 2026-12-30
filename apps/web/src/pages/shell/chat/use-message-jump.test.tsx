@@ -84,6 +84,7 @@ function Harness({
   activeGroupId.current = inGroup ? id : undefined;
   const thread = {
     snapshot: null,
+    snapshotRef: useRef(null), // SECONDFIRE: call-order
     commitSnapshot,
     routines: [],
     setRoutines: () => undefined,

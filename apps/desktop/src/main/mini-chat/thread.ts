@@ -9,6 +9,7 @@ import {
   needsThreadSnapshotAfterEvent,
   prependThreadHistoryPage,
   ResponseTooLargeError,
+  readSince, // SECONDFIRE: call-order
   reconcileRefreshedThread,
   reduceThreadSnapshot,
   runThreadSubscription,
@@ -276,7 +277,9 @@ export function followMiniChat(
   }
 
   async function refresh() {
-    const request = firstRead ?? readThread(signal, (options) => threads.get({ botId }, options));
+    const since = readSince(snapshot, { botId }); // SECONDFIRE: call-order
+    const request =
+      firstRead ?? readThread(signal, (options) => threads.get({ botId, ...since }, options));
     firstRead = undefined;
     const next = await request.catch(handleTimeout);
     if (signal.aborted) return null;

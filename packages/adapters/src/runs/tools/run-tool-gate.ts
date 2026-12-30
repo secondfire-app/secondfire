@@ -7,8 +7,7 @@ import {
   classifyShellCommand,
   connectorKindFromToolName,
   connectorToolApprovalIdentity,
-  decisiveActionApprovalRules,
-  freefallOnceOnly, // SECONDFIRE: command-lab
+  decisiveActionApprovalRules, // SECONDFIRE: command-lab
   lastingWriteKind,
   planActionGate,
   repeatsDeniedAction,
@@ -81,7 +80,11 @@ import { publishNarrationBeforeAsk } from "../lifecycle/run-progress.js"; // SEC
 import { scheduleHeldPendingSteering } from "../lifecycle/secondfire-pending-steering.js"; // SECONDFIRE: single-turn-chat
 import { locationInputRefusal, refusal } from "../turn/tool-refusal.js";
 import { connectorReads, personalActionsInScope } from "./connector-reads.js";
-import { approvalBlock, notifyApproval } from "./freefall/card.js"; // SECONDFIRE: command-lab
+import { approvalBlock, cardDeadline, notifyApproval } from "./freefall/card.js"; // SECONDFIRE: command-lab
+import { refuseUnshowable } from "./freefall/complete-card.js"; // SECONDFIRE: command-lab
+import { rememberGate } from "./freefall/confirmed/confirmed-call.js"; // SECONDFIRE: command-lab
+import { settleGroup } from "./freefall/confirmed/group-progress.js"; // SECONDFIRE: command-lab
+import * as mandatory from "./freefall/mandatory-actions.js"; // SECONDFIRE: command-lab
 import { refuseUnreadCall } from "./interrupted-actions/secondfire-interrupted-actions.js"; // SECONDFIRE: interrupted-actions
 import { writeReachesCommandControlFile } from "./run-file-links.js";
 import { auditToolCall } from "./run-tool-audit.js";
@@ -362,7 +365,8 @@ export async function gateToolCall(
   const macRead = await macReadGate(ctx, name, args, approvalResolved); // SECONDFIRE: mac-reads
   if (macRead) ({ args, effectRequest } = macRead); // SECONDFIRE: mac-reads
   // SECONDFIRE: command-lab
-  const freefallOnce = freefallOnceOnly(name);
+  const mandatoryActions = mandatory.mandatoryActions(name, connectorTool, args);
+  const freefallOnce = mandatoryActions.length > 0;
   const freefallState = await freefallGate.forRequest(
     ctx,
     request,
@@ -730,7 +734,9 @@ export async function gateToolCall(
         !ctx.source.messagingChannelRun &&
         !ctx.thread.groupId),
     ...freefallGate.freefallCardOptions(freefallState, ctx), // SECONDFIRE: command-lab
+    mandatoryActions,
   };
+  rememberGate(call, card, connectorTool); // SECONDFIRE: command-lab
 
   if (applied?.duplicate) {
     const gate = resolveDuplicateEffectGate(applied.effect, name);
@@ -786,7 +792,8 @@ export async function gateToolCall(
         if (current?.status === "waiting_input") {
           return { result: pauseForApproval(ctx) };
         }
-        return { result: await requestApproval(ctx, call, card) };
+        const unshowable = await refuseUnshowable(ctx, call, card); // SECONDFIRE: command-lab
+        return { result: unshowable ?? (await requestApproval(ctx, call, card)) }; // SECONDFIRE: command-lab
       }
     } else if (gate.action === "uncertain") {
       return {
@@ -804,7 +811,8 @@ export async function gateToolCall(
       if (freefall) await freefallGate.setFreefallRedirect(ctx, false); // SECONDFIRE: command-lab
     }
   } else if (needsApproval && applied) {
-    return { result: await requestApproval(ctx, call, card) };
+    const unshowable = await refuseUnshowable(ctx, call, card); // SECONDFIRE: command-lab
+    return { result: unshowable ?? (await requestApproval(ctx, call, card)) }; // SECONDFIRE: command-lab
   } else if ((call.bypassApproval || attachesScreenshot) && applied) {
     const early = await call.claimOrReturn("intended");
     if (early !== undefined) return { result: early, replayed: true };
@@ -875,6 +883,8 @@ async function settleToolUncertainty(
   effectId: string,
   toolName: string,
 ) {
+  const group = await settleGroup(ctx.deps.prisma, effectId); // SECONDFIRE: command-lab
+  if (group) return group; // SECONDFIRE: command-lab
   const native = await recoverNativeWrite(ctx, call);
   if (native && (await completeEffect(ctx.deps.prisma, effectId, "executing", native)))
     return native;
@@ -918,6 +928,7 @@ function requestApproval(ctx: RunContext, call: ToolCall, card: ApprovalCardOpti
 async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalCardOptions) {
   const { deps, run, runId, bot } = ctx; // SECONDFIRE: command-lab
   const { name, args, executionId, applied } = call;
+  const expiresAt = cardDeadline(ctx, card); // SECONDFIRE: command-lab
   if (!(await renewRunLease(deps, runId, ctx.workerId, ctx.fence))) {
     // Another worker owns the run now; exit without leaving a local pause card.
     return pauseForApproval(ctx);
@@ -948,7 +959,7 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
         trigger: run.trigger,
         runId,
         effectId: applied!.effect.id,
-        expireAfterMs: freefallGate.freefallExpiryMs(card.freefallProposal), // SECONDFIRE: command-lab
+        expiresAt, // SECONDFIRE: command-lab
       });
       // SECONDFIRE: home-send
       if (deadline && pilotEnabled())
@@ -957,7 +968,7 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
           data: { approvalDeadline: deadline },
         });
     },
-    blocks: [await approvalBlock(ctx, call, card, cardArgs)], // SECONDFIRE: command-lab
+    blocks: [await approvalBlock(ctx, call, card, cardArgs, expiresAt)], // SECONDFIRE: command-lab
   });
   // Lost the lease. Pausing without a card would strand the run.
   if (!paused) {
@@ -971,6 +982,6 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
     );
   await enqueueSteeringContinuation(deps, paused.continuationRunId);
   await reportBotMessageWait(deps, run, bot, `approve ${name}`, ctx.attempt.id);
-  await notifyApproval(ctx, call, card, paused.messageId); // SECONDFIRE: command-lab
+  await notifyApproval(ctx, call, card, paused.messageId, expiresAt); // SECONDFIRE: command-lab
   return pauseForApproval(ctx);
 }

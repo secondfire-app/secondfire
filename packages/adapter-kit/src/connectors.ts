@@ -158,6 +158,9 @@ export interface ConnectorProvider {
     actions: readonly string[],
     context: AdapterContext,
   ): Promise<ReadonlySet<string>>;
+  // SECONDFIRE: command-lab
+  /** The computer files `execute` would read and send for this call. Sends nothing. */
+  localFiles?(call: ConnectorCall, context: AdapterContext): Promise<string[]>;
   /** Release run-scoped state (open sessions) of a run that ended for good on
    * this worker. A run that ended elsewhere is bounded by the provider itself. */
   endRun?(runId: string): void;

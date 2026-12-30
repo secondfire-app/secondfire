@@ -17,6 +17,7 @@ import {
   isThreadSnapshotEvent,
   leaveThreadWindow,
   needsThreadSnapshotAfterEvent,
+  readSince, // SECONDFIRE: call-order
   reconcileRefreshedThread,
   reduceThreadSnapshot,
   rememberTerminalRun,
@@ -327,7 +328,11 @@ export function useThreadSync({
     // routines/skills/screen fetches (progress can advance the cursor meanwhile).
     const threadKey = cachedThreadKey(target);
     const snap = await ((joinPrefetch ? takeInflightThread(threadKey, signal) : undefined) ??
-      rpc.threads.get(target, signal ? { signal } : undefined));
+      // SECONDFIRE: call-order
+      rpc.threads.get(
+        { ...target, ...readSince(snapshotRef.current, target) },
+        signal ? { signal } : undefined,
+      ));
     markOnce("rk:renderer:thread-response");
     if (
       (group ? activeGroupId : activeBotId).current !== id ||

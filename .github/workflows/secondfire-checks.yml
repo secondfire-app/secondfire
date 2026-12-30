@@ -198,22 +198,10 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            mapfile -t changed < <(git diff --name-only HEAD^1 HEAD)
-            mapfile -t pkgs < <(
-              printf '%s\n' "${changed[@]}" \
-                | awk -F/ '($1 == "apps" || $1 == "packages") && NF >= 3 { print $1 "/" $2 "/" }
-                           $1 "/" $2 "/" $3 == "infra/sandboxes/supervisor" { print $1 "/" $2 "/" $3 "/" }' \
-                | sort -u
-            )
-          else
-            pkgs=(apps/api/ apps/web/ apps/mobile/ packages/adapters/ packages/chat-ui/ packages/contracts/ packages/core/ infra/sandboxes/supervisor/)
-          fi
-          if (( ${#pkgs[@]} == 0 )); then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "targets=" >> "$GITHUB_OUTPUT"
+            git diff --name-only HEAD^1 HEAD | node scripts/secondfire/checks/unit-test-targets.mjs >> "$GITHUB_OUTPUT"
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
-            echo "targets=${pkgs[*]}" >> "$GITHUB_OUTPUT"
+            echo "targets=apps/api/ apps/web/ apps/mobile/ packages/adapters/ packages/chat-ui/ packages/contracts/ packages/core/ infra/sandboxes/supervisor/" >> "$GITHUB_OUTPUT"
           fi
       - uses: ./.github/actions/setup-workspace
         if: steps.targets.outputs.run == 'true'
@@ -226,6 +214,7 @@ jobs:
         shell: bash
         env:
           TARGETS: ${{ steps.targets.outputs.targets }}
+          REQUIRED: ${{ steps.targets.outputs.required }}
           SHARD: ${{ matrix.shard }}
         run: |
           set -euo pipefail
@@ -234,6 +223,15 @@ jobs:
           list_file="$(mktemp)"
           trap 'rm -f "$list_file"' EXIT
           pnpm exec vitest list --filesOnly "${projects[@]}" "${targets[@]}" > "$list_file"
+          if [[ -n "$REQUIRED" ]]; then
+            # Some of these are in a project that this job does not run otherwise.
+            read -r -a required <<< "$REQUIRED"
+            projects+=(--project shared-jsdom)
+            pnpm exec vitest list --filesOnly --project shared-jsdom "${required[@]}" >> "$list_file"
+          fi
+          for file in $REQUIRED; do
+            grep -qF "$file" "$list_file" || { echo "Vitest does not run $file"; exit 1; }
+          done
           if [[ ! -s "$list_file" ]]; then
             exit 0
           fi

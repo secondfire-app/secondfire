@@ -221,6 +221,23 @@ describe.each([
     ).toEqual([4, "transcript"]);
   });
 
+  // SECONDFIRE: call-order
+  it("tells that a line's sound is complete, with the reply that has it", async () => {
+    const c = await call();
+    const done = { type: "response.output_audio.done", item_id: "line" };
+    c.begin("I have no access.");
+    c.send(done);
+    c.end("ask_bot");
+    c.begin("Hi there!");
+    c.send(done);
+    await c.caughtUp();
+    expect(c.events.map(({ type }) => type)).toEqual(["tool_call"]);
+    c.end();
+    await c.caughtUp();
+    expect(c.events.at(-1)).toEqual({ type: "audio_done", itemId: "line" });
+    expect(c.events.filter(({ type }) => type === "audio_done")).toHaveLength(1);
+  });
+
   it("does not hold a phone line, which has no bot to ask", async () => {
     const c = await call(LIVE_VOICE_TOOLS.filter(({ name }) => name !== "ask_bot"));
     c.begin("Hello?");
