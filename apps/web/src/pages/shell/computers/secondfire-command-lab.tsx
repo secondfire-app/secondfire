@@ -11,9 +11,11 @@ import type {
   ComputerProposalAnswer,
   ComputerStatus,
 } from "@secondfire/contracts";
+import { askHasReversingMarks, showReversingMarksIn } from "@secondfire/core"; // SECONDFIRE: reversing-marks
 import { freefallAlwaysLabel, temporaryLabel } from "@secondfire/i18n/secondfire-freefall-actions";
 import { Button } from "@secondfire/ui-web";
 import { ArrowDown, Check, Square } from "lucide-react";
+import { ReversingMarksNotice } from "../../../components/messages/secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 import { Notice } from "../../../components/Notice";
 import { proxiedScreenCapability } from "../../../lib/computers/computer-screen";
 import { errorText } from "../../../lib/query/user-error";
@@ -66,6 +68,7 @@ export function CommandLab({
     failure,
   });
   const { liveProposal } = proposal;
+  const shown = showReversingMarksIn(liveProposal); // SECONDFIRE: reversing-marks
 
   // SECONDFIRE: freefall-engine
   if (hasEngineCard(computer, botId))
@@ -88,22 +91,23 @@ export function CommandLab({
       <div
         data-command-preview={barState}
         data-bot-proposal={liveProposal?.approvalEffectId}
+        data-marks-scope="" // SECONDFIRE: reversing-marks
         className="flex flex-wrap items-start justify-between gap-3 border-b border-sidebar-border px-3 py-2"
       >
         <div role="status" className="flex min-h-12 min-w-0 flex-1 flex-col justify-center">
+          {/* SECONDFIRE: reversing-marks */}
+          <ReversingMarksNotice show={askHasReversingMarks(liveProposal)} />
           {liveProposal ? (
             <>
               <div className="text-label font-medium text-muted-foreground">
                 {t`Proposed action`}
               </div>
-              <div className="break-words text-body font-medium text-foreground">
-                {liveProposal.text}
-              </div>
-              {liveProposal.detail ? (
+              <div className="break-words text-body font-medium text-foreground">{shown?.text}</div>
+              {liveProposal && shown?.detail ? (
                 <SecondfireProposalDetail
                   key={liveProposal.approvalEffectId}
-                  detail={liveProposal.detail}
-                  detailFormat={liveProposal.detailFormat}
+                  detail={shown.detail}
+                  detailFormat={shown.detailFormat}
                 />
               ) : null}
             </>
@@ -134,7 +138,7 @@ export function CommandLab({
                 disabled={proposal.session.inFlight !== null}
                 onClick={() => answerProposal("ten_minutes")}
               >
-                {temporaryLabel(liveProposal.temporaryTarget)}
+                {temporaryLabel(shown?.temporaryTarget ?? "")}
               </Button>
             ) : null}
             {liveProposal.allowAlways ? (
@@ -146,7 +150,7 @@ export function CommandLab({
                 disabled={proposal.session.inFlight !== null}
                 onClick={() => answerProposal("always")}
               >
-                {freefallAlwaysLabel(liveProposal.site)}
+                {freefallAlwaysLabel(shown?.site)}
               </Button>
             ) : null}
             <Button

@@ -41,6 +41,8 @@ export type LookColors = {
   removeFill: string;
   removeEdge: string;
   done: string;
+  /** Calendar appointments share no bot colour. */
+  neutral: string;
   /** The hatching over the hours still to come. */
   hatch: string;
   bubble: string;
@@ -77,6 +79,7 @@ export const lookDark = {
   removeFill: "rgba(255, 112, 100, 0.15)",
   removeEdge: "rgba(255, 112, 100, 0.42)",
   done: "#86CFA1",
+  neutral: "#8E8E99",
   hatch: "rgba(255, 255, 255, 0.022)",
   bubble: "#38383E",
   scrim: "rgba(0, 0, 0, 0.5)",
@@ -112,6 +115,7 @@ export const lookLight = {
   removeFill: "#FBE7E5",
   removeEdge: "rgba(179, 38, 30, 0.4)",
   done: "#1F7A48",
+  neutral: "#6E6E7A",
   hatch: "rgba(24, 24, 34, 0.028)",
   bubble: "#E3E3E8",
   scrim: "rgba(24, 24, 34, 0.32)",

@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { ChatMarkdown } from "@secondfire/chat-ui/web";
+import { cutWholeMarks } from "@secondfire/core"; // SECONDFIRE: reversing-marks
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 
@@ -40,7 +41,7 @@ function askDetailPreview(detail: string, markdown: boolean): string | null {
   const slice = detail.slice(0, PREVIEW_CHARS);
   const space = slice.lastIndexOf(" ");
   const boundary = space > PREVIEW_CHARS / 2 ? space : PREVIEW_CHARS;
-  return `${detail.slice(0, boundary).trimEnd()}…`;
+  return `${cutWholeMarks(detail, boundary).trimEnd()}…`; // SECONDFIRE: reversing-marks
 }
 
 function detailPreClassName(

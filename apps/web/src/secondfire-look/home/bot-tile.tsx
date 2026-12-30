@@ -4,7 +4,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, HomeSources } from "@secondfire/contracts";
 import { chatThreadKey } from "@secondfire/core";
 import type { HomeJob } from "@secondfire/core/secondfire-home";
-import { isOpening, waitsFor } from "@secondfire/core/secondfire-home";
+import { waitsFor } from "@secondfire/core/secondfire-home";
 import { endedText, jobResult, jobTitle } from "@secondfire/i18n/secondfire-home";
 import { cn } from "@secondfire/ui-web";
 import { Link } from "react-router-dom";
@@ -21,23 +21,6 @@ import { Bones, BotFace, chatPath, NotFresh, WorkingWords, workDuration } from "
 import { RequestCard, requestView, WholeRequest } from "./request";
 import type { HomeModel } from "./use-home";
 import { WriteTo } from "./write-to";
-
-/** No one has given it a job yet: all it does or asks is its greeting. */
-export const isFirstDay = (bot: Bot, { readings, needs, jobs, tried }: HomeModel) =>
-  !readings.bot.missing &&
-  !tried.has(bot.id) &&
-  !needs?.screens.length &&
-  jobs.working.every(({ run }) => run.trigger === "created") &&
-  (needs?.cards.every(isOpening) ?? true);
-
-/**
- * Whether Home can already tell. A real request, or a stop at a screen, says at once that the bot
- * is not new. Otherwise its jobs say it, so what differs on the first day waits for them.
- */
-export const knowsFirstDay = ({ readings, needs }: HomeModel) =>
-  readings.bot.missing !== "waiting" ||
-  Boolean(needs?.screens.length) ||
-  needs?.cards.every(isOpening) === false;
 
 /** One bot: what it asks, does and has done, and where to write to it. */
 export function BotTile({

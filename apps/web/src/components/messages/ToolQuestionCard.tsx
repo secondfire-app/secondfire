@@ -3,6 +3,12 @@ import type { ToolAnswer } from "@secondfire/chat-ui/tool-question";
 import { useToolQuestion } from "@secondfire/chat-ui/tool-question";
 import type { ThreadMessage, ToolQuestionDraft, ToolQuestionField } from "@secondfire/contracts";
 import { toolApprovalText } from "@secondfire/contracts";
+import {
+  hasReversingMarks,
+  readableQuestionField,
+  showReversingMarks,
+  showReversingMarksIn,
+} from "@secondfire/core"; // SECONDFIRE: reversing-marks
 import { toolApprovalLabel, toolApprovalSource } from "@secondfire/i18n/approval-action";
 import {
   Button,
@@ -20,6 +26,7 @@ import { errorText } from "../../lib/query/user-error";
 import { Notice } from "../Notice";
 import { ChatCard, ChatCardActions, ChatCardHeader } from "./ChatCard";
 import { ChatCardStatus } from "./ChatCardStatus";
+import { MarkedField, ReversingMarksNotice } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 
 type ToolQuestionBlock = Extract<ThreadMessage["blocks"][number], { kind: "tool_question" }>;
 
@@ -29,11 +36,13 @@ function QuestionField({
   field,
   value,
   disabled,
+  initial, // SECONDFIRE: reversing-marks
   onChange,
 }: {
   field: ToolQuestionField;
   value: ToolQuestionDraft[string];
   disabled: boolean;
+  initial: string; // SECONDFIRE: reversing-marks
   onChange: (value: ToolQuestionDraft[string]) => void;
 }) {
   const { t } = useLingui();
@@ -72,33 +81,47 @@ function QuestionField({
           onValueChange={onChange}
         />
       ) : (
-        <Input
-          id={id}
-          type={
-            field.type === "number" ? "number" : field.format ? INPUT_TYPES[field.format] : "text"
-          }
-          required={field.required}
+        // SECONDFIRE: reversing-marks
+        <MarkedField
+          value={String(value ?? "")}
+          original={initial}
           disabled={disabled}
-          value={
-            field.type === "text" && field.format === "date-time"
-              ? localDateTime(value)
-              : value === undefined
-                ? ""
-                : String(value)
-          }
-          {...(field.type === "number"
-            ? {
-                // The browser counts steps from min, so whole numbers need a whole step base.
-                min:
-                  field.integer && field.minimum !== undefined
-                    ? Math.ceil(field.minimum)
-                    : field.minimum,
-                max: field.maximum,
-                step: field.integer ? 1 : "any",
+          onChange={onChange}
+        >
+          {/* SECONDFIRE: reversing-marks */}
+          {(input) => (
+            <Input
+              id={id}
+              type={
+                field.type === "number"
+                  ? "number"
+                  : field.format
+                    ? INPUT_TYPES[field.format]
+                    : "text"
               }
-            : { minLength: field.minLength, maxLength: field.maxLength })}
-          onChange={(event) => onChange(event.target.value)}
-        />
+              required={field.required}
+              disabled={disabled}
+              {...input}
+              // SECONDFIRE: reversing-marks
+              value={
+                field.type === "text" && field.format === "date-time" && !input.readOnly
+                  ? localDateTime(input.value)
+                  : input.value
+              }
+              {...(field.type === "number"
+                ? {
+                    // The browser counts steps from min, so whole numbers need a whole step base.
+                    min:
+                      field.integer && field.minimum !== undefined
+                        ? Math.ceil(field.minimum)
+                        : field.minimum,
+                    max: field.maximum,
+                    step: field.integer ? 1 : "any",
+                  }
+                : { minLength: field.minLength, maxLength: field.maxLength })}
+            />
+          )}
+        </MarkedField>
       )}
       {description}
     </Field>
@@ -121,7 +144,8 @@ export function ToolQuestionCard({
   canAnswer: boolean;
 }) {
   const { t } = useLingui();
-  const { question } = block;
+  // SECONDFIRE: reversing-marks
+  const question = showReversingMarksIn({ ...block.question, fields: undefined });
   const answer = useSave({
     save: (input: ToolAnswer, rpc) =>
       rpc.threads.answerToolQuestion({ ...target, messageId, ...input }),
@@ -136,6 +160,8 @@ export function ToolQuestionCard({
         }
         className="font-normal"
       />
+      {/* SECONDFIRE: reversing-marks */}
+      <ReversingMarksNotice show={hasReversingMarks(block.question)} />
       <p className="mt-1 whitespace-pre-wrap break-words text-body-lg leading-[1.5] text-foreground">
         {approval
           ? toolApprovalText(question.message).map((part, i) =>
@@ -155,8 +181,10 @@ export function ToolQuestionCard({
             <div className="mt-3 flex flex-col gap-2">
               {approval.label || approval.description ? (
                 <div className="break-words text-body text-muted-foreground">
-                  {approval.label}
-                  {approval.description ? <p>{approval.description}</p> : null}
+                  {/* SECONDFIRE: reversing-marks */}
+                  {showReversingMarks(approval.label ?? "")}
+                  {/* SECONDFIRE: reversing-marks */}
+                  {approval.description ? <p>{showReversingMarks(approval.description)}</p> : null}
                 </div>
               ) : null}
               {approval.actions.map((option) => (
@@ -180,8 +208,13 @@ export function ToolQuestionCard({
                 accept();
               }}
             >
-              {question.fields.map((field) => (
-                <QuestionField key={field.name} {...fieldProps(field)} />
+              {block.question.fields.map((field) => (
+                <QuestionField
+                  key={field.name}
+                  {...fieldProps(field)}
+                  initial={String(field.default ?? "")} // SECONDFIRE: reversing-marks
+                  field={readableQuestionField(field)} // SECONDFIRE: reversing-marks
+                />
               ))}
               <ChatCardActions className="mt-0">
                 <Button type="submit" disabled={answer.pending}>

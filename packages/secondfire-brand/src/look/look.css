@@ -90,6 +90,7 @@
     --look-remove-fill: rgba(255, 112, 100, 0.15);
     --look-remove-edge: rgba(255, 112, 100, 0.42);
     --look-done: #86cfa1;
+    --look-neutral: #8e8e99;
     --look-hatch: rgba(255, 255, 255, 0.022);
     --look-bubble: #38383e;
     --look-scrim: rgba(0, 0, 0, 0.5);
@@ -163,6 +164,7 @@
     --look-remove-fill: #fbe7e5;
     --look-remove-edge: rgba(179, 38, 30, 0.4);
     --look-done: #1f7a48;
+    --look-neutral: #6e6e7a;
     --look-hatch: rgba(24, 24, 34, 0.028);
     --look-bubble: #e3e3e8;
     --look-scrim: rgba(24, 24, 34, 0.32);
