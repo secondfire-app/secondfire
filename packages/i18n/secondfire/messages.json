@@ -2402,10 +2402,6 @@
       "message": "To change the recipient of an attachment, ask for a new draft.",
       "translation": "To change the recipient of an attachment, ask for a new draft."
     },
-    "mPpqiQ": {
-      "message": "This request may have changed. Open it again.",
-      "translation": "This request may have changed. Open it again."
-    },
     "pprlvi": {
       "message": "Could not confirm the changes. Check the draft again.",
       "translation": "Could not confirm the changes. Check the draft again."
@@ -2556,6 +2552,30 @@
       "message": "Connection name",
       "context": "label chosen for the mail connection",
       "translation": "Connection name"
+    },
+    "kYTWYp": {
+      "message": "This request may have changed. Your edits were not saved. Copy them before closing.",
+      "translation": "This request may have changed. Your edits were not saved. Copy them before closing."
+    },
+    "9CVX8H": {
+      "message": "Reconnect to save this draft.",
+      "translation": "Reconnect to save this draft."
+    },
+    "IRchO7": {
+      "message": "Discard your edits?",
+      "translation": "Discard your edits?"
+    },
+    "KJikjj": {
+      "message": "Your changes have not been saved.",
+      "translation": "Your changes have not been saved."
+    },
+    "3EbjfR": {
+      "message": "Discard changes",
+      "translation": "Discard changes"
+    },
+    "h9ZusB": {
+      "message": "The email was not sent. Try again.",
+      "translation": "The email was not sent. Try again."
     }
   },
   "es": {
@@ -8040,10 +8060,6 @@
       "message": "To change the recipient of an attachment, ask for a new draft.",
       "translation": "Per mandare il file a un’altra persona, chiedi una nuova bozza."
     },
-    "mPpqiQ": {
-      "message": "This request may have changed. Open it again.",
-      "translation": "La richiesta potrebbe essere cambiata. Riaprila."
-    },
     "pprlvi": {
       "message": "Could not confirm the changes. Check the draft again.",
       "translation": "Non so se le modifiche sono salvate. Ricontrolla la bozza."
@@ -8194,6 +8210,30 @@
       "message": "Connection name",
       "context": "label chosen for the mail connection",
       "translation": "Nome collegamento"
+    },
+    "kYTWYp": {
+      "message": "This request may have changed. Your edits were not saved. Copy them before closing.",
+      "translation": "La richiesta potrebbe essere cambiata. Le modifiche non sono salvate. Copiale prima di chiudere."
+    },
+    "9CVX8H": {
+      "message": "Reconnect to save this draft.",
+      "translation": "Per salvare la bozza, torna in rete."
+    },
+    "IRchO7": {
+      "message": "Discard your edits?",
+      "translation": "Vuoi perdere le modifiche?"
+    },
+    "KJikjj": {
+      "message": "Your changes have not been saved.",
+      "translation": "Le modifiche non sono state salvate."
+    },
+    "3EbjfR": {
+      "message": "Discard changes",
+      "translation": "Scarta modifiche"
+    },
+    "h9ZusB": {
+      "message": "The email was not sent. Try again.",
+      "translation": "L’invio non è partito. Riprova."
     }
   },
   "ja": {

@@ -180,7 +180,7 @@ function Summary({
   const marked = markedRequest(card, stored, source);
   const mail = showReversingMarksIn(stored);
   const subject = about(card, mail);
-  const reminder = useLater(card, now);
+  const reminder = useLater(card, now, mail?.deadline);
   const active = useActiveSend()(card);
   if (active) return <UndoSpot entry={active} bot={bot} />;
   if (reminder.at && !mail?.review?.held)
@@ -190,7 +190,7 @@ function Summary({
         card={card}
         at={reminder.at}
         now={now}
-        deadline={mail?.deadline}
+        deadline={reminder.deadline}
         change={reminder.change}
       />
     );
@@ -233,7 +233,11 @@ function Summary({
           </span>
         ) : null}
       </div>
-      {mail?.deadline ? <WhenDue deadline={mail.deadline} now={now} /> : waitsSince(card, now)}
+      {reminder.deadline ? (
+        <WhenDue deadline={reminder.deadline} now={now} />
+      ) : (
+        waitsSince(card, now)
+      )}
       {!mail && subject?.kind === "email" && subject.detail ? (
         <p className="look-recipient">
           <span>
@@ -271,6 +275,7 @@ function Summary({
         now={now}
         mail={stored}
         later={reminder.change}
+        deadline={reminder.deadline}
       />
     </article>
   );
@@ -309,7 +314,7 @@ function Letter({
   const mail = showReversingMarksIn(stored);
   const [preview, ready] = useState(false);
 
-  const reminder = useLater(card, now);
+  const reminder = useLater(card, now, mail?.deadline);
   const active = useActiveSend()(card);
   if (active) return <UndoSpot entry={active} bot={bot} />;
   if (reminder.at && !mail?.review?.held)
@@ -319,7 +324,7 @@ function Letter({
         card={card}
         at={reminder.at}
         now={now}
-        deadline={mail?.deadline}
+        deadline={reminder.deadline}
         change={reminder.change}
       />
     );
@@ -332,7 +337,11 @@ function Letter({
       <header>
         <ReversingMarksNotice show={marked} />
         <b>{mail ? <MailAction mail={mail} card={card} /> : cardAction(card)}</b>
-        {mail?.deadline ? <WhenDue deadline={mail.deadline} now={now} /> : waitsSince(card, now)}
+        {reminder.deadline ? (
+          <WhenDue deadline={reminder.deadline} now={now} />
+        ) : (
+          waitsSince(card, now)
+        )}
       </header>
       <dl>
         {subject.detail ? (
@@ -460,6 +469,7 @@ function Letter({
         detail
         preview={preview}
         later={reminder.change}
+        deadline={reminder.deadline}
       />
     </article>
   );

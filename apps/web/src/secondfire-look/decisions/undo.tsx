@@ -10,6 +10,7 @@ import {
   createContext,
   use,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -286,6 +287,15 @@ function Receipt({
     remaining,
   );
   const undo = canUndoSend(entry, now);
+  const control = useRef<HTMLButtonElement>(null);
+  const fromHere = useRef(state === "asking");
+  useLayoutEffect(() => {
+    // Moving the receipt from the strip into its card replaces the focused control.
+    // Never steal focus for a reservation rediscovered on another device.
+    if (!undo || !fromHere.current || !control.current) return;
+    if (document.activeElement === document.body || !spot)
+      control.current.focus({ preventScroll: true });
+  }, [spot, undo]);
   const strip = (
     <div className="look-receipt">
       {spot ? null : <Icon name="mail" size={19} />}
@@ -293,6 +303,8 @@ function Receipt({
         <b role="status">
           {state === "cancelled" ? (
             <Trans>Sending cancelled</Trans>
+          ) : state === "elapsed" ? (
+            <Trans>The email was not sent. Try again.</Trans>
           ) : state === "invalid" ? (
             <Trans>Request changed. Review it again.</Trans>
           ) : state === "authorized" ? (
@@ -327,6 +339,13 @@ function Receipt({
           className="look-button"
           type="button"
           data-look-undo
+          ref={control}
+          onBlur={(event) => {
+            if (event.relatedTarget) fromHere.current = false;
+          }}
+          onKeyDown={(event) => {
+            if (event.repeat) event.preventDefault();
+          }}
           style={left}
           onClick={() => void book.send(entry, "cancel")}
           aria-label={t`Undo sending to ${ph({ recipient })}`}

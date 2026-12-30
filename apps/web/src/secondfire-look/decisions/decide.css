@@ -15,7 +15,7 @@
     display: block;
     line-height: 3px;
   }
-  .look-ask-whole .look-original {
+  .look-ask-whole .look-original:not([hidden]):not([data-closed]) {
     padding: 8px;
     background: var(--look-raised);
     border-radius: 9px;

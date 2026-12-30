@@ -3,13 +3,13 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, DashboardCardItem, HomeMail } from "@secondfire/contracts";
 import { showReversingMarks } from "@secondfire/core";
 import { firstName, homeSendTarget, mailboxLabel } from "@secondfire/core/secondfire-home";
-import { useLayoutEffect, useRef, useState } from "react";
+import { use, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../icons";
 import { cardPath } from "../look-address";
 import { useOnline } from "../online";
 import { Later } from "./later";
-import { Revise } from "./revise";
+import { Editing } from "./revise";
 import { useDecision } from "./undo";
 
 /** The smaller cards never decide a partial proposal. A change of size can remove the shortcut. */
@@ -35,6 +35,7 @@ type Args = {
   now: Date;
   detail?: boolean;
   preview?: boolean;
+  deadline?: string;
   later: (at: number) => void;
 };
 
@@ -46,13 +47,14 @@ export function Actions({
   now,
   detail = false,
   preview = false,
+  deadline,
   later,
 }: Args) {
   const { t } = useLingui();
   const online = useOnline();
   const box = useRef<HTMLDivElement>(null);
   const [fits, setFits] = useState(false);
-  const [editing, edit] = useState("");
+  const edit = use(Editing);
   const target = homeSendTarget(card);
   const version = mail?.review?.version;
   const command = target && version ? { ...target, version } : null;
@@ -60,8 +62,9 @@ export function Actions({
   const { name, address } = mailboxLabel(showReversingMarks(mail?.to ?? ""));
   const person = firstName(name) || address;
   const { entry, reserve } = useDecision(command, address, mail?.review?.held);
-  const expires = mail?.deadline ? Date.parse(mail.deadline) : Infinity;
+  const expires = deadline ? Date.parse(deadline) : Infinity;
   const available = !!(
+    edit &&
     !marked &&
     detail &&
     reserve &&
@@ -137,30 +140,19 @@ export function Actions({
       !marked &&
       detail &&
       command &&
+      edit &&
       mail?.review?.editable &&
       expires > now.getTime() ? (
-        <>
-          <button
-            className="look-button"
-            type="button"
-            data-tone="open"
-            onClick={() => edit(command.version)}
-          >
-            <Trans context="edit an email on Home">Edit</Trans>
-          </button>
-          {editing === version ? (
-            <Revise
-              card={card}
-              bot={bot}
-              now={now}
-              mail={mail}
-              command={command}
-              close={() => edit("")}
-            />
-          ) : null}
-        </>
+        <button
+          className="look-button"
+          type="button"
+          data-tone="open"
+          onClick={() => edit({ bot, card, mail, command })}
+        >
+          <Trans context="edit an email on Home">Edit</Trans>
+        </button>
       ) : null}
-      {online ? <Later now={now} deadline={mail?.deadline} change={later} /> : null}
+      {online ? <Later now={now} deadline={deadline} change={later} /> : null}
     </div>
   );
 }

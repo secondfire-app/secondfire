@@ -50,14 +50,27 @@ function useReminders() {
 const reminderId = (card: DashboardCardItem) =>
   JSON.stringify([card.id, card.createdAt, card.messageId, card.blockIndex]);
 
-export function useLater(card: DashboardCardItem, now: Date) {
+function returnAt(
+  card: DashboardCardItem,
+  saved: Reminders,
+  now: Date,
+  deadline = card.approvalDeadline,
+) {
+  const at = saved[reminderId(card)];
+  return at && at > now.getTime() && (!deadline || at < Date.parse(deadline)) ? at : undefined;
+}
+
+export function useLater(card: DashboardCardItem, now: Date, mailDeadline?: string) {
   const { t } = useLingui();
   const { store, saved, userId, spaceId } = useReminders();
   const remind = use(Reminder);
   const id = reminderId(card);
-  const at = saved[id];
+  const due = card.approvalDeadline;
+  const deadline =
+    due && (!mailDeadline || Date.parse(due) < Date.parse(mailDeadline)) ? due : mailDeadline;
   function change(time?: number) {
     if (!store || !userId || !spaceId) return;
+    if (time && (time <= Date.now() || (deadline && time >= Date.parse(deadline)))) return;
     const next = Object.fromEntries(
       Object.entries(store.get()).filter(([k, v]) => k !== id && v > now.getTime()),
     );
@@ -81,7 +94,7 @@ export function useLater(card: DashboardCardItem, now: Date) {
       },
     });
   }
-  return { at: at && at > now.getTime() ? at : undefined, change };
+  return { at: returnAt(card, saved, now, deadline), deadline, change };
 }
 
 /** The greeting, portrait and timeline reflect a pending hold or a local reminder together. */
@@ -91,7 +104,7 @@ export function useDecisionStage(now: Date) {
   return (card: DashboardCardItem | undefined) => {
     if (!card) return;
     if (sending(card)) return "sending";
-    if ((saved[reminderId(card)] ?? 0) > now.getTime()) return "later";
+    if (returnAt(card, saved, now)) return "later";
   };
 }
 

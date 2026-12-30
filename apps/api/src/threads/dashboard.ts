@@ -35,7 +35,7 @@ import {
   ToolQuestionAnswerError,
 } from "@secondfire/db";
 import type { PendingRow } from "./secondfire-home-requests.js"; // SECONDFIRE: look
-import { homeRequests, homeScan } from "./secondfire-home-requests.js"; // SECONDFIRE: look
+import { addHomeDeadlines, homeRequests, homeScan } from "./secondfire-home-requests.js"; // SECONDFIRE: look
 import { canReadThreadBlocks } from "./thread-message-pages.js";
 
 const PENDING_MESSAGE_SCAN = 500;
@@ -358,6 +358,7 @@ export async function listDashboardCards(
   }
 
   const bots = [...botsById.entries()].map(([id, name]) => ({ id, name }));
+  if (page) await addHomeDeadlines(prisma, actor, items); // SECONDFIRE: look
   return { items, pendingCount, bots, ...requests }; // SECONDFIRE: look
 }
 

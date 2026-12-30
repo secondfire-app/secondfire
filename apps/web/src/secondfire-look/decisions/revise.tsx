@@ -6,34 +6,67 @@ import { mailboxLabel } from "@secondfire/core/secondfire-home";
 import { cardTitle } from "@secondfire/i18n/secondfire-home";
 import { Field, FieldLabel } from "@secondfire/ui-web";
 import { MarkedField } from "../../components/messages/secondfire-marks-notice";
-import { canDisplay, MailDocument } from "../home/mail-files";
+import { canDisplay, MailDocument, useReviewedMail } from "../home/mail-files";
 import { BotFace } from "../home/parts";
 import { RequestFace } from "../home/request-face";
 import { Icon } from "../icons";
 import { WhenDue } from "./later";
 import "./revise.css";
-import { useId, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { createContext, useId, useRef, useState } from "react";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useQueryUserId } from "../../lib/query/query";
+import { useEventListener } from "../../lib/use-event-listener";
 import { HomeDialog } from "../home/home-dialog";
 import { useLookQueries, useWindowSpaceId } from "../look-reads";
+import { useOnline } from "../online";
 import { refreshDecision } from "./undo";
 
-/** The new message must be shown from the server before another click can authorize it. */
-export function Revise({
+type Draft = {
+  bot: Bot | undefined;
+  card: DashboardCardItem;
+  mail: HomeMail;
+  command: SendCommand;
+};
+
+export const Editing = createContext<((draft: Draft) => void) | null>(null);
+
+/** Keep the original version and the typed text above the changing cards, in this Space only. */
+export function MailEditor({
+  now,
+  cards,
+  children,
+}: {
+  now: Date;
+  cards: DashboardCardItem[] | undefined;
+  children: ReactNode;
+}) {
+  const [draft, edit] = useState<Draft | null>(null);
+  return (
+    <Editing value={draft ? null : edit}>
+      {children}
+      {draft ? (
+        <Revise
+          {...draft}
+          now={now}
+          removed={!!cards && !cards.some((item) => item.id === draft.card.id)}
+          close={() => edit(null)}
+        />
+      ) : null}
+    </Editing>
+  );
+}
+
+/** Only an explicit save or close can dismiss this editor. A refresh can only restrict saving. */
+function Revise({
   bot,
   card,
   now,
   mail,
   command,
+  removed,
   close,
-}: {
-  bot: Bot | undefined;
-  card: DashboardCardItem;
-  now: Date;
-  mail: HomeMail;
-  command: SendCommand;
-  close: () => void;
-}) {
+}: Draft & { now: Date; removed: boolean; close: () => void }) {
   const { t } = useLingui();
   const addressId = useId();
   const subjectId = useId();
@@ -50,14 +83,38 @@ export function Revise({
   const [body, rewrite] = useState(mail.body);
   const [state, setState] = useState<"ready" | "saving" | "stale" | "failed">("ready");
   const saving = useRef(false);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const [discard, ask] = useState(false);
+  const online = useOnline();
+  const current = useReviewedMail(card, 0, "edit");
+  const expired = !!mail.deadline && Date.parse(mail.deadline) <= now.getTime();
+  const stale =
+    state === "stale" ||
+    removed ||
+    expired ||
+    (current.confirmed &&
+      (current.mail?.review?.version !== command.version ||
+        !current.mail.review.editable ||
+        !!current.mail.review.held));
   const changed = subject !== mail.subject || body !== mail.body || address !== original;
   const valid =
     !!address.trim() &&
     !!body.trim() &&
     !!subject.trim() &&
     ![address, body, subject].some((value) => /\p{Bidi_Control}/u.test(value));
+  const busy = state === "saving";
+  const canSave = !stale && online && changed && valid && !busy && !discard;
+  useEventListener(changed ? window : null, "beforeunload", (event) => {
+    event.preventDefault();
+    event.returnValue = true;
+  });
+  const requestClose = () => {
+    if (saving.current) return;
+    if (changed) ask(true);
+    else close();
+  };
   async function save() {
-    if (!userId || !spaceId || saving.current || !changed || !valid) return;
+    if (!userId || !spaceId || saving.current || !canSave) return;
     saving.current = true;
     setState("saving");
     try {
@@ -78,9 +135,13 @@ export function Revise({
       refreshDecision(userId, spaceId);
     }
   }
-  const busy = state === "saving";
   return (
-    <HomeDialog className="look-revise" title={t`Edit the email`} onClose={close}>
+    <HomeDialog
+      className="look-revise"
+      title={t`Edit the email`}
+      onClose={requestClose}
+      initialFocus={fieldRef}
+    >
       <div className="look-revise-layout">
         <form
           onSubmit={(event) => {
@@ -148,7 +209,14 @@ export function Revise({
               </FieldLabel>
               <MarkedField value={body} original={mail.body} onChange={rewrite} disabled={busy}>
                 {(field) => (
-                  <textarea id={bodyId} required maxLength={20000} disabled={busy} {...field} />
+                  <textarea
+                    ref={fieldRef}
+                    id={bodyId}
+                    required
+                    maxLength={20000}
+                    disabled={busy}
+                    {...field}
+                  />
                 )}
               </MarkedField>
             </Field>
@@ -164,9 +232,15 @@ export function Revise({
               </div>
             ) : null}
           </div>
-          {state === "stale" ? (
+          {stale ? (
             <p role="alert">
-              <Trans>This request may have changed. Open it again.</Trans>
+              <Trans>
+                This request may have changed. Your edits were not saved. Copy them before closing.
+              </Trans>
+            </p>
+          ) : !online ? (
+            <p role="status">
+              <Trans>Reconnect to save this draft.</Trans>
             </p>
           ) : state === "failed" ? (
             <p role="alert">
@@ -174,15 +248,16 @@ export function Revise({
             </p>
           ) : null}
           <div className="look-actions">
-            <button className="look-button" type="button" data-tone="quiet" onClick={close}>
-              <Trans>Cancel</Trans>
-            </button>
             <button
               className="look-button"
-              type="submit"
-              data-tone="decide"
-              disabled={!valid || !changed || busy || state === "stale"}
+              type="button"
+              data-tone="quiet"
+              onClick={requestClose}
+              disabled={busy}
             >
+              <Trans>Cancel</Trans>
+            </button>
+            <button className="look-button" type="submit" data-tone="decide" disabled={!canSave}>
               <Trans>Save draft</Trans>
             </button>
           </div>
@@ -194,6 +269,15 @@ export function Revise({
           </section>
         ) : null}
       </div>
+      {discard ? (
+        <ConfirmDialog
+          title={t`Discard your edits?`}
+          description={t`Your changes have not been saved.`}
+          confirmLabel={t`Discard changes`}
+          onCancel={() => ask(false)}
+          onConfirm={close}
+        />
+      ) : null}
     </HomeDialog>
   );
 }

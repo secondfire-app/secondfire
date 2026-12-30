@@ -289,3 +289,251 @@ it("shows a removed paste mark and saves only the subject and body visible in th
   );
   expect(server.requests).not.toContain("dashboard/homeSend");
 });
+
+const textarea = () => document.querySelector<HTMLTextAreaElement>(".look-revise textarea");
+const correction = "The deposit is due on Monday.";
+const otherMail = {
+  ...mail,
+  body: "Saved elsewhere",
+  review: { ...mail.review, version: "b".repeat(64), editable: true as const },
+};
+
+async function editDraft() {
+  const cards = [reviewed];
+  const bots = [author];
+  const server = standInServer({ bots, cards });
+  server.answers["dashboard/homeMail"] = () => mail;
+  await openApp("/app");
+  await shows("Send to Ari", "Edit");
+  press("Edit");
+  await shows("Save draft");
+  const field = textarea()!;
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(
+    field,
+    correction,
+  );
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  await vi.waitFor(() =>
+    expect(
+      document.querySelector<HTMLButtonElement>(".look-revise button[type=submit]")?.disabled,
+    ).toBe(false),
+  );
+  return { server, cards, bots };
+}
+
+const keepDraft = () => {
+  expect(textarea()?.value).toBe(correction);
+  expect(text()).not.toContain("Send to Ari");
+};
+
+async function settle() {
+  for (let i = 0; i < 6; i++) {
+    await vi.advanceTimersByTimeAsync(100);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
+}
+
+it("keeps the edited text and disables saving until the connection returns", async () => {
+  const { server } = await editDraft();
+  const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  try {
+    window.dispatchEvent(new Event("offline"));
+    await settle();
+    keepDraft();
+    press("Save draft");
+    expect(server.requests).not.toContain("dashboard/reviseHomeMail");
+  } finally {
+    online.mockReturnValue(true);
+    window.dispatchEvent(new Event("online"));
+  }
+  await settle();
+  keepDraft();
+  expect(
+    document.querySelector<HTMLButtonElement>(".look-revise button[type=submit]")?.disabled,
+  ).toBe(false);
+});
+
+it("retains the editor when a fresh read of the letter fails, then recovers", async () => {
+  const { server } = await editDraft();
+  const calls = () => server.requests.filter((v) => v === "dashboard/homeMail").length;
+  const before = calls();
+  server.answers["dashboard/homeMail"] = () => {
+    throw new Error("Connection interrupted");
+  };
+  server.signal({ type: "runs" });
+  await vi.waitFor(() => expect(calls()).toBeGreaterThan(before));
+  await settle();
+  keepDraft();
+  server.answers["dashboard/homeMail"] = () => mail;
+  server.signal({ type: "runs" });
+  await vi.waitFor(() => expect(calls()).toBeGreaterThan(before + 1));
+  await settle();
+  keepDraft();
+});
+
+it("keeps editing the selected draft when the same bot asks a newer question", async () => {
+  const { server, cards } = await editDraft();
+  cards.unshift(
+    card(author, "Another question", {
+      id: "another:0",
+      messageId: "another",
+      runId: "other-run",
+      createdAt: NOW.toISOString(),
+    }),
+  );
+  server.answers["dashboard/homeMail"] = ({ messageId }) =>
+    messageId === reviewed.messageId ? mail : otherMail;
+  server.signal({ type: "runs" });
+  await settle();
+  keepDraft();
+  const saved: unknown[] = [];
+  server.answers["dashboard/reviseHomeMail"] = (input) => {
+    saved.push(input);
+    return true;
+  };
+  press("Save draft");
+  await vi.waitFor(() =>
+    expect(saved).toEqual([
+      expect.objectContaining({ messageId: reviewed.messageId, version, body: correction }),
+    ]),
+  );
+  expect(server.requests).not.toContain("dashboard/homeSend");
+  await vi.waitFor(() => expect(textarea()).toBeNull());
+});
+
+it("retains the draft when a second bot changes the entire page layout", async () => {
+  const { server, bots } = await editDraft();
+  bots.push(bot("second", "Second"));
+  server.signal({ type: "roster" });
+  await settle();
+  expect(document.querySelector(".look-ask-whole")).toBeNull();
+  keepDraft();
+});
+
+it.each(["signal", "rejected save"])(
+  "keeps a copyable, unsaved draft and a warning after a conflicting %s",
+  async (how) => {
+    const { server, cards } = await editDraft();
+    cards[0] = { ...reviewed, id: "new:0", messageId: "new" };
+    server.answers["dashboard/homeMail"] = () => otherMail;
+    server.answers["dashboard/reviseHomeMail"] = () => null;
+    if (how === "signal") server.signal({ type: "runs" });
+    else press("Save draft");
+    await settle();
+    keepDraft();
+    expect(textarea()?.disabled).toBe(false);
+    expect(document.querySelector(".look-revise [role=alert]")?.textContent).toContain(
+      "may have changed",
+    );
+    expect(
+      document.querySelector<HTMLButtonElement>(".look-revise button[type=submit]")?.disabled,
+    ).toBe(true);
+    press("Save draft");
+    await settle();
+    expect(server.requests.filter((v) => v === "dashboard/reviseHomeMail")).toHaveLength(
+      how === "signal" ? 0 : 1,
+    );
+    expect(server.requests).not.toContain("dashboard/homeSend");
+  },
+);
+
+it.each(["Escape", "Close", "Cancel"])(
+  "asks before %s can discard a changed draft",
+  async (action) => {
+    const { server } = await editDraft();
+    if (action === "Escape")
+      textarea()!.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+      );
+    else if (action === "Close")
+      document.querySelector<HTMLButtonElement>(".look-revise .look-dialog-close")!.click();
+    else press("Cancel");
+    await settle();
+    expect(textarea()?.value).toBe(correction);
+    const choice = document.querySelector<HTMLElement>('[role="alertdialog"]');
+    expect(choice).toBeTruthy();
+    choice!.querySelector<HTMLButtonElement>("button")!.click();
+    await settle();
+    keepDraft();
+    press("Cancel");
+    await shows("Discard changes");
+    press("Discard changes");
+    await vi.waitFor(() => expect(textarea()).toBeNull());
+    expect(server.requests).not.toContain("dashboard/reviseHomeMail");
+  },
+);
+
+it("starts email editing on the message and immediately undoes a keyboard send from the focused button", async () => {
+  const server = standInServer({ bots: [author], cards: [reviewed] });
+  server.answers["dashboard/homeMail"] = () => mail;
+  server.answers["dashboard/homeSend"] = ({ action }) => ({
+    ...held,
+    state: action === "reserve" ? "held" : "cancelled",
+  });
+  await openApp("/app");
+  await shows("Edit");
+  press("Edit");
+  await shows("Save draft");
+  await settle();
+  expect(document.activeElement === textarea()).toBe(true);
+  press("Cancel");
+  await vi.waitFor(() => expect(textarea()).toBeNull());
+  await shows("Send to Ari");
+  press("Send to Ari");
+  await shows("Undo");
+  expect(document.activeElement?.hasAttribute("data-look-undo")).toBe(true);
+  (document.activeElement as HTMLElement).click();
+  await shows("Sending cancelled");
+});
+
+it.each(["short letter", "narrow page", "another tool"])(
+  "respects the approval deadline for a %s without an attachment",
+  async (scene) => {
+    if (scene === "narrow page")
+      vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(480);
+    const item = scene === "another tool" ? card(author, "Publish the post?") : reviewed;
+    const server = standInServer({
+      bots: scene === "short letter" ? [author, bot("b", "Invoices")] : [author],
+      cards: [{ ...item, approvalDeadline: new Date(NOW.getTime() + 20 * 60000).toISOString() }],
+    });
+    server.answers["dashboard/homeMail"] = () => null;
+    await openApp("/app");
+    await shows("Read and decide");
+    expect(text()).not.toContain("Not now");
+    expect(text()).toContain("Due ");
+  },
+);
+
+it("shows the other waiting question when the newest one is postponed", async () => {
+  const older = card(author, "Check the renewal", {
+    id: "older:0",
+    messageId: "older",
+    createdAt: new Date(NOW.getTime() - 3600000).toISOString(),
+  });
+  const server = standInServer({ bots: [author], cards: [reviewed, older] });
+  server.answers["dashboard/homeMail"] = () => mail;
+  await openApp("/app");
+  await shows("Send to Ari");
+  press("Not now");
+  await shows("In an hour");
+  press("In an hour");
+  await settle();
+  expect(document.querySelector(".look-ask")?.textContent).toContain("Check the renewal");
+  expect(server.requests).not.toContain("dashboard/homeSend");
+});
+
+it("reports an unstarted send after a long server restart", async () => {
+  const server = standInServer({ bots: [author], cards: [reviewed] });
+  server.answers["dashboard/homeMail"] = () => mail;
+  server.answers["dashboard/homeSend"] = ({ action }) =>
+    action === "reserve"
+      ? held
+      : { ...held, state: "invalid", serverTime: new Date(NOW.getTime() + 36000).toISOString() };
+  await openApp("/app");
+  await shows("Send to Ari");
+  press("Send to Ari");
+  await shows("Undo");
+  window.dispatchEvent(new Event("focus"));
+  await settle();
+  expect(text()).toContain("The email was not sent. Try again.");
+});

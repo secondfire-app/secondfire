@@ -56,3 +56,33 @@ export async function homeRequests(
   }
   return { pendingRows: rows.slice(0, HOME_PAGE_SIZE), requests: { home } };
 }
+
+/** A short card needs the same reminder limit as an open email, for every approval tool. */
+export async function addHomeDeadlines(
+  prisma: PrismaClient,
+  actor: Actor,
+  items: DashboardListOutput["items"],
+) {
+  const approvals = items.flatMap((card) =>
+    card.canAnswer && card.runId && card.block.kind === "ask" && card.block.approvalEffectId
+      ? [{ id: card.block.approvalEffectId, card }]
+      : [],
+  );
+  if (!approvals.length) return;
+  const effects = await prisma.externalEffect.findMany({
+    where: {
+      spaceId: actor.spaceId,
+      id: { in: approvals.map(({ id }) => id) },
+      status: "intended",
+      approvalDeadline: { not: null },
+      run: { spaceId: actor.spaceId, userId: actor.userId, status: "waiting_input" },
+    },
+    select: { id: true, runId: true, approvalDeadline: true },
+  });
+  const byId = new Map(effects.map((effect) => [effect.id, effect]));
+  for (const { id, card } of approvals) {
+    const effect = byId.get(id);
+    if (effect?.runId === card.runId && effect.approvalDeadline)
+      card.approvalDeadline = effect.approvalDeadline.toISOString();
+  }
+}

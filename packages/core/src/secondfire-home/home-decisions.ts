@@ -61,7 +61,7 @@ export type HomeDecision = {
   recipient: string;
   /** A monotonic local estimate for drawing the countdown. Only the server can release. */
   until: number;
-  state: HomeSendReceipt["state"] | "asking" | "stopping" | "unknown";
+  state: HomeSendReceipt["state"] | "elapsed" | "asking" | "stopping" | "unknown";
 };
 export const unsettled = (state: HomeDecision["state"]) =>
   state === "asking" || state === "stopping" || state === "held" || state === "unknown";
@@ -95,7 +95,11 @@ export function homeDecisions(call: Call, now: () => number) {
     const previous = find(entry.command.version);
     publish({
       ...entry,
-      state: receipt.state,
+      state:
+        receipt.state === "invalid" &&
+        Date.parse(receipt.serverTime) - Date.parse(receipt.releaseAt) >= 30_000
+          ? "elapsed"
+          : receipt.state,
       until: Math.min(previous?.until ?? Infinity, at + remaining),
     });
   };

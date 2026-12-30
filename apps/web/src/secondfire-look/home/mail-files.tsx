@@ -29,7 +29,7 @@ type Preview = NonNullable<File["preview"]>;
 export function useReviewedMail(
   card: DashboardCardItem,
   preview?: number,
-  mode: "read" | "observe" = "read",
+  mode: "read" | "observe" | "edit" = "read",
 ) {
   const target = homeSendTarget(card);
   const queries = useLookQueries();
@@ -50,7 +50,8 @@ export function useReviewedMail(
             // Keep the start of the read in the local cache. Busy networks must not add undo time.
             return { ...mail, review: { ...mail.review, held: { ...mail.review.held, readAt } } };
           },
-    enabled: mode === "read" && input !== skipToken,
+    enabled: mode !== "observe" && input !== skipToken,
+    refetchOnMount: mode !== "edit",
     refetchOnWindowFocus: true,
     retry: false,
     staleTime: 0,
@@ -59,6 +60,7 @@ export function useReviewedMail(
   return {
     mail: input !== skipToken && read.isSuccess ? read.data : null,
     loading: read.isLoading,
+    confirmed: read.isSuccess,
   };
 }
 
