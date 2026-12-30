@@ -281,7 +281,8 @@ export function standInServer({
       return Response.json({ json: { code: "NOT_FOUND", message: path } }, { status: 404 });
     try {
       return Response.json({ json: await answer(body ? JSON.parse(body).json : {}) });
-    } catch {
+    } catch (error) {
+      if (error instanceof TypeError) throw error;
       // A refusal, which the app does not ask again by itself.
       return Response.json({ json: { code: "FORBIDDEN", message: path } }, { status: 403 });
     }

@@ -2159,6 +2159,93 @@
       "message": "Meeting invitations",
       "context": "first steps on Home",
       "translation": "Meeting invitations"
+    },
+    "Ze_Gm5": {
+      "message": "Appointments",
+      "context": "on the timeline",
+      "translation": "Appointments"
+    },
+    "V-e7qm": {
+      "message": "Appointment",
+      "context": "untitled calendar entry",
+      "translation": "Appointment"
+    },
+    "WPDJEN": {
+      "message": "All day",
+      "context": "calendar entry time",
+      "translation": "All day"
+    },
+    "GbAWf5": {
+      "message": "Load appointments again",
+      "translation": "Load appointments again"
+    },
+    "nklodj": {
+      "message": "Loading appointments…",
+      "translation": "Loading appointments…"
+    },
+    "XHXFFy": {
+      "message": "{count} appointments",
+      "translation": "{count} appointments"
+    },
+    "C51cF0": {
+      "message": "Next in the Secondfire calendar at {time}.",
+      "translation": "Next in the Secondfire calendar at {time}."
+    },
+    "bRKUYi": {
+      "message": "Nothing on the Secondfire calendar",
+      "translation": "Nothing on the Secondfire calendar"
+    },
+    "CPBctF": {
+      "message": "Your external calendar is connected. Only Secondfire events appear here.",
+      "translation": "Your external calendar is connected. Only Secondfire events appear here."
+    },
+    "4rXeHw": {
+      "message": "Until {end}",
+      "context": "ends between one and two in the morning",
+      "translation": "Until {end}"
+    },
+    "NaeLn8": {
+      "message": "Until {end}",
+      "translation": "Until {end}"
+    },
+    "ip2bxb": {
+      "message": "{count} all day",
+      "context": "all-day appointments",
+      "translation": "{count} all day"
+    },
+    "fNoer4": {
+      "message": "Scheduled meeting",
+      "context": "calendar booking",
+      "translation": "Scheduled meeting"
+    },
+    "AkSCgY": {
+      "message": "Meeting",
+      "context": "calendar session",
+      "translation": "Meeting"
+    },
+    "bQ3wm8": {
+      "message": "Meeting on {platform}",
+      "translation": "Meeting on {platform}"
+    },
+    "a_ked2": {
+      "message": "{count} events",
+      "context": "short appointment group",
+      "translation": "{count} events"
+    },
+    "9zsSpK": {
+      "message": "{day} at {end}",
+      "context": "appointment ending between one and two in the morning",
+      "translation": "{day} at {end}"
+    },
+    "NBcgZ-": {
+      "message": "{day} at {end}",
+      "context": "appointment ending on a later day",
+      "translation": "{day} at {end}"
+    },
+    "SIgrUh": {
+      "message": "Until {end}",
+      "context": "appointment ending on a later day",
+      "translation": "Until {end}"
     }
   },
   "es": {
@@ -7376,6 +7463,93 @@
       "message": "Meeting invitations",
       "context": "first steps on Home",
       "translation": "Inviti alle riunioni"
+    },
+    "Ze_Gm5": {
+      "message": "Appointments",
+      "context": "on the timeline",
+      "translation": "Appuntamenti"
+    },
+    "V-e7qm": {
+      "message": "Appointment",
+      "context": "untitled calendar entry",
+      "translation": "Appuntamento"
+    },
+    "WPDJEN": {
+      "message": "All day",
+      "context": "calendar entry time",
+      "translation": "Tutto il giorno"
+    },
+    "GbAWf5": {
+      "message": "Load appointments again",
+      "translation": "Ricarica gli appuntamenti"
+    },
+    "nklodj": {
+      "message": "Loading appointments…",
+      "translation": "Carico gli appuntamenti…"
+    },
+    "XHXFFy": {
+      "message": "{count} appointments",
+      "translation": "{count} appuntamenti"
+    },
+    "C51cF0": {
+      "message": "Next in the Secondfire calendar at {time}.",
+      "translation": "Nel calendario di Secondfire, prossimo alle {time}."
+    },
+    "bRKUYi": {
+      "message": "Nothing on the Secondfire calendar",
+      "translation": "Niente nel calendario di Secondfire"
+    },
+    "CPBctF": {
+      "message": "Your external calendar is connected. Only Secondfire events appear here.",
+      "translation": "Il calendario esterno è collegato. Qui vedi solo gli impegni di Secondfire."
+    },
+    "4rXeHw": {
+      "message": "Until {end}",
+      "context": "ends between one and two in the morning",
+      "translation": "Fino all’{end}"
+    },
+    "NaeLn8": {
+      "message": "Until {end}",
+      "translation": "Fino alle {end}"
+    },
+    "ip2bxb": {
+      "message": "{count} all day",
+      "context": "all-day appointments",
+      "translation": "{count} tutto il giorno"
+    },
+    "fNoer4": {
+      "message": "Scheduled meeting",
+      "context": "calendar booking",
+      "translation": "Riunione in programma"
+    },
+    "AkSCgY": {
+      "message": "Meeting",
+      "context": "calendar session",
+      "translation": "Riunione"
+    },
+    "bQ3wm8": {
+      "message": "Meeting on {platform}",
+      "translation": "Riunione su {platform}"
+    },
+    "a_ked2": {
+      "message": "{count} events",
+      "context": "short appointment group",
+      "translation": "{count} voci"
+    },
+    "9zsSpK": {
+      "message": "{day} at {end}",
+      "context": "appointment ending between one and two in the morning",
+      "translation": "{day} all’{end}"
+    },
+    "NBcgZ-": {
+      "message": "{day} at {end}",
+      "context": "appointment ending on a later day",
+      "translation": "{day} alle {end}"
+    },
+    "SIgrUh": {
+      "message": "Until {end}",
+      "context": "appointment ending on a later day",
+      "translation": "Fino a {end}"
     }
   },
   "ja": {
