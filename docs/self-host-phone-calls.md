@@ -45,7 +45,9 @@ Secondfire buys each user a US number of their own when their first call is appr
 <!-- SECONDFIRE: phone-line-once -->
 ### When a purchase is interrupted
 
-Secondfire writes a purchase down before it asks Twilio, and buys nothing else for that user until it knows what became of it. It names each number `Secondfire` followed by a random id, so after a stop or a lost answer it can ask Twilio which numbers the account has. A number it finds becomes the user's line. If Twilio lists none ten minutes later, none was bought and the next call can buy one. If Twilio cannot be asked, or lists more than one, the call is refused with that reason, nothing is bought, and the worker looks again every two minutes for a week.
+Secondfire writes a purchase down before it asks Twilio, and buys nothing else for that user until it knows what became of it. It names each number `Secondfire` followed by a random id, so after a stop or a lost answer it can ask Twilio which numbers the account has. It reads every page of that list. A number it finds becomes the user's line. While Twilio lists none, lists more than one or cannot be asked, the call is refused with that reason and nothing is bought: a list can lag behind a purchase, so an empty one proves nothing. The worker looks again every two minutes for a day. Only a refusal from Twilio itself shows that no number was bought.
+
+After that day the user it was for sees **Phone number to check** in Space settings, on web, desktop and mobile, with the name to look for in the Twilio account. If the number is there, the next call uses it. If it is not, they confirm **It was not bought**. Secondfire asks Twilio once more, keeps their answer in the audit trail as `phone.purchase_declared_absent`, and the next call can buy a number. Nobody else sees or decides this. A server that stopped before it asked Twilio leaves the same question.
 
 - A number that was bought and that nobody can have, for example because its Space was deleted meanwhile, is given back. The next purchase for that user waits until Twilio has taken it back.
 - A number is given back only if Twilio's answer to that purchase carried its id and no user has it. One that only the name connects to a purchase is left alone and logged as `phone_line.number_without_an_owner`.
@@ -95,6 +97,10 @@ Open **Space settings → Blocked numbers** on web, desktop or mobile. The link 
 Enter the country code with + or 00. You can block a valid international number even when calls to that country are disabled. Formatting variants share one block. A caller request takes precedence over a manual entry and can hide it from other members. Each new block has its own version. Confirming an older window cannot remove a replacement block. The audit trail records the actor, Space, time and origin of successful blocks and removals without storing contact details.
 
 The migration adds a nullable call owner and a generated version. Leave both columns in place on rollback. The previous call service can still save blocks, which will lack attribution. Before unblocking, check whether the person agreed to receive calls again. Blocks apply at placement even for previously scheduled calls. They do not disconnect calls already in progress.
+
+### Numbers being checked
+
+A number whose owner may have asked not to be called again is held back until that has been checked. The same list shows it first, marked **Being checked**, one row for each number. Members see those from their own calls, owners and admins see all. If the check keeps failing the number stays held. Whoever may remove a block can block it for good or allow calls again, after reading the transcript. The decision covers the calls on the list at that moment: new words on a later call hold the number again. The audit trail keeps who decided, as `phone.blocked` or `phone.check_released`.
 
 ### Remove a number block from the command line
 

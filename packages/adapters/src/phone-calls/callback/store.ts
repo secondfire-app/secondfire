@@ -38,7 +38,7 @@ export async function blockedCall(
   if (found?.unchecked)
     return {
       error:
-        "This number cannot be called for now. What was said on a call with it may be a request not to be called again, and that has not been checked yet. Try again once that call is over, or later.",
+        "This number cannot be called for now. What was said on a call with it may be a request not to be called again, and that has not been checked yet. Try again once that call is over, or later. If it stays so, whoever manages the Space can decide under Blocked numbers in Space settings.",
     };
   return undefined;
 }
@@ -98,6 +98,32 @@ export type Change =
     }
   | { kind: "answer"; index: number; value: State["answers"][number] }
   | { kind: "claim" | "booked" | "withdrawn"; slot: Slot };
+
+/** The person at this number asked not to be called again. Takes the place of a manual block. */
+export async function blockForCaller(
+  prisma: PrismaClient,
+  tx: Prisma.TransactionClient,
+  call: { spaceId: string; userId: string; toNumber: string; toLabel: string },
+  actorId: string,
+) {
+  const { spaceId } = call;
+  const token = await destination(prisma, spaceId, call.toNumber);
+  const key = await contentEncryptionOf(prisma)!.ring.current(spaceId);
+  const details = encryptText(
+    key,
+    { table: "phone_callback_blocks", column: "details", owner: spaceId, rowId: token },
+    JSON.stringify({ number: call.toNumber, name: call.toLabel || null }),
+  );
+  const changed =
+    await tx.$executeRaw`INSERT INTO phone_callback_blocks("spaceId",destination,details,origin,"callUserId") VALUES (${spaceId},${token},${details},'caller',${call.userId}) ON CONFLICT ("spaceId",destination) DO UPDATE SET version=excluded.version,"callUserId"=excluded."callUserId",origin=excluded.origin,details=excluded.details,created_at=now() WHERE phone_callback_blocks.origin='manual'`;
+  if (changed)
+    await recordAuditEventInTransaction(tx, {
+      action: "phone.blocked",
+      actor: { type: "user", id: actorId },
+      spaceId,
+      metadata: { origin: "caller" },
+    });
+}
 
 /** `numbersChanged` runs once a number was blocked, or is free to be called again. */
 export function callbackStore(
@@ -160,27 +186,7 @@ export function callbackStore(
             delete state.unchecked;
             break;
           case "stop": {
-            const token = await destination(prisma, call.spaceId, call.toNumber);
-            const key = await contentEncryptionOf(prisma)!.ring.current(call.spaceId);
-            const details = encryptText(
-              key,
-              {
-                table: "phone_callback_blocks",
-                column: "details",
-                owner: call.spaceId,
-                rowId: token,
-              },
-              JSON.stringify({ number: call.toNumber, name: call.toLabel || null }),
-            );
-            const changed =
-              await tx.$executeRaw`INSERT INTO phone_callback_blocks("spaceId",destination,details,origin,"callUserId") VALUES (${call.spaceId},${token},${details},'caller',${call.userId}) ON CONFLICT ("spaceId",destination) DO UPDATE SET version=excluded.version,"callUserId"=excluded."callUserId",origin=excluded.origin,details=excluded.details,created_at=now() WHERE phone_callback_blocks.origin='manual'`;
-            if (changed)
-              await recordAuditEventInTransaction(tx, {
-                action: "phone.blocked",
-                actor: { type: "user", id: call.userId },
-                spaceId: call.spaceId,
-                metadata: { origin: "caller" },
-              });
+            await blockForCaller(prisma, tx, call, call.userId);
             state.optedOut = true;
             break;
           }

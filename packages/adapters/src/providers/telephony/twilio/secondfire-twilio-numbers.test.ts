@@ -38,6 +38,31 @@ describe("phone numbers at Twilio", () => {
     expect(error instanceof NoNumberBoughtError).toBe(nothing);
   });
 
+  const LIST = `/2010-04-01/Accounts/${ACCOUNT}/IncomingPhoneNumbers.json`;
+  const page = (friendly_name: string, next_page_uri: string | null) =>
+    [
+      200,
+      {
+        next_page_uri,
+        incoming_phone_numbers: [{ sid: NUMBER, phone_number: "+15550001111", friendly_name }],
+      },
+    ] as const;
+
+  it("reads every page of the account's numbers", async () => {
+    const next = `${LIST}?FriendlyName=attempt-1&PageSize=20&Page=1&PageToken=token`;
+    const { twilio, urls } = provider([page("attempt-10", next), page("attempt-1", null)]);
+    await expect(twilio.numbersNamed("attempt-1", signal)).resolves.toHaveLength(1);
+    expect(urls[1]).toBe(`https://api.twilio.com${next}`);
+  });
+
+  it.each([
+    ["one page cannot be read", [page("other", `${LIST}?Page=1`), [500, {}]]],
+    ["the pages go round in circles", [1, 2, 3].map(() => page("other", `${LIST}?Page=1`))],
+    ["the next page is somewhere else", [page("other", "https://example.com/list.json?Page=1")]],
+  ] as const)("does not take part of a list for all of it when %s", async (_name, replies) => {
+    await expect(provider(replies).twilio.numbersNamed("attempt-1", signal)).rejects.toThrow();
+  });
+
   it("lists only the numbers bought under one exact name", async () => {
     const owned = (friendly_name: string, phone_number: string) => ({
       sid: NUMBER,

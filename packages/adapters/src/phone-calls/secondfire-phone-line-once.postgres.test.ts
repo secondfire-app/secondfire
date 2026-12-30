@@ -12,7 +12,7 @@ import {
 } from "./phone-call.test-support.js";
 import { PHONE_CALL_LEASE_MS, phoneCallLeaseKey } from "./phone-call-recovery.js";
 import { userPhoneLine } from "./phone-lines.js";
-import { settlePhonePurchase } from "./secondfire-phone-line-once.js";
+import { phonePurchases, settlePhonePurchase } from "./secondfire-phone-line-once.js";
 
 describe.runIf(postgresOnly)("a user's phone line", () => {
   const db = phoneCallFixture();
@@ -68,6 +68,24 @@ describe.runIf(postgresOnly)("a user's phone line", () => {
 
   const VOICE_URL = "http://127.0.0.1/inbound";
   const MINUTE = 60_000;
+  const DAY = 24 * 60 * MINUTE;
+  const UNCLEAR = { error: expect.stringContaining("may already have been bought") };
+  type Deps = ReturnType<typeof purchases>["deps"];
+  /** The person looks in the account, as Settings asks them to, and says it is not there. */
+  async function absent(deps: Deps, run: { userId: string; spaceId: string }) {
+    const desk = phonePurchases(() => deps);
+    const shown = await desk.unsettled(run.userId);
+    return shown && desk.declareAbsent(run, shown.id);
+  }
+  /** The number is paid for, but the answer is lost and the account's list lags behind. */
+  function losesAnswer(telephony: TelephonyEmulator) {
+    const buy = telephony.buyNumber.bind(telephony);
+    vi.spyOn(telephony, "buyNumber").mockImplementationOnce(async (request) => {
+      await buy(request);
+      throw new Error("The answer was lost");
+    });
+    return vi.spyOn(telephony, "numbersNamed").mockResolvedValue([]);
+  }
   function purchases(maxNumbers = 100) {
     const jobs = fakeJobs();
     const telephony = new TelephonyEmulator();
@@ -163,6 +181,13 @@ describe.runIf(postgresOnly)("a user's phone line", () => {
         paid();
         await later(11 * MINUTE);
         await job();
+        // Only the person can tell that nothing was bought when the server stopped before asking.
+        if (telephony.numbers.size === 0 && (await open()).length) {
+          await expect(userPhoneLine(deps, run, VOICE_URL)).resolves.toEqual(UNCLEAR);
+          await later(DAY);
+          await job();
+          await expect(absent(deps, run)).resolves.toBe("closed");
+        }
         await expect(userPhoneLine(deps, run, VOICE_URL)).resolves.toHaveProperty("number");
         expect((await lines()).map(({ externalId }) => externalId)).toEqual([
           ...telephony.numbers.keys(),
@@ -211,6 +236,63 @@ describe.runIf(postgresOnly)("a user's phone line", () => {
       expect(await open()).toHaveLength(1);
     },
   );
+
+  it("is not bought again because the account does not list the first one yet", async () => {
+    const run = await db.seed();
+    const { deps, telephony, later, job, lines, open } = purchases();
+    const list = losesAnswer(telephony);
+    for (const minutes of [0, 11, 26 * 60]) {
+      await later(minutes * MINUTE);
+      await job();
+      await expect(userPhoneLine(deps, run, VOICE_URL)).resolves.toEqual(UNCLEAR);
+    }
+    expect(telephony.numbers.size).toBe(1);
+    list.mockRestore();
+    // It showed up after all, so their word is not needed.
+    await expect(absent(deps, run)).resolves.toBe("found");
+    expect((await lines()).map(({ externalId }) => externalId)).toEqual([
+      ...telephony.numbers.keys(),
+    ]);
+    expect(await open()).toEqual([]);
+  });
+
+  it("can be bought again once its own person says that the account does not have it", async () => {
+    const [run, other] = [await db.seed(), await db.seed()];
+    const { deps, jobs, telephony, later, open } = purchases();
+    const desk = phonePurchases(() => deps);
+    vi.spyOn(telephony, "buyNumber").mockRejectedValueOnce(new Error("lost"));
+    await userPhoneLine(deps, run, VOICE_URL);
+    const [{ id } = { id: "" }] = await open();
+    // As long as the job still looks there is nothing to decide.
+    expect(await desk.unsettled(run.userId)).toBeNull();
+    await expect(desk.declareAbsent(run, id)).resolves.toBe("unchanged");
+    await later(DAY);
+    expect(await desk.unsettled(run.userId)).toEqual({
+      id,
+      name: `Secondfire ${id}`,
+      date: expect.any(String),
+    });
+    expect(await desk.unsettled(other.userId)).toBeNull();
+    await expect(desk.declareAbsent(other, id)).resolves.toBe("unchanged");
+    const list = vi.spyOn(telephony, "numbersNamed").mockRejectedValueOnce(new Error("away"));
+    await expect(desk.declareAbsent(run, id)).resolves.toBe("unavailable");
+    list.mockRestore();
+    expect(await open()).toHaveLength(1);
+    await expect(desk.declareAbsent(run, id)).resolves.toBe("closed");
+    expect(jobs.cancelIn).toHaveBeenCalledWith(expect.anything(), `phone_line.purchase:${id}`);
+    const kept = await db.fixture(() =>
+      db.prisma.auditEvent.findMany({
+        where: { spaceId: run.spaceId, action: "phone.purchase_declared_absent" },
+      }),
+    );
+    expect(kept).toEqual([
+      expect.objectContaining({
+        actorId: run.userId,
+        metadata: { purchase: `Secondfire ${id}` },
+      }),
+    ]);
+    await expect(userPhoneLine(deps, run, VOICE_URL)).resolves.toHaveProperty("number");
+  });
 
   it("is bought on the next call when the provider certainly sold none", async () => {
     const run = await db.seed();
@@ -285,6 +367,41 @@ describe.runIf(postgresOnly)("a user's phone line", () => {
     const results = await Promise.all([one, two].map((run) => userPhoneLine(deps, run, VOICE_URL)));
     expect(results.filter((result) => "number" in result)).toHaveLength(1);
     expect(telephony.numbers.size).toBe(1);
+  });
+
+  it("counts a purchase that becomes a line meanwhile only once toward the limit", async () => {
+    const [one, two] = [await db.seed(), await db.seed()];
+    const market = purchases(2);
+    const { deps, telephony, job } = market;
+    losesAnswer(telephony).mockResolvedValueOnce([]);
+    await userPhoneLine(deps, one, VOICE_URL);
+    vi.mocked(telephony.numbersNamed).mockRestore();
+    let counted = false;
+    /** The first person's purchase settles right after the second one's was counted. */
+    const watched = <T extends object>(target: T): T =>
+      new Proxy(target, {
+        get(from, name) {
+          const value = Reflect.get(from, name) as (...args: unknown[]) => Promise<unknown>;
+          if (name === "$transaction")
+            return (work: (tx: object) => unknown, options: unknown) =>
+              value.call(from, (tx: object) => work(watched(tx)), options);
+          if (name !== "$queryRaw") return typeof value === "function" ? value.bind(from) : value;
+          return async (sql: TemplateStringsArray, ...values: unknown[]) => {
+            const rows = await value.call(from, sql, ...values);
+            if (!counted && sql.join("").includes("count(*)")) {
+              counted = true;
+              await job();
+            }
+            return rows;
+          };
+        },
+      });
+    const prisma = watched(deps.prisma);
+    await expect(userPhoneLine({ ...deps, prisma }, two, VOICE_URL)).resolves.toHaveProperty(
+      "number",
+    );
+    expect(counted).toBe(true);
+    expect(telephony.numbers.size).toBe(2);
   });
 
   it("reports the answers given in words next to the numbers", async () => {

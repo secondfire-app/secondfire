@@ -7,6 +7,8 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import { PHONE_CALL_INPUT, phoneCallFixture, postgresOnly } from "../phone-call.test-support.js";
 import { PHONE_CALL_LEASE_MS, phoneCallLeaseKey } from "../phone-call-recovery.js";
 import type { PhoneCallService, PlaceCallRun } from "../phone-call-service.js";
+import { blockedNumbers, changeBlock, showPhoneBlocks } from "./blocked-numbers.js";
+import { callbackOutcome } from "./plan.js";
 import type { Reviewer } from "./review.js";
 import { openCallback } from "./session.js";
 import { blockedCall, callbackStore } from "./store.js";
@@ -177,6 +179,82 @@ describe.runIf(postgresOnly)("a number whose owner may have said not to call aga
       await settled();
       expect(told).toEqual([WAITS, outcome]);
     }
+  });
+
+  /** Someone who may remove a block in the Space, or only one of its members. */
+  const member = (spaceId: string, role: "owner" | "member") =>
+    db.seed().then(({ userId }) => join(spaceId, userId, role));
+  const join = (spaceId: string, userId: string, role: string) =>
+    db.fixture(async () => {
+      const { organizationId } = await db.prisma.space.findUniqueOrThrow({
+        where: { id: spaceId },
+      });
+      const createdAt = new Date();
+      const ids = { id: randomUUID(), userId, organizationId, createdAt };
+      await db.prisma.member.create({ data: { ...ids, role: "member" } });
+      await db.prisma.spaceMember.create({ data: { ...ids, spaceId, role } });
+      return { spaceId, userId };
+    });
+  const list = (actor: { spaceId: string; userId: string }) =>
+    db.fixture(() => blockedNumbers(db.prisma, actor)).then((found) => found!.checks!);
+
+  it("waits in the list of blocks for as long as the check fails, for those who may see it", async () => {
+    const run = await db.seed();
+    const { calls } = service(...Array.from({ length: 10 }, () => new Error("away")));
+    const [owner, peer] = [await member(run.spaceId, "owner"), await member(run.spaceId, "member")];
+    await join(run.spaceId, run.userId, "member");
+    expect(await list(owner)).toEqual([]);
+    // Both calls are placed before either brings any words. The number is one row all the same.
+    const both = [await answered(calls, run), await answered(calls, run)];
+    for (const call of both) {
+      await carried(calls, call, said("Boh"));
+      await over(calls, call);
+    }
+    for (let i = 0; i < 5; i++) await expect(db.place(calls, run)).resolves.toEqual(WAITS);
+    const row = {
+      number: PHONE_CALL_INPUT.to,
+      name: PHONE_CALL_INPUT.name,
+      display: "+1 415 555 0100",
+      version: expect.any(String),
+      date: expect.any(String),
+    };
+    expect(await list(owner)).toEqual([row]);
+    expect(await list(run)).toEqual([row]);
+    expect(await list(peer)).toEqual([]);
+    await expect(db.fixture(() => showPhoneBlocks(db.prisma, owner, false))).resolves.toBe(true);
+  });
+
+  it.each([
+    ["confirm", BLOCKED, "phone.blocked"],
+    ["release", CALLED, "phone.check_released"],
+  ] as const)("is settled by whoever may remove a block: %s", async (action, then, kept) => {
+    const run = await db.seed();
+    const { calls } = service("", "", "", "");
+    const [owner, peer] = [await member(run.spaceId, "owner"), await member(run.spaceId, "member")];
+    const call = await answered(calls, run);
+    await carried(calls, call, said("Boh"), async () => "");
+    await over(calls, call);
+    const decide = (actor: typeof owner, version: string) =>
+      db.fixture(() =>
+        changeBlock(db.prisma, actor, { action, number: PHONE_CALL_INPUT.to, version }),
+      );
+    const { version } = (await list(owner))[0]!;
+    await expect(decide(peer, version)).rejects.toThrow();
+    // What they saw is out of date: another call has brought new words.
+    await expect(decide(owner, randomUUID())).resolves.toBe("unchanged");
+    await expect(db.place(calls, run)).resolves.toEqual(WAITS);
+    await expect(decide(owner, version)).resolves.toBe("changed");
+    await expect(decide(owner, version)).resolves.toBe("unchanged");
+    expect(await list(owner)).toEqual([]);
+    await expect(db.place(calls, run)).resolves.toEqual(then);
+    const audit = await db.fixture(() =>
+      db.prisma.auditEvent.findMany({ where: { spaceId: run.spaceId, action: kept } }),
+    );
+    expect(audit).toEqual([expect.objectContaining({ actorId: owner.userId })]);
+    const { facts } = await db.fixture(() =>
+      db.prisma.phoneCall.findUniqueOrThrow({ where: { id: call.id }, select: { facts: true } }),
+    );
+    expect(callbackOutcome(facts) ?? "").not.toContain("couldn't check");
   });
 
   it("is looked at once more right before it is dialed", async () => {

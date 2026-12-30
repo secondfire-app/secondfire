@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { BlockChange } from "@secondfire/i18n/blocked-numbers";
-import { blockCopy, visibleBlocks } from "@secondfire/i18n/blocked-numbers";
+import type { BlockChange, BlockRow } from "@secondfire/i18n/blocked-numbers";
+import { blockCopy, blockRows, changesFor, visibleBlocks } from "@secondfire/i18n/blocked-numbers";
 import { useQuery } from "@tanstack/react-query";
 import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -52,18 +52,26 @@ function Page({ spaceId }: { spaceId: string }) {
     },
     onFailed: () => Alert.alert(c.title, c.failed),
   });
-  function confirm(input: BlockChange) {
-    const action = input.action === "add" ? c.block : c.remove;
-    Alert.alert(
-      `${action} ${input.action === "remove" ? (data?.rows.find((row) => row.version === input.version)?.display ?? input.number) : input.number}?`,
-      c.confirmation(input),
-      [
-        { text: c.cancel, style: "cancel" },
-        { text: action, style: "destructive", onPress: () => change.run(input) },
-      ],
-    );
+  function confirm(input: BlockChange, display: string) {
+    const action = c.actionLabel(input);
+    Alert.alert(`${action} ${display}?`, c.confirmation(input), [
+      { text: c.cancel, style: "cancel" },
+      { text: action, style: "destructive", onPress: () => change.run(input) },
+    ]);
   }
-  const { items, searchable } = visibleBlocks(data?.rows ?? [], query);
+  function decide(row: BlockRow) {
+    const [first, ...others] = changesFor(row);
+    if (!others.length) return confirm(first!, row.display);
+    Alert.alert(row.display, c.reread, [
+      { text: c.cancel, style: "cancel" },
+      ...changesFor(row).map((input) => ({
+        text: c.actionLabel(input),
+        onPress: () => confirm(input, row.display),
+      })),
+    ]);
+  }
+  const rows = data ? blockRows(data) : [];
+  const { items, searchable } = visibleBlocks(rows, query);
   return (
     <SettingsScreen
       contentContainerStyle={{ padding: 20, gap: 20 }}
@@ -114,7 +122,10 @@ function Page({ spaceId }: { spaceId: string }) {
                   title={c.block}
                   disabled={!number.trim() || change.pending}
                   onPress={() =>
-                    confirm({ action: "add", name: name.trim() || null, number: number.trim() })
+                    confirm(
+                      { action: "add", name: name.trim() || null, number: number.trim() },
+                      number.trim(),
+                    )
                   }
                 />
               </SettingsGroup>
@@ -136,24 +147,17 @@ function Page({ spaceId }: { spaceId: string }) {
                           variant="text"
                           size="compact"
                           fill={false}
-                          accessibilityLabel={`${c.remove} ${row.display}`}
-                          label={c.remove}
+                          accessibilityLabel={`${row.origin === "check" ? c.decide : c.remove} ${row.display}`}
+                          label={row.origin === "check" ? c.decide : c.remove}
                           disabled={change.pending}
-                          onPress={() =>
-                            confirm({
-                              action: "remove",
-                              number: row.number,
-                              origin: row.origin,
-                              version: row.version,
-                            })
-                          }
+                          onPress={() => decide(row)}
                         />
                       ) : undefined
                     }
                   />
                 ))
               ) : (
-                <SettingsRow title={data.rows.length ? c.none : c.empty} />
+                <SettingsRow title={rows.length ? c.none : c.empty} />
               )}
             </SettingsGroup>
           </>

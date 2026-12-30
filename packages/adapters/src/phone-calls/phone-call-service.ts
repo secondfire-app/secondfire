@@ -75,7 +75,7 @@ import {
 } from "./phone-call-recovery.js";
 import type { PlaceCallInput } from "./phone-call-request.js";
 import { createCallWake } from "./phone-call-wakes.js";
-import { purchaseSettler, userPhoneLine } from "./phone-lines.js"; // SECONDFIRE: phone-line-once
+import { phonePurchases, userPhoneLine } from "./phone-lines.js"; // SECONDFIRE: phone-line-once
 import { phoneDestination } from "./secondfire-destinations.js"; // SECONDFIRE: phone-destinations
 import { checkPhoneModel } from "./secondfire-phone-model.js"; // SECONDFIRE: phone-model
 
@@ -180,7 +180,7 @@ export class PhoneCallService {
   }
 
   checkBlocked = (spaceId: string, to: string) => refusedCall(this.deps, spaceId, to); // SECONDFIRE: phone-callbacks
-  settlePurchase = purchaseSettler(() => this.deps); // SECONDFIRE: phone-line-once
+  purchases = phonePurchases(() => this.deps); // SECONDFIRE: phone-line-once
 
   /** Whether the user still needs a number bought before their first call. */
   async needsLine(userId: string): Promise<boolean> {

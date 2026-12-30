@@ -2,7 +2,7 @@ import { runAsSystem } from "@secondfire/db";
 import type { PhoneCallServiceDeps, PlaceCallRun } from "./phone-call-service.js";
 import { buyPhoneLineOnce } from "./secondfire-phone-line-once.js"; // SECONDFIRE: phone-line-once
 
-export { purchaseSettler } from "./secondfire-phone-line-once.js"; // SECONDFIRE: phone-line-once
+export { phonePurchases } from "./secondfire-phone-line-once.js"; // SECONDFIRE: phone-line-once
 
 /** The user's line, bought on their first call. */
 export async function userPhoneLine(

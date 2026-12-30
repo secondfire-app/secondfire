@@ -27,7 +27,7 @@
     "packages/auth/src/index.ts": 178,
     "packages/core/src/node/desktop-runtime.ts": 101,
     "packages/db/src/threads/events.ts": 23,
-    "packages/secondfire/src/web-alias-access.ts": 428
+    "packages/secondfire/src/web-alias-access.ts": 427
   },
   "shared-file-lines": {
     "apps/api/src/app.ts": 43,

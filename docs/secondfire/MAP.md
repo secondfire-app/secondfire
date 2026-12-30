@@ -3801,9 +3801,10 @@ A person never has two paid numbers because of us. A purchase is on record befor
 
 - A new table, because no existing record fits: `phone_lines` needs the number before it is known, and an earlier release would call from it. It has no foreign keys, because a number stays paid for after its person or Space is gone.
 - One lease per person and provider covers the purchase and its settlement. No transaction stays open while the provider works.
-- The provider says when it certainly sold nothing (`NoNumberBoughtError`). Every other failure leaves the purchase open. An empty list is believed after ten minutes, when no request can still be under way.
+- The provider says when it certainly sold nothing (`NoNumberBoughtError`). Every other failure leaves the purchase open. The account's list is read to its last page, and one without the number proves nothing, because it can lag behind.
+- After a day the job stops. The person it was for then sees in Space settings what to look for, and can say that it was not bought. The account is asked once more first, and their word goes to the audit trail. That is whoever may buy the number: each user, for themselves.
 - Only an id the provider gave in its answer to the purchase is ever given back, and only when no line has it. A name can be copied, so a number found by name can become a line but is never released.
-- The place under the deployment's limit is taken with the purchase, under one short lock for the provider.
+- The place under the deployment's limit is taken with the purchase, under one short lock for the provider. Lines and open purchases are counted in one read.
 - The job is written with the purchase and ends with it. It is not optional.
 
 **Test.** `pnpm exec vitest run packages/adapters/src/phone-calls/secondfire-phone-line-once.postgres.test.ts` with the [disposable database](LOCAL-DATABASE.md) and `VERIFY_DATABASE=1`. It stops a server before, inside and after each step of a purchase, one at a time.
@@ -3811,6 +3812,8 @@ A person never has two paid numbers because of us. A purchase is on record befor
 ### Secondfire files
 
 - `packages/adapters/src/phone-calls/secondfire-phone-line-once.ts` and `packages/adapters/src/phone-calls/secondfire-phone-line-once.postgres.test.ts` — The purchase, its settlement, the return and their tests. The tests also follow an answer given in words to the report of a requested callback.
+- `packages/adapters/src/providers/telephony/twilio/secondfire-twilio-numbers.ts` and `packages/adapters/src/providers/telephony/twilio/secondfire-twilio-numbers.test.ts` — Every page of the numbers in a Twilio account.
+- `apps/web/src/pages/settings/phone/SecondfireNumberPurchase.tsx` and `apps/mobile/components/settings/secondfire-number-purchase.tsx` — What to look for in the account, above the link to the [blocked numbers](#phone-callbacks--requested-callbacks), whose contract, route and copy they share.
 - `packages/adapter-kit/src/jobs/secondfire-phone-lines.ts` — The job behind a purchase and the certain refusal.
 - `packages/db/prisma/migrations/20270330000000_secondfire_phone_safety/migration.sql` — Open purchases, and the checks of [requested callbacks](#phone-callbacks--requested-callbacks).
 
@@ -3851,7 +3854,8 @@ The server setting `SECONDFIRE_PHONE_CALLBACKS=1` enables per-call plans. Stop c
 - `packages/adapters/src/phone-calls/callback/callback.prompt.ts` and `packages/adapters/src/phone-calls/callback/callback.tool-definition.ts` describe the optional plan and limited voice actions. Only an entire line written by the owner in the current run is eligible for a follow-up promise.
 - `packages/adapters/src/phone-calls/callback/clock.test.ts` checks five-minute slots and spoken time variations.
 - `packages/adapters/src/voice/secondfire-held-reply.ts` and `packages/adapters/src/voice/secondfire-held-reply.test.ts` serialize the booking result from the waiting request onwards and release it on completion, error or a missing acknowledgement after five seconds. Keep the request ID across unsolicited response starts. A busy reply waits for completion unless the service declined a speculative retry. An untagged error allows one retry after 600 ms without a response start. Reconfirmation tracks each speech fragment by ID and start time.
-- `packages/adapters/src/phone-calls/callback/suspension.ts` and `packages/adapters/src/phone-calls/callback/suspension.postgres.test.ts` keep a number from being called while something the other side said waits for its check, for every voice engine. The table `phone_callback_checks` gets a row in the transaction that records the words. It holds the call, the Space and the keyed number, never the words. The check at the end removes it, and the next attempt to call runs a check that is still missing. No phrase is matched: any words count until the check has read them. Holding a number back, blocking it and freeing it each send the Space the existing `phoneBlocks` signal once saved, also after the call.
+- `packages/adapters/src/phone-calls/callback/suspension.ts` and `packages/adapters/src/phone-calls/callback/suspension.postgres.test.ts` keep a number from being called while something the other side said waits for its check, for every voice engine. The table `phone_callback_checks` gets a row in the transaction that records the words. It holds the call, the Space and the keyed number, never the words. The check at the end removes it, and the next attempt to call runs a check that is still missing. No phrase is matched: any words count until the check has read them. A check that keeps failing never frees the number by itself. Holding a number back, blocking it and freeing it each send the Space the existing `phoneBlocks` signal once saved, also after the call.
+- `packages/adapters/src/phone-calls/callback/open-checks.ts` puts those numbers in the list of blocks, one row each, and lets whoever may remove a block confirm or release them. The decision names the latest call they saw, so words from a later one need a new decision.
 - `packages/adapters/src/phone-calls/callback/session.test.ts` exercises simulated sessions and account isolation. `packages/adapters/src/phone-calls/callback/secondfire-callback.postgres.test.ts` covers encrypted state, overlapping claims and suppression using the phone emulator.
 
 ### Upstream hooks

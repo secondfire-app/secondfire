@@ -7,7 +7,13 @@ import {
 } from "@secondfire/adapter-kit";
 import { retry } from "@secondfire/core";
 import type { HeldLease, Prisma } from "@secondfire/db";
-import { assertLeaseHeld, LeaseHeldError, runAsSystem, withLease } from "@secondfire/db";
+import {
+  assertLeaseHeld,
+  LeaseHeldError,
+  recordAuditEventInTransaction,
+  runAsSystem,
+  withLease,
+} from "@secondfire/db";
 import { bestEffort, getLogger } from "@secondfire/logging";
 import { advisoryLock } from "../locks/advisory-lock.js";
 import type { PhoneCallServiceDeps, PlaceCallRun } from "./phone-call-service.js";
@@ -16,19 +22,18 @@ const PROVIDER_MS = 30_000;
 const LEASE_MS = 30_000;
 /** Another call's purchase may be waited for. */
 const TURN_MS = 3 * PROVIDER_MS;
-/** Longer than any request can still be under way at the provider. */
-const SETTLED_MS = 10 * 60_000;
 const NEXT_LOOK_MS = 2 * 60_000;
-/** A purchase that nobody could settle for this long needs a person. */
-const GIVE_UP_MS = 7 * 24 * 60 * 60_000;
+/** A purchase that nobody could settle for this long needs its person to look in the account. */
+const GIVE_UP_MS = 24 * 60 * 60_000;
 
 const NOT_BOUGHT = { error: "A phone number could not be set up. Try again later." };
 const UNCLEAR = {
   error:
-    "A phone number may already have been bought and the provider has not confirmed it yet. No other number is bought meanwhile. Try again in a few minutes. If it happens again, tell whoever runs the server.",
+    "A phone number may already have been bought and the provider has not confirmed it yet. No other number is bought meanwhile. Try again in a few minutes. If it is still so after a day, Space settings show what to check.",
 };
 
 type Deps = Pick<PhoneCallServiceDeps, "prisma" | "telephony" | "providerId" | "limits" | "jobs">;
+type Buyer = Pick<PlaceCallRun, "spaceId" | "userId">;
 type Line = { id: string; number: string };
 type Bought = { externalId: string; number: string };
 /** One purchase, on record from before the provider is asked until it is known what became of it. */
@@ -48,11 +53,12 @@ const nameOf = ({ id }: Pick<Attempt, "id">) => `Secondfire ${id}`;
 /**
  * Buys the user's line, and never a second one. The attempt is on record before the provider is
  * asked. While one is open nothing else is bought: the provider is asked what became of it, and
- * the number it names is recorded or given back. Whoever waited finds the line on record.
+ * the number it names is recorded or given back. A list without the number proves nothing, since
+ * it can lag behind. Whoever waited finds the line on record.
  */
 export async function buyPhoneLineOnce(
   deps: Deps,
-  { spaceId, userId }: Pick<PlaceCallRun, "spaceId" | "userId">,
+  { spaceId, userId }: Buyer,
   voiceUrl: string,
 ): Promise<Line | { error: string }> {
   return retry(
@@ -65,7 +71,7 @@ export async function buyPhoneLineOnce(
           if (begun.fresh) return purchase(deps, attempt, voiceUrl, lease);
           // The number goes to the Space that calls now. The one it was bought for may be gone.
           const settled = await settle(deps, { ...attempt, spaceId }, lease);
-          if (settled === "unclear") return UNCLEAR;
+          if (isOpen(settled)) return UNCLEAR;
           if (settled !== "nothing") return settled;
         }
       }),
@@ -79,9 +85,12 @@ export async function buyPhoneLineOnce(
 
 type OpenPurchase = { provider: string; attemptId: string };
 
-/** What the phone call service runs for a purchase job. */
-export const purchaseSettler = (deps: () => Deps) => (open: OpenPurchase) =>
-  settlePhonePurchase(deps(), open);
+/** What the phone call service offers around purchases that did not end at once. */
+export const phonePurchases = (deps: () => Deps) => ({
+  settle: (open: OpenPurchase) => settlePhonePurchase(deps(), open),
+  unsettled: (userId: string) => unsettledPurchase(deps(), userId),
+  declareAbsent: (actor: Buyer, id: string) => declareAbsent(deps(), actor, id),
+});
 
 /** The job behind every attempt: a stopped server or a lost answer still ends in one line or none. */
 export async function settlePhonePurchase(deps: Deps, { provider, attemptId }: OpenPurchase) {
@@ -96,12 +105,65 @@ export async function settlePhonePurchase(deps: Deps, { provider, attemptId }: O
       const attempt = await runAsSystem("read a phone number purchase", () =>
         readAttempt(deps, { id: attemptId }),
       );
-      if (!attempt || (await settle(deps, attempt, lease)) !== "unclear") return;
-      if (Date.now() - attempt.startedAt.getTime() < GIVE_UP_MS) throw later;
+      if (!attempt || !isOpen(await settle(deps, attempt, lease))) return;
+      if (!isOld(attempt)) throw later;
       getLogger().error("phone_line.purchase_needs_a_person", { name: nameOf(attempt) });
     });
   } catch (error) {
     throw error instanceof LeaseHeldError ? later : error;
+  }
+}
+
+const isOld = ({ startedAt }: Attempt) => Date.now() - startedAt.getTime() >= GIVE_UP_MS;
+
+/** An attempt its person has to look into: nobody could tell for a day whether it was paid for. */
+const needsPerson = (attempt: Attempt | undefined): attempt is Attempt =>
+  !!attempt && !attempt.bought && isOld(attempt);
+
+/** What the user can look for in the phone account. */
+async function unsettledPurchase(deps: Deps, userId: string) {
+  const attempt = await runAsSystem("find a phone number purchase to look into", () =>
+    readAttempt(deps, { userId }),
+  );
+  if (!needsPerson(attempt)) return null;
+  return { id: attempt.id, name: nameOf(attempt), date: attempt.startedAt.toISOString() };
+}
+
+/**
+ * Whoever the number was for says that the account does not have it, so another can be bought. The
+ * account is asked once more, and their word is kept.
+ */
+async function declareAbsent(
+  deps: Deps,
+  { spaceId, userId }: Buyer,
+  id: string,
+): Promise<"closed" | "found" | "unavailable" | "unchanged"> {
+  try {
+    return await whileAlone(deps, userId, async (lease) => {
+      const attempt = await runAsSystem("read a phone number purchase to close", () =>
+        readAttempt(deps, { userId }),
+      );
+      if (!needsPerson(attempt) || attempt.id !== id) return "unchanged";
+      const settled = await settle(deps, { ...attempt, spaceId }, lease);
+      if (typeof settled === "object") return "found";
+      if (settled !== "unlisted") return "unavailable";
+      await runAsSystem("close a phone number purchase on its person's word", () =>
+        deps.prisma.$transaction(async (tx) => {
+          await assertLeaseHeld(tx, lease);
+          await forgetIn(tx, deps.jobs, id);
+          await recordAuditEventInTransaction(tx, {
+            action: "phone.purchase_declared_absent",
+            actor: { type: "user", id: userId },
+            spaceId,
+            metadata: { purchase: nameOf(attempt) },
+          });
+        }),
+      );
+      return "closed";
+    });
+  } catch (error) {
+    if (error instanceof LeaseHeldError) return "unavailable";
+    throw error;
   }
 }
 
@@ -173,9 +235,11 @@ function begin(
       if (line) return line;
       const open = await readAttempt({ prisma: tx, providerId: provider }, { userId });
       if (open) return { attempt: open, fresh: false };
-      const [{ count: buying } = { count: 0 }] = await tx.$queryRaw<{ count: number }[]>`
-        SELECT count(*)::int AS count FROM phone_line_purchases WHERE provider=${provider}`;
-      if ((await tx.phoneLine.count({ where: { provider } })) + buying >= limits.maxNumbers)
+      // In one read: a purchase that becomes a line between two would count twice.
+      const [{ count: taken } = { count: 0 }] = await tx.$queryRaw<{ count: number }[]>`
+        SELECT ((SELECT count(*) FROM phone_lines WHERE provider=${provider})
+          + (SELECT count(*) FROM phone_line_purchases WHERE provider=${provider}))::int AS count`;
+      if (taken >= limits.maxNumbers)
         return { error: "This deployment has no phone numbers left to give out." };
       const attempt = {
         id: randomUUID(),
@@ -214,7 +278,7 @@ async function purchase(deps: Deps, attempt: Attempt, voiceUrl: string, lease: H
   }
   if (attempt.bought) await remember(deps, attempt.id, attempt.bought);
   const settled = await settle(deps, attempt, lease);
-  if (settled === "unclear") return UNCLEAR;
+  if (isOpen(settled)) return UNCLEAR;
   if (settled !== "nothing") return settled;
   // A server of an earlier release may have given them a line meanwhile.
   return (await lineOf(deps.prisma, deps.providerId, attempt.userId)) ?? NOT_BOUGHT;
@@ -234,20 +298,17 @@ function remember({ prisma }: Deps, id: string, { externalId, number }: Bought) 
   );
 }
 
-/** Makes the number a line or gives it back. `nothing` was bought, or it cannot be told yet. */
-async function settle(
-  deps: Deps,
-  attempt: Attempt,
-  lease: HeldLease,
-): Promise<Line | "nothing" | "unclear"> {
+type Settled = Line | "nothing" | "unlisted" | "unclear";
+const isOpen = (settled: Settled) => settled === "unlisted" || settled === "unclear";
+
+/**
+ * Makes the number a line or gives it back. `nothing` is left of it, the account does not list it
+ * so far, or it cannot be told.
+ */
+async function settle(deps: Deps, attempt: Attempt, lease: HeldLease): Promise<Settled> {
   if (attempt.givingBack) return giveBack(deps, attempt, lease);
   const bought = attempt.bought ?? (await look(deps, attempt));
-  if (!bought) {
-    if (Date.now() - attempt.startedAt.getTime() < SETTLED_MS) return "unclear";
-    await forget(deps, attempt);
-    return "nothing";
-  }
-  if (bought === "unclear") return bought;
+  if (typeof bought === "string") return bought;
   const line = await record(deps, attempt, bought, lease);
   if (line) return line;
   // A name can be copied. Only a number the provider gave us in its answer is certainly ours.
@@ -259,10 +320,10 @@ async function settle(
 async function look(
   { telephony }: Deps,
   attempt: Attempt,
-): Promise<Bought | "unclear" | undefined> {
+): Promise<Bought | "unlisted" | "unclear"> {
   try {
     const found = await telephony.numbersNamed(nameOf(attempt), AbortSignal.timeout(PROVIDER_MS));
-    if (found.length < 2) return found[0];
+    if (found.length < 2) return found[0] ?? "unlisted";
     getLogger().error("phone_line.numbers_with_one_name", { name: nameOf(attempt) });
   } catch (error) {
     getLogger().error("phone_line.purchase_unknown", { name: nameOf(attempt), error });

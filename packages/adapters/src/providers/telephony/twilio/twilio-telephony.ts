@@ -13,6 +13,7 @@ import {
   statusCallbackObservation,
   twilioMediaCodec,
 } from "../../../phone-calls/twilio-wire-format.js";
+import { numbersOnEveryPage } from "./secondfire-twilio-numbers.js"; // SECONDFIRE: phone-line-once
 
 const TIMEOUT_MS = 15_000;
 const MAX_RESPONSE_BYTES = 256 * 1024;
@@ -29,6 +30,7 @@ const callResource = z.object({
 const numberResource = z.object({ sid: z.string().regex(NUMBER_SID), phone_number: z.string() });
 // SECONDFIRE: phone-line-once
 const ownedNumbers = z.object({
+  next_page_uri: z.string().nullish(),
   incoming_phone_numbers: z.array(numberResource.extend({ friendly_name: z.string().nullish() })),
 });
 const availableNumbers = z.object({
@@ -91,16 +93,10 @@ export class TwilioTelephonyProvider implements TelephonyProvider {
 
   // SECONDFIRE: phone-line-once
   async numbersNamed(name: string, signal: AbortSignal) {
-    const query = new URLSearchParams({ FriendlyName: name, PageSize: "20" });
-    const { incoming_phone_numbers: owned } = await this.read(
-      await this.call(`IncomingPhoneNumbers.json?${query}`, signal),
-      ownedNumbers,
-      signal,
+    const first = `IncomingPhoneNumbers.json?${new URLSearchParams({ FriendlyName: name, PageSize: "20" })}`;
+    return numbersOnEveryPage(name, first, async (page) =>
+      this.read(await this.call(page, signal), ownedNumbers, signal),
     );
-    // SECONDFIRE: phone-line-once
-    return owned
-      .filter((number) => number.friendly_name === name)
-      .map((number) => ({ externalId: number.sid, number: number.phone_number }));
   }
 
   async releaseNumber(externalId: string, signal: AbortSignal) {

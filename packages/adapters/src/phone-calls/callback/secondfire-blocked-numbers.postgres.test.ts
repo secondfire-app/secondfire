@@ -47,7 +47,9 @@ describe.runIf(postgresOnly)("Space phone blocks", () => {
       expect(await blockedNumbers(db.prisma, { spaceId, userId: other.userId })).toBeNull();
       if (role === "member" || role === "guest") {
         expect(await blockedNumbers(db.prisma, actor)).toEqual(
-          role === "guest" ? null : { manage: false, spaceName: "Call tests", rows: [] },
+          role === "guest"
+            ? null
+            : { manage: false, spaceName: "Call tests", rows: [], checks: [] },
         );
         for (const input of [add, remove])
           await expect(changeBlock(db.prisma, actor, input)).rejects.toThrow();

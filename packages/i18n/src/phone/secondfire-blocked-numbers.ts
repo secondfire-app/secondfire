@@ -26,6 +26,17 @@ const en = {
   retry: "Try again",
   unchanged: "The list has already changed. Check it again.",
   loading: "Loading…",
+  check: "Being checked: they may have asked not to be called again",
+  decide: "Decide",
+  release: "Allow calls",
+  reread: "Read the transcript of the call before you decide.",
+  purchase: "Phone number to check",
+  look: (name: string, date: string) =>
+    `On ${date}, buying a number for your calls got no clear answer. In the phone service account, look for a number named “${name}”. If it is there, do nothing: your next call will use it. If it is not, say so here and another can be bought.`,
+  absent: "It was not bought",
+  twice: "If the number is there after all, you may pay for two. Your answer is kept on record.",
+  found: "The number is there. Your calls will use it.",
+  unavailable: "The account gave no clear answer. Try again later.",
 };
 const it: typeof en = {
   title: "Numeri bloccati",
@@ -52,26 +63,63 @@ const it: typeof en = {
   retry: "Riprova",
   unchanged: "L’elenco è già cambiato. Controllalo di nuovo.",
   loading: "Caricamento…",
+  check: "In verifica: potrebbe aver chiesto di non essere richiamato",
+  decide: "Decidi",
+  release: "Libera",
+  reread: "Prima di decidere rileggi la trascrizione della chiamata.",
+  purchase: "Numero di telefono da controllare",
+  look: (name: string, date: string) =>
+    `Il ${date} l’acquisto di un numero per le tue telefonate non ha avuto una risposta chiara. Nell’account del servizio telefonico cerca un numero di nome «${name}». Se c’è, non fare nulla: lo userà la prossima telefonata. Se non c’è, dillo qui e se ne potrà comprare un altro.`,
+  absent: "Non risulta acquistato",
+  twice: "Se invece il numero c’è, potresti pagarne due. La tua risposta resta registrata.",
+  found: "Il numero c’è. Lo useranno le tue telefonate.",
+  unavailable: "L’account non dà una risposta chiara. Riprova più tardi.",
 };
+export type BlockRow = Omit<Blocks["rows"][number], "origin"> & {
+  origin: Blocks["rows"][number]["origin"] | "check";
+};
+/** The numbers somebody has to decide about come first. */
+export const blockRows = ({ rows, checks = [] }: Pick<Blocks, "rows" | "checks">): BlockRow[] => [
+  ...checks.map((row) => ({ ...row, origin: "check" as const })),
+  ...rows,
+];
+/** What whoever manages the Space can do about a number in the list. */
+export function changesFor({ origin, number, version }: BlockRow): BlockChange[] {
+  if (origin !== "check") return [{ action: "remove", number, origin, version }];
+  return [
+    { action: "release", number, version },
+    { action: "confirm", number, version },
+  ];
+}
 export function blockCopy(locale: string) {
   const copy = locale.startsWith("it") ? it : en;
+  const day = (date: string) =>
+    new Date(date).toLocaleDateString(locale || "en", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
   return {
     ...copy,
-    confirmation: (input: BlockChange) =>
-      input.action === "add"
-        ? copy.stop
-        : [input.origin === "caller" ? copy.warning : "", copy.resume].filter(Boolean).join(" "),
-    detail: (row: Blocks["rows"][number]) =>
-      copy[row.origin] +
-      " · " +
-      new Date(row.date).toLocaleDateString(locale || "en", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }),
+    look: (purchase: { name: string; date: string }) =>
+      copy.look(purchase.name, day(purchase.date)),
+    actionLabel: ({ action }: Pick<BlockChange, "action">) =>
+      ({ add: copy.block, confirm: copy.block, remove: copy.remove, release: copy.release })[
+        action
+      ],
+    confirmation: (input: BlockChange) => {
+      if (input.action === "add") return copy.stop;
+      if (input.action === "confirm") return `${copy.reread} ${copy.stop}`;
+      if (!("origin" in input)) return `${copy.reread} ${copy.resume}`;
+      return input.origin === "caller" ? `${copy.warning} ${copy.resume}` : copy.resume;
+    },
+    detail: (row: Pick<BlockRow, "origin" | "date">) => `${copy[row.origin]} · ${day(row.date)}`,
   };
 }
-export function visibleBlocks(rows: Blocks["rows"], query: string) {
+export function visibleBlocks<Row extends { name: string | null; number: string }>(
+  rows: Row[],
+  query: string,
+) {
   const searchable = rows.length >= 6;
   const clean = (text: string) => text.toLowerCase().replace(/[ ().-]/g, "");
   const term = clean(query);
