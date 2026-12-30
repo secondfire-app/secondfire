@@ -35,6 +35,7 @@ describe.runIf(postgresOnly)("what someone hears first", { timeout: 40_000 }, ()
     ["the rest of its sound was another turn", { otherTurn: 400 }, "played"],
     ["its sound stopped halfway", { stops: 400 }, "played"],
     ["its sound was never declared complete", "undeclared", "played"],
+    ["the line did not confirm one that ended with its turn", "unmarked", "never"],
     ["the line did not confirm it", undefined, "never"],
     ["the line confirmed it on arrival", undefined, "early"],
     ["another stream confirmed it", undefined, "other_stream"],
@@ -116,6 +117,56 @@ describe.runIf(postgresOnly)("what someone hears first", { timeout: 40_000 }, ()
     await call.process.drain();
     const line = sim.connect(sim.bridge(), call.externalId);
     void line.say("Ufficio, dica.");
+    await vi.waitFor(() => expect(line.heard).toContain(PROMISE), soon);
+    promised(line);
+  });
+
+  /** The model proposes something to whoever speaks, and never says that the listener changed. */
+  const unaware = (heard: string) =>
+    /passo|collega|dica|Pronto/.test(heard) ? [{ say: PROMISE }] : [];
+
+  it.each([
+    [["Le passo il collega.", "Ufficio, dica."]],
+    [["Le passo il collega.", "Sì, buongiorno a lei."]],
+    [["Pronto?"]],
+  ])("is said to whoever is put on the line without a word from the model: %s", async (lines) => {
+    const { eleven } = sim;
+    const call = await sim.answered(await sim.owner());
+    await vi.waitFor(() => expect(call.line.heard).toBe(INTRODUCTION + QUESTION), soon);
+    eleven.model = unaware;
+    for (const [index, text] of lines.entries()) {
+      await call.line.say(text);
+      await vi.waitFor(async () => expect(await call.said()).toContain(`party: ${text}`), soon);
+      if (index < lines.length - 1) {
+        // Long enough for the reply the service had ready.
+        await new Promise((resolve) => setTimeout(resolve, 1_000));
+        expect(call.line.heard).toBe(INTRODUCTION + QUESTION);
+      }
+    }
+    await vi.waitFor(
+      () => expect(call.line.heard.length).toBeGreaterThan(2 * INTRODUCTION.length + 20),
+      soon,
+    );
+    expect(call.line.heard.slice((INTRODUCTION + QUESTION).length)).toMatch(
+      new RegExp(`^${INTRODUCTION}`),
+    );
+  });
+
+  it("is still due on another server while somebody is being fetched", async () => {
+    const { eleven } = sim;
+    const call = await sim.answered(await sim.owner());
+    await vi.waitFor(() => expect(call.line.heard).toBe(INTRODUCTION + QUESTION), soon);
+    eleven.model = unaware;
+    await call.line.say("Attenda, le passo il collega.");
+    await vi.waitFor(
+      async () => expect(await call.said()).toContain("party: Attenda, le passo il collega."),
+      soon,
+    );
+    await call.process.drain();
+    const line = sim.connect(sim.bridge(), call.externalId);
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    expect(line.heard).toBe("");
+    await line.say("Sì, dica pure.");
     await vi.waitFor(() => expect(line.heard).toContain(PROMISE), soon);
     promised(line);
   });

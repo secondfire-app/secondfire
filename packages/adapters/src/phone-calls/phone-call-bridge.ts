@@ -795,12 +795,12 @@ export class PhoneCallBridge {
           ...prepared, // SECONDFIRE: phone-agent-voices
         },
       );
-      // SECONDFIRE: phone-agent-voices
       watch.opened(
         agent && {
           ...{ agent, session, streamId, onHold: muted, end: giveUp, times: this.deps.exitTimes },
           mark: (id) => send(codec.mark(streamId, id)),
           save: (told) => service.agents.listener(call, told, lease),
+          wait: (saved) => toolCalls.push(saved.then(() => {})),
           introduced(itemId, text) {
             sentAudio.delete(itemId);
             if (text) void record({ speaker: "agent", text, atMs: atMs() });

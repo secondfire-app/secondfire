@@ -129,6 +129,8 @@ export type RealtimeVoiceEvent =
    * provider has declared its sound complete and all of it was handed over.
    */
   | { type: "introduction"; sound?: { itemId: string; bytes: number } } // SECONDFIRE: phone-agent-voices
+  /** Whoever listened is leaving. Nothing is said until somebody else speaks. */
+  | { type: "listener_left" } // SECONDFIRE: phone-agent-voices
   /**
    * The session ended; `error` says why when it was not closed on purpose, and `renewable` that a
    * new session, told what was said so far in `delegation.context`, can go on with the call.
@@ -157,8 +159,8 @@ export interface PhoneAgentSession {
     /** The parts it cannot do without. */
     required: string[];
     question: string;
-    /** Whether whoever listens now has heard it. On hold nobody listens. */
-    listener: "new" | "told" | "held";
+    /** Whether whoever listens now has heard it. On hold, or once they `left`, nobody listens. */
+    listener: "new" | "told" | "held" | "left";
     /** What the other person said to an introduction that was never finished. */
     heard?: string[];
   };

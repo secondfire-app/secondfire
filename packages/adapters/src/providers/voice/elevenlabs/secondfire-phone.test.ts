@@ -69,8 +69,7 @@ async function open(extra: Partial<RealtimeVoiceSessionRequest> = {}) {
     line,
     sent: (type: string) => line.frames.filter((frame) => frame.type === type),
     /** One whole reply, or only its first sound. */
-    says(text: string, { ms = 20, final = true } = {}) {
-      const event_id = ++event;
+    says(text: string, { ms = 20, final = true, event_id = ++event } = {}) {
       line.send({
         type: "audio",
         audio_event: {
@@ -425,6 +424,51 @@ describe("before the introduction has been heard", () => {
     20_000,
   );
 
+  it("counts as whole at the end of its own turn when its last sound was not marked", async () => {
+    eleven.faults = ["unmarked"];
+    const call = await opened();
+    await complete(call);
+    expect(eleven.conversations).toHaveLength(1);
+    expect(call.session.introduced!()).toBe(opening.text);
+  });
+
+  it.each<[string, number, number, string[] | undefined]>([
+    ["another turn ended", 7, 4_000, undefined],
+    ["its sound is too short for its words", 1, 1_000, undefined],
+    ["the letters in its sound are not all of it", 1, 4_000, ["S", "a", "l", "v", "e"]],
+  ])("is not whole when %s", async (_, ended, ms, chars) => {
+    eleven.faults = [{ stops: 0 }];
+    const call = await opened();
+    // The turn that brought no sound ends first.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    call.line.send({
+      type: "audio",
+      audio_event: {
+        audio_base_64: voiceSound(ms).toString("base64"),
+        event_id: 1,
+        alignment: chars && { chars },
+      },
+    });
+    call.completes(ended);
+    await vi.waitFor(() => expect(eleven.conversations).toHaveLength(2), { timeout: 9_000 });
+    expect(call.of("introduction")).toEqual([]);
+  });
+
+  it("drops its own sound that comes after its declared end, before and after it was heard", async () => {
+    const call = await opened();
+    await complete(call);
+    const before = call.of("audio").length;
+    const late = () => call.says("", { event_id: 1, final: false });
+    late();
+    call.line.transcript("Pronto?");
+    await says(call, "Pronto?");
+    call.session.introduced!();
+    late();
+    call.says("Mi dica.");
+    await says(call, "Mi dica.");
+    expect(call.of("audio")).toHaveLength(before + 1);
+  });
+
   it("gives up after three attempts instead of going on without it", async () => {
     eleven.faults = Array.from({ length: 5 }, () => ({ cut: 100 }));
     const call = await opened();
@@ -493,6 +537,88 @@ describe("before the introduction has been heard", () => {
     expect(eleven.conversations).toHaveLength(2);
     call.session.introduced!();
     await told('"Ufficio, dica."');
+  });
+
+  const voice = (call: Call) => call.session.appendAudio(voiceSound(200).toString("base64"));
+
+  it.each(["Pronto?", "Ufficio, dica.", "Sono Luca.", "Hello?"])(
+    "is said again at once to whoever answers afterwards with: %s",
+    async (greeting) => {
+      const call = await opened("told");
+      call.says("Le propongo martedì.", { ms: 4_000 });
+      await vi.waitFor(() => expect(call.of("audio")).toHaveLength(1));
+      call.line.transcript(greeting);
+      call.says("Le propongo mercoledì.");
+      await complete(call);
+      expect(eleven.conversations).toHaveLength(2);
+      const from = call.events.findIndex((event) => event.type === "introduction");
+      // What the line still held of the proposal was thrown away before.
+      expect(call.events.slice(0, from)).toContainEqual(
+        expect.objectContaining({ type: "speech_started" }),
+      );
+      expect(JSON.stringify(call.of("transcript"))).not.toContain("mercoledì");
+      call.session.introduced!();
+      await told(`"${greeting}"`);
+    },
+  );
+
+  it.each(["told", "new"] as const)(
+    "waits in silence for the next voice once they are fetching somebody (%s)",
+    async (listener) => {
+      const call = await opened(listener);
+      call.line.transcript("Le passo il collega.");
+      await vi.waitFor(() => expect(call.of("listener_left")).toHaveLength(1));
+      const before = call.of("audio").length;
+      call.session.instruct("Il codice è 00749.");
+      call.says("Grazie, le propongo martedì.");
+      call.line.transcript("Attenda in linea.");
+      await says(call, "Attenda in linea.");
+      expect(call.of("audio")).toHaveLength(before);
+      expect(call.sent("user_message")).toEqual([]);
+      expect(eleven.conversations).toHaveLength(1);
+      call.line.transcript("Eccomi.");
+      await complete(call);
+      expect(eleven.conversations).toHaveLength(2);
+      call.session.introduced!();
+      await told('"Eccomi."');
+    },
+  );
+
+  it("is repeated once for a mistake, not at every sentence", async () => {
+    const call = await opened("told");
+    call.line.transcript("Sono Marta, mi dica.");
+    await complete(call);
+    call.session.introduced!();
+    for (const text of ["Sono Marta.", "Sì, martedì va bene.", "Sono libera alle tre."]) {
+      eleven.conversation.transcript(text);
+      await says(call, text);
+    }
+    expect(eleven.conversations).toHaveLength(2);
+  });
+
+  it("is not repeated for a greeting said over it and written down late", async () => {
+    const call = await opened();
+    voice(call);
+    await complete(call);
+    call.session.introduced!();
+    call.line.transcript("Pronto?");
+    await says(call, "Pronto?");
+    expect(eleven.conversations).toHaveLength(1);
+    voice(call);
+    call.line.transcript("Pronto?");
+    await vi.waitFor(() => expect(eleven.conversations).toHaveLength(2));
+  });
+
+  it("ends with a call on which it is never heard", async () => {
+    const call = await opened("told");
+    for (let times = 1; times <= 3; times++) {
+      eleven.conversation.transcript("Pronto?");
+      await complete(call, times);
+      call.session.introduced!();
+    }
+    eleven.conversation.transcript("Pronto?");
+    await vi.waitFor(() => expect(call.of("closed")).toHaveLength(1));
+    expect(eleven.conversations).toHaveLength(4);
   });
 
   it("waits on hold for someone to answer, whatever is heard meanwhile", async () => {

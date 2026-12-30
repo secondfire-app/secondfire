@@ -40,7 +40,7 @@ export const PHONE_EXIT_MS = {
 };
 export type PhoneExitTimes = typeof PHONE_EXIT_MS;
 
-type Watched = Pick<PhoneLine, "streamId" | "mark" | "save"> & {
+type Watched = Pick<PhoneLine, "streamId" | "mark" | "save" | "wait"> & {
   agent: PhoneAgentSession;
   session: RealtimeVoiceSession;
   onHold: () => boolean;
@@ -67,6 +67,8 @@ export class PhoneWatch {
   private lastVoice = 0;
   private unanswered?: number;
   private agreed = false;
+  /** Whoever listened went to fetch somebody. The line is on hold, though nobody said so. */
+  private left = false;
   private asked = false;
   private questionAt = Number.NEGATIVE_INFINITY;
 
@@ -88,6 +90,7 @@ export class PhoneWatch {
       agent.opening?.listener === "new",
     );
     this.watched = { ...watched, notice };
+    this.left = agent.opening?.listener === "left";
     this.times = { ...PHONE_EXIT_MS, ...watched.times };
     this.introducingSince = this.lastTick = performance.now();
     this.timer = setInterval(() => this.check(), Math.min(1_000, this.times.mute / 4));
@@ -145,9 +148,16 @@ export class PhoneWatch {
     if (event.type === "introduction") {
       if (event.sound) notice.complete(event.sound);
       else {
+        this.left = false;
         notice.begins();
         this.introducingSince = performance.now();
       }
+      return true;
+    }
+    if (event.type === "listener_left") {
+      this.left = true;
+      this.unanswered = undefined;
+      notice.left();
       return true;
     }
     if (event.type === "transcript" && event.speaker === "party") {
@@ -177,7 +187,7 @@ export class PhoneWatch {
       if (now - this.introducingSince >= times.introduction) this.end("introduction");
       return;
     }
-    if (watched.onHold()) {
+    if (this.left || watched.onHold()) {
       if (this.quietMs >= times.waiting) this.end("hold");
     } else if (this.agreed || now - this.questionAt < times.question) {
       if (this.quietMs < times.waiting) return;

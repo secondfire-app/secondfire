@@ -13,7 +13,10 @@ function introduction(save = vi.fn(async (_told: boolean) => {})) {
   const mark = vi.fn<(id: string) => void>();
   const told = vi.fn();
   const again = vi.fn();
-  const notice = new PhoneNotice({ streamId: STREAM, mark, save, again, told }, true);
+  const notice = new PhoneNotice(
+    { streamId: STREAM, mark, save, again, told, wait: () => {} },
+    true,
+  );
   return {
     notice,
     save,

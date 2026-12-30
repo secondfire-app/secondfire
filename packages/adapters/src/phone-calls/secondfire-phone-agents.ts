@@ -19,6 +19,7 @@ import {
 import { bestEffort, getLogger } from "@secondfire/logging";
 import type { PhoneAgents } from "../voice/secondfire-phone-agent.js";
 import { PhoneAgentError } from "../voice/secondfire-phone-agent.js";
+import { lineChange } from "../voice/secondfire-phone-handover.js";
 import { createVoiceProvider } from "../voice/voice-factory.js";
 import { resolveVoiceKey } from "../voice/voice-model-connection.js";
 import { knownVoiceProvider } from "../voice/voice-providers.js";
@@ -141,7 +142,9 @@ export class PhoneCallAgents {
     const heard = live.transcript
       .slice(live.transcript.findLastIndex(({ speaker }) => speaker === "agent") + 1)
       .flatMap(({ speaker, text }) => (speaker === "party" ? text : []));
-    const listener = live.onHold ? "held" : attempt.told ? "told" : "new";
+    const left = lineChange(heard.at(-1) ?? "")?.kind === "leaving";
+    const untold = left ? "left" : "new";
+    const listener = live.onHold ? "held" : attempt.told ? "told" : untold;
     return {
       phoneAgent: {
         id: attempt.agentId!,

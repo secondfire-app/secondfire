@@ -8,6 +8,7 @@ const BYTES_PER_MS = 8;
 const EARLY_MS = 100;
 /** A line that has not confirmed this long after the sound was over never will. */
 const LATE_MS = 3_000;
+const SAVE = { attempts: 3, delayMs: 100, retryable: () => true };
 
 type Sound = NonNullable<Extract<RealtimeVoiceEvent, { type: "introduction" }>["sound"]>;
 
@@ -17,6 +18,8 @@ export type PhoneLine = {
   mark: (id: string) => void;
   /** Keeps with the call whether whoever listens now has heard the notice. */
   save: (told: boolean) => Promise<unknown>;
+  /** The call may not move to another server before this is over. */
+  wait: (saved: Promise<unknown>) => void;
   /** Says the introduction from its start. */
   again: () => void;
   /** They have heard it, and that is on record. */
@@ -38,6 +41,7 @@ export class PhoneNotice {
   private pending?: { mark: string; itemId: string; over: number; heard?: boolean };
   private late?: ReturnType<typeof setTimeout>;
   private finished = false;
+  private saving: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly line: PhoneLine,
@@ -62,8 +66,32 @@ export class PhoneNotice {
 
   begins() {
     this.saying = true;
+    this.restart();
+  }
+
+  /** Whoever listened is leaving. It is due once somebody else speaks. */
+  left() {
+    this.saying = false;
+    this.restart();
+  }
+
+  private restart() {
     this.sent.clear();
     this.drop();
+    this.line.wait(
+      bestEffort(
+        "record that somebody else may be listening",
+        retry(() => this.save(false), SAVE),
+      ),
+    );
+  }
+
+  /** One after another, so that the last one holds. */
+  private save(told: boolean) {
+    const save = () => this.line.save(told);
+    const saved = this.saving.then(save, save);
+    this.saving = saved;
+    return saved;
   }
 
   /** The provider has handed over everything it will say. */
@@ -94,11 +122,7 @@ export class PhoneNotice {
   private async confirm(pending: NonNullable<PhoneNotice["pending"]>) {
     pending.heard = true;
     clearTimeout(this.late);
-    const save = retry(() => this.line.save(true), {
-      attempts: 3,
-      delayMs: 100,
-      retryable: () => true,
-    });
+    const save = retry(() => this.save(true), SAVE);
     const saved = await bestEffort(
       "record that a phone notice was heard",
       save.then(() => true),
@@ -115,7 +139,7 @@ export class PhoneNotice {
 
   /** Someone else may be listening from here on. Nothing may happen before this is on record. */
   forget() {
-    return this.line.save(false);
+    return this.save(false);
   }
 
   private drop() {

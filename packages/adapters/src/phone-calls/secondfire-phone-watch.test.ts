@@ -26,6 +26,7 @@ function call({ opening = false, onHold = false } = {}) {
     streamId: "stream",
     mark,
     save: async () => {},
+    wait: () => {},
     introduced: vi.fn(),
     onHold: () => state.onHold,
     end,
@@ -151,6 +152,17 @@ it("waits longer on hold and while the owner is asked, though not forever", () =
   expect(asked.session.instruct).toHaveBeenCalledOnce();
   vi.advanceTimersByTime(PHONE_EXIT_MS.asked);
   expect(asked.end.mock.calls).toEqual([["silence"]]);
+});
+
+it("waits as on hold once whoever listened went to fetch somebody", () => {
+  const { watch, end, says, session } = call();
+  says("Le passo il collega.");
+  watch.event({ type: "listener_left" });
+  vi.advanceTimersByTime(PHONE_EXIT_MS.waiting - 2_000);
+  expect(end).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(4_000);
+  expect(session.instruct).not.toHaveBeenCalled();
+  expect(end.mock.calls).toEqual([["hold"]]);
 });
 
 it("takes over a voice that closed with an error, and leaves other engines alone", () => {

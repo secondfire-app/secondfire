@@ -63,8 +63,10 @@ export type Fault =
   | { cut: number; correction?: boolean }
   /** Its sound stops here. The service goes on as if nothing had happened. */
   | { stops: number }
-  /** All of its sound comes, but it is never declared complete. */
+  /** All of its sound comes, but neither its last part nor the end of the turn is declared. */
   | "undeclared"
+  /** All of its sound comes and the turn ends, but its last part is not marked. */
+  | "unmarked"
   /** The rest of its sound belongs to another turn. */
   | { otherTurn: number }
   /** The service says something else in its place. */
@@ -391,7 +393,7 @@ class FakeConversation {
         this.send(call);
       } else await this.speak(step.say, turn.signal);
     }
-    if (!waits && !turn.signal.aborted)
+    if (!waits && !turn.signal.aborted && this.fault !== "undeclared")
       this.send({
         type: "agent_response_complete",
         agent_response_complete_event: { event_id: this.event },
@@ -427,7 +429,7 @@ class FakeConversation {
             .subarray(sent * BYTES_PER_MS, (sent + ms) * BYTES_PER_MS)
             .toString("base64"),
           event_id,
-          is_final: sent + ms >= total && fault !== "undeclared",
+          ...(sent + ms >= total && typeof fault !== "string" && { is_final: true }),
         },
       });
       if (!sent && this.fake.words === "with_sound") words();
